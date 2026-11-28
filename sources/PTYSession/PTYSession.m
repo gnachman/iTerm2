@@ -26351,6 +26351,7 @@ static NSError *PTYSessionBrowserEvalJSError(NSInteger code, NSString *message) 
                                              code:0
                                          userInfo:@{ NSLocalizedDescriptionKey: @"Not a tmux integration session" }];
         completion(nil, error);
+        return;
     }
 
     [_tmuxController.gateway sendCommand:command
