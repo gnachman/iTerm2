@@ -428,3 +428,8 @@ Bug Fixes:
 - A scripting API client that sent a malformed
   WebSocket frame length could crash iTerm2 or
   make it buffer that client’s data forever.
+- A kitty graphics image that a program named
+  by number instead of by id was not shown when
+  sent and displayed in one piece, or when
+  placed later, and the program got no reply.
+  An older image could be shown in its place.

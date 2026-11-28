@@ -425,6 +425,73 @@ final class KittyProtocolRobustnessTests: XCTestCase {
         XCTAssertEqual(delegate.reports, ["\u{1B}_Gi=6;OK\u{1B}\\"])
     }
 
+    // MARK: - Images named by number
+
+    // A program that names an image by number (I=) and gives no id lets the terminal choose the
+    // id. Kitty displays such an image and replies with the chosen id and the number, so the
+    // program can learn the id: `i=<id>,I=<number>`, followed by `,p=<placement>` when a placement
+    // id was given.
+
+    func testSingleChunkTransmitAndDisplayWithAnImageNumberIsDisplayedAndAnswered() {
+        let (controller, delegate) = makeController()
+        run(controller, "a=T,f=100,t=d,I=7,c=1,r=1;" + redPNGBase64)
+        XCTAssertTrue(controller.hasPlacement(imageID: 1, placementID: 0), "the image gets id 1 and is placed")
+        XCTAssertEqual(controller.draws().count, 1)
+        XCTAssertEqual(delegate.reports, ["\u{1B}_Gi=1,I=7;OK\u{1B}\\"])
+    }
+
+    func testSingleChunkTransmitAndDisplayWithAnImageNumberAndAPlacementIdNamesAllThree() {
+        let (controller, delegate) = makeController()
+        run(controller, "a=T,f=100,t=d,I=7,p=3,c=1,r=1;" + redPNGBase64)
+        XCTAssertTrue(controller.hasPlacement(imageID: 1, placementID: 3))
+        XCTAssertEqual(delegate.reports, ["\u{1B}_Gi=1,I=7,p=3;OK\u{1B}\\"])
+    }
+
+    // An image sent earlier with neither an id nor a number must not be displayed in place of the
+    // numbered one.
+    func testSingleChunkTransmitAndDisplayWithAnImageNumberDoesNotDisplayAnEarlierImage() {
+        let (controller, delegate) = makeController()
+        run(controller, "a=T,f=100,t=d,c=1,r=1,q=2;" + redPNGBase64)
+        XCTAssertEqual(controller.draws().count, 1)
+        run(controller, "a=T,f=100,t=d,I=7,c=1,r=1;" + redPNGBase64)
+        XCTAssertTrue(controller.hasPlacement(imageID: 1, placementID: 0), "the numbered image should be placed")
+        XCTAssertEqual(controller.draws().count, 2)
+        XCTAssertEqual(delegate.reports, ["\u{1B}_Gi=1,I=7;OK\u{1B}\\"])
+    }
+
+    // A put command (a=p) may name the image by number too.
+    func testPutCommandWithAnImageNumberDisplaysThatImage() {
+        let (controller, delegate) = makeController()
+        run(controller, "a=t,f=100,t=d,I=7,q=2;" + redPNGBase64)
+        run(controller, "a=p,I=7,c=1,r=1")
+        XCTAssertTrue(controller.hasPlacement(imageID: 1, placementID: 0))
+        XCTAssertEqual(delegate.reports, ["\u{1B}_Gi=1,I=7;OK\u{1B}\\"])
+    }
+
+    // When several images have the same number, the newest one is meant. Ids are reused, so the
+    // newest image here has the lowest id: images 1, 2 and 3 are sent, image 1 is deleted, and the
+    // next image takes id 1.
+    func testPutCommandWithAnImageNumberDisplaysTheNewestImageWithThatNumber() {
+        let (controller, delegate) = makeController()
+        run(controller, "a=t,f=100,t=d,I=7,q=2;" + redPNGBase64)
+        run(controller, "a=t,f=100,t=d,I=8,q=2;" + redPNGBase64)
+        run(controller, "a=t,f=100,t=d,I=7,q=2;" + redPNGBase64)
+        run(controller, "a=d,d=I,i=1,q=2")
+        run(controller, "a=t,f=100,t=d,I=7,q=2;" + redPNGBase64)
+        run(controller, "a=p,I=7,c=1,r=1")
+        XCTAssertTrue(controller.hasPlacement(imageID: 1, placementID: 0), "image 1 is the newest with number 7")
+        XCTAssertFalse(controller.hasPlacement(imageID: 3, placementID: 0))
+        XCTAssertEqual(delegate.reports, ["\u{1B}_Gi=1,I=7;OK\u{1B}\\"])
+    }
+
+    func testPutCommandWithAnUnknownImageNumberIsAnError() {
+        let (controller, delegate) = makeController()
+        run(controller, "a=t,f=100,t=d,q=2;" + redPNGBase64)
+        run(controller, "a=p,I=9,c=1,r=1")
+        XCTAssertEqual(controller.draws().count, 0, "the image with no id or number must not be placed")
+        XCTAssertEqual(delegate.reports, ["\u{1B}_GI=9;ENOENT:Put command refers to non-existent image\u{1B}\\"])
+    }
+
     // MARK: - Files and shared memory
 
     private func temporaryPath(_ name: String) -> String {

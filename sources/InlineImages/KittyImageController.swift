@@ -1226,12 +1226,40 @@ class KittyImageController: NSObject {
                 DLog("executeDisplay: executeDisplay(command, image:) returned error=\(String(describing: displayError))")
                 respondToDisplay(error: displayError,
                                  identifier: command.identifier,
+                                 imageNumber: 0,
                                  placement: command.placement,
                                  q: command.q)
             } else {
                 RLog("executeDisplay: NO IMAGE FOUND for identifier=\(command.identifier) (0x\(String(command.identifier, radix: 16))) - available keys: \(_images.keys.map { "0x\(String($0, radix: 16))" })")
                 respondToDisplay(error: "ENOENT:Put command refers to non-existent image",
                                  identifier: command.identifier,
+                                 imageNumber: 0,
+                                 placement: command.placement,
+                                 q: command.q)
+            }
+        } else if command.number != 0 {
+            // The image is named by its number (I=). Several images can have the same number, and the
+            // newest of them is meant. An image sent with a number and no id was given an id when it
+            // was transmitted, and the reply names that id so the program can learn it.
+            let newestKey = _images.keys.filter {
+                _images.peek($0)?.metadata.imageNumber == command.number
+            }.max { lhs, rhs in
+                _images.peek(lhs)!.sequence < _images.peek(rhs)!.sequence
+            }
+            if let newestKey, let image = _images[newestKey] {
+                DLog("executeDisplay: found image for number=\(command.number) under key=0x\(String(newestKey, radix: 16))")
+                let displayError = executeDisplay(command, image: image)
+                DLog("executeDisplay: executeDisplay(command, image:) returned error=\(String(describing: displayError))")
+                respondToDisplay(error: displayError,
+                                 identifier: image.metadata.identifier,
+                                 imageNumber: command.number,
+                                 placement: command.placement,
+                                 q: command.q)
+            } else {
+                RLog("executeDisplay: NO IMAGE FOUND for number=\(command.number)")
+                respondToDisplay(error: "ENOENT:Put command refers to non-existent image",
+                                 identifier: 0,
+                                 imageNumber: command.number,
                                  placement: command.placement,
                                  q: command.q)
             }
@@ -1241,6 +1269,7 @@ class KittyImageController: NSObject {
             DLog("executeDisplay: executeDisplay(command, image:) returned error=\(String(describing: displayError))")
             respondToDisplay(error: displayError,
                              identifier: command.identifier,
+                             imageNumber: 0,
                              placement: command.placement,
                              q: command.q)
         } else {
@@ -1403,8 +1432,8 @@ class KittyImageController: NSObject {
         return true
     }
 
-    private func respondToDisplay(error: String?, identifier: UInt32, placement: UInt32, q: UInt32) {
-        DLog("respondToDisplay: identifier=\(identifier) (0x\(String(identifier, radix: 16))) placement=\(placement) q=\(q) error=\(String(describing: error))")
+    private func respondToDisplay(error: String?, identifier: UInt32, imageNumber: UInt32, placement: UInt32, q: UInt32) {
+        DLog("respondToDisplay: identifier=\(identifier) (0x\(String(identifier, radix: 16))) imageNumber=\(imageNumber) placement=\(placement) q=\(q) error=\(String(describing: error))")
         if q == 2 {
             DLog("respondToDisplay: q=2 (quiet), NOT sending response (error would have been: \(String(describing: error)))")
             return
@@ -1413,18 +1442,12 @@ class KittyImageController: NSObject {
             DLog("respondToDisplay: q=1 and no error, NOT sending response")
             return
         }
-        let parameters = {
-            let dict = ["i": identifier, "p": placement]
-            return dict.keys.compactMap { key in
-                guard let value = dict[key] else {
-                    return nil
-                }
-                if value == 0 {
-                    return nil
-                }
-                return "\(key)=\(value)"
-            }.joined(separator: ",")
-        }()
+        // The keys are written in a fixed order, i then I then p, and a key whose value is 0 is left
+        // out, as kitty does.
+        let keys: [(String, UInt32)] = [("i", identifier), ("I", imageNumber), ("p", placement)]
+        let parameters = keys.compactMap { key, value in
+            value == 0 ? nil : "\(key)=\(value)"
+        }.joined(separator: ",")
         let pre = "\u{1B}_G"
         let post = "\u{1B}\\"
         let errorOrOK = error.map { Self.sanitizedResponseMessage($0) } ?? "OK"
