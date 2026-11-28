@@ -681,6 +681,10 @@ typedef NS_ENUM(NSUInteger, iTermUpdateBlockAction) {
 // A full reset removes every OSC 7501 record. Other resets leave them alone.
 - (void)terminalRemoveProgramStatusRecords;
 
+// OSC 7577 (Program Resume Protocol). `body` is everything after "7577;", unverified. The grammar
+// is ASCII, so the decoded string has the bytes the program sent.
+- (void)terminalReportProgramResume:(NSString *)body;
+
 @end
 
 NS_ASSUME_NONNULL_END
