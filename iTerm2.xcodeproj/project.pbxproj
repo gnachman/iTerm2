@@ -3130,8 +3130,7 @@
 		A6A30ED72950EACF0050F01A /* NSView+RecursiveDescription.m in Sources */ = {isa = PBXBuildFile; fileRef = 1D81F0BF183C3C2D00910838 /* NSView+RecursiveDescription.m */; };
 		A6A39EBB24B99AC000A64433 /* iTermGraphicsUtilities.h in Headers */ = {isa = PBXBuildFile; fileRef = A6A39EB924B99AC000A64433 /* iTermGraphicsUtilities.h */; };
 		A6A39EBC24B99AC000A64433 /* iTermGraphicsUtilities.m in Sources */ = {isa = PBXBuildFile; fileRef = A6A39EBA24B99AC000A64433 /* iTermGraphicsUtilities.m */; };
-		A6A39EBF24B9A96B00A64433 /* iTermUnobtrusiveMessage.h in Headers */ = {isa = PBXBuildFile; fileRef = A6A39EBD24B9A96B00A64433 /* iTermUnobtrusiveMessage.h */; };
-		A6A39EC024B9A96B00A64433 /* iTermUnobtrusiveMessage.m in Sources */ = {isa = PBXBuildFile; fileRef = A6A39EBE24B9A96B00A64433 /* iTermUnobtrusiveMessage.m */; };
+		5AEC910F08C5527D4B87E60D /* iTermUnobtrusiveMessage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E4BA5C7164C5FB32E845014 /* iTermUnobtrusiveMessage.swift */; };
 		A6A3CDAB2E36F34300710B09 /* load(1).php in Resources */ = {isa = PBXBuildFile; fileRef = A6A3CD972E36F34300710B09 /* load(1).php */; };
 		A6A3CDAC2E36F34300710B09 /* load(2).php in Resources */ = {isa = PBXBuildFile; fileRef = A6A3CD982E36F34300710B09 /* load(2).php */; };
 		A6A3CDBE2E36F34300710B09 /* load.php in Resources */ = {isa = PBXBuildFile; fileRef = A6A3CD962E36F34300710B09 /* load.php */; };
@@ -7819,8 +7818,7 @@
 		A6A30ED02950EA540050F01A /* aiterm.png */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; name = aiterm.png; path = images/aiterm.png; sourceTree = "<group>"; };
 		A6A39EB924B99AC000A64433 /* iTermGraphicsUtilities.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermGraphicsUtilities.h; sourceTree = "<group>"; };
 		A6A39EBA24B99AC000A64433 /* iTermGraphicsUtilities.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermGraphicsUtilities.m; sourceTree = "<group>"; };
-		A6A39EBD24B9A96B00A64433 /* iTermUnobtrusiveMessage.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermUnobtrusiveMessage.h; sourceTree = "<group>"; };
-		A6A39EBE24B9A96B00A64433 /* iTermUnobtrusiveMessage.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermUnobtrusiveMessage.m; sourceTree = "<group>"; };
+		6E4BA5C7164C5FB32E845014 /* iTermUnobtrusiveMessage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iTermUnobtrusiveMessage.swift; sourceTree = "<group>"; };
 		A6A3CD962E36F34300710B09 /* load.php */ = {isa = PBXFileReference; lastKnownFileType = text.script.php; path = load.php; sourceTree = "<group>"; };
 		A6A3CD972E36F34300710B09 /* load(1).php */ = {isa = PBXFileReference; lastKnownFileType = text.script.php; path = "load(1).php"; sourceTree = "<group>"; };
 		A6A3CD982E36F34300710B09 /* load(2).php */ = {isa = PBXFileReference; lastKnownFileType = text.script.php; path = "load(2).php"; sourceTree = "<group>"; };
@@ -11555,8 +11553,7 @@
 				A6A30ECD2950D29D0050F01A /* iTermPleaseWaitWindow.swift */,
 				A6AAD5F122F7EB61002DD12C /* iTermWindowSizeView.h */,
 				A6AAD5F222F7EB61002DD12C /* iTermWindowSizeView.m */,
-				A6A39EBD24B9A96B00A64433 /* iTermUnobtrusiveMessage.h */,
-				A6A39EBE24B9A96B00A64433 /* iTermUnobtrusiveMessage.m */,
+				6E4BA5C7164C5FB32E845014 /* iTermUnobtrusiveMessage.swift */,
 			);
 			path = StatusWindowsViews;
 			sourceTree = "<group>";
@@ -16623,7 +16620,6 @@
 				A6F718BB226596DB0053488E /* PTYTextView+ARC.h in Headers */,
 				A66F52AD21045B7E00571168 /* iTermStatusBarNetworkUtilizationComponent.h in Headers */,
 				A69C93412121140100531438 /* iTermStatusBarLargeComposerViewController.h in Headers */,
-				A6A39EBF24B9A96B00A64433 /* iTermUnobtrusiveMessage.h in Headers */,
 				5312269A20CB1D3A004831C6 /* iTermBuiltInFunctions.h in Headers */,
 				A62A77C22F987ABD007CAA0B /* SplitPanel.h in Headers */,
 				A61A85B924FC260700B03880 /* iTermTextViewContextMenuHelper.h in Headers */,
@@ -20012,7 +20008,7 @@
 				5379C59823DBE9F100314F23 /* iTermFocusFollowsMouseController.m in Sources */,
 				A678C507279A3DE200C59927 /* ImageRegistry.swift in Sources */,
 				A6A9838F27E5C3DA003319D1 /* KeychainPasswordDataSource.swift in Sources */,
-				A6A39EC024B9A96B00A64433 /* iTermUnobtrusiveMessage.m in Sources */,
+				5AEC910F08C5527D4B87E60D /* iTermUnobtrusiveMessage.swift in Sources */,
 				A6A4867D20B67F7E00493302 /* ProfilesWindowPreferencesViewController.m in Sources */,
 				53E9DFE1220D51D50070C9C0 /* CoprocessTrigger.m in Sources */,
 				5370679821C9D2780088D0F3 /* SIGSHA2SigningAlgorithm.m in Sources */,
