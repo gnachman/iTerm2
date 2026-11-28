@@ -365,3 +365,7 @@ Bug Fixes:
   instead of the program’s image and ignored a
   request for no reply made in the first chunk,
   so the reply could appear as stray text.
+- Deleting the profile of an open web browser
+  session could make iTerm2 crash later, for
+  example when one of the profile’s triggers
+  matched a page.
