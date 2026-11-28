@@ -26333,6 +26333,11 @@ static NSError *PTYSessionBrowserEvalJSError(NSInteger code, NSString *message) 
 - (void)setStatusBarComponentUnreadCountWithCompletion:(void (^)(id, NSError *))completion
                                             identifier:(NSString *)identifier
                                                  count:(NSNumber *)count {
+    NSError *error = [iTermSetStatusBarComponentUnreadCountBuiltInFunction errorForUnreadCount:count.integerValue];
+    if (error) {
+        completion(nil, error);
+        return;
+    }
     [[iTermStatusBarUnreadCountController sharedInstance] setUnreadCountForComponentWithIdentifier:identifier
                                                                                              count:count.integerValue
                                                                                          sessionID:self.guid];

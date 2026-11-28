@@ -369,3 +369,6 @@ Bug Fixes:
   session could make iTerm2 crash later, for
   example when one of the profile’s triggers
   matched a page.
+- A script that set a status bar component’s
+  unread count to a negative number crashed
+  iTerm2. The script now gets an error instead.
