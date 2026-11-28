@@ -312,6 +312,9 @@ class FakeSession: NSObject {
         programStatusEvents.append("remove")
     }
 
+    func screenReportProgramResume(_ body: String) {
+    }
+
     func screenProgressWasReset(withGeneration generation: Int) {
 
     }
