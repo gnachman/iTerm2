@@ -7,14 +7,9 @@
 
 #import <Cocoa/Cocoa.h>
 
-NS_ASSUME_NONNULL_BEGIN
+#import "iTermStatusBarLayout.h"
 
-typedef NS_ENUM(NSUInteger, iTermStatusBarAutoRainbowStyle) {
-    iTermStatusBarAutoRainbowStyleDisabled,
-    iTermStatusBarAutoRainbowStyleLight,
-    iTermStatusBarAutoRainbowStyleDark,
-    iTermStatusBarAutoRainbowStyleAutomatic
-};
+NS_ASSUME_NONNULL_BEGIN
 
 @class iTermStatusBarAutoRainbowController;
 
