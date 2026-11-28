@@ -433,3 +433,7 @@ Bug Fixes:
   sent and displayed in one piece, or when
   placed later, and the program got no reply.
   An older image could be shown in its place.
+- A script’s run_tmux_command call waited until
+  it timed out, instead of failing at once,
+  after a detach or when the tmux connection
+  ended before tmux replied.

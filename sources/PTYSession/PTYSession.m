@@ -4367,6 +4367,9 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
         [self stopTrackingRemoteTmuxPane];
     } else if (self.tmuxMode == TMUX_GATEWAY) {
         [_tmuxController detach];
+        // Once the gateway is released nothing reads tmux's replies, so answer now the
+        // commands that asked to be told when tmux will never reply.
+        [_tmuxGateway failCommandsThatWillNeverBeAnswered];
         [_tmuxGateway release];
         _tmuxGateway = nil;
     }
@@ -12195,6 +12198,9 @@ typedef NS_ENUM(NSUInteger, PTYSessionTmuxReport) {
     }
 
     [_tmuxController detach];
+    // Once the gateway is released nothing reads tmux's replies, so answer now the
+    // commands that asked to be told when tmux will never reply.
+    [_tmuxGateway failCommandsThatWillNeverBeAnswered];
     [self dismissPendingIT2Prompts];
     // Autorelease the gateway because it called this function so we can't free
     // it immediately.
@@ -26384,11 +26390,18 @@ static NSError *PTYSessionBrowserEvalJSError(NSInteger code, NSString *message) 
         return;
     }
 
+    if (!_tmuxController.gateway) {
+        // The controller loses its gateway when it detaches. A tmux pane can stay open after
+        // that, still a client of the controller, but nothing can reach tmux from it.
+        [self sendTmuxCommandMethodDidComplete:nil completion:completion];
+        return;
+    }
     [_tmuxController.gateway sendCommand:command
                           responseTarget:self
                         responseSelector:@selector(sendTmuxCommandMethodDidComplete:completion:)
                           responseObject:completion
-                                   flags:kTmuxGatewayCommandShouldTolerateErrors];
+                                   flags:(kTmuxGatewayCommandShouldTolerateErrors |
+                                          kTmuxGatewayCommandFailIfNeverAnswered)];
 }
 
 - (void)sendTmuxCommandMethodDidComplete:(NSString *)result
