@@ -1,0 +1,726 @@
+{
+  "otherControls" : [
+    {
+      "accessibilityIdentifier" : "<uuid>",
+      "action" : "configureStatusBar:",
+      "class" : "NSButton",
+      "title" : "Configure Status Bar"
+    },
+    {
+      "accessibilityLabel" : "Help",
+      "class" : "PopoverHelpButton",
+      "helpButton" : true,
+      "helpText" : "When a session is archived, a full-fidelity copy of it gets saved to disk. You can view archives under the menu item Shell > Archives."
+    },
+    {
+      "accessibilityLabel" : "Help",
+      "class" : "PopoverHelpButton",
+      "helpButton" : true,
+      "helpText" : "When enabled, anything you type just after creating a session with this profile will be stored to be sent later. In order to stop buffering, you may either select the menu item Shell > Toggle Buffer Input, or you can add a Trigger with the action “Buffer Input…” configured to “Stop Buffering Input” to allow buffered input to be sent and keyboard interaction to work normally."
+    },
+    {
+      "action" : "addJob:",
+      "class" : "NSButton"
+    },
+    {
+      "action" : "removeJob:",
+      "class" : "NSButton"
+    },
+    {
+      "action" : "selectArchiveDir:",
+      "class" : "NSButton",
+      "title" : "Change"
+    },
+    {
+      "action" : "selectLogDir:",
+      "class" : "NSButton",
+      "title" : "Change"
+    },
+    {
+      "class" : "NSImageView"
+    },
+    {
+      "class" : "NSImageView"
+    },
+    {
+      "class" : "NSTableView",
+      "columns" : [
+        "AutomaticTableColumnIdentifier.0: "
+      ]
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "<set in code>",
+      "toolTip" : "<set in code>"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "ASCII code"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "After a session ends:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Archiving:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Closing:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Color Scheme:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Filename:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Folder:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Folder:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Height:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Interval (seconds)"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Log format:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Logging:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Miscellaneous:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Password manager:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Progress Bars:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Prompt before closing:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Status Bar:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "System"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Timestamps:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "“Undo” can revive a closed session for up to this many seconds:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "⚠️ You may want a trigger to stop buffering"
+    }
+  ],
+  "searchDocuments" : [
+    {
+      "displayName" : "Archive sessions on closure",
+      "identifier" : "Archive On Closure",
+      "keywordPhrases" : [
+        "Archive sessions on closure"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Avoid repainting while cursor is hidden to reduce flicker while scrolling",
+      "identifier" : "Reduce Flicker",
+      "keywordPhrases" : [
+        "This is not recommended.",
+        "Avoid repainting while cursor is hidden to reduce flicker while scrolling"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Buffer input by default",
+      "identifier" : "Buffer Input by Default",
+      "keywordPhrases" : [
+        "Buffer input by default"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Close or restart session on end",
+      "identifier" : "Close Sessions On End",
+      "keywordPhrases" : [
+        "No Action",
+        "No Action",
+        "Close",
+        "Restart",
+        "No Action"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Configure status bar",
+      "identifier" : "<uuid>",
+      "keywordPhrases" : [
+
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Enable automatic session logging",
+      "identifier" : "Automatically Log",
+      "keywordPhrases" : [
+        "Enable automatic session logging"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Enabled",
+      "identifier" : "Timestamps Visible",
+      "keywordPhrases" : [
+        "Shows a configurable status bar at the top of each session.",
+        "Enabled"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Lock pane by default",
+      "identifier" : "Default Pane Locked",
+      "keywordPhrases" : [
+        "Locked panes cannot be moved by dragging and require confirmation to close.",
+        "Lock pane by default"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Log plain text, igoring control sequences",
+      "identifier" : "Plain Text Logging",
+      "keywordPhrases" : [
+        "Raw data",
+        "Raw data",
+        "Plain text",
+        "HTML",
+        "asciinema",
+        "Raw data"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Never",
+      "identifier" : "Prompt Before Closing 2",
+      "keywordPhrases" : [
+        "Never",
+        "Never",
+        "Always",
+        "If there are jobs besides:",
+        "Never"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Open password manager automatically when a password prompt is detected",
+      "identifier" : "Open Password Manager Automatically",
+      "keywordPhrases" : [
+        "When a password prompt appears, automatically open the password manager?",
+        "Open password manager automatically when a password prompt is detected"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Prevent the system from sleeping while a session has this setting on.",
+      "identifier" : "Prevent Sleep",
+      "keywordPhrases" : [
+        "Prevent the system from sleeping while a session has this setting on."
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Progress bar color scheme",
+      "identifier" : "Progress Bar Color Scheme",
+      "keywordPhrases" : [
+        "This sets the color of the indeterminate progress bar.",
+        "Default",
+        "Default",
+        "Rainbow",
+        "Red",
+        "Green",
+        "Blue",
+        "Yellow",
+        "Purple",
+        "Cyan",
+        "Orange",
+        "Default"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Progress bar height",
+      "identifier" : "Progress Bar Height",
+      "keywordPhrases" : [
+        "The progress bar goes at the top of the session. It cannot exceed the top margin height to avoid overlapping terminal contents."
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Send ASCII code when idle?",
+      "identifier" : "Send Code When Idle",
+      "keywordPhrases" : [
+        "Only use this if you really know what you’re doing!",
+        "Periodically send an ASCII code when idle"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Send character periodically while idle",
+      "identifier" : "Idle Code",
+      "keywordPhrases" : [
+        "ASCII Code"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Show progress bars",
+      "identifier" : "Enable Progress Bars",
+      "keywordPhrases" : [
+        "Paste bracketing tells compatible apps that text was inserted by a paste operation rather than typing. Some programs use this to treat pastes specially, such as by not auto-indenting it.",
+        "Show progress bars"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Status bar enabled",
+      "identifier" : "Show Status Bar",
+      "keywordPhrases" : [
+        "Shows a configurable status bar at the top of each session.",
+        "Status bar enabled"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Time between sending characters when idle",
+      "identifier" : "Idle Period",
+      "keywordPhrases" : [
+        "interval"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Timestamps",
+      "identifier" : "Timestamps Style",
+      "keywordPhrases" : [
+        "Over contents",
+        "Over contents",
+        "Over contents when mouse hovers over scrollbar",
+        "Next to contents",
+        "Over contents",
+        "Timestamps"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Undo close session timeout",
+      "identifier" : "Session Close Undo Timeout",
+      "keywordPhrases" : [
+
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Warn about short-lived sessions",
+      "identifier" : "ProfilesSessionPreferencesViewControllerPhonyShortLivedSessionsKey",
+      "keywordPhrases" : [
+        "If a session ends immediately after starting and this setting is enabled, keep it open so you can see what went wrong.",
+        "Warn about short-lived sessions"
+      ],
+      "profileTypes" : 1
+    }
+  ],
+  "settings" : [
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "key:Name",
+        "title" : "Archive sessions on closure"
+      },
+      "key" : "Archive On Closure",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "key:Name",
+        "title" : "Enable automatic session logging"
+      },
+      "key" : "Automatically Log",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "title" : "Buffer input by default"
+      },
+      "key" : "Buffer Input by Default",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "title" : "Lock pane by default",
+        "toolTip" : "Locked panes cannot be moved by dragging and require confirmation to close."
+      },
+      "key" : "Default Pane Locked",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "title" : "Open password manager automatically when a password prompt is detected",
+        "toolTip" : "When a password prompt appears, automatically open the password manager?"
+      },
+      "key" : "Open Password Manager Automatically",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "title" : "Prevent the system from sleeping while a session has this setting on."
+      },
+      "key" : "Prevent Sleep",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSPopUpButton",
+        "items" : [
+          "Default [0] = “default”",
+          "Rainbow [0] = “rainbow”",
+          "Red [0] = “red”",
+          "Green [0] = “green”",
+          "Blue [0] = “blue”",
+          "Yellow [0] = “yellow”",
+          "Purple [0] = “purple”",
+          "Cyan [0] = “cyan”",
+          "Orange [0] = “orange”"
+        ],
+        "toolTip" : "This sets the color of the indeterminate progress bar."
+      },
+      "key" : "Progress Bar Color Scheme",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "stringPopup"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSPopUpButton",
+        "items" : [
+          "Never [0]",
+          "Always [1]",
+          "If there are jobs besides: [2]"
+        ]
+      },
+      "key" : "Prompt Before Closing 2",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "popup"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSPopUpButton",
+        "items" : [
+          "No Action [0]",
+          "Close [1]",
+          "Restart [2]"
+        ]
+      },
+      "key" : "Close Sessions On End",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "popup"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSPopUpButton",
+        "items" : [
+          "Over contents [1]",
+          "Over contents when mouse hovers over scrollbar [2]",
+          "Next to contents [3]"
+        ]
+      },
+      "key" : "Timestamps Style",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "relatedView" : {
+        "class" : "NSTextField",
+        "label" : "Timestamps:"
+      },
+      "type" : "popup"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSPopUpButton",
+        "items" : [
+          "Raw data [0]",
+          "Plain text [1]",
+          "HTML [2]",
+          "asciinema [3]"
+        ]
+      },
+      "key" : "Plain Text Logging",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "popup"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSStepper",
+        "range" : [
+          "0.0",
+          "100.0",
+          "1.0"
+        ]
+      },
+      "hasStepper" : true,
+      "key" : "Progress Bar Height",
+      "range" : [
+        1,
+        3
+      ],
+      "type" : "integerTextField"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSTextField",
+        "placeholder" : "Interpolated String"
+      },
+      "key" : "Log Filename Format",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "stringTextField"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSTextField",
+        "toolTip" : "The progress bar goes at the top of the session. It cannot exceed the top margin height to avoid overlapping terminal contents."
+      },
+      "hasStepper" : true,
+      "key" : "Progress Bar Height",
+      "range" : [
+        1,
+        3
+      ],
+      "type" : "integerTextField"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "title" : "Avoid repainting while cursor is hidden to reduce flicker while scrolling",
+        "toolTip" : "This is not recommended."
+      },
+      "key" : "Reduce Flicker",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "title" : "Enabled",
+        "toolTip" : "Shows a configurable status bar at the top of each session."
+      },
+      "key" : "Timestamps Visible",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "title" : "Periodically send an ASCII code when idle",
+        "toolTip" : "Only use this if you really know what you’re doing!"
+      },
+      "key" : "Send Code When Idle",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "title" : "Show progress bars",
+        "toolTip" : "Paste bracketing tells compatible apps that text was inserted by a paste operation rather than typing. Some programs use this to treat pastes specially, such as by not auto-indenting it."
+      },
+      "key" : "Enable Progress Bars",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "title" : "Status bar enabled",
+        "toolTip" : "Shows a configurable status bar at the top of each session."
+      },
+      "key" : "Show Status Bar",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "title" : "Warn about short-lived sessions",
+        "toolTip" : "If a session ends immediately after starting and this setting is enabled, keep it open so you can see what went wrong."
+      },
+      "key" : "ProfilesSessionPreferencesViewControllerPhonyShortLivedSessionsKey",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "class" : "NSTextField"
+      },
+      "key" : "Session Close Undo Timeout",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "integerTextField"
+    },
+    {
+      "control" : {
+        "class" : "NSTextField",
+        "nextKeyView" : "key:BM Growl",
+        "placeholder" : "ASCII Code"
+      },
+      "key" : "Idle Code",
+      "range" : [
+        0,
+        256
+      ],
+      "type" : "integerTextField"
+    },
+    {
+      "control" : {
+        "class" : "NSTextField",
+        "placeholder" : "Interpolated String"
+      },
+      "key" : "Log Directory",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "stringTextField"
+    },
+    {
+      "control" : {
+        "class" : "NSTextField",
+        "placeholder" : "interval"
+      },
+      "key" : "Idle Period",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "doubleTextField"
+    },
+    {
+      "control" : {
+        "class" : "NSTextField",
+        "placeholder" : "~/Library/Application Support/<test app>/Archives"
+      },
+      "key" : "Archive Directory",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "stringTextField"
+    }
+  ]
+}

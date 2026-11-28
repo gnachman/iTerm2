@@ -49,6 +49,10 @@ extern NSString *const kProfileSessionHotkeyDidChange;
 
 - (void)selectGeneralTab;
 
+// The view controllers for the profile sub-tabs (General, Colors, Text, ...), including ones
+// whose tabs are currently removed because they don't apply to the selected profile type.
+- (NSArray<iTermProfilePreferencesBaseViewController *> *)tabViewControllers;
+
 - (void)openToProfileWithGuid:(NSString *)guid
              selectGeneralTab:(BOOL)selectGeneralTab
                         scope:(iTermVariableScope<iTermSessionScope> *)scope;

@@ -828,11 +828,18 @@ andEditComponentWithIdentifier:(NSString *)identifier
 
 - (NSWindow *)window {
     BOOL shouldPostWindowLoadNotification = !self.windowLoaded;
-    NSWindow *window = [super window];
-    if (shouldPostWindowLoadNotification) {
+    if (!shouldPostWindowLoadNotification) {
+        return [super window];
+    }
+    __block NSWindow *window = nil;
+    // The notification is inside the interval because its observers (one per control) are
+    // part of the cost of loading. They observe every panel's notification, so controls
+    // belonging to other live panels add to this interval too.
+    [iTermSettingsSignposts measureWindowLoad:^{
+        window = [super window];
         [[NSNotificationCenter defaultCenter] postNotificationName:kPreferencePanelDidLoadNotification
                                                             object:self];
-    }
+    }];
     return window;
 }
 
@@ -853,15 +860,17 @@ andEditComponentWithIdentifier:(NSString *)identifier
 }
 
 - (void)runAndShow:(BOOL)show {
-    if (show) {
-        [NSApp activateIgnoringOtherApps:YES];
-    }
-    [self window];
-    [_generalPreferencesViewController updateEnabledState];
-    [_profilesViewController selectFirstProfileIfNecessary];
-    if (!self.window.isVisible && show) {
-        [self showWindow:self];
-    }
+    [iTermSettingsSignposts measureShow:^{
+        if (show) {
+            [NSApp activateIgnoringOtherApps:YES];
+        }
+        [self window];
+        [self->_generalPreferencesViewController updateEnabledState];
+        [self->_profilesViewController selectFirstProfileIfNecessary];
+        if (!self.window.isVisible && show) {
+            [self showWindow:self];
+        }
+    }];
 }
 
 // Update the values in form fields to reflect the profile's state
@@ -1434,13 +1443,15 @@ andEditComponentWithIdentifier:(NSString *)identifier
     if (gSearchEngine) {
         return;
     }
-    gSearchEngine = [[iTermPreferencesSearchEngine alloc] init];
+    [iTermSettingsSignposts measureBuildSearchIndex:^{
+        gSearchEngine = [[iTermPreferencesSearchEngine alloc] init];
 
-    for (id<iTermSearchableViewController> viewController in self.searchableViewControllers) {
-        for (iTermPreferencesSearchDocument *doc in [viewController searchableViewControllerDocuments]) {
-            [gSearchEngine addDocumentToIndex:doc];
+        for (id<iTermSearchableViewController> viewController in self.searchableViewControllers) {
+            for (iTermPreferencesSearchDocument *doc in [viewController searchableViewControllerDocuments]) {
+                [gSearchEngine addDocumentToIndex:doc];
+            }
         }
-    }
+    }];
 }
 
 - (ProfileType)currentProfileType {

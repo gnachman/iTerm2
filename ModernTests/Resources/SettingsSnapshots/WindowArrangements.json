@@ -1,0 +1,273 @@
+{
+  "otherControls" : [
+    {
+      "accessibilityLabel" : "Help",
+      "action" : "helpClicked:",
+      "class" : "NSButton",
+      "helpButton" : true,
+      "tag" : -1
+    },
+    {
+      "action" : "browserNavigationPressed:",
+      "class" : "NSButton",
+      "tag" : -1,
+      "title" : "Let Other Sessions Show Pages Here…"
+    },
+    {
+      "action" : "clear:",
+      "class" : "NSButton",
+      "tag" : -1
+    },
+    {
+      "action" : "clear:",
+      "class" : "NSButton",
+      "tag" : -1
+    },
+    {
+      "action" : "clear:",
+      "class" : "NSButton",
+      "tag" : -1
+    },
+    {
+      "action" : "clear:",
+      "class" : "NSButton",
+      "tag" : -1
+    },
+    {
+      "action" : "deleteSelectedArrangement:",
+      "class" : "NSButton",
+      "nextKeyView" : "NSButton “Set Default”",
+      "title" : "-"
+    },
+    {
+      "action" : "modeChanged:",
+      "class" : "NSPopUpButton",
+      "items" : [
+        "Regular [0] = 0",
+        "Code Review [0] = 1",
+        "Diff [0] = 2"
+      ],
+      "tag" : -1
+    },
+    {
+      "action" : "profileChanged:",
+      "class" : "NSPopUpButton",
+      "items" : "dynamic",
+      "tag" : -1
+    },
+    {
+      "action" : "segmentClicked:",
+      "class" : "NSSegmentedControl",
+      "segments" : [
+        " [0]",
+        " [1]"
+      ]
+    },
+    {
+      "action" : "segmentClicked:",
+      "class" : "NSSegmentedControl",
+      "segments" : [
+        " [0]",
+        " [1]"
+      ]
+    },
+    {
+      "action" : "setDefault:",
+      "class" : "NSButton",
+      "nextKeyView" : "NSTableView",
+      "title" : "Set Default"
+    },
+    {
+      "action" : "splitLocationChanged:",
+      "class" : "NSSlider",
+      "continuous" : true,
+      "range" : [
+        "0.2",
+        "0.8"
+      ]
+    },
+    {
+      "action" : "splitOrientationChanged:",
+      "class" : "NSSegmentedControl",
+      "segments" : [
+        " [0]",
+        " [1]"
+      ]
+    },
+    {
+      "action" : "splitSideChanged:",
+      "class" : "NSSegmentedControl",
+      "segments" : [
+        "Left [0]",
+        "Right [1]"
+      ]
+    },
+    {
+      "action" : "toolbarSegmentClicked:",
+      "class" : "NSSegmentedControl",
+      "segments" : [
+        " [0]",
+        " [1]"
+      ]
+    },
+    {
+      "action" : "usageProviderChanged:",
+      "class" : "NSPopUpButton",
+      "items" : "dynamic",
+      "tag" : -1
+    },
+    {
+      "action" : "whatIsAWorkgroupClicked:",
+      "class" : "NSButton",
+      "tag" : -1,
+      "title" : "What is a Workgroup?"
+    },
+    {
+      "class" : "NSOutlineView",
+      "columns" : [
+        "node: Field"
+      ]
+    },
+    {
+      "class" : "NSPopUpButton",
+      "items" : "dynamic",
+      "tag" : -1
+    },
+    {
+      "class" : "NSTableView",
+      "columns" : [
+        "default: Default",
+        "AutomaticTableColumnIdentifier.1: Name"
+      ],
+      "nextKeyView" : "NSButton “-”"
+    },
+    {
+      "class" : "NSTableView",
+      "columns" : [
+        "item: Field"
+      ]
+    },
+    {
+      "class" : "NSTableView",
+      "columns" : [
+        "name: Name"
+      ]
+    },
+    {
+      "class" : "NSTextField"
+    },
+    {
+      "class" : "NSTextField"
+    },
+    {
+      "class" : "NSTextField"
+    },
+    {
+      "class" : "NSTextField"
+    },
+    {
+      "class" : "NSTextField"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "50%"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Back:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Command:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Command:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Every (sec):"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "File command:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Forward:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Location:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Max width:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Min width:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Mode:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Name:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "No session selected."
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Profile:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Provider:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Reload:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Select a workgroup on the left or click + to create one."
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Shortcut:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Split:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Toolbar Items:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "URL:"
+    },
+    {
+      "class" : "NSTextField",
+      "placeholder" : "Default (bundled script)"
+    },
+    {
+      "class" : "NSTextField",
+      "placeholder" : "Workgroup name"
+    },
+    {
+      "class" : "NSTextField",
+      "placeholder" : "git diff HEAD '\\(file)'"
+    },
+    {
+      "class" : "NSTextField",
+      "placeholder" : "https://example.com/ or \\(user.reviewURL)",
+      "toolTip" : "The page a browser session opens. It may include user variables, like \\(user.reviewURL). The browser navigates whenever their values change, for example after “it2 session set-var --peer-name Browser user.reviewURL https://example.com/” runs in another member of this workgroup, where Browser is this session’s name. Only http and https URLs are loaded this way."
+    }
+  ]
+}

@@ -1,0 +1,90 @@
+{
+  "otherControls" : [
+    {
+      "class" : "NSTextField",
+      "label" : "Instant Replay:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Page Zoom:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Privacy:"
+    }
+  ],
+  "searchDocuments" : [
+    {
+      "displayName" : "Browser page zoom",
+      "identifier" : "Browser Zoom",
+      "keywordPhrases" : [
+        "How much of the background image is visible through the background color.",
+        "slider"
+      ],
+      "profileTypes" : 2
+    },
+    {
+      "displayName" : "Enable Instant Replay (costs memory and CPU)",
+      "identifier" : "Instant Replay",
+      "keywordPhrases" : [
+        "Enable Instant Replay (costs memory and CPU)"
+      ],
+      "profileTypes" : 2
+    },
+    {
+      "displayName" : "Use /dev/null mode (no history, cookies, or other data saved)",
+      "identifier" : "Dev Null Mode",
+      "keywordPhrases" : [
+        "Use /dev/null mode (no history, cookies, or other data saved)"
+      ],
+      "profileTypes" : 2
+    }
+  ],
+  "settings" : [
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "title" : "Enable Instant Replay (costs memory and CPU)"
+      },
+      "key" : "Instant Replay",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "title" : "Use /dev/null mode (no history, cookies, or other data saved)"
+      },
+      "key" : "Dev Null Mode",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSSlider",
+        "continuous" : true,
+        "nextKeyView" : "key:Blur",
+        "range" : [
+          "5.0",
+          "500.0"
+        ],
+        "toolTip" : "How much of the background image is visible through the background color."
+      },
+      "key" : "Browser Zoom",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "slider"
+    }
+  ]
+}

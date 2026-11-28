@@ -1,0 +1,2240 @@
+{
+  "otherControls" : [
+    {
+      "accessibilityIdentifier" : "<uuid>",
+      "action" : "advancedGPU:",
+      "class" : "NSButton",
+      "title" : "Advanced GPU Settings…"
+    },
+    {
+      "accessibilityIdentifier" : "<uuid>",
+      "action" : "showBrowserScriptingPermissions:",
+      "class" : "NSButton",
+      "title" : "Manage Permissions…"
+    },
+    {
+      "accessibilityIdentifier" : "NoUserDefault Install AI Plugin",
+      "class" : "NSTextField",
+      "label" : "To ensure privacy, the AI features in iTerm2 require the installation of a plugin."
+    },
+    {
+      "accessibilityIdentifier" : "NoUserDefaultAIAPIKey",
+      "action" : "changeAPIKey:",
+      "class" : "NSButton",
+      "nextKeyView" : "NSPopUpButton defaultAIModelPopupDidChange:",
+      "title" : "Set API Key…"
+    },
+    {
+      "accessibilityLabel" : "Help",
+      "action" : "aiPromptHelp:",
+      "class" : "NSButton",
+      "helpButton" : true
+    },
+    {
+      "accessibilityLabel" : "Help",
+      "action" : "pythonAPIAuthHelp:",
+      "class" : "NSButton",
+      "helpButton" : true
+    },
+    {
+      "accessibilityLabel" : "Help",
+      "class" : "PopoverHelpButton",
+      "helpButton" : true,
+      "helpText" : "When you double-click in the terminal, a single word is selected. When your click is on a letter, the word boundary is found by grouping letters adjacent to the click location. You can extend the set of characters that are treated as belonging to a word with this setting.\n\nFor example, if `/` is considered part of a word, then double clicking on a path would select all the path components.\n\nYou can choose to define the characters considered part of a word with a regular expression. Then you can add specific substrings, such as `https://`, if you would prefer double-clicks on URLs to include the scheme. Generally the regular expression you provide will be a sequence of alternates separated by `|`."
+    },
+    {
+      "action" : "browseCustomFolder:",
+      "class" : "NSButton",
+      "title" : "Browse"
+    },
+    {
+      "action" : "browseScriptsFolder:",
+      "class" : "NSButton",
+      "title" : "Browse"
+    },
+    {
+      "action" : "defaultAIModelPopupDidChange:",
+      "class" : "NSPopUpButton",
+      "items" : "dynamic",
+      "nextKeyView" : "NSButton “Manage AI Models…”"
+    },
+    {
+      "action" : "eraseAllSettingsAndData:",
+      "class" : "NSButton",
+      "title" : "Erase All Settings and Data…"
+    },
+    {
+      "action" : "exportAllSettingsAndData:",
+      "class" : "NSButton",
+      "title" : "Export All Settings and Data…"
+    },
+    {
+      "action" : "importAllSettingsAndData:",
+      "class" : "NSButton",
+      "title" : "Import All Settings and Data…"
+    },
+    {
+      "action" : "installPlugin:",
+      "class" : "NSButton",
+      "nextKeyView" : "NSButton “↻”",
+      "title" : "Install…"
+    },
+    {
+      "action" : "ollamaBudgetModelChanged:",
+      "class" : "NSPopUpButton",
+      "items" : "dynamic",
+      "nextKeyView" : "key:AIZeroDataRetention"
+    },
+    {
+      "action" : "ollamaRegularModelChanged:",
+      "class" : "NSPopUpButton",
+      "items" : "dynamic",
+      "nextKeyView" : "NSPopUpButton ollamaBudgetModelChanged:"
+    },
+    {
+      "action" : "pushToCustomFolder:",
+      "class" : "NSButton",
+      "title" : "Save Now"
+    },
+    {
+      "action" : "reloadPlugin:",
+      "class" : "NSButton",
+      "nextKeyView" : "key:Enable AI",
+      "title" : "↻"
+    },
+    {
+      "action" : "resetAIPrompt:",
+      "class" : "NSButton",
+      "title" : "Reset"
+    },
+    {
+      "action" : "selectedPromptDidChange:",
+      "class" : "NSPopUpButton",
+      "items" : [
+        "Edit > Engage Artificial Intelligence [0]",
+        "---",
+        "AI Chat (no function calling) [1]",
+        "---",
+        "AI Chat + Read-Only Terminal Access [2]",
+        "AI Chat + Full Terminal Access [3]",
+        "---",
+        "AI Chat + Browser Access [4]",
+        "---",
+        "AI Chat + Read-Only Terminal + Browser Access [5]",
+        "AI Chat + Full Terminal + Browser Access [6]",
+        "---",
+        "AI Chat + Orchestration [7]",
+        "---",
+        "Code Review System Prompt [8]",
+        "---",
+        "Chat List Icon [9]"
+      ]
+    },
+    {
+      "action" : "settingChanged:",
+      "class" : "NSButton",
+      "nextKeyView" : "key:AdjustWindowForFontSizeChange",
+      "tag" : 1,
+      "title" : "Smart Window Placement",
+      "toolTip" : "Smart window placement puts new windows where the most free space is available."
+    },
+    {
+      "action" : "settingChanged:",
+      "class" : "NSButton",
+      "nextKeyView" : "key:AdjustWindowForFontSizeChange",
+      "tag" : 2,
+      "title" : "Remember the size and position of previously closed windows",
+      "toolTip" : "When enabled, the size and location of terminal windows are recorded when windows are closed. Later, when creating a new window, the recorded geometry is used instead of the size specified in the profile."
+    },
+    {
+      "action" : "settingChanged:",
+      "class" : "NSButton",
+      "nextKeyView" : "key:AdjustWindowForFontSizeChange",
+      "tag" : 3,
+      "title" : "Remember the position of previously closed windows and use size from profile",
+      "toolTip" : "When enabled, the locations of terminal windows are recorded when windows are closed. Later, when creating a new window, the window is placed in the same location (using the top left coordinate). The size is not saved; whatever rows and columns are specified in the window's originating profile are used to compute the size."
+    },
+    {
+      "action" : "settingChanged:",
+      "class" : "NSButton",
+      "nextKeyView" : "key:AdjustWindowForFontSizeChange",
+      "title" : "Let macOS decide the position of new windows and use size from profile",
+      "toolTip" : "When selected, macOS positions windows according to its whims. The window size comes from the rows and columns specified in the window’s originating profile."
+    },
+    {
+      "action" : "showManualAIConfigurationPanel:",
+      "class" : "NSButton",
+      "nextKeyView" : "NSPopUpButton ollamaRegularModelChanged:",
+      "title" : "Manage AI Models…"
+    },
+    {
+      "action" : "updateAIModels:",
+      "class" : "NSButton",
+      "nextKeyView" : "key:AI Timeout",
+      "title" : "Update Now"
+    },
+    {
+      "action" : "warning:",
+      "class" : "NSButton",
+      "nextKeyView" : "key:OpenBookmark",
+      "title" : "⚠️"
+    },
+    {
+      "class" : "ImageViewWithPopoverMessage",
+      "toolTip" : "<set in code>"
+    },
+    {
+      "class" : "NSButtonTextField",
+      "label" : "⚠️"
+    },
+    {
+      "class" : "NSImageView"
+    },
+    {
+      "class" : "NSImageView"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "<set in code>",
+      "toolTip" : "<set in code>"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "<set in code>",
+      "toolTip" : "<set in code>"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "AI Completion:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "AI Model:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "API Key:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Access:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Act in Web Browser"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Allow sending of clipboard contents?"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "App Updates:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Attaching:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Backup & restore:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Bonjour:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Budget:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Characters considered part of a word"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Chat Permissons:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Check Terminal State"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Checking plugin status…"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Clipboard History:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Clipboard:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Command selection:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Consent:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Control Terminal"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Copy Mode:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Copy:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "External  settings:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Full screen:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "GPU Renderer:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Instant Replay:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Memory usage per session (in MB)"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "New window placement:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "No data is sent to third parties without your explicit permission."
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Pasting:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Pause a pane if catching up would take longer than (seconds):"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Pausing:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Performance:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Plugin:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Profile:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Python API:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Regular:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Requires tmux 2.9 or later."
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Reset:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Resizing:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Run Commands"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Save changes:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Selection:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Sessions processing output at once:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Shell Integration Updates:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Status Bar:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "The “pause” feature requires tmux 3.2 or later."
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "These settings define the default permissions for new chats."
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "This build is in the nightly build channel. It cannot update to beta or release builds."
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "This setting also enables ligature support in the GPU renderer."
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Timeout:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Titles:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "View Contents"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "View Manpages"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "When attaching, open unrecognized windows in"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "When enabled, everything you type in the Composer will be shared with your AI provider."
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Window restoration policy:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Write to Clipboard"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Write to Filesystem"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "You will always be prompted before data is shared."
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Your AI provider may charge for each token used."
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "seconds"
+    }
+  ],
+  "searchDocuments" : [
+    {
+      "displayName" : "AI timeout",
+      "identifier" : "AI Timeout",
+      "keywordPhrases" : [
+
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Act in Web Browser",
+      "identifier" : "AIPermissionActInWebBrowser",
+      "keywordPhrases" : [
+        "Ask Each Time",
+        "Ask Each Time",
+        "Allow Without Asking",
+        "Never Allow",
+        "Ask Each Time",
+        "Act in Web Browser"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Add Bonjour hosts to Profiles",
+      "identifier" : "EnableRendezvous",
+      "keywordPhrases" : [
+        "Add Bonjour hosts to Profiles"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Adjust window when changing font size",
+      "identifier" : "AdjustWindowForFontSizeChange",
+      "keywordPhrases" : [
+        "If enabled, changes to font size will try to preserve session dimensions.",
+        "Adjust window when changing font size"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Advanced GPU settings",
+      "identifier" : "<uuid>",
+      "keywordPhrases" : [
+        "Disable GPU renderer when disconnected from power",
+        "Disable GPU renderer in low power mode",
+        "Prefer integrated to discrete GPU"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Allow sending of clipboard contents?",
+      "identifier" : "PhonyAllowSendingClipboardContents",
+      "keywordPhrases" : [
+        "Ask Each Time",
+        "Ask Each Time",
+        "Never",
+        "Always",
+        "Ask Each Time",
+        "Allow sending of clipboard contents?"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Always open at least one terminal window at startup",
+      "identifier" : "AlwaysOpenWindowAtStartup",
+      "keywordPhrases" : [
+        "When you have selected “Use System Window Restoration Policy”, iTerm2 will not open a new window on launch if there are auto-launch scripts, a hotkey window is defined, or there are any buried sessions. Enable this to force a new window to be opened regardless.",
+        "Always open at least one terminal window at startup"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Applications in terminal may access clipboard",
+      "identifier" : "AllowClipboardAccess",
+      "keywordPhrases" : [
+        "Clipboard access via an escape code poses a security risk if running untrusted applications.",
+        "Applications in terminal may access clipboard"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Authentication method for Python API",
+      "identifier" : "API Authentication Method",
+      "keywordPhrases" : [
+        "Require “Automation” permission",
+        "Require “Automation” permission",
+        "Allow all apps to connect",
+        "Require “Automation” permission"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Automatic",
+      "identifier" : "MaximumConcurrentTokenExecutionsAutomatic",
+      "keywordPhrases" : [
+        "Automatic"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Automatically bury the tmux client session after connecting",
+      "identifier" : "AutoHideTmuxClientSession",
+      "keywordPhrases" : [
+        "Buried sessions appear under Session > Buried Sessions. When this setting is enabled, window sizes are restored when attaching to an existing tmux session.",
+        "Automatically bury the tmux client session after connecting"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Automatically enter copy mode on Shift+Arrow key with selection",
+      "identifier" : "EnterCopyModeAutomatically",
+      "keywordPhrases" : [
+        "When this is enabled, shift+arrow key will extend an existing selection. If there is no selection, this has no effect.",
+        "Automatically enter copy mode on Shift+Arrow key with selection"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Automatically update available AI models from live online database",
+      "identifier" : "AIModelUpdatesEnabled",
+      "keywordPhrases" : [
+        "Automatically update available AI models from live online database"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Characters considered part of a word",
+      "identifier" : "WordCharacters",
+      "keywordPhrases" : [
+        "Characters considered part of a word"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Characters considered part of a word",
+      "identifier" : "WordSelectionRegexPattern",
+      "keywordPhrases" : [
+        "Characters considered part of a word"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Check Terminal State",
+      "identifier" : "AIPermissionCheckTerminalState",
+      "keywordPhrases" : [
+        "Ask Each Time",
+        "Ask Each Time",
+        "Provide Automatically",
+        "Never Allow",
+        "Ask Each Time",
+        "Check Terminal State"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Check for updates automatically",
+      "identifier" : "SUEnableAutomaticChecks",
+      "keywordPhrases" : [
+        "Check for updates automatically"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Clicking on a command selects it to restrict Find and Filter",
+      "identifier" : "ClickToSelectCommand",
+      "keywordPhrases" : [
+        "When this is enabled, you can click on a command or its output to restrict Find and Filter to its output. The selected command gets highlighted and other commands get dimmed. This requires shell integration to be installed.",
+        "Clicking on a command selects it to restrict Find and Filter"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Confirm \"Quit iTerm2 (⌘Q)\"",
+      "identifier" : "PromptOnQuit",
+      "keywordPhrases" : [
+        "Confirm \"Quit iTerm2 (⌘Q)\""
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Confirm closing multiple sessions",
+      "identifier" : "OnlyWhenMoreTabs",
+      "keywordPhrases" : [
+        "Confirm closing multiple sessions"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Control Terminal",
+      "identifier" : "AIPermissionTypeForYou",
+      "keywordPhrases" : [
+        "Ask Each Time",
+        "Ask Each Time",
+        "Allow Without Asking",
+        "Never Allow",
+        "Ask Each Time",
+        "Control Terminal"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Copied text includes trailing newline",
+      "identifier" : "CopyLastNewline",
+      "keywordPhrases" : [
+        "Copied text includes trailing newline"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Copy to clipboard on selection",
+      "identifier" : "CopySelection",
+      "keywordPhrases" : [
+        "Copy to clipboard on selection"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Custom Python API Scripts Folder",
+      "identifier" : "UseCustomScriptsFolder",
+      "keywordPhrases" : [
+        "Custom Python API Scripts Folder"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Custom folder for Python API scripts",
+      "identifier" : "CustomScriptsFolder",
+      "keywordPhrases" : [
+
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Default model for new AI chats",
+      "identifier" : "AiModel",
+      "keywordPhrases" : [
+        "AI default provider",
+        "AI manual model default"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Disable all confirmations on system shutdown, restart, and log out",
+      "identifier" : "NeverBlockSystemShutdown",
+      "keywordPhrases" : [
+        "Disable all confirmations on system shutdown, restart, and log out"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Double-click performs smart selection",
+      "identifier" : "DoubleClickPerformsSmartSelection",
+      "keywordPhrases" : [
+        "When this option is off, double click selects a word as defined by “characters considered part of word for selection” in the General tab. When this option is on, double click uses smart selection to select file names, URLs, etc., using regular expressions defined in Profiles>Advanced>Smart Selection.",
+        "Double-click performs smart selection"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Each tab may have its own window title",
+      "identifier" : "SeparateWindowTitlePerTab",
+      "keywordPhrases" : [
+        "The OSC 0 and OSC 2 control sequences set the window title. This setting controls whether such a control sequence changes the window title associated with all sessions in the window, or only with the one in which it was received. The window title is derived from the window title associated with the currently active session in that window.",
+        "Each tab may have its own window title"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Edit > Engage Artificial Intelligence",
+      "identifier" : "NoUserDefaultAIPromptPlaceholder",
+      "keywordPhrases" : [
+        "Edit > Engage Artificial Intelligence"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Enable Python API",
+      "identifier" : "EnableAPIServer",
+      "keywordPhrases" : [
+        "Enable Python API"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Enable generative AI features",
+      "identifier" : "Enable AI",
+      "keywordPhrases" : [
+        "Enable generative AI features"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Enable support for right-to-left scripts",
+      "identifier" : "Bidi",
+      "keywordPhrases" : [
+        "Displays Arabic, Hebrew, and other right-to-left scripts in their correct visual order.",
+        "Enable support for right-to-left scripts"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Enable “zero data retention” (send whole conversation every time)",
+      "identifier" : "AIZeroDataRetention",
+      "keywordPhrases" : [
+        "Enable “zero data retention” (send whole conversation every time)"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Even if there are no windows",
+      "identifier" : "PromptOnQuitEvenIfThereAreNoWindows",
+      "keywordPhrases" : [
+        "Even if there are no windows"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "GPU rendering",
+      "identifier" : "UseMetal",
+      "keywordPhrases" : [
+        "When enabled, terminals are rendered using the GPU. This improves performance.",
+        "GPU rendering"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Ignore non-critical shell integration updates",
+      "identifier" : "NotifyOnlyForCriticalShellIntegrationUpdates",
+      "keywordPhrases" : [
+        "Ignore non-critical shell integration updates"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Install AI Plugin",
+      "identifier" : "NoUserDefault Install AI Plugin",
+      "keywordPhrases" : [
+        "AI Plugin"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Instant Replay memory usage limit",
+      "identifier" : "IRMemory",
+      "keywordPhrases" : [
+
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "List of Characters",
+      "identifier" : "WordSelectionMode",
+      "keywordPhrases" : [
+        "List of Characters",
+        "List of Characters",
+        "Regular Expression",
+        "List of Characters"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Load settings from a custom folder or URL",
+      "identifier" : "LoadPrefsFromCustomFolder",
+      "keywordPhrases" : [
+        "Load settings from a custom folder or URL"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Manage AI API Keys",
+      "identifier" : "NoUserDefaultAIAPIKey",
+      "keywordPhrases" : [
+        "Set API key for AI",
+        "OpenAI Anthropic Gemini DeepSeek API keys"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Maximize throughput at the cost of higher latency",
+      "identifier" : "metalMaximizeThroughput",
+      "keywordPhrases" : [
+        "Maximize throughput at the cost of higher latency"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Mirror tmux paste buffer to local clipboard",
+      "identifier" : "TmuxSyncClipboard",
+      "keywordPhrases" : [
+        "Mirror tmux paste buffer to local clipboard"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Native full screen windows",
+      "identifier" : "UseLionStyleFullscreen",
+      "keywordPhrases" : [
+        "Native full screen windows animate into their own desktop. Non-native full screen windows quickly expand to fill the window's screen.",
+        "Native full screen windows"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "New window placement",
+      "identifier" : "WindowPlacement",
+      "keywordPhrases" : [
+        "Let macOS decide the position of new windows and use size from profile",
+        "Remember the position of previously closed windows and use size from profile",
+        "Remember the size and position of previously closed windows",
+        "Smart Window Placement"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Offer AI command suggestion in Composer & Auto Composer",
+      "identifier" : "AICompletion",
+      "keywordPhrases" : [
+        "Offer AI command suggestion in Composer & Auto Composer"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Open profiles window",
+      "identifier" : "OpenBookmark",
+      "keywordPhrases" : [
+        "Open profiles window"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Open tmux windows as tabs in the attaching window",
+      "identifier" : "PhonyOpenTmuxWindowsAsTabsInAttachingWindow",
+      "keywordPhrases" : [
+        "Open tmux windows as tabs in the attaching window"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Pause a tmux pane if it would take more than this many seconds to catch up.",
+      "identifier" : "TmuxPauseModeAgeLimit",
+      "keywordPhrases" : [
+
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Permissions for scripts and remote hosts",
+      "identifier" : "<uuid>",
+      "keywordPhrases" : [
+        "Python API browser JavaScript load URL allowed websites",
+        "ssh",
+        "it2",
+        "remote",
+        "always allow",
+        "api access over ssh"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Quit when all windows are closed",
+      "identifier" : "QuitWhenAllWindowsClosed",
+      "keywordPhrases" : [
+        "Quit when all windows are closed"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Restore windows to same Spaces",
+      "identifier" : "RestoreWindowsToSameSpaces",
+      "keywordPhrases" : [
+        "When relaunching, restore windows on to the same Space that they were on before. If disabled, windows will be restored into the current Space.",
+        "Restore windows to same Spaces"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Run Commands",
+      "identifier" : "AIPermissionRunCommands",
+      "keywordPhrases" : [
+        "Ask Each Time",
+        "Ask Each Time",
+        "Allow Without Asking",
+        "Never Allow",
+        "Ask Each Time",
+        "Run Commands"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Save changes",
+      "identifier" : "NoSyncNeverRemindPrefsChangesLostForFile_selection",
+      "keywordPhrases" : [
+        "Automatically",
+        "Automatically",
+        "Manually",
+        "When Quitting",
+        "Automatically",
+        "Save changes"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Save copy/paste and command history to disk",
+      "identifier" : "SavePasteHistory",
+      "keywordPhrases" : [
+        "Save copy/paste and command history to disk"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Sessions processing output at once",
+      "identifier" : "MaximumConcurrentTokenExecutions",
+      "keywordPhrases" : [
+        "slider"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Status bar shows tmux status bar content, not native components",
+      "identifier" : "UseTmuxStatusBar",
+      "keywordPhrases" : [
+        "Status bar shows tmux status bar content, not native components"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Triple-click selects entire wrapped lines",
+      "identifier" : "TripleClickSelectsFullWrappedLines",
+      "keywordPhrases" : [
+        "If disabled, then triple click selects one line as it appears onscreen.",
+        "Triple-click selects entire wrapped lines"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Unpause automatically",
+      "identifier" : "TmuxUnpauseAutomatically",
+      "keywordPhrases" : [
+        "Unpause automatically"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Update to Beta test releases",
+      "identifier" : "CheckTestRelease",
+      "keywordPhrases" : [
+        "Selects whether to install the beta or release build when updating.",
+        "Update to Beta test releases"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Use AI to check safety of commands before running them",
+      "identifier" : "AI Safety Check",
+      "keywordPhrases" : [
+        "Use AI to check safety of commands before running them"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Use SSH integration for ssh: URLs",
+      "identifier" : "SshIntegrationForURLs",
+      "keywordPhrases" : [
+        "Use SSH integration for ssh: URLs"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Use “tmux” profile rather than profile of the connecting session",
+      "identifier" : "TmuxUsesDedicatedProfile",
+      "keywordPhrases" : [
+        "Use “tmux” profile rather than profile of the connecting session"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "View Contents",
+      "identifier" : "AIPermissionViewHistory",
+      "keywordPhrases" : [
+        "Ask Each Time",
+        "Ask Each Time",
+        "Allow Without Asking",
+        "Never Allow",
+        "Ask Each Time",
+        "View Contents"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "View Manpages",
+      "identifier" : "AIPermissionViewManpages",
+      "keywordPhrases" : [
+        "Ask Each Time",
+        "Ask Each Time",
+        "Allow Without Asking",
+        "Never Allow",
+        "Ask Each Time",
+        "View Manpages"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Warn before pausing",
+      "identifier" : "TmuxWarnBeforePausing",
+      "keywordPhrases" : [
+        "Warn before pausing"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "When attaching, open unrecognized windows in",
+      "identifier" : "PhonyOpenUnrecognizedTmuxWindowsIn",
+      "keywordPhrases" : [
+        "Windows",
+        "Windows",
+        "Tabs in a new window",
+        "Windows",
+        "When attaching, open unrecognized windows in"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "When pasting a dropped filename, wrap it in double quotes",
+      "identifier" : "WrapDroppedFilenamesInQuotesWhenPasting",
+      "keywordPhrases" : [
+        "When this is enabled, dragging a file into the terminal pastes its path wrapped in double quotes so that spaces and special characters are preserved. When disabled, special characters in the path are escaped with backslashes instead.",
+        "When pasting a dropped filename, wrap it in double quotes"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Window restoration policy",
+      "identifier" : "OpenArrangementAtStartup",
+      "keywordPhrases" : [
+        "Open Default Window Arrangement",
+        "Use System Window Restoration Setting",
+        "Open Default Window Arrangement",
+        "Only Restore Hotkey Window",
+        "Open Default Window Arrangement",
+        "Window restoration policy"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Write to Clipboard",
+      "identifier" : "AIPermissionWriteToClipboard",
+      "keywordPhrases" : [
+        "Ask Each Time",
+        "Ask Each Time",
+        "Allow Without Asking",
+        "Never Allow",
+        "Ask Each Time",
+        "Write to Clipboard"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Write to Filesystem",
+      "identifier" : "AIPermissionWriteToFilesystem",
+      "keywordPhrases" : [
+        "Ask Each Time",
+        "Ask Each Time",
+        "Allow Without Asking",
+        "Never Allow",
+        "Ask Each Time",
+        "Write to Filesystem"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Zoom maximizes vertically only",
+      "identifier" : "MaxVertically",
+      "keywordPhrases" : [
+        "\"Zoom\" is the green button, except on OS 10.10 where you must hold Option while pressing the green button.",
+        "Zoom maximizes vertically only"
+      ],
+      "profileTypes" : 3
+    }
+  ],
+  "settings" : [
+    {
+      "control" : {
+        "accessibilityIdentifier" : "NoUserDefaultAIPromptPlaceholder",
+        "class" : "NSTextView"
+      },
+      "key" : "NoUserDefaultAIPromptPlaceholder",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "relatedView" : {
+        "action" : "selectedPromptDidChange:",
+        "class" : "NSPopUpButton",
+        "items" : [
+          "Edit > Engage Artificial Intelligence [0]",
+          "---",
+          "AI Chat (no function calling) [1]",
+          "---",
+          "AI Chat + Read-Only Terminal Access [2]",
+          "AI Chat + Full Terminal Access [3]",
+          "---",
+          "AI Chat + Browser Access [4]",
+          "---",
+          "AI Chat + Read-Only Terminal + Browser Access [5]",
+          "AI Chat + Full Terminal + Browser Access [6]",
+          "---",
+          "AI Chat + Orchestration [7]",
+          "---",
+          "Code Review System Prompt [8]",
+          "---",
+          "Chat List Icon [9]"
+        ]
+      },
+      "type" : "stringTextView"
+    },
+    {
+      "control" : {
+        "accessibilityLabel" : "Confirm \"Quit iTerm2 (⌘)\" even if there are no windows",
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "NSButton “Smart Window Placement”",
+        "title" : "Even if there are no windows"
+      },
+      "key" : "PromptOnQuitEvenIfThereAreNoWindows",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "NSButton “Install…”",
+        "title" : "Use AI to check safety of commands before running them"
+      },
+      "key" : "AI Safety Check",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "NSButton “Smart Window Placement”",
+        "title" : "Confirm \"Quit iTerm2 (⌘Q)\""
+      },
+      "key" : "PromptOnQuit",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "NSButton “Smart Window Placement”",
+        "title" : "Disable all confirmations on system shutdown, restart, and log out"
+      },
+      "key" : "NeverBlockSystemShutdown",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "NSButton “Update Now”",
+        "title" : "Automatically update available AI models from live online database"
+      },
+      "key" : "AIModelUpdatesEnabled",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "id:NoUserDefaultAIAPIKey",
+        "title" : "Enable generative AI features"
+      },
+      "key" : "Enable AI",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "key:AIModelUpdatesEnabled",
+        "title" : "Enable “zero data retention” (send whole conversation every time)"
+      },
+      "key" : "AIZeroDataRetention",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "key:AlwaysOpenWindowAtStartup",
+        "title" : "Restore windows to same Spaces",
+        "toolTip" : "When relaunching, restore windows on to the same Space that they were on before. If disabled, windows will be restored into the current Space."
+      },
+      "key" : "RestoreWindowsToSameSpaces",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "key:CheckTestRelease",
+        "title" : "Check for updates automatically"
+      },
+      "key" : "SUEnableAutomaticChecks",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "key:CopyLastNewline",
+        "title" : "Copy to clipboard on selection"
+      },
+      "key" : "CopySelection",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "key:CopySelection",
+        "title" : "Enable Python API"
+      },
+      "key" : "EnableAPIServer",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "key:CopySelection",
+        "title" : "GPU rendering",
+        "toolTip" : "When enabled, terminals are rendered using the GPU. This improves performance."
+      },
+      "key" : "UseMetal",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "key:CopySelection",
+        "title" : "Maximize throughput at the cost of higher latency"
+      },
+      "key" : "metalMaximizeThroughput",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "key:CopySelection",
+        "title" : "Save copy/paste and command history to disk"
+      },
+      "key" : "SavePasteHistory",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "key:MaxVertically",
+        "title" : "Adjust window when changing font size",
+        "toolTip" : "If enabled, changes to font size will try to preserve session dimensions."
+      },
+      "key" : "AdjustWindowForFontSizeChange",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "key:OpenArrangementAtStartup",
+        "title" : "Always open at least one terminal window at startup",
+        "toolTip" : "When you have selected “Use System Window Restoration Policy”, iTerm2 will not open a new window on launch if there are auto-launch scripts, a hotkey window is defined, or there are any buried sessions. Enable this to force a new window to be opened regardless."
+      },
+      "key" : "AlwaysOpenWindowAtStartup",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "key:PromptOnQuit",
+        "title" : "Confirm closing multiple sessions"
+      },
+      "key" : "OnlyWhenMoreTabs",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "key:RestoreWindowsToSameSpaces",
+        "title" : "Open profiles window"
+      },
+      "key" : "OpenBookmark",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "key:SUEnableAutomaticChecks",
+        "title" : "Add Bonjour hosts to Profiles"
+      },
+      "key" : "EnableRendezvous",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "key:SUEnableAutomaticChecks",
+        "title" : "Ignore non-critical shell integration updates"
+      },
+      "key" : "NotifyOnlyForCriticalShellIntegrationUpdates",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "title" : "Applications in terminal may access clipboard",
+        "toolTip" : "Clipboard access via an escape code poses a security risk if running untrusted applications."
+      },
+      "key" : "AllowClipboardAccess",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "title" : "Automatic"
+      },
+      "key" : "MaximumConcurrentTokenExecutionsAutomatic",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "title" : "Automatically bury the tmux client session after connecting",
+        "toolTip" : "Buried sessions appear under Session > Buried Sessions. When this setting is enabled, window sizes are restored when attaching to an existing tmux session."
+      },
+      "key" : "AutoHideTmuxClientSession",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "title" : "Automatically enter copy mode on Shift+Arrow key with selection",
+        "toolTip" : "When this is enabled, shift+arrow key will extend an existing selection. If there is no selection, this has no effect."
+      },
+      "key" : "EnterCopyModeAutomatically",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "title" : "Clicking on a command selects it to restrict Find and Filter",
+        "toolTip" : "When this is enabled, you can click on a command or its output to restrict Find and Filter to its output. The selected command gets highlighted and other commands get dimmed. This requires shell integration to be installed."
+      },
+      "key" : "ClickToSelectCommand",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "title" : "Copied text includes trailing newline"
+      },
+      "key" : "CopyLastNewline",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "title" : "Custom Python API Scripts Folder"
+      },
+      "key" : "UseCustomScriptsFolder",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "title" : "Disable GPU renderer in low power mode"
+      },
+      "key" : "disableMetalInLowPowerMode",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "title" : "Disable GPU renderer when disconnected from power"
+      },
+      "key" : "disableMetalWhenUnplugged",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "title" : "Double-click performs smart selection",
+        "toolTip" : "When this option is off, double click selects a word as defined by “characters considered part of word for selection” in the General tab. When this option is on, double click uses smart selection to select file names, URLs, etc., using regular expressions defined in Profiles>Advanced>Smart Selection."
+      },
+      "key" : "DoubleClickPerformsSmartSelection",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "title" : "Each tab may have its own window title",
+        "toolTip" : "The OSC 0 and OSC 2 control sequences set the window title. This setting controls whether such a control sequence changes the window title associated with all sessions in the window, or only with the one in which it was received. The window title is derived from the window title associated with the currently active session in that window."
+      },
+      "key" : "SeparateWindowTitlePerTab",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "title" : "Enable support for right-to-left scripts",
+        "toolTip" : "Displays Arabic, Hebrew, and other right-to-left scripts in their correct visual order."
+      },
+      "key" : "Bidi",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "title" : "Load settings from a custom folder or URL"
+      },
+      "key" : "LoadPrefsFromCustomFolder",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "title" : "Mirror tmux paste buffer to local clipboard"
+      },
+      "key" : "TmuxSyncClipboard",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "title" : "Native full screen windows",
+        "toolTip" : "Native full screen windows animate into their own desktop. Non-native full screen windows quickly expand to fill the window's screen."
+      },
+      "key" : "UseLionStyleFullscreen",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "title" : "Offer AI command suggestion in Composer & Auto Composer"
+      },
+      "key" : "AICompletion",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "title" : "Open tmux windows as tabs in the attaching window"
+      },
+      "key" : "PhonyOpenTmuxWindowsAsTabsInAttachingWindow",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "title" : "Prefer integrated to discrete GPU"
+      },
+      "key" : "preferIntegratedGPU",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "title" : "Quit when all windows are closed"
+      },
+      "key" : "QuitWhenAllWindowsClosed",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "title" : "Status bar shows tmux status bar content, not native components"
+      },
+      "key" : "UseTmuxStatusBar",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "title" : "Triple-click selects entire wrapped lines",
+        "toolTip" : "If disabled, then triple click selects one line as it appears onscreen."
+      },
+      "key" : "TripleClickSelectsFullWrappedLines",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "title" : "Unpause automatically"
+      },
+      "key" : "TmuxUnpauseAutomatically",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "title" : "Update to Beta test releases",
+        "toolTip" : "Selects whether to install the beta or release build when updating."
+      },
+      "key" : "CheckTestRelease",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "title" : "Use SSH integration for ssh: URLs"
+      },
+      "key" : "SshIntegrationForURLs",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "title" : "Use “tmux” profile rather than profile of the connecting session"
+      },
+      "key" : "TmuxUsesDedicatedProfile",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "title" : "Warn before pausing"
+      },
+      "key" : "TmuxWarnBeforePausing",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "title" : "When pasting a dropped filename, wrap it in double quotes",
+        "toolTip" : "When this is enabled, dragging a file into the terminal pastes its path wrapped in double quotes so that spaces and special characters are preserved. When disabled, special characters in the path are escaped with backslashes instead."
+      },
+      "key" : "WrapDroppedFilenamesInQuotesWhenPasting",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "title" : "Zoom maximizes vertically only",
+        "toolTip" : "\"Zoom\" is the green button, except on OS 10.10 where you must hold Option while pressing the green button."
+      },
+      "key" : "MaxVertically",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSPopUpButton",
+        "items" : [
+          "Ask Each Time [0]",
+          "Allow Without Asking [1]",
+          "Never Allow [2]"
+        ]
+      },
+      "key" : "AIPermissionActInWebBrowser",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "relatedView" : {
+        "class" : "NSTextField",
+        "label" : "Act in Web Browser"
+      },
+      "type" : "unsignedIntegerPopup"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSPopUpButton",
+        "items" : [
+          "Ask Each Time [0]",
+          "Allow Without Asking [1]",
+          "Never Allow [2]"
+        ]
+      },
+      "key" : "AIPermissionRunCommands",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "relatedView" : {
+        "class" : "NSTextField",
+        "label" : "Run Commands"
+      },
+      "type" : "unsignedIntegerPopup"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSPopUpButton",
+        "items" : [
+          "Ask Each Time [0]",
+          "Allow Without Asking [1]",
+          "Never Allow [2]"
+        ]
+      },
+      "key" : "AIPermissionTypeForYou",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "relatedView" : {
+        "class" : "NSTextField",
+        "label" : "Control Terminal"
+      },
+      "type" : "unsignedIntegerPopup"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSPopUpButton",
+        "items" : [
+          "Ask Each Time [0]",
+          "Allow Without Asking [1]",
+          "Never Allow [2]"
+        ]
+      },
+      "key" : "AIPermissionViewHistory",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "relatedView" : {
+        "class" : "NSTextField",
+        "label" : "View Contents"
+      },
+      "type" : "unsignedIntegerPopup"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSPopUpButton",
+        "items" : [
+          "Ask Each Time [0]",
+          "Allow Without Asking [1]",
+          "Never Allow [2]"
+        ]
+      },
+      "key" : "AIPermissionViewManpages",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "relatedView" : {
+        "class" : "NSTextField",
+        "label" : "View Manpages"
+      },
+      "type" : "unsignedIntegerPopup"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSPopUpButton",
+        "items" : [
+          "Ask Each Time [0]",
+          "Allow Without Asking [1]",
+          "Never Allow [2]"
+        ]
+      },
+      "key" : "AIPermissionWriteToClipboard",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "relatedView" : {
+        "class" : "NSTextField",
+        "label" : "Write to Clipboard"
+      },
+      "type" : "unsignedIntegerPopup"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSPopUpButton",
+        "items" : [
+          "Ask Each Time [0]",
+          "Allow Without Asking [1]",
+          "Never Allow [2]"
+        ]
+      },
+      "key" : "AIPermissionWriteToFilesystem",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "relatedView" : {
+        "class" : "NSTextField",
+        "label" : "Write to Filesystem"
+      },
+      "type" : "unsignedIntegerPopup"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSPopUpButton",
+        "items" : [
+          "Ask Each Time [0]",
+          "Provide Automatically [1]",
+          "Never Allow [2]"
+        ]
+      },
+      "key" : "AIPermissionCheckTerminalState",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "relatedView" : {
+        "class" : "NSTextField",
+        "label" : "Check Terminal State"
+      },
+      "type" : "unsignedIntegerPopup"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSPopUpButton",
+        "items" : [
+          "Ask Each Time [2]",
+          "Never [0]",
+          "Always [1]"
+        ]
+      },
+      "key" : "PhonyAllowSendingClipboardContents",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "relatedView" : {
+        "class" : "NSTextField",
+        "label" : "Allow sending of clipboard contents?"
+      },
+      "type" : "popup"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSPopUpButton",
+        "items" : [
+          "Automatically [2]",
+          "Manually [1]",
+          "When Quitting [0]"
+        ]
+      },
+      "key" : "NoSyncNeverRemindPrefsChangesLostForFile_selection",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "relatedView" : {
+        "class" : "NSTextField",
+        "label" : "Save changes:"
+      },
+      "type" : "popup"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSPopUpButton",
+        "items" : [
+          "List of Characters [0]",
+          "Regular Expression [1]"
+        ]
+      },
+      "key" : "WordSelectionMode",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "popup"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSPopUpButton",
+        "items" : [
+          "Require “Automation” permission [0]",
+          "Allow all apps to connect [1]"
+        ]
+      },
+      "key" : "API Authentication Method",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "popup"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSPopUpButton",
+        "items" : [
+          "Use System Window Restoration Setting [0]",
+          "Open Default Window Arrangement [1]",
+          "Only Restore Hotkey Window [2]"
+        ],
+        "nextKeyView" : "NSButton “⚠️”"
+      },
+      "key" : "OpenArrangementAtStartup",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "relatedView" : {
+        "class" : "NSTextField",
+        "label" : "Window restoration policy:"
+      },
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSPopUpButton",
+        "items" : [
+          "Windows [0]",
+          "Tabs in a new window [1]"
+        ]
+      },
+      "key" : "PhonyOpenUnrecognizedTmuxWindowsIn",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "relatedView" : {
+        "class" : "NSTextField",
+        "label" : "When attaching, open unrecognized windows in"
+      },
+      "type" : "popup"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSSlider",
+        "continuous" : true,
+        "range" : [
+          "2.0",
+          "16.0"
+        ],
+        "tickMarks" : 15
+      },
+      "key" : "MaximumConcurrentTokenExecutions",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "slider"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSTextField"
+      },
+      "key" : "TmuxPauseModeAgeLimit",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "unsignedIntegerTextField"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSTextField",
+        "nextKeyView" : "key:AI Safety Check"
+      },
+      "key" : "AI Timeout",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "integerTextField"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSTextField",
+        "nextKeyView" : "key:EnableRendezvous"
+      },
+      "key" : "WordCharacters",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "relatedView" : {
+        "class" : "NSTextField",
+        "label" : "Characters considered part of a word"
+      },
+      "type" : "stringTextField"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSTextField",
+        "nextKeyView" : "key:EnableRendezvous"
+      },
+      "key" : "WordSelectionRegexPattern",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "relatedView" : {
+        "class" : "NSTextField",
+        "label" : "Characters considered part of a word"
+      },
+      "type" : "stringTextField"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSTextField",
+        "nextKeyView" : "key:SavePasteHistory"
+      },
+      "key" : "IRMemory",
+      "range" : [
+        0,
+        1000
+      ],
+      "type" : "integerTextField"
+    },
+    {
+      "control" : {
+        "class" : "NSTextField"
+      },
+      "key" : "CustomScriptsFolder",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "stringTextField"
+    },
+    {
+      "control" : {
+        "class" : "NSTextField",
+        "placeholder" : "Enter path to folder with settings"
+      },
+      "key" : "PrefsCustomFolder",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "stringTextField"
+    },
+    {
+      "control" : {
+        "class" : "NSView"
+      },
+      "key" : "WindowPlacement",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "radioButton"
+    }
+  ]
+}

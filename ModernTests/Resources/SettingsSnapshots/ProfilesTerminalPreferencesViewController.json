@@ -1,0 +1,977 @@
+{
+  "otherControls" : [
+    {
+      "accessibilityIdentifier" : "<uuid>",
+      "action" : "showFilterAlertsPanel:",
+      "class" : "NSButton",
+      "title" : "Filter Alerts"
+    },
+    {
+      "accessibilityLabel" : "Help",
+      "action" : "help:",
+      "class" : "NSButton",
+      "helpButton" : true
+    },
+    {
+      "action" : "changeCustomLocale:",
+      "class" : "NSButton",
+      "title" : "Change…"
+    },
+    {
+      "action" : "shellIntegrationRequired:",
+      "class" : "NSButton",
+      "title" : "⚠️"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "<set in code>",
+      "toolTip" : "<set in code>"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Bell sound:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Bell:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Character encoding:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "ENQ answer back:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Emulation features:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Environment:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "History:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Mouse reporting:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Notifications:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Report terminal type:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Scrollback lines:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Scrolling:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Shell Integration:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "tmux Integration:"
+    }
+  ],
+  "searchDocuments" : [
+    {
+      "displayName" : "A session may cause the window to resize",
+      "identifier" : "Disable Window Resizing",
+      "keywordPhrases" : [
+        "A session may cause the window to resize"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Automatically enable alternate mouse scroll",
+      "identifier" : "Automatically Enable Alternate Mouse Scroll",
+      "keywordPhrases" : [
+        "Alternate Mouse Scroll is a feature that sends arrow keys in response to scroll wheel/scroll gestures. Enable this if you always want it on in alternate screen mode.",
+        "Automatically enable alternate mouse scroll"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Bell sound",
+      "identifier" : "Bell Sound",
+      "keywordPhrases" : "dynamic",
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Character encoding",
+      "identifier" : "Character Encoding",
+      "keywordPhrases" : "dynamic",
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Click on a path in a shell prompt to open Navigator",
+      "identifier" : "Prompt Path Click Opens Navigator",
+      "keywordPhrases" : [
+        "Click on a path in a shell prompt to open Navigator"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Disable save/restore alternate screen",
+      "identifier" : "Disable Smcup Rmcup",
+      "keywordPhrases" : [
+        "Disable save/restore alternate screen"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Disable session-initiated printing",
+      "identifier" : "Disable Printing",
+      "keywordPhrases" : [
+        "Disable session-initiated printing"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Drag-to-scroll disabled in alternate screen mode",
+      "identifier" : "Drag to Scroll in Alternate Screen Mode Disabled",
+      "keywordPhrases" : [
+        "Drag-to-scroll disabled in alternate screen mode"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "ENQ answer back",
+      "identifier" : "Answerback String",
+      "keywordPhrases" : [
+        "ENQ answer back"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Enable mouse reporting",
+      "identifier" : "Mouse Reporting",
+      "keywordPhrases" : [
+        "Enable mouse reporting"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Filter alerts",
+      "identifier" : "<uuid>",
+      "keywordPhrases" : [
+        "bell",
+        "idle",
+        "session ended",
+        "new output"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Flash visual bell",
+      "identifier" : "Flashing Bell",
+      "keywordPhrases" : [
+        "Flash visual bell"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Insert newline before start of command prompt if needed",
+      "identifier" : "Place Prompt at First Column",
+      "keywordPhrases" : [
+        "If Shell Integration is enabled, this prevents command prompts from starting in the middle of a line when the previous command did not end with a newline.",
+        "Insert newline before start of command prompt if needed"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Notification Center alerts",
+      "identifier" : "BM Growl",
+      "keywordPhrases" : [
+        "Notification Center alerts"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Report mouse clicks & drags",
+      "identifier" : "Mouse Reporting allow clicks and drags",
+      "keywordPhrases" : [
+        "Report mouse clicks & drags"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Report mouse wheel events",
+      "identifier" : "Mouse Reporting allow mouse wheel",
+      "keywordPhrases" : [
+        "Report mouse wheel events"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Report terminal type",
+      "identifier" : "Terminal Type",
+      "keywordPhrases" : [
+        "Report terminal type"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Restrict alternate mouse scroll to vertical scrolling",
+      "identifier" : "Restrict Alternate Mouse Scroll to Vertical",
+      "keywordPhrases" : [
+        "Alternate Mouse Scroll is a feature that sends arrow keys in response to scroll wheel/scroll gestures. Enable this if you prefer not to use it for horizontal scrolling. Alternate mouse scroll takes priority over swipe to switch tabs.",
+        "Restrict alternate mouse scroll to vertical scrolling"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Restrict mouse reporting to alternate screen mode",
+      "identifier" : "Restrict Mouse Reporting to Alternate Screen Mode",
+      "keywordPhrases" : [
+        "Alternate Mouse Scroll is a feature that sends arrow keys in response to scroll wheel/scroll gestures. It is toggled by a control sequence.",
+        "Restrict mouse reporting to alternate screen mode"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Save lines to scrollback in alternate screen mode",
+      "identifier" : "Scrollback in Alternate Screen",
+      "keywordPhrases" : [
+        "Save lines to scrollback in alternate screen mode"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Save lines to scrollback when an app status bar is present",
+      "identifier" : "Scrollback With Status Bar",
+      "keywordPhrases" : [
+        "When using a program like tmux, which shows a status bar at the bottom of the screen, history is not normally saved. This allows such history to be saved but with a performance penalty.",
+        "Save lines to scrollback when an app status bar is present"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Scrollback lines",
+      "identifier" : "Scrollback Lines",
+      "keywordPhrases" : [
+        "Scrollback lines"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Send \\n rather than \\r to terminate commands",
+      "identifier" : "Tmux Newline",
+      "keywordPhrases" : [
+        "Some crusty old systems expect newline rather than carraige return in in raw mode. The symptom is that tmux -CC just hangs. Most people should leave this off.",
+        "Send \\n rather than \\r to terminate commands"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Set locale environment variables automatically",
+      "identifier" : "Set Local Environment Vars",
+      "keywordPhrases" : [
+        "Set locale environment variables automatically",
+        "Set locale environment variables automatically",
+        "Do not set locale environment variables",
+        "Use custom locale…",
+        "Use“POSIX” locale (LC_CTYPE=encoding)",
+        "Set locale environment variables automatically"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Show bell icon in tabs",
+      "identifier" : "Visual Bell",
+      "keywordPhrases" : [
+        "Show bell icon in tabs"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Show mark indicators",
+      "identifier" : "Show Mark Indicators",
+      "keywordPhrases" : [
+        "Show mark indicators"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Show offscreen command line at top of session",
+      "identifier" : "Show Offscreen Command line",
+      "keywordPhrases" : [
+        "When the command that produced output is partially invisible, this option shows the  last line of the prompt and the command that produced the output at the top of the screen.",
+        "Show offscreen command line at top of session"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Silence bell",
+      "identifier" : "Silence Bell",
+      "keywordPhrases" : [
+        "Silence bell"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Terminal may change cursor blink",
+      "identifier" : "Allow Change Cursor Blink",
+      "keywordPhrases" : [
+        "Allow control sequences to enable or disable cursor blink?",
+        "Terminal may change cursor blink"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Terminal may enable alternate mouse scroll",
+      "identifier" : "Allow Alternate Mouse Scroll",
+      "keywordPhrases" : [
+        "Alternate Mouse Scroll is a feature that sends arrow keys in response to scroll wheel/scroll gestures. It is toggled by a control sequence.",
+        "Terminal may enable alternate mouse scroll"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Terminal may enable paste bracketing",
+      "identifier" : "Allow Paste Bracketing",
+      "keywordPhrases" : [
+        "Paste bracketing tells compatible apps that text was inserted by a paste operation rather than typing. Some programs use this to treat pastes specially, such as by not auto-indenting it.",
+        "Terminal may enable paste bracketing"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Terminal may report window title",
+      "identifier" : "Allow Title Reporting",
+      "keywordPhrases" : [
+        "This may be a security risk in an untrusted environment, especially if the terminal can set the title.",
+        "Terminal may report window title"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Unlimited scrollback",
+      "identifier" : "Unlimited Scrollback",
+      "keywordPhrases" : [
+        "Unlimited scrollback"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "…even for the currently running command",
+      "identifier" : "Show Offscreen Command line for Current Command",
+      "keywordPhrases" : [
+        "When the command that produced output is partially invisible, this option shows the  last line of the prompt and the command that produced the output at the top of the screen.",
+        "…even for the currently running command"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "…even if it is in an unselected tab or split pane",
+      "identifier" : "Disable Window Resizing by Unfocused Sessions",
+      "keywordPhrases" : [
+        "…even if it is in an unselected tab or split pane"
+      ],
+      "profileTypes" : 1
+    }
+  ],
+  "settings" : [
+    {
+      "control" : {
+        "accessibilityLabel" : "A session may cause the window to resize even if it is in an unselected tab or split pane",
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "nextKeyView" : "key:Transparency",
+        "title" : "…even if it is in an unselected tab or split pane"
+      },
+      "key" : "Disable Window Resizing by Unfocused Sessions",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "invertedCheckbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "key:Name",
+        "title" : "Send escape sequence-generated alerts"
+      },
+      "key" : "Send Terminal Generated Alerts",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "key:Name",
+        "title" : "Send “Bell” alert"
+      },
+      "key" : "Send Bell Alert",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "key:Name",
+        "title" : "Send “Idle” alert"
+      },
+      "key" : "Send Idle Alert",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "key:Name",
+        "title" : "Send “New Output” alert"
+      },
+      "key" : "Send New Output Alert",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "key:Name",
+        "title" : "Send “Session Ended” alert"
+      },
+      "key" : "Send Session Ended Alert",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "key:Name",
+        "title" : "Suppress alerts from active session"
+      },
+      "key" : "Suppress Alerts in Active Session",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "title" : "Send alerts to paired iPhone"
+      },
+      "key" : "Send Alerts To Companion",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSComboBox",
+        "nextKeyView" : "key:Answerback String"
+      },
+      "key" : "Terminal Type",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "relatedView" : {
+        "class" : "NSTextField",
+        "label" : "Report terminal type:"
+      },
+      "type" : "stringTextField"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSPopUpButton",
+        "items" : "dynamic",
+        "nextKeyView" : "key:Terminal Type"
+      },
+      "key" : "Character Encoding",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "relatedView" : {
+        "class" : "NSTextField",
+        "label" : "Character encoding:"
+      },
+      "type" : "unsignedIntegerPopup"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSPopUpButton",
+        "items" : "dynamic",
+        "nextKeyView" : "key:Visual Bell"
+      },
+      "key" : "Bell Sound",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "relatedView" : {
+        "class" : "NSTextField",
+        "label" : "Bell sound:"
+      },
+      "type" : "stringPopup"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSPopUpButton",
+        "items" : [
+          "Set locale environment variables automatically [1]",
+          "Do not set locale environment variables [0]",
+          "Use custom locale… [2]",
+          "Use“POSIX” locale (LC_CTYPE=encoding) [3]"
+        ]
+      },
+      "key" : "Set Local Environment Vars",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "popup"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "nextKeyView" : "key:Bell Sound",
+        "title" : "Silence bell"
+      },
+      "key" : "Silence Bell",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "nextKeyView" : "key:Character Encoding",
+        "title" : "Flash visual bell"
+      },
+      "key" : "Flashing Bell",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "nextKeyView" : "key:Disable Smcup Rmcup",
+        "title" : "Enable mouse reporting"
+      },
+      "key" : "Mouse Reporting",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "nextKeyView" : "key:Disable Smcup Rmcup",
+        "title" : "Report mouse clicks & drags"
+      },
+      "key" : "Mouse Reporting allow clicks and drags",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "nextKeyView" : "key:Disable Smcup Rmcup",
+        "title" : "Report mouse wheel events"
+      },
+      "key" : "Mouse Reporting allow mouse wheel",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "nextKeyView" : "key:Flashing Bell",
+        "title" : "Show bell icon in tabs"
+      },
+      "key" : "Visual Bell",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "nextKeyView" : "key:Mouse Reporting allow mouse wheel",
+        "title" : "Disable session-initiated printing"
+      },
+      "key" : "Disable Printing",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "nextKeyView" : "key:Name",
+        "title" : "Notification Center alerts"
+      },
+      "key" : "BM Growl",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "nextKeyView" : "key:Scrollback With Status Bar",
+        "title" : "Unlimited scrollback"
+      },
+      "key" : "Unlimited Scrollback",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "nextKeyView" : "key:Terminal Type",
+        "title" : "Save lines to scrollback in alternate screen mode"
+      },
+      "key" : "Scrollback in Alternate Screen",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "nextKeyView" : "key:Terminal Type",
+        "title" : "Save lines to scrollback when an app status bar is present",
+        "toolTip" : "When using a program like tmux, which shows a status bar at the bottom of the screen, history is not normally saved. This allows such history to be saved but with a performance penalty."
+      },
+      "key" : "Scrollback With Status Bar",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "nextKeyView" : "key:Transparency",
+        "title" : "A session may cause the window to resize"
+      },
+      "key" : "Disable Window Resizing",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "invertedCheckbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "title" : "Automatically enable alternate mouse scroll",
+        "toolTip" : "Alternate Mouse Scroll is a feature that sends arrow keys in response to scroll wheel/scroll gestures. Enable this if you always want it on in alternate screen mode."
+      },
+      "key" : "Automatically Enable Alternate Mouse Scroll",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "title" : "Click on a path in a shell prompt to open Navigator"
+      },
+      "key" : "Prompt Path Click Opens Navigator",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "title" : "Disable save/restore alternate screen"
+      },
+      "key" : "Disable Smcup Rmcup",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "title" : "Drag-to-scroll disabled in alternate screen mode"
+      },
+      "key" : "Drag to Scroll in Alternate Screen Mode Disabled",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "title" : "Insert newline before start of command prompt if needed",
+        "toolTip" : "If Shell Integration is enabled, this prevents command prompts from starting in the middle of a line when the previous command did not end with a newline."
+      },
+      "key" : "Place Prompt at First Column",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "title" : "Restrict alternate mouse scroll to vertical scrolling",
+        "toolTip" : "Alternate Mouse Scroll is a feature that sends arrow keys in response to scroll wheel/scroll gestures. Enable this if you prefer not to use it for horizontal scrolling. Alternate mouse scroll takes priority over swipe to switch tabs."
+      },
+      "key" : "Restrict Alternate Mouse Scroll to Vertical",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "title" : "Restrict mouse reporting to alternate screen mode",
+        "toolTip" : "Alternate Mouse Scroll is a feature that sends arrow keys in response to scroll wheel/scroll gestures. It is toggled by a control sequence."
+      },
+      "key" : "Restrict Mouse Reporting to Alternate Screen Mode",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "title" : "Send \\n rather than \\r to terminate commands",
+        "toolTip" : "Some crusty old systems expect newline rather than carraige return in in raw mode. The symptom is that tmux -CC just hangs. Most people should leave this off."
+      },
+      "key" : "Tmux Newline",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "title" : "Show mark indicators"
+      },
+      "key" : "Show Mark Indicators",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "title" : "Show offscreen command line at top of session",
+        "toolTip" : "When the command that produced output is partially invisible, this option shows the  last line of the prompt and the command that produced the output at the top of the screen."
+      },
+      "key" : "Show Offscreen Command line",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "title" : "Terminal may change cursor blink",
+        "toolTip" : "Allow control sequences to enable or disable cursor blink?"
+      },
+      "key" : "Allow Change Cursor Blink",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "title" : "Terminal may enable alternate mouse scroll",
+        "toolTip" : "Alternate Mouse Scroll is a feature that sends arrow keys in response to scroll wheel/scroll gestures. It is toggled by a control sequence."
+      },
+      "key" : "Allow Alternate Mouse Scroll",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "title" : "Terminal may enable paste bracketing",
+        "toolTip" : "Paste bracketing tells compatible apps that text was inserted by a paste operation rather than typing. Some programs use this to treat pastes specially, such as by not auto-indenting it."
+      },
+      "key" : "Allow Paste Bracketing",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "title" : "Terminal may report window title",
+        "toolTip" : "This may be a security risk in an untrusted environment, especially if the terminal can set the title."
+      },
+      "key" : "Allow Title Reporting",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "title" : "…even for the currently running command",
+        "toolTip" : "When the command that produced output is partially invisible, this option shows the  last line of the prompt and the command that produced the output at the top of the screen."
+      },
+      "key" : "Show Offscreen Command line for Current Command",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "class" : "NSTextField",
+        "nextKeyView" : "key:Custom Directory"
+      },
+      "key" : "Answerback String",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "relatedView" : {
+        "class" : "NSTextField",
+        "label" : "ENQ answer back:"
+      },
+      "type" : "stringTextField"
+    },
+    {
+      "control" : {
+        "class" : "NSTextField",
+        "nextKeyView" : "key:Unlimited Scrollback"
+      },
+      "key" : "Scrollback Lines",
+      "range" : [
+        0,
+        10000000
+      ],
+      "relatedView" : {
+        "class" : "NSTextField",
+        "label" : "Scrollback lines:"
+      },
+      "type" : "integerTextField"
+    }
+  ]
+}

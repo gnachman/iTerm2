@@ -1,0 +1,427 @@
+# Settings window rewrite: design doc
+
+Status: design agreed 2026-11-27; implementation started (phase 0).
+Committed under docs/ with the user's permission. Keep this file up to date as work
+progresses; it is the hand-off document after context compaction.
+
+## Goals
+
+1. Settings UI built entirely in code: no XIB/NIB files in the end.
+2. Presentation independent of content: e.g. switch to a macOS-style sidebar window
+   without touching any individual setting.
+3. Faster opening: build pages lazily (today every pane's awakeFromNib runs on open).
+4. Small units: one page object per navigable page (today GeneralPreferencesViewController.m
+   is 5,016 lines, 116 outlets, ~1,750-line awakeFromNib covering 10 sub-tabs + AI's 3).
+5. First-class concepts for things that are ad hoc today: help buttons, conditional
+   enabling/visibility, visual hierarchy (refinement).
+6. Never break the app while partially ported; no duplicated code between old and new.
+
+## Research summary (2026-11-26)
+
+- `sources/Settings/Base.lproj/PreferencePanel.xib`: 11,606 lines, ~1,000 views, 966 outlet
+  and 407 action connections (296 to `settingChanged:`), 313 `tag=` values, 1,126 localized
+  strings x 43 locales keyed by object ID (e.g. `0BQ-Y1-sdD.title`), 48 tab items, ~24
+  controllers instantiated inside it. 14 smaller XIBs in the same folder; ~16k lines total
+  including Hotkey and StatusBar setup XIBs.
+- Layout is all fixed frames + autoresizing; 0 constraints except the search results window.
+  Frame-shifting code: `OptionalEnclosure.swift` (enclosures by profile type),
+  `SettingsSectionGrower.swift`, `iTermSizeRememberingView`.
+- Logic is already mostly code: ~330 `defineControl:key:relatedView:type:` calls fill a
+  control->`PreferenceInfo` map (17 types; blocks for shouldBeEnabled, onChange, observer,
+  onUpdate, customSettingChangedHandler...). Default tables in `iTermPreferences.m:732`,
+  `iTermProfilePreferences.m:978`.
+- Search index reads live controls at defineControl time
+  (`iTermPreferencesBaseViewController.m:619-722`); reveal + scrim at `PreferencePanel.m:1379,1559`.
+  `allSettings` (`PreferencePanel.m:~877`) is used by `ProfileBoolSettingCatalog.swift`,
+  `SetProfileBooleanTrigger.swift`, `SettingPopupView.swift`, `toggleSetting:`.
+- Odd IB features in Settings XIBs: 3 bindings (all `enabled` <- `hasSelection` on
+  ContextMenuActionPrefsController, PointerPrefsController, TriggerController), 2 unused
+  NSUserDefaultsController objects, 15 runtime attributes in PreferencePanel.xib
+  (`helpText` x9 on iTermPopoverHelpButton, unlocalized; `alphaAllowed` x3 on
+  iTermSettingsColorWell; `hiddenFromActions` x2 read by SettingPopupView/ProfileBoolSettingCatalog;
+  `shiftsViewsBeneath` x1 read by OptionalEnclosure.swift:340). All windows set
+  `autorecalculatesKeyViewLoop="NO"`; 138 hand-wired `nextKeyView` in PreferencePanel.xib.
+  36 accessibility overrides, 137 identifiers, 42 tooltips. No formatters, array controllers,
+  first-responder actions, or outlet collections.
+- Custom controls of note: iTermSettingsCheckbox x75, iTermSettingsColorWell/CPKColorWell x31
+  (keep CPK; use `initWithFrame:colorSpace:`, set alphaAllowed), iTermSlider x11 (inner slider
+  only found in awakeFromNib: needs a code init), ModalEnclosure family, iTermBadgeConfigurationBadgeView,
+  EventMonitorView, iTermImageWell, iTermPlaygroundTextView (TextKit 1),
+  iTermStatusIndicatingTextFieldCell x7, SearchableComboView.xib (framework nib).
+  77 popups store selection in the item tag; 2 legacy NSMatrix radio groups.
+  macOS 26: keep `prefersCompactControlSizeMetrics` (PreferencePanel.m:~1641).
+- Help buttons: ~25, six different behaviors (PopoverHelpButton helpText ->
+  it_showWarning(withMarkdown:), it_showWarningWithMarkdown in IBActions, open docs URL
+  (csiuHelp:, titleHelp:, pythonAPIAuthHelp:), modal iTermWarning (emulateUsKeyboardHelp:,
+  snippet help:), iTermTextPopoverViewController (showLeaderHelp:), bundled .md (aiPromptHelp:)),
+  three control sizes, ad hoc placement.
+- Enabled state: 31 shouldBeEnabled blocks with hand-maintained
+  `addShouldBeEnabledDependencyOnSetting:` lists (can drift: AppearancePreferencesViewController.m:311
+  depends on `isUIElement` and advanced `statusBarIcon` with no registered dependency: a real
+  pre-existing bug, user may want it fixed separately), ~230 setEnabled and ~277 setHidden calls.
+- VC overrides in pane VCs: awakeFromNib everywhere; viewWillAppear in 4 (Keys, ProfilesAdvanced,
+  ProfilesColors, ProfilesTerminal), viewWillDisappear in Colors, keyDown in WindowArrangements
+  (Delete), validateMenuItem in ProfilesGeneral/ProfilesText/Snippets. Base-class hooks overridden:
+  layoutSubviewsForEditCurrentSessionMode 8, reloadProfile 7, keysForBulkCopy 7, windowWillClose 6,
+  minimumWidth 5, preferenceDidChangeFromOtherPanel 2, willReloadProfile/willDeselectTab/
+  saveDeferredUpdates/updateBrowserSpecific/amendedKey (Colors light/dark) 1 each.
+- ~11 ModernTests depend on XIB internals (e.g. HotkeySettingsLabelLayoutTests.m,
+  XibCatalogGapLocalizationTests.swift); 18 test files reference PreferencePanel.
+- Swift migration rules (docs/swift-migration/hidden-callers.md §4): ports keep `@objc(Name)` and
+  never edit XIBs in a port commit. Check docs/swift-migration/claims.md before touching an old
+  Settings controller.
+- Original research reports were in a session scratchpad and may be gone.
+
+## Decisions
+
+### Toolkit
+AppKit, in code. Not SwiftUI (search highlight needs a real NSView per control; AppKit-only
+custom controls; macOS 13 SwiftUI gaps such as @Observable needing 14, focus/Tab bugs, Table
+lacking onMove; iTerm2 Buddy only understands iTermWarning). SwiftUI allowed only as a leaf
+inside NSHostingView, never for searchable controls, prompts, or the profile list.
+
+### Declarative tree, plain initializers (no result builders)
+User finds result builders nearly impossible to analyze/debug. Use initializers taking array
+literals typed `[any SettingsNode]` (fast type checking, errors on the right element,
+breakpoints work). Build-time conditions must be explicit (`cond ? [...] : []` or `.only(if:)`).
+
+```swift
+TerminalOnly([
+  Section("Cursor", [
+    Row("Cursor boost:", Slider(.cursorBoost, range: 0...80)),
+    Checkbox("Use HDR cursor when available", .hdrCursor)
+      .help("…")
+      .hiddenFromActions()
+      .refinedBy([
+        Row("Brightness:", Slider(.hdrCursorBrightness, range: 0...16)),
+      ]),
+  ]),
+  Section("Cursor Shape", [
+    Popup(.cursorType, [
+      Item("Box", tag: CURSOR_TYPE_BOX),
+      Item("Vertical Bar", tag: CURSOR_TYPE_VERTICAL),
+    ]),
+  ]),
+])
+```
+
+- The tree is DATA, not views. Consumers: the AppKit renderer (NSGridView/NSStackView, calls
+  the existing defineControl: through one adapter), and non-visual readers (search index,
+  allSettings, ProfileBoolSettingCatalog, setting picker, tests).
+- Nodes are semantic: Category / Page / Section / Row / Toggle(Checkbox) / Popup / Slider /
+  TextField / Table / Custom. Presenter decides widgets (checkbox vs switch) and layout.
+- Typed keys `GlobalKey<T>` / `ProfileKey<T>`: GENERATED from the existing default-value
+  tables; a test fails if a key lacks a wrapper.
+- Popup tags explicit in source (they are stored values).
+- Titles take a localized type only (unlocalized String won't compile).
+- Modifiers for formerly-IB attributes: `.hiddenFromActions()`, `.alphaAllowed()`, `.help(...)`,
+  `.keepsSpaceWhenHidden()` (old shiftsViewsBeneath = NO).
+- Escape hatches: `.ref(ControlRef<T>)` typed handle filled at build time; `.onChange {}`;
+  `.onBuild {}`; `Custom { makeView() }` (must size itself with Auto Layout, no width assumptions).
+- Identity: a setting is identified by its KEY (+ scope), never by location; breadcrumb paths
+  computed for display only. Keyless controls get a stable node id.
+
+### Help (first-class)
+`.help(localizedMarkdown, learnMore: URL?)`, `.help(markdownResource: "ai-prompt-help")`,
+works on any node including Section. One presentation: transient popover anchored to the
+button, markdown, optional "Learn more" link. Presenter owns placement (trailing help column
+in the grid, uniform size). Help text feeds search (low weight) and the picker. XIB mode
+retargets the existing XIB help button (match by action selector or helpText) so content
+lives only in define(); old …Help: IBActions get deleted.
+OPEN: should link-only help open the URL directly instead of a popover?
+
+### Conditions (first-class)
+`.enabled(when: Condition, because: "…")`, `.visible(when: Condition)`.
+Condition is data: `.setting(key, .isOn | .equals(tag) | .in([...]) | .isEmpty | .greaterThan(n))`,
+`.state(.accessibilityTrusted | .isUIElement | .gpuAvailable | …)` from a registry of named
+observable state sources (each declares how to read + how to observe), `.profileType(.terminal)`,
+`&&`, `||`, `!`, escape `.custom(name, evaluate:, changes: [notifications])`.
+Dependencies are DERIVED from the condition (no hand-maintained lists).
+Disabled reason shown consistently (dim secondary text + tooltip; optional fix action).
+`.whenDisabled(showValue:)` for forced values (menu bar item pattern).
+`TerminalOnly([...])` = `.visible(when: .profileType(.terminal))`.
+XIB mode compiles to shouldBeEnabled + auto dependency registration.
+
+### Refinement / visual hierarchy (first-class)
+`.refinedBy([...])`, `.refinedBy(when: predicate, [...])`. Children render below and inset
+(child aligns with parent's title text). Children implicitly enabled only when a checkbox
+parent is on; `.independent` opts out; disabled not hidden by default. 1 level typical, 2 max.
+Search/picker show "Parent › Child". In XIB mode the implicit condition may change old-window
+behavior: the conversion test flags it and each case is decided explicitly.
+
+### Window and navigation (new presenter)
+- Fixed width like System Settings; height user-resizable. Pages always scroll vertically.
+  Labels wrap. A per-page, per-locale test enforces that every page fits its real width.
+  Drop per-pane sizing (iTermSizeRememberingView, iTermPreferencePanelSizing).
+- Sidebar shows ONE list at a time. Choosing an item with children REPLACES the list with that
+  level; the path is shown as stacked clickable "‹ Parent" rows at the top of the sidebar.
+  User HATES outline views here (too dense) and rejected side-by-side Miller columns (wasted space).
+- Profiles exception: two vertical lists. Setting categories in the sidebar (same push/breadcrumb
+  behavior; e.g. Keys › pushes General / Key Bindings), plus a second column of profiles
+  (reuse ProfileListView: filter, tags, + − ⋯, bulk), then the page. Selections persist
+  independently. Page title names the profile. Pages under Profiles get ~200pt less width.
+- Two presenters from the start (classic tabs + sidebar) to keep content/presentation honest.
+- Search/deep links build the breadcrumb stack for the destination; presenter implements
+  `reveal(path)`. Scrim cutout must update on resize/scroll; call layoutSubtreeIfNeeded first.
+- OPEN (before phase 4): visual style (grid vs grouped form; recommend grid first), exact
+  width (~715pt+; Profiles › Colors is the hardest width test), search UX (recommend keep
+  dropdown + highlight, show path, field at top of sidebar), Edit Current Session mode
+  (recommend supported from the start as a scope with no profile column), sidebar icons
+  (via SFSymbol enum).
+
+### Lazy initialization
+- define() must be side-effect free and view-free (just returns the tree); VC/page init does no
+  work. Debug assertion that no view loads during define().
+- Open builds the shell + selected page only; other pages on first show, then cached.
+  Profile switch rebinds values, never rebuilds. Search index built from the tree text on first
+  keystroke or at idle, cached per locale.
+- Expensive in-page content lazy by default (encoding/font menus, ProfileListView, AI models,
+  CPKColorWell setup), e.g. `items: .lazy { … }`.
+- Verify with work-count tests (opening builds exactly one page), never timing tests.
+
+### Pages are lightweight objects (DECIDED)
+`final class StartupPage: SettingsPage` with `define()`, optional hooks `pageWillAppear()`,
+`pageWillDisappear()`, `commitPendingEdits()` (replaces windowWillClose/saveDeferredUpdates/
+willDeselectTab), `profileDidChange()`, and a `PageContext` (window for sheets/iTermWarning,
+current scope, `reveal(settingKey:)`, show help, open URL). One generic host VC owns the
+NSViewController lifecycle. Mapping of old hooks: layoutSubviewsForEditCurrentSessionMode ->
+`.visible(when: !.state(.editingCurrentSession))`; updateBrowserSpecific -> profileType
+condition; keysForBulkCopy -> derived from page keys (+ `.excludedFromBulkCopy()`);
+minimumWidth -> gone; popup check marks -> `Item(..., checked: {})`; Delete key -> table
+`.onDelete {}`; Colors amendedKey -> an "appearance variant" scope concept.
+One page per navigable leaf (tab, sub-tab, sub-sub-tab). Categories with children are plain
+nodes. Cross-page coupling only via setting keys/named state. Shared logic (e.g. AI models)
+goes into non-VC helper objects.
+
+### No duplication: one define() drives both windows (user's design)
+- XIB mode: the old VC (instantiated by PreferencePanel.xib) acts as a container. In
+  awakeFromNib it creates its page objects and runs each page's define() through the Legacy
+  adapter, which finds the XIB control for each node via `.xib("outletName")` (a STRING
+  resolved by KVC on the container's ivar, e.g. "enableRTL" -> _enableRTL), then calls
+  defineControl:. Declared labels/tags/attributes are asserted equal to the XIB control
+  (this replaces a separate parity test). A node with no XIB control gets inserted in code
+  (SettingsSectionGrower precedent) so XIBs stay frozen.
+- Code mode: the new window's renderer creates controls and lays out the tree.
+- IBOutlets NEVER move. They stay in the old .m until the XIB is deleted; new Swift pages have
+  no IBOutlets. What moves per sub-tab: defineControl setup, actions (adapter retargets
+  target/action of every claimed control to the page; container IBActions then deleted),
+  delegates/data sources (retargeted), state and helpers. Non-control outlets (other VCs,
+  panels) stay on the container and feed PageContext. Container ends as outlet ivars +
+  awakeFromNib, deleted with the XIB. Assert container doesn't disable
+  accessInstanceVariablesDirectly.
+- XIB-connected things without outlets (labels, boxes, help buttons, enclosures) are no-ops in
+  XIB mode; a test asserts every XIB control/label in a converted pane is claimed by a node.
+
+### Quarantine and end state
+- All XIB-mode code lives in `sources/Settings/Legacy/`; a lint/pre-commit check forbids
+  references from outside. Pages never call defineControl:/PreferenceInfo directly (one adapter).
+- After the old window is deleted: delete Legacy/, XIBs, facade setting, snapshot tests, old
+  string keys; compile errors drive cleanup; replace PreferenceInfo/defineControl/
+  iTermPreferencesBaseViewController with a native Swift binding layer without touching pages.
+
+### Process decisions (DECIDED 2026-11-27)
+- Folders: `sources/Settings/Framework/`, `Pages/`, `Window/`, `Legacy/`; target iTerm2SharedARC.
+- Strings: one `Settings.xcstrings`, keys `Settings.<settingKey>.title` / `.help` /
+  `.item.<tag>`; a script copies translations from old XIB object-ID keys (check
+  docs/localization.md; run `make extract-strings` per CLAUDE.md).
+- Landing: make each change directly on master. For EVERY change: have a fresh subagent review
+  it; add tests that validate each finding; fix valid findings and make the tests pass;
+  re-review and iterate until findings are trivial or none. (Commit only when user asks? The
+  user said "make a change on master"; confirm commit/push expectations if unclear.)
+- Advanced setting: visible in Settings > Advanced, marked experimental/incomplete, default off.
+- Snapshots: enabled/hidden state per dependency setting on and off (found from
+  shouldBeEnabled blocks and enclosures) plus once per profile type; not all combinations.
+- New code in Swift; avoid new ObjC (CLAUDE.md): only minimal call sites in existing .m files.
+
+## Rollout plan
+
+Invariants: old window is the default and unchanged except reviewed snapshot diffs; stored
+values never change (both windows use the same keys/values); every commit leaves both windows
+working; new window behind the advanced setting; only one Settings window open at a time.
+
+0. Measure + safety net (no behavior change)
+   a. Signposts + DLog timings around window load (nib + all awakeFromNib), show, and
+      search-index build. Capture a baseline.
+   b. Snapshot tool: per-pane golden files from the current XIB build: keys, titles,
+      popup items/tags, alphaAllowed, hiddenFromActions, helpText, a11y ids, tooltips,
+      enabled/hidden under dependency on/off + per profile type, search docs, allSettings
+      paths, key-view order. Stored under ModernTests/Resources/ (e.g. SettingsSnapshots/);
+      env var to regenerate. Tests must not mutate the user's real defaults.
+1. Entry-point facade: every way of opening Settings (menu, Edit Session, open profile, search,
+   openToPreferenceWithKey:, API, URL schemes, possibly Buddy) goes through one facade that
+   still opens the old window. Inventory entry points at the start of this phase.
+2. Core library, unused: nodes, typed-key generator, Condition + state registry, help,
+   refinement, SettingsPage/PageContext. Unit tests on pure data.
+3. Legacy XIB adapter; convert ONE small pane (Pointer or Profiles › Terminal) in the OLD
+   window. Snapshots must be identical.
+4. New window shell behind the advanced setting: sidebar + breadcrumbs + profile column +
+   renderer; unconverted pages show a placeholder with "Open in Classic Settings" (opens old
+   window at that page via the facade). Do NOT embed old panes or split the old XIB.
+5. Convert pages one per commit, simplest first; Profiles › Colors and General › AI last.
+   Big VCs move one sub-tab per commit. Per commit: snapshots unchanged or diffs approved;
+   width test in all locales; opening builds only that page; every XIB control claimed.
+   Occasional VM QA per docs/vm-qa.md (ask user which VM).
+6. Consumers (search, allSettings, ProfileBoolSettingCatalog, toggleSetting:, SettingPopupView)
+   use the union of tree (converted pages) + old panel (rest); a test checks the union equals
+   the snapshot list. Tree-only once complete (also removes the cost of loading the old panel
+   just to list settings).
+7. Dogfood; flip the default explicitly with release notes (never silently); keep old window a
+   release or two; delete Legacy/ etc.
+
+Rules during the transition: a new setting on a converted page goes only in define(); on an
+unconverted page add it the old way or convert the page first; update snapshots in the same
+commit. Check swift-migration claims before touching old Settings controllers.
+
+Biggest risk: conversions change the old window's wiring, which all users run. Snapshots must
+exist before the first conversion.
+
+## Progress log
+
+- 2026-11-27: On master (fast-forwarded to b406bea66). Started phase 0a.
+  - Created `sources/Settings/Framework/SettingsSignposts.swift` (git-added): ObjC-visible
+    `iTermSettingsSignposts` with `measureWindowLoad:`, `measureShow:`,
+    `measureBuildSearchIndex:` (OSSignposter subsystem com.googlecode.iterm2.Settings +
+    DLog of ms). NOT yet in project.pbxproj and call sites NOT yet added.
+  - `tools/add_file_to_xcodeproj.rb` falls back to full re-serialization (a ~590-line
+    unrelated diff) when it must create a group; adding a hand-made Framework PBXGroup first
+    did not help. Plan: hand-edit pbxproj following SettingsSectionGrower.swift's four
+    entries (PBXBuildFile line ~4842, PBXFileReference ~9138, group child ~13397, Sources
+    phase ~20908), with a new `Framework` PBXGroup as a child of the Settings group
+    (A6B14FF42F9852CB006C7417, next to Profiles A6B14FF52F98532E006C7417).
+  - Planned call sites in PreferencePanel.m: wrap `[super window]` in `-window` when not yet
+    loaded (line ~836) with measureWindowLoad:; wrap body of `runAndShow:` (~855) with
+    measureShow:; wrap body of `buildSearchEngineIfNeeded` (~1433) with
+    measureBuildSearchIndex:.
+  - DONE: pbxproj hand-edited (Framework group + 4 entries); call sites added in
+    PreferencePanel.m (-window when not loaded, runAndShow:, buildSearchEngineIfNeeded).
+  - DONE: `ModernTests/SettingsOpenPerformanceTests.swift`, opt-in via
+    `TEST_RUNNER_ITERM2_SETTINGS_PERF=1 tools/run_tests.expect ModernTests/SettingsOpenPerformanceTests`.
+    BASELINE (2026-11-27, nib load only, measured with manual start/stop):
+      - No ASan (Benchmark test plan): 0.318 s average (0.31 to 0.33 s, RSD 2.6%).
+      - ASan (normal ModernTests): 0.575 s average.
+    To get the no-ASan number: temporarily add SettingsOpenPerformanceTests to
+    ModernTests/Benchmark.xctestplan selectedTests and run
+    `TEST_RUNNER_ITERM2_SETTINGS_PERF=1 xcodebuild test -project iTerm2.xcodeproj -scheme ModernTests -testPlan Benchmark -only-testing:ModernTests/SettingsOpenPerformanceTests CODE_SIGN_IDENTITY= CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO`
+    then restore the plan.
+  - CORRECTION: the "leak" reported after the first commit (33933fd26) was NOT real. A closed
+    panel's VCs and controls are freed once the run loop turns (deferred release; in the app
+    the run loop always turns). Two test artifacts made it look like a leak: measure()
+    iterations never turned the run loop, and reading weak pointers from NSPointerArray
+    autoreleased the survivors into the test's outer pool. Fixed in the follow-up commit:
+    tests turn the run loop (bounded by turns, not time) and check survivors inside an
+    autoreleasepool; XCTExpectFailure removed. The earlier rising times (2.3 to 4.3 s) were
+    the same artifact.
+  - Tip: `leaks` does not work under ASan; use the Benchmark plan to run a probe without
+    ASan (`leaks <pid> --traceTree=<addr>` from inside the test process).
+  - Committed 8e1dab0df (correction).
+- 2026-11-27: Phase 0b, commit 1 (structural snapshot): DONE after 7 review rounds.
+  - `ModernTests/SettingsTestSupport.swift`: SettingsPanes.viewControllers(under:) (walks view
+    tree incl. unselected tab items via nextResponder), otherTabViewControllers(under:) (non-base
+    pane VCs such as Advanced/Arrangements), children(of:), turnRunLoop(until:maxTurns:).
+  - `ModernTests/SettingsSnapshotTests.swift` + golden files in
+    `ModernTests/Resources/SettingsSnapshots/*.json` (one per pane + `_allSettings.json`).
+    Regenerate: `TEST_RUNNER_ITERM2_UPDATE_SETTINGS_SNAPSHOTS=1 tools/run_tests.expect ModernTests/SettingsSnapshotTests`.
+    On mismatch the actual output is written to `tmp/settings-snapshots-actual/` for diffing.
+  - Declared existing `-[ProfilePreferencesViewController tabViewControllers]` in its header
+    (the Web sub-tab's tab item is removed for non-browser profiles, so the view walk misses it).
+  - Nondeterminism found and normalized (keep in mind for the new system's tests too):
+    keyless searchable controls get a NEW UUID a11y identifier + search doc identifier on every
+    load (`addViewToSearchIndex:` in iTermPreferencesBaseViewController.m:~524) -> "<uuid>";
+    allSettings order comes from hash tables -> sorted; AppKit inserts private views
+    (_NSCoreHostingView, NSVisualEffectView) into key view loops on some runs -> Tab order is
+    recorded only between focusable controls; a placeholder contains the test app's per-run
+    Application Support folder -> normalized; iTermSlider's inner stepper copies the slider's
+    range at a varying time (blur radius slider max is 64 in code vs 100 in the XIB; the
+    stepper sometimes still has 100: a small pre-existing quirk) -> iTermSlider internals skipped.
+  - Machine/user-data/value-dependent popup items recorded as "dynamic": keys KeyboardLocale,
+    Character Encoding, Bell Sound, Screen, Title Components; font pickers (Affordance,
+    FontFamilyMemberPickerView); popups whose first item is "Color Presets…" or "Add Preset";
+    actions ollamaRegularModelChanged:, ollamaBudgetModelChanged:, defaultAIModelPopupDidChange:,
+    profileChanged:, usageProviderChanged:. The semantic history editor list is deterministic
+    (every editor is always listed; only enabled state depends on installed apps), so it IS
+    recorded.
+  - Review round 1 fixes: Tab-order names never use a popup's selected title (class + action
+    instead); otherControls sorted (view order changes when a pane moves to code; Tab order
+    records what users see); Profiles pane's aggregated search docs not recorded twice;
+    menu items record representedObject (stringPopup stores it) and hidden state; sliders record
+    isContinuous; controls record formatter class and key equivalent; image-only buttons'
+    placeholder titles and image-derived a11y labels (SF Symbol descriptions vary by OS) are
+    dropped; numbers formatted by the test; fixed marker if JSON fails.
+    testSnapshotsDoNotDependOnSettingValues changes settings between two snapshots and asserts
+    equality (verified it fails if popups are named by title).
+  - Contracts/caveats: Tab order is the key view loop as wired in nib or code; the window is
+    never shown, so panes relying on AppKit's recalculation record none (a converted pane that
+    changes this will diff; decide per pane). Anything populated in viewWillAppear or async
+    (e.g. General's AI plugin status label "Checking plugin status…") is captured in its
+    initial state. The Workgroups editor lives under Arrangements, so Workgroups UI changes
+    diff WindowArrangements.json. Target objects are deliberately NOT recorded (they move from
+    old VCs to page objects during the rewrite).
+  - Review round 2 fixes: labels/tooltips normalized when they reflect a value or the
+    machine ("LANG=..." custom locale guess, "Authorizes with ..." AI key hint); image-derived
+    a11y labels detected by removing the image and checking whether the label goes away
+    (catches bundle images such as WarningSign/CheckMark that reflect setting values);
+    non-editable NSImageViews not counted as focusable; Advanced's search docs recorded; the
+    value-independence test now flips the AI vendor (the AI model is ignored while "use
+    recommended model" is on) and restores raw defaults values (unset stays unset), asserting
+    the restore.
+  - Review round 3 fixes: popup accessibility labels equal to the popup's title or selected
+    item are dropped (Title Components pull-down showed the profile's components, e.g. "Job");
+    iTermImageWell internals skipped (overlay says whether the profile has an image); the
+    value-independence test also flips KEY_TITLE_COMPONENTS on every profile (restored after).
+    Known residual risks: the Workgroups editor's "50%" readout assumes nothing is selected;
+    label normalization rules are global prefixes.
+  - Review round 4 fixes: replaced the global "LANG=" / "Authorizes with " prefix rules with
+    SettingsSnapshotter.outletsWithTextSetInCode, an explicit list (pane class -> outlet names)
+    of views whose text/tooltip the code sets from values or the machine; they record
+    "<set in code>". Outlets are read with object_getIvar (not KVC: a same-named method can
+    shadow the ivar, e.g. -alwaysOpenLegend), and a missing outlet fails the test. Current
+    list: General alwaysOpenLegend, mainAIAPIKeyHint, aiPromptWarning; ProfilesGeneral
+    reasonShellIntegrationDisabledLabel; ProfilesTerminal localeName; ProfilesWindow
+    backgroundImageLabel; ProfilesSession sleepStatus. KEY_SHORTCUT items are "dynamic"
+    (renamed to include profile names). The profile restore is asserted too.
+    WHEN CONVERTING A PANE: if one of these outlets moves, update the list.
+  - Review round 5 fix (the big one): snapshots now use a PRIVATE ProfileModel
+    (`-[ProfileModel initWithName:]`, newly declared in ProfileModel.h; non-shared models have
+    no prefs_ and are never saved) holding one profile with only a guid and name, so all profile
+    values are defaults. This removes dependence on the test domain's profiles and on test
+    order; profile-dependent text (command placeholder, unit items, icon item, semantic history
+    caveat, title components) is now deterministic and recorded as coverage. The
+    value-independence test flips only GLOBAL settings (which still come from the shared test
+    domain). Also: search keywords of keysWithDynamicItems recorded as "dynamic" (bell sounds
+    from an async scan, OS encodings); key mapping preset popups ("Presets…") dynamic
+    (dictionary order); outlet lookup supports Swift @objc properties as well as ObjC _ivars.
+  - Review round 6 fix: after loading, the snapshot explicitly selects its private profile
+    (loading selects the SHARED model's default guid, which isn't in the private model, so
+    nothing was selected; the real window fixes that in runAndShow:) and asserts it. Key
+    mapping preset items are recorded sorted instead of "dynamic". Known differences from the
+    real window with a private model (none affect recorded values today): shared-profile
+    enclosure hidden, title components routed to the edit-session popup, repair-bindings button
+    hidden; the panel writes NoSyncFrame_SettingsSnapshotTestsPreferences to the test domain.
+    Snapshots assume a Development build (DEBUG-only advanced settings).
+  - Test skips unless the app's preferred localization is English.
+
+## Phase 0b notes (snapshot tool research)
+
+- Panes: PreferencePanel `searchableViewControllers` (PreferencePanel.m:~1432; not in the
+  header: general, appearance, keys, profiles, pointer, advanced, shortcuts) and
+  ProfilePreferencesViewController `tabViewControllers` (.m:528; the 9 profile sub-tab VCs).
+  Expose both in headers (declaration only) for the test. Arrangements (WindowArrangements)
+  is not searchable; check whether it defines controls.
+- Per VC: `keyMap` (public NSMapTable control -> PreferenceInfo; PreferenceInfo has key, type
+  (PreferenceInfoType enum, 17 cases), control, range, relatedView, associatedStepper,
+  searchKeywords, shouldBeEnabled...). Search docs: `searchableViewControllerDocuments`
+  (iTermPreferencesSearchDocument: displayName, identifier, keywordPhrases, allKeywords,
+  ownerIdentifier, profileTypes). `allSettings` on PreferencePanel.
+- Record per control: key, type, control class, title/placeholder/tooltip, a11y id/label,
+  popup items (title, tag), segment/matrix cells, alphaAllowed (CPKColorWell),
+  hiddenFromActions (NSButton+iTerm.swift), integer range, related view text, nextKeyView
+  descriptor. Also walk each pane's view tree (including unselected NSTabViewItem views) for
+  controls NOT in keyMap: class, title/stringValue, action selector, a11y id, tooltip,
+  PopoverHelpButton helpText. No frames (font/OS dependent).
+- Environment-dependent popups (fonts, encodings, bell sounds, profiles, AI models, scripts)
+  must be excluded from item lists via a skip list; find them from a first run.
+- Test host runs with `-suite iterm2-tests` (own defaults domain, but other tests may mutate
+  it), so enabled/hidden snapshots (second commit) must set dependency values explicitly and
+  restore them. First commit: structural snapshot only.
+- Golden files: ModernTests/Resources/SettingsSnapshots/<Pane>.json via #filePath; env var
+  (e.g. ITERM2_UPDATE_SETTINGS_SNAPSHOTS=1) rewrites them. English UI assumed.

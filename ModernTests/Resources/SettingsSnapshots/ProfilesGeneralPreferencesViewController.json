@@ -1,0 +1,647 @@
+{
+  "otherControls" : [
+    {
+      "accessibilityIdentifier" : "<uuid>",
+      "action" : "configureBadge:",
+      "class" : "NSButton",
+      "nextKeyView" : "key:Title Components"
+    },
+    {
+      "accessibilityIdentifier" : "<uuid>",
+      "action" : "urlSchemeHandlerDidChange:",
+      "class" : "NSPopUpButton",
+      "items" : [
+        "Select URL Schemes… [0] (hidden)",
+        "ftp [0]",
+        "gemini [0]",
+        "gopher [0]",
+        "http [0]",
+        "iterm2 [0]",
+        "mailto [0]",
+        "news [0]",
+        "nntp [0]",
+        "ssh [0]",
+        "telnet [0]",
+        "titan [0]",
+        "wais [0]",
+        "whois [0]",
+        "x-man-page [0]"
+      ],
+      "nextKeyView" : "key:Name"
+    },
+    {
+      "accessibilityLabel" : "Help",
+      "action" : "titleHelp:",
+      "class" : "NSButton",
+      "helpButton" : true,
+      "nextKeyView" : "key:Allow Title Setting"
+    },
+    {
+      "action" : "configureSSH:",
+      "class" : "NSButton",
+      "nextKeyView" : "id:<uuid>",
+      "title" : "Configure…"
+    },
+    {
+      "action" : "downloadBrowserPlugin:",
+      "class" : "NSButton",
+      "nextKeyView" : "NSButton “✅ Browser Plugin Installed”",
+      "title" : "Download Browser Plugin"
+    },
+    {
+      "action" : "enableTallTabBar:",
+      "class" : "NSButton",
+      "nextKeyView" : "key:Subtitle",
+      "title" : "Enable Tall Tab Bar"
+    },
+    {
+      "action" : "locateBrowserPlugin:",
+      "class" : "NSButton",
+      "nextKeyView" : "key:Initial URL",
+      "toolTip" : "Use this button to manually locate the browser plugin. If it can’t be found automatically, or if something is wrong with the plugin that prevents automatic identification from working, use this to fix the problem or learn why it is failing."
+    },
+    {
+      "action" : "revealBrowserPlugin:",
+      "class" : "NSButton",
+      "nextKeyView" : "NSButton",
+      "title" : "✅ Browser Plugin Installed"
+    },
+    {
+      "action" : "showAdvancedWorkingDirConfigPanel:",
+      "class" : "NSButton",
+      "nextKeyView" : "key:Custom Command"
+    },
+    {
+      "action" : "toggle:",
+      "class" : "NSButton",
+      "nextKeyView" : "NSButton “Configure…”",
+      "tag" : -1
+    },
+    {
+      "action" : "toggle:",
+      "class" : "NSButton",
+      "nextKeyView" : "key:Custom Directory",
+      "tag" : -1
+    },
+    {
+      "class" : "NSImageView"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "<set in code>",
+      "toolTip" : "<set in code>"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Badge:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Command:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Icon:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Initial URL:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Initial directory:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Name:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Profile Type:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Send text at start:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Shortcut key:      "
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Subtitle support requires a taller tab bar."
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Subtitle:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Tags:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Title:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "URL schemes:"
+    },
+    {
+      "class" : "iTermImageWell"
+    }
+  ],
+  "searchDocuments" : [
+    {
+      "displayName" : "Applications in terminal may change the title",
+      "identifier" : "Allow Title Setting",
+      "keywordPhrases" : [
+        "Can the session title be changed by control sequence? Note that this is only enabled if Session or Profile & Session are selected in the title menu above.",
+        "Applications in terminal may change the title"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Edit badge appearance",
+      "identifier" : "<uuid>",
+      "keywordPhrases" : [
+        "Badge font",
+        "Badge minum and maximum width",
+        "Badge right and top margins"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Initial URL for Browser mode",
+      "identifier" : "Initial URL",
+      "keywordPhrases" : [
+
+      ],
+      "profileTypes" : 2
+    },
+    {
+      "displayName" : "Load shell integration automatically",
+      "identifier" : "Load Shell Integration Automatically",
+      "keywordPhrases" : [
+        "Available for bash, fish, nu, tcsh, xonsh and zsh. This is an alternative to installing shell integration via other methods (such as the iTerm2 > Install Shell Integration menu item).",
+        "Load shell integration automatically"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Open profile shortcut keystroke",
+      "identifier" : "Shortcut",
+      "keywordPhrases" : "dynamic",
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Prevent Automatic Profile Switching from changing this session’s profile",
+      "identifier" : "Prevent Automatic Profile Switching",
+      "keywordPhrases" : [
+        "Prevent Automatic Profile Switching from changing this session’s profile"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Profile badge",
+      "identifier" : "Badge Text",
+      "keywordPhrases" : [
+        "The badge is text that appears in the top right of a session.",
+        "Enter badge text (interpolated string)"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Profile custom command",
+      "identifier" : "Command",
+      "keywordPhrases" : [
+        "Command for new sessions (interpolated string)"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Profile icon",
+      "identifier" : "Icon",
+      "keywordPhrases" : [
+        "No Icon",
+        "No Icon",
+        "Built-in Icon for Current App",
+        "Custom",
+        "No Icon"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Profile initial working directory",
+      "identifier" : "Custom Directory",
+      "keywordPhrases" : [
+        "Home directory",
+        "Reuse previous session's directory",
+        "Directory:",
+        "Advanced Configuration"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Profile name",
+      "identifier" : "Name",
+      "keywordPhrases" : [
+
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Profile tags",
+      "identifier" : "Tags",
+      "keywordPhrases" : [
+        "Tags with slashes create a hierarchy which you can navigate in the Profiles menu or in the tags list adjacent to lists of profiles.",
+        "Example: linux, dark bg, tag/subtag/subsubtag"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Profile title options",
+      "identifier" : "Title Components",
+      "keywordPhrases" : "dynamic",
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Profile type",
+      "identifier" : "Profile Type (Phony)",
+      "keywordPhrases" : [
+        "🖥️ Terminal",
+        "🌎 Web Browser"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Profile uses login shell, custom shell, or custom command",
+      "identifier" : "Custom Command",
+      "keywordPhrases" : [
+        "Login Shell",
+        "Login Shell",
+        "Command",
+        "Custom Shell",
+        "SSH",
+        "Login Shell"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Run command through your shell",
+      "identifier" : "Run Command In Login Shell",
+      "keywordPhrases" : [
+        "Wraps the command in your login shell so dotfiles run first and your command sees the same $PATH and exported variables you’d have in an interactive terminal.",
+        "Run command through your shell"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Send text at start",
+      "identifier" : "Initial Text",
+      "keywordPhrases" : [
+        "Enter text to send at start (interpolated string)",
+        "Send text at start"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Subtitle",
+      "identifier" : "Subtitle",
+      "keywordPhrases" : [
+        "In the Minimal theme, tabs can show a subtitle as a second line of text.",
+        "Interpolated string",
+        "Subtitle"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "URL schemes handled by profile",
+      "identifier" : "<uuid>",
+      "keywordPhrases" : [
+        "ssh",
+        "http",
+        "https"
+      ],
+      "profileTypes" : 3
+    }
+  ],
+  "settings" : [
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "cells" : [
+          "Home directory [1]",
+          "Reuse previous session's directory [2]",
+          "Directory: [0]",
+          "Advanced Configuration [3]"
+        ],
+        "class" : "NSMatrix",
+        "nextKeyView" : "key:Working Directory"
+      },
+      "key" : "Custom Directory",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "matrix"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "ExpandingTextField",
+        "nextKeyView" : "NSButton",
+        "placeholder" : "Command for new sessions (interpolated string)"
+      },
+      "key" : "Command",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "stringTextField"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "ExpandingTextField",
+        "nextKeyView" : "NSButton",
+        "placeholder" : "Enter text to send at start (interpolated string)"
+      },
+      "key" : "Initial Text",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "relatedView" : {
+        "class" : "NSTextField",
+        "label" : "Send text at start:"
+      },
+      "type" : "stringTextField"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "hiddenFromActions" : true,
+        "nextKeyView" : "key:Initial Text",
+        "title" : "Run command through your shell",
+        "toolTip" : "Wraps the command in your login shell so dotfiles run first and your command sees the same $PATH and exported variables you’d have in an interactive terminal."
+      },
+      "key" : "Run Command In Login Shell",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "hiddenFromActions" : true,
+        "nextKeyView" : "key:Run Command In Login Shell",
+        "title" : "Load shell integration automatically",
+        "toolTip" : "Available for bash, fish, nu, tcsh, xonsh and zsh. This is an alternative to installing shell integration via other methods (such as the iTerm2 > Install Shell Integration menu item)."
+      },
+      "key" : "Load Shell Integration Automatically",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "NSButton “Enable Tall Tab Bar”",
+        "title" : "Applications in terminal may change the title",
+        "toolTip" : "Can the session title be changed by control sequence? Note that this is only enabled if Session or Profile & Session are selected in the title menu above."
+      },
+      "key" : "Allow Title Setting",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "title" : "Prevent Automatic Profile Switching from changing this session’s profile"
+      },
+      "key" : "Prevent Automatic Profile Switching",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSPopUpButton",
+        "items" : "dynamic"
+      },
+      "key" : "Title Components",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "popup"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSPopUpButton",
+        "items" : "dynamic",
+        "nextKeyView" : "NSButton"
+      },
+      "key" : "Title Components",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "popup"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSPopUpButton",
+        "items" : "dynamic",
+        "nextKeyView" : "key:Tags"
+      },
+      "key" : "Shortcut",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "popup"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSPopUpButton",
+        "items" : [
+          "Login Shell [1]",
+          "Command [0]",
+          "Custom Shell [2]",
+          "SSH [3]"
+        ],
+        "nextKeyView" : "key:Command"
+      },
+      "key" : "Custom Command",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "popup"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSPopUpButton",
+        "items" : [
+          "No Icon [0]",
+          "Built-in Icon for Current App [1]",
+          "Custom [2]"
+        ],
+        "nextKeyView" : "key:Load Shell Integration Automatically"
+      },
+      "key" : "Icon",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "popup"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSSegmentedControl",
+        "nextKeyView" : "NSButton “Download Browser Plugin”",
+        "segments" : [
+          "🖥️ Terminal [0]",
+          "🌎 Web Browser [1]"
+        ]
+      },
+      "key" : "Profile Type (Phony)",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "segmentedControl"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSTextField",
+        "nextKeyView" : "NSButton",
+        "placeholder" : "Enter initial directory (interpolated string)"
+      },
+      "key" : "Working Directory",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "stringTextField"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSTokenField",
+        "nextKeyView" : "key:Badge Text",
+        "placeholder" : "Example: linux, dark bg, tag/subtag/subsubtag",
+        "toolTip" : "Tags with slashes create a hierarchy which you can navigate in the Profiles menu or in the tags list adjacent to lists of profiles."
+      },
+      "key" : "Tags",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "tokenField"
+    },
+    {
+      "control" : {
+        "class" : "NSTextField",
+        "nextKeyView" : "id:<uuid>",
+        "placeholder" : "Enter badge text (interpolated string)",
+        "toolTip" : "The badge is text that appears in the top right of a session."
+      },
+      "key" : "Badge Text",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "stringTextField"
+    },
+    {
+      "control" : {
+        "class" : "NSTextField",
+        "nextKeyView" : "key:Icon",
+        "placeholder" : "Interpolated string",
+        "toolTip" : "In the Minimal theme, tabs can show a subtitle as a second line of text."
+      },
+      "key" : "Subtitle",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "relatedView" : {
+        "class" : "NSTextField",
+        "label" : "Subtitle:"
+      },
+      "type" : "stringTextField"
+    },
+    {
+      "control" : {
+        "class" : "NSTextField",
+        "nextKeyView" : "key:Profile Type (Phony)"
+      },
+      "key" : "Name",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "stringTextField"
+    },
+    {
+      "control" : {
+        "class" : "NSTextField",
+        "nextKeyView" : "key:Shortcut"
+      },
+      "key" : "Initial URL",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "stringTextField"
+    },
+    {
+      "control" : {
+        "class" : "NSTextField",
+        "nextKeyView" : "key:Shortcut"
+      },
+      "key" : "Name",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "stringTextField"
+    },
+    {
+      "control" : {
+        "class" : "NSTextField",
+        "nextKeyView" : "key:Shortcut",
+        "placeholder" : "Enter Badge Text"
+      },
+      "key" : "Badge Text",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "stringTextField"
+    }
+  ]
+}

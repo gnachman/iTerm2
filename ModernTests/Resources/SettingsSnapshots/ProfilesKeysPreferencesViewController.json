@@ -1,0 +1,613 @@
+{
+  "otherControls" : [
+    {
+      "accessibilityIdentifier" : "<uuid>",
+      "action" : "openHotKeyPanel:",
+      "class" : "NSButton",
+      "nextKeyView" : "NSButton “Delete key sends ^H”",
+      "title" : "Configure Hotkey Window"
+    },
+    {
+      "accessibilityLabel" : "Help",
+      "action" : "csiuHelp:",
+      "class" : "NSButton",
+      "helpButton" : true,
+      "nextKeyView" : "key:Use libtickit protocol"
+    },
+    {
+      "accessibilityLabel" : "Help",
+      "action" : "optionAsMetaHelp:",
+      "class" : "NSButton",
+      "helpButton" : true,
+      "nextKeyView" : "key:Treat Option as Alt"
+    },
+    {
+      "accessibilityLabel" : "Help",
+      "class" : "PopoverHelpButton",
+      "helpButton" : true,
+      "helpText" : "Some key reporting modes support additional modifiers of Hyper, Meta, and Super.\n\nA key mapped to one Hyper, Meta, or Super will work normally when the current key reporting mode does not support extended modifiers.\n\nRefer to the manuals for individual applications to see if they support these modifiers and how to configure them.",
+      "nextKeyView" : "key:Right Control Key"
+    },
+    {
+      "action" : "addNewMapping:",
+      "class" : "NSButton",
+      "nextKeyView" : "NSButton"
+    },
+    {
+      "action" : "addTouchBarItem:",
+      "class" : "NSButton",
+      "nextKeyView" : "NSButton",
+      "title" : "Add Touch Bar Item"
+    },
+    {
+      "action" : "deleteSendsCtrlHDidChange:",
+      "class" : "NSButton",
+      "nextKeyView" : "NSButton “Repair Broken Bindings”",
+      "title" : "Delete key sends ^H",
+      "toolTip" : "You probably don't want this; most systems use ^? (ASCII 127) for backspace. Changing this setting affects the key mappings in the table above."
+    },
+    {
+      "action" : "loadPresets:",
+      "class" : "NSPopUpButton",
+      "items" : [
+        "---",
+        "Export… [0]",
+        "Import… [0]",
+        "Natural Text Editing [0]",
+        "Presets… [0] (hidden)",
+        "Simulate Numlock [0]",
+        "Terminal.app Compatibility [0]"
+      ]
+    },
+    {
+      "action" : "removeMapping:",
+      "class" : "NSButton",
+      "keyEquivalent" : "\b",
+      "nextKeyView" : "NSPopUpButton loadPresets:"
+    },
+    {
+      "action" : "repairKeyMappings:",
+      "class" : "NSButton",
+      "nextKeyView" : "key:Application Keypad Allowed",
+      "title" : "Repair Broken Bindings"
+    },
+    {
+      "action" : "showTouchBarMitigationsPanel:",
+      "class" : "NSButton",
+      "nextKeyView" : "NSButton",
+      "title" : "Touch Bar Mitigations"
+    },
+    {
+      "class" : "NSTableView",
+      "columns" : [
+        "1: Action",
+        "0: Key Combination"
+      ],
+      "nextKeyView" : "NSButton"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Hotkey window:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Key behavior:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Key reporting:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Left command (⌘) key:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Left control (⌃) key:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Left option (⌥) key:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Right Option (⌥) key:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Right command (⌘) key:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Right control (⌃) key:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "fn key:"
+    }
+  ],
+  "searchDocuments" : [
+    {
+      "displayName" : "A hotkey opens a dedicated window with this profile",
+      "identifier" : "Has Hotkey",
+      "keywordPhrases" : [
+        "A hotkey opens a dedicated window with this profile"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Allow application keypad mode",
+      "identifier" : "Application Keypad Allowed",
+      "keywordPhrases" : [
+        "Some programs (such as vim and emacs) want to put the numeric keypad in \"application\" mode. Turn this off if you always want it to act as a numeric keypad.",
+        "Allow application keypad mode"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Apps can change how keys are reported",
+      "identifier" : "Allow modifyOtherKeys",
+      "keywordPhrases" : [
+        "Some programs (such as vim and emacs) want to put the numeric keypad in \"application\" mode. Turn this off if you always want it to act as a numeric keypad. NOTE: This setting affects the older xterm control sequence (CSI > Pp m), not the Kitty control sequence related to CSI > flags u.",
+        "Apps can change how keys are reported"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Apps can change this",
+      "identifier" : "Left Option Key Changeable",
+      "keywordPhrases" : [
+        "When enabled, apps can cause this option key to send Esc+ using DECSET 1036. Note that on some external keyboards left and right option keys are swapped.",
+        "Apps can change this"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Apps can change this",
+      "identifier" : "Right Option Key Changeable",
+      "keywordPhrases" : [
+        "When enabled, apps can cause this option key to send Esc+ using DECSET 1036. Note that on some external keyboards left and right option keys are swapped.",
+        "Apps can change this"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Configure hotkey window",
+      "identifier" : "<uuid>",
+      "keywordPhrases" : [
+
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Left command (⌘) key",
+      "identifier" : "Left Command Key",
+      "keywordPhrases" : [
+        "Normal",
+        "Normal",
+        "",
+        "Hyper",
+        "Meta",
+        "Super",
+        "Normal",
+        "Left command (⌘) key"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Left control (⌃) key",
+      "identifier" : "Left Control Key",
+      "keywordPhrases" : [
+        "Normal",
+        "Normal",
+        "",
+        "Hyper",
+        "Meta",
+        "Super",
+        "Normal",
+        "Left control (⌃) key"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Left option (⌥) key",
+      "identifier" : "Option Key Sends",
+      "keywordPhrases" : [
+        "Normal",
+        "Normal",
+        "",
+        "Set high bit (not recommended)",
+        "Esc+",
+        "Normal",
+        "Left option (⌥) key"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Page up, page down, home, and end scroll outside interactive apps",
+      "identifier" : "Movement Keys Scroll Outside Interactive Apps",
+      "keywordPhrases" : [
+        "Page up, page down, home, and end scroll outside interactive apps"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Profile key bindings",
+      "identifier" : "<uuid>",
+      "keywordPhrases" : [
+        "mapping",
+        "shortcuts",
+        "touch bar",
+        "preset",
+        "xterm",
+        "natural",
+        "terminal.app compatibility",
+        "numeric keypad"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Report keys using CSI u",
+      "identifier" : "Use libtickit protocol",
+      "keywordPhrases" : [
+        "Some programs (such as vim and emacs) want to put the numeric keypad in \"application\" mode. Turn this off if you always want it to act as a numeric keypad.",
+        "Report keys using CSI u"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Right Option (⌥) key",
+      "identifier" : "Right Option Key Sends",
+      "keywordPhrases" : [
+        "Normal",
+        "Normal",
+        "",
+        "Set high bit (not recommended)",
+        "Esc+",
+        "Normal",
+        "Right Option (⌥) key"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Right command (⌘) key",
+      "identifier" : "Right Command Key",
+      "keywordPhrases" : [
+        "Normal",
+        "Normal",
+        "",
+        "Hyper",
+        "Meta",
+        "Super",
+        "Normal",
+        "Right command (⌘) key"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Right control (⌃) key",
+      "identifier" : "Right Control Key",
+      "keywordPhrases" : [
+        "Normal",
+        "Normal",
+        "",
+        "Hyper",
+        "Meta",
+        "Super",
+        "Normal",
+        "Right control (⌃) key"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Treat ⌥ as Alt for special keys like arrows",
+      "identifier" : "Treat Option as Alt",
+      "keywordPhrases" : [
+        "Treat ⌥ as Alt for special keys like arrows"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "fn key",
+      "identifier" : "Function Key",
+      "keywordPhrases" : [
+        "Normal",
+        "Normal",
+        "",
+        "Hyper",
+        "Meta",
+        "Super",
+        "Normal",
+        "fn key"
+      ],
+      "profileTypes" : 1
+    }
+  ],
+  "settings" : [
+    {
+      "control" : {
+        "accessibilityLabel" : "Apps can change left option key",
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "nextKeyView" : "key:Right Option Key Sends",
+        "title" : "Apps can change this",
+        "toolTip" : "When enabled, apps can cause this option key to send Esc+ using DECSET 1036. Note that on some external keyboards left and right option keys are swapped."
+      },
+      "key" : "Left Option Key Changeable",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "accessibilityLabel" : "Apps can change right option key",
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "nextKeyView" : "key:Left Control Key",
+        "title" : "Apps can change this",
+        "toolTip" : "When enabled, apps can cause this option key to send Esc+ using DECSET 1036. Note that on some external keyboards left and right option keys are swapped."
+      },
+      "key" : "Right Option Key Changeable",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "id:<uuid>",
+        "title" : "A hotkey opens a dedicated window with this profile"
+      },
+      "key" : "Has Hotkey",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSPopUpButton",
+        "items" : [
+          "Normal [0]",
+          "---",
+          "Hyper [1]",
+          "Meta [2]",
+          "Super [3]"
+        ],
+        "nextKeyView" : "PopoverHelpButton"
+      },
+      "key" : "Left Control Key",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "relatedView" : {
+        "class" : "NSTextField",
+        "label" : "Left control (⌃) key:"
+      },
+      "type" : "popup"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSPopUpButton",
+        "items" : [
+          "Normal [0]",
+          "---",
+          "Hyper [1]",
+          "Meta [2]",
+          "Super [3]"
+        ],
+        "nextKeyView" : "key:Function Key"
+      },
+      "key" : "Right Command Key",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "relatedView" : {
+        "class" : "NSTextField",
+        "label" : "Right command (⌘) key:"
+      },
+      "type" : "popup"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSPopUpButton",
+        "items" : [
+          "Normal [0]",
+          "---",
+          "Hyper [1]",
+          "Meta [2]",
+          "Super [3]"
+        ],
+        "nextKeyView" : "key:Has Hotkey"
+      },
+      "key" : "Function Key",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "relatedView" : {
+        "class" : "NSTextField",
+        "label" : "fn key:"
+      },
+      "type" : "popup"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSPopUpButton",
+        "items" : [
+          "Normal [0]",
+          "---",
+          "Hyper [1]",
+          "Meta [2]",
+          "Super [3]"
+        ],
+        "nextKeyView" : "key:Left Command Key"
+      },
+      "key" : "Right Control Key",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "relatedView" : {
+        "class" : "NSTextField",
+        "label" : "Right control (⌃) key:"
+      },
+      "type" : "popup"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSPopUpButton",
+        "items" : [
+          "Normal [0]",
+          "---",
+          "Hyper [1]",
+          "Meta [2]",
+          "Super [3]"
+        ],
+        "nextKeyView" : "key:Right Command Key"
+      },
+      "key" : "Left Command Key",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "relatedView" : {
+        "class" : "NSTextField",
+        "label" : "Left command (⌘) key:"
+      },
+      "type" : "popup"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSPopUpButton",
+        "items" : [
+          "Normal [0]",
+          "---",
+          "Set high bit (not recommended) [1]",
+          "Esc+ [2]"
+        ],
+        "nextKeyView" : "key:Left Option Key Changeable"
+      },
+      "key" : "Option Key Sends",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "relatedView" : {
+        "class" : "NSTextField",
+        "label" : "Left option (⌥) key:"
+      },
+      "type" : "popup"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSPopUpButton",
+        "items" : [
+          "Normal [0]",
+          "---",
+          "Set high bit (not recommended) [1]",
+          "Esc+ [2]"
+        ],
+        "nextKeyView" : "key:Right Option Key Changeable"
+      },
+      "key" : "Right Option Key Sends",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "relatedView" : {
+        "class" : "NSTextField",
+        "label" : "Right Option (⌥) key:"
+      },
+      "type" : "popup"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "nextKeyView" : "NSButton",
+        "title" : "Allow application keypad mode",
+        "toolTip" : "Some programs (such as vim and emacs) want to put the numeric keypad in \"application\" mode. Turn this off if you always want it to act as a numeric keypad."
+      },
+      "key" : "Application Keypad Allowed",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "nextKeyView" : "NSButton",
+        "title" : "Page up, page down, home, and end scroll outside interactive apps"
+      },
+      "key" : "Movement Keys Scroll Outside Interactive Apps",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "nextKeyView" : "key:Allow modifyOtherKeys",
+        "title" : "Report keys using CSI u",
+        "toolTip" : "Some programs (such as vim and emacs) want to put the numeric keypad in \"application\" mode. Turn this off if you always want it to act as a numeric keypad."
+      },
+      "key" : "Use libtickit protocol",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "nextKeyView" : "key:Movement Keys Scroll Outside Interactive Apps",
+        "title" : "Apps can change how keys are reported",
+        "toolTip" : "Some programs (such as vim and emacs) want to put the numeric keypad in \"application\" mode. Turn this off if you always want it to act as a numeric keypad. NOTE: This setting affects the older xterm control sequence (CSI > Pp m), not the Kitty control sequence related to CSI > flags u."
+      },
+      "key" : "Allow modifyOtherKeys",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "nextKeyView" : "key:Option Key Sends",
+        "title" : "Treat ⌥ as Alt for special keys like arrows"
+      },
+      "key" : "Treat Option as Alt",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    }
+  ]
+}
