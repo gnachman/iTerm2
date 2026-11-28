@@ -284,9 +284,23 @@ class KittyImageController: NSObject {
     private let maximumDataSize: Int
     private static let dataTooLargeError = "ENOSPC:Image data exceeds the storage quota"
 
-    // Set when a chunked transmission was abandoned for exceeding maximumDataSize. Its remaining
-    // chunks are dropped, and its final chunk gets the error response.
-    private var discardedTransmissionIdentifier: UInt32?
+    // The first chunk of a chunked transmission that was abandoned for exceeding maximumDataSize.
+    // Its remaining chunks are dropped, and its final chunk gets the error response.
+    private var discardedTransmission: KittyImageCommand.ImageTransmission?
+
+    // Set by reallyExecuteTransmit(_:payload:query:preDecodedData:) when the chunk it handled was
+    // the final chunk of a chunked transmission. It is that transmission's first chunk, which
+    // carries the image id, the image number and the verbosity: the protocol requires later chunks
+    // to carry only m= and, optionally, q=. The response to the final chunk is built from it.
+    // executeTransmit clears it before handling each command.
+    private var finishedChunkedTransmission: KittyImageCommand.ImageTransmission?
+
+    // Set by reallyExecuteTransmit(_:payload:query:preDecodedData:) when it has already sent the
+    // response to the command being handled. That happens when the final chunk of a chunked
+    // transmit-and-display arrives: the image is displayed with the first chunk's display keys and
+    // the response covers both. executeTransmit clears it before handling each command and sends
+    // no second response when it is set.
+    private var responseAlreadySent = false
 
     // Set by inflate(data:limit:) when it stops because the output would exceed the limit.
     private var inflateExceededLimit = false
@@ -423,15 +437,32 @@ class KittyImageController: NSObject {
         }
 
         DLog("executeTransmit: calling reallyExecuteTransmit with id=\(modifiedCommand.identifier) (0x\(String(modifiedCommand.identifier, radix: 16)))")
+        finishedChunkedTransmission = nil
+        responseAlreadySent = false
         let error = reallyExecuteTransmit(modifiedCommand, payload: payload, query: query)
         DLog("executeTransmit: reallyExecuteTransmit returned error=\(String(describing: error))")
-        if error != nil || display == nil {
+        if !responseAlreadySent && (error != nil || display == nil) {
             DLog("executeTransmit: calling respondToTransmit (error=\(String(describing: error)), display=\(display == nil ? "nil" : "present"))")
-            respondToTransmit(modifiedCommand, display: display, error: error)
+            respondToTransmit(responseTransmission(for: modifiedCommand), display: display, error: error)
         }
         let result = error == nil
         DLog("executeTransmit END - returning \(result)")
         return result
+    }
+
+    // Returns the transmission that the response to `command` should describe. For the final chunk of a chunked
+    // transmission, this is the first chunk, because only the first chunk carries the image id,
+    // image number and verbosity. A nonzero q= on the final chunk replaces the first chunk's
+    // verbosity. For any other command, it is the command itself.
+    private func responseTransmission(for command: KittyImageCommand.ImageTransmission) -> KittyImageCommand.ImageTransmission {
+        guard var first = finishedChunkedTransmission else {
+            return command
+        }
+        first.more = .finalChunk
+        if command.verbosity != .normal {
+            first.verbosity = command.verbosity
+        }
+        return first
     }
 
     private func reallyExecuteTransmit(_ command: KittyImageCommand.ImageTransmission,
@@ -441,18 +472,19 @@ class KittyImageController: NSObject {
         DLog("reallyExecuteTransmit BEGIN - id=\(command.identifier) (0x\(String(command.identifier, radix: 16))) more=\(command.more) medium=\(command.medium) format=\(command.format) query=\(query) payloadLength=\(payload.count)")
         DLog("reallyExecuteTransmit: current accumulator state: \(accumulator == nil ? "nil" : "exists with id=\(accumulator!.transmission.identifier) (0x\(String(accumulator!.transmission.identifier, radix: 16))) decodedDataLength=\(accumulator!.decodedData.count) hasDisplay=\(accumulator!.display != nil)")")
 
-        if let discarded = discardedTransmissionIdentifier {
-            if discarded == 0 || command.identifier == 0 || command.identifier == discarded {
+        if let discarded = discardedTransmission {
+            if discarded.identifier == 0 || command.identifier == 0 || command.identifier == discarded.identifier {
                 if command.more == .expectMore {
                     DLog("reallyExecuteTransmit: dropping a chunk of a transmission abandoned for its size")
                     return nil
                 }
-                discardedTransmissionIdentifier = nil
+                discardedTransmission = nil
+                finishedChunkedTransmission = discarded
                 RLog("reallyExecuteTransmit: final chunk of a transmission abandoned for its size")
                 return Self.dataTooLargeError
             }
             // A different image: the abandoned transmission was never finished.
-            discardedTransmissionIdentifier = nil
+            discardedTransmission = nil
         }
 
         if let accumulator {
@@ -483,6 +515,9 @@ class KittyImageController: NSObject {
                 DLog("reallyExecuteTransmit: falling through to process as new single-chunk transmission")
                 // Fall through to process as a new single-chunk transmission
             } else {
+                if command.more == .finalChunk {
+                    finishedChunkedTransmission = accumulator.transmission
+                }
                 // Decode this chunk's base64 and append to accumulated data.
                 // This allows senders to base64-encode each chunk independently
                 // (which may include padding in non-final chunks).
@@ -496,7 +531,7 @@ class KittyImageController: NSObject {
                     RLog("reallyExecuteTransmit: abandoning chunked transmission id=\(accumulator.transmission.identifier): \(accumulator.decodedData.count) + \(chunkData.count) bytes exceeds \(maximumDataSize)")
                     self.accumulator = nil
                     if command.more == .expectMore {
-                        discardedTransmissionIdentifier = accumulator.transmission.identifier
+                        discardedTransmission = accumulator.transmission
                     }
                     return Self.dataTooLargeError
                 }
@@ -534,16 +569,19 @@ class KittyImageController: NSObject {
                         if displayError != nil {
                             // Return display error as the overall error
                             DLog("reallyExecuteTransmit: executeDisplay returned error=\(String(describing: displayError))")
-                            respondToTransmit(modifiedCommand, display: display, error: displayError)
+                            respondToTransmit(responseTransmission(for: command), display: display, error: displayError)
+                            responseAlreadySent = true
                             return displayError
                         }
                         // Send the combined response for successful transmit+display
                         DLog("reallyExecuteTransmit: executeDisplay succeeded, sending response")
-                        respondToTransmit(modifiedCommand, display: display, error: nil)
+                        respondToTransmit(responseTransmission(for: command), display: display, error: nil)
+                        responseAlreadySent = true
                     } else {
                         let error = "ENOENT:Image not found after transmission"
                         RLog("reallyExecuteTransmit: ERROR - image not found for key=\(imageKey) (id=\(modifiedCommand.identifier)) after transmission")
-                        respondToTransmit(modifiedCommand, display: display, error: error)
+                        respondToTransmit(responseTransmission(for: command), display: display, error: error)
+                        responseAlreadySent = true
                         return error
                     }
                 }

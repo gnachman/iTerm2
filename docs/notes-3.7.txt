@@ -360,3 +360,8 @@ Bug Fixes:
   switched to another profile, a later reset of
   that color by the program brought back the
   old profile’s color instead of the new one’s.
+- When a program sent a kitty graphics image in
+  several chunks, iTerm2’s reply named image 0
+  instead of the program’s image and ignored a
+  request for no reply made in the first chunk,
+  so the reply could appear as stray text.
