@@ -6308,7 +6308,12 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
     for (NSString *aKey in keys) {
         NSObject *sharedValue = _originalProfile[aKey];
         NSObject *newSessionValue = updatedProfile[aKey];
-        BOOL isEqual = [newSessionValue isEqual:sharedValue];
+        // Sending isEqual: to nil answers NO, so two missing values are
+        // compared with +object:isEqualToObject:, which treats them as equal.
+        // A key that neither profile has then stops being overridden, and the
+        // session follows the shared profile for it again, for example after a
+        // program resets a color the profile lacks.
+        BOOL isEqual = [NSObject object:newSessionValue isEqualToObject:sharedValue];
         BOOL isOverridden = [_overriddenFields containsObject:aKey];
         if (!isEqual && !isOverridden) {
             DLog(@"%p: %@ is now overridden because %@ != %@", self, aKey, newSessionValue, sharedValue);

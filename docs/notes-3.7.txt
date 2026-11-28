@@ -416,3 +416,7 @@ Bug Fixes:
 - A scripting API client that sent a message in
   several WebSocket frames was disconnected
   instead of having its message put together.
+- After a program set and then cleared a tab
+  color, or another color the profile lacked,
+  that session ignored a color later added to
+  the profile in Settings.
