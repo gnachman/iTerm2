@@ -453,6 +453,49 @@ exist before the first conversion.
     entries(of:), controls(in:owner:paneViews:), stable(_:); SettingsTestPanel
     (makeProfileModel(values:), withPanel(profileModel:_:)); SettingsGoldenFiles (check, json).
 
+- 2026-11-27: Phase 1 (entry-point facade): DONE after 2 review rounds.
+  - `sources/Settings/Window/SettingsRouter.swift` (`@objc(iTermSettingsRouter)`): showSettings,
+    showSettingsInFrontOfOtherApps, showProfiles, revealSetting(key:), editProfile(guid:),
+    revealSetting(key:profileGuid:editSession:makeKey:), editStatusBarComponent(...),
+    editSessionProfile(...). Each forwards to PreferencePanel exactly as its callers did.
+  - Inventory (2026-11-27) of PreferencePanel users outside the window itself:
+    A. Showing Settings (now routed): Settings… menu (`showPrefWindow:`), order-front-regardless
+       variant, Profiles window Edit Profiles (Profiles tab) and edit selected profile, 12
+       reveal-by-key sites (PTYSession x4, PseudoTerminal Actions/Snippets, app delegate
+       click-to-select-command, API auth, remote prefs custom folder, ToolCodecierge,
+       AITermGatekeeper x2), auto-log notification and PTYSession revealProfileSettingWithKey
+       (shared or Edit Session panel), PTYSession status bar component editing, PseudoTerminal
+       editSession (Edit Session panel).
+    B. Edit Session panel bookkeeping (NOT routed yet). These still talk to the classic Edit
+       Session panel and need router equivalents BEFORE the advanced setting can pick the new
+       window: PseudoTerminal's "follow the current session" gates test
+       `[[PreferencePanel sessionsInstance] isWindowLoaded]` (~6103, 8582, 14702, 18892) and then
+       call the (routed) editSession:makeKey:; it also reads `currentProfileGuid` (~18276,
+       18894), closes the panel's window (~18901) and refreshes it
+       (`underlyingProfileDidChange`, ~18278; PTYSession ~9279). PTYSession
+       toggleSettingWithKey opens the sessions panel with showWindow:NO to toggle a profile
+       setting. PTYTextView routes font panel changes to whichever classic panel is visible
+       (~477-480).
+    C. Not about showing (NOT routed): allSettings (SettingPopupView, ProfileBoolSettingCatalog),
+       toggleSetting:/toggleProfileSetting:, arrangements (WindowArrangements), changeFont: (font
+       panel routing in PTYTextView), hotkey field check (iTermAppHotKey), sheets on the Settings
+       window (PointerPrefsController), configureHotkeyForProfile (KeysPreferences), debug
+       truncation check.
+  - Bridging header now imports iTermVariableScope+Session.h (iTermSessionScope) so Swift can call
+    PreferencePanel methods that take a session scope. PreferencePanel.h marks the status bar
+    component identifier nullable (nil already worked: no component matches).
+  - `ModernTests/SettingsRouterUsageTests.swift` fails if code outside SettingsRouter.swift and
+    PreferencePanel.m shows the classic window directly or holds it in a variable (regexes over
+    sources/, bracket and dot syntax, Swift). Legitimate non-showing uses carry
+    `// settings-router-ok: <reason>` on the line (KeysPreferencesViewController x2,
+    ProfileBoolSettingCatalog, PTYSession toggleSettingWithKey, iTermAppHotKey). A second test
+    checks the patterns against the old call-site spellings.
+  - Review round 1: confirmed every call site is behavior-identical; hardened the usage test;
+    corrected group B above. Round 2: patterns also catch a declaration and assignment on
+    separate lines (`PreferencePanel *panel;` then `panel = [PreferencePanel ...]`) and ObjC
+    `.window` dot syntax. Router guid/key params are non-optional String (a nil guid would
+    become ""; both match no profile, so behavior is the same).
+
 ## Phase 0b notes (snapshot tool research)
 
 - Panes: PreferencePanel `searchableViewControllers` (PreferencePanel.m:~1432; not in the

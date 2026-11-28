@@ -8346,14 +8346,11 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
     }
     NSString *newGuid = [session divorceAddressBookEntryFromPreferences];
     [session willOpenEditSessionSettings];
-    [[PreferencePanel sessionsInstance] openToProfileWithGuid:newGuid
-                                             selectGeneralTab:makeKey
-                                                         tmux:session.isTmuxClient
-                                                        scope:session.variablesScope
-                                                   showWindow:YES];
-    if (makeKey) {
-        [[[PreferencePanel sessionsInstance] window] makeKeyAndOrderFront:nil];
-    }
+    [iTermSettingsRouter editSessionProfileWithGuid:newGuid
+                                   selectGeneralTab:makeKey
+                                               tmux:session.isTmuxClient
+                                              scope:session.variablesScope
+                                            makeKey:makeKey];
 }
 
 - (void)menuForEvent:(NSEvent *)theEvent menu:(NSMenu *)theMenu
@@ -19540,11 +19537,11 @@ typedef NS_ENUM(NSUInteger, iTermBroadcastCommand) {
 }
 
 - (void)tabEditActions:(PTYTab *)tab {
-    [[PreferencePanel sharedInstance] openToPreferenceWithKey:kPreferenceKeyActions];
+    [iTermSettingsRouter revealSettingWithKey:kPreferenceKeyActions];
 }
 
 - (void)tabEditSnippets:(PTYTab *)tab {
-    [[PreferencePanel sharedInstance] openToPreferenceWithKey:kPreferenceKeySnippets];
+    [iTermSettingsRouter revealSettingWithKey:kPreferenceKeySnippets];
 }
 
 - (void)updateBackgroundImage {

@@ -48,7 +48,7 @@
     DLog(@"hotkey pressed");
 
     if ([NSApp isActive]) {
-        PreferencePanel *prefsWindowController = [PreferencePanel sharedInstance];
+        PreferencePanel *prefsWindowController = [PreferencePanel sharedInstance];  // settings-router-ok: checks whether its hotkey field has focus
         // Don't load the Settings window just to check whether it's in use: if it was never
         // loaded, it can't be. Loading it needlessly also surfaces a damaged bundle (e.g., after
         // the app was replaced while running) on an unrelated keystroke.

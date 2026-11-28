@@ -12334,7 +12334,7 @@ typedef NS_ENUM(NSUInteger, PTYSessionTmuxReport) {
                 [weakSelf setTmuxPaused:NO allowAutomaticUnpause:YES];
                 break;
             case 1:
-                [[PreferencePanel sharedInstance] openToPreferenceWithKey:kPreferenceKeyTmuxPauseModeAgeLimit];
+                [iTermSettingsRouter revealSettingWithKey:kPreferenceKeyTmuxPauseModeAgeLimit];
                 [weakSelf showTmuxPausedAnnouncement:notification];
                 break;
         }
@@ -13725,7 +13725,7 @@ typedef NS_ENUM(NSUInteger, PTYSessionTmuxReport) {
 - (void)toggleSettingWithKey:(NSString *)key
                    isProfile:(BOOL)isProfile {
     if (isProfile) {
-        PreferencePanel *panel = [PreferencePanel sessionsInstance];
+        PreferencePanel *panel = [PreferencePanel sessionsInstance];  // settings-router-ok: toggles a profile setting without showing the window
         NSString *newGuid = [self divorceAddressBookEntryFromPreferences];
         [self willOpenEditSessionSettings];
         [panel openToProfileWithGuid:newGuid
@@ -17583,18 +17583,13 @@ static NSUInteger PTYSessionMinimumTurdLength(PTYSessionTurdType turdType) {
 }
 
 - (void)revealProfileSettingWithKey:(NSString *)key {
-    PreferencePanel *panel;
-    NSString *guid;
-    if (self.isDivorced && ([_overriddenFields containsObject:KEY_STATUS_BAR_LAYOUT] ||
-                            [_overriddenFields containsObject:KEY_SHOW_STATUS_BAR])) {
-        panel = [PreferencePanel sessionsInstance];
-        guid = _profile[KEY_GUID];
-    } else {
-        panel = [PreferencePanel sharedInstance];
-        guid = _originalProfile[KEY_GUID];
-    }
-    [panel openToProfileWithGuid:guid key:key];
-    [panel.window makeKeyAndOrderFront:nil];
+    const BOOL editSession = (self.isDivorced && ([_overriddenFields containsObject:KEY_STATUS_BAR_LAYOUT] ||
+                                                  [_overriddenFields containsObject:KEY_SHOW_STATUS_BAR]));
+    NSString *guid = editSession ? _profile[KEY_GUID] : _originalProfile[KEY_GUID];
+    [iTermSettingsRouter revealSettingWithKey:key
+                            inProfileWithGuid:guid
+                                  editSession:editSession
+                                      makeKey:YES];
 }
 
 - (void)askToEnableTerminalInitiatedResizing:(void (^)(void))allowOnce {
@@ -21580,7 +21575,7 @@ static const NSTimeInterval PTYSessionFocusReportBellSquelchTimeIntervalThreshol
                                                withActions:@[ NSLocalizedStringWithDefaultValue(@"PTYSession.OpenSettings", nil, [NSBundle mainBundle], @"_Open Settings", @"Button that opens settings; underscore marks the keyboard shortcut key"), NSLocalizedStringWithDefaultValue(@"PTYSession.DontShowThisAgain", nil, [NSBundle mainBundle], @"Don't Show This Again", @"Button that suppresses future announcements") ]
                                                 completion:^(int selection) {
         if (selection == 0) {
-            [[PreferencePanel sharedInstance] openToPreferenceWithKey:kPreferenceKeyAllowClipboardAccessFromTerminal];
+            [iTermSettingsRouter revealSettingWithKey:kPreferenceKeyAllowClipboardAccessFromTerminal];
         } else if (selection == 1) {
             [iTermAdvancedSettingsModel setNoSyncSuppressClipboardAccessDeniedWarning:YES];
             [suppression recordChoiceWithResponse:nil];
@@ -24075,7 +24070,7 @@ static const int iTermNestedFramerRecoveryMaximumExtensions = 4;
                 break;
             case 0:
                 // Disable reporting
-                [[PreferencePanel sharedInstance] openToPreferenceWithKey:kPreferenceKeyReportHorizontalScrollEvents];
+                [iTermSettingsRouter revealSettingWithKey:kPreferenceKeyReportHorizontalScrollEvents];
                 break;
         }
         [[iTermUserDefaults userDefaults] setBool:YES forKey:warningKey];
@@ -25457,21 +25452,14 @@ resolveSymlinksInDirectory:(NSString *)directory
 }
 
 - (void)statusBarOpenPreferencesToComponent:(nullable id<iTermStatusBarComponent>)component {
-    PreferencePanel *panel;
-    NSString *guid;
-    if (self.isDivorced && ([_overriddenFields containsObject:KEY_STATUS_BAR_LAYOUT] ||
-                            [_overriddenFields containsObject:KEY_SHOW_STATUS_BAR])) {
-        panel = [PreferencePanel sessionsInstance];
-        guid = _profile[KEY_GUID];
-    } else {
-        panel = [PreferencePanel sharedInstance];
-        guid = _originalProfile[KEY_GUID];
-    }
-    [panel openToProfileWithGuid:guid
-  andEditComponentWithIdentifier:component.statusBarComponentIdentifier
-                            tmux:self.isTmuxClient
-                           scope:self.variablesScope];
-    [panel.window makeKeyAndOrderFront:nil];
+    const BOOL editSession = (self.isDivorced && ([_overriddenFields containsObject:KEY_STATUS_BAR_LAYOUT] ||
+                                                  [_overriddenFields containsObject:KEY_SHOW_STATUS_BAR]));
+    NSString *guid = editSession ? _profile[KEY_GUID] : _originalProfile[KEY_GUID];
+    [iTermSettingsRouter editStatusBarComponentWithIdentifier:component.statusBarComponentIdentifier
+                                                  profileGuid:guid
+                                                         tmux:self.isTmuxClient
+                                                        scope:self.variablesScope
+                                                  editSession:editSession];
 }
 
 - (void)statusBarDisable {
@@ -27478,7 +27466,7 @@ preferredOffsetFromTopDidChange:(CGFloat)offset {
                                                 completion:^(int selection) {
         switch (selection) {
             case 0:
-                [[PreferencePanel sharedInstance] openToPreferenceWithKey:kPreferenceKeyTmuxPauseModeAgeLimit];
+                [iTermSettingsRouter revealSettingWithKey:kPreferenceKeyTmuxPauseModeAgeLimit];
                 break;
         }
     }];

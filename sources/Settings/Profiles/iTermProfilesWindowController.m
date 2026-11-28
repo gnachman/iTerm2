@@ -34,6 +34,7 @@
 #import "iTermApplication.h"
 #import "iTermApplicationDelegate.h"
 #import "iTermController.h"
+#import "iTerm2SharedARC-Swift.h"
 #import "iTermFlagsChangedNotification.h"
 #import "iTermSessionLauncher.h"
 #import "iTermUserDefaults.h"
@@ -476,21 +477,14 @@ typedef enum {
     if ([tableView_ selectedGuid]) {
         [self editSelectedBookmark:nil];
     } else {
-        [[PreferencePanel sharedInstance] run];
-        [[[PreferencePanel sharedInstance] window] makeKeyAndOrderFront:nil];
-        [[PreferencePanel sharedInstance] selectProfilesTab];
+        [iTermSettingsRouter showProfiles];
     }
 }
 
 - (void)editSelectedBookmark:(id)sender {
     NSString *guid = [tableView_ selectedGuid];
     if (guid) {
-        [[PreferencePanel sharedInstance] openToProfileWithGuid:guid
-                                               selectGeneralTab:YES
-                                                           tmux:NO
-                                                          scope:nil
-                                                     showWindow:YES];
-        [[[PreferencePanel sharedInstance] window] makeKeyAndOrderFront:nil];
+        [iTermSettingsRouter editProfileWithGuid:guid];
     }
 }
 

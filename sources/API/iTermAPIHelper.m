@@ -483,7 +483,7 @@ static BOOL iTermAPIHelperLastApplescriptAuthRequiredSetting;
     warning.notOfferedRemotelyLabels = @[ revealPreference ];
     const iTermWarningSelection selection = [warning runModal];
     if (selection == kiTermWarningSelection1) {
-        [[PreferencePanel sharedInstance] openToPreferenceWithKey:kPreferenceKeyAPIAuthentication];
+        [iTermSettingsRouter revealSettingWithKey:kPreferenceKeyAPIAuthentication];
     }
 
     return YES;

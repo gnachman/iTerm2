@@ -115,8 +115,9 @@ void LoadPrefsFromCustomFolder(void);
 
 // Go to the profiles tab, go to its Keys sub-tab, and open the Hotkey window panel.
 - (void)configureHotkeyForProfile:(Profile *)profile;
+// A nil identifier opens the status bar settings without editing a component.
 - (void)openToProfileWithGuid:(NSString *)guid
-andEditComponentWithIdentifier:(NSString *)identifier
+andEditComponentWithIdentifier:(NSString * _Nullable)identifier
                          tmux:(BOOL)tmux
                         scope:(iTermVariableScope<iTermSessionScope> *)scope;
 

@@ -4841,6 +4841,7 @@
 		D4D2E570EFEAF9FA77EDFF84 /* AutoModeClassifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE771C4F77C837427ABA9B44 /* AutoModeClassifier.swift */; };
 		D4DDE8064F83BFA107DBFC55 /* SettingsSectionGrower.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB47508196C81C4C00BE7F89 /* SettingsSectionGrower.swift */; };
 		2709598E813EB80C3CEC3773 /* SettingsSignposts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CCDAF05EB6F635D7CF13169 /* SettingsSignposts.swift */; };
+		47DEA58F5990DE9B839AEC53 /* SettingsRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9ABE3CF8BB4D2CC6A82DC5AF /* SettingsRouter.swift */; };
 		D52DA7A75005457424B6ECB8 /* CompanionTransport in Frameworks */ = {isa = PBXBuildFile; productRef = B64D2673BB7E3F17D208CC22 /* CompanionTransport */; };
 		D5A1B154ADC8F0C185E74D06 /* iTermBrowserBasicAuthStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B5F7D21158AA94C2F192559 /* iTermBrowserBasicAuthStore.swift */; };
 		D5EF7F4036204859817200E0 /* iTermLayoutCalculator.h in Headers */ = {isa = PBXBuildFile; fileRef = 93EDFB853885460AA504C6B9 /* iTermLayoutCalculator.h */; };
@@ -9138,6 +9139,7 @@
 		DB46A60B018E4C5F6859B164 /* VT100ScreenState+RCDataSource.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = "VT100ScreenState+RCDataSource.m"; sourceTree = "<group>"; };
 		DB47508196C81C4C00BE7F89 /* SettingsSectionGrower.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SettingsSectionGrower.swift; sourceTree = "<group>"; };
 		4CCDAF05EB6F635D7CF13169 /* SettingsSignposts.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SettingsSignposts.swift; sourceTree = "<group>"; };
+		9ABE3CF8BB4D2CC6A82DC5AF /* SettingsRouter.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SettingsRouter.swift; sourceTree = "<group>"; };
 		DB8B42690507F9627A72D08A /* TaskIOMonitor.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TaskIOMonitor.swift; sourceTree = "<group>"; };
 		DBDB9A87EC97AD96C031C761 /* MarkdownPreprocessor.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MarkdownPreprocessor.swift; sourceTree = "<group>"; };
 		DBECA211ABFA4B809849A8D0 /* mul */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; name = mul; path = mul.lproj/iTermTipWindowController.xcstrings; sourceTree = "<group>"; };
@@ -13349,6 +13351,7 @@
 				A6E7139218F50762008D94DD /* ProfilePreferencesViewController.m */,
 				A6B14FF52F98532E006C7417 /* Profiles */,
 				A76E36EAF84926D313FE3444 /* Framework */,
+				ACF09B63D7454725B05DA836 /* Window */,
 				A6A2699A190319A000437DA9 /* ProfilesAdvancedPreferencesViewController.h */,
 				A6A2699B190319A000437DA9 /* ProfilesAdvancedPreferencesViewController.m */,
 				A6E713BD18FCF036008D94DD /* ProfilesColorsPreferencesViewController.h */,
@@ -13402,6 +13405,14 @@
 				F1D980C366E8556B79244BC9 /* WindowArrangementNamePrompt.swift */,
 			);
 			path = Settings;
+			sourceTree = "<group>";
+		};
+		ACF09B63D7454725B05DA836 /* Window */ = {
+			isa = PBXGroup;
+			children = (
+				9ABE3CF8BB4D2CC6A82DC5AF /* SettingsRouter.swift */,
+			);
+			path = Window;
 			sourceTree = "<group>";
 		};
 		A76E36EAF84926D313FE3444 /* Framework */ = {
@@ -20918,6 +20929,7 @@
 				01AC5FBF7C937F7B8F89264E /* NumberStepperField.swift in Sources */,
 				D4DDE8064F83BFA107DBFC55 /* SettingsSectionGrower.swift in Sources */,
 				2709598E813EB80C3CEC3773 /* SettingsSignposts.swift in Sources */,
+				47DEA58F5990DE9B839AEC53 /* SettingsRouter.swift in Sources */,
 				9444C11F9BE74133582FF725 /* TabContentEditSession.swift in Sources */,
 				7A7C91DDE4CC30E02D2F0ACD /* TabBarSearch.swift in Sources */,
 				5C91330B68B70257A8667EE8 /* TabBarSearchController.swift in Sources */,

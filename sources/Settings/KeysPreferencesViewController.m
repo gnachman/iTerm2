@@ -543,7 +543,7 @@ static NSString *const kKeyCode0MitigationSuffixGlobal = @"Global";
     [iTermPreferences setInt:keyCode forKey:kPreferenceKeyHotKeyCode];
     [iTermPreferences setInt:keyMods forKey:kPreferenceKeyHotkeyModifiers];
 
-    PreferencePanel *prefs = [PreferencePanel sharedInstance];
+    PreferencePanel *prefs = [PreferencePanel sharedInstance];  // settings-router-ok: ends editing in this window
     [prefs.window makeFirstResponder:prefs.window];
     [self updateHotkeyViews];
     [[iTermAppHotKeyProvider sharedInstance] invalidate];
@@ -572,7 +572,7 @@ static NSString *const kKeyCode0MitigationSuffixGlobal = @"Global";
     [iTermPreferences setInt:keyCode forKey:kPreferenceKeyOpenQuicklyHotKeyCode];
     [iTermPreferences setInt:keyMods forKey:kPreferenceKeyOpenQuicklyHotkeyModifiers];
 
-    PreferencePanel *prefs = [PreferencePanel sharedInstance];
+    PreferencePanel *prefs = [PreferencePanel sharedInstance];  // settings-router-ok: ends editing in this window
     [prefs.window makeFirstResponder:prefs.window];
     [self updateOpenQuicklyHotkeyField];
     [[iTermOpenQuicklyHotKeyProvider sharedInstance] invalidate];

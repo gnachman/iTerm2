@@ -1561,8 +1561,10 @@ void TurnOnDebugLoggingAutomatically(void) {
 
     DLog(@"Add observers");
     [iTermLoggingHelper observeNotificationsWithHandler:^(NSString * _Nonnull guid) {
-        [[PreferencePanel sharedInstance] openToProfileWithGuid:guid
-                                                            key:KEY_AUTOLOG];
+        [iTermSettingsRouter revealSettingWithKey:KEY_AUTOLOG
+                                inProfileWithGuid:guid
+                                      editSession:NO
+                                          makeKey:NO];
     }];
 
     if ([iTermPreferences boolForKey:kPreferenceKeyOpenArrangementAtStartup] ||
@@ -2283,7 +2285,7 @@ static iTermKeyEventReplayer *gReplayer;
 
 - (void)disableCommandSelection {
     [iTermPreferences setBool:NO forKey:kPreferenceKeyClickToSelectCommand];
-    [[PreferencePanel sharedInstance] openToPreferenceWithKey:kPreferenceKeyClickToSelectCommand];
+    [iTermSettingsRouter revealSettingWithKey:kPreferenceKeyClickToSelectCommand];
 }
 
 - (void)revealChatForSessionFromURL:(NSURL *)url {
@@ -3322,13 +3324,11 @@ static iTermKeyEventReplayer *gReplayer;
 }
 
 - (IBAction)showPrefWindow:(id)sender {
-    [[PreferencePanel sharedInstance] run];
-    [[[PreferencePanel sharedInstance] window] makeKeyAndOrderFront:self];
+    [iTermSettingsRouter showSettings];
 }
 
 - (IBAction)showAndOrderFrontRegardlessPrefWindow:(id)sender {
-    [self showPrefWindow:sender];
-    [[[PreferencePanel sharedInstance] window] orderFrontRegardless];
+    [iTermSettingsRouter showSettingsInFrontOfOtherApps];
 }
 
 - (IBAction)showBookmarkWindow:(id)sender {
