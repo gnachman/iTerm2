@@ -15,7 +15,6 @@
 #import "iTermScriptFunctionCall+Private.h"
 #import "iTermScriptFunctionCall.h"
 #import "iTermSwiftyStringParser.h"
-#import "iTermSwiftyStringRecognizer.h"
 #import "iTermVariableReference.h"
 #import "iTermVariableScope.h"
 #import "NSArray+iTerm.h"
