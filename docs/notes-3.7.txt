@@ -413,3 +413,6 @@ Bug Fixes:
   to do nothing or beep. Notifications not tied
   to a session no longer reveal an unrelated
   session when clicked.
+- A scripting API client that sent a message in
+  several WebSocket frames was disconnected
+  instead of having its message put together.

@@ -266,7 +266,7 @@
         RLog(@"Fragment opcode not continuation");
         return NO;
     }
-    if (!self.fin) {
+    if (self.fin) {
         RLog(@"Appending fragment to finished frame");
         return NO;
     }
