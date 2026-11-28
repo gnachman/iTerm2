@@ -404,8 +404,8 @@ iTermP3Color iTermSRGBColorToP3Color(iTermSRGBColor srgb) {
     NSColor *color = [self colorUsingColorSpace:[NSColorSpace sRGBColorSpace]];
     const iTermSRGBColor srgb = (iTermSRGBColor) {
         .r = color.redComponent,
-        .g = color.blueComponent,
-        .b = color.greenComponent
+        .g = color.greenComponent,
+        .b = color.blueComponent
     };
     return iTermLABFromSRGB(srgb);
 }

@@ -392,3 +392,7 @@ Bug Fixes:
   column, nothing happened and the next
   character went to the next line. These now
   act on the last column, as in xterm.
+- When adding a trigger from a selection, the
+  suggested highlight background could be
+  nearly as light or dark as a colorful
+  terminal background.
