@@ -12,7 +12,6 @@
 #import "iTermExpressionParser+Private.h"
 #import "iTerm2SharedARC-Swift.h"
 #import "iTermSwiftyStringParser.h"
-#import "iTermTruncatedQuotedRecognizer.h"
 #import "NSArray+iTerm.h"
 #import "NSDictionary+iTerm.h"
 #import "NSObject+iTerm.h"
