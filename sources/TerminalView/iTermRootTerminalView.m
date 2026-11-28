@@ -40,7 +40,6 @@
 #import "iTermToolbeltView.h"
 #import "iTermUserDefaults.h"
 #import "iTermWindowShortcutLabelTitlebarAccessoryViewController.h"
-#import "iTermWindowSizeView.h"
 
 const CGFloat iTermStandardButtonsViewHeight = 25;
 const CGFloat iTermStandardButtonsViewWidth = 69;
