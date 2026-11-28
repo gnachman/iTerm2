@@ -181,9 +181,11 @@ static BOOL iTermSocketWaitForWake(int wakeFd, int timeoutMillis) {
 
                 uid_t euid = (uid_t)-1;
                 gid_t egid = (gid_t)-1;
-                struct sockaddr sockaddr;
-                socklen_t clientAddressLength = sizeof(sockaddr);
-                const int acceptFd = accept(fd, &sockaddr, &clientAddressLength);
+                // A struct sockaddr has room for only 14 bytes of a Unix-domain path, and accept()
+                // cuts off what does not fit, so accept into storage large enough for any address.
+                struct sockaddr_storage clientAddress;
+                socklen_t clientAddressLength = sizeof(clientAddress);
+                const int acceptFd = accept(fd, (struct sockaddr *)&clientAddress, &clientAddressLength);
                 if (acceptFd < 0) {
                     const int savedErrno = errno;
                     switch (savedErrno) {
@@ -234,7 +236,13 @@ static BOOL iTermSocketWaitForWake(int wakeFd, int timeoutMillis) {
                 if (getpeereid(acceptFd, &euid, &egid) == 0) {
                     uidNumber = @(euid);
                 }
-                acceptBlock(acceptFd, [iTermSocketAddress socketAddressWithSockaddr:sockaddr], uidNumber);
+                // accept() reports the address's full length even when it had to cut the address
+                // short, so never read more than the storage holds.
+                const socklen_t validLength = MIN(clientAddressLength, (socklen_t)sizeof(clientAddress));
+                acceptBlock(acceptFd,
+                            [iTermSocketAddress socketAddressWithSockaddr:(const struct sockaddr *)&clientAddress
+                                                                   length:validLength],
+                            uidNumber);
             }
         }
         // This loop owns these descriptors once it starts, so no one else can close them while
