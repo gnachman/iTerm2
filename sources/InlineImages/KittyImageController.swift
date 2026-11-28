@@ -299,7 +299,7 @@ class KittyImageController: NSObject {
     // response to the command being handled. That happens when the final chunk of a chunked
     // transmit-and-display arrives: the image is displayed with the first chunk's display keys and
     // the response covers both. executeTransmit clears it before handling each command and sends
-    // no second response when it is set.
+    // no second response when it is set, and execute(command:) does not display the image again.
     private var responseAlreadySent = false
 
     // Set by inflate(data:limit:) when it stops because the output would exceed the limit.
@@ -344,17 +344,16 @@ class KittyImageController: NSObject {
             DLog("execute: .transmitAndDisplay - transmit.id=\(imageTransmission.identifier) (0x\(String(imageTransmission.identifier, radix: 16))) transmit.imageNumber=\(imageTransmission.imageNumber) transmit.more=\(imageTransmission.more) transmit.medium=\(imageTransmission.medium) transmit.format=\(imageTransmission.format) transmit.compression=\(imageTransmission.compression) transmit.verbosity=\(imageTransmission.verbosity)")
             DLog("execute: .transmitAndDisplay - display.id=\(imageDisplay.identifier) (0x\(String(imageDisplay.identifier, radix: 16))) display.placement=\(imageDisplay.placement) display.createUnicodePlaceholder=\(imageDisplay.createUnicodePlaceholder) display.rows=\(imageDisplay.r) display.cols=\(imageDisplay.c) display.q=\(imageDisplay.q)")
             let hadAccumulator = (accumulator != nil)
-            let savedDisplay = accumulator?.display
-            DLog("execute: .transmitAndDisplay - hadAccumulator=\(hadAccumulator) savedDisplay=\(String(describing: savedDisplay))")
+            DLog("execute: .transmitAndDisplay - hadAccumulator=\(hadAccumulator) savedDisplay=\(String(describing: accumulator?.display))")
             let transmitResult = executeTransmit(imageTransmission, display: imageDisplay, payload: command.payload, query: false)
             DLog("execute: .transmitAndDisplay - executeTransmit returned \(transmitResult)")
             if transmitResult {
                 if (imageTransmission.more == .finalChunk) {
-                    if let savedDisplay {
-                        // If transmission was split up into multiple parts use the display commands
-                        // from the first part.
-                        DLog("execute: .transmitAndDisplay - calling executeDisplay with savedDisplay")
-                        executeDisplay(savedDisplay)
+                    if responseAlreadySent {
+                        // This was the final chunk of a chunked transmission whose first chunk was
+                        // also a transmit-and-display. reallyExecuteTransmit has already displayed
+                        // the image with the first chunk's display keys and replied.
+                        DLog("execute: .transmitAndDisplay - already displayed with the first chunk's display keys")
                     } else {
                         DLog("execute: .transmitAndDisplay - calling executeDisplay with imageDisplay")
                         executeDisplay(imageDisplay)

@@ -26,7 +26,10 @@ final class KittyProtocolRobustnessTests: XCTestCase {
         func kittyImageControllerCursorCoord() -> VT100GridAbsCoord {
             return VT100GridAbsCoord(x: 0, y: 0)
         }
-        func kittyImageControllerMoveCursor(dx: Int, dy: Int) {}
+        var cursorMoves = 0
+        func kittyImageControllerMoveCursor(dx: Int, dy: Int) {
+            cursorMoves += 1
+        }
         func kittyImageControllerCellSize() -> NSSize {
             return NSSize(width: 10, height: 20)
         }
@@ -312,6 +315,103 @@ final class KittyProtocolRobustnessTests: XCTestCase {
         XCTAssertEqual(delegate.reports.count, 1, delegate.reports.description)
         XCTAssertTrue(delegate.reports.first?.hasPrefix("\u{1B}_Gi=5") ?? false, delegate.reports.description)
         XCTAssertTrue(delegate.reports.first?.contains(";EINVAL") ?? false, delegate.reports.description)
+    }
+
+    // A client that repeats a=T on every chunk sends display keys again with the final chunk.
+    // The image is still placed once, with the first chunk's display keys, and the client gets one
+    // reply. The final chunk asks for the cursor not to move (C=1) and the first chunk does not, so
+    // a single cursor move shows that the first chunk's keys were used.
+    func testChunkedTransmitAndDisplayRepeatingTheActionOnEveryChunkDisplaysOnce() {
+        let (controller, delegate) = makeController()
+        let (first, second) = redPNGChunks
+        run(controller, "a=T,f=100,t=d,i=5,c=1,r=1,m=1;" + first)
+        run(controller, "a=T,f=100,t=d,i=5,c=1,r=1,C=1,m=0;" + second)
+        XCTAssertEqual(controller.draws().count, 1, "the image should be placed once")
+        XCTAssertEqual(delegate.cursorMoves, 1,
+                       "the image should be placed once, with the first chunk's keys, which move the cursor")
+        XCTAssertEqual(delegate.reports.count, 1, delegate.reports.description)
+        XCTAssertTrue(delegate.reports.first?.hasPrefix("\u{1B}_Gi=5") ?? false, delegate.reports.description)
+        XCTAssertTrue(delegate.reports.first?.hasSuffix(";OK\u{1B}\\") ?? false, delegate.reports.description)
+    }
+
+    // q=2 on every chunk of a chunked a=T: the image is placed once and nothing is sent back.
+    func testQuietChunkedTransmitAndDisplayRepeatingTheActionDisplaysOnceWithoutReplies() {
+        let (controller, delegate) = makeController()
+        let (first, second) = redPNGChunks
+        run(controller, "a=T,f=100,t=d,i=5,c=1,r=1,q=2,m=1;" + first)
+        run(controller, "a=T,f=100,t=d,i=5,c=1,r=1,q=2,m=0;" + second)
+        XCTAssertEqual(controller.draws().count, 1)
+        XCTAssertEqual(delegate.cursorMoves, 1)
+        XCTAssertEqual(delegate.reports, [])
+    }
+
+    // q=2 only on the final chunk, which repeats a=T: the image is placed once, and the final
+    // chunk's q=2 suppresses the one reply.
+    func testQuietFinalChunkOfChunkedTransmitAndDisplayRepeatingTheActionDisplaysOnceWithoutReplies() {
+        let (controller, delegate) = makeController()
+        let (first, second) = redPNGChunks
+        run(controller, "a=T,f=100,t=d,i=5,c=1,r=1,m=1;" + first)
+        run(controller, "a=T,f=100,t=d,i=5,c=1,r=1,q=2,m=0;" + second)
+        XCTAssertEqual(controller.draws().count, 1)
+        XCTAssertEqual(delegate.cursorMoves, 1)
+        XCTAssertEqual(delegate.reports, [])
+    }
+
+    // This guards behavior the fix does not change. A later chunk that carries only m= is parsed
+    // as a plain transmission, because a= defaults to t, so the image is displayed once, with the
+    // first chunk's display keys.
+    func testChunkedTransmitAndDisplayWithTheActionOnlyOnTheFirstChunkDisplaysOnce() {
+        let (controller, delegate) = makeController()
+        let (first, second) = redPNGChunks
+        run(controller, "a=T,f=100,t=d,i=5,c=1,r=1,m=1;" + first)
+        run(controller, "m=0;" + second)
+        XCTAssertEqual(controller.draws().count, 1)
+        XCTAssertEqual(delegate.cursorMoves, 1)
+        XCTAssertEqual(delegate.reports.count, 1, delegate.reports.description)
+    }
+
+    // A guard for existing behavior that this fix leaves unchanged: a chunked transmission whose
+    // first chunk is a plain transmission (a=t) and whose final chunk says a=T is displayed once,
+    // with the final chunk's display keys. This pins what iTerm2 does; it is not a claim about the
+    // protocol: as we read kitty's source, the first chunk's action decides there and the image
+    // would not be displayed.
+    func testExistingBehaviorForChunkedTransmissionEndingWithTransmitAndDisplay() {
+        let (controller, delegate) = makeController()
+        let (first, second) = redPNGChunks
+        run(controller, "a=t,f=100,t=d,i=5,m=1;" + first)
+        run(controller, "a=T,f=100,t=d,i=5,c=1,r=1,m=0;" + second)
+        XCTAssertEqual(controller.draws().count, 1)
+        XCTAssertEqual(delegate.cursorMoves, 1)
+        XCTAssertEqual(delegate.reports, ["\u{1B}_Gi=5;OK\u{1B}\\"])
+    }
+
+    // A guard: after a chunked a=T for one image finishes, a single-chunk a=T for another image is
+    // displayed and answered normally, so nothing left over from the chunked transmission
+    // suppresses its display or its reply.
+    func testTransmitAndDisplayAfterAFinishedChunkedOneDisplaysNormally() {
+        let (controller, delegate) = makeController()
+        let (first, second) = redPNGChunks
+        run(controller, "a=T,f=100,t=d,i=5,c=1,r=1,m=1;" + first)
+        run(controller, "m=0;" + second)
+        run(controller, "a=T,f=100,t=d,i=6,c=1,r=1;" + redPNGBase64)
+        XCTAssertTrue(controller.hasPlacement(imageID: 6, placementID: 0))
+        XCTAssertEqual(controller.draws().count, 2)
+        XCTAssertEqual(delegate.cursorMoves, 2)
+        XCTAssertEqual(delegate.reports.last, "\u{1B}_Gi=6;OK\u{1B}\\")
+    }
+
+    // When an unfinished chunked transmit-and-display is abandoned because a complete
+    // transmit-and-display of a different image arrives, the new image is displayed with its own
+    // display keys, not the abandoned transmission's.
+    func testTransmitAndDisplayAfterAnAbandonedChunkedOneDisplaysTheNewImage() {
+        let (controller, delegate) = makeController()
+        let (first, _) = redPNGChunks
+        run(controller, "a=T,f=100,t=d,i=5,c=1,r=1,m=1;" + first)
+        run(controller, "a=T,f=100,t=d,i=6,c=1,r=1;" + redPNGBase64)
+        XCTAssertTrue(controller.hasPlacement(imageID: 6, placementID: 0), "the new image should be placed")
+        XCTAssertFalse(controller.hasPlacement(imageID: 5, placementID: 0))
+        XCTAssertEqual(controller.draws().count, 1)
+        XCTAssertEqual(delegate.reports, ["\u{1B}_Gi=6;OK\u{1B}\\"])
     }
 
     // The first chunk of a finished chunked transmission must not shape the reply to a later,

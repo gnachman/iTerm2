@@ -396,3 +396,7 @@ Bug Fixes:
   suggested highlight background could be
   nearly as light or dark as a colorful
   terminal background.
+- A kitty graphics image sent in several chunks
+  with the display action repeated on each chunk
+  was shown twice, and the program got two
+  replies.
