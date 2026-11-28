@@ -18,7 +18,7 @@
 // screen mode.
 @interface iTermAltScreenMouseScrollInferrer : NSObject
 
-@property(nonatomic, assign) id<iTermAltScreenMouseScrollInferrerDelegate> delegate;
+@property(nonatomic, weak) id<iTermAltScreenMouseScrollInferrerDelegate> delegate;
 
 - (void)firstResponderDidChange;
 - (void)keyDown:(NSEvent *)event;
