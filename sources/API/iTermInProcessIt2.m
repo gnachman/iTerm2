@@ -7,9 +7,9 @@
 
 #import "Api.pbobjc.h"
 #import "DebugLogging.h"
+#import "iTerm2SharedARC-Swift.h"
 #import "iTermAPIConnectionIdentifierController.h"
 #import "iTermAPIHelper.h"
-#import "iTermInProcessAPIConnection.h"
 #import "it2core-Swift.h"  // IT2Runner, IT2Channel (generated from the it2core module)
 
 // Bridges it2core's IT2Channel to iTermAPIServer's in-process dispatch. `send`
