@@ -382,3 +382,8 @@ Bug Fixes:
   modifier in Settings > Keys > Remap Modifiers
   had no effect unless iTerm2 could remap
   modifiers system-wide.
+- AppleScript can now read and set a session’s
+  “use underline color” property, which used to
+  fail with an error. Properties that scripts
+  cannot change, such as a tab’s title, are now
+  marked read-only in the scripting dictionary.
