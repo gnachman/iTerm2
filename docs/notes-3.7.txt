@@ -425,3 +425,6 @@ Bug Fixes:
   left you at a “> ” prompt in its helper shell,
   and installing again waited forever. Cancel
   now returns you to your own shell.
+- A scripting API client that sent a malformed
+  WebSocket frame length could crash iTerm2 or
+  make it buffer that client’s data forever.

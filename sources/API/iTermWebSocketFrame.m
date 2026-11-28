@@ -123,7 +123,18 @@
         }
         uint64_t networkLength;
         memmove(&networkLength, data, sizeof(networkLength));
-        payloadLength = ntohll(networkLength);
+        const uint64_t longLength = ntohll(networkLength);
+        if (longLength > (uint64_t)NSIntegerMax) {
+            // RFC 6455 section 5.2 requires the most significant bit of a
+            // 64-bit length to be 0. A length with that bit set would read as
+            // negative, so the frame is rejected. The caller tells this nil
+            // apart from an incomplete frame because the data source has not
+            // run out of data.
+            RLog(@"Rejecting a frame whose 64-bit payload length 0x%016llx has its most significant bit set",
+                 longLength);
+            return nil;
+        }
+        payloadLength = (NSInteger)longLength;
     }
     DLog(@"Payload length is %@", @(payloadLength));
 

@@ -79,6 +79,12 @@
                     _fragment = frame;
                 }
             }
+        } else if (!eof) {
+            // +frameWithDataSource: returned nil although data remained, so
+            // the frame was malformed. Report a protocol error and stop.
+            BOOL stop = NO;
+            frameBlock(NULL, &stop);
+            return;
         }
     }
 }
