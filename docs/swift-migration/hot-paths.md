@@ -16,5 +16,5 @@ to those.
 
 | Unit | Reason | Added |
 |---|---|---|
-
-None yet.
+| `iTermImageCache` | Its one user, `+[iTermBoxDrawingBezierCurveFactory imageForPDFNamed:cellSize:antialiased:color:]`, looks it up for every Powerline or custom box-drawing cell drawn: per cell and per frame from `iTermTextDrawingHelper` on the main thread, and from the Metal renderer's glyph rasterization (`iTermRegularCharacterSource`) on the Metal driver's private queue, so one shared instance is used from two threads | 2026-11-27 |
+| `MovingAverage` | `-[iTermMetalDriver reallyDrawInMTKView:startToStartTime:]` sends `addValue:` to `_fpsMovingAverage` once per frame, in the block it hands to `dispatchToPrivateQueue:forPreparation:` (the Metal driver's private queue, `ENABLE_PRIVATE_QUEUE` being 1), and `-acquireScarceResources:view:` sends it to `_currentDrawableTime` once per frame; `PTYSession` uses another instance on the main thread for the bell rate | 2026-11-28 |

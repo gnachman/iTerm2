@@ -161,8 +161,9 @@ the dated record with reasons; this section states the rules that follow.
 - Bugs found while building tools or porting are recorded and not fixed in
   the work that found them, unless one blocks a port (changed 2026-11-21):
   a bug in the app in its own file in `bugs/`, anything else in `bugs.md`
-  (section 7). The bugs in `bugs/` are then fixed one at a time, before
-  any unit, by the procedure in section 5 (the owner, 2026-11-27).
+  (section 7). The bugs in `bugs/` are then fixed one at a time by the
+  procedure in section 5: by the scheduled night session before any unit,
+  and by day when the owner says so (the owner, 2026-11-27).
 - Large files are ported a few methods at a time, not in one commit
   ([lifecycle.md §2](lifecycle.md)).
 - Hot paths are left until last. They need individual attention and must not
@@ -329,7 +330,7 @@ unit and the kind, for example `Swift-Port: iTermFooController kind=port`.
 | `annotate` | Nullability and other header claims, plus the Swift call sites the compiler then flags | None intended; see [nullability.md](nullability.md) |
 | `arc` | Moves one file from manual reference counting to ARC | None intended; see [arc.md](arc.md) |
 | `undynamic` | Replaces a dynamic dispatch with a direct call, in Objective-C | None |
-| `extract` | Moves a block of an oversized function into its own method, verbatim, or adds a seam for one dependency ([large-code.md §2](large-code.md)) | None |
+| `extract` | Moves a block of an oversized function into its own method, verbatim, or adds a seam for one dependency ([large-code.md §2](large-code.md)); or moves a declaration that Objective-C headers still need, verbatim, out of a header that a port will delete ([interop.md](interop.md)) | None |
 | `decxx` | Replaces C++ in an Objective-C++ file with C or Foundation and renames it to `.m` ([objcxx.md](objcxx.md)) | None |
 | `explicit` | Makes implicit conversions in Objective-C explicit and fixes strict-warning hits that do not change behavior ([warnings.md](warnings.md)) | None; generated code should be identical |
 | `port` | Adds Swift and deletes the Objective-C it replaces, in the same commit: a whole small file, or a few methods of a large one ([lifecycle.md §2](lifecycle.md)) | None |
@@ -410,15 +411,17 @@ part of the nightly job. Do bugs first, then ports.” Around his five
 steps, the migration's existing rules add only this:
 
 - **Order.** The files of `bugs/` in file-name order, which is by
-  severity number and then name, one bug at a time. A session fixes the
-  bugs first and ports units only after them, unless `bugs/` is empty or
-  every remaining bug is waiting on the owner
-  ([orchestration.md §2](orchestration.md)). By day the same order holds
-  unless the owner asks for something else (the migration's reading; asked
-  in [owner-queue.md](owner-queue.md)). A bug whose fix would change a
-  file under a reserved prefix ([reserved.md](reserved.md)), or that was
-  parked ([workflow.md §2](workflow.md)), gets a
-  `**Waiting on the owner:**` line saying why, and the next bug is taken.
+  severity number and then name, one bug at a time. The scheduled night
+  session fixes the bugs in `bugs/` first, in that order, and ports units
+  only after them, unless `bugs/` is empty or every remaining bug is
+  waiting on the owner ([orchestration.md §2](orchestration.md)). By day
+  a session does what the owner asks and fixes bugs when he says so (the
+  owner, 2026-11-27, asked whether the order applies by day: “Night
+  only”). A bug whose fix would change a file under a reserved prefix
+  ([reserved.md](reserved.md), which records the one exception the owner
+  made), or that was parked
+  ([workflow.md §2](workflow.md)), gets a `**Waiting on the owner:**`
+  line saying why, and the next bug is taken.
 - **One commit per bug**, kind `fix`, with the trailer
   `Swift-Port: <the bug file's name without .md> kind=fix`. It holds the
   test, the fix, the deletion of the bug's file, the `bugs.md` line that
@@ -432,7 +435,14 @@ steps, the migration's existing rules add only this:
 - **Steps 1 and 3.** The test is written first and seen failing, for the
   bug's own reason, against the unfixed code, then seen passing after the
   fix, unchanged. It follows the project's rules for tests: deterministic,
-  nothing that depends on timing or on the machine.
+  nothing that depends on timing or on the machine. When the bug exists
+  only on an architecture the session cannot run (x86_64, since Rosetta
+  is not available), the owner accepted, for the fn key bug on
+  2026-11-27 (“Accept the compiled code”), the compiled code of the
+  faulty expression before and after the fix as the failing evidence,
+  with a test that passes on both architectures and would fail on the
+  affected one; any other substitute for a failing test is put to him
+  first.
 - **Step 4.** The reviewer is a fresh `migration-reviewer`, never the
   author, given the bug's file, the test, the diff and the logs of the
   failing and then passing runs. It checks that the test fails for the
@@ -587,7 +597,10 @@ always up to date.” The rule:
   `bugs.md` record (the app's waits with no deadline: “I wouldn't change
   it”; thread parking while the screen is locked: “leave it”); dead code
   and unused declarations; and differences from another terminal that are
-  arguably intended.
+  arguably intended. A difference from xterm goes in the folder once the
+  owner has said it is a bug; before that, the other terminal's source is
+  read, not recalled (the owner, 2026-11-27, of DCH and ECH with a wrap pending:
+  “Check xterm's code”, then “File and fix to match xterm”).
 - **The file.** Named `<severity>-<short-kebab-description>.md`, the
   severity being `1-crash`, `2-wrong-behavior` or `3-latent`, so that the
   folder sorts by severity; the names are the index, and the folder has no

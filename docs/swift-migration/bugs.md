@@ -489,7 +489,7 @@ Confirmed by observation, 2026-11-24 15:46 to 15:54, with the screen locked by t
 
 ## A color baseline outlives a change of the session's profile
 
-In the app and still present: [bugs/2-wrong-behavior-color-reset-restores-previous-profiles-color.md](bugs/2-wrong-behavior-color-reset-restores-previous-profiles-color.md) (checked 2026-11-27).
+Fixed: switching or repairing a session's profile now forgets the saved colors (ProfileSwitchColorBaselineTests).
 
 ## `MarkCache.copy(with:)` is not `-copyWithZone:`
 
@@ -505,7 +505,24 @@ In the app and still present: [bugs/2-wrong-behavior-color-reset-restores-previo
 
 ## `iTerm2.sdef` names properties that nothing implements
 
-In the app and still present: [bugs/2-wrong-behavior-applescript-dictionary-lists-unimplemented-properties.md](bugs/2-wrong-behavior-applescript-dictionary-lists-unimplemented-properties.md) (checked 2026-11-27).
+Fixed as the owner chose: the eleven properties that had no setter are
+read-only in the dictionary, and the session property “use underline color”
+is implemented (AppleScriptDictionaryAccessTests and
+BindingTests.testScriptingDefinition). The four deprecated window
+properties position, origin, size and frame stay unimplemented by his
+choice and remain in the binding tests' known failures. The tab property
+“index” is now read-only like the others; its other problems (the word
+compiles to AppleScript's own `index`, and through its raw code it is
+zero-based) are left as they were.
+
+2026-11-27: the sixteen properties were tested with `osascript` on a real
+build addressed by its full path, after the owner asked to make sure the
+system does not handle them (“sdef files are dark magic. Make sure the
+system doesn't somehow handle these”). The system handles none of them: the
+five unimplemented properties failed on read and on set with error -10000;
+nine of the eleven failed on set with -10000 and `contents` with -10006;
+`index of tab` failed even on read as normally written. The owner then
+chose “Mark read-only + implement one”.
 
 ## Dead outlet in `SearchableComboView.xib`
 
@@ -542,7 +559,7 @@ In the app and still present: [bugs/2-wrong-behavior-applescript-dictionary-list
 
 ## Integer truncated into `BOOL` on Intel: the fn key state is always NO
 
-In the app and still present: [bugs/2-wrong-behavior-fn-key-state-always-off-on-intel.md](bugs/2-wrong-behavior-fn-key-state-always-off-on-intel.md) (checked 2026-11-27).
+Fixed: the fn key state is stored with a comparison (iTermApplicationFunctionKeyStateTests; the failing evidence is the x86_64 code of the expression, as the owner accepted).
 
 ## Other integer or float values stored into `BOOL`
 
@@ -564,7 +581,7 @@ In the app and still present: [bugs/2-wrong-behavior-fn-key-state-always-off-on-
 
 ## `iTermProfilePreferenceObserver.value(_:)` traps when its profile is missing
 
-In the app and still present: [bugs/1-crash-profile-preference-observer-traps-on-missing-profile.md](bugs/1-crash-profile-preference-observer-traps-on-missing-profile.md) (checked 2026-11-27).
+Fixed: the accessors read the defaults when the profile is missing (ProfilePreferenceObserverMissingProfileTests).
 
 ## ICH, DCH, DECIC and DECDC with a huge count pass a size near 2^64 to memmove
 
@@ -648,13 +665,16 @@ Fixed on 2026-11-21 by “Bound program-controlled sizes in the kitty and inline
 
 ## `-[iTermParsedExpression string]` and `-description` abort for an expression made from a nil string
 
-In the app and still present: [bugs/3-latent-parsed-expression-string-aborts-for-nil-string.md](bugs/3-latent-parsed-expression-string-aborts-for-nil-string.md) (checked 2026-11-27).
+Fixed: the parser makes the Nil expression from a nil interpolated string (ExpressionLanguageNullabilityTests, `testParsedInterpolatedStringOfNilIsTheNilExpression` and `testParsedInterpolatedStringOfNilWithEscapingIsTheNilExpression`).
 
 ## Kitty graphics: smaller problems left after the hardening
 
 - **Where:** `sources/InlineImages/KittyImageController.swift`.
 - **What:**
-  - The reply for a transmission abandoned for its size: [bugs/2-wrong-behavior-kitty-oversize-reply-has-wrong-id-and-ignores-quiet.md](bugs/2-wrong-behavior-kitty-oversize-reply-has-wrong-id-and-ignores-quiet.md) (checked 2026-11-27).
+  - Fixed: the reply to the final chunk of a chunked transmission, including
+    one abandoned for its size, now uses the first chunk's keys (i=, I=, q=),
+    and a chunked transmit-and-display gets one reply
+    (KittyProtocolRobustnessTests).
   - A FIFO under `/tmp` named like a `t=t` temporary file blocks the
     `open`, and the session's thread with it, until a writer appears. Only
     a local program can arrange this. `O_NONBLOCK` would fix it. Still so on 2026-11-27 (the `open` in
@@ -692,13 +712,12 @@ In the app and still present: [bugs/3-latent-parsed-expression-string-aborts-for
 
 ## DCH right after printing in the last column deletes nothing
 
-- **Where:** `-[VT100Grid deleteChars:startingAt:]`.
-- **What:** after a full line is printed the cursor is at x == width, pending
-  a wrap, which is past the right margin, so `CSI P` deletes nothing. xterm
-  is believed to delete the last character there (not verified).
-- **Meanwhile:** left as it is.
-- **Found:** 2026-11-21, review of unit `integer-findings-fixes-3`.
-
+- Fixed for a wrap pending at the right edge of the screen: DCH, ICH and
+  ECH act on the last column and cancel the wrap, as in xterm
+  (EditingWithPendingWrapTests). A wrap pending at a right margin left of
+  the last column cannot be told from a cursor moved just right of that
+  margin; that remains, in
+  [bugs/2-wrong-behavior-cursor-just-right-of-a-right-margin-is-taken-for-a-pending-wrap.md](bugs/2-wrong-behavior-cursor-just-right-of-a-right-margin-is-taken-for-a-pending-wrap.md).
 
 ## `-screenRestoreState:` receives nil while a session is created
 
@@ -926,7 +945,7 @@ In the app and still present: [bugs/3-latent-parsed-expression-string-aborts-for
 
 ## Clicking a notification posted without a window reveals a session in the first window
 
-In the app and still present: [bugs/2-wrong-behavior-notification-click-finds-session-by-stale-position.md](bugs/2-wrong-behavior-notification-click-finds-session-by-stale-position.md) (checked 2026-11-27).
+Fixed: a notification now names its session by stable ID, found among the tab's sessions (hidden panes of a maximized tab included) when it is posted, and a click looks up the session in a tab with that stable ID (iTermNotificationControllerClickTests).
 
 ## `AsyncFilterDeliveryQueueTests.testDeliveriesQueuedDuringCatchUp` is flaky
 
@@ -948,7 +967,8 @@ In the app and still present: [bugs/2-wrong-behavior-notification-click-finds-se
 
 ## `-[NSColor labColor]` swaps green and blue
 
-In the app and still present: [bugs/2-wrong-behavior-lab-color-swaps-green-and-blue.md](bugs/2-wrong-behavior-lab-color-swaps-green-and-blue.md) (checked 2026-11-27).
+Fixed: the conversion reads green and blue in order (NSColorLabColorTests and
+iTermColorSuggesterTests.testBackgroundLightnessIsFarEnoughFromAGreenDefault).
 
 ## `iTermColorSuggester` reseeds and draws from the process-wide `drand48` generator
 
@@ -1069,7 +1089,11 @@ In the app and still present: [bugs/2-wrong-behavior-lab-color-swaps-green-and-b
 
 ## Canceling the Internet-Free install during its dotfile step leaves the helper shell in a here-document
 
-In the app and still present: [bugs/2-wrong-behavior-shell-integration-cancel-leaves-helper-in-here-document.md](bugs/2-wrong-behavior-shell-integration-cancel-leaves-helper-in-here-document.md) (checked 2026-11-27).
+Fixed (2026-11-28): the dotfile step has a helper state of its own, for which Cancel types a line ending the
+here-document and then a syntax error, which makes sh discard the whole if statement unrun, and the helper is
+idle once fi is typed. Pinned by the `testCancelAfterTheDotfile*`, `testCancelInTheDotfileHereDocumentExitsTheHelperWhenTheUserTypes`,
+`testDiscoveryAfterCancelInTheDotfileStepAsksTheUserShell` and `testSendAgainInTheDotfileStepAmendsTheDotfileOnce`
+tests in `ShellIntegrationOfflineTcshFromZshInstallerTests` and its subclasses.
 
 ## A tab dragged in from another copy of iTerm2 reaches the tab bar's drop code with no source
 
@@ -1228,7 +1252,7 @@ In the app and still present: [bugs/2-wrong-behavior-shell-integration-cancel-le
 
 ## A second notification subscription on one owner cancels the first
 
-In the app and still present: [bugs/3-latent-second-notification-subscription-cancels-first.md](bugs/3-latent-second-notification-subscription-cancels-first.md) (checked 2026-11-27).
+Fixed: the owner's associated object now holds an array of removers, one per subscription (iTermBaseNotificationSubscriptionTests).
 
 ## “Use Selection for Find” in the notes tool and the AI chat input posts a notification nobody receives
 
@@ -1273,7 +1297,7 @@ Fixed upstream on 2026-11-27 by “Use General.OK and General.Cancel in the tab 
 
 ## A “<” in a tip of the day is shown as “&lt;”
 
-In the app and still present: [bugs/3-latent-tip-of-the-day-double-escapes-less-than.md](bugs/3-latent-tip-of-the-day-double-escapes-less-than.md) (checked 2026-11-27).
+Fixed: `-[iTermTip attributedString]`, whose only caller is the tip window's Share button, now escapes `&` before `<`, so shared text holds a `<` as written, not as the four characters `&lt;` (iTermTipAttributedStringTests).
 
 ## Code with no users, found while porting
 

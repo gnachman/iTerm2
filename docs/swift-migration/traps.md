@@ -216,3 +216,23 @@ Each entry says:
   (the coordinator, 2026-11-26, accepted it for a class that stays in
   Objective-C; the comparison is to be taught this case).
 - **Found in:** iTermVariableScope(Global), batch of 2026-11-26.
+
+### A switch that leaves a local uninitialized for a value it does not list
+
+- **Pattern:** a `switch` over an `NS_ENUM` with no `default:` assigns a
+  local in every case it lists, and the code after the switch reads the
+  local: `Params p; switch (style) { case A: p = ...; break; ... }
+  use(p);`. A value the enum does not name, for example one read from a
+  profile or an archive, leaves `p` uninitialized, and the code goes on with
+  whatever was on the stack.
+- **Naive port:** none compiles: Swift requires `@unknown default` and
+  refuses to read a `let` not assigned on every path; returning, asserting
+  and choosing a case each give a different defined result.
+- **Write instead:** the result translation-rules.md section 5 gives an
+  unlisted value from storage: do nothing (return before the code that
+  needs the local), with a comment, and state in the commit message that an
+  undefined result became a defined one. Do not pin it with a test, since
+  the Objective-C has no defined result to pass against.
+- **Found in:** iTermStatusBarAutoRainbowController, the port
+  (`enumerateColorsWithCount:block:` with a style a hand-edited profile can
+  hold).
