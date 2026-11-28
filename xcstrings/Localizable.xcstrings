@@ -169418,6 +169418,1062 @@
         }
       }
     },
+    "AdvancedSetting.resumeReportedPrograms" : {
+      "comment" : "Advanced setting: resumeReportedPrograms",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprendre els programes que havien indicat com fer-ho (OSC 7577) quan un reinici els atura?\n«Pregunta» pregunta una sola vegada després del reinici, per a totes les sessions restaurades alhora. «Mai» també fa que l’iTerm2 deixi de donar als programes l’OSC7577_TOKEN amb què ho indiquen."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pokračovat v programech, které sdělily, jak na to (OSC 7577), když je ukončil restart?\n„Zeptat se“ se po restartu zeptá jednou, pro všechny obnovené relace najednou. „Nikdy“ také zastaví předávání OSC7577_TOKEN, kterým programy podávají zprávu."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Genoptag programmer, der har oplyst hvordan (OSC 7577), når en genstart afsluttede dem?\n“Spørg” spørger én gang efter genstarten, for alle gendannede sessioner samlet. “Aldrig” får også iTerm2 til at holde op med at give programmer det OSC7577_TOKEN, de rapporterer med."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Programme fortsetzen, die mitgeteilt haben, wie das geht (OSC 7577), wenn ein Neustart sie beendet hat?\n„Fragen“ fragt nach dem Neustart einmal, für alle wiederhergestellten Sitzungen zusammen. „Nie“ sorgt außerdem dafür, dass iTerm2 Programmen kein OSC7577_TOKEN mehr gibt, mit dem sie sich melden."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Συνέχιση προγραμμάτων που δήλωσαν πώς (OSC 7577), όταν τα τερμάτισε μια επανεκκίνηση;\nΤο «Ερώτηση» ρωτά μία φορά μετά την επανεκκίνηση, για όλες τις επαναφερμένες συνεδρίες μαζί. Το «Ποτέ» σταματά επίσης το iTerm2 από το να δίνει στα προγράμματα το OSC7577_TOKEN με το οποίο αναφέρουν."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Resume programs that reported how to (OSC 7577) when a restart ended them?\n“Ask” asks once after the restart, for all restored sessions together. “Never” also stops iTerm2 from giving programs the OSC7577_TOKEN they report with."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resume programs that reported how to (OSC 7577) when a restart ended them?\n“Ask” asks once after the restart, for all restored sessions together. “Never” also stops iTerm2 from giving programs the OSC7577_TOKEN they report with."
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resume programs that reported how to (OSC 7577) when a restart ended them?\n“Ask” asks once after the restart, for all restored sessions together. “Never” also stops iTerm2 from giving programs the OSC7577_TOKEN they report with."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resume programs that reported how to (OSC 7577) when a restart ended them?\n“Ask” asks once after the restart, for all restored sessions together. “Never” also stops iTerm2 from giving programs the OSC7577_TOKEN they report with."
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resume programs that reported how to (OSC 7577) when a restart ended them?\n“Ask” asks once after the restart, for all restored sessions together. “Never” also stops iTerm2 from giving programs the OSC7577_TOKEN they report with."
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resume programs that reported how to (OSC 7577) when a restart ended them?\n“Ask” asks once after the restart, for all restored sessions together. “Never” also stops iTerm2 from giving programs the OSC7577_TOKEN they report with."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Reanudar los programas que indicaron cómo hacerlo (OSC 7577) cuando un reinicio los cerró?\n«Preguntar» pregunta una vez después del reinicio, para todas las sesiones restauradas a la vez. «Nunca» también hace que iTerm2 deje de dar a los programas el OSC7577_TOKEN con el que informan."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Reanudar los programas que indicaron cómo hacerlo (OSC 7577) cuando un reinicio los cerró?\n«Preguntar» pregunta una vez después del reinicio, para todas las sesiones restauradas a la vez. «Nunca» también hace que iTerm2 deje de dar a los programas el OSC7577_TOKEN con el que informan."
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Reanudar los programas que indicaron cómo hacerlo (OSC 7577) cuando un reinicio los cerró?\n«Preguntar» pregunta una vez después del reinicio, para todas las sesiones restauradas a la vez. «Nunca» también hace que iTerm2 deje de dar a los programas el OSC7577_TOKEN con el que informan."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jatketaanko ohjelmia, jotka kertoivat miten (OSC 7577), kun uudelleenkäynnistys lopetti ne?\n”Kysy” kysyy kerran uudelleenkäynnistyksen jälkeen, kaikista palautetuista istunnoista yhdessä. ”Ei koskaan” lopettaa myös OSC7577_TOKENin antamisen ohjelmille, joilla ne raportoivat."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprendre les programmes qui ont indiqué comment le faire (OSC 7577) quand un redémarrage les a arrêtés ?\n« Demander » pose la question une fois après le redémarrage, pour toutes les sessions restaurées ensemble. « Jamais » empêche aussi iTerm2 de donner aux programmes l’OSC7577_TOKEN avec lequel ils le signalent."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprendre les programmes qui ont indiqué comment le faire (OSC 7577) quand un redémarrage les a arrêtés ?\n« Demander » pose la question une fois après le redémarrage, pour toutes les sessions restaurées ensemble. « Jamais » empêche aussi iTerm2 de donner aux programmes l’OSC7577_TOKEN avec lequel ils le signalent."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "क्या उन प्रोग्रामों को फिर से शुरू करें जिन्होंने बताया था कि कैसे (OSC 7577), जब किसी रीस्टार्ट ने उन्हें बंद कर दिया?\n“पूछें” रीस्टार्ट के बाद सभी पुनर्स्थापित सत्रों के लिए एक साथ एक बार पूछता है। “कभी नहीं” से iTerm2 प्रोग्रामों को वह OSC7577_TOKEN देना भी बंद कर देता है जिससे वे रिपोर्ट करते हैं।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nastaviti programe koji su naveli kako (OSC 7577) kad ih je ponovno pokretanje zaustavilo?\n„Pitaj” pita jednom nakon ponovnog pokretanja, za sve vraćene sesije zajedno. „Nikad” također zaustavlja iTerm2 da programima daje OSC7577_TOKEN kojim javljaju."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folytatja azokat a programokat, amelyek megadták, hogyan (OSC 7577), ha egy újraindítás leállította őket?\nA „Rákérdez” az újraindítás után egyszer kérdez rá, az összes visszaállított munkamenetre együtt. A „Soha” azt is megszünteti, hogy az iTerm2 átadja a programoknak az OSC7577_TOKEN-t, amellyel jelentenek."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lanjutkan program yang telah memberi tahu caranya (OSC 7577) saat mulai ulang menghentikannya?\n“Tanya” bertanya sekali setelah mulai ulang, untuk semua sesi yang dipulihkan sekaligus. “Jangan Pernah” juga membuat iTerm2 berhenti memberikan OSC7577_TOKEN yang dipakai program untuk melapor."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riprendere i programmi che hanno indicato come farlo (OSC 7577) quando un riavvio li ha chiusi?\n«Chiedi» chiede una volta dopo il riavvio, per tutte le sessioni ripristinate insieme. «Mai» impedisce inoltre a iTerm2 di dare ai programmi l’OSC7577_TOKEN con cui lo comunicano."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再起動で終了したプログラムのうち、再開方法を伝えていたもの（OSC 7577）を再開しますか？\n「毎回確認」は再起動後に一度だけ、復元されたすべてのセッションについてまとめて確認します。「しない」を選ぶと、プログラムが報告に使う OSC7577_TOKEN も iTerm2 は渡さなくなります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다시 시작으로 종료된 프로그램 중 재개 방법을 알려 준 프로그램(OSC 7577)을 재개하시겠습니까?\n‘묻기’는 다시 시작한 후 복원된 모든 세션에 대해 한 번에 한 번만 묻습니다. ‘안 함’을 선택하면 iTerm2는 프로그램이 보고에 사용하는 OSC7577_TOKEN도 더 이상 제공하지 않습니다."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sambung semula program yang telah memberitahu caranya (OSC 7577) apabila mula semula menamatkannya?\n“Tanya” bertanya sekali selepas mula semula, untuk semua sesi yang dipulihkan sekali gus. “Jangan” juga menghentikan iTerm2 daripada memberi program OSC7577_TOKEN yang digunakan untuk melapor."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gjenoppta programmer som har oppgitt hvordan (OSC 7577), når en omstart avsluttet dem?\n«Spør» spør én gang etter omstarten, for alle gjenopprettede økter samlet. «Aldri» gjør også at iTerm2 slutter å gi programmer det OSC7577_TOKEN de rapporterer med."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Programma’s hervatten die hebben aangegeven hoe (OSC 7577) wanneer een herstart ze heeft beëindigd?\n‘Vraag’ vraagt na de herstart één keer, voor alle herstelde sessies samen. ‘Nooit’ zorgt er ook voor dat iTerm2 programma’s geen OSC7577_TOKEN meer geeft waarmee ze rapporteren."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wznowić programy, które podały, jak to zrobić (OSC 7577), gdy ponowne uruchomienie je zakończyło?\n„Pytaj” pyta raz po ponownym uruchomieniu, dla wszystkich przywróconych sesji naraz. „Nigdy” sprawia też, że iTerm2 przestaje przekazywać programom OSC7577_TOKEN, którym się zgłaszają."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retomar programas que informaram como fazê-lo (OSC 7577) quando uma reinicialização os encerrou?\n“Perguntar” pergunta uma vez após a reinicialização, para todas as sessões restauradas juntas. “Nunca” também faz o iTerm2 deixar de dar aos programas o OSC7577_TOKEN com que eles informam."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retomar os programas que indicaram como o fazer (OSC 7577) quando um reinício os terminou?\n«Perguntar» pergunta uma vez após o reinício, para todas as sessões restauradas em conjunto. «Nunca» faz também com que o iTerm2 deixe de dar aos programas o OSC7577_TOKEN com que comunicam."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reluați programele care au indicat cum (OSC 7577) atunci când o repornire le-a închis?\n„Întrebați” întreabă o dată după repornire, pentru toate sesiunile restaurate împreună. „Niciodată” oprește și transmiterea către programe a OSC7577_TOKEN cu care raportează."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Возобновлять программы, которые сообщили, как это сделать (OSC 7577), если их завершил перезапуск?\n«Спрашивать» спрашивает один раз после перезапуска, сразу для всех восстановленных сеансов. «Никогда» также запрещает iTerm2 передавать программам OSC7577_TOKEN, с которым они отправляют сообщения."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pokračovať v programoch, ktoré oznámili, ako na to (OSC 7577), keď ich ukončil reštart?\n„Pýtať sa“ sa po reštarte opýta raz, pre všetky obnovené relácie naraz. „Nikdy“ tiež zastaví odovzdávanie OSC7577_TOKEN, ktorým programy podávajú správu."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Želite nadaljevati programe, ki so sporočili, kako (OSC 7577), ko jih je končal ponovni zagon?\n»Vprašaj« vpraša enkrat po ponovnem zagonu, za vse obnovljene seje skupaj. »Nikoli« tudi ustavi, da bi iTerm2 programom dajal OSC7577_TOKEN, s katerim poročajo."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Återuppta program som har angett hur (OSC 7577) när en omstart avslutade dem?\n”Fråga” frågar en gång efter omstarten, för alla återställda sessioner tillsammans. ”Aldrig” gör också att iTerm2 slutar ge program den OSC7577_TOKEN som de rapporterar med."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทำโปรแกรมที่ระบุวิธีไว้ (OSC 7577) ต่อเมื่อการเริ่มใหม่ได้ปิดโปรแกรมเหล่านั้นหรือไม่\n“ถาม” จะถามครั้งเดียวหลังการเริ่มใหม่ สำหรับเซสชั่นที่กู้คืนทั้งหมดพร้อมกัน “ไม่เลย” จะทำให้ iTerm2 หยุดให้ OSC7577_TOKEN ที่โปรแกรมใช้รายงานด้วย"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nasıl yapılacağını bildiren programlar (OSC 7577) bir yeniden başlatma onları kapattığında sürdürülsün mü?\n“Sor”, yeniden başlatmadan sonra geri yüklenen tüm oturumlar için bir kez sorar. “Asla” ayrıca iTerm2’nin programlara bildirimde kullandıkları OSC7577_TOKEN’ı vermesini durdurur."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відновлювати програми, які повідомили, як це зробити (OSC 7577), якщо їх завершив перезапуск?\n«Питати» питає один раз після перезапуску, одразу для всіх відновлених сеансів. «Ніколи» також забороняє iTerm2 передавати програмам OSC7577_TOKEN, з яким вони надсилають повідомлення."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiếp tục các chương trình đã cho biết cách làm (OSC 7577) khi việc khởi động lại đóng chúng?\n“Hỏi” sẽ hỏi một lần sau khi khởi động lại, cho tất cả các phiên được khôi phục cùng lúc. “Không bao giờ” cũng khiến iTerm2 ngừng cấp cho chương trình OSC7577_TOKEN mà chúng dùng để báo cáo."
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新启动结束咗啲讲过点样恢复（OSC 7577）嘅程序，要唔要恢复佢哋？\n“询问”会喺重新启动之后，为所有已恢复嘅会话一齐问一次。“永不”亦会令 iTerm2 唔再俾程序用嚟报告嘅 OSC7577_TOKEN。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新啟動結束咗啲講過點樣恢復（OSC 7577）嘅程式，要唔要繼續佢哋？\n「詢問」會喺重新啟動之後，為所有已還原嘅工作階段一齊問一次。「永不」亦會令 iTerm2 唔再俾程式用嚟報告嘅 OSC7577_TOKEN。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新启动结束了已说明如何恢复（OSC 7577）的程序时，是否恢复它们？\n“询问”会在重新启动后为所有已恢复的会话一并询问一次。“从不”还会让 iTerm2 不再向程序提供用于报告的 OSC7577_TOKEN。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新啟動結束了已說明如何恢復（OSC 7577）的程式時，是否繼續它們？\n「詢問」會在重新啟動後為所有已回復的工作階段一併詢問一次。「永不」也會讓 iTerm2 不再向程式提供用於回報的 OSC7577_TOKEN。"
+          }
+        }
+      }
+    },
+    "AdvancedSetting.resumeReportedPrograms.Always" : {
+      "comment" : "Option of the resumeReportedPrograms advanced setting: resume without asking",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sempre"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vždy"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Altid"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Immer"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Πάντα"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Always"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Always"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Always"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Always"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Always"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Always"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siempre"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siempre"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siempre"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aina"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toujours"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toujours"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हमेशा"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uvijek"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mindig"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selalu"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sempre"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "常に"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "항상"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sentiasa"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alltid"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Altijd"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zawsze"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sempre"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sempre"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Întotdeauna"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Всегда"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vždy"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vedno"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alltid"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เสมอ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Her Zaman"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Завжди"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Luôn luôn"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "始终"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一律"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "始终"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一律"
+          }
+        }
+      }
+    },
+    "AdvancedSetting.resumeReportedPrograms.Ask" : {
+      "comment" : "Option of the resumeReportedPrograms advanced setting: ask once after a restart",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pregunta"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeptat se"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spørg"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fragen"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ερώτηση"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Ask"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preguntar"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preguntar"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preguntar"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kysy"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demander"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demander"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पूछें"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pitaj"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rákérdez"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tanya"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiedi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "毎回確認"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "묻기"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tanya"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spør"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vraag"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pytaj"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perguntar"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perguntar"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Întrebați"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Спрашивать"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pýtať sa"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vprašaj"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fråga"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ถาม"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sor"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Питати"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hỏi"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "询问"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "詢問"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "询问"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "詢問"
+          }
+        }
+      }
+    },
+    "AdvancedSetting.resumeReportedPrograms.Never" : {
+      "comment" : "Option of the resumeReportedPrograms advanced setting: never resume",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mai"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nikdy"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aldrig"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ποτέ"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Never"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Never"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Never"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Never"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Never"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Never"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nunca"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nunca"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nunca"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ei koskaan"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jamais"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jamais"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कभी नहीं"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nikad"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soha"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jangan Pernah"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mai"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "しない"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "안 함"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jangan"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aldri"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nooit"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nigdy"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nunca"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nunca"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niciodată"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Никогда"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nikdy"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nikoli"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aldrig"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่เลย"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Asla"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ніколи"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không bao giờ"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "永不"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "永不"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从不"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "永不"
+          }
+        }
+      }
+    },
     "AdvancedSetting.retinaInlineImages" : {
       "comment" : "Advanced setting: retinaInlineImages",
       "extractionState" : "extracted_with_value",
@@ -1081216,6 +1082272,1913 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在新視窗中打開，並垂直分割"
+          }
+        }
+      }
+    },
+    "ProgramResume.Prompt.Always" : {
+      "comment" : "Button that resumes every program now and after every later restart without asking again",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprèn sempre sense preguntar"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vždy pokračovat bez ptaní"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Genoptag altid uden at spørge"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Immer ohne Nachfrage fortsetzen"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Πάντα συνέχιση χωρίς ερώτηση"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Always Resume Without Asking"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Always Resume Without Asking"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Always Resume Without Asking"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Always Resume Without Asking"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Always Resume Without Asking"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Always Resume Without Asking"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reanudar siempre sin preguntar"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reanudar siempre sin preguntar"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reanudar siempre sin preguntar"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jatka aina kysymättä"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toujours reprendre sans demander"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toujours reprendre sans demander"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हमेशा बिना पूछे फिर से शुरू करें"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uvijek nastavi bez pitanja"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folytatás mindig, kérdés nélkül"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selalu Lanjutkan Tanpa Bertanya"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riprendi sempre senza chiedere"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "常に確認せずに再開"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "항상 묻지 않고 재개"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sentiasa Sambung Semula Tanpa Bertanya"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gjenoppta alltid uten å spørre"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Altijd hervatten zonder te vragen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zawsze wznawiaj bez pytania"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sempre retomar sem perguntar"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retomar sempre sem perguntar"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reluați întotdeauna fără a întreba"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Всегда возобновлять без вопроса"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vždy pokračovať bez pýtania"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vedno nadaljuj brez vprašanja"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Återuppta alltid utan att fråga"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทำต่อเสมอโดยไม่ต้องถาม"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Her Zaman Sormadan Sürdür"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Завжди відновлювати без запитання"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Luôn tiếp tục mà không hỏi"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一律唔问就恢复"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一律唔問就繼續"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "始终恢复，不再询问"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一律繼續，不再詢問"
+          }
+        }
+      }
+    },
+    "ProgramResume.Prompt.Body" : {
+      "comment" : "Body of the question asked once after a restart. The number is how many programs; a list of their commands follows. Pluralized in the catalog.",
+      "localizations" : {
+        "ca" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Un reinici ha aturat %lld programes que havien indicat com recuperar-los. Voleu reprendre’ls a les seves sessions?"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Un reinici ha aturat un programa que havia indicat com recuperar-lo. Voleu reprendre’l a la seva sessió?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Un reinici ha aturat %lld programes que havien indicat com recuperar-los. Voleu reprendre’ls a les seves sessions?"
+                }
+              }
+            }
+          }
+        },
+        "cs" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Restart ukončil %lld programy, které sdělily, jak je obnovit. Pokračovat v nich v jejich relacích?"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Restart ukončil %lld programu, které sdělily, jak je obnovit. Pokračovat v nich v jejich relacích?"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Restart ukončil program, který sdělil, jak ho obnovit. Pokračovat v něm v jeho relaci?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Restart ukončil %lld programů, které sdělily, jak je obnovit. Pokračovat v nich v jejich relacích?"
+                }
+              }
+            }
+          }
+        },
+        "da" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "En genstart afsluttede et program, der havde oplyst, hvordan det hentes tilbage. Vil du genoptage det i dets session?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "En genstart afsluttede %lld programmer, der havde oplyst, hvordan de hentes tilbage. Vil du genoptage dem i deres sessioner?"
+                }
+              }
+            }
+          }
+        },
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ein Neustart hat ein Programm beendet, das mitgeteilt hatte, wie es zurückgeholt wird. In seiner Sitzung fortsetzen?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ein Neustart hat %lld Programme beendet, die mitgeteilt hatten, wie sie zurückgeholt werden. In ihren Sitzungen fortsetzen?"
+                }
+              }
+            }
+          }
+        },
+        "el" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Μια επανεκκίνηση τερμάτισε ένα πρόγραμμα που είχε δηλώσει πώς επανέρχεται. Συνέχιση στη συνεδρία του;"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Μια επανεκκίνηση τερμάτισε %lld προγράμματα που είχαν δηλώσει πώς επανέρχονται. Συνέχιση στις συνεδρίες τους;"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "new",
+                  "value" : "A restart ended a program that said how to bring it back. Resume it in its session?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "new",
+                  "value" : "A restart ended %lld programs that said how to bring them back. Resume them in their sessions?"
+                }
+              }
+            }
+          }
+        },
+        "en-AU" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "A restart ended a program that said how to bring it back. Resume it in its session?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "A restart ended %lld programs that said how to bring them back. Resume them in their sessions?"
+                }
+              }
+            }
+          }
+        },
+        "en-CA" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "A restart ended a program that said how to bring it back. Resume it in its session?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "A restart ended %lld programs that said how to bring them back. Resume them in their sessions?"
+                }
+              }
+            }
+          }
+        },
+        "en-GB" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "A restart ended a program that said how to bring it back. Resume it in its session?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "A restart ended %lld programs that said how to bring them back. Resume them in their sessions?"
+                }
+              }
+            }
+          }
+        },
+        "en-IN" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "A restart ended a program that said how to bring it back. Resume it in its session?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "A restart ended %lld programs that said how to bring them back. Resume them in their sessions?"
+                }
+              }
+            }
+          }
+        },
+        "en-PH" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "A restart ended a program that said how to bring it back. Resume it in its session?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "A restart ended %lld programs that said how to bring them back. Resume them in their sessions?"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Un reinicio cerró %lld programas que habían indicado cómo recuperarlos. ¿Reanudarlos en sus sesiones?"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Un reinicio cerró un programa que había indicado cómo recuperarlo. ¿Reanudarlo en su sesión?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Un reinicio cerró %lld programas que habían indicado cómo recuperarlos. ¿Reanudarlos en sus sesiones?"
+                }
+              }
+            }
+          }
+        },
+        "es-419" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Un reinicio cerró %lld programas que habían indicado cómo recuperarlos. ¿Reanudarlos en sus sesiones?"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Un reinicio cerró un programa que había indicado cómo recuperarlo. ¿Reanudarlo en su sesión?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Un reinicio cerró %lld programas que habían indicado cómo recuperarlos. ¿Reanudarlos en sus sesiones?"
+                }
+              }
+            }
+          }
+        },
+        "es-US" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Un reinicio cerró %lld programas que habían indicado cómo recuperarlos. ¿Reanudarlos en sus sesiones?"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Un reinicio cerró un programa que había indicado cómo recuperarlo. ¿Reanudarlo en su sesión?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Un reinicio cerró %lld programas que habían indicado cómo recuperarlos. ¿Reanudarlos en sus sesiones?"
+                }
+              }
+            }
+          }
+        },
+        "fi" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Uudelleenkäynnistys lopetti ohjelman, joka oli kertonut, miten se palautetaan. Jatketaanko sitä sen istunnossa?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Uudelleenkäynnistys lopetti %lld ohjelmaa, jotka olivat kertoneet, miten ne palautetaan. Jatketaanko niitä niiden istunnoissa?"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Un redémarrage a arrêté %lld programmes qui avaient indiqué comment les relancer. Les reprendre dans leurs sessions ?"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Un redémarrage a arrêté un programme qui avait indiqué comment le relancer. Le reprendre dans sa session ?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Un redémarrage a arrêté %lld programmes qui avaient indiqué comment les relancer. Les reprendre dans leurs sessions ?"
+                }
+              }
+            }
+          }
+        },
+        "fr-CA" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Un redémarrage a arrêté %lld programmes qui avaient indiqué comment les relancer. Les reprendre dans leurs sessions ?"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Un redémarrage a arrêté un programme qui avait indiqué comment le relancer. Le reprendre dans sa session ?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Un redémarrage a arrêté %lld programmes qui avaient indiqué comment les relancer. Les reprendre dans leurs sessions ?"
+                }
+              }
+            }
+          }
+        },
+        "hi" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "रीस्टार्ट ने एक प्रोग्राम बंद कर दिया, जिसने बताया था कि उसे वापस कैसे लाएँ। क्या उसे उसके सत्र में फिर से शुरू करें?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "रीस्टार्ट ने %lld प्रोग्राम बंद कर दिए, जिन्होंने बताया था कि उन्हें वापस कैसे लाएँ। क्या उन्हें उनके सत्रों में फिर से शुरू करें?"
+                }
+              }
+            }
+          }
+        },
+        "hr" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ponovno pokretanje zaustavilo je %lld programa koja su navela kako ih vratiti. Nastaviti ih u njihovim sesijama?"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ponovno pokretanje zaustavilo je %lld program koji je naveo kako ga vratiti. Nastaviti ga u njegovoj sesiji?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ponovno pokretanje zaustavilo je %lld programa koji su naveli kako ih vratiti. Nastaviti ih u njihovim sesijama?"
+                }
+              }
+            }
+          }
+        },
+        "hu" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Egy újraindítás leállított egy programot, amely megadta, hogyan hozható vissza. Folytatja a munkamenetében?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Egy újraindítás leállított %lld programot, amelyek megadták, hogyan hozhatók vissza. Folytatja őket a munkameneteikben?"
+                }
+              }
+            }
+          }
+        },
+        "id" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Mulai ulang menghentikan %lld program yang telah memberi tahu cara mengembalikannya. Lanjutkan di sesinya masing-masing?"
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Un riavvio ha chiuso %lld programmi che avevano indicato come ripristinarli. Riprenderli nelle loro sessioni?"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Un riavvio ha chiuso un programma che aveva indicato come ripristinarlo. Riprenderlo nella sua sessione?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Un riavvio ha chiuso %lld programmi che avevano indicato come ripristinarli. Riprenderli nelle loro sessioni?"
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "再起動により、復元方法を伝えていたプログラム %lld 個が終了しました。それぞれのセッションで再開しますか？"
+                }
+              }
+            }
+          }
+        },
+        "ko" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "다시 시작으로 인해 복원 방법을 알려 준 프로그램 %lld개가 종료되었습니다. 각 세션에서 재개하시겠습니까?"
+                }
+              }
+            }
+          }
+        },
+        "ms" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Mula semula telah menamatkan %lld program yang telah memberitahu cara mengembalikannya. Sambung semula dalam sesi masing-masing?"
+                }
+              }
+            }
+          }
+        },
+        "nb" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "En omstart avsluttet et program som hadde oppgitt hvordan det hentes tilbake. Vil du gjenoppta det i økten sin?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "En omstart avsluttet %lld programmer som hadde oppgitt hvordan de hentes tilbake. Vil du gjenoppta dem i øktene sine?"
+                }
+              }
+            }
+          }
+        },
+        "nl" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Een herstart heeft een programma beëindigd dat had aangegeven hoe het terug te halen is. Hervatten in de eigen sessie?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Een herstart heeft %lld programma’s beëindigd die hadden aangegeven hoe ze terug te halen zijn. Hervatten in hun eigen sessies?"
+                }
+              }
+            }
+          }
+        },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ponowne uruchomienie zakończyło %lld programy, które podały, jak je przywrócić. Wznowić je w ich sesjach?"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ponowne uruchomienie zakończyło %lld programów, które podały, jak je przywrócić. Wznowić je w ich sesjach?"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ponowne uruchomienie zakończyło program, który podał, jak go przywrócić. Wznowić go w jego sesji?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ponowne uruchomienie zakończyło %lld programu, które podały, jak je przywrócić. Wznowić je w ich sesjach?"
+                }
+              }
+            }
+          }
+        },
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Uma reinicialização encerrou um programa que tinha informado como trazê-lo de volta. Retomá-lo na sessão dele?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Uma reinicialização encerrou %lld programas que tinham informado como trazê-los de volta. Retomá-los nas sessões deles?"
+                }
+              }
+            }
+          }
+        },
+        "pt-PT" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Um reinício terminou %lld programas que tinham indicado como os trazer de volta. Retomá-los nas respetivas sessões?"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Um reinício terminou um programa que tinha indicado como o trazer de volta. Retomá-lo na respetiva sessão?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Um reinício terminou %lld programas que tinham indicado como os trazer de volta. Retomá-los nas respetivas sessões?"
+                }
+              }
+            }
+          }
+        },
+        "ro" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "O repornire a închis %lld programe care indicaseră cum pot fi readuse. Le reluați în sesiunile lor?"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "O repornire a închis un program care indicase cum poate fi readus. Îl reluați în sesiunea sa?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "O repornire a închis %lld de programe care indicaseră cum pot fi readuse. Le reluați în sesiunile lor?"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Перезапуск завершил %lld программы, сообщившие, как их вернуть. Возобновить их в их сеансах?"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Перезапуск завершил %lld программ, сообщивших, как их вернуть. Возобновить их в их сеансах?"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Перезапуск завершил %lld программу, сообщившую, как её вернуть. Возобновить её в её сеансе?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Перезапуск завершил %lld программы, сообщившие, как их вернуть. Возобновить их в их сеансах?"
+                }
+              }
+            }
+          }
+        },
+        "sk" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Reštart ukončil %lld programy, ktoré oznámili, ako ich obnoviť. Pokračovať v nich v ich reláciách?"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Reštart ukončil %lld programu, ktoré oznámili, ako ich obnoviť. Pokračovať v nich v ich reláciách?"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Reštart ukončil program, ktorý oznámil, ako ho obnoviť. Pokračovať v ňom v jeho relácii?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Reštart ukončil %lld programov, ktoré oznámili, ako ich obnoviť. Pokračovať v nich v ich reláciách?"
+                }
+              }
+            }
+          }
+        },
+        "sl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ponovni zagon je končal %lld programe, ki so sporočili, kako jih obnoviti. Želite nadaljevati v njihovih sejah?"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ponovni zagon je končal %lld program, ki je sporočil, kako ga obnoviti. Želite nadaljevati v njegovi seji?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ponovni zagon je končal %lld programov, ki so sporočili, kako jih obnoviti. Želite nadaljevati v njihovih sejah?"
+                }
+              },
+              "two" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ponovni zagon je končal %lld programa, ki sta sporočila, kako ju obnoviti. Želite nadaljevati v njunih sejah?"
+                }
+              }
+            }
+          }
+        },
+        "sv" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "En omstart avslutade ett program som hade angett hur det kan återställas. Vill du återuppta det i dess session?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "En omstart avslutade %lld program som hade angett hur de kan återställas. Vill du återuppta dem i deras sessioner?"
+                }
+              }
+            }
+          }
+        },
+        "th" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "การเริ่มใหม่ได้ปิดโปรแกรม %lld รายการที่ระบุวิธีนำกลับมาไว้ ต้องการทำต่อในเซสชั่นของแต่ละโปรแกรมหรือไม่"
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Yeniden başlatma, nasıl geri getirileceğini bildiren bir programı kapattı. Kendi oturumunda sürdürülsün mü?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Yeniden başlatma, nasıl geri getirileceklerini bildiren %lld programı kapattı. Kendi oturumlarında sürdürülsünler mi?"
+                }
+              }
+            }
+          }
+        },
+        "uk" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Перезапуск завершив %lld програми, які повідомили, як їх повернути. Відновити їх у їхніх сеансах?"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Перезапуск завершив %lld програм, які повідомили, як їх повернути. Відновити їх у їхніх сеансах?"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Перезапуск завершив %lld програму, яка повідомила, як її повернути. Відновити її в її сеансі?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Перезапуск завершив %lld програми, які повідомили, як їх повернути. Відновити їх у їхніх сеансах?"
+                }
+              }
+            }
+          }
+        },
+        "vi" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Việc khởi động lại đã đóng %lld chương trình đã cho biết cách khôi phục chúng. Tiếp tục chúng trong phiên của từng chương trình?"
+                }
+              }
+            }
+          }
+        },
+        "yue-Hans" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "重新启动结束咗 %lld 个讲过点样恢复嘅程序。要唔要喺各自嘅会话度恢复佢哋？"
+                }
+              }
+            }
+          }
+        },
+        "zh-HK" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "重新啟動結束咗 %lld 個講過點樣恢復嘅程式。要唔要喺各自嘅工作階段度繼續佢哋？"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "重新启动结束了 %lld 个已说明如何恢复的程序。要在各自的会话中恢复它们吗？"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hant" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "重新啟動結束了 %lld 個已說明如何恢復的程式。要在各自的工作階段中繼續它們嗎？"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "ProgramResume.Prompt.DontResume" : {
+      "comment" : "Button that resumes none of the programs. Each record is used once, so they are not offered again.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No reprenguis"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nepokračovat"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Genoptag ikke"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht fortsetzen"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Χωρίς συνέχιση"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Don’t Resume"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don’t Resume"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don’t Resume"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don’t Resume"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don’t Resume"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don’t Resume"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No reanudar"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No reanudar"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No reanudar"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Älä jatka"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ne pas reprendre"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ne pas reprendre"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "फिर से शुरू न करें"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nemoj nastaviti"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nincs folytatás"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jangan Lanjutkan"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non riprendere"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再開しない"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "재개 안 함"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jangan Sambung Semula"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ikke gjenoppta"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niet hervatten"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie wznawiaj"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não retomar"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não retomar"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nu reluați"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не возобновлять"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nepokračovať"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ne nadaljuj"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Återuppta inte"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่ต้องทำต่อ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sürdürme"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не відновлювати"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không tiếp tục"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "唔好恢复"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "唔好繼續"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不恢复"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不要繼續"
+          }
+        }
+      }
+    },
+    "ProgramResume.Prompt.Heading" : {
+      "comment" : "Heading of the one question iTerm2 asks after a restart, about resuming the programs that had reported how to resume (OSC 7577)",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voleu reprendre els programes?"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pokračovat v programech?"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Genoptag programmer?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Programme fortsetzen?"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Συνέχιση προγραμμάτων;"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Resume Programs?"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resume Programs?"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resume Programs?"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resume Programs?"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resume Programs?"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resume Programs?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Reanudar programas?"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Reanudar programas?"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Reanudar programas?"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jatketaanko ohjelmia?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprendre les programmes ?"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprendre les programmes ?"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "प्रोग्राम फिर से शुरू करें?"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nastaviti programe?"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folytatja a programokat?"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lanjutkan Program?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riprendere i programmi?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プログラムを再開しますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "프로그램을 재개하시겠습니까?"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sambung Semula Program?"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gjenoppta programmer?"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Programma’s hervatten?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wznowić programy?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retomar programas?"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retomar programas?"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reluați programele?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Возобновить программы?"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pokračovať v programoch?"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Želite nadaljevati programe?"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Återuppta program?"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทำโปรแกรมต่อหรือไม่"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Programlar Sürdürülsün mü?"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відновити програми?"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiếp tục các chương trình?"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要唔要恢复程序？"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要唔要繼續程式？"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要恢复程序吗？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要繼續程式嗎？"
+          }
+        }
+      }
+    },
+    "ProgramResume.Prompt.ResumeAll" : {
+      "comment" : "Button that resumes every program that reported how to resume",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprèn-ho tot"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pokračovat ve všech"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Genoptag alle"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle fortsetzen"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Συνέχιση όλων"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Resume All"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resume All"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resume All"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resume All"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resume All"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resume All"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reanudar todos"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reanudar todas"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reanudar todas"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jatka kaikkia"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tout reprendre"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tout reprendre"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सभी फिर से शुरू करें"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nastavi sve"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Összes folytatása"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lanjutkan Semua"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riprendi tutti"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべて再開"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모두 재개"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sambung Semula Semua"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gjenoppta alle"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hervat alle"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wznów wszystkie"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retomar todos"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retomar todos"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reluați-le pe toate"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Возобновить все"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pokračovať vo všetkých"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nadaljuj vse"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Återuppta alla"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทำต่อทั้งหมด"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tümünü Sürdür"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відновити всі"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiếp tục tất cả"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部恢复"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部繼續"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部恢复"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部繼續"
           }
         }
       }

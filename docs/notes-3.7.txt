@@ -71,6 +71,9 @@ New Features:
   on or off in Settings > Integrations > Shell
   Integration, or General > Magic in the
   classic Settings window.
+- Programs can say how to bring them back after
+  a restart (OSC 7577), and iTerm2 asks once
+  whether to resume them.
 
 Improvements:
 - Programs that change colors often, such as
