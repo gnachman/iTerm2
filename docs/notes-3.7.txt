@@ -406,3 +406,10 @@ Bug Fixes:
   of the color by the program brought back the
   color from before your edit, and the session
   stopped following the profile for that color.
+- Clicking a notification from a session, such
+  as a bell or idle alert, now reveals that
+  session even after an earlier tab or window
+  was closed or the tabs were reordered. It used
+  to do nothing or beep. Notifications not tied
+  to a session no longer reveal an unrelated
+  session when clicked.
