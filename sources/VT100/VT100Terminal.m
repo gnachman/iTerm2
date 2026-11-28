@@ -3256,6 +3256,13 @@ static BOOL VT100TokenIsTmux(VT100Token *token) {
             [self executeProgramStatus:token];
             break;
 
+        case XTERMCC_PROGRAM_RESUME:
+            // OSC 7577. Verified against the session's token on the main thread.
+            if (token.string) {
+                [_delegate terminalReportProgramResume:token.string];
+            }
+            break;
+
         case XTERMCC_SET_PALETTE:
             [self executeXtermSetPalette:token];
             break;

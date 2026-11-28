@@ -307,6 +307,7 @@ typedef enum {
                @134: @(XTERMCC_FRAMER_WRAPPER),
                @1337: @(XTERMCC_SET_KVP),
                @7501: @(XTERMCC_PROGRAM_STATUS),
+               @7577: @(XTERMCC_PROGRAM_RESUME),
                @21337: @(XTERMCC_SET_TAB_STATUS),
            };
         [theMap retain];

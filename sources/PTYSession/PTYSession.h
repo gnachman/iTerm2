@@ -96,6 +96,7 @@ extern NSString *const PTYSessionArrangementOptionsInhibitRelaunch;
 @class iTermChannelClient;
 @class iTermConductor;
 @class iTermAgentConversationRecord;
+@class iTermProgramResumeState;
 @protocol iTermContentSubscriber;
 @class iTermEchoProbe;
 @class iTermExpect;
@@ -846,6 +847,9 @@ backgroundColor:(nullable NSColor *)backgroundColor;
 // restart that ends the agent can offer to resume it. Set through
 // iTermAgentConversationResumeOffers, which also withdraws a stale offer.
 @property(nonatomic, strong, nullable) iTermAgentConversationRecord *agentConversation;
+// OSC 7577 (Program Resume Protocol): this session's token and the program it can resume after a
+// restart. Kept in restorable state. See ProgramResume.swift.
+@property(nonatomic, readonly) iTermProgramResumeState *programResumeState;
 
 // A framer pane (a workgroup peer running as a pane of its leader's framer) started running
 // `command` (its launch command, which a restart reuses) as `pid` on the leader's host. A pane
