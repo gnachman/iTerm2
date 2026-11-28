@@ -2133,8 +2133,7 @@
 		A6339DD81D232CEE000BAD78 /* StatusItem@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = A6339DD61D232CEE000BAD78 /* StatusItem@2x.png */; };
 		A634479F2A1D381C00805478 /* TransferrableFileMenuItemViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = A68A30D9186D1429007F550F /* TransferrableFileMenuItemViewController.m */; };
 		5AA34D7AD394C40EDA811DDC /* iTermFocusablePanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C1A4D93418020DB6EAB8956 /* iTermFocusablePanel.swift */; };
-		A63493E423E7AC160047C31B /* iTermStatusBarAutoRainbowController.h in Headers */ = {isa = PBXBuildFile; fileRef = A63493E223E7AC160047C31B /* iTermStatusBarAutoRainbowController.h */; };
-		A63493E523E7AC160047C31B /* iTermStatusBarAutoRainbowController.m in Sources */ = {isa = PBXBuildFile; fileRef = A63493E323E7AC160047C31B /* iTermStatusBarAutoRainbowController.m */; };
+		F2628AE1F88A4686B6818252 /* iTermStatusBarAutoRainbowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD45811C11FE8198C826AF0E /* iTermStatusBarAutoRainbowController.swift */; };
 		A63493E823E945BA0047C31B /* iTermGlobalScopeController.h in Headers */ = {isa = PBXBuildFile; fileRef = A63493E623E945BA0047C31B /* iTermGlobalScopeController.h */; };
 		A63493E923E945BA0047C31B /* iTermGlobalScopeController.m in Sources */ = {isa = PBXBuildFile; fileRef = A63493E723E945BA0047C31B /* iTermGlobalScopeController.m */; };
 		A63493EB23F0A3EF0047C31B /* UKCrashReporter.xib in Resources */ = {isa = PBXBuildFile; fileRef = A63493EA23F0A3EE0047C31B /* UKCrashReporter.xib */; };
@@ -6998,8 +6997,7 @@
 		A6339DE51D23433A000BAD78 /* iTermWindowImpl.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermWindowImpl.m; sourceTree = "<group>"; };
 		A6339DE61D235AA2000BAD78 /* iTermWindowScriptingImpl.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = iTermWindowScriptingImpl.m; sourceTree = "<group>"; };
 		2C1A4D93418020DB6EAB8956 /* iTermFocusablePanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iTermFocusablePanel.swift; sourceTree = "<group>"; };
-		A63493E223E7AC160047C31B /* iTermStatusBarAutoRainbowController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermStatusBarAutoRainbowController.h; sourceTree = "<group>"; };
-		A63493E323E7AC160047C31B /* iTermStatusBarAutoRainbowController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermStatusBarAutoRainbowController.m; sourceTree = "<group>"; };
+		FD45811C11FE8198C826AF0E /* iTermStatusBarAutoRainbowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iTermStatusBarAutoRainbowController.swift; sourceTree = "<group>"; };
 		A63493E623E945BA0047C31B /* iTermGlobalScopeController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermGlobalScopeController.h; sourceTree = "<group>"; };
 		A63493E723E945BA0047C31B /* iTermGlobalScopeController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermGlobalScopeController.m; sourceTree = "<group>"; };
 		A63493F623F2685A0047C31B /* iTermPromise.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermPromise.h; sourceTree = "<group>"; };
@@ -12163,10 +12161,9 @@
 				A62A7A832F988A23007CAA0B /* Components */,
 				A631749D21214698004F0142 /* iTermGenericStatusBarContainer.h */,
 				5365207721433F7A003C58FD /* iTermGitPoller.h */,
-				A63493E223E7AC160047C31B /* iTermStatusBarAutoRainbowController.h */,
 				A631749E21214698004F0142 /* iTermGenericStatusBarContainer.m */,
 				5365207821433F7A003C58FD /* iTermGitPoller.m */,
-				A63493E323E7AC160047C31B /* iTermStatusBarAutoRainbowController.m */,
+				FD45811C11FE8198C826AF0E /* iTermStatusBarAutoRainbowController.swift */,
 			);
 			path = StatusBar;
 			sourceTree = "<group>";
@@ -16484,7 +16481,6 @@
 				535EA4FC20D0EBD300FC81E0 /* iTermSwiftyStringRecognizer.h in Headers */,
 				A6435116233B195D00828AF6 /* iTermApplescriptPythonCommands.h in Headers */,
 				A66719301DCE36C3000CE608 /* SSKeychainQuery.h in Headers */,
-				A63493E423E7AC160047C31B /* iTermStatusBarAutoRainbowController.h in Headers */,
 				A6D90D5E2E2F4F7D00BA9F4F /* PTYTextView+MouseHandler.h in Headers */,
 				A648164F228FD240008E7E0C /* iTermWeakProxy.h in Headers */,
 				53A96EE722A48A1A001C2C6F /* iTermTmuxOptionMonitor.h in Headers */,
@@ -20244,7 +20240,7 @@
 				53E9DFEA220D55E40070C9C0 /* iTermUserNotificationTrigger.m in Sources */,
 				A6E702DF2F8327F2001349AE /* iTermSwiftyStringTextField.swift in Sources */,
 				A64816602290773A008E7E0C /* iTermReflection.m in Sources */,
-				A63493E523E7AC160047C31B /* iTermStatusBarAutoRainbowController.m in Sources */,
+				F2628AE1F88A4686B6818252 /* iTermStatusBarAutoRainbowController.swift in Sources */,
 				A691694828136A7100083F99 /* TextViewPorthole.swift in Sources */,
 				A635029F229B64000042B779 /* PSMRolloverButton.m in Sources */,
 				5365207221433ED2003C58FD /* iTermGitState.m in Sources */,
