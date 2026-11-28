@@ -372,3 +372,13 @@ Bug Fixes:
 - A script that set a status bar component’s
   unread count to a negative number crashed
   iTerm2. The script now gets an error instead.
+- On Intel Macs, iTerm2 never saw the fn key as
+  held. The fn label in a profile’s Keys
+  settings did not highlight. With fn set to
+  act as Hyper, Super or Meta, programs that
+  get key presses as escape codes (such as with
+  the kitty keyboard protocol) were not told
+  it was held. And fn remapped to another
+  modifier in Settings > Keys > Remap Modifiers
+  had no effect unless iTerm2 could remap
+  modifiers system-wide.

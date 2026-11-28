@@ -717,7 +717,9 @@ static void iTermInstallCrashOnExceptionHook(void) {
     event.it_functionModifierPreviouslyPressed = _functionPressed;
     _previousFlags = event.it_modifierFlags;
     if (event.keyCode == kVK_Function) {
-        _functionPressed = event.modifierFlags & NSEventModifierFlagFunction;
+        // The flag is bit 23. Without the comparison, a BOOL that is a signed char (as on Intel)
+        // keeps only the low byte of the masked flags, which is always zero.
+        _functionPressed = (event.modifierFlags & NSEventModifierFlagFunction) != 0;
         iTermFlagsChangedEventTap *flagsTap = [iTermFlagsChangedEventTap sharedInstanceCreatingIfNeeded:NO];
         BOOL eventTapHandlesFn = (flagsTap &&
                                   [flagsTap isEnabled] &&
