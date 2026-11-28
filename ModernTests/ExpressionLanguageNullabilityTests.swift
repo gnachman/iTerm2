@@ -114,6 +114,30 @@ final class ExpressionLanguageNullabilityTests: XCTestCase {
         XCTAssertNil(value)
     }
 
+    // A nil interpolated string parses to the Nil expression, so that its
+    // description can be logged. A string expression holding nil would abort
+    // in -string, which -description calls.
+    func testParsedInterpolatedStringOfNilIsTheNilExpression() throws {
+        continueAfterFailure = false
+        let expression = try XCTUnwrap(iTermExpressionParser.parsedExpression(withInterpolatedString: nil,
+                                                                              scope: iTermVariableScope()))
+        XCTAssertEqual(expression.expressionType, .nil)
+        XCTAssertFalse(expression.optional)
+        XCTAssertEqual(expression.description, "<Expr nil>")
+    }
+
+    // Semantic history parses its script with an escaping function and the
+    // lax policy; a nil script gives the Nil expression there too.
+    func testParsedInterpolatedStringOfNilWithEscapingIsTheNilExpression() throws {
+        continueAfterFailure = false
+        let expression = try XCTUnwrap(iTermExpressionParser.parsedExpression(withInterpolatedString: nil,
+                                                                              escapingFunction: { $0 },
+                                                                              scope: iTermVariableScope(),
+                                                                              strict: false))
+        XCTAssertEqual(expression.expressionType, .nil)
+        XCTAssertEqual(expression.description, "<Expr nil>")
+    }
+
     func testParsedExpressionOfANilStringIsAString() {
         XCTAssertEqual(iTermParsedExpression(string: nil).expressionType, .string)
     }

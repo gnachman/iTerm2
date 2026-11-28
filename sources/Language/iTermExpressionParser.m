@@ -400,6 +400,14 @@
     }
 
     if (allLiterals) {
+        if (!swifty) {
+            // A nil interpolated string (for example, a profile setting that was never edited)
+            // becomes the Nil expression. A string expression holding nil would evaluate the same
+            // way, but -string and -description assert that a string expression holds a string.
+            return [[iTermParsedExpression alloc] initWithExpressionType:iTermParsedExpressionTypeNil
+                                                                  object:nil
+                                                                optional:NO];
+        }
         return [[iTermParsedExpression alloc] initWithString:[swifty it_stringByExpandingBackslashEscapedCharacters]];
     }
     return [self parsedExpressionWithInterpolatedStringParts:interpolatedParts];
