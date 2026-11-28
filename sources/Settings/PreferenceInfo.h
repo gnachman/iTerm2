@@ -118,4 +118,7 @@ typedef NS_ENUM(NSInteger, PreferenceInfoType) {
 - (void)addShouldBeEnabledDependencyOnSetting:(NSString *)key
                                        controller:(id<PreferenceController>)controller;
 
+// The keys passed to -addShouldBeEnabledDependencyOnSetting:controller:.
+@property(nonatomic, readonly) NSSet<NSString *> *shouldBeEnabledDependencies;
+
 @end

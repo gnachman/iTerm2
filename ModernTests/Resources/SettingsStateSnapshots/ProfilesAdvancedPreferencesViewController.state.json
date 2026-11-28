@@ -1,0 +1,30 @@
+{
+  "baseline" : {
+    "disabled" : [
+      "NSButton removeBoundHost:"
+    ],
+    "hidden" : [
+      "NSPopUpButton actionChanged:",
+      "NSTextField"
+    ]
+  },
+  "changes" : {
+    "browser profile" : {
+      "hidden" : [
+        "NSButton addBoundHost:",
+        "NSButton removeBoundHost:",
+        "NSButton “Write Automatic Profile Switching debug logs to Script Console (⌥⌘J)” didToggleAutomaticProfileSwitchingDebugLogging:",
+        "NSPopUpButton actionChanged: id:<uuid>",
+        "NSTableView id:<uuid>",
+        "NSTextField “Automatic Profile Switching:”",
+        "NSTextField “Disabled by “⌘-Click Opens Filename/URL” setting in Pointer settings”",
+        "NSTextField “Semantic History:”",
+        "NSTextField “Shell Integration must be installed to use this feature.”",
+        "PopoverHelpButton #2",
+        "PopoverHelpButton #5",
+        "iTermSemanticHistoryPrefsControllerCaveatTextField “When you activate Semantic History on a filename, the associated app loads the file.”",
+        "key:Enable Triggers in Interactive Apps"
+      ]
+    }
+  }
+}

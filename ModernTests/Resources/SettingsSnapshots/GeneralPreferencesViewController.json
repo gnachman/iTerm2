@@ -184,10 +184,6 @@
       "toolTip" : "<set in code>"
     },
     {
-      "class" : "NSButtonTextField",
-      "label" : "⚠️"
-    },
-    {
       "class" : "NSImageView"
     },
     {

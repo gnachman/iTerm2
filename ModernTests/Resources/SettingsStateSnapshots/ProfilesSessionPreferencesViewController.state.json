@@ -1,0 +1,127 @@
+{
+  "baseline" : {
+    "disabled" : [
+      "NSButton addJob:",
+      "NSButton removeJob:",
+      "NSButton “Change” selectArchiveDir:",
+      "NSButton “Change” selectLogDir:",
+      "NSButton “Configure Status Bar” configureStatusBar: id:<uuid>",
+      "NSTableView",
+      "key:Archive Directory",
+      "key:Idle Code",
+      "key:Idle Period",
+      "key:Log Directory",
+      "key:Log Filename Format",
+      "key:Plain Text Logging",
+      "key:ProfilesSessionPreferencesViewControllerPhonyShortLivedSessionsKey"
+    ],
+    "hidden" : [
+      "NSImageView",
+      "NSImageView #2",
+      "NSTextField “⚠️ You may want a trigger to stop buffering”"
+    ]
+  },
+  "changes" : {
+    "Archive On Closure=on" : {
+      "enabled" : [
+        "NSButton “Change” selectArchiveDir:",
+        "key:Archive Directory"
+      ],
+      "shown" : [
+        "NSImageView #2"
+      ]
+    },
+    "Automatically Log=on" : {
+      "enabled" : [
+        "NSButton “Change” selectLogDir:",
+        "key:Log Directory",
+        "key:Log Filename Format",
+        "key:Plain Text Logging"
+      ],
+      "shown" : [
+        "NSImageView"
+      ]
+    },
+    "browser profile" : {
+      "hidden" : [
+        "NSButton addJob:",
+        "NSButton removeJob:",
+        "NSButton “Change” selectArchiveDir:",
+        "NSButton “Change” selectLogDir:",
+        "NSTableView",
+        "NSTextField “ASCII code”",
+        "NSTextField “After a session ends:”",
+        "NSTextField “Archiving:”",
+        "NSTextField “Closing:”",
+        "NSTextField “Color Scheme:”",
+        "NSTextField “Filename:”",
+        "NSTextField “Folder:”",
+        "NSTextField “Folder:” #2",
+        "NSTextField “Height:”",
+        "NSTextField “Interval (seconds)”",
+        "NSTextField “Log format:”",
+        "NSTextField “Logging:”",
+        "NSTextField “Miscellaneous:”",
+        "NSTextField “Password manager:”",
+        "NSTextField “Progress Bars:”",
+        "NSTextField “Timestamps:”",
+        "NSTextField ““Undo” can revive a closed session for up to this many seconds:”",
+        "PopoverHelpButton",
+        "PopoverHelpButton #2",
+        "key:Archive Directory",
+        "key:Archive On Closure",
+        "key:Automatically Log",
+        "key:Buffer Input by Default",
+        "key:Close Sessions On End",
+        "key:Default Pane Locked",
+        "key:Enable Progress Bars",
+        "key:Idle Code",
+        "key:Idle Period",
+        "key:Log Directory",
+        "key:Log Filename Format",
+        "key:Open Password Manager Automatically",
+        "key:Plain Text Logging",
+        "key:ProfilesSessionPreferencesViewControllerPhonyShortLivedSessionsKey",
+        "key:Progress Bar Color Scheme",
+        "key:Progress Bar Height",
+        "key:Progress Bar Height #2",
+        "key:Reduce Flicker",
+        "key:Send Code When Idle",
+        "key:Session Close Undo Timeout",
+        "key:Timestamps Style",
+        "key:Timestamps Visible"
+      ]
+    },
+    "Buffer Input by Default=on" : {
+      "shown" : [
+        "NSTextField “⚠️ You may want a trigger to stop buffering”"
+      ]
+    },
+    "Enable Progress Bars=off" : {
+      "disabled" : [
+        "key:Progress Bar Color Scheme",
+        "key:Progress Bar Height",
+        "key:Progress Bar Height #2"
+      ]
+    },
+    "Send Code When Idle=on" : {
+      "enabled" : [
+        "key:Idle Code",
+        "key:Idle Period"
+      ]
+    },
+    "Show Status Bar=on" : {
+      "enabled" : [
+        "NSButton “Configure Status Bar” configureStatusBar: id:<uuid>"
+      ]
+    }
+  },
+  "dependencies" : {
+    "Progress Bar Color Scheme" : [
+      "Enable Progress Bars"
+    ],
+    "Progress Bar Height" : [
+      "Enable Progress Bars"
+    ]
+  }
+}

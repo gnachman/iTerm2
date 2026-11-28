@@ -1,0 +1,114 @@
+{
+  "baseline" : {
+    "disabled" : [
+      "NSButton “Filter Alerts” showFilterAlertsPanel: id:<uuid>",
+      "key:Mouse Reporting allow clicks and drags",
+      "key:Mouse Reporting allow mouse wheel",
+      "key:Send Alerts To Companion"
+    ],
+    "hidden" : [
+      "NSButton “Change…” changeCustomLocale:"
+    ]
+  },
+  "changes" : {
+    "BM Growl=on" : {
+      "enabled" : [
+        "NSButton “Filter Alerts” showFilterAlertsPanel: id:<uuid>"
+      ]
+    },
+    "browser profile" : {
+      "hidden" : [
+        "NSButton help:",
+        "NSButton “Filter Alerts” showFilterAlertsPanel: id:<uuid>",
+        "NSButton “⚠️” shellIntegrationRequired:",
+        "NSTextField",
+        "NSTextField “Bell sound:”",
+        "NSTextField “Bell:”",
+        "NSTextField “Character encoding:”",
+        "NSTextField “ENQ answer back:”",
+        "NSTextField “Emulation features:”",
+        "NSTextField “Environment:”",
+        "NSTextField “History:”",
+        "NSTextField “Mouse reporting:”",
+        "NSTextField “Notifications:”",
+        "NSTextField “Report terminal type:”",
+        "NSTextField “Scrollback lines:”",
+        "NSTextField “Scrolling:”",
+        "NSTextField “Shell Integration:”",
+        "NSTextField “tmux Integration:”",
+        "key:Allow Alternate Mouse Scroll",
+        "key:Allow Change Cursor Blink",
+        "key:Allow Paste Bracketing",
+        "key:Allow Title Reporting",
+        "key:Answerback String",
+        "key:Automatically Enable Alternate Mouse Scroll",
+        "key:BM Growl",
+        "key:Bell Sound",
+        "key:Character Encoding",
+        "key:Disable Printing",
+        "key:Disable Smcup Rmcup",
+        "key:Disable Window Resizing",
+        "key:Disable Window Resizing by Unfocused Sessions",
+        "key:Drag to Scroll in Alternate Screen Mode Disabled",
+        "key:Flashing Bell",
+        "key:Mouse Reporting",
+        "key:Mouse Reporting allow clicks and drags",
+        "key:Mouse Reporting allow mouse wheel",
+        "key:Place Prompt at First Column",
+        "key:Prompt Path Click Opens Navigator",
+        "key:Restrict Alternate Mouse Scroll to Vertical",
+        "key:Restrict Mouse Reporting to Alternate Screen Mode",
+        "key:Scrollback Lines",
+        "key:Scrollback With Status Bar",
+        "key:Scrollback in Alternate Screen",
+        "key:Set Local Environment Vars",
+        "key:Show Mark Indicators",
+        "key:Show Offscreen Command line",
+        "key:Show Offscreen Command line for Current Command",
+        "key:Silence Bell",
+        "key:Terminal Type",
+        "key:Tmux Newline",
+        "key:Unlimited Scrollback",
+        "key:Visual Bell"
+      ]
+    },
+    "Disable Window Resizing=off" : {
+      "disabled" : [
+        "key:Disable Window Resizing by Unfocused Sessions"
+      ]
+    },
+    "Mouse Reporting=on" : {
+      "enabled" : [
+        "key:Mouse Reporting allow clicks and drags",
+        "key:Mouse Reporting allow mouse wheel"
+      ]
+    },
+    "Show Offscreen Command line=off" : {
+      "disabled" : [
+        "key:Show Offscreen Command line for Current Command"
+      ]
+    },
+    "Silence Bell=on" : {
+      "disabled" : [
+        "NSTextField “Bell sound:”",
+        "key:Bell Sound"
+      ]
+    },
+    "Unlimited Scrollback=on" : {
+      "disabled" : [
+        "key:Scrollback Lines"
+      ]
+    }
+  },
+  "dependencies" : {
+    "Bell Sound" : [
+      "Silence Bell"
+    ],
+    "Disable Window Resizing by Unfocused Sessions" : [
+      "Disable Window Resizing"
+    ],
+    "Show Offscreen Command line for Current Command" : [
+      "Show Offscreen Command line"
+    ]
+  }
+}

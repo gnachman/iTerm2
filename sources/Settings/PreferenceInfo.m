@@ -14,6 +14,7 @@
 
 @implementation PreferenceInfo {
     iTermUserDefaultsObserver *_userDefaultsObserver;
+    NSMutableSet<NSString *> *_shouldBeEnabledDependencies;
 }
 
 + (instancetype)infoForPreferenceWithKey:(NSString *)key
@@ -63,6 +64,10 @@
 }
 
 - (void)addShouldBeEnabledDependencyOnSetting:(NSString *)key controller:(id<PreferenceController>)controller {
+    if (!_shouldBeEnabledDependencies) {
+        _shouldBeEnabledDependencies = [NSMutableSet set];
+    }
+    [_shouldBeEnabledDependencies addObject:key];
     __weak __typeof(controller) weakController = controller;
     __weak __typeof(self) weakSelf = self;
     if ([controller profileModel]) {
@@ -81,6 +86,10 @@
         }
         [weakController updateEnabledStateForInfo:strongSelf];
     }];
+}
+
+- (NSSet<NSString *> *)shouldBeEnabledDependencies {
+    return [_shouldBeEnabledDependencies copy] ?: [NSSet set];
 }
 
 #pragma mark - Notifications

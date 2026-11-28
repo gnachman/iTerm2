@@ -26,51 +26,17 @@ import XCTest
 @testable import iTerm2SharedARC
 
 final class SettingsSnapshotTests: XCTestCase {
-    private static let snapshotDirectory = URL(fileURLWithPath: #filePath)
-        .deletingLastPathComponent()
-        .appendingPathComponent("Resources/SettingsSnapshots")
-
-    private var shouldUpdate: Bool {
-        ProcessInfo.processInfo.environment["ITERM2_UPDATE_SETTINGS_SNAPSHOTS"] == "1"
-    }
+    private let goldenFiles = SettingsGoldenFiles(directoryName: "SettingsSnapshots",
+                                                  updateVariable: "ITERM2_UPDATE_SETTINGS_SNAPSHOTS")
 
     func testSettingsMatchSnapshots() throws {
         // Titles and labels are recorded in English.
         try XCTSkipUnless(Bundle.main.preferredLocalizations.first == "en",
                           "Settings snapshots are recorded in English")
         let actual = Self.takeSnapshots()
-
         XCTAssertGreaterThan(actual.count, 10, "Expected a snapshot per pane")
-        let directory = Self.snapshotDirectory
-        if shouldUpdate {
-            try write(actual, to: directory)
-            return
-        }
-        let expected = try read(from: directory)
-        if expected != actual {
-            // Leave the actual output next to the repo for diffing.
-            try write(actual, to: Self.actualDirectory)
-        }
-        for name in Set(expected.keys).union(actual.keys).sorted() {
-            guard let expectedText = expected[name] else {
-                XCTFail("New pane \(name) has no snapshot. \(Self.howToUpdate)")
-                continue
-            }
-            guard let actualText = actual[name] else {
-                XCTFail("Snapshot \(name) has no matching pane. \(Self.howToUpdate)")
-                continue
-            }
-            if expectedText != actualText {
-                XCTFail("\(name) differs from its snapshot. \(Self.firstDifference(expectedText, actualText)) \(Self.howToUpdate)")
-            }
-        }
+        try goldenFiles.check(actual)
     }
-
-    /// The repo's tmp folder, which git ignores.
-    private static let actualDirectory = URL(fileURLWithPath: #filePath)
-        .deletingLastPathComponent()
-        .deletingLastPathComponent()
-        .appendingPathComponent("tmp/settings-snapshots-actual")
 
     /// Snapshots must not depend on global setting values (selected popup items, checkbox
     /// states), because they come from the shared test domain, which earlier tests may change.
@@ -92,7 +58,7 @@ final class SettingsSnapshotTests: XCTestCase {
                                "\(key) was not restored")
             }
         }
-        let model = Self.makeProfileModel()
+        let model = SettingsTestPanel.makeProfileModel()
         let before = Self.takeSnapshots(profileModel: model)
         iTermPreferences.setInt(iTermPreferences.int(forKey: kPreferenceKeyTabPosition) == 0 ? 1 : 0,
                                 forKey: kPreferenceKeyTabPosition)
@@ -103,87 +69,17 @@ final class SettingsSnapshotTests: XCTestCase {
         let after = Self.takeSnapshots(profileModel: model)
         XCTAssertFalse(before.isEmpty)
         for name in before.keys.sorted() where before[name] != after[name] {
-            XCTFail("\(name) changed with setting values. \(Self.firstDifference(before[name] ?? "", after[name] ?? ""))")
+            XCTFail("\(name) changed with setting values. \(SettingsGoldenFiles.firstDifference(before[name] ?? "", after[name] ?? ""))")
         }
     }
 
-    private static let profileGuid = "SettingsSnapshotTestsProfile"
-
-    /// A model of its own with one profile that has only a name and a guid, so every other value
-    /// is its default. Snapshots then don't depend on the test domain's profiles or on what
-    /// earlier tests did to them. (A model other than the shared one isn't saved.)
-    private static func makeProfileModel() -> ProfileModel {
-        let model = ProfileModel(name: "SettingsSnapshotTests")!
-        model.addBookmark([KEY_GUID: profileGuid, KEY_NAME: "Default"])
-        model.setDefaultByGuid(profileGuid)
-        return model
-    }
-
-    private static func takeSnapshots(profileModel: ProfileModel = makeProfileModel()) -> [String: String] {
-        var result = [String: String]()
-        autoreleasepool {
-            let panel = PreferencePanel(profileModel: profileModel,
-                                        editCurrentSessionMode: false)
-            _ = panel.window
-            // Loading selects the shared model's default profile, which isn't in this model, so
-            // nothing would be selected. (The real window fixes that when it's shown.)
-            let profiles = panel.window?.contentView.flatMap {
-                SettingsPanes.viewControllers(under: $0).compactMap { $0 as? ProfilePreferencesViewController }.first
-            }
-            profiles?.selectGuid(profileGuid)
-            XCTAssertEqual(profiles?.selectedProfile()?[KEY_GUID] as? String, profileGuid,
-                           "The snapshot profile should be selected")
+    private static func takeSnapshots(profileModel: ProfileModel = SettingsTestPanel.makeProfileModel()) -> [String: String] {
+        SettingsTestPanel.withPanel(profileModel: profileModel) { panel in
             let snapshotter = SettingsSnapshotter(panel: panel)
-            result = snapshotter.snapshots()
+            let result = snapshotter.snapshots()
             XCTAssertEqual(snapshotter.missingOutlets, [],
-                           "Update SettingsSnapshotter.outletsWithTextSetInCode")
-            panel.close()
-        }
-        // Free the panel's objects so they don't affect later tests.
-        SettingsPanes.turnRunLoop(until: { false }, maxTurns: 5)
-        return result
-    }
-
-    private static let howToUpdate =
-        "Actual output is in tmp/settings-snapshots-actual. If the change is intended, run with TEST_RUNNER_ITERM2_UPDATE_SETTINGS_SNAPSHOTS=1 and review the diff."
-
-    private static func firstDifference(_ expected: String, _ actual: String) -> String {
-        let expectedLines = expected.components(separatedBy: "\n")
-        let actualLines = actual.components(separatedBy: "\n")
-        for i in 0..<max(expectedLines.count, actualLines.count) {
-            let e = i < expectedLines.count ? expectedLines[i] : "<end>"
-            let a = i < actualLines.count ? actualLines[i] : "<end>"
-            if e != a {
-                return "First difference at line \(i + 1): expected \(e.trimmingCharacters(in: .whitespaces)) but got \(a.trimmingCharacters(in: .whitespaces))."
-            }
-        }
-        return ""
-    }
-
-    private func read(from directory: URL) throws -> [String: String] {
-        let files = try FileManager.default.contentsOfDirectory(at: directory,
-                                                                includingPropertiesForKeys: nil)
-        var result = [String: String]()
-        for file in files where file.pathExtension == "json" {
-            result[file.deletingPathExtension().lastPathComponent] = try String(contentsOf: file, encoding: .utf8)
-        }
-        return result
-    }
-
-    private func write(_ snapshots: [String: String], to directory: URL) throws {
-        let fileManager = FileManager.default
-        try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
-        // Remove snapshots for panes that no longer exist.
-        for file in try fileManager.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
-        where file.pathExtension == "json" {
-            if snapshots[file.deletingPathExtension().lastPathComponent] == nil {
-                try fileManager.removeItem(at: file)
-            }
-        }
-        for (name, text) in snapshots {
-            try text.write(to: directory.appendingPathComponent(name + ".json"),
-                           atomically: true,
-                           encoding: .utf8)
+                           "Update SettingsPanes.outletsWithTextSetInCode")
+            return result
         }
     }
 }
@@ -213,56 +109,14 @@ private final class SettingsSnapshotter {
         KEY_SHORTCUT,
     ]
 
-    /// Outlets (by pane class and outlet name) whose text the code sets from a setting, a
-    /// profile, or the machine: the reason shell integration can't load (depends on the login
-    /// shell), the legend under “Always open a window” (depends on hotkey windows and scripts),
-    /// the AI key hint and prompt warning, the custom locale (guessed from the Mac's region),
-    /// the background image label (“Image:” or “Folder:”), and the sleep prevention status.
-    /// Their text and tooltips are recorded as “<set in code>”.
-    static let outletsWithTextSetInCode: [String: [String]] = [
-        "GeneralPreferencesViewController": ["alwaysOpenLegend", "mainAIAPIKeyHint", "aiPromptWarning"],
-        "ProfilesGeneralPreferencesViewController": ["reasonShellIntegrationDisabledLabel"],
-        "ProfilesTerminalPreferencesViewController": ["localeName"],
-        "ProfilesWindowPreferencesViewController": ["backgroundImageLabel"],
-        "ProfilesSessionPreferencesViewController": ["sleepStatus"],
-    ]
-
     /// Views found for outletsWithTextSetInCode, and names that weren't found (so a renamed
     /// outlet fails the test instead of silently recording its text).
     private var viewsWithTextSetInCode = Set<ObjectIdentifier>()
     private(set) var missingOutlets = [String]()
 
-    /// An Objective-C outlet ivar (_name), or an @objc property of a Swift view controller.
-    private static func outlet(named name: String, of viewController: NSViewController) -> NSView? {
-        if let ivar = class_getInstanceVariable(type(of: viewController), "_" + name) {
-            return object_getIvar(viewController, ivar) as? NSView
-        }
-        if viewController.responds(to: NSSelectorFromString(name)) {
-            return viewController.value(forKey: name) as? NSView
-        }
-        return nil
-    }
-
     private func findViewsWithTextSetInCode(in viewControllers: [NSViewController]) {
-        var expected = Self.outletsWithTextSetInCode
-        for viewController in viewControllers {
-            let className = String(describing: type(of: viewController))
-            guard let names = expected.removeValue(forKey: className) else {
-                continue
-            }
-            for name in names {
-                // Read the instance variable directly. (KVC would call a method with the same
-                // name if there is one, such as -[GeneralPreferencesViewController alwaysOpenLegend].)
-                guard let view = Self.outlet(named: name, of: viewController) else {
-                    missingOutlets.append("\(className).\(name)")
-                    continue
-                }
-                viewsWithTextSetInCode.insert(ObjectIdentifier(view))
-            }
-        }
-        for (className, names) in expected {
-            missingOutlets += names.map { "\(className).\($0)" }
-        }
+        (viewsWithTextSetInCode, missingOutlets) = SettingsPanes.views(for: SettingsPanes.outletsWithTextSetInCode,
+                                                                      in: viewControllers)
     }
 
     /// Actions of popups that aren't settings and whose items come from user data or the
@@ -292,18 +146,12 @@ private final class SettingsSnapshotter {
     }
 
     func snapshots() -> [String: String] {
-        guard let contentView = panel.window?.contentView else {
+        guard let panes = SettingsPanes.panes(of: panel) else {
             return [:]
         }
-        var viewControllers = SettingsPanes.viewControllers(under: contentView)
-        // Profile sub-tabs that don't apply to the selected profile (such as Web) have their
-        // tabs removed, so the view walk can't reach them.
-        let seen = Set(viewControllers.map { ObjectIdentifier($0) })
-        for profiles in viewControllers.compactMap({ $0 as? ProfilePreferencesViewController }) {
-            viewControllers += profiles.tabViewControllers().filter { !seen.contains(ObjectIdentifier($0)) }
-        }
-        let otherViewControllers = SettingsPanes.otherTabViewControllers(under: contentView)
-        paneViews = Set((viewControllers.map { $0.view } + otherViewControllers.map { $0.view }).map { ObjectIdentifier($0) })
+        let viewControllers = panes.settings
+        let otherViewControllers = panes.others
+        paneViews = panes.paneViews
         findViewsWithTextSetInCode(in: viewControllers)
         let keyForControl = Self.keyForControl(in: viewControllers)
         var result = [String: String]()
@@ -342,25 +190,18 @@ private final class SettingsSnapshotter {
     private static func keyForControl(in viewControllers: [iTermPreferencesBaseViewController]) -> [ObjectIdentifier: String] {
         var result = [ObjectIdentifier: String]()
         for viewController in viewControllers {
-            for case let (control as NSView, info as PreferenceInfo) in entries(of: viewController) {
+            for (control, info) in SettingsPanes.entries(of: viewController) {
                 result[ObjectIdentifier(control)] = info.key
             }
         }
         return result
     }
 
-    private static func entries(of viewController: iTermPreferencesBaseViewController) -> [(AnyObject, AnyObject)] {
-        let keyMap = viewController.keyMap
-        return (keyMap.keyEnumerator().allObjects as [AnyObject]).compactMap { control in
-            keyMap.object(forKey: control).map { (control, $0 as AnyObject) }
-        }
-    }
-
     private func pane(_ viewController: iTermPreferencesBaseViewController,
                       keyForControl: [ObjectIdentifier: String]) -> [String: Any] {
         var settings = [[String: Any]]()
         var claimed = Set<ObjectIdentifier>()
-        for case let (control as NSView, info as PreferenceInfo) in Self.entries(of: viewController) {
+        for (control, info) in SettingsPanes.entries(of: viewController) {
             claimed.insert(ObjectIdentifier(control))
             var entry: [String: Any] = ["key": info.key ?? "",
                                         "type": Self.name(of: info.type),
@@ -390,42 +231,21 @@ private final class SettingsSnapshotter {
 
         var result: [String: Any] = ["settings": settings, "otherControls": others]
         // The Profiles pane's documents are its sub-tabs' documents, which are recorded there.
-        if !(viewController is ProfilePreferencesViewController),
-           let searchable = viewController as? iTermSearchableViewController {
-            result["searchDocuments"] = Self.searchDocuments(of: searchable)
+        if !(viewController is ProfilePreferencesViewController) {
+            result["searchDocuments"] = Self.searchDocuments(of: viewController)
         }
         return result
     }
 
-    /// Controls and labels in the pane that aren't settings. Stops at
-    /// other panes' views and at views whose contents are user data (tables, text views).
+    /// Controls and labels in the pane that aren't settings.
     private func collectOtherControls(in view: NSView,
                                       owner: NSViewController,
                                       claimed: Set<ObjectIdentifier>,
                                       keyForControl: [ObjectIdentifier: String],
                                       into result: inout [[String: Any]]) {
-        if view !== owner.view, paneViews.contains(ObjectIdentifier(view)) {
-            return
-        }
-        // Scrollers depend on the system's scroll bar setting.
-        let isControlOrLabel = (view is NSControl && !(view is NSScroller)) || view is NSTableView || view is NSTextView
-        if isControlOrLabel, !claimed.contains(ObjectIdentifier(view)) {
-            result.append(describe(view, key: nil, keyForControl: keyForControl))
-        }
-        if view is NSTableView || view is NSOutlineView || view is NSTextView || view is NSCollectionView {
-            return
-        }
-        // iTermSlider's inner stepper copies the slider's range at a time that varies from run
-        // to run. The slider's range is recorded with its setting.
-        if String(describing: type(of: view)) == "iTermSlider" {
-            return
-        }
-        // iTermImageWell's overlay label says whether the profile has an image.
-        if String(describing: type(of: view)) == "iTermImageWell" {
-            return
-        }
-        for child in SettingsPanes.children(of: view) {
-            collectOtherControls(in: child, owner: owner, claimed: claimed, keyForControl: keyForControl, into: &result)
+        for control in SettingsPanes.controls(in: view, owner: owner, paneViews: paneViews)
+        where !claimed.contains(ObjectIdentifier(control)) {
+            result.append(describe(control, key: nil, keyForControl: keyForControl))
         }
     }
 
@@ -433,7 +253,7 @@ private final class SettingsSnapshotter {
         searchable.searchableViewControllerDocuments().map {
             // A popup's items become its keywords, so dynamic items mean dynamic keywords.
             let keywords: Any = keysWithDynamicItems.contains($0.identifier) ? "dynamic" : $0.keywordPhrases
-            return ["identifier": stable($0.identifier),
+            return ["identifier": SettingsPanes.stable($0.identifier),
                     "displayName": $0.displayName,
                     "keywordPhrases": keywords,
                     "profileTypes": $0.profileTypes.rawValue] as [String: Any]
@@ -479,7 +299,7 @@ private final class SettingsSnapshotter {
         }
         if let field = view as? NSTextField {
             if field.isEditable {
-                set("placeholder", field.placeholderString.map(Self.stable))
+                set("placeholder", field.placeholderString.map(SettingsPanes.stable))
             } else {
                 title = field.stringValue
                 set("label", textIsSetInCode ? "<set in code>" : field.stringValue)
@@ -541,7 +361,7 @@ private final class SettingsSnapshotter {
         } else {
             set("toolTip", view.toolTip)
         }
-        set("accessibilityIdentifier", Self.stable(view.accessibilityIdentifier()))
+        set("accessibilityIdentifier", SettingsPanes.stable(view.accessibilityIdentifier()))
         // A popup's accessibility label defaults to its title, which is the selected item (or,
         // for a pull-down, a title set in code that can reflect the setting's value).
         let popupTitles = (view as? NSPopUpButton).map { [$0.title, $0.titleOfSelectedItem ?? ""] } ?? []
@@ -593,7 +413,7 @@ private final class SettingsSnapshotter {
         }
         let identifier = view.accessibilityIdentifier()
         if !identifier.isEmpty {
-            return "id:\(Self.stable(identifier))"
+            return "id:\(SettingsPanes.stable(identifier))"
         }
         let className = String(describing: type(of: view))
         if let popup = view as? NSPopUpButton {
@@ -678,27 +498,7 @@ private final class SettingsSnapshotter {
         }
     }
 
-    /// Replaces parts of strings that change on every run: keyless searchable controls get a
-    /// new UUID as their accessibility identifier (and search document identifier) every time
-    /// the window loads, and the test app's Application Support folder name includes its pid.
-    private static func stable(_ string: String) -> String {
-        string.replacingOccurrences(
-            of: "[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}",
-            with: "<uuid>",
-            options: .regularExpression)
-        .replacingOccurrences(
-            of: "Application Support/iterm2-tests[^/]*/",
-            with: "Application Support/<test app>/",
-            options: .regularExpression)
-    }
-
     private static func json(_ object: Any) -> String {
-        guard let data = try? JSONSerialization.data(withJSONObject: object,
-                                                     options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]),
-              let text = String(data: data, encoding: .utf8) else {
-            // A fixed marker, so a failure shows up as a difference rather than as random text.
-            return "JSON serialization failed\n"
-        }
-        return text + "\n"
+        SettingsGoldenFiles.json(object)
     }
 }

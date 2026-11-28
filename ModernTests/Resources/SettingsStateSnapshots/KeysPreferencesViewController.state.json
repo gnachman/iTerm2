@@ -1,0 +1,25 @@
+{
+  "baseline" : {
+    "disabled" : [
+      "NSButton clear: #2",
+      "NSButton “Reset to Defaults” resetModifierRemapping:",
+      "key:ForceKeyboardOncePerSession",
+      "key:KeyboardLocale"
+    ],
+    "hidden" : [
+      "NSButton clear:",
+      "NSButton clear: #2",
+      "NSButton clear: #3",
+      "NSTextField “⚠️ A profile also uses this shortcut”"
+    ],
+    "tabs" : {
+      "tabView 1" : [
+        "Key Bindings",
+        "Navigation Shortcuts",
+        "Hotkey",
+        "Remap Modifiers",
+        "System"
+      ]
+    }
+  }
+}

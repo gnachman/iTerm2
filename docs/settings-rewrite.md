@@ -303,7 +303,7 @@ exist before the first conversion.
     ModernTests/Benchmark.xctestplan selectedTests and run
     `TEST_RUNNER_ITERM2_SETTINGS_PERF=1 xcodebuild test -project iTerm2.xcodeproj -scheme ModernTests -testPlan Benchmark -only-testing:ModernTests/SettingsOpenPerformanceTests CODE_SIGN_IDENTITY= CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO`
     then restore the plan.
-  - CORRECTION: the "leak" reported after the first commit (33933fd26) was NOT real. A closed
+  - CORRECTION: the "leak" reported during phase 0a was NOT real. A closed
     panel's VCs and controls are freed once the run loop turns (deferred release; in the app
     the run loop always turns). Two test artifacts made it look like a leak: measure()
     iterations never turned the run loop, and reading weak pointers from NSPointerArray
@@ -313,7 +313,8 @@ exist before the first conversion.
     the same artifact.
   - Tip: `leaks` does not work under ASan; use the Benchmark plan to run a probe without
     ASan (`leaks <pid> --traceTree=<addr>` from inside the test process).
-  - Committed 8e1dab0df (correction).
+  - Phase 0a, the correction and Phase 0b commit 1 were later squashed (user request) into
+    14bb7b058 "Add a Settings load benchmark and snapshot tests for the Settings window".
 - 2026-11-27: Phase 0b, commit 1 (structural snapshot): DONE after 7 review rounds.
   - `ModernTests/SettingsTestSupport.swift`: SettingsPanes.viewControllers(under:) (walks view
     tree incl. unselected tab items via nextResponder), otherTabViewControllers(under:) (non-base
@@ -321,7 +322,7 @@ exist before the first conversion.
   - `ModernTests/SettingsSnapshotTests.swift` + golden files in
     `ModernTests/Resources/SettingsSnapshots/*.json` (one per pane + `_allSettings.json`).
     Regenerate: `TEST_RUNNER_ITERM2_UPDATE_SETTINGS_SNAPSHOTS=1 tools/run_tests.expect ModernTests/SettingsSnapshotTests`.
-    On mismatch the actual output is written to `tmp/settings-snapshots-actual/` for diffing.
+    On mismatch the actual output is written to `tmp/<folder>-actual/` (e.g. `tmp/SettingsSnapshots-actual/`) for diffing.
   - Declared existing `-[ProfilePreferencesViewController tabViewControllers]` in its header
     (the Web sub-tab's tab item is removed for non-browser profiles, so the view walk misses it).
   - Nondeterminism found and normalized (keep in mind for the new system's tests too):
@@ -399,6 +400,58 @@ exist before the first conversion.
     hidden; the panel writes NoSyncFrame_SettingsSnapshotTestsPreferences to the test domain.
     Snapshots assume a Development build (DEBUG-only advanced settings).
   - Test skips unless the app's preferred localization is English.
+
+- 2026-11-27: Phase 0b, commit 2 (enabled/hidden state): DONE after 3 review rounds.
+  - DECISION (user, 2026-11-27): only 14 settings are registered via
+    addShouldBeEnabledDependencyOnSetting: (most enabled logic is hand-written setEnabled: in
+    handlers), so instead of "toggle registered dependencies" we toggle ALL profile checkboxes
+    (they write to the private profile model) plus an explicit allowlist of global checkboxes
+    (SettingsStateSnapshotTests.globalKeysToToggle: FocusFollowsMouse,
+    PreserveWindowSizeWhenTabBarVisibilityChanges, ShowPaneTitles, UseLionStyleFullscreen).
+    Risky globals (HideFromDockAndAppSwitcher, UIElementRequiresHotkeys, ShowMenuBarItem, API
+    server, hotkeys) are deliberately excluded.
+  - PreferenceInfo now records `shouldBeEnabledDependencies` (keys passed to
+    addShouldBeEnabledDependencyOnSetting:); useful later for checking converted conditions.
+  - `ModernTests/SettingsStateSnapshotTests.swift` + goldens in
+    `ModernTests/Resources/SettingsStateSnapshots/*.state.json` (the ".state" suffix is required:
+    the test bundle copies all resource folders into one flat Resources folder, so names must not
+    collide with SettingsSnapshots). Regenerate with
+    `TEST_RUNNER_ITERM2_UPDATE_SETTINGS_STATE_SNAPSHOTS=1`. Per pane: baseline (disabled/hidden
+    control IDs, tab labels per tab view) and, per toggle ("Key=on|off") and for a browser
+    profile (second panel load), what changed. `_toggles.state.json` lists toggles and notes
+    (warnings shown, failed restores). Toggles use the user path (set state, settingChanged:);
+    an iTermWarning handler answers the first button and records the text.
+  - The baseline applies every shouldBeEnabled rule once (controls with custom update blocks,
+    e.g. smooth-blink fade fields in Profiles > Text, only get their enabled state when a
+    dependency changes, never at load). After that, state changes only through the real wiring,
+    so a conversion that drops a dependency registration changes the result. Each pane's document
+    also records its registered dependencies.
+  - Review round 1 fixes: pin EVERY global setting to its default during the test
+    (iTermPreferences.defaultValueMap, newly declared in iTermPreferences.h; also needed later
+    for typed-key generation) and restore raw values; don't toggle KEY_SEND_ALERTS_TO_COMPANION
+    (writes a global "alerts ever enabled" flag) or KEY_HAS_HOTKEY (opens the hotkey sheet);
+    machine-dependent state not recorded (AI controls enabled by an async plugin check, browser
+    plugin buttons, preferIntegratedGPU); set-in-code labels named without their text; popup
+    names without item counts; deterministic tie-breaks; the browser pass settles first.
+  - Review round 2 fixes: window-restoration warning + restoreWindowsToSameSpaces (follow the
+    system setting NSQuitAlwaysKeepsWindows) and shell-integration autoload checkbox + reason label
+    (follow the login shell) are machine-dependent outlets; the control walk no longer descends
+    into NSButton (AppKit's NSButtonTextField internals vary by OS; removed one entry from the
+    structural goldens too); globals are restored exactly from the suite's persistent domain
+    (unset keys become unset again even if a toggle wrote them); the state test skips before
+    macOS 26. Residual: advanced settings (e.g. generativeAIAllowed) aren't pinned.
+  - FOUND AND FIXED (separate commit 12de4a319, user chose "fix it first"): profile panes'
+    shouldBeEnabled dependencies were observed via an iTermProfilePreferenceObserver bound to the
+    guid current at nib load (or nil, depending on awake order), so dependent controls went stale
+    for other profiles; reloadProfile didn't refresh enabled state for infos whose onUpdate
+    returns YES (e.g. bell sound); associated steppers never followed their field. Now each
+    profile pane has one observer that checks the selected guid (via the new delegate method
+    profilePreferencesCurrentProfileGuid, O(1)) and updates its dependent infos; reloadProfile
+    calls updateEnabledState; updateEnabledStateForInfo sets associatedStepper.enabled. Test:
+    ModernTests/SettingsProfileDependencyTests.swift.
+  - Shared test helpers moved to SettingsTestSupport.swift: SettingsPanes.panes(of:),
+    entries(of:), controls(in:owner:paneViews:), stable(_:); SettingsTestPanel
+    (makeProfileModel(values:), withPanel(profileModel:_:)); SettingsGoldenFiles (check, json).
 
 ## Phase 0b notes (snapshot tool research)
 

@@ -1,0 +1,54 @@
+{
+  "baseline" : {
+    "disabled" : [
+      "NSButton “Configure Hotkey Window” openHotKeyPanel: id:<uuid>"
+    ],
+    "hidden" : [
+      "NSButton “Add Touch Bar Item” addTouchBarItem:",
+      "NSButton “Configure Hotkey Window” openHotKeyPanel: id:<uuid>",
+      "NSButton “Repair Broken Bindings” repairKeyMappings:",
+      "NSButton “Touch Bar Mitigations” showTouchBarMitigationsPanel:",
+      "NSTextField “Hotkey window:”",
+      "key:Has Hotkey"
+    ],
+    "tabs" : {
+      "tabView 1" : [
+        "General",
+        "Key Bindings"
+      ]
+    }
+  },
+  "changes" : {
+    "browser profile" : {
+      "enabled" : [
+        "NSButton “Configure Hotkey Window” openHotKeyPanel: id:<uuid>"
+      ],
+      "hidden" : [
+        "key:Allow modifyOtherKeys",
+        "key:Application Keypad Allowed",
+        "key:Function Key",
+        "key:Left Command Key",
+        "key:Left Control Key",
+        "key:Left Option Key Changeable",
+        "key:Movement Keys Scroll Outside Interactive Apps",
+        "key:Option Key Sends",
+        "key:Right Command Key",
+        "key:Right Control Key",
+        "key:Right Option Key Changeable",
+        "key:Right Option Key Sends",
+        "key:Treat Option as Alt",
+        "key:Use libtickit protocol"
+      ],
+      "shown" : [
+        "NSButton “Configure Hotkey Window” openHotKeyPanel: id:<uuid>",
+        "NSButton “Repair Broken Bindings” repairKeyMappings:",
+        "NSTextField “Hotkey window:”"
+      ],
+      "tabs" : {
+        "tabView 1" : [
+          "Key Bindings"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "baseline" : {
+    "disabled" : [
+      "NSButton “-” deleteSelectedArrangement:",
+      "NSButton “Set Default” setDefault:"
+    ],
+    "hidden" : [
+      "NSButton clear:",
+      "NSButton clear: #2",
+      "NSButton clear: #3",
+      "NSButton clear: #4",
+      "NSButton helpClicked:",
+      "NSButton “Let Other Sessions Show Pages Here…” browserNavigationPressed:",
+      "NSOutlineView",
+      "NSPopUpButton modeChanged:",
+      "NSPopUpButton profileChanged:",
+      "NSPopUpButton usageProviderChanged:",
+      "NSSegmentedControl segmentClicked: #2",
+      "NSSegmentedControl splitOrientationChanged:",
+      "NSSegmentedControl splitSideChanged:",
+      "NSSegmentedControl toolbarSegmentClicked:",
+      "NSSlider splitLocationChanged:",
+      "NSTableView #3",
+      "NSTextField",
+      "NSTextField #2",
+      "NSTextField #3",
+      "NSTextField #4",
+      "NSTextField #5",
+      "NSTextField “50%”",
+      "NSTextField “Back:”",
+      "NSTextField “Command:”",
+      "NSTextField “Command:” #2",
+      "NSTextField “Default (bundled script)”",
+      "NSTextField “Every (sec):”",
+      "NSTextField “File command:”",
+      "NSTextField “Forward:”",
+      "NSTextField “Location:”",
+      "NSTextField “Max width:”",
+      "NSTextField “Min width:”",
+      "NSTextField “Mode:”",
+      "NSTextField “Name:”",
+      "NSTextField “No session selected.”",
+      "NSTextField “Profile:”",
+      "NSTextField “Provider:”",
+      "NSTextField “Reload:”",
+      "NSTextField “Shortcut:”",
+      "NSTextField “Split:”",
+      "NSTextField “Toolbar Items:”",
+      "NSTextField “URL:”",
+      "NSTextField “Workgroup name”",
+      "NSTextField “git diff HEAD '\\(file)'”",
+      "NSTextField “https://example.com/ or \\(user.reviewURL)”"
+    ],
+    "tabs" : {
+      "tabView 1" : [
+        "Arrangements",
+        "Workgroups"
+      ]
+    }
+  }
+}
