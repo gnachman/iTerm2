@@ -1449,6 +1449,9 @@ typedef struct {
 
 - (void)terminalInsertEmptyCharsAtCursor:(int)n {
     DLog(@"begin %@", @(n));
+    if (![self cancelPendingWrapRespectingMargins:YES]) {
+        return;
+    }
     // Inserting more than the width clears to the margin, as the width does. Clamping keeps the
     // doubling from overflowing.
     const int clamped = MIN(n, self.currentGrid.size.width);
@@ -1512,6 +1515,9 @@ typedef struct {
 
 - (void)terminalDeleteCharactersAtCursor:(int)n {
     DLog(@"begin %@", @(n));
+    if (![self cancelPendingWrapRespectingMargins:YES]) {
+        return;
+    }
     // Deleting more than the width clears to the margin, as the width does. Clamping keeps the
     // doubling from overflowing.
     const int clamped = MIN(n, self.currentGrid.size.width);

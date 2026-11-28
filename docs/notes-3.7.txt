@@ -387,3 +387,8 @@ Bug Fixes:
   fail with an error. Properties that scripts
   cannot change, such as a tab’s title, are now
   marked read-only in the scripting dictionary.
+- When a program deleted, inserted or erased
+  characters right after printing in the last
+  column, nothing happened and the next
+  character went to the next line. These now
+  act on the last column, as in xterm.

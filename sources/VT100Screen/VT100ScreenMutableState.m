@@ -1746,6 +1746,23 @@ static BOOL sOSC7DisabledWarningShown;
     }
 }
 
+- (BOOL)cancelPendingWrapRespectingMargins:(BOOL)respectingMargins {
+    VT100Grid *grid = self.currentGrid;
+    if (grid.cursorX != grid.size.width) {
+        return YES;
+    }
+    const int lastColumn = grid.size.width - 1;
+    if (lastColumn < 0) {
+        return NO;
+    }
+    if (respectingMargins && grid.useScrollRegionCols && lastColumn > grid.rightMargin) {
+        DLog(@"Wrap pending outside the left and right margins");
+        return NO;
+    }
+    grid.cursorX = lastColumn;
+    return YES;
+}
+
 - (void)moveScreenContentToBottom {
     if (self.terminalSoftAlternateScreenMode || self.currentGrid != self.primaryGrid) {
         return;
@@ -2056,10 +2073,12 @@ static BOOL sOSC7DisabledWarningShown;
 }
 
 - (void)eraseCharactersAfterCursor:(int)j {
-    if (self.currentGrid.cursorX >= self.currentGrid.size.width) {
+    if (j <= 0) {
         return;
     }
-    if (j <= 0) {
+    // Erase Character has no margin check, so with a wrap pending it always erases from the last
+    // column.
+    if (![self cancelPendingWrapRespectingMargins:NO]) {
         return;
     }
     // Erasing more than the width erases to the end of the line, as the width does. Clamping
