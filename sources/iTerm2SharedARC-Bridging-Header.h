@@ -192,6 +192,7 @@
 #import "iTermTextExtractor.h"
 #import "iTermTextViewContextMenuHelper.h"
 #import "iTermThroughputEstimator.h"
+#import "iTermTip.h"
 #import "iTermTuple.h"
 #import "iTermURLActionFactory+Testing.h"
 #import "iTermURLStore.h"
