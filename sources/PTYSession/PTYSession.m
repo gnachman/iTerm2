@@ -6193,6 +6193,8 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
         [_overriddenFields addObject:KEY_CUSTOM_COMMAND];
     }
 
+    [self updateColorBaselinesFromSharedProfile:_originalProfile toSharedProfile:updatedProfile];
+
     if (!self.isDivorced) {
         [self applyUpdatedProfile:updatedProfile];
         return;
@@ -6265,6 +6267,29 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
     // Update saved state.
     [[ProfileModel sessionsInstance] setBookmark:temp withGuid:temp[KEY_GUID]];
     [self applyUpdatedProfile:temp];
+}
+
+// A color baseline in _preEscapeSequenceColors is the value that a reset of an
+// escape-sequence color puts back. When the shared profile changes, a baseline
+// equal to the shared profile's old value is taken to have come from the
+// shared profile, so it is replaced with the new value; NSNull stands for a
+// key the profile lacks. A baseline that differs is taken to be a color set
+// for this session alone, and is kept.
+- (void)updateColorBaselinesFromSharedProfile:(NSDictionary *)oldSharedProfile
+                              toSharedProfile:(NSDictionary *)newSharedProfile {
+    for (NSString *key in [_preEscapeSequenceColors allKeys]) {
+        if (![self isColorBaselineKey:key]) {
+            continue;
+        }
+        id oldSharedValue = oldSharedProfile[key] ?: [NSNull null];
+        if (![_preEscapeSequenceColors[key] isEqual:oldSharedValue]) {
+            continue;
+        }
+        id newSharedValue = newSharedProfile[key] ?: [NSNull null];
+        DLog(@"Shared profile changed %@; update its color baseline from %@ to %@",
+             key, oldSharedValue, newSharedValue);
+        _preEscapeSequenceColors[key] = newSharedValue;
+    }
 }
 
 - (void)sessionProfileDidChange {

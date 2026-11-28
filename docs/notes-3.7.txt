@@ -400,3 +400,9 @@ Bug Fixes:
   with the display action repeated on each chunk
   was shown twice, and the program got two
   replies.
+- When a program changed a color, such as the
+  cursor or tab color, and you then edited that
+  color in the profile’s settings, a later reset
+  of the color by the program brought back the
+  color from before your edit, and the session
+  stopped following the profile for that color.
