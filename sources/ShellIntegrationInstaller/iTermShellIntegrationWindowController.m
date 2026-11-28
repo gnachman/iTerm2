@@ -170,8 +170,11 @@ typedef NS_ENUM(NSUInteger, iTermShellIntegrationHelperState) {
     // The helper is in its loop that reads the utilities archive or the shell
     // integration script.
     iTermShellIntegrationHelperStateReceivingFile,
-    // Something was typed whose end won't be, such as part of an if statement whose remaining
-    // lines were canceled, or nothing is known.
+    // The helper is reading the if statement that amends the user's dotfile, which was typed
+    // up to some line before its fi. sh runs none of the statement until it reads fi.
+    iTermShellIntegrationHelperStateAmendingDotfile,
+    // Nothing is known, as when the installer stopped waiting for helpers that may not have
+    // started, or gave its helpers up to an installer that replaced it.
     iTermShellIntegrationHelperStateUnknown,
 };
 
@@ -603,6 +606,18 @@ typedef NS_ENUM(NSUInteger, iTermShellIntegrationInstallationState) {
                 [self.delegate shellIntegrationWindowControllerStopSendingText];
             }
             text = [@"\nEOF\n\025" stringByAppendingString:iTermShellIntegrationHelpersIdleCommand];
+            break;
+        case iTermShellIntegrationHelperStateAmendingDotfile:
+            // A line that is a syntax error makes an interactive sh discard the whole statement
+            // it is reading without running any of it, so the dotfile is not touched. The EOF
+            // line ends the here-document if sh is in it; anywhere else in the statement it is
+            // just a command that is never run. The line after it, a lone “)”, is a syntax
+            // error as soon as it is read in sh, bash, dash and ksh. zsh running as sh reports
+            // the error one line later, which swallows the idle command: the dotfile is still
+            // not touched, but that helper is not exited. Control-U first erases whatever the
+            // user typed on the current line, which would otherwise keep the EOF line from
+            // ending the here-document.
+            text = [@"\025EOF\n)\n" stringByAppendingString:iTermShellIntegrationHelpersIdleCommand];
             break;
     }
     DLog(@"Wait for helper shells to become idle in state %@", @(_helperState));
@@ -1219,8 +1234,8 @@ typedef NS_ENUM(NSUInteger, iTermShellIntegrationInstallationState) {
             assert(NO);
     }
     // The commands before the if statement go with its first line. Once that is typed the helper
-    // reads the if statement until its fi, so it is not known to read commands until the prompt
-    // after fi.
+    // reads the if statement until its fi. Once fi is typed, the next line typed is read as a
+    // command after the statement has run, so from then on the helper counts as idle.
     NSString *prefix = [strings componentsJoinedByString:@""];
     [strings removeAllObjects];
     NSString *ifLine = [NSString stringWithFormat:@"if ! grep iterm2_shell_integration %@  > /dev/null 2>&1; then\n", script];
@@ -1230,7 +1245,7 @@ typedef NS_ENUM(NSUInteger, iTermShellIntegrationInstallationState) {
         reallySend:reallySend
         afterRegex:iTermShellIntegrationHelperPromptRegex
        expectation:expectation
-           didSend:[self setHelperStateWhenSent:iTermShellIntegrationHelperStateUnknown]
+           didSend:[self setHelperStateWhenSent:iTermShellIntegrationHelperStateAmendingDotfile]
         completion:nil];
     NSString *joined = [[launch stringByAppendingString:prefix] stringByAppendingString:ifLine];
 
@@ -1252,7 +1267,7 @@ typedef NS_ENUM(NSUInteger, iTermShellIntegrationInstallationState) {
                            reallySend:reallySend
                            afterRegex:@"it2-dotfile-done"
                           expectation:expectation
-                              didSend:nil
+                              didSend:[self setHelperStateWhenSent:iTermShellIntegrationHelperStateIdle]
                           idleOnMatch:YES
                            completion:nil]];
     [strings addObject:[self exitHelperShells:reallySend

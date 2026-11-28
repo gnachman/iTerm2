@@ -420,3 +420,8 @@ Bug Fixes:
   color, or another color the profile lacked,
   that session ignored a color later added to
   the profile in Settings.
+- Clicking Cancel while the Internet-Free Shell
+  Integration install was amending your dotfile
+  left you at a “> ” prompt in its helper shell,
+  and installing again waited forever. Cancel
+  now returns you to your own shell.
