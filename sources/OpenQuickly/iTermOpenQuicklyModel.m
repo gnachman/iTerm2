@@ -10,7 +10,6 @@
 #import "iTermExpressionParser.h"
 #import "iTermGitPollWorker.h"
 #import "iTermHotKeyController.h"
-#import "iTermLogoGenerator.h"
 #import "iTermMinimumSubsequenceMatcher.h"
 #import "iTermOpenQuicklyCommands.h"
 #import "iTermOpenQuicklyItem.h"

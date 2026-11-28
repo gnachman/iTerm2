@@ -88,7 +88,6 @@
 #import "iTermLSOF.h"
 #import "iTermLargeContentObject.h"
 #import "iTermLayoutCalculator.h"
-#import "iTermLogoGenerator.h"
 #import "iTermMenuBarObserver.h"
 #import "iTermMetalBufferPool.h"
 #import "iTermMetalCellRenderer.h"
