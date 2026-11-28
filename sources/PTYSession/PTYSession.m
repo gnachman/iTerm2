@@ -9125,6 +9125,7 @@ static NSString *const PTYSessionComposerPrefixUserDataKeyDetectedByTrigger = @"
         [_overriddenFields removeAllObjects];
         [_originalProfile release];
         _originalProfile = nil;
+        [self forgetPreEscapeSequenceColors];
         self.profile = newProfile;
         [self setPreferencesFromAddressBookEntry:newProfile];
         [_naggingController didRepairSavedArrangement];
@@ -18754,6 +18755,16 @@ static NSUInteger PTYSessionMinimumTurdLength(PTYSessionTurdType turdType) {
     return [self setProfile:newProfile preservingName:preservingName adjustWindow:YES];
 }
 
+// Forgets the colors saved when a program changed a color with an escape sequence. Those colors
+// belong to the profile the session had at the time, so once the session's profile is replaced by
+// a different one, a later reset (OSC 110 and the like, or clearing the tab color) must not write
+// them back. With nothing saved, a color reset takes its color from _originalProfile, which both
+// callers leave set to the new profile, and clearing the tab color keeps the new profile's tab
+// color settings.
+- (void)forgetPreEscapeSequenceColors {
+    [_preEscapeSequenceColors removeAllObjects];
+}
+
 - (BOOL)setProfile:(NSDictionary *)newProfile
     preservingName:(BOOL)preserveName
       adjustWindow:(BOOL)adjustWindow {
@@ -18773,6 +18784,7 @@ static NSUInteger PTYSessionMinimumTurdLength(PTYSessionTurdType turdType) {
         [dict setObject:theName forKey:KEY_NAME];
     }
 
+    [self forgetPreEscapeSequenceColors];
     _windowAdjustmentDisabled = !adjustWindow;
     [self setProfile:dict];
     [self setPreferencesFromAddressBookEntry:dict];

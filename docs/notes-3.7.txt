@@ -355,3 +355,8 @@ Bug Fixes:
 - The Help button in the offer to turn off slow
   triggers closed the offer instead of opening
   the help page.
+- When a program changed a color, such as the
+  cursor or tab color, and the session then
+  switched to another profile, a later reset of
+  that color by the program brought back the
+  old profile’s color instead of the new one’s.
