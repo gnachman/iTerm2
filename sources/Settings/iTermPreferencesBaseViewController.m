@@ -915,18 +915,22 @@ NSString *const iTermPreferencesDidToggleIndicateNonDefaultValues = @"iTermPrefe
 
 - (void)updateEnabledStateForInfo:(PreferenceInfo *)info {
     if (info.shouldBeEnabled) {
+        const BOOL enabled = info.shouldBeEnabled();
         if ([info.control respondsToSelector:@selector(setEnabled:)]) {
-            [(id)info.control setEnabled:info.shouldBeEnabled()];
+            [(id)info.control setEnabled:enabled];
         }
+        // A text field's stepper shares its PreferenceInfo and should match it.
+        info.associatedStepper.enabled = enabled;
     }
-}
-
-- (iTermProfilePreferenceObserver *)profileObserver {
-    return nil;
 }
 
 - (ProfileModel *)profileModel {
     return nil;
+}
+
+- (void)updateEnabledStateOfInfoWhenProfileChanges:(PreferenceInfo *)info {
+    // Only profile prefs controllers have a selected profile.
+    ITAssertWithMessage(NO, @"Not a profile prefs controller: %@", self);
 }
 
 - (PreferenceInfo *)infoForControl:(NSView *)control {

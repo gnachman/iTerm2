@@ -14,7 +14,6 @@
 
 @implementation PreferenceInfo {
     iTermUserDefaultsObserver *_userDefaultsObserver;
-    iTermProfilePreferenceObserver *_profileObserver;
 }
 
 + (instancetype)infoForPreferenceWithKey:(NSString *)key
@@ -67,16 +66,9 @@
     __weak __typeof(controller) weakController = controller;
     __weak __typeof(self) weakSelf = self;
     if ([controller profileModel]) {
-        if (!_profileObserver) {
-            _profileObserver = [controller profileObserver];
-        }
-        [_profileObserver observeKey:key block:^(id before, id after) {
-            __strong __typeof(self) strongSelf = weakSelf;
-            if (!strongSelf) {
-                return;
-            }
-            [weakController updateEnabledStateForInfo:strongSelf];
-        }];
+        // The controller updates this info when the selected profile changes, whichever profile
+        // that is.
+        [controller updateEnabledStateOfInfoWhenProfileChanges:self];
         return;
     }
     if (!_userDefaultsObserver) {

@@ -1192,6 +1192,10 @@ andEditComponentWithIdentifier:(NSString *)identifier
     return [self selectedProfile];
 }
 
+- (NSString *)profilePreferencesCurrentProfileGuid {
+    return [_profilesListView selectedGuid];
+}
+
 - (ProfileModel *)profilePreferencesCurrentModel {
     return [_delegate profilePreferencesModel];
 }
