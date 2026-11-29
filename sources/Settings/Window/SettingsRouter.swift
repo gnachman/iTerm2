@@ -88,6 +88,21 @@ final class SettingsRouter: NSObject {
         panel.window?.makeKeyAndOrderFront(nil)
     }
 
+    /// Whether Settings is recording a new app hotkey: its window is key and the app hotkey field
+    /// has keyboard focus. Pressing the current hotkey then goes to the field instead of hiding or
+    /// showing windows.
+    @objc
+    static var isRecordingAppHotkey: Bool {
+        let panel = sharedPanel
+        // Don't load the Settings window just to check whether it's in use: if it was never
+        // loaded, it can't be. Loading it needlessly also surfaces a damaged bundle (e.g., after
+        // the app was replaced while running) on an unrelated keystroke.
+        guard panel.isWindowLoaded, let window = panel.window, window == NSApp.keyWindow else {
+            return false
+        }
+        return window.firstResponder == panel.hotkeyField()
+    }
+
     /// Shows the Edit Session panel for a session's own (divorced) profile.
     @objc(editSessionProfileWithGuid:selectGeneralTab:tmux:scope:makeKey:)
     static func editSessionProfile(guid: String,

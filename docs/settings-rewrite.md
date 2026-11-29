@@ -487,14 +487,22 @@ exist before the first conversion.
   - `ModernTests/SettingsRouterUsageTests.swift` fails if code outside SettingsRouter.swift and
     PreferencePanel.m shows the classic window directly or holds it in a variable (regexes over
     sources/, bracket and dot syntax, Swift). Legitimate non-showing uses carry
-    `// settings-router-ok: <reason>` on the line (KeysPreferencesViewController x2,
-    ProfileBoolSettingCatalog, PTYSession toggleSettingWithKey, iTermAppHotKey). A second test
+    `// settings-router-ok: <reason>` on the line (now only ProfileBoolSettingCatalog and
+    PTYSession toggleSettingWithKey, both replaced in phase 6). A second test
     checks the patterns against the old call-site spellings.
   - Review round 1: confirmed every call site is behavior-identical; hardened the usage test;
     corrected group B above. Round 2: patterns also catch a declaration and assignment on
     separate lines (`PreferencePanel *panel;` then `panel = [PreferencePanel ...]`) and ObjC
-    `.window` dot syntax. Router guid/key params are non-optional String (a nil guid would
-    become ""; both match no profile, so behavior is the same).
+    `.window` dot syntax. Follow-up (user question): the new window won't be a
+    PreferencePanel, so code asking about the window the user is looking at must go through the
+    router. iTermAppHotKey's "is the app hotkey being recorded" check moved to
+    SettingsRouter.isRecordingAppHotkey (unchanged logic; it must also ask the new window later).
+    The marker is now only for code that keeps working whichever window the user has open.
+    KeysPreferencesViewController used [PreferencePanel sharedInstance].window to end editing
+    in the hotkey field; it now uses self.view.window (the Edit Session panel has its own Keys
+    pane, which used to reach for, and load, the shared window). Router guid/key params are
+    non-optional String (a nil guid would become ""; both match no profile, so behavior is the
+    same).
 
 ## Phase 0b notes (snapshot tool research)
 

@@ -12,8 +12,11 @@ import XCTest
 final class SettingsRouterUsageTests: XCTestCase {
     /// Calls that show the classic Settings window, in Objective-C (bracket and dot syntax) and
     /// Swift spellings, and ways of holding the window in a variable, which could be used to show
-    /// it. A line containing “// settings-router-ok: <reason>” is allowed, for uses that don't
-    /// show the window (such as listing or toggling settings).
+    /// it. A line containing “// settings-router-ok: <reason>” is allowed. Use it only for code
+    /// that keeps working whichever window the user has open (the classic window's own code, or
+    /// reading and writing settings through it unseen), and list it in docs/settings-rewrite.md.
+    /// Anything that asks about the window the user is looking at (focus, visibility) belongs in
+    /// SettingsRouter.
     private let patterns = [
         #"\[PreferencePanel[ .](sharedInstance|sessionsInstance)\]?\s+(openTo\w*|run|runAndShow|selectProfilesTab|showWindow)"#,
         #"PreferencePanel[ .](sharedInstance|sessionsInstance)\]?\s*(\]\s*window\]|\.window)\s+(makeKeyAndOrderFront|orderFront)"#,

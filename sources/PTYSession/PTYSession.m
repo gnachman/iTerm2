@@ -13725,7 +13725,7 @@ typedef NS_ENUM(NSUInteger, PTYSessionTmuxReport) {
 - (void)toggleSettingWithKey:(NSString *)key
                    isProfile:(BOOL)isProfile {
     if (isProfile) {
-        PreferencePanel *panel = [PreferencePanel sessionsInstance];  // settings-router-ok: toggles a profile setting without showing the window
+        PreferencePanel *panel = [PreferencePanel sessionsInstance];  // settings-router-ok: toggles through the classic window, unseen (phase 6 replaces this)
         NSString *newGuid = [self divorceAddressBookEntryFromPreferences];
         [self willOpenEditSessionSettings];
         [panel openToProfileWithGuid:newGuid

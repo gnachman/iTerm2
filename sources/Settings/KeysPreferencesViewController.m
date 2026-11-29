@@ -543,8 +543,9 @@ static NSString *const kKeyCode0MitigationSuffixGlobal = @"Global";
     [iTermPreferences setInt:keyCode forKey:kPreferenceKeyHotKeyCode];
     [iTermPreferences setInt:keyMods forKey:kPreferenceKeyHotkeyModifiers];
 
-    PreferencePanel *prefs = [PreferencePanel sharedInstance];  // settings-router-ok: ends editing in this window
-    [prefs.window makeFirstResponder:prefs.window];
+    // End editing in the hotkey field. Use this pane's own window: there is one per Settings
+    // window (the shared one and the Edit Session panel).
+    [self.view.window makeFirstResponder:self.view.window];
     [self updateHotkeyViews];
     [[iTermAppHotKeyProvider sharedInstance] invalidate];
 }
@@ -572,8 +573,9 @@ static NSString *const kKeyCode0MitigationSuffixGlobal = @"Global";
     [iTermPreferences setInt:keyCode forKey:kPreferenceKeyOpenQuicklyHotKeyCode];
     [iTermPreferences setInt:keyMods forKey:kPreferenceKeyOpenQuicklyHotkeyModifiers];
 
-    PreferencePanel *prefs = [PreferencePanel sharedInstance];  // settings-router-ok: ends editing in this window
-    [prefs.window makeFirstResponder:prefs.window];
+    // End editing in the hotkey field. Use this pane's own window: there is one per Settings
+    // window (the shared one and the Edit Session panel).
+    [self.view.window makeFirstResponder:self.view.window];
     [self updateOpenQuicklyHotkeyField];
     [[iTermOpenQuicklyHotKeyProvider sharedInstance] invalidate];
 }
