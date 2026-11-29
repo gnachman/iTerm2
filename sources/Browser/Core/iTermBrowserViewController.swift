@@ -123,7 +123,7 @@ class iTermBrowserViewController: NSViewController {
     private let shadeView = ShadeView()
     private var instantReplayMovieBuilder: InstantReplayMovieBuilder?
     private var videoWindowController: VideoPlaybackWindowController?
-    private let profileObserver: iTermProfilePreferenceObserver
+    private let profileObserver: any iTermBrowserProfileObserving
     private let indicatorsHelper: iTermIndicatorsHelper
 
     // API
@@ -197,7 +197,8 @@ class iTermBrowserViewController: NSViewController {
 
     init(configuration: WKWebViewConfiguration?,
          sessionGuid: String,
-         profileObserver: iTermProfilePreferenceObserver,
+         profileObserver: any iTermBrowserProfileObserving,
+         sharedStateProfileObserver: iTermProfilePreferenceObserver,
          profileMutator: iTermProfilePreferenceMutator,
          indicatorsHelper: iTermIndicatorsHelper)  {
         self.sessionGuid = sessionGuid
@@ -217,6 +218,7 @@ class iTermBrowserViewController: NSViewController {
                                              historyController: historyController,
                                              navigationState: navigationState,
                                              profileObserver: profileObserver,
+                                             sharedStateProfileObserver: sharedStateProfileObserver,
                                              profileMutator: profileMutator,
                                              pointerController: pointerController)
         suggestionsController = iTermBrowserSuggestionsController(user: user,

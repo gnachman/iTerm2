@@ -781,6 +781,7 @@
 		41492F4D37C01DC1A53345DD /* FramerPaneJobManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC740B139D1CC20555A4AF60 /* FramerPaneJobManager.swift */; };
 		42D424F7D51EB10F0800BB84 /* SessionProvenanceRegistry.swift in Sources */ = {isa = PBXBuildFile; fileRef = B92F80C10022DEB4FD02A6F7 /* SessionProvenanceRegistry.swift */; };
 		42F2D87F2FE321DC2722C7DA /* iTermTabStatusController.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB45F0B45FE4C94EC43DF952 /* iTermTabStatusController.swift */; };
+		43187631FB43312FFA0ED4A8 /* iTermBrowserProfileObserving.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1DF1423AD73C0B48E6266D4 /* iTermBrowserProfileObserving.swift */; };
 		43582F772AE53D488660766C /* iTermTmuxResizeOscillationGuard.swift in Sources */ = {isa = PBXBuildFile; fileRef = CEB54287693BC734DFD389C9 /* iTermTmuxResizeOscillationGuard.swift */; };
 		43640225470B76F4D13E6E86 /* iTermSessionPreviewPanel.m in Sources */ = {isa = PBXBuildFile; fileRef = 434641A807C0B3035264BEF2 /* iTermSessionPreviewPanel.m */; };
 		4369C39BF09F825B0582F775 /* iTermArrangementKeys.h in Sources */ = {isa = PBXBuildFile; fileRef = 6EFD41B9F2C6F53723CDF88B /* iTermArrangementKeys.h */; };
@@ -9145,6 +9146,7 @@
 		23A8D195D3EC87B949C6128D /* repl_banner-uk.txt */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text; name = "repl_banner-uk.txt"; path = "sources/repl_banner-uk.txt"; sourceTree = "<group>"; };
 		83F71F115986F48762EBCB3C /* repl_banner-el.txt */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text; name = "repl_banner-el.txt"; path = "sources/repl_banner-el.txt"; sourceTree = "<group>"; };
 		D1975D36D7F797C5ABDAAF45 /* repl_banner-ro.txt */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text; name = "repl_banner-ro.txt"; path = "sources/repl_banner-ro.txt"; sourceTree = "<group>"; };
+		D1DF1423AD73C0B48E6266D4 /* iTermBrowserProfileObserving.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = iTermBrowserProfileObserving.swift; sourceTree = "<group>"; };
 		6FB37CC3F3858C15D36F61F0 /* repl_banner-hu.txt */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text; name = "repl_banner-hu.txt"; path = "sources/repl_banner-hu.txt"; sourceTree = "<group>"; };
 		FA3D618EF04E2D1BC4C16AFE /* repl_banner-hr.txt */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text; name = "repl_banner-hr.txt"; path = "sources/repl_banner-hr.txt"; sourceTree = "<group>"; };
 		ED6DAFAE13794CBD3D471A68 /* repl_banner-sl.txt */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text; name = "repl_banner-sl.txt"; path = "sources/repl_banner-sl.txt"; sourceTree = "<group>"; };
@@ -14260,6 +14262,7 @@
 				EEAEB898AB7C1AF48B59E6CA /* iTermBrowserWebViewAppearance.swift */,
 				8B423D72BAD58C7399D56550 /* iTermBrowserEngineDefaults.swift */,
 				3A89FDEF391480D7D47D54E9 /* iTermWebPageDialogs.swift */,
+				D1DF1423AD73C0B48E6266D4 /* iTermBrowserProfileObserving.swift */,
 			);
 			path = Core;
 			sourceTree = "<group>";
@@ -20853,6 +20856,7 @@
 				5D4D03482178CB01E3DF7508 /* iTermLogoGenerator.swift in Sources */,
 				7C98CE362425D76BD2289096 /* iTermAltScreenMouseScrollInferrer.swift in Sources */,
 				6024A6C17638A4F193B49C5E /* iTermNotificationController+Session.swift in Sources */,
+				43187631FB43312FFA0ED4A8 /* iTermBrowserProfileObserving.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

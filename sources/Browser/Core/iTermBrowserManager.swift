@@ -138,19 +138,23 @@ class iTermBrowserManager: NSObject, WKURLSchemeHandler, WKScriptMessageHandler 
         Bundle(path: "/Applications/Safari.app")?.infoDictionary?["CFBundleShortVersionString"] as? String
     }()
 
+    // `profileObserver` serves the settings of this web view, such as its zoom and triggers.
+    // `sharedStateProfileObserver` and `profileMutator` are given to the browser user state,
+    // which every session of the same user shares; it keeps the ones it was created with.
     init(user: iTermBrowserUser,
          configuration: WKWebViewConfiguration?,
          sessionGuid: String,
          historyController: iTermBrowserHistoryController,
          navigationState: iTermBrowserNavigationState,
-         profileObserver: iTermProfilePreferenceObserver,
+         profileObserver: any iTermBrowserProfileObserving,
+         sharedStateProfileObserver: iTermProfilePreferenceObserver,
          profileMutator: iTermProfilePreferenceMutator,
          pointerController: PointerController) {
         self.user = user
         self.userState = iTermBrowserUserState.instance(
             for: user,
             configuration: iTermBrowserUserState.Configuration(user: user),
-            profileObserver: profileObserver,
+            profileObserver: sharedStateProfileObserver,
             profileMutator: profileMutator)
         self.sessionGuid = sessionGuid
         self.historyController = historyController
@@ -437,7 +441,7 @@ class iTermBrowserManager: NSObject, WKURLSchemeHandler, WKScriptMessageHandler 
     }
 
     private func setupWebView(configuration preferredConfiguration: WKWebViewConfiguration?,
-                              profileObserver: iTermProfilePreferenceObserver,
+                              profileObserver: any iTermBrowserProfileObserving,
                               pointerController: PointerController) {
         // Setup adblocking. This has to be done early because it's needed when applying the proxy configuration.
         setupAdblocking()

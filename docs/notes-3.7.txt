@@ -365,10 +365,6 @@ Bug Fixes:
   instead of the program’s image and ignored a
   request for no reply made in the first chunk,
   so the reply could appear as stray text.
-- Deleting the profile of an open web browser
-  session could make iTerm2 crash later, for
-  example when one of the profile’s triggers
-  matched a page.
 - A script that set a status bar component’s
   unread count to a negative number crashed
   iTerm2. The script now gets an error instead.
@@ -437,3 +433,9 @@ Bug Fixes:
   it timed out, instead of failing at once,
   after a detach or when the tmux connection
   ended before tmux replied.
+- After a web browser session switched to
+  another profile, for example with Edit
+  Session > Use Selected Profile, it kept the
+  old profile’s zoom, triggers and Instant
+  Replay setting and ignored later edits to
+  them.

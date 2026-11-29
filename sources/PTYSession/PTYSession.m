@@ -8034,6 +8034,10 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
 // Replaces _profile with a migrated copy of newProfile. Both setProfile: and setProfile:plan: must
 // store the profile the same way: the colors-only plan diffs _profile against the model's copy,
 // and a key present in one but not the other would make every diff fall back to the full reload.
+// Every change to the contents of _profile passes through here (debug builds also wrap _profile
+// briefly in a read recorder with the same contents while applying a profile), so this is also
+// where the observers of the session's profile, such as a browser session's, are told that it may
+// have changed.
 - (void)storeProfile:(Profile *)newProfile {
     NSMutableDictionary *mutableProfile = [newProfile mutableCopy];
     // This is the most practical way to migrate the copy of a
@@ -8042,6 +8046,7 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
     [ProfileModel migratePromptOnCloseInMutableBookmark:mutableProfile];
     [_profile release];
     _profile = mutableProfile;
+    [self profileMayHaveChanged];
 }
 
 - (void)setProfile:(Profile *)newProfile {
