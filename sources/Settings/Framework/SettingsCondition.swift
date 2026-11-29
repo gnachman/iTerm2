@@ -29,6 +29,11 @@ struct SettingReference: Hashable, CustomStringConvertible {
         name = key.name
     }
 
+    init(scope: Scope, name: String) {
+        self.scope = scope
+        self.name = name
+    }
+
     var description: String {
         switch scope {
         case .global:

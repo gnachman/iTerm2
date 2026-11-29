@@ -221,7 +221,10 @@ goes into non-VC helper objects.
 
 ### Process decisions (DECIDED 2026-11-27)
 - Folders: `sources/Settings/Framework/`, `Pages/`, `Window/`, `Legacy/`; target iTerm2SharedARC.
-- Strings: one `Settings.xcstrings`, keys `Settings.<settingKey>.title` / `.help` /
+- Strings (REVISED 2026-11-28, user): the build's extraction (tools/extract_strings.sh) collects
+  all Swift String(localized:)/LocalizedStringResource into the single
+  xcstrings/Localizable.xcstrings, so the new Settings strings go there too, with `Settings.` key
+  prefixes (no separate catalog). Originally: one `Settings.xcstrings`, keys `Settings.<settingKey>.title` / `.help` /
   `.item.<tag>`; a script copies translations from old XIB object-ID keys (check
   docs/localization.md; run `make extract-strings` per CLAUDE.md).
 - Landing: make each change directly on master. For EVERY change: have a fresh subagent review
@@ -561,6 +564,66 @@ exist before the first conversion.
     documents main-thread use and register-before-observe, and DLogs unregistered states.
     Round 2: the cross-scope name test covers every emitted profile key; the negation rule holds
     only for `.profileType` and its direct `.not` (keep profile-type tests at the top level).
+
+- Phase 2c (nodes, help, refinement): DONE after 3 review rounds.
+  - DESIGN CHANGE vs the "Declarative tree" sketch: nodes are ONE struct, `SettingsNode`, made
+    with static factory functions, so pages read `[.section("Cursor", [.checkbox(…), .row(…,
+    .slider(…))])]`. Module-level types named Section/Slider/Row would clash with SwiftUI types
+    in the module's SwiftUI files, and one concrete type type-checks faster than
+    `[any SettingsNode]`.
+  - `sources/Settings/Framework/SettingsNode.swift` (first version; superseded by the review
+    rounds below, which describe the current model).
+  - Page strings: LocalizedStringResource("Settings.…", defaultValue:, comment:) in app code (a
+    bare literal also compiles, with the English as key; avoid it). Tests use literals.
+  - Tests: ModernTests/SettingsNodeTests.swift; FakeSettingsConditionContext moved to
+    SettingsTestSupport.swift.
+  - Review round 1 (big): reworked the model. Controls bind via `SettingsBinding` (.setting or
+    .synthetic(id:get:set:), for General's synthetic getters/setters). Rows hold [controls] and
+    are layout only: modifiers live on controls; `bindingVisits` lists controls (title = display
+    name, own title, or row label; `rowLabel` on the visit). New kinds: comboBox, tokenField,
+    popover(buttonTitle, children), sheet(buttonTitle, children); custom(make, edits:) declares
+    what it edits. Popups: storesTags vs strings, style (menu/segmented/radioButtons), items with
+    separators and action items, lazy(rebuildOn:) for Int and String, verbatim tag items. Text
+    fields: secure/multiline strings, integer(range, unsigned:), double. Callbacks take a
+    `SettingsNodeContext` (window; SettingsPage's context will conform): onChange, button action,
+    custom make, onBuild(view, context), onClamp, willChange(context, newValue) -> Bool. New
+    modifiers: whenDisabled(showValue:), stepper, appearanceVariants (editedSettings adds
+    “(Light)”/“(Dark)”), allowsUnlistedValue, updatesWhenEditingEnds, displayName, unsearchable,
+    toolTip, xib(_:label:helpButton:), only(if:). enabledConditions keep (condition, reason)
+    pairs. `.independent()` clears refinement conditions for its whole subtree. `validate()`
+    reports misuse (refinedBy on a node that edits nothing / non-checkbox without a condition /
+    predicate type vs setting type, popup item value type vs popup, alphaAllowed/stepper/
+    allowsUnlistedValue on the wrong kind, control modifiers on a row). Planned later: a test
+    that every page string key starts with "Settings." (on real pages).
+  - Review round 2: `.independent()` now also drops the refined control's OWN enabled conditions
+    (menu bar item string stays enabled while its forced checkbox is disabled); refinements
+    inherit the refined control's conditions otherwise. `.range({ ... }, dependsOn:)` for integer
+    fields whose range follows other settings (progress bar height vs top/bottom margins).
+    `.edits(_:)` on any node (status bar configure button writes Status Bar Layout); custom's
+    edits are the same storage. `.hasDefaultValue { }` overrides the changed-setting indicator.
+    `.refinedBy(enabledWhen:_:)` (explicit condition; usable by synthetic checkboxes).
+    `editedSettings` de-duplicated; `bulkCopySettings` drops settings of nodes marked
+    excludedFromBulkCopy. Flag properties now share their modifier's name (modifiers take a Bool
+    defaulting to true): independent, hiddenFromActions, alphaAllowed, keepsSpaceWhenHidden,
+    excludedFromBulkCopy, appearanceVariants, allowsUnlistedValue, updatesWhenEditingEnds,
+    unsearchable (hasStepper/stepper and disabledValue/whenDisabled differ). Variant suffixes use
+    COLORS_LIGHT_MODE_SUFFIX/COLORS_DARK_MODE_SUFFIX. `SettingReference(scope:name:)` is public.
+    validate() flags control-only modifiers on nodes that edit nothing (rows, sections, groups,
+    labels), displayName on rows, updatesWhenEditingEnds/onClamp/range/appearanceVariants on the
+    wrong kind; help, conditions and visibility ARE allowed on rows (conditions reach controls).
+  - Review round 3: fixed nested `.independent()` (A refines B refines C.independent(): C keeps
+    A's conditions; only B's are dropped); doc comment on independent says conditions on a
+    row/section/group around the refined control still apply; xib outlets allowed on any node
+    (labels/sections need them in XIB mode); onChange/hasDefaultValue allowed on nodes with
+    edits(_:); onClamp/range only on integer fields.
+  - Known limits to address when converting the panes that need them: a refined checkbox shown
+    forced via whenDisabled(showValue:) still enables refinements by its stored value;
+    refinedBy(when:) isn't type-checked at compile time (validate() catches it); placeholders must
+    be localized (use onBuild for computed ones, e.g. the archive folder path); no popup item
+    check marks yet; synthetic popups take Int tags only and synthetic checkboxes can't be
+    inverted; the renderer must set its own text-field delegate before onBuild so pass-through
+    delegates (function-call completion) work; custom views refresh only through page hooks +
+    ControlRef.
 
 ## Phase 0b notes (snapshot tool research)
 

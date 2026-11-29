@@ -9,26 +9,12 @@
 import XCTest
 @testable import iTerm2SharedARC
 
-private final class FakeContext: SettingsConditionContext {
-    var values = [SettingReference: Any]()
-    var states = Set<SettingsStateID>()
-    var profileType: ProfileType? = .terminal
-
-    func value(of setting: SettingReference) -> Any? {
-        values[setting]
-    }
-
-    func isTrue(_ state: SettingsStateID) -> Bool {
-        states.contains(state)
-    }
-}
-
 final class SettingsConditionTests: XCTestCase {
     private let blinks = SettingReference(ProfileKey<Bool>.blinkingCursor)
     private let fakeState = SettingsStateID("SettingsConditionTests.fake")
 
     func testBoolSetting() {
-        let context = FakeContext()
+        let context = FakeSettingsConditionContext()
         let condition = SettingsCondition.setting(ProfileKey<Bool>.blinkingCursor, .isOn)
         XCTAssertFalse(condition.evaluate(in: context), "Unset is off")
         context.values[blinks] = NSNumber(value: true)
@@ -39,7 +25,7 @@ final class SettingsConditionTests: XCTestCase {
 
     func testIntSettingWithStoredNumber() {
         let key = GlobalKey<Int>.tabViewType
-        let context = FakeContext()
+        let context = FakeSettingsConditionContext()
         context.values[SettingReference(key)] = NSNumber(value: 2)
         XCTAssertTrue(SettingsCondition.setting(key, .equals(2)).evaluate(in: context))
         XCTAssertFalse(SettingsCondition.setting(key, .equals(1)).evaluate(in: context))
@@ -48,7 +34,7 @@ final class SettingsConditionTests: XCTestCase {
     }
 
     func testDoubleAndStringSettings() {
-        let context = FakeContext()
+        let context = FakeSettingsConditionContext()
         let zoom = ProfileKey<Double>.browserZoom
         // A double setting stored as an integer NSNumber still compares as a number.
         context.values[SettingReference(zoom)] = NSNumber(value: 150)
@@ -63,7 +49,7 @@ final class SettingsConditionTests: XCTestCase {
     }
 
     func testCombinations() {
-        let context = FakeContext()
+        let context = FakeSettingsConditionContext()
         let on = SettingsCondition.setting(ProfileKey<Bool>.blinkingCursor, .isOn)
         let state = SettingsCondition.state(fakeState)
         XCTAssertFalse((on && state).evaluate(in: context))
@@ -77,7 +63,7 @@ final class SettingsConditionTests: XCTestCase {
     }
 
     func testProfileType() {
-        let context = FakeContext()
+        let context = FakeSettingsConditionContext()
         XCTAssertTrue(SettingsCondition.profileType(.terminal).evaluate(in: context))
         XCTAssertFalse(SettingsCondition.profileType(.browser).evaluate(in: context))
         XCTAssertTrue(SettingsCondition.profileType(.all).evaluate(in: context))
@@ -119,13 +105,13 @@ final class SettingsConditionTests: XCTestCase {
     }
 
     func testEmptyCombinations() {
-        let context = FakeContext()
+        let context = FakeSettingsConditionContext()
         XCTAssertTrue(SettingsCondition.all([]).evaluate(in: context))
         XCTAssertFalse(SettingsCondition.any([]).evaluate(in: context))
     }
 
     func testNegatedProfileTypeWithNoProfileHidesNothing() {
-        let context = FakeContext()
+        let context = FakeSettingsConditionContext()
         context.profileType = nil
         XCTAssertTrue((!SettingsCondition.profileType(.browser)).evaluate(in: context))
         context.profileType = .browser
@@ -133,7 +119,7 @@ final class SettingsConditionTests: XCTestCase {
     }
 
     func testValueConversion() {
-        let context = FakeContext()
+        let context = FakeSettingsConditionContext()
         let bool = SettingsCondition.setting(ProfileKey<Bool>.blinkingCursor, .isOn)
         XCTAssertTrue(SettingsCondition.setting(ProfileKey<Bool>.blinkingCursor, .isOff).evaluate(in: context),
                       "Unset is off")

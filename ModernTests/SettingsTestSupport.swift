@@ -337,3 +337,17 @@ struct SettingsGoldenFiles {
     }
 }
 
+/// A SettingsConditionContext with values set by the test.
+final class FakeSettingsConditionContext: SettingsConditionContext {
+    var values = [SettingReference: Any]()
+    var states = Set<SettingsStateID>()
+    var profileType: ProfileType? = .terminal
+
+    func value(of setting: SettingReference) -> Any? {
+        values[setting]
+    }
+
+    func isTrue(_ state: SettingsStateID) -> Bool {
+        states.contains(state)
+    }
+}
