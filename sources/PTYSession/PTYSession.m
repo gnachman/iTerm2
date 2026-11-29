@@ -23013,6 +23013,19 @@ static const int iTermNestedFramerRecoveryMaximumExtensions = 4;
     [self uploadFilesAndPastePaths:localPaths];
 }
 
+- (BOOL)nonTextPasteHelperCanRunFileDropCoprocess:(iTermNonTextPasteHelper *)sender {
+    return [iTermAdvancedSettingsModel fileDropCoprocess].length > 0;
+}
+
+- (void)nonTextPasteHelper:(iTermNonTextPasteHelper *)sender
+    runFileDropCoprocessForPaths:(NSArray<NSString *> *)paths {
+    DLog(@"nonTextPasteHelper:runFileDropCoprocessForPaths: %@ paths", @(paths.count));
+    NSArray<NSString *> *escapedPaths = [paths mapWithBlock:^id(NSString *path) {
+        return [iTermNonTextPasteHelper escapedPathForPaste:path];
+    }];
+    [self textViewPasteFiles:escapedPaths];
+}
+
 // Uploads every file, then pastes the paths they actually landed on, space-separated in the order
 // they were given. One file and several files run through here alike: the only differences are the
 // label on the progress indicator and how many paths come out the far end.

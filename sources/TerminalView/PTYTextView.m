@@ -5470,9 +5470,13 @@ static NSString *iTermStringForEventPhase(NSEventPhase eventPhase) {
                     RLog(@"Option key held, uploading files: %@", RLogRedact(filenames, @(filenames.count)));
                     NSPoint windowDropPoint = [sender draggingLocation];
                     return [self uploadFilenamesOnPasteboard:draggingPasteboard location:windowDropPoint];
-                } else if ([self.delegate textViewIsOnLocalhost]) {
-                    // On localhost, just paste the paths directly
-                    RLog(@"On localhost, pasting file paths directly: %@", RLogRedact(filenames, @(filenames.count)));
+                } else if ([self.delegate textViewIsOnLocalhost] ||
+                           (dragOperation != NSDragOperationGeneric &&
+                            [iTermAdvancedSettingsModel fileDropCoprocess].length > 0)) {
+                    // On localhost, or when an explicit file-drop coprocess is configured (excluding Cmd-drag),
+                    // handle the dropped files directly via fileDropCoprocess / local paste rather than
+                    // intercepting with the "Paste File" dialog.
+                    RLog(@"Handling dropped files directly: %@", RLogRedact(filenames, @(filenames.count)));
                     return [self pasteValuesOnPasteboard:draggingPasteboard
                                            cdToDirectory:(dragOperation == NSDragOperationGeneric)];
                 } else {
