@@ -153,6 +153,19 @@ Improvements:
   window type, hotkey window, logging, and HDR
   options. Requires version 2.32 of the iterm2
   Python module.
+- The Python API’s new
+  App.async_move_session_beside method and the
+  new move_session_beside built-in function
+  move a session next to another one, given the
+  side to put it on. They replace
+  App.async_move_session and move_session,
+  which are deprecated because their “before”
+  argument works backwards for horizontal
+  splits: it puts the session below instead of
+  above. The old ones still work as before so
+  existing scripts don’t change behavior.
+  Requires version 2.33 of the iterm2 Python
+  module.
 
 Bug Fixes:
 - In the Python API, changing a profile setting

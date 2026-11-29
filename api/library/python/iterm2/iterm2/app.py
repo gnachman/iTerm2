@@ -20,6 +20,7 @@ from .capabilities import (
     check_supports_apply_layout,
     check_supports_apply_layout_new_session,
     check_supports_move_session,
+    check_supports_move_session_beside,
 )
 from .connection import add_disconnect_callback
 from .notifications import (
@@ -41,7 +42,7 @@ from .rpc import (
 )
 from .rpc import async_invoke_function as _rpc_async_invoke_function
 from .session import Session
-from .tab import Tab
+from .tab import NavigationDirection, Tab
 from .util import invocation_string
 
 # CreateWindowException is re-exported for backward compatibility. It was
@@ -621,13 +622,45 @@ class App(Session.Delegate, Tab.Delegate, _tmux.Delegate, Window.Delegate):
         """
         Move a session to be a split pane by splitting another existing session.
 
+        Deprecated: use :meth:`async_move_session_beside` instead. For a
+        horizontal split, `before` works backwards: `True` places `session`
+        below `destination` and `False` places it above. This behavior is
+        kept so that existing scripts continue to work.
+
         :param split_vertically: If `True`, split the destination session vertically.
-        :param before: If `True`, place `session` left of/above `destionation`.
+        :param before: For a vertical split, if `True`, place `session` left of
+            `destination`. For a horizontal split, if `True`, place `session`
+            below `destination`.
         """
         check_supports_move_session(self.connection)
         await async_invoke_function(
             self.connection,
             f"iterm2.move_session(session: {json.dumps(session.session_id)}, destination: {json.dumps(destination.session_id)}, vertical: {json.dumps(split_vertically)}, before: {json.dumps(before)})",
+        )
+
+    async def async_move_session_beside(
+        self,
+        session: Session,
+        destination: Session,
+        side: NavigationDirection,
+    ) -> None:
+        """
+        Move a session to be a split pane by splitting another existing session.
+
+        :param session: The session to move.
+        :param destination: The session to split.
+        :param side: Where to place `session` relative to `destination`. For
+            example, `NavigationDirection.ABOVE` puts `session` above
+            `destination`.
+
+        :throws: :class:`~iterm2.capabilities.AppVersionTooOld` if the app
+            does not support this method.
+        :throws: :class:`~iterm2.rpc.RPCException` if the move fails.
+        """
+        check_supports_move_session_beside(self.connection)
+        await async_invoke_function(
+            self.connection,
+            f"iterm2.move_session_beside(session: {json.dumps(session.session_id)}, destination: {json.dumps(destination.session_id)}, side: {json.dumps(side.value)})",
         )
 
     async def async_apply_layout(self, spec: dict[str, Any]) -> None:
