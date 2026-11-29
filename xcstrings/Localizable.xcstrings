@@ -1192908,6 +1192908,1062 @@
         }
       }
     },
+    "SpacesRestorationNotice.Body" : {
+      "comment" : "Body of a one-time notice explaining that restored windows were put back on their original Spaces (virtual desktops). “Restore windows to same Spaces” is the title of a checkbox in Settings and should match its translation.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ara l’iTerm2 torna a posar les finestres restaurades als espais on eren quan es va tancar, de manera que algunes de les teves finestres són en altres espais. Pots canviar-ho més endavant amb «Restaura les finestres als mateixos espais» a Configuració > General > Inici."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 nyní obnovená okna vrací na plochy, na kterých byla při ukončení, takže některá vaše okna jsou na jiných plochách. Později to můžete změnit volbou „Obnovit okna na stejných plochách“ v části Nastavení > Obecné > Spuštění."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 lægger nu gendannede vinduer tilbage på de skriveborde, de var på, da programmet blev afsluttet, så nogle af dine vinduer er på andre skriveborde. Du kan ændre dette senere med “Gendan vinduer på de samme skriveborde” i Indstillinger > Generelt > Start."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 stellt wiederhergestellte Fenster jetzt in den Spaces wieder her, in denen sie beim Beenden waren. Daher befinden sich einige Ihrer Fenster in anderen Spaces. Sie können das später mit „Fenster in denselben Spaces wiederherstellen“ unter Einstellungen > Allgemein > Start ändern."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το iTerm2 τοποθετεί πλέον τα παράθυρα που επαναφέρονται στα γραφεία εργασίας όπου βρίσκονταν όταν τερματίστηκε, οπότε ορισμένα από τα παράθυρά σας βρίσκονται σε άλλα γραφεία εργασίας. Μπορείτε να το αλλάξετε αργότερα με την επιλογή «Επαναφορά παραθύρων στα ίδια γραφεία εργασίας» στις «Ρυθμίσεις» > «Γενικά» > «Εκκίνηση»."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "iTerm2 now puts restored windows back on the Spaces they were on when it quit, so some of your windows are on other Spaces. You can change this later with “Restore windows to same Spaces” in Settings > General > Startup."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 now puts restored windows back on the Spaces they were on when it quit, so some of your windows are on other Spaces. You can change this later with “Restore windows to same Spaces” in Settings > General > Startup."
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 now puts restored windows back on the Spaces they were on when it quit, so some of your windows are on other Spaces. You can change this later with “Restore windows to same Spaces” in Settings > General > Startup."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 now puts restored windows back on the Spaces they were on when it quit, so some of your windows are on other Spaces. You can change this later with ‘Restore windows to same Spaces’ in Settings > General > Startup."
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 now puts restored windows back on the Spaces they were on when it quit, so some of your windows are on other Spaces. You can change this later with “Restore windows to same Spaces” in Settings > General > Startup."
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 now puts restored windows back on the Spaces they were on when it quit, so some of your windows are on other Spaces. You can change this later with “Restore windows to same Spaces” in Settings > General > Startup."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ahora iTerm2 vuelve a colocar las ventanas restauradas en los espacios en los que estaban al salir, así que algunas de tus ventanas están en otros espacios. Puedes cambiarlo más adelante con “Restaurar ventanas en los mismos espacios” en Ajustes > General > Inicio."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ahora iTerm2 vuelve a colocar las ventanas restauradas en los espacios en los que estaban al salir, así que algunas de tus ventanas están en otros espacios. Puedes cambiarlo más adelante con “Restaurar ventanas en los mismos espacios” en Configuración > General > Inicio."
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ahora iTerm2 vuelve a colocar las ventanas restauradas en los espacios en los que estaban al salir, así que algunas de tus ventanas están en otros espacios. Puedes cambiarlo más adelante con “Restaurar ventanas en los mismos espacios” en Configuración > General > Inicio."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 palauttaa nyt ikkunat niille työpöydille, joilla ne olivat, kun se suljettiin, joten osa ikkunoistasi on muilla työpöydillä. Voit muuttaa tätä myöhemmin valinnalla ”Palauta ikkunat samoille työpöydille” kohdassa Asetukset > Yleiset > Käynnistys."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 replace désormais les fenêtres restaurées dans les espaces où elles se trouvaient lorsqu’il a été quitté. Certaines de vos fenêtres se trouvent donc dans d’autres espaces. Vous pouvez modifier ce comportement plus tard avec « Restaurer les fenêtres dans les mêmes espaces » dans Réglages > Général > Démarrage."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 replace désormais les fenêtres restaurées dans les espaces où elles se trouvaient lorsqu’il a été quitté. Certaines de vos fenêtres se trouvent donc dans d’autres espaces. Vous pouvez modifier ce comportement plus tard avec « Restaurer les fenêtres dans les mêmes espaces » dans Réglages > Général > Démarrage."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 अब रीस्टोर की गई विंडो को उन्हीं स्पेस में वापस रखता है जिन पर वे बंद होते समय थीं, इसलिए आपकी कुछ विंडो दूसरे स्पेस पर हैं। आप इसे बाद में सेटिंग > सामान्य > स्टार्टअप में “विंडो को उन्हीं स्पेस में रीस्टोर करें” से बदल सकते हैं।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 sada vraća obnovljene prozore na radne površine na kojima su bili kad je zatvoren, pa su neki vaši prozori na drugim radnim površinama. To možete kasnije promijeniti opcijom „Vrati prozore na iste radne površine” u Postavke > Općenito > Pokretanje."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az iTerm2 mostantól a visszaállított ablakokat arra a Spaces-íróasztalra teszi vissza, amelyen kilépéskor voltak, ezért néhány ablaka egy másik íróasztalon van. Ezt később az „Ablakok visszaállítása ugyanarra a Spaces-íróasztalra” beállítással módosíthatja a „Beállítások > Általános > Indítás” részben."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 kini mengembalikan jendela yang dipulihkan ke Spaces tempat jendela tersebut berada saat iTerm2 ditutup, sehingga beberapa jendela Anda berada di Spaces lain. Anda dapat mengubahnya nanti dengan “Pulihkan jendela ke Spaces yang sama” di Pengaturan > Umum > Startup."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ora iTerm2 riporta le finestre ripristinate negli spazi in cui si trovavano al momento della chiusura, quindi alcune delle tue finestre sono in altri spazi. Puoi modificare questa impostazione in seguito con “Ripristina le finestre negli stessi spazi” in Impostazioni > Generali > Avvio."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2は、復元したウィンドウを終了時にあったスペースに戻すようになりました。そのため、一部のウィンドウは別のスペースにあります。この動作は後から、設定 > 一般 > 起動時の「ウィンドウを同じスペースに復元する」で変更できます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이제 iTerm2는 복원한 윈도우를 종료할 때 있던 데스크탑으로 되돌려 놓으므로 일부 윈도우가 다른 데스크탑에 있습니다. 나중에 설정 > 일반 > 시동의 ‘윈도우를 같은 데스크탑에 복원’에서 변경할 수 있습니다."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 kini meletakkan semula tetingkap yang dipulihkan pada Space tempat tetingkap itu berada semasa ia ditutup, jadi sesetengah tetingkap anda berada pada Space lain. Anda boleh menukar tetapan ini kemudian dengan “Pulihkan tetingkap ke Space yang sama” dalam Seting > Umum > Permulaan."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 legger nå gjenopprettede vinduer tilbake på arbeidsområdene de var på da programmet ble avsluttet, så noen av vinduene dine er på andre arbeidsområder. Du kan endre dette senere med «Gjenopprett vinduer til samme arbeidsområder» i «Innstillinger > Generelt > Oppstart»."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 zet herstelde vensters nu terug op de Spaces waar ze stonden toen het werd gestopt, dus sommige van je vensters staan op andere Spaces. Je kunt dit later wijzigen met ‘Zet vensters terug op dezelfde Spaces’ via Instellingen > Algemeen > Opstarten."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 przywraca teraz okna na biurka, na których były w chwili zamknięcia, więc niektóre z Twoich okien są na innych biurkach. Możesz to później zmienić opcją „Przywracaj okna na te same biurka” w Ustawienia > Ogólne > Uruchamianie."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agora o iTerm2 coloca as janelas restauradas de volta nos Spaces em que estavam quando ele foi encerrado, então algumas das suas janelas estão em outros Spaces. Você pode mudar isso depois com “Restaurar janelas nos mesmos Spaces” em Ajustes > Geral > Inicialização."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O iTerm2 passa a colocar as janelas restauradas nos Spaces em que estavam quando foi encerrado, pelo que algumas das suas janelas estão noutros Spaces. Pode alterar isto mais tarde com “Restaurar janelas nos mesmos Spaces” em Definições > Geral > Inicialização."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 pune acum ferestrele restaurate înapoi în spațiile în care se aflau când a fost închis, așa că unele dintre ferestrele dvs. se află în alte spații. Puteți schimba acest lucru mai târziu cu „Restaurați ferestrele în aceleași spații” din Configurări > General > Pornire."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Теперь iTerm2 возвращает восстановленные окна в те Пространства, в которых они были при выходе, поэтому некоторые ваши окна находятся в других Пространствах. Это можно изменить позже с помощью параметра «Восстанавливать окна в тех же Пространствах» в разделе Настройки > Основные > Запуск."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 teraz vracia obnovené okná na plochy, na ktorých boli pri ukončení, takže niektoré vaše okná sú na iných plochách. Neskôr to môžete zmeniť voľbou „Obnoviť okná na rovnakých plochách“ v časti „Nastavenia > Všeobecné > Spustenie“."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 zdaj obnovljena okna vrne na prostore Space, na katerih so bila ob zaprtju, zato so nekatera vaša okna na drugih prostorih. To lahko pozneje spremenite z možnostjo »Obnovi okna na iste prostore Space« v »Nastavitve > Splošno > Zagon«."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 lägger nu tillbaka återställda fönster på de Spaces de låg på när programmet avslutades, så vissa av dina fönster finns på andra Spaces. Du kan ändra detta senare med ”Återställ fönster till samma Spaces” i Inställningar > Allmänt > Start."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตอนนี้ iTerm2 จะนำหน้าต่างที่กู้คืนกลับไปไว้ใน Space ที่หน้าต่างเคยอยู่ตอนปิดโปรแกรม หน้าต่างบางส่วนของคุณจึงอยู่ใน Space อื่น คุณสามารถเปลี่ยนการตั้งค่านี้ภายหลังได้ด้วย “กู้คืนหน้าต่างไปยัง Space เดิม” ใน การตั้งค่า > ทั่วไป > เริ่มต้นระบบ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 artık geri yüklenen pencereleri, kapatıldığında bulundukları alanlara geri yerleştiriyor; bu nedenle bazı pencereleriniz başka alanlarda. Bunu daha sonra Ayarlar > Genel > Açılış bölümündeki “Pencereleri aynı alanlara geri yükle” seçeneğiyle değiştirebilirsiniz."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тепер iTerm2 повертає відновлені вікна в ті простори Spaces, де вони були під час виходу, тому деякі ваші вікна перебувають в інших просторах. Це можна змінити пізніше за допомогою параметра «Відновлювати вікна в тих самих просторах Spaces» у «Параметри > Загальні > Запуск»."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 giờ đưa các cửa sổ được khôi phục về lại không gian mà chúng ở khi thoát, nên một số cửa sổ của bạn đang ở không gian khác. Bạn có thể thay đổi điều này sau bằng “Khôi phục cửa sổ về cùng các không gian” trong Cài đặt > Chung > Khởi động."
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 而家会将恢复嘅窗口放返去佢哋喺退出时所在嘅空间，所以你有啲窗口喺其他空间。你之后可以喺“设置 > 通用 > 启动”入面用“将窗口恢复到相同的空间”更改。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 現在會把還原的視窗放回結束時所在的空間，所以你有些視窗位於其他空間。你稍後可以在「設定 > 一般 > 啟動」中使用「將視窗還原至相同的空間」更改此設定。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 现在会将恢复的窗口放回退出时所在的空间，因此你的部分窗口位于其他空间。你以后可以在“设置 > 通用 > 启动”中通过“将窗口恢复到相同的空间”更改此设置。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 現在會將回復的視窗放回結束時所在的空間，因此你有些視窗位於其他空間。你稍後可以在「設定 > 一般 > 啟動」中使用「將視窗回復到相同的空間」更改此設定。"
+          }
+        }
+      }
+    },
+    "SpacesRestorationNotice.Heading" : {
+      "comment" : "Heading of a one-time notice shown after iTerm2 relaunches and puts restored windows back on the Spaces (virtual desktops) they were on, instead of on the current Space",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finestres restaurades als seus espais"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Okna obnovena na jejich plochách"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vinduer gendannet på deres skriveborde"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fenster in ihren Spaces wiederhergestellt"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Τα παράθυρα επαναφέρθηκαν στα γραφεία εργασίας τους"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Windows Restored to Their Spaces"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Windows Restored to Their Spaces"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Windows Restored to Their Spaces"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Windows Restored to Their Spaces"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Windows Restored to Their Spaces"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Windows Restored to Their Spaces"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ventanas restauradas en sus espacios"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ventanas restauradas en sus espacios"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ventanas restauradas en sus espacios"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ikkunat palautettu omille työpöydilleen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fenêtres restaurées dans leurs espaces"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fenêtres restaurées dans leurs espaces"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "विंडो उनके स्पेस में रीस्टोर की गईं"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prozori vraćeni na svoje radne površine"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az ablakok visszakerültek a saját íróasztalukra"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jendela Dipulihkan ke Spaces Masing-masing"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finestre ripristinate nei loro spazi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ウィンドウを元のスペースに復元しました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "윈도우를 원래 데스크탑에 복원함"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tetingkap Dipulihkan ke Space Asalnya"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vinduer gjenopprettet til sine arbeidsområder"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vensters teruggezet op hun Spaces"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Okna przywrócone na swoje biurka"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Janelas restauradas nos seus Spaces"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Janelas restauradas nos respetivos Spaces"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ferestre restaurate în spațiile lor"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Окна восстановлены в своих Пространствах"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Okná obnovené na ich plochách"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Okna obnovljena na svojih prostorih Space"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fönster återställda till sina Spaces"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กู้คืนหน้าต่างไปยัง Space เดิมแล้ว"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pencereler kendi alanlarına geri yüklendi"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вікна відновлено в їхніх просторах Spaces"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã khôi phục cửa sổ về không gian của chúng"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "窗口已经恢复到原本嘅空间"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "視窗已還原至原本的空間"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "窗口已恢复到原来的空间"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "視窗已回復到原本的空間"
+          }
+        }
+      }
+    },
+    "SpacesRestorationNotice.Keep" : {
+      "comment" : "Button in a one-time notice that keeps the new behavior of restoring windows to their original Spaces",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantén les finestres als seus espais"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ponechat okna na jejich plochách"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Behold vinduer på deres skriveborde"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fenster in ihren Spaces lassen"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Διατήρηση παραθύρων στα γραφεία εργασίας τους"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Keep Windows on Their Spaces"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep Windows on Their Spaces"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep Windows on Their Spaces"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep Windows on Their Spaces"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep Windows on Their Spaces"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep Windows on Their Spaces"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantener las ventanas en sus espacios"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantener las ventanas en sus espacios"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantener las ventanas en sus espacios"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pidä ikkunat omilla työpöydillään"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Garder les fenêtres dans leurs espaces"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Garder les fenêtres dans leurs espaces"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "विंडो को उनके स्पेस में रहने दें"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zadrži prozore na njihovim radnim površinama"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ablakok megtartása a saját íróasztalukon"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Biarkan Jendela di Spaces Masing-masing"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantieni le finestre nei loro spazi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ウィンドウを元のスペースに置いたままにする"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "윈도우를 원래 데스크탑에 유지"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kekalkan Tetingkap pada Space Asalnya"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Behold vinduene på sine arbeidsområder"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Houd vensters op hun Spaces"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zostaw okna na ich biurkach"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manter as janelas nos seus Spaces"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manter as janelas nos respetivos Spaces"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Păstrați ferestrele în spațiile lor"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Оставить окна в их Пространствах"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ponechať okná na ich plochách"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pusti okna na njihovih prostorih Space"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Behåll fönstren på sina Spaces"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เก็บหน้าต่างไว้ใน Space เดิม"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pencereleri kendi alanlarında tut"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Залишити вікна в їхніх просторах Spaces"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giữ cửa sổ ở không gian của chúng"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将窗口留喺原本嘅空间"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將視窗保留在原本的空間"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将窗口保留在原来的空间"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將視窗保留在原本的空間"
+          }
+        }
+      }
+    },
+    "SpacesRestorationNotice.Revert" : {
+      "comment" : "Button in a one-time notice that moves the restored windows to the current Space now and turns off restoring windows to their original Spaces, so future relaunches put every window on the current Space",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaura les finestres a l’espai actual"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obnovit okna na aktuální ploše"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gendan vinduer på det aktuelle skrivebord"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fenster im aktuellen Space wiederherstellen"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Επαναφορά παραθύρων στο τρέχον γραφείο εργασίας"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Restore Windows to Current Space"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore Windows to Current Space"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore Windows to Current Space"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore Windows to Current Space"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore Windows to Current Space"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore Windows to Current Space"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaurar ventanas en el espacio actual"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaurar ventanas en el espacio actual"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaurar ventanas en el espacio actual"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Palauta ikkunat nykyiselle työpöydälle"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaurer les fenêtres dans l’espace actuel"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaurer les fenêtres dans l’espace actuel"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "विंडो को मौजूदा स्पेस में रीस्टोर करें"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vrati prozore na trenutačnu radnu površinu"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ablakok visszaállítása az aktuális Spaces-íróasztalra"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pulihkan Jendela ke Spaces Saat Ini"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripristina le finestre nello spazio attuale"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ウィンドウを現在のスペースに復元する"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "윈도우를 현재 데스크탑에 복원"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pulihkan Tetingkap ke Space Semasa"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gjenopprett vinduer til gjeldende arbeidsområde"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zet vensters terug op de huidige Space"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przywróć okna na bieżące biurko"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaurar janelas no Space atual"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaurar janelas no Space atual"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaurați ferestrele în spațiul curent"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Восстановить окна в текущем Пространстве"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obnoviť okná na aktuálnej ploche"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obnovi okna na trenutnem prostoru Space"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Återställ fönster till nuvarande Space"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กู้คืนหน้าต่างไปยัง Space ปัจจุบัน"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pencereleri geçerli alana geri yükle"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відновити вікна в поточному просторі Spaces"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Khôi phục cửa sổ về không gian hiện tại"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将窗口恢复到当前空间"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將視窗還原至目前的空間"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将窗口恢复到当前空间"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將視窗回復到目前的空間"
+          }
+        }
+      }
+    },
     "SpecialExceptions.ConfirmHeading" : {
       "comment" : "Heading of the confirmation warning shown before installing the Nerd Font bundle",
       "extractionState" : "extracted_with_value",
