@@ -159,6 +159,11 @@ Bug Fixes:
   that takes a named value, such as the cursor
   type, with an async_set method raised an
   error. Fixed.
+- On some keyboard layouts, characters typed in
+  iTerm2 Buddy, such as /, were sent as a
+  different key with Shift held. Apps that
+  read raw keys, like Claude Code, dropped
+  them. Fixed.
 - With tabs on the left or right, clicking a
   collapsed tab group at the end of the tab bar
   moved the window instead of expanding the
