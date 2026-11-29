@@ -625,6 +625,56 @@ exist before the first conversion.
     delegates (function-call completion) work; custom views refresh only through page hooks +
     ControlRef.
 
+- Phase 2d (SettingsPage, PageContext, categories): DONE after 2 review rounds.
+  - `sources/Settings/Framework/SettingsPage.swift`:
+    - `PageContext: SettingsNodeContext`: profileIdentifier, reveal(_ setting:),
+      reveal(nodeIdentifier:), showHelp(_:from:), open(_:).
+    - `SettingsNodeContext` (in SettingsNode.swift) now extends `SettingsConditionContext`
+      (value(of:), isTrue, profileType) and adds set(_:for:), isEditingCurrentSession,
+      isEditingTmuxSession. Page code reads and writes settings ONLY through it, so Edit Current
+      Session writes go to the sessions model with the usual side effects and the dynamic-profile
+      warning. Every computing closure takes it: synthetic get/set, lazy items, range,
+      hasDefaultValue, and `.custom` conditions (`evaluate: (SettingsConditionContext) -> Bool`).
+    - `SettingsPage`: static identifier/title (LocalizedStringResource, no verbatim)/scope,
+      `init()`; each host (Settings window, Edit Session panel, classic window in XIB mode)
+      makes its own instance, so pages may keep view state. Lifecycle documented on the
+      protocol: pageWillAppear, commitPendingEdits (before a profile switch, while the context
+      still reports the old profile), profileDidChange, settingsDidChange(_:context:) (any
+      cause, for derived content such as warnings), pageWillDisappear (also on window close;
+      tear down here). All default to no-ops. Main thread only (no @MainActor: test call sites
+      would warn under the project's settings).
+    - `SettingsCategory`: holds page TYPES (factories), identifier, title, optional SFSymbol icon,
+      visible(when:), isProfileScoped. `pages` gives `Location`s (categories above, page type,
+      identifierPath for deep links, titlePath, isProfileScoped inherited from any ancestor).
+      Identifiers should match the existing tab identifiers used by openToPreferenceWithKey:,
+      the API and URL schemes when real pages are added.
+    - `SettingsPageValidation.problems(in: tree, context:)`: duplicate identifiers, global pages
+      in a profile-scoped category, category title keys, then per page: validate(), define()
+      returning a different tree on a second call, and every localized string's key must start
+      with "Settings." (page title, nodes, popup items and combo box suggestions; lazy items
+      when a context is given to build them).
+  - Tests: ModernTests/SettingsPageTests.swift. The shared FakeSettingsConditionContext in
+    SettingsTestSupport.swift is now a full PageContext.
+  - Review round 2: isEditingCurrentSession/isEditingTmuxSession moved to
+    SettingsConditionContext, with condition cases `.editingCurrentSession` and
+    `.editingTmuxSession` (no dependencies: fixed per host and profile; hosts re-evaluate on
+    show and profile change). `.custom` gained `reads:` (settings it reads through the context,
+    added to dependencies); changes and reads default to empty. `Location` keeps the page's own
+    place (icon, combined visibleCondition of all places, isProfileScoped including the leaf).
+    The define() stability summary includes each node's kind, fixed items, enabled and visible
+    condition descriptions and help key. Node identifiers and synthetic ids must be unique
+    within a page and across the tree. A page type listed twice is validated once. init() must
+    be cheap and side-effect free. Swift 6.4 crashes in SILGen on a key path through a page
+    type's static property (`pages.map(\.page.identifier)`); use a closure.
+  - XIB enclosures (sources/Settings/OptionalEnclosure.swift) map to nodes:
+    iTermTerminalModeEnclosure -> `.terminalOnly`, iTermBrowserModeEnclosure -> `.browserOnly`,
+    iTermSharedProfileEnclosure -> `.sharedProfileOnly` (`!.editingCurrentSession`),
+    iTermHiddenModeEnclosure -> visible(when: a state for the browserProfiles advanced setting,
+    to register when the first page needs it). shiftsViewsBeneath=NO -> keepsSpaceWhenHidden.
+    neighborToGrowRight is a frame-layout artifact the grid renderer doesn't need. A sub-tab left
+    with no visible controls is removed today; in the new window, give its page a
+    visible(when:) on its place.
+
 ## Phase 0b notes (snapshot tool research)
 
 - Panes: PreferencePanel `searchableViewControllers` (PreferencePanel.m:~1432; not in the

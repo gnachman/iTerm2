@@ -42,8 +42,9 @@ enum SettingsBinding {
     /// A setting stored under one key.
     case setting(SettingReference)
     /// A value that isn't stored under one key, such as one computed from several settings.
-    /// `id` names it for search and tests.
-    case synthetic(id: String, get: () -> Any?, set: (Any?) -> Void)
+    /// `id` names it for search and tests. Read and write settings through the context, so a
+    /// profile value comes from the profile being edited.
+    case synthetic(id: String, get: (SettingsNodeContext) -> Any?, set: (SettingsNodeContext, Any?) -> Void)
 
     var reference: SettingReference? {
         if case .setting(let reference) = self {
@@ -64,10 +65,16 @@ enum SettingsBinding {
 }
 
 /// What callbacks in a page get, so they don't need to capture the page. The page host provides
-/// one (see SettingsPage).
-protocol SettingsNodeContext: AnyObject {
-    /// The window showing the page, for sheets and warnings.
+/// one (a PageContext). Use it on the main thread. Settings are read and written through it so
+/// that profile values come from, and go to, the profile being edited (which, for Edit Current
+/// Session, is in the sessions model, not the shared one), with the usual side effects.
+protocol SettingsNodeContext: AnyObject, SettingsConditionContext {
+    /// The window showing the page, for sheets and warnings (use iTermWarning, not NSAlert).
     var window: NSWindow? { get }
+
+    /// Stores a setting's value: a global setting, or the profile being edited's. Nil removes it.
+    func set(_ value: Any?, for setting: SettingReference)
+
 }
 
 /// Help for a setting or section, shown in a popover.
@@ -136,9 +143,9 @@ struct SettingsPopupItem {
 /// lists, such as encodings) and again whenever one of `rebuildOn` is posted.
 enum SettingsPopupItems {
     case fixed([SettingsPopupItem])
-    case lazy(rebuildOn: [Notification.Name], build: () -> [SettingsPopupItem])
+    case lazy(rebuildOn: [Notification.Name], build: (SettingsNodeContext) -> [SettingsPopupItem])
 
-    static func lazy(_ build: @escaping () -> [SettingsPopupItem]) -> Self {
+    static func lazy(_ build: @escaping (SettingsNodeContext) -> [SettingsPopupItem]) -> Self {
         .lazy(rebuildOn: [], build: build)
     }
 }
@@ -254,11 +261,11 @@ struct SettingsNode {
     var additionalEdits = [SettingReference]()
     /// For an integer text field whose range depends on other settings: the range, read again
     /// whenever one of `rangeDependencies` changes.
-    var dynamicIntegerRange: (() -> ClosedRange<Int>)?
+    var dynamicIntegerRange: ((SettingsNodeContext) -> ClosedRange<Int>)?
     var rangeDependencies = SettingsConditionDependencies()
     /// Whether the setting shows as having its default value (for the indicator of changed
     /// settings), when that isn't simply whether the stored value equals the default.
-    var hasDefaultValue: (() -> Bool)?
+    var hasDefaultValue: ((SettingsNodeContext) -> Bool)?
     var toolTip: SettingsText?
     /// A stable name for a node with no setting (a button, a custom view), for search and tests.
     var identifier: String?
@@ -422,6 +429,12 @@ extension SettingsNode {
         group(children).visible(when: .profileType(.browser))
     }
 
+    /// Shown only when editing a shared profile, not in the Edit Session panel (which edits one
+    /// session's own copy). Replaces the XIB's iTermSharedProfileEnclosure.
+    static func sharedProfileOnly(_ children: [SettingsNode]) -> Self {
+        group(children).visible(when: !.editingCurrentSession)
+    }
+
     static func row(_ label: LocalizedStringResource, _ control: SettingsNode) -> Self {
         Self(.row(label: .localized(label), controls: [control]))
     }
@@ -439,9 +452,10 @@ extension SettingsNode {
     }
 
     static func checkbox(_ title: LocalizedStringResource, synthetic id: String,
-                         get: @escaping () -> Bool, set: @escaping (Bool) -> Void) -> Self {
+                         get: @escaping (SettingsNodeContext) -> Bool,
+                         set: @escaping (SettingsNodeContext, Bool) -> Void) -> Self {
         Self(.checkbox(title: .localized(title),
-                       binding: .synthetic(id: id, get: { get() }, set: { set(($0 as? Bool) ?? false) }),
+                       binding: .synthetic(id: id, get: { get($0) }, set: { set($0, ($1 as? Bool) ?? false) }),
                        inverted: false))
     }
 
@@ -481,8 +495,9 @@ extension SettingsNode {
 
     /// A popup whose selected tag isn't stored under one key.
     static func popup(synthetic id: String, _ items: SettingsPopupItems, style: SettingsPopupStyle = .menu,
-                      get: @escaping () -> Int, set: @escaping (Int) -> Void) -> Self {
-        Self(.popup(binding: .synthetic(id: id, get: { get() }, set: { set(($0 as? Int) ?? 0) }),
+                      get: @escaping (SettingsNodeContext) -> Int,
+                      set: @escaping (SettingsNodeContext, Int) -> Void) -> Self {
+        Self(.popup(binding: .synthetic(id: id, get: { get($0) }, set: { set($0, ($1 as? Int) ?? 0) }),
                     items: items, storesTags: true, style: style))
     }
 
@@ -680,7 +695,8 @@ extension SettingsNode {
 
     /// An integer text field whose range depends on other settings: `range` is read again
     /// whenever any of `dependsOn` changes.
-    func range(_ range: @escaping () -> ClosedRange<Int>, dependsOn: SettingsConditionDependencies) -> Self {
+    func range(_ range: @escaping (SettingsNodeContext) -> ClosedRange<Int>,
+               dependsOn: SettingsConditionDependencies) -> Self {
         with {
             $0.dynamicIntegerRange = range
             $0.rangeDependencies = dependsOn
@@ -689,7 +705,9 @@ extension SettingsNode {
 
     /// Whether the setting shows as having its default value, when that isn't simply whether its
     /// stored value equals the default.
-    func hasDefaultValue(_ provider: @escaping () -> Bool) -> Self { with { $0.hasDefaultValue = provider } }
+    func hasDefaultValue(_ provider: @escaping (SettingsNodeContext) -> Bool) -> Self {
+        with { $0.hasDefaultValue = provider }
+    }
 
     func toolTip(_ text: LocalizedStringResource) -> Self { with { $0.toolTip = .localized(text) } }
 

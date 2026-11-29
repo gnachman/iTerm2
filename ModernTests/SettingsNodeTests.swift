@@ -9,9 +9,7 @@
 import XCTest
 @testable import iTerm2SharedARC
 
-private final class FakeNodeContext: SettingsNodeContext {
-    var window: NSWindow?
-}
+private typealias FakeNodeContext = FakeSettingsConditionContext
 
 final class SettingsNodeTests: XCTestCase {
     private let hdrCursor = SettingReference(ProfileKey<Bool>.hdrCursor)
@@ -165,7 +163,8 @@ final class SettingsNodeTests: XCTestCase {
     func testSyntheticBinding() throws {
         var stored = false
         let page: [SettingsNode] = [
-            .checkbox("Open tmux windows as tabs", synthetic: "tmuxTabs", get: { stored }, set: { stored = $0 }),
+            .checkbox("Open tmux windows as tabs", synthetic: "tmuxTabs",
+                      get: { _ in stored }, set: { $0.set(NSNumber(value: $1), for: self.hdrCursor); stored = $1 }),
         ]
         let node = try XCTUnwrap(page.bindingVisits.first?.node)
         XCTAssertNil(node.setting)
@@ -173,8 +172,9 @@ final class SettingsNodeTests: XCTestCase {
         guard case .synthetic(_, let get, let set)? = node.binding else {
             return XCTFail("Expected a synthetic binding")
         }
-        set(true)
-        XCTAssertEqual(get() as? Bool, true)
+        set(context, true)
+        XCTAssertEqual(get(context) as? Bool, true)
+        XCTAssertEqual(context.values[hdrCursor] as? NSNumber, NSNumber(value: true), "Writes go through the context")
         XCTAssertTrue(page.editedSettings.isEmpty)
     }
 
@@ -233,7 +233,7 @@ final class SettingsNodeTests: XCTestCase {
     func testLazyItemsAreNotBuiltByWalking() {
         var built = false
         let page: [SettingsNode] = [
-            .popup(ProfileKey<Int>.characterEncoding, .lazy(rebuildOn: [NSLocale.currentLocaleDidChangeNotification]) {
+            .popup(ProfileKey<Int>.characterEncoding, .lazy(rebuildOn: [NSLocale.currentLocaleDidChangeNotification]) { _ in
                 built = true
                 return [.item(verbatim: "UTF-8", tag: 4)]
             })
@@ -291,7 +291,7 @@ final class SettingsNodeTests: XCTestCase {
             .popup(.cursorType, [.item("Box", tag: 0)])
                 .refinedBy(when: .equals(0), []),
             .popup(ProfileKey<String>.badgeText, [.item("Box", tag: 0)]),
-            .checkbox("Synthetic", synthetic: "s", get: { stored }, set: { stored = $0 })
+            .checkbox("Synthetic", synthetic: "s", get: { _ in stored }, set: { stored = $1 })
                 .refinedBy(when: .isOn, []),
             .group([]).excludedFromBulkCopy().onChange { _ in },
             .row("Label:", .checkbox("Blink", .blinkingCursor)).displayName("Other"),
@@ -369,8 +369,8 @@ final class SettingsNodeTests: XCTestCase {
             .section("Cursor", []).xib("cursorBox"),
             .custom(id: "statusBar", edits: [SettingReference(ProfileKey<[String: Any]>.statusBarLayout)]) { _ in NSView() }
                 .onChange { _ in }
-                .hasDefaultValue { true },
-            .textField(ProfileKey<Double>.cursorBoost, range: 0...1).range({ 0...1 }, dependsOn: SettingsConditionDependencies()),
+                .hasDefaultValue { _ in true },
+            .textField(ProfileKey<Double>.cursorBoost, range: 0...1).range({ _ in 0...1 }, dependsOn: SettingsConditionDependencies()),
         ]
         XCTAssertEqual(page.validate().count, 1)
         XCTAssertTrue(page.validate().first?.contains("onClamp or range on something other than an integer text field") == true)
@@ -420,8 +420,8 @@ final class SettingsNodeTests: XCTestCase {
         dependencies.settings = [margins]
         let page: [SettingsNode] = [
             .textField(ProfileKey<Int>.scrollbackLines, range: 1...1)
-                .range({ 1...limit }, dependsOn: dependencies)
-                .hasDefaultValue { true },
+                .range({ _ in 1...limit }, dependsOn: dependencies)
+                .hasDefaultValue { _ in true },
             .button("Configure Status Bar…", id: "statusBar") { _ in }
                 .edits([SettingReference(ProfileKey<[String: Any]>.statusBarLayout)])
                 .excludedFromBulkCopy(),
@@ -430,11 +430,11 @@ final class SettingsNodeTests: XCTestCase {
         ]
         XCTAssertEqual(page.validate(), [])
         let field = try XCTUnwrap(page.bindingVisits.first?.node)
-        XCTAssertEqual(field.dynamicIntegerRange?(), 1...10)
+        XCTAssertEqual(field.dynamicIntegerRange?(context), 1...10)
         limit = 20
-        XCTAssertEqual(field.dynamicIntegerRange?(), 1...20)
+        XCTAssertEqual(field.dynamicIntegerRange?(context), 1...20)
         XCTAssertEqual(field.rangeDependencies.settings, [margins])
-        XCTAssertEqual(field.hasDefaultValue?(), true)
+        XCTAssertEqual(field.hasDefaultValue?(context), true)
         XCTAssertEqual(page.editedSettings.map(\.name), ["Scrollback Lines", "Status Bar Layout", "Blinking Cursor"],
                        "Listed once each")
         XCTAssertEqual(page.bulkCopySettings.map(\.name), ["Scrollback Lines"])

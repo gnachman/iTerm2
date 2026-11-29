@@ -100,6 +100,12 @@ protocol SettingsConditionContext {
 
     /// The type of the profile being shown, if any.
     var profileType: ProfileType? { get }
+
+    /// Whether this is the Edit Session panel, editing one session's own profile.
+    var isEditingCurrentSession: Bool { get }
+
+    /// Whether the session being edited is a tmux session.
+    var isEditingTmuxSession: Bool { get }
 }
 
 /// What a condition depends on, so it can be re-evaluated when any of them changes.
@@ -131,8 +137,16 @@ indirect enum SettingsCondition {
     /// forms, so keep a profile-type test at the top level of a condition, not inside a negated
     /// group.
     case profileType(ProfileType)
-    /// Anything else. `changes` lists the notifications after which it must be re-evaluated.
-    case custom(name: String, changes: [Notification.Name], evaluate: () -> Bool)
+    /// The Edit Session panel is showing the page. This and editingTmuxSession are fixed for a
+    /// host and a profile, so they have no dependencies: hosts evaluate them again when the page
+    /// is shown and when the profile changes.
+    case editingCurrentSession
+    /// The session being edited is a tmux session.
+    case editingTmuxSession
+    /// Anything else. It must be re-evaluated after any of the `changes` notifications or a change
+    /// to any setting in `reads` (list every setting `evaluate` reads through the context).
+    case custom(name: String, changes: [Notification.Name] = [], reads: Set<SettingReference> = [],
+                evaluate: (SettingsConditionContext) -> Bool)
     case all([SettingsCondition])
     case any([SettingsCondition])
     case not(SettingsCondition)
@@ -161,8 +175,12 @@ indirect enum SettingsCondition {
                 return true
             }
             return !types.intersection(profileType).isEmpty
-        case .custom(_, _, let evaluate):
-            return evaluate()
+        case .editingCurrentSession:
+            return context.isEditingCurrentSession
+        case .editingTmuxSession:
+            return context.isEditingTmuxSession
+        case .custom(_, _, _, let evaluate):
+            return evaluate(context)
         case .all(let conditions):
             return conditions.allSatisfy { $0.evaluate(in: context) }
         case .any(let conditions):
@@ -186,8 +204,11 @@ indirect enum SettingsCondition {
             result.states.insert(id)
         case .profileType:
             result.profileType = true
-        case .custom(_, let changes, _):
+        case .custom(_, let changes, let reads, _):
             result.notifications.formUnion(changes)
+            result.settings.formUnion(reads)
+        case .editingCurrentSession, .editingTmuxSession:
+            break
         case .all(let conditions), .any(let conditions):
             for condition in conditions {
                 result.formUnion(condition.dependencies)
@@ -237,7 +258,11 @@ extension SettingsCondition: CustomStringConvertible {
                 names.append("browser")
             }
             return "profile type " + names.joined(separator: " or ")
-        case .custom(let name, _, _):
+        case .editingCurrentSession:
+            return "editing current session"
+        case .editingTmuxSession:
+            return "editing tmux session"
+        case .custom(let name, _, _, _):
             return name
         case .all(let conditions):
             return "(" + conditions.map(\.description).joined(separator: " and ") + ")"

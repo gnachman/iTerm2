@@ -337,11 +337,17 @@ struct SettingsGoldenFiles {
     }
 }
 
-/// A SettingsConditionContext with values set by the test.
-final class FakeSettingsConditionContext: SettingsConditionContext {
+/// A condition, node and page context with values set by the test. set(_:for:) stores into
+/// `values`; reveals are recorded.
+final class FakeSettingsConditionContext: PageContext {
     var values = [SettingReference: Any]()
     var states = Set<SettingsStateID>()
     var profileType: ProfileType? = .terminal
+    var window: NSWindow?
+    var isEditingCurrentSession = false
+    var isEditingTmuxSession = false
+    var profileIdentifier: String?
+    var revealed = [String]()
 
     func value(of setting: SettingReference) -> Any? {
         values[setting]
@@ -350,4 +356,19 @@ final class FakeSettingsConditionContext: SettingsConditionContext {
     func isTrue(_ state: SettingsStateID) -> Bool {
         states.contains(state)
     }
+
+    func set(_ value: Any?, for setting: SettingReference) {
+        values[setting] = value
+    }
+
+    func reveal(_ setting: SettingReference) {
+        revealed.append(setting.name)
+    }
+
+    func reveal(nodeIdentifier: String) {
+        revealed.append(nodeIdentifier)
+    }
+
+    func showHelp(_ help: SettingsHelp, from view: NSView) {}
+    func open(_ url: URL) {}
 }

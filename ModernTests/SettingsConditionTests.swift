@@ -10,6 +10,26 @@ import XCTest
 @testable import iTerm2SharedARC
 
 final class SettingsConditionTests: XCTestCase {
+    func testEditingConditionsAndCustomReads() {
+        let context = FakeSettingsConditionContext()
+        XCTAssertFalse(SettingsCondition.editingCurrentSession.evaluate(in: context))
+        context.isEditingCurrentSession = true
+        context.isEditingTmuxSession = true
+        XCTAssertTrue(SettingsCondition.editingCurrentSession.evaluate(in: context))
+        XCTAssertTrue(SettingsCondition.editingTmuxSession.evaluate(in: context))
+        XCTAssertEqual(SettingsCondition.editingCurrentSession.dependencies, SettingsConditionDependencies())
+
+        let blink = SettingReference(ProfileKey<Bool>.blinkingCursor)
+        let custom = SettingsCondition.custom(name: "reads blink", reads: [blink]) {
+            ($0.value(of: blink) as? NSNumber)?.boolValue == true
+        }
+        XCTAssertEqual(custom.dependencies.settings, [blink])
+        XCTAssertFalse(custom.evaluate(in: context))
+        context.values[blink] = NSNumber(value: true)
+        XCTAssertTrue(custom.evaluate(in: context))
+        XCTAssertEqual((!SettingsCondition.editingCurrentSession).description, "not editing current session")
+    }
+
     private let blinks = SettingReference(ProfileKey<Bool>.blinkingCursor)
     private let fakeState = SettingsStateID("SettingsConditionTests.fake")
 
@@ -77,7 +97,7 @@ final class SettingsConditionTests: XCTestCase {
         let notification = Notification.Name("SettingsConditionTests.changed")
         let condition = SettingsCondition.setting(ProfileKey<Bool>.blinkingCursor, .isOn)
             && !(SettingsCondition.state(fakeState) || .profileType(.browser))
-            && .custom(name: "custom", changes: [notification], evaluate: { true })
+            && .custom(name: "custom", changes: [notification], evaluate: { _ in true })
             && .setting(GlobalKey<Int>.tabViewType, .equals(1))
         let dependencies = condition.dependencies
         XCTAssertEqual(dependencies.settings, [blinks, SettingReference(GlobalKey<Int>.tabViewType)])
