@@ -152,7 +152,7 @@ extension GlobalKey where Value == Int {
     static var aiVectorStore: Self { Self("AIVectorStore") }
     static var aiVendor: Self { Self("AIVendor") }
     static var apiAuthenticationMethod: Self { Self("API Authentication Method") }
-    static var functionKey: Self { Self("FunctionKey") }
+    static var functionKeyRemapping: Self { Self("FunctionKey") }
     static var hotkeyChar: Self { Self("HotkeyChar") }
     static var hotkeyCode: Self { Self("HotkeyCode") }
     static var hotkeyModifiers: Self { Self("HotkeyModifiers") }

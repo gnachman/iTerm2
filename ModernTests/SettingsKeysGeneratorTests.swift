@@ -97,6 +97,35 @@ final class SettingsKeysGeneratorTests: XCTestCase {
         "Triggers": "[Any]",
     ]
 
+    private static var globalDefaults: [AnyHashable: Any] {
+        (iTermPreferences.defaultValueMap() ?? [:]) as [AnyHashable: Any]
+    }
+
+    private static var profileDefaults: [AnyHashable: Any] {
+        iTermProfilePreferences.defaultValueMap()
+    }
+
+    /// Profile keys the generator emits that have no default: keys in allKeys without a
+    /// default, and keys whose value is computed.
+    private static var profileKeysWithoutDefaults: Set<String> {
+        Set(iTermProfilePreferences.allKeys())
+            .union(computedProfileKeys)
+            .subtracting(profileDefaults.keys.compactMap { $0 as? String })
+    }
+
+    private static var computedProfileKeys: [String] {
+        iTermProfilePreferences.computedObjectDictionary().keys.compactMap { $0 as? String }
+    }
+
+    /// Swift names that differ from the ones derived from the key, to keep names unique across
+    /// global and profile keys (leading-dot syntax can't choose between a GlobalKey and a
+    /// ProfileKey of the same name).
+    private static let identifierOverrides: [String: String] = [
+        // The global modifier remapping for the fn key; "Function Key" is the profile setting
+        // for what the fn key sends.
+        "FunctionKey": "functionKeyRemapping",
+    ]
+
     /// The order types appear in the generated file.
     private static let typeOrder = ["Bool", "Int", "Double", "String", "[Any]", "[String: Any]"]
 
@@ -113,12 +142,20 @@ final class SettingsKeysGeneratorTests: XCTestCase {
 
     /// Every key in deprecatedKeys and explicitTypes must still exist, so the lists don't go stale.
     func testListsNameExistingKeys() {
-        let global = Set((iTermPreferences.defaultValueMap() as [AnyHashable: Any]).keys.compactMap { $0 as? String })
-        let computed = (iTermProfilePreferences.computedObjectDictionary() as? [AnyHashable: Any] ?? [:]).keys.compactMap { $0 as? String }
+        let global = Set(Self.globalDefaults.keys.compactMap { $0 as? String })
+        let computed = Self.computedProfileKeys
         let profile = Set(iTermProfilePreferences.allKeys()).union(computed)
         XCTAssertEqual(Self.deprecatedKeys.subtracting(global).sorted(), [], "No longer global settings")
         XCTAssertEqual(Set(Self.explicitTypes.keys).subtracting(global).subtracting(profile).sorted(), [],
                        "No longer settings")
+    }
+
+    /// A name used by both a global and a profile key would make leading-dot syntax ambiguous.
+    func testNoNameIsSharedByGlobalAndProfileKeys() throws {
+        let global = Set(try Self.entries(defaults: Self.globalDefaults, keysWithoutDefaults: []).map(\.identifier))
+        let profile = Set(try Self.entries(defaults: Self.profileDefaults,
+                                           keysWithoutDefaults: Self.profileKeysWithoutDefaults).map(\.identifier))
+        XCTAssertEqual(global.intersection(profile).sorted(), [], "Add these to identifierOverrides")
     }
 
     func testIdentifiers() {
@@ -141,9 +178,9 @@ final class SettingsKeysGeneratorTests: XCTestCase {
     /// A key's type, inferred from its default, must suit the control Settings uses for it. (For
     /// example, a field that stores a double whose default is written as an integer.)
     func testTypesSuitTheirControls() throws {
-        let global = Dictionary(uniqueKeysWithValues: try Self.entries(defaults: iTermPreferences.defaultValueMap() as [AnyHashable: Any],
+        let global = Dictionary(uniqueKeysWithValues: try Self.entries(defaults: Self.globalDefaults,
                                                                        keysWithoutDefaults: []).map { ($0.name, $0.type) })
-        let profileDefaults = iTermProfilePreferences.defaultValueMap() as? [AnyHashable: Any] ?? [:]
+        let profileDefaults = Self.profileDefaults
         let profile = Dictionary(uniqueKeysWithValues: try Self.entries(defaults: profileDefaults,
                                                                         keysWithoutDefaults: []).map { ($0.name, $0.type) })
         var mismatches = Set<String>()
@@ -206,13 +243,9 @@ final class SettingsKeysGeneratorTests: XCTestCase {
     }
 
     private static func generate() throws -> String {
-        let global = try entries(defaults: iTermPreferences.defaultValueMap() as [AnyHashable: Any],
+        let global = try entries(defaults: Self.globalDefaults,
                                  keysWithoutDefaults: [])
-        let profileDefaults = iTermProfilePreferences.defaultValueMap() as? [AnyHashable: Any] ?? [:]
-        let computed = (iTermProfilePreferences.computedObjectDictionary() as? [AnyHashable: Any] ?? [:]).keys.compactMap { $0 as? String }
-        let profileKeys = Set(iTermProfilePreferences.allKeys()).union(computed)
-        let withoutDefaults = profileKeys.subtracting(profileDefaults.keys.compactMap { $0 as? String })
-        let profile = try entries(defaults: profileDefaults, keysWithoutDefaults: withoutDefaults)
+        let profile = try entries(defaults: Self.profileDefaults, keysWithoutDefaults: Self.profileKeysWithoutDefaults)
 
         var lines = [
             "//",
@@ -251,7 +284,7 @@ final class SettingsKeysGeneratorTests: XCTestCase {
                 unknown.append(name)
                 continue
             }
-            result.append(Entry(identifier: identifier(for: name), name: name, type: type))
+            result.append(Entry(identifier: identifierOverrides[name] ?? identifier(for: name), name: name, type: type))
         }
         XCTAssertEqual(unknown.sorted(), [], "Add these keys to explicitTypes in SettingsKeysGeneratorTests.swift")
         let duplicates = Dictionary(grouping: result, by: \.identifier).filter { $0.value.count > 1 }

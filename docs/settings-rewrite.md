@@ -537,6 +537,31 @@ exist before the first conversion.
     follow stored strings but read oddly (.copySelection = SelectionCopiesText, .tabViewType =
     TabPosition, .promptBeforeClosing2 = KEY_PROMPT_CLOSE).
 
+- Phase 2b (conditions + state registry): DONE after 2 review rounds.
+  - `sources/Settings/Framework/SettingsCondition.swift`: `SettingReference` (scope + name, from
+    a GlobalKey/ProfileKey); `SettingPredicate<Value>` typed by key value type (Bool: isOn/isOff;
+    Int: equals/oneOf/greaterThan; Double: greaterThan/lessThan; String: isEmpty/isNotEmpty/
+    equals); `indirect enum SettingsCondition` (.setting via `setting(_:_:)`, .state, .profileType,
+    .custom(name:changes:evaluate:), .all/.any/.not, .always; `&&`, `||`, `!`), with
+    `evaluate(in: SettingsConditionContext)` and `dependencies` (settings, states, profileType,
+    notifications) derived from the condition; `SettingsValueConversion` turns stored
+    NSNumber/NSString into the key's type. A profile-type condition with no profile shown is true.
+  - `sources/Settings/Framework/SettingsState.swift`: `SettingsStateID`, `SettingsStateSource`
+    (read + change notifications), `SettingsStateRegistry` (shared; register, isTrue, observe ->
+    `SettingsStateObservation`). No real states registered yet; they come with the pages that
+    need them.
+  - Tests: ModernTests/SettingsConditionTests.swift (fake context).
+  - Fixed compiler warnings left in SettingsKeysGeneratorTests by phase 2a (casts that always
+    succeed / may fail).
+  - Review round 1: `.functionKey` was ambiguous (GlobalKey "FunctionKey" and ProfileKey
+    "Function Key"); generator now has `identifierOverrides` (FunctionKey -> functionKeyRemapping)
+    and a test that no name is shared by global and profile keys. With no profile shown, a
+    negated profile-type condition is also true (neither hides anything). `&&`/`||` chains
+    flatten. A missing value counts as off/empty and fails numeric/equality tests. Profile types described by name. Registry
+    documents main-thread use and register-before-observe, and DLogs unregistered states.
+    Round 2: the cross-scope name test covers every emitted profile key; the negation rule holds
+    only for `.profileType` and its direct `.not` (keep profile-type tests at the top level).
+
 ## Phase 0b notes (snapshot tool research)
 
 - Panes: PreferencePanel `searchableViewControllers` (PreferencePanel.m:~1432; not in the
