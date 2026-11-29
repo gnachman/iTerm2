@@ -30,8 +30,7 @@ class iTermMoveTabToWindowBuiltInFunction: NSObject, iTermBuiltInFunctionProtoco
     class func moveTab(withID tabID: String?,
                        completion: @escaping iTermBuiltInFunctionCompletionBlock) {
         let controller = iTermController.sharedInstance()
-        let tab = controller?.tab(withID: tabID)
-        guard tabID != nil else {
+        guard let tab = controller?.tab(withID: tabID) else {
             completion(nil, error(code: 1,
                                   description: String(localized: "MoveTabToWindow.NoSuchTab",
                                                       defaultValue: "No such tab",
