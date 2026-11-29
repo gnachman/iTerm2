@@ -7,7 +7,6 @@
 
 #import "iTermAPIHelper.h"
 
-#import "iTermAPICreateTabFocusDeferral.h"
 #import "iTerm2SharedARC-Swift.h"
 
 #import "CVector.h"
