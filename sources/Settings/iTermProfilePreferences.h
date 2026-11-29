@@ -24,6 +24,9 @@ extern NSString *const kProfilePreferenceInitialDirectoryAdvancedValue;
 + (BOOL)valueIsLegal:(id)value forKey:(NSString *)key;
 + (id _Nullable)defaultObjectForKey:(NSString *)key;
 + (NSDictionary *)defaultValueMap;
+// Keys whose value is computed from a profile (with a legacy default, for example), mapped to the
+// blocks that compute them. Some of these keys have no entry in defaultValueMap.
++ (NSDictionary *)computedObjectDictionary;
 
 + (void)commitModel:(ProfileModel *)model;
 
