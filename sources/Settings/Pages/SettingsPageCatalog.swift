@@ -1,0 +1,19 @@
+//
+//  SettingsPageCatalog.swift
+//  iTerm2
+//
+//  Every converted Settings page, so code that has only an identifier (such as an Objective-C
+//  view controller hosting a page in the classic window) can find its type.
+//
+
+import Foundation
+
+enum SettingsPageCatalog {
+    static let all: [SettingsPage.Type] = [
+        PointerGeneralPage.self,
+    ]
+
+    static func page(identifier: String) -> SettingsPage.Type? {
+        all.first { $0.identifier == identifier }
+    }
+}

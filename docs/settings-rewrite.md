@@ -675,6 +675,58 @@ exist before the first conversion.
     with no visible controls is removed today; in the new window, give its page a
     visible(when:) on its place.
 
+- Phase 3 (Legacy adapter + first conversion: Pointer > General): DONE after 2 review rounds (round 2: popup item titles checked per tag).
+  - `sources/Settings/Pages/PointerGeneralPage.swift`: the first real page. Rows “Clicks:”,
+    “Focus:” (Focus follows mouse refinedBy “…even to views”), “Mouse Reporting:”, and “Preview
+    links on hover:” (popup + Configure… button, node id `configureQuickLook`). The Quick Look
+    sheet's state moved from the view controller to the page. Pointer > Bindings (a table,
+    PointerPrefsController) is unchanged.
+  - `sources/Settings/Pages/SettingsPageCatalog.swift`: every converted page type, looked up by
+    identifier (Objective-C can't pass Swift metatypes).
+  - `sources/Settings/Legacy/SettingsLegacyPageHost.swift` (`iTermSettingsLegacyPageHost`):
+    `initWithPageIdentifier:container:` + `bind` in awakeFromNib. For each node with a binding
+    it finds the XIB control by `.xib("name")` (ivar `_name`, read with object_getIvar, not KVC),
+    calls defineControl:key:relatedView:type:, wires onChange, and turns the enabled condition
+    into shouldBeEnabled + addShouldBeEnabledDependencyOnSetting (sorted) + state/notification
+    observations, then updateEnabledStateForInfo. Asserts popup tags equal the XIB's. Buttons
+    have no outlets: the container's IBAction forwards to
+    `performActionForNodeWithIdentifier:` (convention: node id == selector name without the
+    colon; tested). It is the node's PageContext (global values via iTermPreferences, reveal via
+    SettingsRouter). Supports only what Pointer uses (global scope, checkbox, tag/string popup
+    with .menu style, button, onChange, enabled conditions); everything else stops with
+    it_fatalError/it_assert so the next conversion knows what to add. Not yet: profile scope,
+    synthetic bindings, visible conditions, help, displayName/unsearchable/hiddenFromActions,
+    text fields, page lifecycle hooks (Pointer needs none).
+  - PointerPreferencesViewController.m is now outlets + awakeFromNib + the forwarding IBAction.
+  - Snapshot tests (structure and enabled state) pass unchanged.
+  - Tests: ModernTests/SettingsLegacyPageTests.swift: catalog pages validate and every catalog
+    page has a conversion entry; every settingChanged: control in the tab is claimed by a node
+    bound to the same key, and every other XIB button has a button node named after its action;
+    English strings of page and XIB tab are equal sets (catches drift either way); clicking the
+    XIB checkboxes posts the page's notifications.
+  - Strings: 18 `Settings.Pointer.*` keys in Localizable.xcstrings. New
+    `tools/copy_settings_translations.py` copies translations from the XIB catalogs (and other
+    code strings) with identical English when all sources agree; `--prefer KEY=SOURCE` settles
+    conflicts (used for “General” in Russian: the Pointer tab's own label). It writes the
+    catalog in xcstringstool's serialization (`" : "` separators, no trailing newline):
+    `make extract-strings` does NOT renormalize a catalog it has nothing to sync. The three
+    Quick Look strings had no translations anywhere (they're also untranslated in the XIB
+    catalog, so the classic window still shows them in English); translations were written
+    from the QuickLookSettings.* terminology. In XIB mode the XIB's own strings are what users
+    see; the page's strings matter once the new window exists.
+  - Review round 1: the host now stops on every unsupported modifier (on bound and unbound
+    nodes: visible, help, helpButton outlet, displayName, unsearchable, hiddenFromActions,
+    willChange, onBuild, onClamp, hasDefaultValue, whenDisabled, appearanceVariants,
+    allowsUnlistedValue, ref, edits; enabled/onChange on nodes that edit nothing; kinds other
+    than checkbox/popup/button/containers; popups other than fixed tag items). `.xib(label:)`
+    becomes defineControl's relatedView. Tooltips are allowed (the XIB has its own) and the
+    page now declares all five of this tab's; the strings test compares tooltips and each
+    control's title and tooltip individually (straight vs curly apostrophes are treated as
+    equal, here and in the translation script, since some XIB strings use straight ones).
+    The catalog diff must contain only the page's keys: `make extract-strings` also picks up
+    unrelated untranslated keys from other commits (SpacesRestorationNotice.* here), which
+    were removed from this commit.
+
 ## Phase 0b notes (snapshot tool research)
 
 - Panes: PreferencePanel `searchableViewControllers` (PreferencePanel.m:~1432; not in the

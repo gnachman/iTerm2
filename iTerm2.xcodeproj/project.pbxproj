@@ -7,6 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		5EFFE2E1AC0C0B3E8B718739 /* SettingsLegacyPageHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E294F1D5A49E8DD55D07A7B /* SettingsLegacyPageHost.swift */; };
+		EE9EB8817A946E589A149F48 /* SettingsPageCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26814156453C8685E20E090A /* SettingsPageCatalog.swift */; };
+		52BCBEFF47F004D01DDA140A /* PointerGeneralPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6BBC52560A054743E2F434D /* PointerGeneralPage.swift */; };
 		9726236E1E61F7C5F60FCEFA /* RailroadCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86E02B43C256211BC311FA47 /* RailroadCore.swift */; };
 		8B03A488C649FDED65C34DD6 /* RailroadText.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4CE27DDC6DCC76DC7A8B428 /* RailroadText.swift */; };
 		EE927BC71DA9521E15F1367D /* RailroadDSL.swift in Sources */ = {isa = PBXBuildFile; fileRef = 077194546A4B54945F61264C /* RailroadDSL.swift */; };
@@ -5260,6 +5263,9 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		6E294F1D5A49E8DD55D07A7B /* SettingsLegacyPageHost.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SettingsLegacyPageHost.swift; sourceTree = "<group>"; };
+		26814156453C8685E20E090A /* SettingsPageCatalog.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SettingsPageCatalog.swift; sourceTree = "<group>"; };
+		B6BBC52560A054743E2F434D /* PointerGeneralPage.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PointerGeneralPage.swift; sourceTree = "<group>"; };
 		00531426DCDEA978FC98C55A /* iTermWindowSpace.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = iTermWindowSpace.swift; sourceTree = "<group>"; };
 		86E02B43C256211BC311FA47 /* RailroadCore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RailroadCore.swift; sourceTree = "<group>"; };
 		E4CE27DDC6DCC76DC7A8B428 /* RailroadText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RailroadText.swift; sourceTree = "<group>"; };
@@ -13366,6 +13372,8 @@
 				A6B14FF52F98532E006C7417 /* Profiles */,
 				A76E36EAF84926D313FE3444 /* Framework */,
 				ACF09B63D7454725B05DA836 /* Window */,
+				C1C8667F23F2345758A39F02 /* Pages */,
+				89F7A680013C9BFB57B72207 /* Legacy */,
 				A6A2699A190319A000437DA9 /* ProfilesAdvancedPreferencesViewController.h */,
 				A6A2699B190319A000437DA9 /* ProfilesAdvancedPreferencesViewController.m */,
 				A6E713BD18FCF036008D94DD /* ProfilesColorsPreferencesViewController.h */,
@@ -13419,6 +13427,23 @@
 				F1D980C366E8556B79244BC9 /* WindowArrangementNamePrompt.swift */,
 			);
 			path = Settings;
+			sourceTree = "<group>";
+		};
+		C1C8667F23F2345758A39F02 /* Pages */ = {
+			isa = PBXGroup;
+			children = (
+				B6BBC52560A054743E2F434D /* PointerGeneralPage.swift */,
+				26814156453C8685E20E090A /* SettingsPageCatalog.swift */,
+			);
+			path = Pages;
+			sourceTree = "<group>";
+		};
+		89F7A680013C9BFB57B72207 /* Legacy */ = {
+			isa = PBXGroup;
+			children = (
+				6E294F1D5A49E8DD55D07A7B /* SettingsLegacyPageHost.swift */,
+			);
+			path = Legacy;
 			sourceTree = "<group>";
 		};
 		ACF09B63D7454725B05DA836 /* Window */ = {
@@ -20980,6 +21005,9 @@
 				3A34A690499F2FB74799E646 /* SettingsState.swift in Sources */,
 				93CDE785D2F74E4B753639A9 /* SettingsNode.swift in Sources */,
 				750DE830F0E7E579B9C2ED95 /* SettingsPage.swift in Sources */,
+				5EFFE2E1AC0C0B3E8B718739 /* SettingsLegacyPageHost.swift in Sources */,
+				EE9EB8817A946E589A149F48 /* SettingsPageCatalog.swift in Sources */,
+				52BCBEFF47F004D01DDA140A /* PointerGeneralPage.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

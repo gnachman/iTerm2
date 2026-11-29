@@ -132,6 +132,7 @@
 #import "URLAction.h"
 #import "iTermCancelable.h"
 #import "iTermPreferencesBaseViewController.h"
+#import "PointerPreferencesViewController.h"
 #import "iTermProfilePreferences.h"
 #import "iTermProfileReadRecorder.h"
 #import "iTermProfileSearchToken.h"
