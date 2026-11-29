@@ -315,3 +315,17 @@ Bug Fixes:
   “Session Restarted” banner, could stay a
   brown block after the image became
   available.
+- In Settings > Profiles, a setting that is only
+  available when another is turned on (such as
+  Progress Bar Height and Enable Progress Bars)
+  now updates for every profile when you change
+  the other one, and when you select a profile.
+  A field’s stepper now turns off along with the
+  field.
+- When a session offers to show one of its
+  settings, for example after a program’s
+  attempt to resize the window was denied, it
+  now opens Edit Session only if the session has
+  its own value for that setting. Otherwise it
+  opens the session’s profile in Settings, where
+  the change takes effect.

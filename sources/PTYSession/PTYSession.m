@@ -17583,8 +17583,10 @@ static NSUInteger PTYSessionMinimumTurdLength(PTYSessionTurdType turdType) {
 }
 
 - (void)revealProfileSettingWithKey:(NSString *)key {
-    const BOOL editSession = (self.isDivorced && ([_overriddenFields containsObject:KEY_STATUS_BAR_LAYOUT] ||
-                                                  [_overriddenFields containsObject:KEY_SHOW_STATUS_BAR]));
+    // Edit this session's own profile only if it overrides this setting.
+    const BOOL editSession = [iTermProfileSettingsTarget editsSessionProfileWhenDivorced:self.isDivorced
+                                                                          overriddenKeys:_overriddenFields
+                                                                                    keys:@[ key ]];
     NSString *guid = editSession ? _profile[KEY_GUID] : _originalProfile[KEY_GUID];
     [iTermSettingsRouter revealSettingWithKey:key
                             inProfileWithGuid:guid
@@ -25452,8 +25454,9 @@ resolveSymlinksInDirectory:(NSString *)directory
 }
 
 - (void)statusBarOpenPreferencesToComponent:(nullable id<iTermStatusBarComponent>)component {
-    const BOOL editSession = (self.isDivorced && ([_overriddenFields containsObject:KEY_STATUS_BAR_LAYOUT] ||
-                                                  [_overriddenFields containsObject:KEY_SHOW_STATUS_BAR]));
+    const BOOL editSession = [iTermProfileSettingsTarget editsSessionProfileWhenDivorced:self.isDivorced
+                                                                          overriddenKeys:_overriddenFields
+                                                                                    keys:@[ KEY_STATUS_BAR_LAYOUT, KEY_SHOW_STATUS_BAR ]];
     NSString *guid = editSession ? _profile[KEY_GUID] : _originalProfile[KEY_GUID];
     [iTermSettingsRouter editStatusBarComponentWithIdentifier:component.statusBarComponentIdentifier
                                                   profileGuid:guid
