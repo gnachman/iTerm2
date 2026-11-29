@@ -404,7 +404,6 @@
 		1D6ED92719AEA20D005A7799 /* TmuxHistoryParser.h in Headers */ = {isa = PBXBuildFile; fileRef = 1DB67CEF1485C578005849A1 /* TmuxHistoryParser.h */; };
 		1D6ED92819AEA20D005A7799 /* TmuxStateParser.h in Headers */ = {isa = PBXBuildFile; fileRef = 1DB67CF31486BD3D005849A1 /* TmuxStateParser.h */; };
 		1D6ED92919AEA20D005A7799 /* SolidColorView.h in Headers */ = {isa = PBXBuildFile; fileRef = 1DC38816148E840600B89F7C /* SolidColorView.h */; };
-		1D6ED92A19AEA20D005A7799 /* IntervalMap.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D7B9A671491D82F003A2A22 /* IntervalMap.h */; };
 		1D6ED92B19AEA20D005A7799 /* iTermSizeRememberingView.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D8CDF501958F31700FE1BEE /* iTermSizeRememberingView.h */; };
 		1D6ED92C19AEA20D005A7799 /* SmartMatch.h in Headers */ = {isa = PBXBuildFile; fileRef = A68A30C4186D0F36007F550F /* SmartMatch.h */; };
 		1D6ED92D19AEA20D005A7799 /* PTYSplitView.h in Headers */ = {isa = PBXBuildFile; fileRef = 1DD6707514934ADE008E4361 /* PTYSplitView.h */; };
@@ -542,7 +541,6 @@
 		1D72439011F416F300BD4924 /* LineBuffer.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D72438F11F416F300BD4924 /* LineBuffer.h */; };
 		1D72A4D51BE9707A0042174A /* iTermWebViewWrapperViewController.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D72A4D31BE9707A0042174A /* iTermWebViewWrapperViewController.h */; };
 		1D78B55E183EE1C000014D49 /* LineBufferPosition.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D78B55C183EE1C000014D49 /* LineBufferPosition.h */; };
-		1D7B9A691491D82F003A2A22 /* IntervalMap.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D7B9A671491D82F003A2A22 /* IntervalMap.h */; };
 		1D7C18811275D22900461E55 /* PasteboardHistory.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D7C187F1275D22900461E55 /* PasteboardHistory.h */; };
 		1D7C1D1212772ECC00461E55 /* NSDateFormatterExtras.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D7C1D1012772ECC00461E55 /* NSDateFormatterExtras.h */; };
 		1D81F0C0183C3C2D00910838 /* NSView+RecursiveDescription.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D81F0BE183C3C2D00910838 /* NSView+RecursiveDescription.h */; };
@@ -1701,7 +1699,7 @@
 		A62A78162F987C07007CAA0B /* EquivalenceClassSet.m in Sources */ = {isa = PBXBuildFile; fileRef = A62A780E2F987C07007CAA0B /* EquivalenceClassSet.m */; };
 		A62A78172F987C07007CAA0B /* IntervalTree.m in Sources */ = {isa = PBXBuildFile; fileRef = A62A78112F987C07007CAA0B /* IntervalTree.m */; };
 		A62A78182F987C07007CAA0B /* iTermMinimumSubsequenceMatcher.m in Sources */ = {isa = PBXBuildFile; fileRef = A62A78122F987C07007CAA0B /* iTermMinimumSubsequenceMatcher.m */; };
-		A62A78192F987C07007CAA0B /* IntervalMap.m in Sources */ = {isa = PBXBuildFile; fileRef = A62A780F2F987C07007CAA0B /* IntervalMap.m */; };
+		2A5C665D430CFA7865344D2D /* IntervalMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE196B5BBDBD2E57E4874214 /* IntervalMap.swift */; };
 		A62A78202F987C34007CAA0B /* AATree.h in Headers */ = {isa = PBXBuildFile; fileRef = A62A781A2F987C34007CAA0B /* AATree.h */; };
 		A62A78212F987C34007CAA0B /* AATreeNode.h in Headers */ = {isa = PBXBuildFile; fileRef = A62A781C2F987C34007CAA0B /* AATreeNode.h */; };
 		A62A78222F987C34007CAA0B /* AATreeNode.m in Sources */ = {isa = PBXBuildFile; fileRef = A62A781D2F987C34007CAA0B /* AATreeNode.m */; };
@@ -5476,7 +5474,6 @@
 		1D72A4D41BE9707A0042174A /* iTermWebViewWrapperViewController.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = iTermWebViewWrapperViewController.m; sourceTree = "<group>"; };
 		1D78B55C183EE1C000014D49 /* LineBufferPosition.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = LineBufferPosition.h; sourceTree = "<group>"; tabWidth = 4; };
 		1D78B55D183EE1C000014D49 /* LineBufferPosition.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = LineBufferPosition.m; sourceTree = "<group>"; tabWidth = 4; };
-		1D7B9A671491D82F003A2A22 /* IntervalMap.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = IntervalMap.h; sourceTree = "<group>"; tabWidth = 4; };
 		1D7C187F1275D22900461E55 /* PasteboardHistory.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = PasteboardHistory.h; sourceTree = "<group>"; tabWidth = 4; };
 		1D7C18801275D22900461E55 /* PasteboardHistory.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = PasteboardHistory.m; sourceTree = "<group>"; tabWidth = 4; };
 		1D7C1D1012772ECC00461E55 /* NSDateFormatterExtras.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = NSDateFormatterExtras.h; sourceTree = "<group>"; tabWidth = 4; };
@@ -6674,7 +6671,7 @@
 		A62A780C2F987C07007CAA0B /* CVector.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = CVector.h; sourceTree = "<group>"; };
 		A62A780D2F987C07007CAA0B /* CVector.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = CVector.m; sourceTree = "<group>"; };
 		A62A780E2F987C07007CAA0B /* EquivalenceClassSet.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EquivalenceClassSet.m; sourceTree = "<group>"; };
-		A62A780F2F987C07007CAA0B /* IntervalMap.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = IntervalMap.m; sourceTree = "<group>"; };
+		CE196B5BBDBD2E57E4874214 /* IntervalMap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IntervalMap.swift; sourceTree = "<group>"; };
 		A62A78102F987C07007CAA0B /* IntervalTree.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = IntervalTree.h; sourceTree = "<group>"; };
 		A62A78112F987C07007CAA0B /* IntervalTree.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = IntervalTree.m; sourceTree = "<group>"; };
 		A62A78122F987C07007CAA0B /* iTermMinimumSubsequenceMatcher.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermMinimumSubsequenceMatcher.m; sourceTree = "<group>"; };
@@ -11189,8 +11186,7 @@
 				A62A77CC2F987BDB007CAA0B /* GridCoordArray.swift */,
 				A62A77CD2F987BDB007CAA0B /* Interval+Additions.h */,
 				A62A77CE2F987BDB007CAA0B /* Interval+Additions.m */,
-				1D7B9A671491D82F003A2A22 /* IntervalMap.h */,
-				A62A780F2F987C07007CAA0B /* IntervalMap.m */,
+				CE196B5BBDBD2E57E4874214 /* IntervalMap.swift */,
 				A62A78102F987C07007CAA0B /* IntervalTree.h */,
 				A62A78112F987C07007CAA0B /* IntervalTree.m */,
 				A62A77CF2F987BDB007CAA0B /* iTermBijection.h */,
@@ -15781,7 +15777,6 @@
 				1D6ED92719AEA20D005A7799 /* TmuxHistoryParser.h in Headers */,
 				1D6ED92819AEA20D005A7799 /* TmuxStateParser.h in Headers */,
 				1D6ED92919AEA20D005A7799 /* SolidColorView.h in Headers */,
-				1D6ED92A19AEA20D005A7799 /* IntervalMap.h in Headers */,
 				1D6ED92B19AEA20D005A7799 /* iTermSizeRememberingView.h in Headers */,
 				1D6ED92C19AEA20D005A7799 /* SmartMatch.h in Headers */,
 				1D6ED92D19AEA20D005A7799 /* PTYSplitView.h in Headers */,
@@ -16119,7 +16114,6 @@
 				1DB67CF11485C578005849A1 /* TmuxHistoryParser.h in Headers */,
 				1DB67CF51486BD3D005849A1 /* TmuxStateParser.h in Headers */,
 				1DC38818148E840700B89F7C /* SolidColorView.h in Headers */,
-				1D7B9A691491D82F003A2A22 /* IntervalMap.h in Headers */,
 				1D8CDF521958F31700FE1BEE /* iTermSizeRememberingView.h in Headers */,
 				A68A30C6186D0F37007F550F /* SmartMatch.h in Headers */,
 				1DD6707714934ADE008E4361 /* PTYSplitView.h in Headers */,
@@ -20852,6 +20846,7 @@
 				29E20481D55B6787AB1F29AA /* SnoozeDurationPrompt.swift in Sources */,
 				BA1BD711987039E03EB47AFD /* iTermFileURLFragmentLocation.swift in Sources */,
 				B2BC2C2AAC68C1AA65FA65A7 /* iTermDirectoryTree.swift in Sources */,
+				2A5C665D430CFA7865344D2D /* IntervalMap.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -21097,7 +21092,6 @@
 				A62A78162F987C07007CAA0B /* EquivalenceClassSet.m in Sources */,
 				A62A78172F987C07007CAA0B /* IntervalTree.m in Sources */,
 				A62A78182F987C07007CAA0B /* iTermMinimumSubsequenceMatcher.m in Sources */,
-				A62A78192F987C07007CAA0B /* IntervalMap.m in Sources */,
 				1DDC09441B4DB9A600B1A910 /* iTermClearView.m in Sources */,
 				A6CEC10B1DCE8146009F4FD2 /* GPBDictionary.m in Sources */,
 				A6C7638E1B45C52B00E3C992 /* iTermShellHistoryController.m in Sources */,
