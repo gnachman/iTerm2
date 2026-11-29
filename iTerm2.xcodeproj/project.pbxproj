@@ -2427,8 +2427,7 @@
 		A65FF3C220F18547008BD0AE /* iTermMiniSearchFieldViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = A65FF3BF20F18547008BD0AE /* iTermMiniSearchFieldViewController.m */; };
 		A6614C74210AE3FD0001EAA3 /* iTermStatusBarProgressComponent.h in Headers */ = {isa = PBXBuildFile; fileRef = A6614C72210AE3FD0001EAA3 /* iTermStatusBarProgressComponent.h */; };
 		A6614C75210AE3FD0001EAA3 /* iTermStatusBarProgressComponent.m in Sources */ = {isa = PBXBuildFile; fileRef = A6614C73210AE3FD0001EAA3 /* iTermStatusBarProgressComponent.m */; };
-		A6614C7C210AE7350001EAA3 /* iTermPasteViewManager.h in Headers */ = {isa = PBXBuildFile; fileRef = A6614C7A210AE7350001EAA3 /* iTermPasteViewManager.h */; };
-		A6614C7D210AE7350001EAA3 /* iTermPasteViewManager.m in Sources */ = {isa = PBXBuildFile; fileRef = A6614C7B210AE7350001EAA3 /* iTermPasteViewManager.m */; };
+		6D74BB3EFD1105E65A5BEA18 /* iTermPasteViewManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = F05C5574228162AA6AAF1DCF /* iTermPasteViewManager.swift */; };
 		A662B2472D937C6D00C3D79A /* NSTableView+iTerm.swift in Sources */ = {isa = PBXBuildFile; fileRef = A662B2462D937C6900C3D79A /* NSTableView+iTerm.swift */; };
 		A663010819CFCE74004AF81C /* SuppressAllOutput.png in Resources */ = {isa = PBXBuildFile; fileRef = A663010619CFCE74004AF81C /* SuppressAllOutput.png */; };
 		A663010A19CFCE74004AF81C /* SuppressAllOutput.png in Resources */ = {isa = PBXBuildFile; fileRef = A663010619CFCE74004AF81C /* SuppressAllOutput.png */; };
@@ -7270,8 +7269,7 @@
 		A65FF3BF20F18547008BD0AE /* iTermMiniSearchFieldViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermMiniSearchFieldViewController.m; sourceTree = "<group>"; };
 		A6614C72210AE3FD0001EAA3 /* iTermStatusBarProgressComponent.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermStatusBarProgressComponent.h; sourceTree = "<group>"; };
 		A6614C73210AE3FD0001EAA3 /* iTermStatusBarProgressComponent.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermStatusBarProgressComponent.m; sourceTree = "<group>"; };
-		A6614C7A210AE7350001EAA3 /* iTermPasteViewManager.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermPasteViewManager.h; sourceTree = "<group>"; };
-		A6614C7B210AE7350001EAA3 /* iTermPasteViewManager.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermPasteViewManager.m; sourceTree = "<group>"; };
+		F05C5574228162AA6AAF1DCF /* iTermPasteViewManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iTermPasteViewManager.swift; sourceTree = "<group>"; };
 		A662B2462D937C6900C3D79A /* NSTableView+iTerm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "NSTableView+iTerm.swift"; sourceTree = "<group>"; };
 		A663010619CFCE74004AF81C /* SuppressAllOutput.png */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; name = SuppressAllOutput.png; path = images/SuppressAllOutput.png; sourceTree = "<group>"; };
 		A663010719CFCE74004AF81C /* SuppressAllOutput@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; name = "SuppressAllOutput@2x.png"; path = "images/SuppressAllOutput@2x.png"; sourceTree = "<group>"; };
@@ -13157,8 +13155,7 @@
 				A6E77FB71A2BEC31009B1CB6 /* iTermPasteSpecialViewController.m */,
 				A6E77F981A2A6B9E009B1CB6 /* iTermPasteSpecialWindowController.h */,
 				A6E77F991A2A6B9E009B1CB6 /* iTermPasteSpecialWindowController.m */,
-				A6614C7A210AE7350001EAA3 /* iTermPasteViewManager.h */,
-				A6614C7B210AE7350001EAA3 /* iTermPasteViewManager.m */,
+				F05C5574228162AA6AAF1DCF /* iTermPasteViewManager.swift */,
 				5EE60738CBD547A9B8105CF9 /* MinimalPasteView.xib */,
 				705DD5B6A3854B0EA7321B38 /* MiniPasteView.xib */,
 				A60D85A61A3A8105003AEE22 /* NSPasteboard+iTerm.h */,
@@ -16656,7 +16653,6 @@
 				5370679D21C9D2780088D0F3 /* SIGKey.h in Headers */,
 				A6E8EA1E2DD2DDC1001143CF /* unordered_dense.h in Headers */,
 				5370679B21C9D2780088D0F3 /* SIGVerificationAlgorithm.h in Headers */,
-				A6614C7C210AE7350001EAA3 /* iTermPasteViewManager.h in Headers */,
 				A667194E1DCE36C3000CE608 /* iTermInitialDirectory.h in Headers */,
 				A6BF035821E179680097DA86 /* iTermRecordedVariable.h in Headers */,
 				A6866B7D23CAA31900ACD94C /* iTermPidInfoClient.h in Headers */,
@@ -19700,7 +19696,7 @@
 				A6AD64422F984E0900A216BA /* iTermLoggingHelper.m in Sources */,
 				A6BEE47E26E7E4CC009C0C2C /* PTYSessionZoomState.swift in Sources */,
 				EF60A64AC2C3931A26536FB1 /* iTermCacheableImage.swift in Sources */,
-				A6614C7D210AE7350001EAA3 /* iTermPasteViewManager.m in Sources */,
+				6D74BB3EFD1105E65A5BEA18 /* iTermPasteViewManager.swift in Sources */,
 				A69833F02F6B6CA500156A99 /* iTermLocalNetworkPermissionPrompter.swift in Sources */,
 				A656186C2D67AE240059CD35 /* GradientView.swift in Sources */,
 				A66F52B62105AC5B00571168 /* iTermStatusBarGitComponent.m in Sources */,
