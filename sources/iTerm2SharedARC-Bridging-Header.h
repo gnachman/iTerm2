@@ -323,7 +323,6 @@
 #import "iTermSessionPreviewPanel.h"
 #import "iTermMinimalComposerViewController.h"
 #import <CoreParse/CoreParse.h>
-#import "iTermQuotedRecognizer.h"
 #import "iTermSwiftyStringParser.h"
 #import "iTermTabTitleFrameFingerprint.h"
 #import "iTermSessionTitleBuiltInFunction.h"

@@ -49,9 +49,9 @@ class iTermSwiftyStringRecognizer: iTermQuotedRecognizer {
                    name: name)
     }
 
-    // The class factories inherited from CPQuotedRecogniser use this
+    // The class factories inherited from iTermQuotedRecognizer use this
     // initializer. A recognizer made with it does not tolerate truncation.
-    override convenience init(startQuote: String?,
+    required convenience init(startQuote: String?,
                               endQuote: String?,
                               escapeSequence: String?,
                               maximumLength: UInt,
