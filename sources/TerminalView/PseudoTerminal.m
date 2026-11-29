@@ -10188,6 +10188,7 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
         [_labelOfTabRenamedDuringSearch release];
         _labelOfTabRenamedDuringSearch = [tab.tabViewItem.label copy];
     }
+    RLog(@"%@: Edit Tab Title sets tab title override", tab);
     [tab setTitleOverride:title];
 }
 
@@ -18869,6 +18870,7 @@ typedef NS_ENUM(NSUInteger, iTermBroadcastCommand) {
         tab = [self insertSession:session atIndex:tabIndex ? tabIndex.unsignedIntegerValue : [self indexForNewTab]];
         if (!tab.tmuxTab &&
             [iTermProfilePreferences boolForKey:KEY_USE_CUSTOM_TAB_TITLE inProfile:session.profile]) {
+            RLog(@"%@: applying profile custom tab title to new tab", tab);
             [tab setTitleOverride:[iTermProfilePreferences stringForKey:KEY_CUSTOM_TAB_TITLE
                                                                inProfile:session.profile]];
         }
