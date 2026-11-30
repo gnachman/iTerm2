@@ -2535,12 +2535,18 @@ extension PTYSession {
     }
 
     // Whether the user can currently see this session: it has a live
-    // delegate (a buried peer has none) and its tab is the selected one.
-    // Gates the deferred .diff launch so the diff runs against the tree
-    // as it stands when the session is actually shown, not whenever the
-    // poller first happened to see a change.
+    // delegate (a buried peer has none) and its tab is the selected one,
+    // or the companion app is streaming it. Gates the deferred .diff
+    // launch so the diff runs against the tree as it stands when the
+    // session is actually shown, not whenever the poller first happened
+    // to see a change.
     var isVisibleForDeferredDiff: Bool {
-        return delegate?.sessionBelongsToVisibleTab() ?? false
+        if delegate?.sessionBelongsToVisibleTab() ?? false {
+            return true
+        }
+        return MainActor.assumeIsolated {
+            CompanionWatchedSessions.contains(self)
+        }
     }
 
     // Called when a .diff session may have become visible (a peer swapped

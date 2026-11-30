@@ -1277,6 +1277,7 @@
 		A150EF3B582EF45E879E4ECF /* TmuxWorkgroupCommands.swift in Sources */ = {isa = PBXBuildFile; fileRef = F38A58A9C98BC08CC8CEEA2E /* TmuxWorkgroupCommands.swift */; };
 		A1F1A091602C6C5597DFE2B6 /* iTermOpenQuicklyHotKeyProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = F629D4C69CD80D78E2E014C6 /* iTermOpenQuicklyHotKeyProvider.swift */; };
 		A2663A4E2BC1C85588A6821A /* iTermTabGroupOrdering.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4EF5664748E7D360CA86213 /* iTermTabGroupOrdering.swift */; };
+		A2947930F174AADB974366B4 /* CompanionLaunchPromptSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1EEDB4D3C2128BB41EF94FAD /* CompanionLaunchPromptSource.swift */; };
 		A2E21711A1810B5CFD3A9ECF /* CompanionPixelBufferPool.swift in Sources */ = {isa = PBXBuildFile; fileRef = E989C0EC904E3E213AA6115A /* CompanionPixelBufferPool.swift */; };
 		A3275920513B30BC4D53A3C3 /* iTermQuickLookHoverController.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDD8386174BE2C15575D8060 /* iTermQuickLookHoverController.swift */; };
 		A2E47E71AC5617617C055729 /* TabContentModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE4C421E9F87AA21017D4A8B /* TabContentModel.swift */; };
@@ -4811,6 +4812,7 @@
 		FF2650F78E4451DA58A55EE3 /* repl_banner-sv.txt in Resources */ = {isa = PBXBuildFile; fileRef = 53D827AD2B7CD7BB9BCDCACA /* repl_banner-sv.txt */; };
 		1553CAA7DDFE419BFA5297CC /* repl_banner-nl.txt in Resources */ = {isa = PBXBuildFile; fileRef = 87210F4B2BE94BF603CFE172 /* repl_banner-nl.txt */; };
 		71EBDA870F768D613C38493D /* repl_banner-tr.txt in Resources */ = {isa = PBXBuildFile; fileRef = 349F14A036B697A98BF7DE19 /* repl_banner-tr.txt */; };
+		720751BB2C90515039971CA0 /* CompanionWatchedSessions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 888AF2294053725BEAC9F969 /* CompanionWatchedSessions.swift */; };
 		D3C3D7DE7E900CCF5BA700F0 /* ChildReaper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 322466D9BE92E249E2878D66 /* ChildReaper.swift */; };
 		D3CE2D4E1A00936F0098ED99 /* PSMDarkTabStyle.h in Headers */ = {isa = PBXBuildFile; fileRef = D3CE2D4C1A00936F0098ED99 /* PSMDarkTabStyle.h */; };
 		D3D470D34777DFA2474E14DC /* iTermSessionTabStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA1C7B91071000DE37B9DA33 /* iTermSessionTabStatus.swift */; };
@@ -5701,6 +5703,7 @@
 		1DFA9D6F18F3A30F008ADC98 /* PointerPreferencesViewController.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = PointerPreferencesViewController.m; sourceTree = "<group>"; tabWidth = 4; };
 		1E1B6BE78A6A0C18980A2A46 /* Helpers.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = Helpers.swift; path = it2cli/Sources/it2core/Helpers.swift; sourceTree = "<group>"; };
 		1E7BADF8FB7DD7E1B851F797 /* RemoteCommandToolProvider.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RemoteCommandToolProvider.swift; sourceTree = "<group>"; };
+		1EEDB4D3C2128BB41EF94FAD /* CompanionLaunchPromptSource.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CompanionLaunchPromptSource.swift; sourceTree = "<group>"; };
 		1F844D7861329CFD54E2DBF0 /* iTermBackupUpdateChecker.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = iTermBackupUpdateChecker.swift; sourceTree = "<group>"; };
 		1FA909C62C1C2AAAE8FA0BB3 /* iTermWorkgroupDetailViewController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = iTermWorkgroupDetailViewController.swift; sourceTree = "<group>"; };
 		207C83644F1E850C9F1E918A /* iTermTouchIDHelper.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = iTermTouchIDHelper.swift; sourceTree = "<group>"; };
@@ -6233,6 +6236,7 @@
 		8742065A0564169600CFC3F1 /* iTerm2.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = iTerm2.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		877B9444B69DE32D9CF87354 /* NotifyingDictionary.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NotifyingDictionary.swift; sourceTree = "<group>"; };
 		88578347A529CFE749B6F433 /* AIChatWireLogger.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AIChatWireLogger.swift; sourceTree = "<group>"; };
+		888AF2294053725BEAC9F969 /* CompanionWatchedSessions.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CompanionWatchedSessions.swift; sourceTree = "<group>"; };
 		889A9128E944B618CDE75E18 /* iTermCursorSlideAnimator.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; name = iTermCursorSlideAnimator.h; path = sources/Drawing/iTermCursorSlideAnimator.h; sourceTree = SOURCE_ROOT; };
 		892E0BD48FA7347FC4326EB6 /* NSTextView+iTermUndoSafety.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = "NSTextView+iTermUndoSafety.m"; sourceTree = "<group>"; };
 		89D3137ADD4526A5A2012D83 /* iTermLayoutMutator.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = iTermLayoutMutator.swift; sourceTree = "<group>"; };
@@ -10340,6 +10344,8 @@
 				C7533ED506C01C692384CE02 /* CompanionBrowserInput.swift */,
 				FECE5E04FE9D0FCDF073F6F5 /* companion-browser-editing.js */,
 				02709B4528F17F4F1F61E95C /* CompanionAppNapBlocker.swift */,
+				1EEDB4D3C2128BB41EF94FAD /* CompanionLaunchPromptSource.swift */,
+				888AF2294053725BEAC9F969 /* CompanionWatchedSessions.swift */,
 			);
 			path = Companion;
 			sourceTree = "<group>";
@@ -20857,6 +20863,8 @@
 				7C98CE362425D76BD2289096 /* iTermAltScreenMouseScrollInferrer.swift in Sources */,
 				6024A6C17638A4F193B49C5E /* iTermNotificationController+Session.swift in Sources */,
 				43187631FB43312FFA0ED4A8 /* iTermBrowserProfileObserving.swift in Sources */,
+				A2947930F174AADB974366B4 /* CompanionLaunchPromptSource.swift in Sources */,
+				720751BB2C90515039971CA0 /* CompanionWatchedSessions.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

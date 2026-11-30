@@ -1516,6 +1516,9 @@ webViewConfiguration:(nullable WKWebViewConfiguration *)webViewConfiguration
 - (void)showError:(NSString *)message suppressionKey:(NSString *)key identifier:(NSString *)identifier;
 - (void)dismissAnnouncementWithIdentifier:(NSString *)identifier;
 - (void)sync;
+// Syncs the screen with the mutation thread without refreshing the textview.
+- (VT100SyncResult)syncCheckingTriggers:(VT100ScreenTriggerCheckType)checkTriggers
+                          resetOverflow:(BOOL)resetOverflow;
 - (void)toggleSettingWithKey:(NSString *)key
                    isProfile:(BOOL)isProfile;
 - (void)moveToolbarTo:(PTYSession *)destination;

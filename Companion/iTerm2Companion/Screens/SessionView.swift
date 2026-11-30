@@ -813,7 +813,13 @@ private struct LiveSessionView: View {
     private var showKeyboardTip: Bool {
         // A web page raises the keyboard itself when a text field gets focus.
         model.keyInputSupported && !model.didRevealSessionKeyboard && endedReason == nil
-            && !model.activeStreamIsBrowser
+            && !model.activeStreamIsBrowser && launchPrompt == nil
+    }
+
+    /// The panel the session shows on the Mac before its program starts, which
+    /// the video does not show.
+    private var launchPrompt: CompanionLaunchPrompt? {
+        endedReason == nil ? model.activeStreamLaunchPrompt : nil
     }
 
     var body: some View {
@@ -843,6 +849,30 @@ private struct LiveSessionView: View {
                 // here (mirroring the nav bar's .toolbarColorScheme) so they stay
                 // light on the black background.
                 .environment(\.colorScheme, .dark)
+            }
+            if let launchPrompt {
+                ZStack {
+                    // Blocks touches to the blank terminal behind the card.
+                    Color.black.opacity(0.4)
+                        .ignoresSafeArea()
+                    ScrollView {
+                        LaunchPromptCard(prompt: launchPrompt,
+                                         isSending: model.answeringLaunchPromptID == launchPrompt.id,
+                                         onAnswer: { buttonID, text in
+                                             model.answerLaunchPrompt(shownPromptID: launchPrompt.id,
+                                                                      buttonID: buttonID,
+                                                                      text: text)
+                                         })
+                            // A different prompt is a different card: drop what
+                            // was typed into the last one.
+                            .id(launchPrompt.id)
+                            .frame(maxWidth: .infinity)
+                    }
+                    .scrollBounceBehavior(.basedOnSize)
+                    .defaultScrollAnchor(.center)
+                    .scrollDismissesKeyboard(.interactively)
+                }
+                .transition(.opacity)
             }
             if showKeyboardTip {
                 VStack {
@@ -889,6 +919,7 @@ private struct LiveSessionView: View {
             .ignoresSafeArea()
         }
         .animation(.easeInOut(duration: 0.25), value: showKeyboardTip)
+        .animation(.easeInOut(duration: 0.25), value: launchPrompt?.id)
         // A left-edge drag would otherwise trigger the swipe-back gesture instead
         // of starting a selection there. Disable swipe-back while selection is
         // available; the back button still works.

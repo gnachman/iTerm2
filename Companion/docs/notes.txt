@@ -54,6 +54,23 @@ Improvements:
   repeats, like it does in other apps.
 
 Bug Fixes:
+- A workgroup’s Diff or Code Review session that
+  hadn’t started yet looked blank on your phone
+  and couldn’t be started from it. The session
+  view now shows the same panel as the Mac: Run
+  Anyway for Diff, and a prompt (with your saved
+  prompts) and Start for Code Review. Requires
+  an up-to-date Mac.
+- A workgroup session that the Mac was showing
+  another session in place of looked frozen on
+  your phone, or blank if it started while
+  hidden. It now updates live. Requires an
+  up-to-date Mac.
+- Watching a workgroup’s Diff session that the
+  Mac wasn’t showing left it stuck on “waiting
+  for changes” even when there were changes. It
+  now starts the diff as soon as you open it, as
+  it would on the Mac. Requires an up-to-date Mac.
 - The QR scanner used to show a black preview the
   first time you granted camera access (notably on
   iOS 26), because the camera was set up before

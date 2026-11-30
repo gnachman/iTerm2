@@ -47,12 +47,17 @@ final class CompanionHostBridge {
         /// Browser streams have no text grid, so selection tracking is skipped.
         let isBrowser: Bool
         let guid: String
+        /// The streamed session's own guid, under which it is registered in
+        /// CompanionWatchedSessions. guid is the phone's reference to it.
+        let sessionGuid: String
         let timer: Timer
         var lastChange: TimeInterval
         /// The page editing state last pushed to the phone (browser streams only).
         var lastSentBrowserEditing: Bool?
         /// The page navigation state last pushed to the phone (browser streams only).
         var lastSentBrowserNavigation: CompanionBrowserNavigationState?
+        /// The launch prompt last pushed to the phone. nil before any was sent.
+        var lastSentLaunchPrompt: CompanionLaunchPrompt?
         /// Last selection pushed to the phone, to detect changes (mac-side or phone)
         /// and push a selectionRange so it can reload affected history tiles.
         var lastSentSelectionRange: CompanionSelectionRange?
@@ -70,12 +75,14 @@ final class CompanionHostBridge {
              source: CompanionLiveFrameSource,
              isBrowser: Bool,
              guid: String,
+             sessionGuid: String,
              timer: Timer,
              lastChange: TimeInterval) {
             self.streamer = streamer
             self.source = source
             self.isBrowser = isBrowser
             self.guid = guid
+            self.sessionGuid = sessionGuid
             self.timer = timer
             self.lastChange = lastChange
         }
@@ -601,6 +608,8 @@ final class CompanionHostBridge {
             browserController(streamID: streamID)?.stopLoading()
         case .browserLoad(let streamID, let text):
             browserController(streamID: streamID)?.loadTypedText(text)
+        case .answerLaunchPrompt(let streamID, let promptID, let buttonID, let text):
+            handleAnswerLaunchPrompt(streamID: streamID, promptID: promptID, buttonID: buttonID, text: text)
         }
     }
 
@@ -785,6 +794,43 @@ final class CompanionHostBridge {
         context.lastSentBrowserNavigation = state
         DLog("Companion browser stream \(streamID) navigation=\(state)")
         send(.browserNavigationChanged(streamID: streamID, state: state), requestID: nil)
+    }
+
+    /// Tell a phone that understands it about the panel the session shows before
+    /// its program starts, which the video does not show. Sent on the first tick
+    /// of a stream if one is showing, and then on each change.
+    private func pushLaunchPromptIfChanged(_ context: StreamContext, streamID: UInt32, session: PTYSession) {
+        guard !context.isBrowser,
+              CompanionPushRegistry.peerRevision >= CompanionProtocolVersion.launchPromptRevision else {
+            return
+        }
+        let prompt = CompanionLaunchPromptSource.prompt(for: session)
+        guard prompt != context.lastSentLaunchPrompt else {
+            return
+        }
+        sendLaunchPrompt(prompt, context: context, streamID: streamID)
+    }
+
+    private func sendLaunchPrompt(_ prompt: CompanionLaunchPrompt?, context: StreamContext, streamID: UInt32) {
+        context.lastSentLaunchPrompt = prompt
+        DLog("Companion stream \(streamID) launch prompt=\(prompt?.id ?? "none")")
+        send(.launchPromptChanged(streamID: streamID, prompt: prompt), requestID: nil)
+    }
+
+    private func handleAnswerLaunchPrompt(streamID: UInt32, promptID: String, buttonID: String, text: String?) {
+        guard let context = streams[streamID],
+              let session = iTermController.sharedInstance().anySession(forReference: context.guid) else {
+            RLog("Companion: launch prompt answer for unknown stream \(streamID)")
+            return
+        }
+        let pressed = CompanionLaunchPromptSource.answer(session: session,
+                                                         promptID: promptID,
+                                                         buttonID: buttonID,
+                                                         text: text)
+        RLog("Companion: launch prompt \(promptID) button \(buttonID) on stream \(streamID): \(pressed ? "pressed" : "REJECTED")")
+        // Either way, tell the phone what is showing now rather than waiting for
+        // the next tick: the prompt it answered is gone, or it was never there.
+        sendLaunchPrompt(CompanionLaunchPromptSource.prompt(for: session), context: context, streamID: streamID)
     }
 
     // MARK: Live streaming
@@ -1281,9 +1327,14 @@ final class CompanionHostBridge {
                                           source: source,
                                           isBrowser: isBrowser,
                                           guid: guid,
+                                          sessionGuid: session.guid,
                                           timer: timer,
                                           lastChange: source.contentLastChangedAt)
         streamIDForGuid[guid] = streamID
+        CompanionWatchedSessions.add(session)
+        // A Diff member waits to launch until someone sees it. Being watched
+        // here counts, so launch it now if it was waiting for that.
+        session.fireDeferredDiffLaunchIfVisibleNow()
         RLog("stream \(streamID) START guid=\(guid) fps=\(frameRate) browser=\(isBrowser)")
         send(.streamStarted(CompanionStreamStarted(streamID: streamID, codec: .hevc)),
              requestID: requestID)
@@ -1303,6 +1354,7 @@ final class CompanionHostBridge {
         }
         pushBrowserEditingIfChanged(context, streamID: streamID)
         pushBrowserNavigationIfChanged(context, streamID: streamID)
+        pushLaunchPromptIfChanged(context, streamID: streamID, session: session)
         // Emit on any visual change the source reports.
         context.source.tick()
         let changedAt = context.source.contentLastChangedAt
@@ -1344,6 +1396,7 @@ final class CompanionHostBridge {
         RLog("stream \(streamID) END reason=\(reason)")
         context.timer.invalidate()
         context.streamer.stop()
+        CompanionWatchedSessions.remove(guid: context.sessionGuid)
         if streamIDForGuid[context.guid] == streamID {
             streamIDForGuid[context.guid] = nil
         }
@@ -2316,7 +2369,8 @@ final class CompanionHostBridge {
              .reportScrollWheel, .selectionGesture, .clearSelection, .copySelection,
              .selectAllInStream, .pasteText, .sendKey, .resizeSession,
              .setChatMuted, .unsubscribe, .answerModalAlert, .browserTap, .browserScroll,
-             .browserGoBack, .browserGoForward, .browserReload, .browserStopLoading, .browserLoad:
+             .browserGoBack, .browserGoForward, .browserReload, .browserStopLoading, .browserLoad,
+             .answerLaunchPrompt:
             return .open
         // Partly served when AI is off; the handler decides (session list without
         // chats; alerts without chat messages). These also classify the connection

@@ -294,6 +294,59 @@ final class CompanionStreamMessagesTests: XCTestCase {
                                                                 isLoading: false))
     }
 
+    func testLaunchPromptChangedRoundTrip() throws {
+        let prompt = CompanionLaunchPrompt(
+            id: "p1",
+            title: "",
+            body: "",
+            textLabel: "Code review prompt:",
+            text: "Review “this”",
+            savedTexts: [CompanionLaunchPrompt.SavedText(name: "Default", text: "Look for bugs")],
+            buttons: [CompanionLaunchPrompt.Button(id: "start", title: "Start", isDefault: true, isCancel: false)])
+        guard case let .launchPromptChanged(streamID, decoded) =
+                try roundTripHost(.launchPromptChanged(streamID: 9, prompt: prompt)) else {
+            return XCTFail("expected .launchPromptChanged")
+        }
+        XCTAssertEqual(streamID, 9)
+        XCTAssertEqual(decoded, prompt)
+
+        // nil means the prompt went away, and must survive the trip as nil.
+        guard case let .launchPromptChanged(_, gone) =
+                try roundTripHost(.launchPromptChanged(streamID: 9, prompt: nil)) else {
+            return XCTFail("expected .launchPromptChanged")
+        }
+        XCTAssertNil(gone)
+    }
+
+    func testAnswerLaunchPromptRoundTrip() throws {
+        guard case let .answerLaunchPrompt(streamID, promptID, buttonID, text) =
+                try roundTripClient(.answerLaunchPrompt(streamID: 4, promptID: "p1", buttonID: "start",
+                                                        text: "line one\nline two")) else {
+            return XCTFail("expected .answerLaunchPrompt")
+        }
+        XCTAssertEqual(streamID, 4)
+        XCTAssertEqual(promptID, "p1")
+        XCTAssertEqual(buttonID, "start")
+        XCTAssertEqual(text, "line one\nline two")
+
+        guard case let .answerLaunchPrompt(_, _, _, noText) =
+                try roundTripClient(.answerLaunchPrompt(streamID: 4, promptID: "p2", buttonID: "runAnyway",
+                                                        text: nil)) else {
+            return XCTFail("expected .answerLaunchPrompt")
+        }
+        XCTAssertNil(noText)
+    }
+
+    /// Fields added to the prompt later must not break an older phone, and
+    /// missing ones decode as empty.
+    func testLaunchPromptDecodesLeniently() throws {
+        let json = #"{"id":"p","buttons":[{"id":"runAnyway","futureField":1}],"futureField":2}"#
+        let decoded = try decoder().decode(CompanionLaunchPrompt.self, from: Data(json.utf8))
+        XCTAssertEqual(decoded, CompanionLaunchPrompt(
+            id: "p", title: "", body: "", textLabel: nil, text: "", savedTexts: [],
+            buttons: [CompanionLaunchPrompt.Button(id: "runAnyway", title: "", isDefault: false, isCancel: false)]))
+    }
+
     func testStreamConfigRoundTripsHistoryExtent() throws {
         let original = CompanionStreamConfig(streamID: 7, generationId: 3, codecExtradata: Data([1, 2]),
                                              pixelWidth: 800, pixelHeight: 500, scale: 2, columns: 80, rows: 25,

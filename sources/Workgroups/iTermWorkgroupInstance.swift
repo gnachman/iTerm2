@@ -2029,8 +2029,15 @@ extension iTermWorkgroupInstance: iTermGitPollerDelegate {
     }
 
     // Whether the session's pane is in the selected tab of a window
-    // that is at least partly on screen.
+    // that is at least partly on screen, or the companion app is
+    // streaming it.
     private static func isOnScreen(_ session: PTYSession) -> Bool {
+        let watchedFromCompanion = MainActor.assumeIsolated {
+            CompanionWatchedSessions.contains(session)
+        }
+        if watchedFromCompanion {
+            return true
+        }
         guard session.isVisibleForDeferredDiff,
               let view = session.view,
               !view.isHiddenOrHasHiddenAncestor,
