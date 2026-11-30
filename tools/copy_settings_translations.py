@@ -126,7 +126,10 @@ def main():
                     continue
                 values = {chosen[0]}
             value = values.pop()
-            entry.setdefault("localizations", {})[language] = {"stringUnit": {"state": "translated", "value": value}}
+            localizations = entry.setdefault("localizations", {})
+            localizations[language] = {"stringUnit": {"state": "translated", "value": value}}
+            # xcstringstool orders languages by name.
+            entry["localizations"] = dict(sorted(localizations.items()))
             copied += 1
 
     all_sources = {name for found in sources.values() for name, _ in found}

@@ -17,11 +17,17 @@ final class SettingsLegacyPageTests: XCTestCase {
         var container: AnyClass
         /// The label of the container's tab view item the page defines.
         var tabLabel: String
+        /// The XIB holding the container, relative to the repository root.
+        var xib = "sources/Settings/Base.lproj/PreferencePanel.xib"
     }
 
     private let conversions = [
         Conversion(page: PointerGeneralPage.self, container: PointerPreferencesViewController.self, tabLabel: "General"),
     ]
+
+    private static let repositoryRoot = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent()
+        .deletingLastPathComponent()
 
     func testCatalogPagesAreValid() {
         let tree = SettingsPageCatalog.all.map { SettingsCategory.page($0) }
@@ -92,6 +98,73 @@ final class SettingsLegacyPageTests: XCTestCase {
         }
     }
 
+    /// The classic window shows the XIB's strings, translated by the XIB's catalog, while the new
+    /// window shows the page's, translated by Localizable.xcstrings. Every string in the tab must
+    /// be translated in the XIB's catalog too, into every language, or the classic window shows it
+    /// in English.
+    func testXibStringsAreTranslated() throws {
+        for conversion in conversions {
+            let nodes = conversion.page.init().define()
+            // The languages the page's own strings are translated into.
+            let pageKeys = ([conversion.page.title] +
+                SettingsPageValidation.localizedResources(in: nodes, context: FakeSettingsConditionContext())).map(\.key)
+            let languages = try Self.languages(of: pageKeys)
+            XCTAssertFalse(languages.isEmpty, "\(conversion.page.identifier): its strings aren't translated")
+            let outlets = nodes.bindingVisits.compactMap(\.node.xibOutlet)
+            XCTAssertFalse(outlets.isEmpty, "\(conversion.page.identifier) has no outlets")
+            let xibURL = Self.repositoryRoot.appendingPathComponent(conversion.xib)
+            let xib = try XMLDocument(contentsOf: xibURL)
+            // A Swift class's name is qualified by its module; the XIB names it without.
+            let containerClass = NSStringFromClass(conversion.container).components(separatedBy: ".").last ?? ""
+            // The tab holding the first outlet that's in one (some may be in a popover).
+            var found: XMLElement?
+            for outlet in outlets where found == nil {
+                let property = "[@property=\(Self.xpathLiteral("_" + outlet)) or @property=\(Self.xpathLiteral(outlet))]"
+                guard let destination = try xib.nodes(
+                    forXPath: "//*[@customClass=\(Self.xpathLiteral(containerClass))]/connections/outlet\(property)/@destination"
+                ).first?.stringValue else {
+                    continue
+                }
+                found = try xib.nodes(forXPath: "//tabViewItem[@label=\(Self.xpathLiteral(conversion.tabLabel))]" +
+                                      "[.//*[@id=\(Self.xpathLiteral(destination))]]").first as? XMLElement
+            }
+            let tab = try XCTUnwrap(found, "No tab \(conversion.tabLabel) of \(containerClass) holds any of \(outlets)")
+            let catalogURL = xibURL.deletingLastPathComponent().deletingLastPathComponent()
+                .appendingPathComponent("mul.lproj")
+                .appendingPathComponent(xibURL.deletingPathExtension().lastPathComponent + ".xcstrings")
+            let catalog = try Self.catalogStrings(catalogURL)
+            let page = conversion.page.identifier
+
+            // Strings in the XIB must have entries whose English is current: a changed XIB string
+            // whose catalog wasn't updated keeps its old translations.
+            let tabID = tab.attribute(forName: "id")?.stringValue ?? "?"
+            let strings = [("\(tabID).label", conversion.tabLabel)] + (try Self.localizableStrings(in: tab))
+            XCTAssertGreaterThan(strings.count, 1, "\(page): found no strings in the tab")
+            for (key, english) in strings {
+                XCTAssertEqual(Self.catalogValue(catalog, key, "en"), english, "\(page): \(key) is stale or missing")
+            }
+
+            // Every entry for an object in the tab (whatever kind of string it is) must be
+            // translated.
+            var ids: Set<String> = [tabID]
+            for case let element as XMLElement in try tab.nodes(forXPath: ".//*[@id]") {
+                ids.insert(element.attribute(forName: "id")?.stringValue ?? "?")
+            }
+            // Entries Xcode marks stale are no longer in the XIB.
+            let keys = Set(strings.map(\.0)).union(catalog.keys.filter { key in
+                (catalog[key] as? [String: Any])?["extractionState"] as? String != "stale" &&
+                    (key.split(separator: ".", maxSplits: 1).first.map { ids.contains(String($0)) } ?? false)
+            })
+            for key in keys.sorted() {
+                let missing = languages.filter { language in
+                    Self.catalogState(catalog, key, language) != "translated" ||
+                        (Self.catalogValue(catalog, key, language) ?? "").isEmpty
+                }
+                XCTAssertEqual(missing, [], "\(page): \(key) is untranslated")
+            }
+        }
+    }
+
     func testPointerHooksRunWhenXibControlsChange() throws {
         try withConversions { conversion, container, _ in
             guard conversion.page == PointerGeneralPage.self else {
@@ -140,6 +213,94 @@ final class SettingsLegacyPageTests: XCTestCase {
             }
         }
         try result.get()
+    }
+
+    private static func catalogStrings(_ url: URL) throws -> [String: Any] {
+        let json = try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any]
+        return try XCTUnwrap(json?["strings"] as? [String: Any], url.path)
+    }
+
+    /// The languages other than English that any of `keys` is translated into in
+    /// Localizable.xcstrings.
+    private static func languages(of keys: [String]) throws -> [String] {
+        let strings = try catalogStrings(repositoryRoot.appendingPathComponent("xcstrings/Localizable.xcstrings"))
+        var languages = Set<String>()
+        for key in keys {
+            if let localizations = (strings[key] as? [String: Any])?["localizations"] as? [String: Any] {
+                languages.formUnion(localizations.keys)
+            }
+        }
+        languages.remove("en")
+        return languages.sorted()
+    }
+
+    /// The catalog keys and English of the strings Xcode extracts from the elements under `root`.
+    /// A string is an attribute, or a child `<string key="…">` element when it's long or has
+    /// characters an attribute can't hold. Xcode doesn't extract a pop-up button cell's title
+    /// (it's the selected item's), a menu's title, or a table's data cells, so neither does this.
+    private static func localizableStrings(in root: XMLElement) throws -> [(key: String, english: String)] {
+        let suffixes = ["title": "title", "toolTip": "ibShadowedToolTip",
+                        "placeholderString": "placeholderString", "label": "label"]
+        var result = [(key: String, english: String)]()
+        for case let element as XMLElement in try root.nodes(forXPath: ".//*[@id]") {
+            // A table's data cells, but not the column itself (its header is handled below).
+            let inTable = try !element.nodes(forXPath: "ancestor::tableColumn").isEmpty
+            if element.name == "menu" || inTable {
+                continue
+            }
+            let skipped: Set<String> = element.name == "popUpButtonCell" ? ["title"] : []
+            let id = element.attribute(forName: "id")?.stringValue ?? "?"
+            for (name, suffix) in suffixes.sorted(by: { $0.key < $1.key }) where !skipped.contains(name) {
+                if let value = element.attribute(forName: name)?.stringValue, !value.isEmpty {
+                    result.append(("\(id).\(suffix)", value))
+                }
+            }
+            for child in element.elements(forName: "string") {
+                if let name = child.attribute(forName: "key")?.stringValue, !skipped.contains(name),
+                   let suffix = suffixes[name], let value = child.stringValue, !value.isEmpty {
+                    result.append(("\(id).\(suffix)", value))
+                }
+            }
+            // Children without IDs of their own, named by this element's.
+            for child in element.elements(forName: "accessibility") {
+                if let value = child.attribute(forName: "description")?.stringValue, !value.isEmpty {
+                    result.append(("\(id).ibExternalAccessibilityDescription", value))
+                }
+            }
+            if element.name == "tableColumn" {
+                for child in element.elements(forName: "tableHeaderCell") {
+                    if let value = child.attribute(forName: "title")?.stringValue, !value.isEmpty {
+                        result.append(("\(id).headerCell.title", value))
+                    }
+                }
+            }
+        }
+        return result
+    }
+
+    private static func catalogUnit(_ catalog: [String: Any], _ key: String, _ language: String) -> [String: Any]? {
+        let localizations = (catalog[key] as? [String: Any])?["localizations"] as? [String: Any]
+        return (localizations?[language] as? [String: Any])?["stringUnit"] as? [String: Any]
+    }
+
+    private static func catalogValue(_ catalog: [String: Any], _ key: String, _ language: String) -> String? {
+        catalogUnit(catalog, key, language)?["value"] as? String
+    }
+
+    private static func catalogState(_ catalog: [String: Any], _ key: String, _ language: String) -> String? {
+        catalogUnit(catalog, key, language)?["state"] as? String
+    }
+
+    /// A string as an XPath literal, which can't escape quotes, so one with both kinds is joined
+    /// with concat().
+    private static func xpathLiteral(_ string: String) -> String {
+        if !string.contains("'") {
+            return "'\(string)'"
+        }
+        if !string.contains("\"") {
+            return "\"\(string)\""
+        }
+        return "concat('" + string.replacingOccurrences(of: "'", with: "', \"'\", '") + "')"
     }
 
     /// Some XIB strings have straight apostrophes where the page has curly ones.
