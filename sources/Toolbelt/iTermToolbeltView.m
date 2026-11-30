@@ -22,7 +22,6 @@
 #import "iTermToolActions.h"
 #import "iTermToolSnippets.h"
 #import "iTermToolWrapper.h"
-#import "iTermToolbeltSplitView.h"
 #import "iTermTuple.h"
 #import "iTermUserDefaults.h"
 #import <QuartzCore/QuartzCore.h>
