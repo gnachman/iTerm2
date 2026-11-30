@@ -16,7 +16,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, strong) NSFont *font;
 @property (nonatomic) BOOL animateChanges;
 @property (nonatomic) BOOL useGlassEffectView;
-@property (nonatomic) id<ProcessInfoProvider> processInfoProvider;
+@property (nonatomic, strong, nullable) id<ProcessInfoProvider> processInfoProvider;
 
 // Called before each periodic refresh, so a host whose session's root pid or process info provider
 // can change without telling it (e.g. a tmux pane on an SSH Integration host, whose provider
