@@ -422,6 +422,16 @@ static void ParseCSISequence(iTermParserContext *context,
     }
 }
 
+// Sets parameter n to 1 when it is omitted or 0. For sequences whose parameter is a count that
+// defaults to 1, xterm treats an explicit 0 the same as an omitted count, so that CSI 0 P deletes
+// one character just as CSI P does.
+static void SetCSICountParameterDefaultingToOne(CSIParam *param, int n) {
+    iTermParserSetCSIParameterIfDefault(param, n, 1);
+    if (param->p[n] == 0) {
+        param->p[n] = 1;
+    }
+}
+
 static void SetCSITypeAndDefaultParameters(CSIParam *param, VT100Token *result) {
     switch (param->cmd) {
         case INVALID_CSI_CMD:
@@ -473,7 +483,7 @@ static void SetCSITypeAndDefaultParameters(CSIParam *param, VT100Token *result) 
 
         case 'b':       // Repeat
             result->type = VT100CSI_REP;
-            iTermParserSetCSIParameterIfDefault(param, 0, 1);
+            SetCSICountParameterDefaultingToOne(param, 0);
             break;
 
         case 'B':       // Cursor Down
@@ -509,7 +519,7 @@ static void SetCSITypeAndDefaultParameters(CSIParam *param, VT100Token *result) 
 
         case 'I':
             result->type = VT100CSI_CHT;
-            iTermParserSetCSIParameterIfDefault(param, 0, 1);
+            SetCSICountParameterDefaultingToOne(param, 0);
             break;
 
         case 'c':
@@ -646,12 +656,12 @@ static void SetCSITypeAndDefaultParameters(CSIParam *param, VT100Token *result) 
 
         case PACKED_CSI_COMMAND(0, '\'', '}'):
             result->type = VT100CSI_DECIC;
-            iTermParserSetCSIParameterIfDefault(param, 0, 1);
+            SetCSICountParameterDefaultingToOne(param, 0);
             break;
 
         case PACKED_CSI_COMMAND(0, '\'', '~'):
             result->type = VT100CSI_DECDC;
-            iTermParserSetCSIParameterIfDefault(param, 0, 1);
+            SetCSICountParameterDefaultingToOne(param, 0);
             break;
 
         case PACKED_CSI_COMMAND(0, '*', '|'):
@@ -730,30 +740,30 @@ static void SetCSITypeAndDefaultParameters(CSIParam *param, VT100Token *result) 
 
         case '@':
             result->type = VT100CSI_ICH;
-            iTermParserSetCSIParameterIfDefault(param, 0, 1);
+            SetCSICountParameterDefaultingToOne(param, 0);
             break;
 
         case PACKED_CSI_COMMAND(0, ' ', '@'):
             result->type = VT100CSI_SL;
-            iTermParserSetCSIParameterIfDefault(param, 0, 1);
+            SetCSICountParameterDefaultingToOne(param, 0);
             break;
 
         case PACKED_CSI_COMMAND(0, ' ', 'A'):
             result->type = VT100CSI_SR;
-            iTermParserSetCSIParameterIfDefault(param, 0, 1);
+            SetCSICountParameterDefaultingToOne(param, 0);
             break;
 
         case 'L':
             result->type = XTERMCC_INSLN;
-            iTermParserSetCSIParameterIfDefault(param, 0, 1);
+            SetCSICountParameterDefaultingToOne(param, 0);
             break;
         case 'P':
             result->type = XTERMCC_DELCH;
-            iTermParserSetCSIParameterIfDefault(param, 0, 1);
+            SetCSICountParameterDefaultingToOne(param, 0);
             break;
         case 'M':
             result->type = XTERMCC_DELLN;
-            iTermParserSetCSIParameterIfDefault(param, 0, 1);
+            SetCSICountParameterDefaultingToOne(param, 0);
             break;
         case 't':
             switch (param->p[0]) {
@@ -821,7 +831,7 @@ static void SetCSITypeAndDefaultParameters(CSIParam *param, VT100Token *result) 
             break;
         case 'S':
             result->type = XTERMCC_SU;
-            iTermParserSetCSIParameterIfDefault(param, 0, 1);
+            SetCSICountParameterDefaultingToOne(param, 0);
             break;
         case 'T':
             if (param->count < 2) {
@@ -835,7 +845,7 @@ static void SetCSITypeAndDefaultParameters(CSIParam *param, VT100Token *result) 
             // ANSI:
         case 'Z':
             result->type = ANSICSI_CBT;
-            iTermParserSetCSIParameterIfDefault(param, 0, 1);
+            SetCSICountParameterDefaultingToOne(param, 0);
             break;
         case '`':
         case 'G':
@@ -844,7 +854,7 @@ static void SetCSITypeAndDefaultParameters(CSIParam *param, VT100Token *result) 
             break;
         case 'a':
             result->type = VT100CSI_HPR;
-            iTermParserSetCSIParameterIfDefault(param, 0, 1);
+            SetCSICountParameterDefaultingToOne(param, 0);
             break;
         case 'd':
             result->type = ANSICSI_VPA;
@@ -856,7 +866,7 @@ static void SetCSITypeAndDefaultParameters(CSIParam *param, VT100Token *result) 
             break;
         case 'X':
             result->type = ANSICSI_ECH;
-            iTermParserSetCSIParameterIfDefault(param, 0, 1);
+            SetCSICountParameterDefaultingToOne(param, 0);
             break;
         case 'i':
             result->type = ANSICSI_PRINT;
@@ -876,7 +886,7 @@ static void SetCSITypeAndDefaultParameters(CSIParam *param, VT100Token *result) 
             break;
         case '^':
             result->type = VT100CSI_SD;
-            iTermParserSetCSIParameterIfDefault(param, 0, 1);
+            SetCSICountParameterDefaultingToOne(param, 0);
             break;
 
         default:

@@ -471,3 +471,7 @@ Bug Fixes:
   profile, later edits to that profile in
   Settings did not reach the session for
   settings the old profile had set differently.
+- Escape sequences that take a count, such as
+  Delete Character (CSI P) or Insert Line
+  (CSI L), did nothing when given a count of 0.
+  They now act once, as xterm does.
