@@ -101,6 +101,7 @@
 #import "iTermPreciseTimer.h"
 #import "iTermPreferences.h"
 #import "iTermProcess.h"
+#import "iTermProcessCacheSharedProvider.h"
 #import "iTermProfilePreferencesBaseViewController.h"
 #import "iTermPromise.h"
 #import "iTermRemotePreferences.h"
