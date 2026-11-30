@@ -4,16 +4,19 @@
 //
 //  After a character is printed in the last column, the next printed character wraps to the next
 //  line; until then the wrap is pending, and iTerm2 holds the cursor one position past the right
-//  edge. xterm keeps its cursor on the last column with a separate flag. Its Erase in Line (EL,
-//  CSI K) and Erase in Display (ED, CSI J) act from the last column and clear the pending wrap,
-//  so the next printed character lands in the last column instead of on the next line:
+//  edge. Erase in Line (EL, CSI K), Erase in Display (ED, CSI J), Selective Erase in Display
+//  (DECSED, CSI ? J) and Selective Erase in Line (DECSEL, CSI ? K) never clear a pending wrap, as
+//  in kitty: after any of them, the next printed character goes to the start of the next line.
+//  These tests cover every mode of EL, ED and DECSED and modes 0 and 2 of DECSEL, but not
+//  DECSEL 1.
 //
-//  - EL 0 and ED 0 erase from the last column to the end and always clear the wrap, even when
-//    protected cells are honored.
-//  - EL 1, EL 2, ED 1 and ED 2 clear the wrap whenever they erase a cell. When protected cells are
-//    honored and every cell in the range is protected, nothing is erased and the wrap stays
-//    pending.
-//  - ED 3 erases only the scrollback and leaves the wrap pending.
+//  - EL 0 and DECSEL 0 erase nothing while a wrap is pending, so the last column keeps its
+//    character. GNU grep sends SGR 0 and EL 0 right after a colored match, and when the match
+//    ends in the last column, erasing the last column would remove the match's final character.
+//  - EL 1, EL 2, DECSEL 2, ED 1 and ED 2 erase the whole cursor row, and the ED forms erase the
+//    rows above or the whole screen as well.
+//  - ED 0 and DECSED 0 erase the last column and every row below.
+//  - ED 3 erases only the scrollback.
 //
 //  These tests feed the sequences through the real parser and check the screen and where the next
 //  character goes.
@@ -92,104 +95,114 @@ final class EraseWithPendingWrapTests: XCTestCase {
         XCTAssertEqual(cursor.y, row, "precondition")
     }
 
-    /// Asserts that `row` (0-based) reads `expected` and that the cursor is on its last column,
-    /// then prints Z and asserts that Z replaced the last column of that row rather than wrapping
-    /// to the next row, and that the next row reads `nextRow`.
-    private func assertWrapCancelled(row: Int32,
-                                     expected: String,
-                                     nextRow: String = "..........",
-                                     file: StaticString = #filePath,
-                                     line: UInt = #line) {
-        let r = Int(row)
-        XCTAssertEqual(rows[r], expected, "row after the erase", file: file, line: line)
-        XCTAssertEqual(cursor.x, Self.width - 1, "the wrap should be cancelled", file: file, line: line)
-        XCTAssertEqual(cursor.y, row, file: file, line: line)
-        feed("Z")
-        XCTAssertEqual(rows[r], String(expected.dropLast()) + "Z",
-                       "the next character should land in the last column", file: file, line: line)
-        XCTAssertEqual(rows[r + 1], nextRow, "nothing should wrap to the next row", file: file, line: line)
-    }
-
-    /// Asserts that the first row still reads `expected`, that the wrap is still pending, and
-    /// that the next printed character goes to the start of the second row.
+    /// Asserts that `row` (0-based) reads `expected` after the erase and that the wrap is still
+    /// pending on that row, then prints Z and asserts that `row` is unchanged and that the row
+    /// below it reads `nextRowAfterZ`, which holds Z in its first column.
     private func assertWrapStillPending(_ expected: String,
+                                        row: Int32 = 0,
+                                        nextRowAfterZ: String = "Z.........",
                                         file: StaticString = #filePath,
                                         line: UInt = #line) {
-        XCTAssertEqual(rows[0], expected, file: file, line: line)
+        let r = Int(row)
+        XCTAssertEqual(rows[r], expected, "row after the erase", file: file, line: line)
         XCTAssertEqual(cursor.x, Self.width, "the wrap should still be pending", file: file, line: line)
+        XCTAssertEqual(cursor.y, row, file: file, line: line)
         feed("Z")
-        XCTAssertEqual(rows[0], expected, file: file, line: line)
-        XCTAssertEqual(rows[1], "Z.........", file: file, line: line)
+        XCTAssertEqual(rows[r], expected, "printing should not change the erased row", file: file, line: line)
+        XCTAssertEqual(rows[r + 1], nextRowAfterZ,
+                       "the next character should go to the start of the next row", file: file, line: line)
     }
 
     // MARK: - Erase in Line
 
-    func testEL0WithWrapPendingErasesTheLastColumn() {
+    func testEL0WithWrapPendingErasesNothingAndKeepsTheWrapPending() {
         fillRow(0)
         feed(csi("K"))
-        assertWrapCancelled(row: 0, expected: "abcdefghi.")
+        assertWrapStillPending("abcdefghij")
     }
 
-    func testEL0WithExplicitParameterAndWrapPendingErasesTheLastColumn() {
+    func testEL0WithExplicitParameterAndWrapPendingErasesNothingAndKeepsTheWrapPending() {
         fillRow(0)
         feed(csi("0K"))
-        assertWrapCancelled(row: 0, expected: "abcdefghi.")
+        assertWrapStillPending("abcdefghij")
     }
 
-    func testEL1WithWrapPendingErasesTheWholeLineAndCancelsTheWrap() {
+    func testEL1WithWrapPendingErasesTheWholeLineAndKeepsTheWrapPending() {
         fillRow(0)
         feed(csi("1K"))
-        assertWrapCancelled(row: 0, expected: "..........")
+        assertWrapStillPending("..........")
     }
 
-    func testEL2WithWrapPendingErasesTheWholeLineAndCancelsTheWrap() {
+    func testEL2WithWrapPendingErasesTheWholeLineAndKeepsTheWrapPending() {
         fillRow(0)
         feed(csi("2K"))
-        assertWrapCancelled(row: 0, expected: "..........")
+        assertWrapStillPending("..........")
+    }
+
+    // This is what `printf '%*s\n' "$COLUMNS" foo | grep --color=always foo` sends: GNU grep
+    // wraps the match in SGR 01;31 and EL 0, then SGR 0 and EL 0, and the terminal driver turns
+    // the newline into a carriage return and a line feed. The match ends in the last column, so
+    // the second EL 0 arrives with a wrap pending and must not erase the final "o".
+    func testGrepColoredMatchEndingInTheLastColumnKeepsItsLastCharacter() {
+        fillRow(0, with: ["       ", csi("01;31m") + csi("K") + "foo"])
+        feed(csi("m") + csi("K"))
+        XCTAssertEqual(rows[0], "       foo", "the match should be intact after SGR 0 and EL 0")
+        XCTAssertEqual(cursor.x, Self.width, "the wrap should still be pending")
+        XCTAssertEqual(cursor.y, 0)
+        feed("\r\nbar")
+        XCTAssertEqual(rows[0], "       foo")
+        XCTAssertEqual(rows[1], "bar.......", "the next line should start at the first column")
+        XCTAssertEqual(rows[2], "..........")
     }
 
     // MARK: - Erase in Display
 
-    func testED0WithWrapPendingErasesTheLastColumnAndBelow() {
+    // ED 0 starts erasing at the last column, so the last character of the row is erased along
+    // with every row below, and the wrap stays pending.
+    func testED0WithWrapPendingErasesTheLastColumnAndBelowAndKeepsTheWrapPending() {
         feed(csi("3;1H") + "xyz")
         fillRow(0)
         feed(csi("J"))
-        assertWrapCancelled(row: 0, expected: "abcdefghi.")
         XCTAssertEqual(rows[2], "..........", "the rows below should be erased")
+        assertWrapStillPending("abcdefghi.")
     }
 
-    func testED1WithWrapPendingErasesAboveAndCancelsTheWrap() {
+    // ED 1 erases every row above the cursor and the whole cursor row, and the wrap stays
+    // pending, so Z replaces the first character of the row below.
+    func testED1WithWrapPendingErasesAboveAndKeepsTheWrapPending() {
         feed(csi("1;1H") + "xyz" + csi("3;1H") + "uvw")
         fillRow(1)
         feed(csi("1J"))
         XCTAssertEqual(rows[0], "..........", "the row above should be erased")
-        assertWrapCancelled(row: 1, expected: "..........", nextRow: "uvw.......")
+        assertWrapStillPending("..........", row: 1, nextRowAfterZ: "Zvw.......")
     }
 
-    // xterm treats ED 1 from the last cell of the screen as ED 2.
-    func testED1WithWrapPendingAtTheBottomRightErasesTheScreenAndCancelsTheWrap() {
+    // From the bottom row, ED 1 erases the whole screen. The wrap stays pending, so Z scrolls the
+    // screen up by one row and lands at the start of the new bottom row.
+    func testED1WithWrapPendingAtTheBottomRightErasesTheScreenAndKeepsTheWrapPending() {
         feed(csi("1;1H") + "xyz")
         fillRow(Self.height - 1)
         feed(csi("1J"))
         XCTAssertEqual(rows[0], "..........")
         XCTAssertEqual(rows[Int(Self.height) - 1], "..........")
-        XCTAssertEqual(cursor.x, Self.width - 1, "the wrap should be cancelled")
+        XCTAssertEqual(cursor.x, Self.width, "the wrap should still be pending")
         XCTAssertEqual(cursor.y, Self.height - 1)
         feed("Z")
-        XCTAssertEqual(rows[Int(Self.height) - 1], ".........Z",
-                       "the next character should land in the last column without scrolling")
         XCTAssertEqual(rows[Int(Self.height) - 2], "..........")
+        XCTAssertEqual(rows[Int(Self.height) - 1], "Z.........",
+                       "the next character should go to the start of a new bottom row")
     }
 
-    func testED2WithWrapPendingErasesTheScreenAndCancelsTheWrap() {
+    // ED 2 erases the whole screen and the wrap stays pending.
+    func testED2WithWrapPendingErasesTheScreenAndKeepsTheWrapPending() {
         feed(csi("3;1H") + "xyz")
         fillRow(0)
         feed(csi("2J"))
         XCTAssertEqual(rows[2], "..........")
-        assertWrapCancelled(row: 0, expected: "..........")
+        assertWrapStillPending("..........")
     }
 
-    // ED 3 erases only the scrollback, and xterm leaves the wrap pending.
+    // ED 3 erases only the scrollback and leaves the wrap pending.
     func testED3WithWrapPendingKeepsTheWrapPending() {
         fillRow(0)
         feed(csi("3J"))
@@ -198,19 +211,20 @@ final class EraseWithPendingWrapTests: XCTestCase {
 
     // MARK: - Selective Erase in Display and erases that honor protection
 
-    func testDECSED0WithWrapPendingErasesTheLastColumn() {
+    // Like ED 0, DECSED 0 erases the last column and keeps the wrap pending.
+    func testDECSED0WithWrapPendingErasesTheLastColumnAndKeepsTheWrapPending() {
         fillRow(0)
         feed(csi("?J"))
-        assertWrapCancelled(row: 0, expected: "abcdefghi.")
+        assertWrapStillPending("abcdefghi.")
     }
 
     // DECSCA puts the screen in DEC protected mode whatever its parameter, so DECSED 2 erases
     // through the path that honors protection. None of these characters is protected, so all of
-    // them are erased to spaces and the wrap is cleared.
-    func testDECSED2InDECProtectedModeWithWrapPendingCancelsTheWrap() {
+    // them are erased to spaces, including the row below, and the wrap stays pending.
+    func testDECSED2InDECProtectedModeWithWrapPendingKeepsTheWrapPending() {
         fillRow(0, with: [csi("0\"q"), "abcdefghij"])
         feed(csi("?2J"))
-        assertWrapCancelled(row: 0, expected: "          ", nextRow: "          ")
+        assertWrapStillPending("          ", nextRowAfterZ: "Z         ")
     }
 
     // When every cell DECSED 1 would erase is protected, nothing is erased and the wrap stays
@@ -225,11 +239,27 @@ final class EraseWithPendingWrapTests: XCTestCase {
     // MARK: - Erase in Line in ISO protected mode
 
     // ESC V followed by ESC W puts the screen in ISO protected mode without protecting anything,
-    // so EL 0 erases through the path that honors protection. EL 0 erases the last column to a
-    // space and clears the wrap.
-    func testEL0InISOProtectedModeWithWrapPendingErasesTheLastColumn() {
+    // so EL 0 erases through the path that honors protection. As on the other path, EL 0 leaves
+    // the last column alone and keeps the wrap pending.
+    func testEL0InISOProtectedModeWithWrapPendingErasesNothingAndKeepsTheWrapPending() {
         fillRow(0, with: ["abcdefghi", "\u{1b}V", "\u{1b}W", "j"])
         feed(csi("K"))
-        assertWrapCancelled(row: 0, expected: "abcdefghi ")
+        assertWrapStillPending("abcdefghij")
+    }
+
+    // MARK: - Selective Erase in Line
+
+    // Like EL 0, DECSEL 0 leaves the last column alone while a wrap is pending.
+    func testDECSEL0WithWrapPendingErasesNothingAndKeepsTheWrapPending() {
+        fillRow(0)
+        feed(csi("?K"))
+        assertWrapStillPending("abcdefghij")
+    }
+
+    // None of these characters is protected, so DECSEL 2 erases all of them to spaces.
+    func testDECSEL2WithWrapPendingErasesTheLineAndKeepsTheWrapPending() {
+        fillRow(0)
+        feed(csi("?2K"))
+        assertWrapStillPending("          ")
     }
 }
