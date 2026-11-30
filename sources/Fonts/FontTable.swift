@@ -403,12 +403,15 @@ class FontTable: NSObject, FontProviderProtocol {
         if other.config != config {
             return false
         }
+        // The browser zoom is compared exactly because a session applies the
+        // new zoom only when its font table changes, so tables that differ
+        // only in zoom must not compare equal.
+        if other.browserZoom != browserZoom {
+            return false
+        }
         guard let otherNonASCII = other.defaultNonASCIIFont,
               let nonASCII = defaultNonASCIIFont else {
             return (other.defaultNonASCIIFont == nil) && (defaultNonASCIIFont == nil)
-        }
-        if round(other.browserZoom) != round(browserZoom) {
-            return false
         }
         return otherNonASCII == nonASCII
     }
