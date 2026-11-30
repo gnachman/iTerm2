@@ -1339,10 +1339,15 @@ static CAShapeLayer *PSMMaskShapeForPath(NSBezierPath *path, NSRect subviewFrame
         return YES;
     }
     PSMProgressIndicator *indicator = [cell indicator];
-    if (!indicator.isHidden && !_hideIndicators && indicator.superview != self) {
-        // Only a complete update puts a spinner in the bar. It leaves out one that is scrolled away.
+    if (!indicator.isHidden && !_hideIndicators) {
         const NSRect frame = [cell indicatorRectForFrame:cell.frame];
-        if (!NSIsEmptyRect([self visiblePartOfAccessoryFrame:frame ofCell:cell])) {
+        if (indicator.superview == self) {
+            // A spinner keeps its old frame if the tab moves while the spinner is hidden.
+            if (!NSEqualRects(indicator.frame, frame)) {
+                return YES;
+            }
+        } else if (!NSIsEmptyRect([self visiblePartOfAccessoryFrame:frame ofCell:cell])) {
+            // A missing spinner needs layout only if it would be in view.
             return YES;
         }
     }

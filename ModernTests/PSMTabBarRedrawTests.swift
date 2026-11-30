@@ -74,11 +74,9 @@ final class PSMTabBarRedrawTests: XCTestCase {
         XCTAssertFalse(try layoutDependsOnContents(of: cells[1], in: bar))
     }
 
-    // Only a complete update puts a spinner in the bar, and nothing but a change to the tab's title or
-    // icon asks for one when a tab becomes busy.
-    func testSpinnerThatIsNotInTheBarYetAffectsLayout() throws {
+    func testVisibleSpinnerNeedsLayoutWhenMissingOrMisplaced() throws {
         let bar = try tabBar()
-        let cell = try XCTUnwrap((bar.cells() as? [PSMTabBarCell])?.first)
+        let cell = try XCTUnwrap((bar.cells() as? [PSMTabBarCell])?.last)
         let indicator = try XCTUnwrap(cell.indicator)
         indicator.removeFromSuperview()
         indicator.isHidden = true
@@ -87,8 +85,16 @@ final class PSMTabBarRedrawTests: XCTestCase {
         indicator.isHidden = false
         XCTAssertTrue(try layoutDependsOnContents(of: cell, in: bar))
 
+        indicator.frame = cell.indicatorRect(forFrame: cell.frame)
         bar.addSubview(indicator)
         XCTAssertFalse(try layoutDependsOnContents(of: cell, in: bar))
+
+        indicator.isHidden = true
+        cell.frame = cell.frame.offsetBy(dx: 0, dy: -cell.frame.height)
+        XCTAssertFalse(try layoutDependsOnContents(of: cell, in: bar))
+
+        indicator.isHidden = false
+        XCTAssertTrue(try layoutDependsOnContents(of: cell, in: bar))
     }
 
     func testContentsOfATabShownElsewhereAffectLayout() throws {
