@@ -1,0 +1,12 @@
+# kitty 0.48.2
+# Recorded by tests/terminal-compat/record_kitty.py from cases/decfra-basic.case. Do not edit by hand.
+# case-sha256: 3166ddd1ff8f74730c2ea7e326a8a05e26912ea540c3f6db5fe75486148aefdb
+# DECFRA with character 42 (*) over rows 1-2, columns 3-6.
+size 20x6
+|abcdefghijklmnopqrst|
+|                    |
+|                    |
+|                    |
+|                    |
+|                    |
+cursor row 1 col 21

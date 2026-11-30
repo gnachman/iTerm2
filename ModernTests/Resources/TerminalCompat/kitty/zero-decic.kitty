@@ -1,0 +1,12 @@
+# kitty 0.48.2
+# Recorded by tests/terminal-compat/record_kitty.py from cases/zero-decic.case. Do not edit by hand.
+# case-sha256: e18aa413e00068a11668465700bdb1deb7e8f0a088b2b2ad8af0d6247b394b01
+# DECIC 0 (CSI 0 ' }), insert column with the cursor on row 2, column 5.
+size 20x6
+|abcdefghijklmnopqrst|
+|ABCDEFGHIJKLMNOPQRST|
+|01234567890123456789|
+|uvwxyzuvwxyzuvwxyzuv|
+|                    |
+|                    |
+cursor row 2 col 5

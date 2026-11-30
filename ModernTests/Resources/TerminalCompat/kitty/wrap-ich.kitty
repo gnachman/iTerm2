@@ -1,0 +1,12 @@
+# kitty 0.48.2
+# Recorded by tests/terminal-compat/record_kitty.py from cases/wrap-ich.case. Do not edit by hand.
+# case-sha256: 46bab13ea7f53d3b540ad5a8062782856f2bbeebc63a37cabf55d3d376584b3c
+# ICH (CSI @) with a wrap pending at the end of row 2, then a probe.
+size 20x6
+|abcdefghijklmnopqrst|
+|01234567890123456789| wrapped
+|XBCDEFGHIJKLMNOPQRST|
+|                    |
+|                    |
+|                    |
+cursor row 3 col 2

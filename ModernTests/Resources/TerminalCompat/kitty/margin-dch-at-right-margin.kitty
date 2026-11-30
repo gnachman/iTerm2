@@ -1,0 +1,12 @@
+# kitty 0.48.2
+# Recorded by tests/terminal-compat/record_kitty.py from cases/margin-dch-at-right-margin.case. Do not edit by hand.
+# case-sha256: fa9e27b9bb842e550ee77ffaeb930c35ff5484c24c7df8d83f181187ba0102bb
+# DCH with DECLRMM on, margins at columns 3 to 10, and the cursor on column 10.
+size 20x6
+|abcdefghiklmnopqrst |
+|                    |
+|                    |
+|                    |
+|                    |
+|                    |
+cursor row 1 col 10

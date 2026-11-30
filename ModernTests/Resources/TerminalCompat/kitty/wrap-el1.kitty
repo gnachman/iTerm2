@@ -1,0 +1,12 @@
+# kitty 0.48.2
+# Recorded by tests/terminal-compat/record_kitty.py from cases/wrap-el1.case. Do not edit by hand.
+# case-sha256: 4f2702fba762001f3188287223dfe20f04c24a6f6d7161b3e322a8cba84cf266
+# EL 1 (CSI 1 K) with a wrap pending at the end of row 2, then a probe.
+size 20x6
+|abcdefghijklmnopqrst|
+|                    | wrapped
+|XBCDEFGHIJKLMNOPQRST|
+|                    |
+|                    |
+|                    |
+cursor row 3 col 2

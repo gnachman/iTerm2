@@ -1,0 +1,4 @@
+# grep-color-whole-line
+description: grep --color output whose match fills the whole 20-column line, followed by the next line.
+send: \e[01;31m\e[Kabcdefghijklmnopqrst\e[m\e[K\r\n
+send: next line\r\n

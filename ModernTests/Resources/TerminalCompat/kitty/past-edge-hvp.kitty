@@ -1,0 +1,12 @@
+# kitty 0.48.2
+# Recorded by tests/terminal-compat/record_kitty.py from cases/past-edge-hvp.case. Do not edit by hand.
+# case-sha256: 9032e3a57e8aa7dabfc672135822d6ac15abb897376bc29e33f1889dcce7c82a
+# HVP to column 99 (CSI 2;99 f), then the probe XY.
+size 20x6
+|                    |
+|0123456789012345678X| wrapped
+|Y                   |
+|                    |
+|                    |
+|                    |
+cursor row 3 col 2

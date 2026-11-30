@@ -1,0 +1,12 @@
+# kitty 0.48.2
+# Recorded by tests/terminal-compat/record_kitty.py from cases/wrap-ed3.case. Do not edit by hand.
+# case-sha256: 3dd55691a9f0e8fe9935dda50d21e6e8e4680235c88ab4d0d8018498dbb76c5a
+# ED 3 (CSI 3 J) with a wrap pending at the end of row 2, then a probe.
+size 20x6
+|                    |
+|                    | wrapped
+|X                   |
+|                    |
+|                    |
+|                    |
+cursor row 3 col 2

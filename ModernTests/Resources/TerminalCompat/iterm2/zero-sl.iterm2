@@ -1,0 +1,10 @@
+# iTerm2's expected rendering of cases/zero-sl.case, which differs from kitty.
+# Written by tests/terminal-compat/report.sh --regenerate-iterm2. Do not edit by hand.
+size 20x6
+|bcdefghijklmnopqrst |
+|BCDEFGHIJKLMNOPQRST |
+|1234567890123456789 |
+|vwxyzuvwxyzuvwxyzuv |
+|                    |
+|                    |
+cursor row 2 col 5

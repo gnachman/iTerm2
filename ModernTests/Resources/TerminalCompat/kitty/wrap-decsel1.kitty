@@ -1,0 +1,12 @@
+# kitty 0.48.2
+# Recorded by tests/terminal-compat/record_kitty.py from cases/wrap-decsel1.case. Do not edit by hand.
+# case-sha256: 78cc395ae05f2c16b76377726e44a639dd550dde77be08b4aff9d88b9ba3aecd
+# DECSEL 1 (CSI ? 1 K) with a wrap pending at the end of row 2, then a probe.
+size 20x6
+|abcdefghijklmnopqrst|
+|                    | wrapped
+|XBCDEFGHIJKLMNOPQRST|
+|                    |
+|                    |
+|                    |
+cursor row 3 col 2

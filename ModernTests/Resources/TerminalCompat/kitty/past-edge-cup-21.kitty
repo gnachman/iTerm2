@@ -1,0 +1,12 @@
+# kitty 0.48.2
+# Recorded by tests/terminal-compat/record_kitty.py from cases/past-edge-cup-21.case. Do not edit by hand.
+# case-sha256: c47d0669348205e0ad7eecaa31e501478a479a86bac23a2df6d7868a99a0a938
+# CUP to column 21, one past the last (CSI 2;21 H), then the probe XY.
+size 20x6
+|                    |
+|0123456789012345678X| wrapped
+|Y                   |
+|                    |
+|                    |
+|                    |
+cursor row 3 col 2

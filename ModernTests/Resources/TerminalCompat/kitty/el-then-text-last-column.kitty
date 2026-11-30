@@ -1,0 +1,12 @@
+# kitty 0.48.2
+# Recorded by tests/terminal-compat/record_kitty.py from cases/el-then-text-last-column.case. Do not edit by hand.
+# case-sha256: 92f850f3b796580e684c4914fe5fa346a168bc8b9e5b7c5d25cb657a88a4b5e1
+# Text to the last column, ESC[K, then more text without CR LF.
+size 20x6
+|abcdefghijklmnopqrst| wrapped
+|uvw                 |
+|                    |
+|                    |
+|                    |
+|                    |
+cursor row 2 col 4
