@@ -1699,9 +1699,11 @@ static BOOL sOSC7DisabledWarningShown;
     int rightMargin = [self.currentGrid rightMargin];
     const BOOL isDWL = [self.currentGrid currentLineIsDoubleWidth];
 
-    // A column beyond the width ends up at the right edge or margin like the width does;
-    // clamping it keeps the origin-mode addition below from overflowing.
-    int xPos = MIN(x - 1, self.currentGrid.size.width);
+    // A column past the right edge puts the cursor on the last column, as in xterm. The position
+    // one past the last column means that a wrap is pending, and absolute positioning must never
+    // leave the cursor there. Clamping here also keeps the origin-mode addition below from
+    // overflowing.
+    int xPos = MIN(x - 1, self.currentGrid.size.width - 1);
 
     if (isDWL) {
         // Snap margins to character boundaries on double-width lines.

@@ -695,7 +695,9 @@ class VT100ScreenEditingTests: XCTestCase {
         let screen = twentyByTwentyScreenWithRegions()
         mutate(screen) { _, mutableState in
             mutableState.terminalMoveCursorTo(x: 100, y: 100)
-            XCTAssertEqual(mutableState.oneBasedCursorX, 21)
+            // The cursor stops on the last column, not one past it, where a wrap would be
+            // pending.
+            XCTAssertEqual(mutableState.oneBasedCursorX, 20)
             XCTAssertEqual(mutableState.oneBasedCursorY, 20)
         }
     }

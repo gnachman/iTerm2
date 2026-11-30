@@ -475,3 +475,7 @@ Bug Fixes:
   Delete Character (CSI P) or Insert Line
   (CSI L), did nothing when given a count of 0.
   They now act once, as xterm does.
+- When a program moved the cursor to a column
+  past the right edge of the window, the next
+  character went to the start of the next line.
+  It now goes in the last column, as in xterm.
