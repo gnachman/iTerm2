@@ -1007,8 +1007,7 @@
 		53E282DA22EAC7FB007CBA30 /* iTermFileDescriptorMultiClient.h in Headers */ = {isa = PBXBuildFile; fileRef = 53E282D822EAC7FB007CBA30 /* iTermFileDescriptorMultiClient.h */; };
 		53E8F36F2244A58800F3770F /* iTermActionsModel.h in Headers */ = {isa = PBXBuildFile; fileRef = 53E8F36D2244A58800F3770F /* iTermActionsModel.h */; };
 		53E8F3702244A58800F3770F /* iTermActionsModel.m in Sources */ = {isa = PBXBuildFile; fileRef = 53E8F36E2244A58800F3770F /* iTermActionsModel.m */; };
-		53E98E7B233C6B760094D8A9 /* iTermTmuxSessionObject.h in Headers */ = {isa = PBXBuildFile; fileRef = 53E98E79233C6B760094D8A9 /* iTermTmuxSessionObject.h */; };
-		53E98E7C233C6B760094D8A9 /* iTermTmuxSessionObject.m in Sources */ = {isa = PBXBuildFile; fileRef = 53E98E7A233C6B760094D8A9 /* iTermTmuxSessionObject.m */; };
+		2A6FAC4580139EFAF81494F3 /* iTermTmuxSessionObject.swift in Sources */ = {isa = PBXBuildFile; fileRef = 262C13A5258564D22C163B8E /* iTermTmuxSessionObject.swift */; };
 		53E9DFE0220D518E0070C9C0 /* AlertTrigger.m in Sources */ = {isa = PBXBuildFile; fileRef = 1D9DCC15142D7FC10016228A /* AlertTrigger.m */; };
 		53E9DFE1220D51D50070C9C0 /* CoprocessTrigger.m in Sources */ = {isa = PBXBuildFile; fileRef = 1D9DDD91142E5AC600275650 /* CoprocessTrigger.m */; };
 		53E9DFE2220D52730070C9C0 /* PasswordTrigger.m in Sources */ = {isa = PBXBuildFile; fileRef = 1DABA03219253FEA00A228D8 /* PasswordTrigger.m */; };
@@ -6040,8 +6039,7 @@
 		53E282D822EAC7FB007CBA30 /* iTermFileDescriptorMultiClient.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermFileDescriptorMultiClient.h; sourceTree = "<group>"; };
 		53E8F36D2244A58800F3770F /* iTermActionsModel.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermActionsModel.h; sourceTree = "<group>"; };
 		53E8F36E2244A58800F3770F /* iTermActionsModel.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermActionsModel.m; sourceTree = "<group>"; };
-		53E98E79233C6B760094D8A9 /* iTermTmuxSessionObject.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermTmuxSessionObject.h; sourceTree = "<group>"; };
-		53E98E7A233C6B760094D8A9 /* iTermTmuxSessionObject.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermTmuxSessionObject.m; sourceTree = "<group>"; };
+		262C13A5258564D22C163B8E /* iTermTmuxSessionObject.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iTermTmuxSessionObject.swift; sourceTree = "<group>"; };
 		53EA9AFEC3BECD6B78B76385 /* AgentHookDetail.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = AgentHookDetail.swift; path = it2cli/Sources/it2core/AgentHook/AgentHookDetail.swift; sourceTree = "<group>"; };
 		53EE88A4C796927D3E4574B8 /* iTermScriptRuntime.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = iTermScriptRuntime.swift; sourceTree = "<group>"; };
 		53F7C7BB4325FF3266E92C15 /* TmuxWorkgroupBinding.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TmuxWorkgroupBinding.swift; sourceTree = "<group>"; };
@@ -12340,7 +12338,6 @@
 				A620041C248B7CFC007D349C /* iTermTmuxBufferSizeMonitor.h */,
 				A62C8FC0248033C000E22E95 /* iTermTmuxJobManager.h */,
 				53A96EE522A48A1A001C2C6F /* iTermTmuxOptionMonitor.h */,
-				53E98E79233C6B760094D8A9 /* iTermTmuxSessionObject.h */,
 				A6B1476221334D3900D0814F /* iTermTmuxStatusBarMonitor.h */,
 				A6FF4AEC246BBFDB00410BA2 /* iTermTmuxWindowCache.h */,
 				1D3D218E1482F18A00FAC8E7 /* TmuxController.h */,
@@ -12361,7 +12358,7 @@
 				D5B8AFF84B76841BD4FFAB42 /* TmuxGateway+Replies.swift */,
 				04167E9EBC3F091B46D1DFE3 /* iTermTmuxLayoutBuilder.swift */,
 				53A96EE622A48A1A001C2C6F /* iTermTmuxOptionMonitor.m */,
-				53E98E7A233C6B760094D8A9 /* iTermTmuxSessionObject.m */,
+				262C13A5258564D22C163B8E /* iTermTmuxSessionObject.swift */,
 				A6B1476321334D3900D0814F /* iTermTmuxStatusBarMonitor.m */,
 				A6FF4AED246BBFDB00410BA2 /* iTermTmuxWindowCache.m */,
 				1D3D218F1482F18A00FAC8E7 /* TmuxController.m */,
@@ -16259,7 +16256,6 @@
 				5370678F21C9D2780088D0F3 /* SIGSHA2VerificationAlgorithm.h in Headers */,
 				A66719161DCE36C3000CE608 /* NSURL+iTerm.h in Headers */,
 				A6B14FF22F985268006C7417 /* iTermPresentationController.h in Headers */,
-				53E98E7B233C6B760094D8A9 /* iTermTmuxSessionObject.h in Headers */,
 				A605A2032EB2DB2A0072ED7E /* VT100ScreenProgress.h in Headers */,
 				A66719171DCE36C3000CE608 /* NSDate+iTerm.h in Headers */,
 				A6BCAAD821F6F53E0000CD29 /* iTermTextPopoverViewController.h in Headers */,
@@ -19380,7 +19376,7 @@
 				A612E5CB2DACB5E80014F159 /* IOBuffer.swift in Sources */,
 				A6042CDA25D0CBCD0001C8FE /* NSScroller+iTerm.m in Sources */,
 				A6A4866F20B67A1600493302 /* iTermSemanticHistoryPrefsController.m in Sources */,
-				53E98E7C233C6B760094D8A9 /* iTermTmuxSessionObject.m in Sources */,
+				2A6FAC4580139EFAF81494F3 /* iTermTmuxSessionObject.swift in Sources */,
 				A6F7D4FE2E05C4890065D09C /* iTermBrowserNavigationState.swift in Sources */,
 				A6A8323B2E6808E900157F82 /* iTermBrowserWelcomePageHandler.swift in Sources */,
 				A6A4867E20B67FD100493302 /* SmartSelectionController.m in Sources */,

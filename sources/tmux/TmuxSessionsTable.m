@@ -10,7 +10,7 @@
 
 #import "DebugLogging.h"
 #import "FutureMethods.h"
-#import "iTermTmuxSessionObject.h"
+#import "iTerm2SharedARC-Swift.h"
 #import "NSArray+iTerm.h"
 
 extern NSString *kWindowPasteboardType;
