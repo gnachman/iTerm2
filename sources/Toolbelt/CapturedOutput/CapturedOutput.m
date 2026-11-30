@@ -8,7 +8,7 @@
 
 #import "CapturedOutput.h"
 #import "CaptureTrigger.h"
-#import "iTermCapturedOutputMark.h"
+#import "iTerm2SharedARC-Swift.h"
 #import "iTermGeneration.h"
 #import "iTermPromise.h"
 #import "NSDictionary+iTerm.h"

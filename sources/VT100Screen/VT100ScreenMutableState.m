@@ -47,7 +47,6 @@
 #import "VT100WorkingDirectory.h"
 #import "iTerm2SharedARC-Swift.h"
 #import "iTermAdvancedSettingsModel.h"
-#import "iTermCapturedOutputMark.h"
 #import "iTermGCD.h"
 #import "TaskNotifier.h"
 #import "iTermImageMark.h"
