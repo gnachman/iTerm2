@@ -15,7 +15,6 @@
 #import "NSURL+iTerm.h"
 #import "NSWorkspace+iTerm.h"
 #import "SCPPath.h"
-#import "SmartMatch.h"
 #import "URLAction.h"
 #import "iTermAdvancedSettingsModel.h"
 #import "iTermApplication.h"

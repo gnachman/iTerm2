@@ -40,7 +40,6 @@
 #import "RegexKitLite.h"
 #import "SCPPath.h"
 #import "SearchResult.h"
-#import "SmartMatch.h"
 #import "SmartSelectionController.h"
 #import "SolidColorView.h"
 #import "ThreeFingerTapGestureRecognizer.h"
