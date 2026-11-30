@@ -35,7 +35,6 @@
 #import "iTermAdvancedSettingsModel.h"
 #import "iTermController.h"
 #import "iTermEventTap.h"
-#import "iTermFlagsChangedNotification.h"
 #import "iTermHotKeyController.h"
 #import "iTermKeyMappings.h"
 #import "iTermKeystroke.h"
