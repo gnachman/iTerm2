@@ -8,7 +8,7 @@
 #import "iTermRequestCookieCommand.h"
 
 #import "iTermAnnouncementViewController.h"
-#import "iTermAPIConnectionIdentifierController.h"
+#import "iTerm2SharedARC-Swift.h"
 #import "iTermAPIHelper.h"
 #import "iTermController.h"
 #import "iTermScriptHistory.h"

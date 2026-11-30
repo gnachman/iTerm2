@@ -8,7 +8,6 @@
 #import "Api.pbobjc.h"
 #import "DebugLogging.h"
 #import "iTerm2SharedARC-Swift.h"
-#import "iTermAPIConnectionIdentifierController.h"
 #import "iTermAPIHelper.h"
 #import "it2core-Swift.h"  // IT2Runner, IT2Channel (generated from the it2core module)
 

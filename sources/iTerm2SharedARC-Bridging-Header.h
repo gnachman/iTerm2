@@ -143,7 +143,6 @@
 #import "iTermOptionalComponentDownloadWindowController.h"
 #import "iTermPythonRuntimeDownloader.h"
 #import "iTermRateLimitedUpdate.h"
-#import "iTermAPIConnectionIdentifierController.h"
 #import "iTermAPIScriptLauncher.h"
 #import "iTermWebSocketConnection.h"
 #import "iTermScriptArchive.h"

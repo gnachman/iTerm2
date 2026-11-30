@@ -8,7 +8,7 @@
 
 #import "iTermWebSocketConnection.h"
 #import "DebugLogging.h"
-#import "iTermAPIConnectionIdentifierController.h"
+#import "iTerm2SharedARC-Swift.h"
 #import "iTermHTTPConnection.h"
 #import "iTermWebSocketCookieJar.h"
 #import "iTermWebSocketFrame.h"
