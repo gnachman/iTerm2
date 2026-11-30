@@ -463,3 +463,6 @@ Bug Fixes:
   that line. Before, VS Code and other editors
   tried to open a file named like
   “file.txt:L10”. Issue 13239.
+- Open Quickly could crash, or bold the wrong
+  letters of a match, when the text it searched
+  had a capital I with a dot above (İ).
