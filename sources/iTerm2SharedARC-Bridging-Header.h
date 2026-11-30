@@ -88,7 +88,7 @@
 #import "iTermKeystrokeFormatter.h"
 #import "iTermLSOF.h"
 #import "iTermLargeContentObject.h"
-#import "iTermLayoutCalculator.h"
+#import "iTermLayoutCalculatorTypes.h"
 #import "iTermMenuBarObserver.h"
 #import "iTermMetalBufferPool.h"
 #import "iTermMetalCellRenderer.h"
