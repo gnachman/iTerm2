@@ -2315,8 +2315,7 @@
 		A65429A820BE7ECE00CE71B1 /* ScriptIcon@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = A65429A220BE7ECA00CE71B1 /* ScriptIcon@2x.png */; };
 		A65429AB20C4880300CE71B1 /* iTermSessionFactory.h in Headers */ = {isa = PBXBuildFile; fileRef = A65429A920C4880300CE71B1 /* iTermSessionFactory.h */; };
 		A65429AC20C4880300CE71B1 /* iTermSessionFactory.m in Sources */ = {isa = PBXBuildFile; fileRef = A65429AA20C4880300CE71B1 /* iTermSessionFactory.m */; };
-		A65429AF20C492F000CE71B1 /* iTermParameterPanelWindowController.h in Headers */ = {isa = PBXBuildFile; fileRef = A65429AD20C492F000CE71B1 /* iTermParameterPanelWindowController.h */; };
-		A65429B020C492F000CE71B1 /* iTermParameterPanelWindowController.m in Sources */ = {isa = PBXBuildFile; fileRef = A65429AE20C492F000CE71B1 /* iTermParameterPanelWindowController.m */; };
+		D31968D5D163D6B7182993E8 /* iTermParameterPanelWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21B0A5E8B8D656544A263C76 /* iTermParameterPanelWindowController.swift */; };
 		A65429B920CE3C8A00CE71B1 /* SessionView.m in Sources */ = {isa = PBXBuildFile; fileRef = 1D2E813012A18F7500F3D71E /* SessionView.m */; };
 		A65429BA20CE3C9400CE71B1 /* iTermFocusReportingTextField.m in Sources */ = {isa = PBXBuildFile; fileRef = 530AB8C320B5284A00D2AA08 /* iTermFocusReportingTextField.m */; };
 		A65429BB20CE3C9F00CE71B1 /* iTermExpressionParser.m in Sources */ = {isa = PBXBuildFile; fileRef = 530AB8AA20B2013000D2AA08 /* iTermExpressionParser.m */; };
@@ -7161,8 +7160,7 @@
 		A65429A220BE7ECA00CE71B1 /* ScriptIcon@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; name = "ScriptIcon@2x.png"; path = "images/ScriptIcon@2x.png"; sourceTree = "<group>"; };
 		A65429A920C4880300CE71B1 /* iTermSessionFactory.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermSessionFactory.h; sourceTree = "<group>"; };
 		A65429AA20C4880300CE71B1 /* iTermSessionFactory.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermSessionFactory.m; sourceTree = "<group>"; };
-		A65429AD20C492F000CE71B1 /* iTermParameterPanelWindowController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermParameterPanelWindowController.h; sourceTree = "<group>"; };
-		A65429AE20C492F000CE71B1 /* iTermParameterPanelWindowController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermParameterPanelWindowController.m; sourceTree = "<group>"; };
+		21B0A5E8B8D656544A263C76 /* iTermParameterPanelWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iTermParameterPanelWindowController.swift; sourceTree = "<group>"; };
 		A655E6932066C78700DC21B9 /* iTermScrollAccumulator.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermScrollAccumulator.h; sourceTree = "<group>"; };
 		A655E6942066C78700DC21B9 /* iTermScrollAccumulator.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermScrollAccumulator.m; sourceTree = "<group>"; };
 		A655E697207153CB00DC21B9 /* NSSavePanel+iTerm.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "NSSavePanel+iTerm.h"; sourceTree = "<group>"; };
@@ -12603,8 +12601,7 @@
 				A65429AA20C4880300CE71B1 /* iTermSessionFactory.m */,
 				A69D5599232A0CF3002E0F99 /* iTermSessionLauncher.h */,
 				A69D559A232A0CF3002E0F99 /* iTermSessionLauncher.m */,
-				A65429AD20C492F000CE71B1 /* iTermParameterPanelWindowController.h */,
-				A65429AE20C492F000CE71B1 /* iTermParameterPanelWindowController.m */,
+				21B0A5E8B8D656544A263C76 /* iTermParameterPanelWindowController.swift */,
 			);
 			path = SessionCreation;
 			sourceTree = "<group>";
@@ -16430,7 +16427,6 @@
 				A666D5F0221A1EF100D6184A /* iTermVariableScope+Window.h in Headers */,
 				A6047134213D9E7B009C6C6D /* iTermWorkingDirectoryPoller.h in Headers */,
 				A66719341DCE36C3000CE608 /* iTermQuickLookController.h in Headers */,
-				A65429AF20C492F000CE71B1 /* iTermParameterPanelWindowController.h in Headers */,
 				A667C26B277B8DE2006B4DEF /* VT100ScreenMutableState.h in Headers */,
 				A66719351DCE36C3000CE608 /* iTermClearView.h in Headers */,
 				A6DBC2FC2790F6700043F329 /* VT100ScreenMutableState+TerminalDelegate.h in Headers */,
@@ -19768,7 +19764,7 @@
 				A6069F202DF3AB9600EE6CC7 /* LLMProvider.swift in Sources */,
 				A6EB643C2D5D805500481D33 /* AIExplanationResponse.swift in Sources */,
 				A6D1A3E92C7E99A100FECDF2 /* NSPoint+iTerm.swift in Sources */,
-				A65429B020C492F000CE71B1 /* iTermParameterPanelWindowController.m in Sources */,
+				D31968D5D163D6B7182993E8 /* iTermParameterPanelWindowController.swift in Sources */,
 				53FF84E3217A3F790064FE54 /* iTermSessionTitleBuiltInFunction.m in Sources */,
 				A69FF3D72E14687B00AFF7A8 /* CodableNSDictionary.swift in Sources */,
 				A631FC9920EF04E900EB824F /* iTermStatusBarSetupConfigureComponentWindowController.m in Sources */,

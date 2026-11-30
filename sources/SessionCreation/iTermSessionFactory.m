@@ -14,7 +14,6 @@
 #import "iTermController.h"
 #import "iTermInitialDirectory.h"
 #import "iTermProfilePreferences.h"
-#import "iTermParameterPanelWindowController.h"
 #import "iTermScriptFunctionCall.h"
 #import "iTermVariableScope.h"
 #import "iTermVariables.h"
