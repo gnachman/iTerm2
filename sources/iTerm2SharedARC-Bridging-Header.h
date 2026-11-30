@@ -255,7 +255,6 @@
 #import "PSMCachedTitle.h"
 #import "PSMRolloverButton.h"
 #import "NSAttributedString+PSM.h"
-#import "iTermStatusIndicatingTextFieldCell.h"
 #import "PSMTabBarCell.h"
 #import "PSMTabBarControl.h"
 #import "iTermTabBarControlView.h"
