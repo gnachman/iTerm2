@@ -1940,6 +1940,9 @@ static BOOL sOSC7DisabledWarningShown;
         x2 = MIN(self.currentGrid.cursor.x, self.currentGrid.size.width - 1);
         y2 = self.currentGrid.cursor.y;
     } else if (after) {
+        // With a wrap pending, ED 0 erases from the last column and clears the wrap, even when
+        // it honors protection, as xterm's ClearBelow does through ClearRight.
+        [self cancelPendingWrapRespectingMargins:NO];
         x1 = MIN(self.currentGrid.cursor.x, self.currentGrid.size.width - 1);
         yStart = self.currentGrid.cursor.y;
         x2 = self.currentGrid.size.width - 1;
@@ -1969,10 +1972,14 @@ static BOOL sOSC7DisabledWarningShown;
     VT100GridRun theRun = VT100GridRunFromCoords(VT100GridCoordMake(x1, yStart),
                                                  VT100GridCoordMake(x2, y2),
                                                  self.currentGrid.size.width);
+    // ED 1 and ED 2 clear a pending wrap when they erase at least one cell. They erase nothing
+    // only when they honor protection and every cell in the range is protected.
+    BOOL erasedAny = YES;
     if (shouldHonorProtected) {
         // x2 is inclusive but a coord range's end is exclusive.
         const BOOL foundProtected = [self selectiveEraseRange:VT100GridCoordRangeMake(x1, yStart, x2 + 1, y2)
-                                              eraseAttributes:YES];
+                                              eraseAttributes:YES
+                                                    erasedAny:&erasedAny];
         const BOOL eraseAll = (x1 == 0 && yStart == 0 && x2 == self.currentGrid.size.width - 1 && y2 == self.currentGrid.size.height - 1);
         if (!foundProtected && eraseAll) {  // xterm has this logic, so we do too. My guess is that it's an optimization.
             self.protectedMode = VT100TerminalProtectedModeNone;
@@ -1984,6 +1991,9 @@ static BOOL sOSC7DisabledWarningShown;
         [self.currentGrid setCharsInRun:theRun
                                  toChar:0
                      externalAttributes:nil];
+    }
+    if (before && erasedAny) {
+        [self cancelPendingWrapRespectingMargins:NO];
     }
     [self clearTriggerLine];
 }
@@ -2048,6 +2058,9 @@ static BOOL sOSC7DisabledWarningShown;
         x1 = 0;
         x2 = MIN(self.currentGrid.cursor.x, self.currentGrid.size.width - 1);
     } else if (after) {
+        // With a wrap pending, EL 0 erases the last column and clears the wrap, even when it
+        // honors protection, as xterm's ClearRight does.
+        [self cancelPendingWrapRespectingMargins:NO];
         x1 = self.currentGrid.cursor.x;
         x2 = self.currentGrid.size.width - 1;
     } else {
@@ -2057,13 +2070,17 @@ static BOOL sOSC7DisabledWarningShown;
         [self removeSoftEOLBeforeCursor];
     }
 
+    // EL 1 and EL 2 clear a pending wrap when they erase at least one cell. They erase nothing
+    // only when they honor protection and every cell in the range is protected.
+    BOOL erasedAny = YES;
     if (shouldHonorProtected) {
         // x2 is inclusive but a coord range's end is exclusive.
         [self selectiveEraseRange:VT100GridCoordRangeMake(x1,
                                                           self.currentGrid.cursor.y,
                                                           x2 + 1,
                                                           self.currentGrid.cursor.y)
-                  eraseAttributes:YES];
+                  eraseAttributes:YES
+                        erasedAny:&erasedAny];
     } else {
         VT100GridRun theRun = VT100GridRunFromCoords(VT100GridCoordMake(x1, self.currentGrid.cursor.y),
                                                      VT100GridCoordMake(x2, self.currentGrid.cursor.y),
@@ -2071,6 +2088,9 @@ static BOOL sOSC7DisabledWarningShown;
         [self.currentGrid setCharsInRun:theRun
                                  toChar:0
                      externalAttributes:nil];
+    }
+    if (before && erasedAny) {
+        [self cancelPendingWrapRespectingMargins:NO];
     }
 }
 
@@ -2141,7 +2161,16 @@ static BOOL sOSC7DisabledWarningShown;
 }
 
 - (BOOL)selectiveEraseRange:(VT100GridCoordRange)range eraseAttributes:(BOOL)eraseAttributes {
+    return [self selectiveEraseRange:range eraseAttributes:eraseAttributes erasedAny:NULL];
+}
+
+// Erases the cells in the range that are not protected and returns whether any protected cell
+// was found. If erasedAnyOut is not NULL, it is set to whether at least one cell was erased.
+- (BOOL)selectiveEraseRange:(VT100GridCoordRange)range
+            eraseAttributes:(BOOL)eraseAttributes
+                  erasedAny:(BOOL *)erasedAnyOut {
     __block BOOL foundProtected = NO;
+    __block BOOL erasedAny = NO;
     const screen_char_t dc = self.currentGrid.defaultChar;
     iTermExternalAttribute *fillEA = eraseAttributes ? [self.currentGrid externalAttributeForFillChar:&dc] : nil;
     [self.currentGrid mutateCharactersInRange:range
@@ -2155,8 +2184,12 @@ static BOOL sOSC7DisabledWarningShown;
             return;
         }
         VT100ScreenEraseCell(sct, eaOut, eraseAttributes, &dc, fillEA);
+        erasedAny = YES;
     }];
     [self clearTriggerLine];
+    if (erasedAnyOut) {
+        *erasedAnyOut = erasedAny;
+    }
     return foundProtected;
 }
 

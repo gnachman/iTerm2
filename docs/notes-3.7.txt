@@ -479,3 +479,9 @@ Bug Fixes:
   past the right edge of the window, the next
   character went to the start of the next line.
   It now goes in the last column, as in xterm.
+- When a program erased the line or the screen
+  (CSI K or CSI J) right after printing in the
+  last column, the last column could be left
+  unerased and the next character went to the
+  start of the next line. It now goes in the
+  last column, as in xterm.
