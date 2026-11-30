@@ -80,6 +80,7 @@
 #import "iTermImageInfo.h"
 #import "iTermImageMark.h"
 #import "iTermIndicatorsHelper.h"
+#import "iTermJobTreeViewController.h"
 #import "iTermKeyboardNavigatableTableView.h"
 #import "iTermKeyBindingAction.h"
 #import "iTermKeyMappings.h"

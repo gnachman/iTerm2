@@ -121,7 +121,6 @@
 		1D0EA5A11CA5DAA1005FCF8B /* PSMLightHighContrastTabStyle.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D0EA59F1CA5DAA1005FCF8B /* PSMLightHighContrastTabStyle.h */; };
 		1D0EA5A21CA5DAA2005FCF8B /* PSMLightHighContrastTabStyle.m in Sources */ = {isa = PBXBuildFile; fileRef = 1D0EA5A01CA5DAA1005FCF8B /* PSMLightHighContrastTabStyle.m */; };
 		1D173859126C820A004622DC /* FakeWindow.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D173857126C820A004622DC /* FakeWindow.h */; };
-		1D19C71414171F1D00617E08 /* ToolJobs.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D19C71214171F1D00617E08 /* ToolJobs.h */; };
 		1D21EE3B147711300066E04A /* ContextMenuActionPrefsController.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D21EE39147711300066E04A /* ContextMenuActionPrefsController.h */; };
 		1D237D28131D8741004DD60C /* FindView.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D237D26131D8741004DD60C /* FindView.h */; };
 		1D237D94131D8D66004DD60C /* iTermDropDownFindViewController.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D237D92131D8D66004DD60C /* iTermDropDownFindViewController.h */; };
@@ -357,7 +356,6 @@
 		1D6ED8F319AEA20D005A7799 /* ToolPasteHistory.h in Headers */ = {isa = PBXBuildFile; fileRef = 1DE8DDAB1415648600F83147 /* ToolPasteHistory.h */; };
 		1D6ED8F419AEA20D005A7799 /* iTermToolWrapper.h in Headers */ = {isa = PBXBuildFile; fileRef = 1DE8DF341415799700F83147 /* iTermToolWrapper.h */; };
 		1D6ED8F519AEA20D005A7799 /* iTermDragHandleView.h in Headers */ = {isa = PBXBuildFile; fileRef = A69B45BB197CB78B00F5444D /* iTermDragHandleView.h */; };
-		1D6ED8F619AEA20D005A7799 /* ToolJobs.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D19C71214171F1D00617E08 /* ToolJobs.h */; };
 		1D6ED8F719AEA20D005A7799 /* VT100RemoteHost.h in Headers */ = {isa = PBXBuildFile; fileRef = A68A30F2186D150A007F550F /* VT100RemoteHost.h */; };
 		1D6ED8F819AEA20D005A7799 /* ToolNotes.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D67AAA714284BF300D5DA4E /* ToolNotes.h */; };
 		1D6ED8F919AEA20D005A7799 /* NSFileManager+iTerm.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D67ABA914285D6000D5DA4E /* NSFileManager+iTerm.h */; };
@@ -3774,7 +3772,7 @@
 		A6CC498E2C08E567003484B2 /* CommandShareMenuProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6CC498D2C08E567003484B2 /* CommandShareMenuProvider.swift */; };
 		A6CC49902C08EFC1003484B2 /* CommandURLBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6CC498F2C08EFC1003484B2 /* CommandURLBuilder.swift */; };
 		A6CC7F59274ABCBF0060C3C2 /* NSScrollView+iTerm.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6CC7F58274ABCBF0060C3C2 /* NSScrollView+iTerm.swift */; };
-		A6CC7F5C274B6C570060C3C2 /* ToolJobs.m in Sources */ = {isa = PBXBuildFile; fileRef = 1D19C71314171F1D00617E08 /* ToolJobs.m */; };
+		514CD279555BAB7B94725FBB /* ToolJobs.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10FB0A401C12BFCFC9A31E0 /* ToolJobs.swift */; };
 		A6CC7F60274ECFEB0060C3C2 /* NSProcessInfo+iTerm.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6CC7F5F274ECFEB0060C3C2 /* NSProcessInfo+iTerm.swift */; };
 		A6CCDF002D0E000000000002 /* install-touchid-sudo.sh in Resources */ = {isa = PBXBuildFile; fileRef = A6CCDF002D0E000000000001 /* install-touchid-sudo.sh */; };
 		A6CCDF002D0E000000000004 /* install-touchid-sudo.sh in Resources */ = {isa = PBXBuildFile; fileRef = A6CCDF002D0E000000000001 /* install-touchid-sudo.sh */; };
@@ -5359,8 +5357,7 @@
 		1D0EA5A01CA5DAA1005FCF8B /* PSMLightHighContrastTabStyle.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = PSMLightHighContrastTabStyle.m; sourceTree = "<group>"; };
 		1D173857126C820A004622DC /* FakeWindow.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = FakeWindow.h; sourceTree = "<group>"; tabWidth = 4; };
 		1D173858126C820A004622DC /* FakeWindow.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = FakeWindow.m; sourceTree = "<group>"; tabWidth = 4; };
-		1D19C71214171F1D00617E08 /* ToolJobs.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = ToolJobs.h; sourceTree = "<group>"; tabWidth = 4; };
-		1D19C71314171F1D00617E08 /* ToolJobs.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = ToolJobs.m; sourceTree = "<group>"; tabWidth = 4; };
+		F10FB0A401C12BFCFC9A31E0 /* ToolJobs.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ToolJobs.swift; sourceTree = "<group>"; };
 		1D21EE39147711300066E04A /* ContextMenuActionPrefsController.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = ContextMenuActionPrefsController.h; sourceTree = "<group>"; tabWidth = 4; };
 		1D21EE3A147711300066E04A /* ContextMenuActionPrefsController.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = ContextMenuActionPrefsController.m; sourceTree = "<group>"; tabWidth = 4; };
 		1D237D26131D8741004DD60C /* FindView.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = FindView.h; sourceTree = "<group>"; tabWidth = 4; };
@@ -12414,7 +12411,6 @@
 				1DE8DF341415799700F83147 /* iTermToolWrapper.h */,
 				A6A5991B1887C63700CB4209 /* ToolCommandHistoryView.h */,
 				1D49834E1912FC0B002E942D /* ToolDirectoriesView.h */,
-				1D19C71214171F1D00617E08 /* ToolJobs.h */,
 				1D67AAA714284BF300D5DA4E /* ToolNotes.h */,
 				1DE8DDAB1415648600F83147 /* ToolPasteHistory.h */,
 				1DE8DC8B1415546000F83147 /* ToolProfiles.h */,
@@ -12426,7 +12422,7 @@
 				1DE8DF351415799700F83147 /* iTermToolWrapper.m */,
 				A6A5991C1887C63700CB4209 /* ToolCommandHistoryView.m */,
 				1D49834F1912FC0B002E942D /* ToolDirectoriesView.m */,
-				1D19C71314171F1D00617E08 /* ToolJobs.m */,
+				F10FB0A401C12BFCFC9A31E0 /* ToolJobs.swift */,
 				1D67AAA814284BF300D5DA4E /* ToolNotes.m */,
 				1DE8DDAC1415648600F83147 /* ToolPasteHistory.m */,
 				1DE8DC8C1415546000F83147 /* ToolProfiles.m */,
@@ -15714,7 +15710,6 @@
 				1D6ED8F319AEA20D005A7799 /* ToolPasteHistory.h in Headers */,
 				1D6ED8F419AEA20D005A7799 /* iTermToolWrapper.h in Headers */,
 				1D6ED8F519AEA20D005A7799 /* iTermDragHandleView.h in Headers */,
-				1D6ED8F619AEA20D005A7799 /* ToolJobs.h in Headers */,
 				1D6ED8F719AEA20D005A7799 /* VT100RemoteHost.h in Headers */,
 				A61D16FD1AAFD5530013FCCA /* iTermBackgroundColorRun.h in Headers */,
 				1D6ED8F819AEA20D005A7799 /* ToolNotes.h in Headers */,
@@ -16049,7 +16044,6 @@
 				1DE8DDAD1415648600F83147 /* ToolPasteHistory.h in Headers */,
 				1DE8DF361415799700F83147 /* iTermToolWrapper.h in Headers */,
 				A69B45BD197CB78B00F5444D /* iTermDragHandleView.h in Headers */,
-				1D19C71414171F1D00617E08 /* ToolJobs.h in Headers */,
 				A68A30FC186D150B007F550F /* VT100RemoteHost.h in Headers */,
 				1D67AAA914284BF300D5DA4E /* ToolNotes.h in Headers */,
 				1D67ABAB14285D6000D5DA4E /* NSFileManager+iTerm.h in Headers */,
@@ -19250,7 +19244,7 @@
 				A6D420A12E5397BC00E8D3EF /* MessageToPromptStateMachine.swift in Sources */,
 				A6EC80812828E9F600493544 /* Conductor.swift in Sources */,
 				A6D4209F2E538A7600E8D3EF /* RemoteCommand.swift in Sources */,
-				A6CC7F5C274B6C570060C3C2 /* ToolJobs.m in Sources */,
+				514CD279555BAB7B94725FBB /* ToolJobs.swift in Sources */,
 				A6C811F92DD1A7870088E628 /* TwoTierTokenQueue.swift in Sources */,
 				A63F0A5D2BF436850096633F /* iTermHostnameFinder.swift in Sources */,
 				535D0915224DD13F00A79581 /* iTermPreferencesSearchEngineResultsWindowController.m in Sources */,

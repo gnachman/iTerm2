@@ -8,7 +8,6 @@
 #import "ToolCapturedOutputView.h"
 #import "ToolCommandHistoryView.h"
 #import "ToolDirectoriesView.h"
-#import "ToolJobs.h"
 #import "ToolNotes.h"
 #import "ToolPasteHistory.h"
 #import "ToolProfiles.h"
