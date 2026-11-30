@@ -34,7 +34,6 @@
 #import "iTermKeystrokeFormatter.h"
 #import "iTermOrderedDictionary.h"
 #import "iTermPreferences.h"
-#import "iTermSwiftyStringParser.h"
 #import "iTermTuple.h"
 #import "iTerm2SharedARC-Swift.h"
 #import "iTermVariableScope.h"
