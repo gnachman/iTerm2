@@ -275,7 +275,6 @@
 #import "SCEvent.h"
 #import "SCEventListenerProtocol.h"
 #import "SCPFile.h"
-#import "SCPPath.h"
 #import "ScreenChar.h"
 #import "ScreenCharArray.h"
 #import "iTermBackgroundColorRun.h"

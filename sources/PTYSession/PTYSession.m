@@ -50,7 +50,6 @@
 #import "ProfilesGeneralPreferencesViewController.h"
 #import "RegexKitLite.h"
 #import "SCPFile.h"
-#import "SCPPath.h"
 #import "SFSymbolEnum.h"
 #import "SearchResult.h"
 #import "SessionView.h"

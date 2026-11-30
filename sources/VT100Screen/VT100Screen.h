@@ -8,7 +8,6 @@
 #import "PTYTextViewDataSource.h"
 #import "PTYTriggerEvaluator.h"
 #import "Trigger.h"
-#import "SCPPath.h"
 #import "ScreenCharArray.h"
 #import "VT100ScreenDelegate.h"
 #import "VT100ScreenProgress.h"
@@ -18,6 +17,7 @@
 #import "iTermRowContentIdentity.h"
 
 @class DVR;
+@class SCPPath;
 @class iTermByteBudget;
 @class iTermNotificationController;
 @class iTermMark;

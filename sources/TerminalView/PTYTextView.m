@@ -38,7 +38,6 @@
 #import "PointerPrefsController.h"
 #import "PreferencePanel.h"
 #import "RegexKitLite.h"
-#import "SCPPath.h"
 #import "SearchResult.h"
 #import "SmartSelectionController.h"
 #import "SolidColorView.h"

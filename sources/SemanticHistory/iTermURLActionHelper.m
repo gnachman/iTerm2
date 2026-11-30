@@ -14,7 +14,7 @@
 #import "NSObject+iTerm.h"
 #import "NSURL+iTerm.h"
 #import "NSWorkspace+iTerm.h"
-#import "SCPPath.h"
+#import "iTerm2SharedARC-Swift.h"
 #import "URLAction.h"
 #import "iTermAdvancedSettingsModel.h"
 #import "iTermApplication.h"
