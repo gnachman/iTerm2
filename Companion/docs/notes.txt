@@ -134,6 +134,9 @@ Bug Fixes:
 - Fixed occasional crashes during dictation,
   and a canceled model download no longer
   leaves a partial model that looks complete.
+- Tapping Send in a composer now turns off the
+  keyboard’s dictation mic. Before, it kept
+  listening after the message was sent.
 
 New Features:
 - You can now type into a live session. Tap the

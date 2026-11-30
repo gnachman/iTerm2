@@ -124,6 +124,19 @@ final class CompanionKeyboardInputView: UITextView, UITextViewDelegate {
         return true
     }
 
+    /// End iOS keyboard dictation (the system mic key), if it is running, so it
+    /// stops listening when the user sends. There is no public API to stop it
+    /// directly, but dictation ends when its text view loses first responder;
+    /// becoming first responder again in the same pass keeps the keyboard up. Any
+    /// marked (uncommitted) text is committed first so the draft includes it.
+    func endSystemDictation() {
+        guard isFirstResponder else { return }
+        companionLog("CompanionKeyboardInputView: ending system dictation before send")
+        unmarkText()
+        resignFirstResponder()
+        becomeFirstResponder()
+    }
+
     /// The composer's draft as the user sees it, without the delete-repeat sentinel.
     var draftText: String {
         (text ?? "").replacingOccurrences(of: Self.deleteRepeatSentinel, with: "")

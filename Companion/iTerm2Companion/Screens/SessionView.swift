@@ -1590,6 +1590,14 @@ private struct LiveCanvas: UIViewRepresentable {
         }
 
         @objc private func keyboardWillHideNote(_ note: Notification) {
+            companionLog("keyboardWillHide: keyInput.isFirstResponder=\(keyInput.isFirstResponder) mode=\(keyInput.mode)")
+            // Still focused means the keyboard is not really going away: Send briefly
+            // resigns and retakes first responder to stop iOS dictation, and UIKit may
+            // post this hide for that blip (possibly a runloop turn later). Decide on
+            // the actual responder state rather than a timing window. Leave the
+            // keyboard inset alone too: any real keyboard movement also arrives via
+            // keyboardFrameWillChange, which sets it.
+            if keyInput.isFirstResponder { layoutComposer(); return }
             keyboardTopInContainer = container.bounds.height
             applyLayout()   // drop the keyboard inset now that it is gone
             // A modal we put up (e.g. the enable-dictation alert) hides the keyboard
@@ -1625,6 +1633,10 @@ private struct LiveCanvas: UIViewRepresentable {
                 if model.dictation.owns(dictationToken) {
                     await finishWhisperDictation()
                 }
+                // Stop iOS keyboard dictation, which otherwise keeps listening after
+                // the composer collapses. keyboardWillHideNote ignores the resulting
+                // responder blip because keyInput is first responder again.
+                keyInput.endSystemDictation()
                 keyInput.sendComposerDraft()
                 animateComposerDismiss(initialVelocity: 0) { [weak self] in
                     self?.keyInput.exitComposer(clearDraft: true)

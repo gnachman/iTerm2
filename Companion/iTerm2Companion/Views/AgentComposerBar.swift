@@ -223,6 +223,9 @@ struct AgentComposerBar: View {
     }
 
     private func deliverComposedDraft() {
+        // Stop iOS keyboard dictation, which would otherwise keep listening
+        // (and typing into the cleared field) after the message is sent.
+        composer.endSystemDictation()
         let text = composer.serializedText
         companionLog("AgentComposerBar send(): clearing draft (\(text.count) chars)")
         onSend(text)
