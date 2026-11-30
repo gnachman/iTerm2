@@ -348,6 +348,7 @@ static NSString *const SESSION_ARRANGEMENT_CHANNEL_ID = @"Channel ID";  // NSStr
 static NSString *const SESSION_ARRANGEMENT_TIMESTAMP_BASELINE = @"Timestamp Baseline"; // NSNumber
 static NSString *const SESSION_ARRANGEMENT_BROWSER_TARGET = @"Browser Target";  // String
 static NSString *const SESSION_ARRANGEMENT_TAB_STATUS = @"Tab Status";  // NSDictionary
+static NSString *const SESSION_ARRANGEMENT_SNOOZE = @"Snooze";  // NSDictionary, opaque to PTYSession. See iTermSessionStatusController.
 static NSString *const SESSION_ARRANGEMENT_SESSION_NOTE = @"Session Note";  // NSDictionary (graph-encoded)
 static NSString *const SESSION_ARRANGEMENT_CLIPPINGS = @"Clippings";  // NSArray<NSDictionary<NSString *, NSString *> *>, see PTYSessionClipping. Belongs to the leader of the peer group.
 static NSString *const SESSION_ARRANGEMENT_CLIPPINGS_VISIBLE = @"Clippings Visible";  // BOOL
@@ -2111,6 +2112,12 @@ ITERM_WEAKLY_REFERENCEABLE
         if (restoredTabStatus) {
             [aSession.tabStatusController adoptRestoredStatus:restoredTabStatus];
             [[iTermSessionStatusController instance] tabStatusDidChange:restoredTabStatus];
+            // After the status, whose restoration would otherwise wake it.
+            NSDictionary *snooze = [NSDictionary castFrom:arrangement[SESSION_ARRANGEMENT_SNOOZE]];
+            if (snooze) {
+                [[iTermSessionStatusController instance] restoreSnoozeFromArrangement:snooze
+                                                                            sessionID:aSession.guid];
+            }
         }
     }
     if (didRestoreContents && attachedToServer) {
@@ -8417,6 +8424,10 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
         NSDictionary *tabStatusDict = [_tabStatusController.statusIfPresent arrangementDictionary];
         if (tabStatusDict) {
             result[SESSION_ARRANGEMENT_TAB_STATUS] = tabStatusDict;
+            NSDictionary *snooze = [[iTermSessionStatusController instance] snoozeArrangementForSessionID:self.guid];
+            if (snooze) {
+                result[SESSION_ARRANGEMENT_SNOOZE] = snooze;
+            }
         }
         if (_sessionNoteModel.hasContent) {
             [result encodeChildWithKey:SESSION_ARRANGEMENT_SESSION_NOTE

@@ -113,7 +113,12 @@ Improvements:
 - A tab’s context menu can snooze it, as the
   Session Status tool can snooze a session: its
   status dims and it stops asking for attention
-  until the status changes.
+  until the status changes. In both places you
+  can also snooze for a set time, from 15
+  minutes to 4 hours or a length you choose,
+  after which it wakes even if the status
+  hasn’t changed. Snoozes are kept when iTerm2
+  restores your windows after a restart.
 - The GPU renderer uses much less CPU while a
   session sits idle. Issue 8640.
 - Workgroups no longer check git status every

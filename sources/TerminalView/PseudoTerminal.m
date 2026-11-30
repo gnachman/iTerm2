@@ -9801,11 +9801,8 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
         if (theTab.snoozableSessionIDs.count == 0) {
             return NO;
         }
-        NSMenuItem *item = [[[NSMenuItem alloc] initWithTitle:NSLocalizedStringWithDefaultValue(@"PseudoTerminal.SnoozeTab", nil, [NSBundle mainBundle], @"Snooze", @"Menu item in a tab's context menu that snoozes the tab: its status dims and it stops asking for attention until the status changes. Shows a checkmark while snoozed.")
-                                                      action:@selector(toggleSnoozeTab:)
-                                               keyEquivalent:@""] autorelease];
-        item.state = theTab.isSnoozed ? NSControlStateValueOn : NSControlStateValueOff;
-        [item setRepresentedObject:tabViewItem];
+        NSMenuItem *item = [iTermSnoozeMenu itemWithTitle:NSLocalizedStringWithDefaultValue(@"PseudoTerminal.SnoozeTab", nil, [NSBundle mainBundle], @"Snooze", @"Menu item in a tab's context menu that opens a submenu for snoozing the tab, until its status changes or for a fixed time. While snoozed, its status dims and it stops asking for attention. Shows a checkmark while snoozed.")
+                                               sessionIDs:theTab.snoozableSessionIDs];
         [rootMenu addItem:item];
         return YES;
     };
