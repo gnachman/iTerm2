@@ -466,3 +466,8 @@ Bug Fixes:
 - Open Quickly could crash, or bold the wrong
   letters of a match, when the text it searched
   had a capital I with a dot above (İ).
+- After the web browser’s first-run setup
+  switched a browser session to the Browser
+  profile, later edits to that profile in
+  Settings did not reach the session for
+  settings the old profile had set differently.
