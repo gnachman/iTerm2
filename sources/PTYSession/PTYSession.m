@@ -6,7 +6,6 @@
 #import "CaptureTrigger.h"
 #import "CapturedOutput.h"
 #import "Coprocess.h"
-#import "FakeWindow.h"
 #import "FileTransferManager.h"
 #import "FutureMethods.h"
 #import "ITAddressBookMgr.h"

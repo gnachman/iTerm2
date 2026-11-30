@@ -9,7 +9,6 @@
 #import "CommandHistoryPopup.h"
 #import "Coprocess.h"
 #import "DirectoriesPopup.h"
-#import "FakeWindow.h"
 #import "FutureMethods.h"
 #import "FutureMethods.h"
 #import "ITAddressBookMgr.h"

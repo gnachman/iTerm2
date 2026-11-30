@@ -1,5 +1,4 @@
 #import "PTYTab.h"
-#import "FakeWindow.h"
 #import "ITAddressBookMgr.h"
 #import "iTerm2SharedARC-Swift.h"
 #import "iTermAPIHelper.h"
