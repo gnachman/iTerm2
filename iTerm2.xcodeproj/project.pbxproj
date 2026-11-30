@@ -820,8 +820,7 @@
 		52D5109F7DA67861CB8072E5 /* NSTextView+iTermUndoSafety.m in Sources */ = {isa = PBXBuildFile; fileRef = 892E0BD48FA7347FC4326EB6 /* NSTextView+iTermUndoSafety.m */; };
 		5300984C2259365B00A69348 /* iTermHapticActuator.h in Headers */ = {isa = PBXBuildFile; fileRef = 5300984A2259365B00A69348 /* iTermHapticActuator.h */; };
 		5300984D2259365B00A69348 /* iTermHapticActuator.m in Sources */ = {isa = PBXBuildFile; fileRef = 5300984B2259365B00A69348 /* iTermHapticActuator.m */; };
-		530098502259A44D00A69348 /* iTermSoundPlayer.h in Headers */ = {isa = PBXBuildFile; fileRef = 5300984E2259A44D00A69348 /* iTermSoundPlayer.h */; };
-		530098512259A44D00A69348 /* iTermSoundPlayer.m in Sources */ = {isa = PBXBuildFile; fileRef = 5300984F2259A44D00A69348 /* iTermSoundPlayer.m */; };
+		697AD7686CDF8A1342359B87 /* iTermSoundPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E51355B61A065E4D10E2674 /* iTermSoundPlayer.swift */; };
 		530098532259AAEF00A69348 /* keyclick.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 530098522259AAEF00A69348 /* keyclick.m4a */; };
 		530098552259AAEF00A69348 /* keyclick.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 530098522259AAEF00A69348 /* keyclick.m4a */; };
 		5308BF5B227C02DE004BECAC /* InternetAccessPolicy.plist in Resources */ = {isa = PBXBuildFile; fileRef = 5308BF5A227C02DE004BECAC /* InternetAccessPolicy.plist */; };
@@ -5807,8 +5806,7 @@
 		520AC6EBC1FE49EAADD79E14 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = Base; path = Base.lproj/PasteView.xib; sourceTree = "<group>"; };
 		5300984A2259365B00A69348 /* iTermHapticActuator.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermHapticActuator.h; sourceTree = "<group>"; };
 		5300984B2259365B00A69348 /* iTermHapticActuator.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermHapticActuator.m; sourceTree = "<group>"; };
-		5300984E2259A44D00A69348 /* iTermSoundPlayer.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermSoundPlayer.h; sourceTree = "<group>"; };
-		5300984F2259A44D00A69348 /* iTermSoundPlayer.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermSoundPlayer.m; sourceTree = "<group>"; };
+		4E51355B61A065E4D10E2674 /* iTermSoundPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iTermSoundPlayer.swift; sourceTree = "<group>"; };
 		530098522259AAEF00A69348 /* keyclick.m4a */ = {isa = PBXFileReference; lastKnownFileType = file; name = keyclick.m4a; path = OtherResources/keyclick.m4a; sourceTree = "<group>"; };
 		5308BF5A227C02DE004BECAC /* InternetAccessPolicy.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = InternetAccessPolicy.plist; sourceTree = "<group>"; };
 		5308BF8722828268004BECAC /* iTermStatusBarBatteryComponent.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermStatusBarBatteryComponent.h; sourceTree = "<group>"; };
@@ -14319,8 +14317,7 @@
 				A66EF82B1EF59CFC0005891A /* iTermRateLimitedUpdate.m */,
 				A690555A241E09EC0020EA6A /* iTermResult.h */,
 				A690555B241E09EC0020EA6A /* iTermResult.m */,
-				5300984E2259A44D00A69348 /* iTermSoundPlayer.h */,
-				5300984F2259A44D00A69348 /* iTermSoundPlayer.m */,
+				4E51355B61A065E4D10E2674 /* iTermSoundPlayer.swift */,
 				A62CD06827E93F5B00215E92 /* iTermSwiftHelpers.h */,
 				A62CD06927E93F5B00215E92 /* iTermSwiftHelpers.m */,
 				A6905556241DE90A0020EA6A /* iTermThreadSafety.h */,
@@ -16292,7 +16289,6 @@
 				A673DEBE22624A90004EBF4D /* iTermCopyModeHandler.h in Headers */,
 				A6A4B2BB2426C02800184EAC /* iTermPresetKeyMappings.h in Headers */,
 				A635F1EB2507621A008C3038 /* iTermSnippetsEditingViewController.h in Headers */,
-				530098502259A44D00A69348 /* iTermSoundPlayer.h in Headers */,
 				A69C9337212108E900531438 /* iTermsStatusBarComposerViewController.h in Headers */,
 				530AB89620AFDF5000D2AA08 /* iTermScriptFunctionCall.h in Headers */,
 				A6AFD68824496EF1007D0660 /* iTermMultiServerMessageBuilder.h in Headers */,
@@ -19852,7 +19848,7 @@
 				A6BC9B1F214A2AE900F50C09 /* iTermVariableReference.m in Sources */,
 				A64B68DB2337314E009DA064 /* ToolCapturedOutputView.m in Sources */,
 				A605A1DD2EB293550072ED7E /* SettingPopupView.swift in Sources */,
-				530098512259A44D00A69348 /* iTermSoundPlayer.m in Sources */,
+				697AD7686CDF8A1342359B87 /* iTermSoundPlayer.swift in Sources */,
 				A668E5102E2616BF00EE1627 /* iTermBrowserExtensionManager.swift in Sources */,
 				A6CBB8122E0A16A700B2CCCB /* iTermBookmarkTagEditorWindowController.swift in Sources */,
 				A621F10726F53071001DD3A6 /* iTermExternalAttributeIndex.m in Sources */,

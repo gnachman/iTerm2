@@ -172,7 +172,6 @@
 #import "iTermSlowOperationGateway.h"
 #import "iTermSyntheticConfParser.h"
 #import "iTermSnippetsModel.h"
-#import "iTermSoundPlayer.h"
 #import "iTermStandardKeyMapper.h"
 #import "iTermStatusBarLayout+tmux.h"
 #import "iTermStatusBarLayout.h"
