@@ -25,6 +25,9 @@
 - (NSTabView *)tabView;
 - (BOOL)supportsMultiLineLabels;
 - (BOOL)shouldShowActivityIndicators;
+@optional
+// A cell's title or subtitle changed. Redraws as little as the change allows.
+- (void)titleDidChangeForCell:(PSMTabBarCell *)cell;
 @end
 
 @interface PSMTabBarCell : NSActionCell <NSCoding>

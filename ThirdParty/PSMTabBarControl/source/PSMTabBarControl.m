@@ -5873,6 +5873,29 @@ static CFAbsoluteTime gDragMoveFirstTime = 0;
     [self setNeedsDisplayInRect:cell.frame];
 }
 
+// Called after a cell's title or subtitle really changed. With many tabs whose programs retitle
+// them every second, relaying out the whole bar for each change made the tab bar the main cost of
+// drawing a window, so lay out only when the new title can move something.
+- (void)titleDidChangeForCell:(PSMTabBarCell *)cell {
+    if ([self titleChangeNeedsLayoutForCell:cell]) {
+        // One relayout for every title that changed in the same turn of the run loop.
+        [self setNeedsUpdate:YES animate:_automaticallyAnimates];
+        return;
+    }
+    [self setNeedsDisplayInRect:[_style dirtyFrameForCell:cell]];
+}
+
+// Whether a new title can change the layout. Tabs of uneven width are sized to their titles. A
+// tab in the overflow menu shows its title as a menu item, which a relayout rebuilds. A member of
+// a collapsed group and a chip are not drawn as tabs, so leave them to the full path.
+- (BOOL)titleChangeNeedsLayoutForCell:(PSMTabBarCell *)cell {
+    return (self.sizeCellsToFit ||
+            cell.isInOverflowMenu ||
+            cell.isCollapsedHidden ||
+            cell.isTabGroupChip ||
+            ![_cells containsObject:cell]);
+}
+
 - (BOOL)showsRichTabContent {
     id<PSMTabBarControlDelegate> delegate = self.delegate;
     return ([delegate respondsToSelector:@selector(tabViewShowsRichTabContent:)] &&
@@ -6801,6 +6824,10 @@ static NSRect PSMRunUnionRect(NSRect a, NSRect b) {
     [self update];
     [destinationTabBar normalizeTabGroupChipCells];
     [destinationTabBar update];
+}
+
+- (BOOL)needsUpdate {
+    return _needsUpdate;
 }
 
 - (void)setNeedsUpdate:(BOOL)needsUpdate {

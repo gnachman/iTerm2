@@ -607,6 +607,11 @@ extern const CGFloat PSMTabBarProgressBarHeight;
 - (void)normalizeTabGroupChipCells;
 - (void)update;
 - (void)updateWithoutAnimation;
+// A cell's title or subtitle changed: redraws only that cell when its size can't depend on the
+// title, otherwise schedules one relayout for all such changes in this turn of the run loop.
+- (void)titleDidChangeForCell:(PSMTabBarCell *)cell;
+// Whether a relayout is scheduled. For tests.
+@property(nonatomic, readonly) BOOL needsUpdate;
 - (void)setIsPinned:(BOOL)pinned forTabViewItem:(NSTabViewItem *)tabViewItem;
 - (BOOL)isPinnedForTabViewItem:(NSTabViewItem *)tabViewItem;
 - (void)setModifier:(NSUInteger)mask;
