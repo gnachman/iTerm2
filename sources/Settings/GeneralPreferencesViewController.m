@@ -27,7 +27,6 @@
 #import "iTermBuriedSessions.h"
 #import "iTermHotKeyController.h"
 #import "iTermNotificationCenter.h"
-#import "iTermPreferenceDidChangeNotification.h"
 #import "iTermRemotePreferences.h"
 #import "iTermScriptsMenuController.h"
 #import "iTermShellHistoryController.h"

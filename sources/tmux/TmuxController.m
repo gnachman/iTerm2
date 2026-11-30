@@ -18,7 +18,6 @@
 #import "iTermKeystroke.h"
 #import "iTermLSOF.h"
 #import "iTermNotificationController.h"
-#import "iTermPreferenceDidChangeNotification.h"
 #import "iTermPreferences.h"
 #import "iTermProfilePreferences.h"
 #import "iTermShortcut.h"

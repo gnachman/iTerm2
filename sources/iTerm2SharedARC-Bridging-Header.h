@@ -131,7 +131,6 @@
 #import "iTermPasteSpecialWindowController.h"
 #import "iTermPowerManager.h"
 #import "iTermPreferences.h"
-#import "iTermPreferenceDidChangeNotification.h"
 #import "iTermWebViewWrapperViewController.h"
 #import "URLAction.h"
 #import "iTermCancelable.h"

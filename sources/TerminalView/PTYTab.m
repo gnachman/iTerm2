@@ -12,7 +12,6 @@
 #import "iTermObject.h"
 #import "iTermOrderedDictionary.h"
 #import "iTermPowerManager.h"
-#import "iTermPreferenceDidChangeNotification.h"
 #import "iTermPreferences.h"
 #import "iTermPresentationController.h"
 #import "iTermPromptOnCloseReason.h"
