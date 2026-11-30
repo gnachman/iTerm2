@@ -44,14 +44,17 @@ struct LaunchPromptCard: View {
             }
 
             if !prompt.body.isEmpty {
-                // A long body scrolls instead of pushing the buttons off the screen.
-                ViewThatFits(in: .vertical) {
+                // A long body scrolls instead of pushing the buttons down. The
+                // card is itself in a scroll view, whose unbounded height would
+                // let any body fit, so the cap applies to the body's own size:
+                // fixedSize asks for its ideal height, which is the text's, and
+                // the frame limits that.
+                ScrollView {
                     bodyText
-                    ScrollView {
-                        bodyText
-                    }
-                    .frame(maxHeight: 220)
                 }
+                .scrollBounceBehavior(.basedOnSize)
+                .frame(maxHeight: 220)
+                .fixedSize(horizontal: false, vertical: true)
             }
 
             if let textLabel = prompt.textLabel {

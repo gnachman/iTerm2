@@ -89,6 +89,13 @@ extern const NSInteger VT100ScreenBigFileDownloadThreshold;
 @property(nonatomic, readonly) int lineNumberOfCursor;
 @property(nonatomic, readonly) NSSize viewSize;
 
+// Main thread only. Advances each time a sync brings a change to the line
+// buffer, a grid line, or the terminal state into the main thread's copy.
+// Lets an observer that doesn't get the textview's dirty-rect callbacks (the
+// companion app streaming a hidden session) tell whether anything changed,
+// whichever sync brought it in.
+@property(nonatomic, readonly) NSUInteger syncedContentChangeCount;
+
 // Valid only if its x component is nonnegative.
 // Gives the coordinate where the current command begins.
 @property(nonatomic, readonly) VT100GridAbsCoord commandStartCoord;

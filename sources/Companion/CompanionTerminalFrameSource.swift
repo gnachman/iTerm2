@@ -75,7 +75,18 @@ final class CompanionTerminalFrameSource: CompanionLiveFrameSource {
     /// When tick() last saw the visible content of a detached session change.
     private var detachedContentLastChangedAt: TimeInterval = 0
     /// What tick() last saw in a detached session, to detect changes.
-    private var lastDetachedFingerprint: Int?
+    private var lastDetachedState: DetachedState?
+
+    /// What a detached session's stream depends on. A change to cell contents
+    /// (a spinner redrawing in place, say) shows up only in the count, since
+    /// the per-line generations advance only while the per-row draw cache is
+    /// on. Merges do not mark the cursor moving as a change, so it is compared
+    /// separately.
+    private struct DetachedState: Equatable {
+        var syncedContentChangeCount: UInt
+        var cursorX: Int32
+        var cursorY: Int32
+    }
 
     /// A session that is not on screen (a workgroup peer that another peer is
     /// showing in place of, or a buried session) has its textview's data source
@@ -83,44 +94,24 @@ final class CompanionTerminalFrameSource: CompanionLiveFrameSource {
     /// screen with the mutation thread and reports changes, does nothing. Without
     /// this the stream would show the content as of when the session was hidden
     /// forever, e.g. a blank screen for a Code Review peer started from the phone.
-    /// So sync it here, and find changes by comparing the visible lines.
+    /// So sync it here, and find changes by what the syncs brought in. Any sync
+    /// counts, not just this one, since the mutation thread can request its own.
     func tick() {
         guard let textview = session.textview, textview.dataSource == nil else {
-            lastDetachedFingerprint = nil
+            lastDetachedState = nil
             return
         }
         // Keeps the scrollback overflow for the textview to apply when the
         // session is shown again, like -[PTYSession sync].
         _ = session.syncCheckingTriggers(.none, resetOverflow: false)
-        let fingerprint = detachedFingerprint()
-        if fingerprint != lastDetachedFingerprint {
-            lastDetachedFingerprint = fingerprint
+        let screen = session.screen
+        let state = DetachedState(syncedContentChangeCount: screen.syncedContentChangeCount,
+                                  cursorX: screen.cursorX(),
+                                  cursorY: screen.cursorY())
+        if state != lastDetachedState {
+            lastDetachedState = state
             detachedContentLastChangedAt = NSDate.it_timeSinceBoot()
         }
-    }
-
-    /// Identifies what the live viewport shows: the content of each visible line,
-    /// how far it has scrolled, and where the cursor is.
-    private func detachedFingerprint() -> Int {
-        let screen = session.screen
-        var hasher = Hasher()
-        let scrollback = Int(screen.numberOfScrollbackLines())
-        let height = Int(screen.height())
-        hasher.combine(scrollback)
-        hasher.combine(height)
-        hasher.combine(screen.totalScrollbackOverflow())
-        hasher.combine(screen.cursorX())
-        hasher.combine(screen.cursorY())
-        for line in scrollback..<(scrollback + max(0, height)) {
-            let identity = screen.contentIdentity(forLine: Int32(line))
-            hasher.combine(identity.generation)
-            hasher.combine(identity.mutationCount)
-            hasher.combine(identity.remainder)
-            hasher.combine(identity.width)
-            hasher.combine(identity.source.rawValue)
-            hasher.combine(identity.eligibleForDWC)
-        }
-        return hasher.finalize()
     }
 
     func renderCurrentScreen() -> CGImage? {

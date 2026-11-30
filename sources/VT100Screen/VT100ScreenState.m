@@ -438,7 +438,7 @@ static NSRange NSRangeFromBounds(NSInteger lowerBound, NSInteger upperBound) {
 }
 
 
-- (void)mergeFrom:(VT100ScreenMutableState *)source {
+- (BOOL)mergeFrom:(VT100ScreenMutableState *)source {
     const long long previousOverflow = _cumulativeScrollbackOverflow;
     [self copyFastStuffFrom:source];
     [self releaseOverwrittenImagesIn:source previousOverflow:previousOverflow];
@@ -458,21 +458,31 @@ static NSRange NSRangeFromBounds(NSInteger lowerBound, NSInteger upperBound) {
     //  NSString *theirs = [source.linebuffer debugString];
     //  assert([mine isEqual:theirs]);
 
-    [_primaryGrid copyDirtyFromGrid:source.primaryGrid didScroll:source.primaryGrid.haveScrolled];
+    BOOL changed = lineBufferDirty;
+    if ([_primaryGrid copyDirtyFromGrid:source.primaryGrid didScroll:source.primaryGrid.haveScrolled]) {
+        changed = YES;
+    }
     [source.primaryGrid markAllCharsDirty:NO updateTimestamps:NO];
 
     if (_altGrid && source.altGrid) {
-        [_altGrid copyDirtyFromGrid:source.altGrid didScroll:source.altGrid.haveScrolled];
+        if ([_altGrid copyDirtyFromGrid:source.altGrid didScroll:source.altGrid.haveScrolled]) {
+            changed = YES;
+        }
     } else {
+        if (_altGrid != source.altGrid) {
+            changed = YES;
+        }
         _altGrid = [source.altGrid copy];
     }
     [source.altGrid markAllCharsDirty:NO updateTimestamps:NO];
     if (!_terminalState || source.terminal.dirty) {
         source.terminal.dirty = NO;
         _terminalState = [source.terminalState copy];
+        changed = YES;
     }
 
     [self copySlowStuffFrom:source];
+    return changed;
 }
 
 - (instancetype)initWithState:(VT100ScreenMutableState *)source

@@ -30,8 +30,9 @@
     return self;
 }
 
-- (void)mergeFrom:(VT100ScreenMutableState *)source {
+- (BOOL)mergeFrom:(VT100ScreenMutableState *)source {
     // You'd get here with reentrant joined threads. Only the real state should do a merge.
+    return NO;
 }
 
 - (id<IntervalTreeReading>)intervalTree {

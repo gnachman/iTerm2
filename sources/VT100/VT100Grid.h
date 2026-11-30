@@ -353,8 +353,10 @@ makeCursorLineSoft:(BOOL)makeCursorLineSoft;
 // Same as above, but for runs.
 - (void)setCharsInRun:(VT100GridRun)run toChar:(unichar)c externalAttributes:(iTermExternalAttribute *)ea;
 
-// Copy everything from another grid if needed.
-- (void)copyDirtyFromGrid:(VT100Grid *)otherGrid didScroll:(BOOL)didScroll;
+// Copy everything from another grid if needed. Returns whether this grid's
+// lines may have changed: a line was dirty, the size changed, or the content
+// changed since the previous copy.
+- (BOOL)copyDirtyFromGrid:(VT100Grid *)otherGrid didScroll:(BOOL)didScroll;
 
 // Codes of the inline images with a cell on screen. Only lines whose mayContainImage is set are
 // examined.
