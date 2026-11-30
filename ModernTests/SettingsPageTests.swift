@@ -175,11 +175,14 @@ final class SettingsPageTests: XCTestCase {
         let tree: [SettingsCategory] = [
             .category("profiles", "Bare category", profileScoped: true, [.page(GlobalPage.self)]),
             .category("general.startup", resource("Settings.Dup"), []),
+            SettingsCategory(identifier: "classic", title: "Bare placeholder", content: .classic(.pane(.advanced))),
         ]
         XCTAssertEqual(Set(SettingsPageValidation.problems(in: tree)), [
             "general.startup: used by more than one place",
             "profiles: the string “Bare category” needs a key starting with Settings.",
             "general.startup: a global page in a profile-scoped category",
+            "general.startup: a category with nothing in it",
+            "classic: the string “Bare placeholder” needs a key starting with Settings.",
         ])
     }
 

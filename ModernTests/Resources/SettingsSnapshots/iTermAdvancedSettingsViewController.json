@@ -4652,6 +4652,16 @@
       "displayName" : "Advanced Preferences…",
       "identifier" : "Advanced Preferences",
       "keywordPhrases" : [
+        "Use the new Settings window?\nIt’s unfinished: most pages are still only in the classic Settings window, which it can open for you.",
+        "Experimental Features",
+        "Experimental Features"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Advanced Preferences…",
+      "identifier" : "Advanced Preferences",
+      "keywordPhrases" : [
         "Use the new implementation of session input and output, which keeps sessions with heavy output from slowing down typing in other sessions?\nTurn this off if you suspect it of causing a problem. You must restart iTerm2 for this setting to take effect.",
         "Experimental Features",
         "Experimental Features"

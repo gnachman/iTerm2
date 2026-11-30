@@ -163,11 +163,13 @@ behavior: the conversion test flags it and each case is decided explicitly.
 - Two presenters from the start (classic tabs + sidebar) to keep content/presentation honest.
 - Search/deep links build the breadcrumb stack for the destination; presenter implements
   `reveal(path)`. Scrim cutout must update on resize/scroll; call layoutSubtreeIfNeeded first.
-- OPEN (before phase 4): visual style (grid vs grouped form; recommend grid first), exact
-  width (~715pt+; Profiles › Colors is the hardest width test), search UX (recommend keep
-  dropdown + highlight, show path, field at top of sidebar), Edit Current Session mode
-  (recommend supported from the start as a scope with no profile column), sidebar icons
-  (via SFSymbol enum).
+- DECIDED 2026-11-30 (user): grouped form, like System Settings (rounded boxes of rows,
+  title leading, control trailing, a group's title above its box; a row of checkboxes becomes
+  a group titled by the row label, its colon dropped); page width 715pt (sidebar extra).
+  Sidebar icons via the SFSymbol enum.
+- OPEN: search UX (recommend keep dropdown + highlight, show path, field at top of sidebar),
+  Edit Current Session mode (recommend supported from the start as a scope with no profile
+  column).
 
 ### Lazy initialization
 - define() must be side-effect free and view-free (just returns the tree); VC/page init does no
@@ -726,6 +728,42 @@ exist before the first conversion.
     The catalog diff must contain only the page's keys: `make extract-strings` also picks up
     unrelated untranslated keys from other commits (SpacesRestorationNotice.* here), which
     were removed from this commit.
+
+- Phase 4 (new window shell): DONE after 3 review rounds (round 1: sidebar keys, hidden-but-clickable rows, VoiceOver labels, retain cycles, Open in Classic closing first; round 2: re-entering two levels deep, nested checkbox rows, leftover nodes, app activation).
+  - Preceded by 44ad0245f: the classic window's XIB catalog lacked the Pointer > General link
+    preview strings (English everywhere); testXibStringsAreTranslated now requires every string
+    in a converted tab (found through the page's outlets) to be in the XIB catalog with current
+    English and translated (catalog-driven too, so any string kind counts). Xcode never extracts
+    popUpButtonCell titles, menu titles or table data cells. Known gaps for later conversions: 6
+    placeholder “Item n” menu items in AI > General lack 6 locales; profile tabs are empty in
+    the XIB (their views attach at runtime), so the test needs another way to find them.
+  - `SettingsCategory.Content.classic(SettingsClassicLocation)`: a place whose page is still
+    only in the classic window, located by a searchable setting key (openToPreferenceWithKey)
+    or a pane (show…TabView). Validation checks placeholder titles' keys and empty categories.
+  - `sources/Settings/Window/SettingsNavigation.swift`: the full tree mirroring the classic
+    window (General with AI's sub-pages, Appearance, Profiles (profileScoped), Keys, Pointer,
+    Arrangements, Shortcuts, Advanced), icons from SFSymbol. Titles are
+    `Settings.Navigation.*`, translations copied from the XIB's toolbar/tab labels with --prefer
+    (zsh note: write `${P}:id`, since `$P:c…`/`:A`/`:w`/`:g` are history modifiers).
+  - `SettingsFormRenderer.swift`: grouped form (see Window decisions). NSSwitch for checkboxes,
+    NSPopUpButton for fixed .menu popups, push buttons, labels; refinements inset 20pt in the
+    same box; rows hide by visit.visibleCondition (keepsSpaceWhenHidden hides the controls but
+    keeps the row), groups hide when all rows are hidden; enabled conditions dim the row's labels. Nodes are built in walk order
+    so each control gets its full SettingsNodeVisit (asserted). Stops on anything else (help,
+    sliders, text fields, lazy/segmented popups, action items, disabled reasons, …).
+  - `SettingsPageViewController.swift`: builds the page on first show, is its PageContext
+    (global only so far; writes via iTermPreferences and posts
+    kPreferenceDidChangeFromOtherPanel for the classic panes), refreshes the whole form on
+    iTermPreferenceDidChangeNotification for keys it depends on and on state/notification
+    dependencies, and calls the lifecycle hooks.
+  - `SettingsWindowController.swift`: fixed width (220pt sidebar + 715pt page), resizable
+    height; sidebar shows one level with “‹ Parent” back rows (going back keeps the page),
+    chevrons on categories; content caches built pages; placeholders offer “Open in Classic
+    Settings”. Subtitle is the path. Selection saved in NoSyncSettingsWindowSelection.
+  - Advanced setting `useNewSettingsWindow` (Experimental, default off). SettingsRouter:
+    Settings… opens the new window when it's on (closing the classic one if loaded); every
+    other entry point (reveal key, profiles, status bar, Edit Session excepted) closes the new
+    window and opens the classic one. Not yet: profile column, search, Edit Session, help.
 
 ## Phase 0b notes (snapshot tool research)
 

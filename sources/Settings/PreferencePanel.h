@@ -104,6 +104,8 @@ void LoadPrefsFromCustomFolder(void);
 - (IBAction)showKeyboardTabView:(id _Nullable)sender;
 - (IBAction)showArrangementsTabView:(id _Nullable)sender;
 - (IBAction)showMouseTabView:(id _Nullable)sender;
+- (IBAction)showAdvancedTabView:(id _Nullable)sender;
+- (IBAction)showShortcutsTabView:(id _Nullable)sender;
 
 - (void)underlyingProfileDidChange;
 

@@ -1,0 +1,721 @@
+//
+//  SettingsFormRenderer.swift
+//  iTerm2
+//
+//  Makes the views for a Settings page in the new Settings window (docs/settings-rewrite.md,
+//  “Window and navigation”). Pages are laid out as a grouped form, like System Settings: groups
+//  of rows in rounded boxes, each row with its title on the leading side and its control on the
+//  trailing side, and a group's title above its box.
+//
+//  How the tree maps to the form:
+//  - A section is a titled group.
+//  - A row of checkboxes (“Focus: [ ] … [ ] …”) is a group titled by the row's label, with a row
+//    per checkbox. Any other row is one row: its label, then its controls. Labels lose their
+//    colons.
+//  - Controls not in a section or row share an untitled group with their neighbors.
+//  - Refinements follow the control they refine, inset.
+//
+//  The renderer supports only what converted pages use so far, and stops on anything else so the
+//  next conversion knows what to add.
+//
+
+import AppKit
+
+/// The views made for a page, and what keeps them up to date.
+final class SettingsForm {
+    let view: NSView
+    fileprivate(set) var items = [SettingsFormItem]()
+    fileprivate var groups = [SettingsFormGroup]()
+
+    fileprivate init(view: NSView) {
+        self.view = view
+    }
+
+    /// Everything the form's values, enabled states and visibility depend on.
+    var dependencies: SettingsConditionDependencies {
+        var result = SettingsConditionDependencies()
+        for item in items {
+            if let condition = item.visit.enabledCondition {
+                result.formUnion(condition.dependencies)
+            }
+            if let condition = item.visit.visibleCondition {
+                result.formUnion(condition.dependencies)
+            }
+            if let setting = item.visit.node.setting {
+                result.settings.insert(setting)
+            }
+        }
+        return result
+    }
+
+    /// Shows each control's current value and enabled state, and shows or hides each row.
+    func refresh(in context: SettingsNodeContext) {
+        for item in items {
+            item.refresh(in: context)
+        }
+        for group in groups {
+            group.update()
+        }
+    }
+
+    /// The control for a setting.
+    func control(for setting: SettingReference) -> NSView? {
+        items.first { $0.visit.node.setting == setting }?.control
+    }
+
+    /// The control for a node with an identifier (a button) or a synthetic binding.
+    func control(forNodeIdentifier identifier: String) -> NSView? {
+        items.first {
+            $0.visit.node.identifier == identifier || $0.visit.node.binding?.identifier == identifier
+        }?.control
+    }
+}
+
+/// One control in the form, with the title that goes with it.
+final class SettingsFormItem {
+    let visit: SettingsNodeVisit
+    let control: NSView
+    /// The control's own title (a checkbox's), dimmed when it's disabled. A row's title shared by
+    /// several controls belongs to the row instead.
+    fileprivate var title: NSTextField?
+    /// The title's color when enabled.
+    fileprivate var enabledTitleColor = NSColor.labelColor
+    /// What hides when the control isn't visible: its row's contents, or the control alone if it
+    /// shares a row.
+    fileprivate var hideable = [NSView]()
+    fileprivate var showValue: ((Any?) -> Void)?
+    private(set) var isVisible = true
+    private(set) var isEnabled = true
+
+    fileprivate init(visit: SettingsNodeVisit, control: NSView) {
+        self.visit = visit
+        self.control = control
+        hideable = [control]
+    }
+
+    fileprivate func refresh(in context: SettingsNodeContext) {
+        if let showValue, let binding = visit.node.binding {
+            switch binding {
+            case .setting(let setting):
+                showValue(context.value(of: setting))
+            case .synthetic(_, let get, _):
+                showValue(get(context))
+            }
+        }
+        isEnabled = visit.enabledCondition?.evaluate(in: context) ?? true
+        (control as? NSControl)?.isEnabled = isEnabled
+        title?.textColor = isEnabled ? enabledTitleColor : .disabledControlTextColor
+        isVisible = visit.visibleCondition?.evaluate(in: context) ?? true
+        // Hidden views take no clicks or focus. A row that keeps its space hides its contents,
+        // not itself, so it stays the same height (SettingsFormRow).
+        for view in hideable {
+            view.isHidden = !isVisible
+        }
+    }
+}
+
+/// A group's title and box. The group is hidden when all of its rows are.
+private final class SettingsFormGroup {
+    let container: NSView
+    /// The stack of rows in the group's box.
+    var rowsStack: NSStackView?
+    var rows = [SettingsFormRow]()
+    var separators = [NSView]()
+
+    init(container: NSView) {
+        self.container = container
+    }
+
+    func update() {
+        var anyShown = false
+        for (index, row) in rows.enumerated() {
+            row.update()
+            // A separator above every row that takes space, but the first.
+            separators[index].isHidden = row.view.isHidden || !anyShown
+            anyShown = anyShown || !row.view.isHidden
+        }
+        container.isHidden = !rows.contains { $0.hasVisibleItems }
+    }
+}
+
+/// A row in a group's box.
+private final class SettingsFormRow {
+    let view: SettingsFormRowView
+    var items = [SettingsFormItem]()
+    /// A title shared by several controls. It dims with the first one that edits something.
+    var sharedTitle: NSTextField?
+
+    init(view: SettingsFormRowView) {
+        self.view = view
+    }
+
+    var hasVisibleItems: Bool { items.isEmpty || items.contains { $0.isVisible } }
+
+    func update() {
+        // The row collapses when nothing in it is visible, unless it keeps its space (then its
+        // items hide only their contents).
+        let keepsSpace = items.contains { $0.visit.node.keepsSpaceWhenHidden }
+        view.isHidden = !hasVisibleItems && !keepsSpace
+        if let sharedTitle {
+            let leader = items.first { $0.visit.node.binding != nil } ?? items.first
+            sharedTitle.textColor = (leader?.isEnabled ?? true) ? .labelColor : .disabledControlTextColor
+            sharedTitle.isHidden = !hasVisibleItems
+        }
+    }
+}
+
+/// Builds a SettingsForm from a page's nodes.
+struct SettingsFormRenderer {
+    /// How far refinements are inset from what they refine.
+    static let refinementIndent: CGFloat = 20
+
+    let context: SettingsNodeContext
+
+    func render(_ nodes: [SettingsNode]) -> SettingsForm {
+        let stack = NSStackView()
+        stack.orientation = .vertical
+        stack.alignment = .leading
+        stack.spacing = 20
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        let form = SettingsForm(view: stack)
+
+        // Visits, keyed by the node's position, so rows get their nodes' full conditions.
+        var visits = [SettingsNodeVisit]()
+        nodes.walk { visits.append($0) }
+        var builder = Builder(context: context, form: form, visits: visits)
+        builder.build(nodes, into: stack)
+        // Every node must have been built; one left over would be silently missing.
+        it_assert(builder.nextVisit == visits.count,
+                  "Built \(builder.nextVisit) of \(visits.count) nodes; the rest aren't supported in the new Settings window yet")
+        return form
+    }
+
+    /// A row label without its colon: in a grouped form, row and group titles have none
+    /// (“Focus:” is the group “Focus”).
+    static func withoutColon(_ label: String) -> String {
+        var result = label
+        for suffix in [":", "："] where result.hasSuffix(suffix) {
+            result.removeLast(suffix.count)
+        }
+        // French and others put a space (often non-breaking) before the colon.
+        while let last = result.unicodeScalars.last, CharacterSet.whitespaces.contains(last) {
+            result.unicodeScalars.removeLast()
+        }
+        return result
+    }
+}
+
+private struct Builder {
+    let context: SettingsNodeContext
+    let form: SettingsForm
+    /// Every node's visit, in walk order. Consumed in the same order as nodes are built.
+    let visits: [SettingsNodeVisit]
+    fileprivate(set) var nextVisit = 0
+    /// The untitled group that loose controls are being added to, if any.
+    var openGroup: SettingsFormGroup?
+
+    init(context: SettingsNodeContext, form: SettingsForm, visits: [SettingsNodeVisit]) {
+        self.context = context
+        self.form = form
+        self.visits = visits
+    }
+
+    /// The visit for `node`, which must be the next one in walk order. Nodes are built in the
+    /// order walk() visits them: a node, the nodes inside it, then its refinements.
+    private mutating func visit(for node: SettingsNode) -> SettingsNodeVisit {
+        it_assert(nextVisit < visits.count, "Ran out of visits")
+        let visit = visits[nextVisit]
+        nextVisit += 1
+        it_assert(Self.kindName(visit.node) == Self.kindName(node) &&
+                  visit.node.binding?.identifier == node.binding?.identifier &&
+                  visit.node.identifier == node.identifier &&
+                  visit.node.title?.string == node.title?.string,
+                  "Built \(Self.name(of: node)) out of walk order")
+        return visit
+    }
+
+    mutating func build(_ nodes: [SettingsNode], into stack: NSStackView) {
+        for node in nodes {
+            buildTopLevel(node, into: stack)
+        }
+    }
+
+    private mutating func buildTopLevel(_ node: SettingsNode, into stack: NSStackView) {
+        checkSupported(node)
+        switch node.kind {
+        case .section(let title, let children):
+            _ = visit(for: node)
+            openGroup = nil
+            let group = makeGroup(title: title?.string, in: stack)
+            for child in children {
+                addRows(for: child, to: group)
+            }
+            openGroup = nil
+        case .group(let children):
+            _ = visit(for: node)
+            for child in children {
+                buildTopLevel(child, into: stack)
+            }
+        case .row(let label, let controls) where !controls.isEmpty && controls.allSatisfy(\.isCheckbox):
+            let rowVisit = visit(for: node)
+            openGroup = nil
+            let group = makeGroup(title: SettingsFormRenderer.withoutColon(label.string), in: stack)
+            group.container.toolTip = rowVisit.node.toolTip?.string
+            for control in controls {
+                addRows(for: control, to: group)
+            }
+            openGroup = nil
+        default:
+            if openGroup == nil {
+                openGroup = makeGroup(title: nil, in: stack)
+            }
+            addRows(for: node, to: openGroup!)
+        }
+    }
+
+    /// Adds the row (or rows, with refinements) for a node inside a group.
+    private mutating func addRows(for node: SettingsNode, to group: SettingsFormGroup, indent: CGFloat = 0) {
+        checkSupported(node)
+        switch node.kind {
+        case .group(let children):
+            _ = visit(for: node)
+            for child in children {
+                addRows(for: child, to: group, indent: indent)
+            }
+        case .row(let label, let controls):
+            let rowVisit = visit(for: node)
+            let titleString = SettingsFormRenderer.withoutColon(label.string)
+            let title = makeTitle(titleString, toolTip: rowVisit.node.toolTip?.string)
+            let row = addRow(to: group, title: title, indent: indent)
+            // A row of checkboxes is a group of its own, at the top level only (buildTopLevel).
+            if controls.contains(where: \.isCheckbox) {
+                it_fatalError("\(titleString): a checkbox in a row inside a section or refinement, or with other controls, isn't supported in the new Settings window yet")
+            }
+            // A button names itself, so only a control that edits something takes the row's title.
+            let leader = controls.firstIndex { $0.binding != nil }
+            var built = [SettingsFormItem]()
+            for (index, control) in controls.enumerated() {
+                checkSupported(control)
+                // VoiceOver names the row's main control by the row's title.
+                let item = makeItem(for: control, accessibilityLabel: index == leader ? titleString : nil)
+                row.items.append(item)
+                built.append(item)
+                addTrailing(item, to: row)
+                addRefinements(of: control, to: group, indent: indent)
+            }
+            if built.count == 1 {
+                built[0].title = title
+                built[0].hideable = row.view.subviews
+            } else {
+                row.sharedTitle = title
+            }
+        case .checkbox(let title, _, _):
+            let item = makeItem(for: node, accessibilityLabel: title.string)
+            let label = makeTitle(title.string, toolTip: node.toolTip?.string)
+            item.title = label
+            let row = addRow(to: group, title: label, indent: indent)
+            row.items.append(item)
+            addTrailing(item, to: row)
+            item.hideable = row.view.subviews
+            addRefinements(of: node, to: group, indent: indent)
+        case .label(let text):
+            let nodeVisit = visit(for: node)
+            let label = NSTextField(wrappingLabelWithString: text.string)
+            label.isSelectable = false
+            label.textColor = .secondaryLabelColor
+            label.toolTip = node.toolTip?.string
+            let row = addRow(to: group, title: label, indent: indent)
+            let item = SettingsFormItem(visit: nodeVisit, control: label)
+            item.title = label
+            item.enabledTitleColor = .secondaryLabelColor
+            item.hideable = row.view.subviews
+            row.items.append(item)
+            form.items.append(item)
+        default:
+            let item = makeItem(for: node, accessibilityLabel: nil)
+            let row = addRow(to: group, title: nil, indent: indent)
+            row.items.append(item)
+            addTrailing(item, to: row)
+            item.hideable = row.view.subviews
+            addRefinements(of: node, to: group, indent: indent)
+        }
+    }
+
+    private mutating func addRefinements(of node: SettingsNode, to group: SettingsFormGroup, indent: CGFloat) {
+        for refinement in node.refinements {
+            for child in refinement.children {
+                addRows(for: child, to: group, indent: indent + SettingsFormRenderer.refinementIndent)
+            }
+        }
+    }
+
+    // MARK: - Controls
+
+    /// Makes the control for a node that edits something or does something, and its item.
+    private mutating func makeItem(for node: SettingsNode, accessibilityLabel: String?) -> SettingsFormItem {
+        let nodeVisit = visit(for: node)
+        let item: SettingsFormItem
+        switch node.kind {
+        case .checkbox(_, _, let inverted):
+            let toggle = SettingsFormSwitch()
+            toggle.controlSize = .small
+            let switchItem = SettingsFormItem(visit: nodeVisit, control: toggle)
+            switchItem.showValue = { [weak toggle] value in
+                guard let toggle else {
+                    return
+                }
+                let on = SettingsValueConversion.convert(value, to: Bool.self) == true
+                toggle.state = (on != inverted) ? .on : .off
+            }
+            // Weak, since the context owns the view that owns the control that owns this.
+            toggle.onAction = { [weak context, weak form, weak switchItem, weak toggle] in
+                guard let context, let switchItem, let toggle else {
+                    return
+                }
+                Self.store(toggle.state == .on ? !inverted : inverted, for: switchItem, form: form, context: context)
+            }
+            item = switchItem
+        case .popup(_, .fixed(let items), let storesTags, .menu):
+            let popup = SettingsFormPopUpButton()
+            popup.controlSize = .regular
+            for entry in items {
+                switch entry.kind {
+                case .value(let title, let value):
+                    popup.addItem(withTitle: title.string)
+                    let menuItem = popup.lastItem!
+                    switch value {
+                    case .tag(let tag):
+                        menuItem.tag = tag
+                    case .string(let string):
+                        menuItem.representedObject = string
+                    }
+                case .separator:
+                    popup.menu?.addItem(.separator())
+                case .action:
+                    it_fatalError("Action items in popups aren't supported in the new Settings window yet")
+                }
+            }
+            let popupItem = SettingsFormItem(visit: nodeVisit, control: popup)
+            popupItem.showValue = { [weak popup] value in
+                guard let popup else {
+                    return
+                }
+                let index: Int
+                if storesTags {
+                    let tag = SettingsValueConversion.convert(value, to: Int.self)
+                    index = popup.itemArray.firstIndex { !$0.isSeparatorItem && $0.tag == tag } ?? -1
+                } else {
+                    let string = SettingsValueConversion.convert(value, to: String.self)
+                    index = popup.itemArray.firstIndex { ($0.representedObject as? String) == string } ?? -1
+                }
+                popup.selectItem(at: index)
+            }
+            popup.onAction = { [weak context, weak form, weak popupItem, weak popup] in
+                guard let context, let popupItem, let selected = popup?.selectedItem else {
+                    return
+                }
+                let value: Any? = storesTags ? selected.tag : selected.representedObject
+                Self.store(value, for: popupItem, form: form, context: context)
+            }
+            item = popupItem
+        case .button(let title, let action):
+            let button = SettingsFormButton(title: title.string)
+            button.bezelStyle = .rounded
+            button.onAction = { [weak context, weak form] in
+                guard let context else {
+                    return
+                }
+                action(context)
+                // The action may have changed settings, such as a synthetic value's.
+                form?.refresh(in: context)
+            }
+            item = SettingsFormItem(visit: nodeVisit, control: button)
+        default:
+            it_fatalError("\(Self.name(of: node)): \(node.kind) isn't supported in the new Settings window yet")
+        }
+        item.control.toolTip = node.toolTip?.string
+        if let accessibilityLabel {
+            item.control.setAccessibilityLabel(accessibilityLabel)
+        }
+        item.control.setAccessibilityIdentifier(node.binding?.identifier ?? node.identifier)
+        node.controlRef?.setView(item.control)
+        node.onBuild?(item.control, context)
+        form.items.append(item)
+        return item
+    }
+
+    /// Stores a value the user chose, with the node's hooks around it, then refreshes the form
+    /// (a synthetic value, or a condition, may depend on what changed in ways the page host
+    /// doesn't watch).
+    private static func store(_ value: Any?, for item: SettingsFormItem, form: SettingsForm?,
+                              context: SettingsNodeContext) {
+        let node = item.visit.node
+        defer {
+            if let form {
+                form.refresh(in: context)
+            } else {
+                item.refresh(in: context)
+            }
+        }
+        if let willChange = node.willChange, !willChange(context, value) {
+            return
+        }
+        switch node.binding {
+        case .setting(let setting)?:
+            context.set(value, for: setting)
+        case .synthetic(_, _, let set)?:
+            set(context, value)
+        case nil:
+            break
+        }
+        node.onChange?(context)
+    }
+
+    // MARK: - Layout
+
+    private func makeGroup(title: String?, in stack: NSStackView) -> SettingsFormGroup {
+        let container = NSStackView()
+        container.orientation = .vertical
+        container.alignment = .leading
+        container.spacing = 6
+        container.translatesAutoresizingMaskIntoConstraints = false
+        if let title {
+            let header = NSTextField(labelWithString: title)
+            header.font = .systemFont(ofSize: NSFont.systemFontSize, weight: .semibold)
+            header.lineBreakMode = .byWordWrapping
+            header.maximumNumberOfLines = 0
+            container.addArrangedSubview(header)
+            header.widthAnchor.constraint(lessThanOrEqualTo: container.widthAnchor).isActive = true
+        }
+        let box = NSBox()
+        box.boxType = .custom
+        box.cornerRadius = 8
+        box.borderWidth = 1
+        box.borderColor = .separatorColor
+        box.fillColor = .controlBackgroundColor
+        box.titlePosition = .noTitle
+        box.contentViewMargins = .zero
+        box.translatesAutoresizingMaskIntoConstraints = false
+        let rows = NSStackView()
+        rows.orientation = .vertical
+        rows.alignment = .leading
+        rows.spacing = 0
+        rows.translatesAutoresizingMaskIntoConstraints = false
+        box.contentView = NSView()
+        box.contentView!.addSubview(rows)
+        NSLayoutConstraint.activate([
+            rows.leadingAnchor.constraint(equalTo: box.contentView!.leadingAnchor),
+            rows.trailingAnchor.constraint(equalTo: box.contentView!.trailingAnchor),
+            rows.topAnchor.constraint(equalTo: box.contentView!.topAnchor),
+            rows.bottomAnchor.constraint(equalTo: box.contentView!.bottomAnchor),
+        ])
+        container.addArrangedSubview(box)
+        box.widthAnchor.constraint(equalTo: container.widthAnchor).isActive = true
+        stack.addArrangedSubview(container)
+        container.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
+        let group = SettingsFormGroup(container: container)
+        group.rowsStack = rows
+        form.groups.append(group)
+        return group
+    }
+
+    /// Adds a row to a group's box. `title` (if any) goes on the leading side; controls are added
+    /// to its trailing side with addTrailing.
+    private func addRow(to group: SettingsFormGroup, title: NSView?, indent: CGFloat) -> SettingsFormRow {
+        guard let rows = group.rowsStack else {
+            it_fatalError("Group has no box")
+        }
+        let separator = NSBox()
+        separator.boxType = .separator
+        separator.translatesAutoresizingMaskIntoConstraints = false
+        rows.addArrangedSubview(separator)
+        NSLayoutConstraint.activate([
+            separator.leadingAnchor.constraint(equalTo: rows.leadingAnchor, constant: 10),
+            separator.trailingAnchor.constraint(equalTo: rows.trailingAnchor, constant: -10),
+        ])
+        group.separators.append(separator)
+
+        let rowView = SettingsFormRowView()
+        rowView.translatesAutoresizingMaskIntoConstraints = false
+        let trailing = NSStackView()
+        trailing.orientation = .horizontal
+        trailing.spacing = 8
+        trailing.translatesAutoresizingMaskIntoConstraints = false
+        trailing.setContentHuggingPriority(.required, for: .horizontal)
+        trailing.setContentCompressionResistancePriority(.required, for: .horizontal)
+        rowView.addSubview(trailing)
+        rowView.trailing = trailing
+        var constraints = [
+            trailing.trailingAnchor.constraint(equalTo: rowView.trailingAnchor, constant: -10),
+            trailing.centerYAnchor.constraint(equalTo: rowView.centerYAnchor),
+            trailing.topAnchor.constraint(greaterThanOrEqualTo: rowView.topAnchor, constant: 7),
+            rowView.heightAnchor.constraint(greaterThanOrEqualToConstant: 32),
+        ]
+        // As short as its contents allow.
+        let compact = rowView.heightAnchor.constraint(equalToConstant: 0)
+        compact.priority = .defaultLow
+        constraints.append(compact)
+        if let title {
+            title.translatesAutoresizingMaskIntoConstraints = false
+            title.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+            title.setContentHuggingPriority(.defaultLow, for: .horizontal)
+            rowView.addSubview(title)
+            // Centered beside the controls, unless it wraps to more lines than they're tall.
+            let centered = title.centerYAnchor.constraint(equalTo: rowView.centerYAnchor)
+            centered.priority = .defaultHigh
+            constraints += [
+                title.leadingAnchor.constraint(equalTo: rowView.leadingAnchor, constant: 10 + indent),
+                title.topAnchor.constraint(greaterThanOrEqualTo: rowView.topAnchor, constant: 8),
+                title.bottomAnchor.constraint(lessThanOrEqualTo: rowView.bottomAnchor, constant: -8),
+                centered,
+                title.trailingAnchor.constraint(lessThanOrEqualTo: trailing.leadingAnchor, constant: -12),
+            ]
+        } else {
+            constraints.append(trailing.leadingAnchor.constraint(greaterThanOrEqualTo: rowView.leadingAnchor,
+                                                                 constant: 10 + indent))
+        }
+        NSLayoutConstraint.activate(constraints)
+        rows.addArrangedSubview(rowView)
+        rowView.widthAnchor.constraint(equalTo: rows.widthAnchor).isActive = true
+        let row = SettingsFormRow(view: rowView)
+        group.rows.append(row)
+        return row
+    }
+
+    private func addTrailing(_ item: SettingsFormItem, to row: SettingsFormRow) {
+        guard let trailing = row.view.trailing else {
+            it_fatalError("Not a form row")
+        }
+        if item.visit.node.keepsSpaceWhenHidden {
+            // Hidden, it still takes its place among the row's controls.
+            trailing.detachesHiddenViews = false
+        }
+        trailing.addArrangedSubview(item.control)
+    }
+
+    private func makeTitle(_ string: String, toolTip: String?) -> NSTextField {
+        let label = NSTextField(wrappingLabelWithString: string)
+        label.isSelectable = false
+        label.toolTip = toolTip
+        return label
+    }
+
+    // MARK: - Checks
+
+    /// The node's kind without its associated values, such as “checkbox”.
+    private static func kindName(_ node: SettingsNode) -> String {
+        String(String(describing: node.kind).prefix { $0 != "(" })
+    }
+
+    private static func name(of node: SettingsNode) -> String {
+        node.binding?.identifier ?? node.identifier ?? node.title?.string ?? "\(node.kind)"
+    }
+
+    /// Stops on anything the renderer can't show yet, rather than silently dropping it.
+    private func checkSupported(_ node: SettingsNode) {
+        let name = Self.name(of: node)
+        switch node.kind {
+        case .section, .group, .row, .label, .button, .checkbox:
+            break
+        case .popup(_, .fixed(let items), _, .menu):
+            for item in items {
+                if case .action = item.kind {
+                    it_fatalError("\(name): action items in popups aren't supported in the new Settings window yet")
+                }
+            }
+        case .popup, .popover, .sheet, .custom, .slider, .textField, .comboBox, .tokenField, .colorWell:
+            it_fatalError("\(name): \(node.kind) isn't supported in the new Settings window yet")
+        }
+        var unsupported = [String]()
+        if node.help != nil { unsupported.append("help") }
+        if node.disabledValue != nil { unsupported.append("whenDisabled") }
+        if node.appearanceVariants { unsupported.append("appearanceVariants") }
+        if node.allowsUnlistedValue { unsupported.append("allowsUnlistedValue") }
+        if node.hasDefaultValue != nil { unsupported.append("hasDefaultValue") }
+        if node.binding == nil, node.onChange != nil { unsupported.append("onChange on a node that edits nothing") }
+        if node.enabledConditions.contains(where: { $0.reason != nil }) { unsupported.append("enabled(when:because:)") }
+        if case .section = node.kind, node.toolTip != nil { unsupported.append("toolTip on a section") }
+        switch node.kind {
+        case .section, .group, .row:
+            if node.keepsSpaceWhenHidden { unsupported.append("keepsSpaceWhenHidden on a row, section or group") }
+        default:
+            break
+        }
+        if !node.refinements.isEmpty, node.binding == nil { unsupported.append("refinedBy on a node that edits nothing") }
+        it_assert(unsupported.isEmpty,
+                  "\(name): \(unsupported.joined(separator: ", ")) not supported in the new Settings window yet")
+    }
+}
+
+private extension SettingsNode {
+    var isCheckbox: Bool {
+        if case .checkbox = kind {
+            return true
+        }
+        return false
+    }
+}
+
+// MARK: - Views
+
+/// A row in a group's box.
+final class SettingsFormRowView: NSView {
+    fileprivate var trailing: NSStackView?
+}
+
+/// Controls that call a closure, so the form needn't be an Objective-C target.
+final class SettingsFormSwitch: NSSwitch {
+    var onAction: (() -> Void)?
+
+    init() {
+        super.init(frame: .zero)
+        target = self
+        action = #selector(performOnAction(_:))
+    }
+
+    required init?(coder: NSCoder) {
+        it_fatalError("init(coder:) has not been implemented")
+    }
+
+    @objc private func performOnAction(_ sender: Any?) {
+        onAction?()
+    }
+}
+
+final class SettingsFormPopUpButton: NSPopUpButton {
+    var onAction: (() -> Void)?
+
+    init() {
+        super.init(frame: .zero, pullsDown: false)
+        target = self
+        action = #selector(performOnAction(_:))
+    }
+
+    required init?(coder: NSCoder) {
+        it_fatalError("init(coder:) has not been implemented")
+    }
+
+    @objc private func performOnAction(_ sender: Any?) {
+        onAction?()
+    }
+}
+
+final class SettingsFormButton: NSButton {
+    var onAction: (() -> Void)?
+
+    init(title: String) {
+        super.init(frame: .zero)
+        self.title = title
+        setButtonType(.momentaryPushIn)
+        target = self
+        action = #selector(performOnAction(_:))
+    }
+
+    required init?(coder: NSCoder) {
+        it_fatalError("init(coder:) has not been implemented")
+    }
+
+    @objc private func performOnAction(_ sender: Any?) {
+        onAction?()
+    }
+}

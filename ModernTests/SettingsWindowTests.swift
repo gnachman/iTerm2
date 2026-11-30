@@ -1,0 +1,458 @@
+//
+//  SettingsWindowTests.swift
+//  ModernTests
+//
+//  The new Settings window: its navigation tree, the grouped-form renderer, the page host, and
+//  the window's sidebar and placeholders.
+//
+
+import XCTest
+@testable import iTerm2SharedARC
+
+final class SettingsWindowTests: XCTestCase {
+    // MARK: - Navigation
+
+    func testNavigationTreeIsValid() {
+        let tree = SettingsNavigation.tree
+        XCTAssertEqual(SettingsPageValidation.problems(in: tree, context: FakeSettingsConditionContext()), [])
+        let pagesInTree = Set(tree.flatMap(\.pages).map { $0.page.identifier })
+        XCTAssertEqual(pagesInTree, Set(SettingsPageCatalog.all.map { $0.identifier }),
+                       "Every converted page should be in the new window, and only those")
+    }
+
+    /// A placeholder finds its tab in the classic window by a setting's key, through the classic
+    /// window's search, so the key must be one the search knows.
+    func testClassicLocationsUseSearchableKeys() throws {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .appendingPathComponent("Resources/SettingsSnapshots/_allSettings.json")
+        let json = try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any]
+        let settings = try XCTUnwrap(json?["settings"] as? [[String: Any]])
+        let known = Set(settings.compactMap { $0["key"] as? String })
+        for place in SettingsNavigation.tree.flatMap(\.allPlaces) {
+            if case .classic(.setting(let key)) = place.content {
+                XCTAssertTrue(known.contains(key), "\(place.identifier): \(key) isn't a searchable setting")
+            }
+        }
+    }
+
+    func testWithoutColon() {
+        XCTAssertEqual(SettingsFormRenderer.withoutColon("Focus:"), "Focus")
+        XCTAssertEqual(SettingsFormRenderer.withoutColon("Focus :"), "Focus")
+        XCTAssertEqual(SettingsFormRenderer.withoutColon("Focus\u{00A0}:"), "Focus")
+        XCTAssertEqual(SettingsFormRenderer.withoutColon("焦点："), "焦点")
+        XCTAssertEqual(SettingsFormRenderer.withoutColon("Focus"), "Focus")
+        XCTAssertEqual(SettingsFormRenderer.withoutColon("Time: 5"), "Time: 5")
+    }
+
+    // MARK: - Renderer
+
+    func testPointerPageRendersGroups() throws {
+        let context = FakeSettingsConditionContext()
+        let form = SettingsFormRenderer(context: context).render(PointerGeneralPage().define())
+        form.refresh(in: context)
+        let headers = Self.groupHeaders(in: form.view)
+        XCTAssertEqual(headers, ["Clicks", "Focus", "Mouse Reporting"])
+        XCTAssertEqual(Self.views(of: NSSwitch.self, in: form.view).count, 9)
+        let popup = try XCTUnwrap(form.control(for: SettingReference(GlobalKey<Int>.quickLookHoverMode)) as? NSPopUpButton)
+        XCTAssertEqual(popup.itemArray.map(\.tag), [0, 1, 2])
+        XCTAssertNotNil(form.control(forNodeIdentifier: "configureQuickLook") as? NSButton)
+        // The row's label lost its colon.
+        XCTAssertTrue(Self.labels(in: form.view).contains("Preview links on hover"))
+        XCTAssertFalse(Self.labels(in: form.view).contains { $0.hasSuffix(":") })
+    }
+
+    func testSwitchStoresValueAndRunsOnChange() throws {
+        let context = FakeSettingsConditionContext()
+        let setting = SettingReference(GlobalKey<Bool>.commandSelection)
+        context.values[setting] = false
+        let form = SettingsFormRenderer(context: context).render(PointerGeneralPage().define())
+        form.refresh(in: context)
+        let toggle = try XCTUnwrap(form.control(for: setting) as? NSSwitch)
+        XCTAssertEqual(toggle.state, .off)
+        var posted = 0
+        let token = NotificationCenter.default.addObserver(forName: .pointerPrefsSemanticHistoryEnabledChanged,
+                                                           object: nil, queue: nil) { _ in posted += 1 }
+        defer {
+            NotificationCenter.default.removeObserver(token)
+        }
+        toggle.performClick(nil)
+        XCTAssertEqual(context.values[setting] as? Bool, true)
+        XCTAssertEqual(posted, 1)
+    }
+
+    func testRefinementIsEnabledOnlyWhenItsParentIsOn() throws {
+        let context = FakeSettingsConditionContext()
+        let parent = SettingReference(GlobalKey<Bool>.focusFollowsMouse)
+        let child = SettingReference(GlobalKey<Bool>.ffmIncludingSubviews)
+        context.values[parent] = false
+        let form = SettingsFormRenderer(context: context).render(PointerGeneralPage().define())
+        form.refresh(in: context)
+        let childSwitch = try XCTUnwrap(form.control(for: child) as? NSSwitch)
+        XCTAssertFalse(childSwitch.isEnabled)
+        try XCTUnwrap(form.control(for: parent) as? NSSwitch).performClick(nil)
+        // The page host refreshes the form when a setting changes; the fake context doesn't.
+        form.refresh(in: context)
+        XCTAssertTrue(childSwitch.isEnabled)
+    }
+
+    func testPopupShowsAndStoresTags() throws {
+        let context = FakeSettingsConditionContext()
+        let setting = SettingReference(GlobalKey<Int>.quickLookHoverMode)
+        context.values[setting] = 2
+        let form = SettingsFormRenderer(context: context).render(PointerGeneralPage().define())
+        form.refresh(in: context)
+        let popup = try XCTUnwrap(form.control(for: setting) as? NSPopUpButton)
+        XCTAssertEqual(popup.selectedItem?.tag, 2)
+        popup.selectItem(withTag: 1)
+        popup.sendAction(popup.action, to: popup.target)
+        XCTAssertEqual(context.values[setting] as? Int, 1)
+        // A value not in the menu selects nothing rather than a wrong item.
+        context.values[setting] = 7
+        form.refresh(in: context)
+        XCTAssertNil(popup.selectedItem)
+    }
+
+    func testSamplePage() throws {
+        let page = SampleSettingsPage()
+        let context = FakeSettingsConditionContext()
+        let gate = SettingReference(GlobalKey<Bool>.focusFollowsMouse)
+        let inverted = SettingReference(GlobalKey<Bool>.commandSelection)
+        let string = SettingReference(GlobalKey<String>.menuBarItemString)
+        context.values[gate] = true
+        context.values[inverted] = true
+        context.values[string] = "b"
+        let form = SettingsFormRenderer(context: context).render(page.define())
+        form.refresh(in: context)
+
+        // Inverted checkboxes show and store the opposite.
+        let invertedSwitch = try XCTUnwrap(form.control(for: inverted) as? NSSwitch)
+        XCTAssertEqual(invertedSwitch.state, .off)
+        invertedSwitch.performClick(nil)
+        XCTAssertEqual(context.values[inverted] as? Bool, false)
+
+        // Synthetic bindings read and write through their closures.
+        let synthetic = try XCTUnwrap(form.control(forNodeIdentifier: "sample.synthetic") as? NSSwitch)
+        XCTAssertEqual(synthetic.state, .off)
+        synthetic.performClick(nil)
+        XCTAssertEqual(page.syntheticValue, true)
+
+        // String popups store the item's string.
+        let popup = try XCTUnwrap(form.control(for: string) as? NSPopUpButton)
+        XCTAssertEqual(popup.titleOfSelectedItem, "Bee")
+        popup.selectItem(at: 0)
+        popup.sendAction(popup.action, to: popup.target)
+        XCTAssertEqual(context.values[string] as? String, "a")
+
+        // willChange can refuse a change, and the control goes back.
+        page.allowChange = false
+        popup.selectItem(at: 1)
+        popup.sendAction(popup.action, to: popup.target)
+        XCTAssertEqual(context.values[string] as? String, "a")
+        XCTAssertEqual(popup.titleOfSelectedItem, "Ay")
+
+        // Buttons run their actions with the context.
+        let button = try XCTUnwrap(form.control(forNodeIdentifier: "sample.button") as? NSButton)
+        button.performClick(nil)
+        XCTAssertTrue(page.buttonContext === context)
+
+        // Visibility: the gated group disappears entirely when its only rows are hidden.
+        let gated = try XCTUnwrap(form.items.first { $0.visit.node.identifier == "sample.gatedLabel" })
+        XCTAssertTrue(gated.isVisible)
+        XCTAssertTrue(Self.groupHeaders(in: form.view).contains("Gated"))
+        context.values[gate] = false
+        form.refresh(in: context)
+        XCTAssertFalse(gated.isVisible)
+        XCTAssertFalse(Self.groupHeaders(in: form.view).contains("Gated"))
+        // keepsSpaceWhenHidden hides the control (so it takes no clicks) but keeps its row.
+        let kept = try XCTUnwrap(form.items.first { $0.visit.node.identifier == "sample.keptButton" })
+        XCTAssertFalse(kept.isVisible)
+        XCTAssertTrue(kept.control.isHiddenOrHasHiddenAncestor)
+        let keptRow = try XCTUnwrap(kept.control.superview?.superview as? SettingsFormRowView)
+        XCTAssertFalse(keptRow.isHidden)
+
+        // A row's title shared by several controls dims with its main control.
+        let shared = try XCTUnwrap(Self.views(of: NSTextField.self, in: form.view).first { $0.stringValue == "Shared" })
+        XCTAssertEqual(shared.textColor, .disabledControlTextColor)
+        context.values[gate] = true
+        form.refresh(in: context)
+        XCTAssertEqual(shared.textColor, .labelColor)
+    }
+
+    /// Long titles (as in some translations) wrap beside their control instead of being clipped
+    /// or pushing it out of the page.
+    func testLongTitlesWrap() throws {
+        let page = LongTitlePage()
+        let host = SettingsPageViewController(page: page)
+        host.view.frame = NSRect(x: 0, y: 0, width: SettingsWindowController.pageWidth, height: 400)
+        host.view.layoutSubtreeIfNeeded()
+        let form = try XCTUnwrap(host.form)
+        form.view.layoutSubtreeIfNeeded()
+        let toggle = try XCTUnwrap(form.control(for: SettingReference(GlobalKey<Bool>.focusFollowsMouse)))
+        let label = try XCTUnwrap(Self.views(of: NSTextField.self, in: form.view).first { $0.stringValue == LongTitlePage.longTitle })
+        let labelFrame = label.convert(label.bounds, to: form.view)
+        let toggleFrame = toggle.convert(toggle.bounds, to: form.view)
+        XCTAssertLessThanOrEqual(labelFrame.maxX, toggleFrame.minX, "The title overlaps its switch")
+        XCTAssertLessThanOrEqual(toggleFrame.maxX, form.view.bounds.maxX, "The switch is pushed out of the page")
+        let oneLine = label.font.map { NSLayoutManager().defaultLineHeight(for: $0) } ?? 16
+        XCTAssertGreaterThan(labelFrame.height, oneLine * 1.5, "The title didn't wrap")
+        // All of the text fits in the label's frame.
+        let needed = label.cell?.cellSize(forBounds: NSRect(x: 0, y: 0, width: labelFrame.width, height: .greatestFiniteMagnitude)).height ?? 0
+        XCTAssertLessThanOrEqual(needed, labelFrame.height + 1, "The title is clipped")
+    }
+
+    func testControlsHaveAccessibilityLabels() throws {
+        let context = FakeSettingsConditionContext()
+        let form = SettingsFormRenderer(context: context).render(PointerGeneralPage().define())
+        let toggle = try XCTUnwrap(form.control(for: SettingReference(GlobalKey<Bool>.focusFollowsMouse)))
+        XCTAssertEqual(toggle.accessibilityLabel(), "Focus follows mouse")
+        let popup = try XCTUnwrap(form.control(for: SettingReference(GlobalKey<Int>.quickLookHoverMode)))
+        XCTAssertEqual(popup.accessibilityLabel(), "Preview links on hover")
+    }
+
+    // MARK: - Page host
+
+    func testPageHostWritesAndFollowsPreferences() throws {
+        let key = "CommandSelection"
+        let original = iTermPreferences.object(forKey: key)
+        defer {
+            iTermPreferences.setObject(original, forKey: key)
+        }
+        iTermPreferences.setBool(false, forKey: key)
+        let host = SettingsPageViewController(page: PointerGeneralPage())
+        _ = host.view
+        let form = try XCTUnwrap(host.form)
+        let toggle = try XCTUnwrap(form.control(for: SettingReference(GlobalKey<Bool>.commandSelection)) as? NSSwitch)
+        XCTAssertEqual(toggle.state, .off)
+
+        // The classic window's panes are told about changes made here.
+        var classicKeys = [String]()
+        let token = NotificationCenter.default.addObserver(forName: NSNotification.Name(kPreferenceDidChangeFromOtherPanel),
+                                                           object: nil, queue: nil) { notification in
+            if let changed = notification.userInfo?[kPreferenceDidChangeFromOtherPanelKeyUserInfoKey] as? String {
+                classicKeys.append(changed)
+            }
+        }
+        defer {
+            NotificationCenter.default.removeObserver(token)
+        }
+        toggle.performClick(nil)
+        XCTAssertTrue(iTermPreferences.bool(forKey: key))
+        XCTAssertEqual(classicKeys, [key])
+
+        // Changes made elsewhere show up.
+        iTermPreferences.setBool(false, forKey: key)
+        XCTAssertEqual(toggle.state, .off)
+    }
+
+    /// A page host and its observers go away with it, rather than refreshing forever.
+    func testPageHostIsFreed() {
+        weak var weakHost: SettingsPageViewController?
+        autoreleasepool {
+            let host = SettingsPageViewController(page: PointerGeneralPage())
+            _ = host.view
+            weakHost = host
+        }
+        XCTAssertNil(weakHost)
+    }
+
+    // MARK: - Window
+
+    private var sampleTree: [SettingsCategory] {
+        [
+            .category("a", "Settings.Test.A", [
+                .page(PointerGeneralPage.self),
+                SettingsCategory(identifier: "a.b", title: "Settings.Test.B", content: .classic(.setting("X"))),
+            ]),
+            SettingsCategory(identifier: "c", title: "Settings.Test.C", content: .classic(.pane(.advanced))),
+        ]
+    }
+
+    func testWindowShowsFirstPageAndBuildsOnlyIt() throws {
+        let controller = SettingsWindowController(tree: sampleTree, persistent: false)
+        XCTAssertEqual(controller.selectedPlace?.identifier, PointerGeneralPage.identifier)
+        XCTAssertEqual(controller.sidebar.stack.map(\.identifier), ["a"])
+        XCTAssertEqual(controller.sidebar.backRowTitles.count, 1)
+        XCTAssertEqual(Array(controller.content.pages.keys), [PointerGeneralPage.identifier])
+
+        controller.select(identifierPath: ["c"])
+        XCTAssertEqual(controller.selectedPlace?.identifier, "c")
+        XCTAssertEqual(controller.sidebar.stack.count, 0)
+        // Coming back reuses the page already built.
+        let built = controller.content.pages[PointerGeneralPage.identifier]
+        controller.select(identifierPath: ["a", PointerGeneralPage.identifier])
+        XCTAssertTrue(controller.content.pages[PointerGeneralPage.identifier] === built)
+    }
+
+    func testBackRowGoesBackWithoutChangingThePage() {
+        let controller = SettingsWindowController(tree: sampleTree, persistent: false)
+        controller.select(identifierPath: ["a", "a.b"])
+        controller.sidebar.goBack(to: 0)
+        XCTAssertEqual(controller.sidebar.stack.count, 0)
+        XCTAssertEqual(controller.sidebar.places.map(\.identifier), ["a", "c"])
+        XCTAssertEqual(controller.selectedPlace?.identifier, "a.b")
+    }
+
+    func testChoosingACategoryEntersIt() {
+        let controller = SettingsWindowController(tree: sampleTree, persistent: false)
+        controller.select(identifierPath: ["c"])
+        controller.sidebar.choose(sampleTree[0])
+        XCTAssertEqual(controller.sidebar.stack.map(\.identifier), ["a"])
+        XCTAssertEqual(controller.selectedPlace?.identifier, PointerGeneralPage.identifier)
+    }
+
+    func testUnknownSelectionFallsBackToTheFirstPage() {
+        let controller = SettingsWindowController(tree: sampleTree, persistent: false)
+        controller.select(identifierPath: ["c"])
+        controller.select(identifierPath: ["nonexistent"])
+        XCTAssertEqual(controller.selectedPlace?.identifier, PointerGeneralPage.identifier)
+        // Nothing is inside a page.
+        controller.select(identifierPath: ["c"])
+        controller.select(identifierPath: ["c", PointerGeneralPage.identifier])
+        XCTAssertEqual(controller.selectedPlace?.identifier, PointerGeneralPage.identifier)
+    }
+
+    func testKeyboardSelectionHighlightsCategoriesWithoutEnteringThem() {
+        let controller = SettingsWindowController(tree: sampleTree, persistent: false)
+        controller.select(identifierPath: ["c"])
+        // Arrowing onto a category highlights it; the page stays.
+        controller.sidebar.userSelect(row: 0)
+        XCTAssertEqual(controller.sidebar.stack.count, 0)
+        XCTAssertEqual(controller.sidebar.highlightedPlace?.identifier, "a")
+        XCTAssertEqual(controller.selectedPlace?.identifier, "c")
+        // Return enters it.
+        controller.sidebar.pressReturn()
+        XCTAssertEqual(controller.sidebar.stack.map(\.identifier), ["a"])
+        // Arrowing onto a page shows it.
+        controller.sidebar.userSelect(row: 1)
+        XCTAssertEqual(controller.selectedPlace?.identifier, "a.b")
+    }
+
+    func testReenteringACategoryKeepsItsPageEvenTwoLevelsIn() {
+        let tree: [SettingsCategory] = [
+            .category("x", "Settings.Test.X", [
+                .category("x.y", "Settings.Test.Y", [
+                    SettingsCategory(identifier: "x.y.z", title: "Settings.Test.Z", content: .classic(.pane(.general))),
+                ]),
+                SettingsCategory(identifier: "x.w", title: "Settings.Test.W", content: .classic(.pane(.keys))),
+            ]),
+        ]
+        let controller = SettingsWindowController(tree: tree, persistent: false)
+        controller.select(identifierPath: ["x", "x.y", "x.y.z"])
+        controller.sidebar.goBack(to: 0)
+        controller.sidebar.choose(tree[0])
+        // Back in X's list (not Y's), with the way to the page highlighted.
+        XCTAssertEqual(controller.sidebar.stack.map(\.identifier), ["x"])
+        XCTAssertEqual(controller.sidebar.highlightedPlace?.identifier, "x.y")
+        XCTAssertEqual(controller.selectedPlace?.identifier, "x.y.z")
+    }
+
+    func testReenteringACategoryKeepsItsPage() {
+        let controller = SettingsWindowController(tree: sampleTree, persistent: false)
+        controller.select(identifierPath: ["a", "a.b"])
+        controller.sidebar.goBack(to: 0)
+        controller.sidebar.choose(sampleTree[0])
+        XCTAssertEqual(controller.selectedPlace?.identifier, "a.b")
+        XCTAssertEqual(controller.sidebar.highlightedPlace?.identifier, "a.b")
+    }
+
+    func testPlaceholderOpensTheClassicWindow() throws {
+        let controller = SettingsWindowController(tree: sampleTree, persistent: false)
+        var opened = [SettingsClassicLocation]()
+        controller.openClassic = { opened.append($0) }
+        for (path, expected) in [(["a", "a.b"], SettingsClassicLocation.setting("X")),
+                                 (["c"], .pane(.advanced))] {
+            controller.select(identifierPath: path)
+            let placeholder = try XCTUnwrap(controller.content.children.first as? SettingsPlaceholderViewController)
+            _ = placeholder.view
+            try XCTUnwrap(placeholder.button).performClick(nil)
+            XCTAssertEqual(opened.last, expected)
+        }
+    }
+
+    // MARK: - Helpers
+
+    private static func views<T: NSView>(of type: T.Type, in view: NSView) -> [T] {
+        view.subviews.flatMap { subview -> [T] in
+            ((subview as? T).map { [$0] } ?? []) + views(of: type, in: subview)
+        }
+    }
+
+    /// The titles above visible groups' boxes, in order.
+    private static func groupHeaders(in view: NSView) -> [String] {
+        guard let stack = view as? NSStackView else {
+            return []
+        }
+        return stack.arrangedSubviews.compactMap { group -> String? in
+            guard !group.isHidden, let groupStack = group as? NSStackView,
+                  let header = groupStack.arrangedSubviews.first as? NSTextField else {
+                return nil
+            }
+            return header.stringValue
+        }
+    }
+
+    private static func labels(in view: NSView) -> [String] {
+        views(of: NSTextField.self, in: view).filter { !$0.isEditable }.map(\.stringValue)
+    }
+}
+
+/// A page using what the renderer supports beyond Pointer > General.
+private final class SampleSettingsPage: SettingsPage {
+    static let identifier = "test.sample"
+    static let title = t("Settings.Test.Sample", "Sample")
+    static let scope = SettingReference.Scope.global
+
+    var syntheticValue = false
+    var allowChange = true
+    var buttonContext: SettingsNodeContext?
+
+    init() {}
+
+    func define() -> [SettingsNode] {
+        [
+            .section(t("Settings.Test.Section", "Section"), [
+                .checkbox(t("Settings.Test.Inverted", "Inverted"), .commandSelection, inverted: true),
+                .checkbox(t("Settings.Test.Synthetic", "Synthetic"), synthetic: "sample.synthetic",
+                          get: { [weak self] _ in self?.syntheticValue ?? false },
+                          set: { [weak self] _, value in self?.syntheticValue = value }),
+                .row(t("Settings.Test.Popup", "Popup:"), .popup(.menuBarItemString, [
+                    .item(t("Settings.Test.Ay", "Ay"), value: "a"),
+                    .item(t("Settings.Test.Bee", "Bee"), value: "b"),
+                ]).willChange { [weak self] _, _ in self?.allowChange ?? true }),
+                .button(t("Settings.Test.Button", "Button"), id: "sample.button") { [weak self] context in
+                    self?.buttonContext = context
+                },
+                .row(t("Settings.Test.Shared", "Shared:"), [
+                    .popup(.quickLookHoverMode, [.item(t("Settings.Test.Ay", "Ay"), tag: 0)])
+                        .enabled(when: .setting(.focusFollowsMouse, .isOn)),
+                    .button(t("Settings.Test.SharedButton", "More"), id: "sample.sharedButton") { _ in },
+                ]),
+                .button(t("Settings.Test.Kept", "Kept"), id: "sample.keptButton") { _ in }
+                    .keepsSpaceWhenHidden()
+                    .visible(when: .setting(.focusFollowsMouse, .isOn)),
+            ]),
+            .section(t("Settings.Test.Gated", "Gated"), [
+                .label(t("Settings.Test.GatedLabel", "Shown when focus follows mouse")).id("sample.gatedLabel"),
+            ]).visible(when: .setting(.focusFollowsMouse, .isOn)),
+        ]
+    }
+}
+
+private func t(_ key: StaticString, _ english: String.LocalizationValue) -> LocalizedStringResource {
+    LocalizedStringResource(key, defaultValue: english)
+}
+
+private final class LongTitlePage: SettingsPage {
+    static let identifier = "test.longTitle"
+    static let title = t("Settings.Test.LongTitlePage", "Long")
+    static let scope = SettingReference.Scope.global
+    static let longTitle = String(repeating: "A long title that goes on and on ", count: 8)
+
+    init() {}
+
+    func define() -> [SettingsNode] {
+        [.checkbox(LocalizedStringResource("Settings.Test.LongTitle", defaultValue: String.LocalizationValue(Self.longTitle)),
+                   .focusFollowsMouse)]
+    }
+}

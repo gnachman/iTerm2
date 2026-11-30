@@ -82,12 +82,28 @@ extension SettingsPage {
     func settingsDidChange(_ settings: Set<SettingReference>, context: PageContext) {}
 }
 
+/// Where a page that hasn't been converted yet is in the classic Settings window, so the new
+/// window can send the user there. Goes away with the classic window.
+enum SettingsClassicLocation: Equatable {
+    /// One of the classic window's top-level panes.
+    enum Pane: Equatable {
+        case general, appearance, profiles, keys, pointer, arrangements, advanced, shortcuts
+    }
+
+    /// The tab holding this setting (global or profile), found by key.
+    case setting(String)
+    /// A pane, for tabs with no settings to find them by.
+    case pane(Pane)
+}
+
 /// A place in the Settings navigation: a page, or a category of further places. It holds page
 /// types, not instances, so every host makes its own pages.
 struct SettingsCategory {
     enum Content {
         case page(SettingsPage.Type)
         case categories([SettingsCategory])
+        /// A page still only in the classic window.
+        case classic(SettingsClassicLocation)
     }
 
     var identifier: String
@@ -145,13 +161,15 @@ struct SettingsCategory {
             return children.flatMap { child in
                 child.pages.map { Location(categories: [self] + $0.categories, place: $0.place, page: $0.page) }
             }
+        case .classic:
+            return []
         }
     }
 
     /// This place and every place under it.
     var allPlaces: [SettingsCategory] {
         switch content {
-        case .page:
+        case .page, .classic:
             return [self]
         case .categories(let children):
             return [self] + children.flatMap(\.allPlaces)
@@ -166,7 +184,8 @@ enum SettingsPageValidation {
     static let keyPrefix = "Settings."
 
     /// Problems with a navigation tree: duplicate identifiers, global pages in a profile-scoped
-    /// category, category titles with the wrong keys, and the problems of each page.
+    /// category, category and placeholder titles with the wrong keys, empty categories, and the
+    /// problems of each page.
     /// `context`, if given, is used to build lazy popup items so their strings are checked too.
     static func problems(in tree: [SettingsCategory], context: SettingsNodeContext? = nil) -> [String] {
         var problems = [String]()
@@ -175,8 +194,15 @@ enum SettingsPageValidation {
             problems.append("\(place.identifier): used by more than one place")
         }
         for place in tree.flatMap(\.allPlaces) {
-            if case .categories = place.content, let problem = keyProblem(place.title, owner: place.identifier) {
+            // A page's title is checked with the page.
+            if case .page = place.content {
+                continue
+            }
+            if let problem = keyProblem(place.title, owner: place.identifier) {
                 problems.append(problem)
+            }
+            if case .categories(let children) = place.content, children.isEmpty {
+                problems.append("\(place.identifier): a category with nothing in it")
             }
         }
         var checked = Set<ObjectIdentifier>()

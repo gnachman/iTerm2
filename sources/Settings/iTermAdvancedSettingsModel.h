@@ -639,6 +639,7 @@ extern NSString *const iTermAdvancedSettingsDidChange;
 + (BOOL)useOpenDirectory;
 + (BOOL)useSystemCursorWhenPossible;
 + (BOOL)useUnevenTabs;
++ (BOOL)useNewSettingsWindow;
 + (double)userNotificationTriggerRateLimit;
 + (BOOL)openProfilesInNewWindow;
 + (NSString *)validCharactersInSSHUserNames;
