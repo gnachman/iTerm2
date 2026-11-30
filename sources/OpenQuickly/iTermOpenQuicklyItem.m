@@ -1,7 +1,6 @@
 #import "iTermOpenQuicklyItem.h"
 #import "SFSymbolEnum/SFSymbolEnum.h"
 #import "iTerm2SharedARC-Swift.h"
-#import "iTermOpenQuicklyTableCellView.h"
 #import "NSImage+iTerm.h"
 
 @implementation iTermOpenQuicklyItem
