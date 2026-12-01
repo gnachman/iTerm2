@@ -162,6 +162,13 @@ extern NSString *const TERMINAL_ARRANGEMENT_LAYOUT_LOCKED;
 - (NSArray *)screenConfiguration;
 - (void)safelySetSessionSize:(PTYSession*)aSession rows:(int)rows columns:(int)columns;
 
+// For the multi-tab selection actions in PseudoTerminal+MultiTabActions.swift.
+- (NSArray<PTYTab *> *)tabsForTabViewItems:(NSArray<NSTabViewItem *> *)items NS_SWIFT_NAME(tabsForTabViewItems(_:));
+- (void)reconcileTabGroupDefinitionForTab:(PTYTab *)tab NS_SWIFT_NAME(reconcileTabGroupDefinition(for:));
+- (void)settleTabGroupCollapsedStateAfterReorder;
+- (void)performWithTabGroupAutoExpandSuppressed:(void (NS_NOESCAPE ^)(void))block NS_SWIFT_NAME(performWithTabGroupAutoExpandSuppressed(_:));
+- (PseudoTerminal *)it_moveTabToNewWindow:(PTYTab *)aTab ungroup:(BOOL)ungroup NS_SWIFT_NAME(it_moveTab(toNewWindow:ungroup:));
+
 @end
 
 

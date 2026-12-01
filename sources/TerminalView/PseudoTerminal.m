@@ -9721,6 +9721,20 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
     BOOL (^addMoveToNewWindow)(void) = ^{
         NSMenuItem *item;
 
+        // Opened on one of several selected tabs: offer to move them all.
+        NSArray<NSTabViewItem *> *selectedItems = _contentView.tabBarControl.multiSelectedTabViewItems;
+        iTermTabsToNewWindowPlan *plan = nil;
+        if ([selectedItems containsObject:tabViewItem]) {
+            plan = [self planForMovingTabsToNewWindow:[self tabsForTabViewItems:selectedItems]];
+        }
+        if (plan) {
+            item = [[[NSMenuItem alloc] initWithTitle:[self titleForMovingTabsToNewWindow:plan.indexes.count]
+                                               action:@selector(moveSelectedTabsToNewWindow:)
+                                        keyEquivalent:@""] autorelease];
+            [item setRepresentedObject:selectedItems];
+            [rootMenu addItem:item];
+            return YES;
+        }
         if ([_contentView.tabView numberOfTabViewItems] > 1 && !theTab.isPinned) {
             item = [[[NSMenuItem alloc] initWithTitle:NSLocalizedStringWithDefaultValue(@"PseudoTerminal.MoveToNewWindow", nil, [NSBundle mainBundle], @"Move to New Window", @"Menu item that moves a tab to a new window")
                                                action:@selector(moveTabToNewWindowContextualMenuAction:)
@@ -17736,6 +17750,8 @@ typedef NS_ENUM(NSUInteger, iTermBroadcastCommand) {
         return !self.currentSession.isBrowserSession;
     } else if (item.action == @selector(moveTabToNewWindow:)) {
         return [_contentView.tabView numberOfTabViewItems] > 1;
+    } else if (item.action == @selector(moveSelectedTabsToNewWindow:)) {
+        return [self validateMoveSelectedTabsToNewWindowMenuItem:item];
     } else if (item.action == @selector(exitWorkgroup:)) {
         return self.currentSession.workgroupInstance != nil;
     }
@@ -18172,9 +18188,9 @@ typedef NS_ENUM(NSUInteger, iTermBroadcastCommand) {
     return [self it_moveTabToNewWindow:aTab ungroup:YES];
 }
 
-// `ungroup:NO` is for -tearOffTabGroup:members:atScreenPoint: only, which moves the
-// FIRST member this way and needs the id preserved so the rest of the group
-// can follow it into the new window.
+// `ungroup:NO` keeps the tab's group, for moves that take the whole group along:
+// -tearOffTabGroup:members:atScreenPoint: and -moveTabsToNewWindow: move the
+// FIRST tab this way so the rest of its group can follow it into the new window.
 - (PseudoTerminal *)it_moveTabToNewWindow:(PTYTab *)aTab ungroup:(BOOL)ungroup {
     if (_layoutLocked) {
         RLog(@"Layout is locked, refusing to move tab to a new window");
