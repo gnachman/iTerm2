@@ -493,6 +493,16 @@ typedef NS_ENUM(NSUInteger, PTYSessionTurdType) {
 
     NSString *_termVariable;
 
+#if DEBUG
+    // Set only while setPreferencesFromAddressBookEntry: has replaced _profile with a read
+    // recorder that checks the colors reload scope. _liveProfileRecorder is that recorder and
+    // _profileBehindLiveProfileRecorder is the real profile it stands in for. Neither holds a
+    // reference of its own; setPreferencesFromAddressBookEntry: keeps both alive while they are
+    // set. See -profileForUncachedColor.
+    iTermProfileReadRecorder *_liveProfileRecorder;
+    Profile *_profileBehindLiveProfileRecorder;
+#endif
+
     // Pastes made by sendTextSlowly: that may not have finished, so stopSendingTextSlowly can
     // stop them without touching the user's own pastes.
     NSHashTable<PasteEvent *> *_slowlySentPasteEvents;
@@ -6774,18 +6784,29 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
     }
     iTermProfileReadRecorder *liveRecorder = nil;
     Profile *liveProfile = nil;
+    // This reload may run inside another one that has already set _liveProfileRecorder and
+    // _profileBehindLiveProfileRecorder. Save the enclosing values so they can be put back when
+    // this reload finishes.
+    iTermProfileReadRecorder *const enclosingLiveProfileRecorder = _liveProfileRecorder;
+    Profile *const enclosingProfileBehindLiveProfileRecorder = _profileBehindLiveProfileRecorder;
     if (_profile) {
         liveRecorder = [[iTermProfileReadRecorder alloc] initWithProfile:_profile];
         // Take over the ivar's reference to the real profile and give the ivar its own
         // reference to the recorder, so a setProfile: during the reload balances correctly.
         liveProfile = _profile;
         _profile = [liveRecorder retain];
+        _liveProfileRecorder = liveRecorder;
+        // In a nested reload the profile being wrapped is the enclosing reload's recorder, whose
+        // reads would count against that reload, so look through it to the real profile.
+        _profileBehindLiveProfileRecorder = (enclosingLiveProfileRecorder && liveProfile == enclosingLiveProfileRecorder) ? enclosingProfileBehindLiveProfileRecorder : liveProfile;
     }
 #endif
     [_screen performBlockWithJoinedThreads:^(VT100Terminal *terminal, VT100ScreenMutableState *mutableState, id<VT100ScreenDelegate> delegate) {
         [self reallySetPreferencesFromAddressBookEntry:profile terminal:terminal];
     }];
 #if DEBUG
+    _liveProfileRecorder = enclosingLiveProfileRecorder;
+    _profileBehindLiveProfileRecorder = enclosingProfileBehindLiveProfileRecorder;
     if (liveRecorder) {
         if (_profile == liveRecorder) {
             [_profile release];
@@ -15780,13 +15801,31 @@ static NSUInteger PTYSessionMinimumTurdLength(PTYSessionTurdType turdType) {
     // debug linter that checks it. See ProfileReloadScope.swift.
     //
     // The cache is empty only before the first colors load, and the badge can be laid out during
-    // session setup before then. Reading the live profile here is fine in that window: no reload
-    // has run yet, so the linter is not watching, and the colors load that seeds the cache is the
-    // first thing a reload does.
+    // session setup before then, including early in the first full reload: a title that is
+    // evaluated while the reload loads the screen configuration updates the badge before the
+    // colors load runs. Reading the live profile is fine in that window because the colors load
+    // computes the badge color again and redraws the badge.
     if (_badgeColor) {
         return _badgeColor;
     }
-    return [iTermProfilePreferences colorForKey:KEY_BADGE_COLOR dark:_screen.colorMap.darkMode profile:_profile];
+    return [iTermProfilePreferences colorForKey:KEY_BADGE_COLOR
+                                           dark:_screen.colorMap.darkMode
+                                        profile:[self profileForUncachedColor]];
+}
+
+// The live profile, for reading a color that the colors load caches but has not cached yet.
+// Development builds replace _profile with a read recorder during a full reload, and the recorder
+// counts every colors-scope read as a leak. A read made because the cache is still empty is not a
+// leak, since the colors load fills the cache from the profile being applied, so it goes to the
+// real profile behind the recorder. If something replaced _profile during the reload, the
+// new value is the real profile and is returned as it is.
+- (Profile *)profileForUncachedColor {
+#if DEBUG
+    if (_liveProfileRecorder && _profile == _liveProfileRecorder) {
+        return _profileBehindLiveProfileRecorder;
+    }
+#endif
+    return _profile;
 }
 
 // Returns a dictionary with only string values by converting non-strings.
@@ -19629,12 +19668,13 @@ static NSString *PTYSessionDECRQCRANoLabel(void) {
 
 - (NSColor *)tabColor {
     // Cached by loadColorsFromProfile: rather than read from _profile here, for the same reasons
-    // as textViewBadgeColor. Before the first colors load no reload has run yet, so reading the
-    // live profile is harmless.
+    // as textViewBadgeColor. Before the first colors load, which may be partway through the first
+    // full reload, reading the live profile is harmless because the colors load resolves the tab
+    // color from the profile being applied and caches it for every later read.
     if (_tabColorResolved) {
         return _resolvedTabColor;
     }
-    return [self tabColorInProfile:_profile];
+    return [self tabColorInProfile:[self profileForUncachedColor]];
 }
 
 - (void)setTabColor:(NSColor *)color {
