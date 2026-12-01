@@ -15,6 +15,41 @@
 #import <AppKit/AppKit.h>
 
 #import "iTermTextDrawingHelper.h"
+#import "iTermMetalCellRenderer.h"
+#import "iTermTexturePool.h"
+#import "VT100Screen.h"
+#import "VT100ScreenConfiguration.h"
+#import "VT100ScreenMutableState+TerminalDelegate.h"
+
+// The Swift-generated header is not available to the Objective-C tests.
+@interface iTermKittyImageCommand : NSObject
+- (instancetype)initWithAPCString:(NSString *)string;
+@end
+
+@interface iTermKittyPlaceholderDrawIndex : NSObject
+- (instancetype)initWithDraws:(NSArray<iTermKittyImageDraw *> *)draws;
+- (iTermKittyImageDraw *)drawForImageID:(unsigned int)imageID placementID:(unsigned int)placementID;
+@end
+
+@interface iTermKittyImageRun : NSObject
+- (instancetype)initWithDraw:(iTermKittyImageDraw *)draw sourceCoord:(VT100GridCoord)source destCoord:(VT100GridCoord)dest;
+- (BOOL)extendWithDraw:(iTermKittyImageDraw *)draw sourceCoord:(VT100GridCoord)source destCoord:(VT100GridCoord)dest;
+@end
+
+@interface iTermKittyImageRenderer : NSObject<iTermMetalCellRenderer>
+- (instancetype)initWithDevice:(id<MTLDevice>)device;
+@property (nonatomic) int32_t minZ;
+@property (nonatomic) int32_t maxZ;
+@end
+
+@interface iTermKittyImageRendererTransientState : iTermMetalCellRendererTransientState
+- (void)addDraw:(iTermKittyImageDraw *)draw;
+- (void)addRuns:(NSArray<iTermKittyImageRun *> *)runs;
+@end
+
+@interface iTermMetalView : NSView
+- (instancetype)initWithFrame:(NSRect)frame device:(id<MTLDevice>)device;
+@end
 
 @interface KittyPlaceholderSourceCropTests : XCTestCase
 @end
@@ -86,6 +121,221 @@ static iTermKittyPlaceholderDrawInstructions Instructions(NSRect sourceFrame, in
                                                                   NSZeroPoint,
                                                                   0);
     XCTAssertFalse(instructions.valid);
+}
+
+- (NSRect)destinationInView:(iTermKittyPlaceholderDrawInstructions)instructions {
+    return NSMakeRect(instructions.translation.x + NSMinX(instructions.destRect),
+                      instructions.translation.y - NSMaxY(instructions.destRect),
+                      NSWidth(instructions.destRect),
+                      NSHeight(instructions.destRect));
+}
+
+- (void)assertSpan:(VT100GridSize)size at:(VT100GridCoord)origin matchesCellsInFrame:(NSRect)frame {
+    const VT100GridSize placement = VT100GridSizeMake(4, 4);
+    const NSPoint point = NSMakePoint(100, 200);
+    const CGFloat offset = 2.5;
+    NSRect source = NSZeroRect;
+    NSRect destination = NSZeroRect;
+    for (int y = 0; y < size.height; y++) {
+        for (int x = 0; x < size.width; x++) {
+            const iTermKittyPlaceholderDrawInstructions cell =
+                iTermKittyPlaceholderDrawInstructionsCreateForSourceFrame(
+                    frame, placement, kCellSize, VT100GridCoordMake(origin.x + x, origin.y + y),
+                    NSMakePoint(point.x + x * kCellSize.width, point.y + y * kCellSize.height), offset);
+            if (cell.valid) {
+                source = NSUnionRect(source, cell.sourceRect);
+                destination = NSUnionRect(destination, [self destinationInView:cell]);
+            }
+        }
+    }
+    const iTermKittyPlaceholderDrawInstructions span =
+        iTermKittyPlaceholderDrawInstructionsForSpan(frame, placement, kCellSize, origin, size, point, offset);
+    XCTAssertEqual(span.valid, !NSIsEmptyRect(source));
+    if (span.valid) {
+        [self assertRect:span.sourceRect equals:source];
+        [self assertRect:[self destinationInView:span] equals:destination];
+    }
+}
+
+- (void)testSpansMatchSingleCells {
+    const NSRect frames[] = { NSMakeRect(0, 0, 64, 136),  // No padding.
+                              NSMakeRect(9, 13, 55, 17),  // Padding above and below.
+                              NSMakeRect(12, 7, 9, 73) }; // Padding on either side.
+    for (int y = 0; y < 4; y++) {
+        for (int x = 0; x < 4; x++) {
+            for (int h = 1; y + h <= 4; h++) {
+                for (int w = 1; x + w <= 4; w++) {
+                    for (int i = 0; i < 3; i++) {
+                        [self assertSpan:VT100GridSizeMake(w, h) at:VT100GridCoordMake(x, y) matchesCellsInFrame:frames[i]];
+                    }
+                }
+            }
+        }
+    }
+}
+
+- (void)testTextBetweenSpansStaysUncovered {
+    const NSRect frame = NSMakeRect(10, 20, 40, 17);
+    const VT100GridSize placement = VT100GridSizeMake(5, 1);
+    const VT100GridSize span = VT100GridSizeMake(2, 1);
+    const iTermKittyPlaceholderDrawInstructions left =
+        iTermKittyPlaceholderDrawInstructionsForSpan(frame, placement, kCellSize, VT100GridCoordMake(0, 0),
+                                                   span, NSMakePoint(100, 200), 0);
+    const iTermKittyPlaceholderDrawInstructions right =
+        iTermKittyPlaceholderDrawInstructionsForSpan(frame, placement, kCellSize, VT100GridCoordMake(3, 0),
+                                                   span, NSMakePoint(124, 200), 0);
+    XCTAssertTrue(left.valid);
+    XCTAssertTrue(right.valid);
+    [self assertRect:left.sourceRect equals:NSMakeRect(10, 20, 16, 17)];
+    [self assertRect:right.sourceRect equals:NSMakeRect(34, 20, 16, 17)];
+    [self assertRect:[self destinationInView:left] equals:NSMakeRect(100, 200, 16, 17)];
+    [self assertRect:[self destinationInView:right] equals:NSMakeRect(124, 200, 16, 17)];
+}
+
+- (void)testOmittedRowExtendsDecodedRunUntilNextExplicitRow {
+    NSString *text = @"\U0010EEEE\u030d\u0305\u0305\U0010EEEE\U0010EEEE\U0010EEEE\u030d\u0310\u0305";
+    screen_char_t line[16] = { 0 };
+    int width = 0;
+    StringToScreenChars(text, line, line[0], line[0], &width, NO, NULL, NULL,
+                        iTermUnicodeNormalizationNone, 9, NO, NULL);
+    XCTAssertEqual(width, 4);
+    iTermKittyUnicodePlaceholderState state;
+    iTermKittyUnicodePlaceholderStateInit(&state);
+    const int expectedLengths[] = { 1, 2, 3, 1 };
+    for (int i = 0; i < 4; i++) {
+        iTermKittyUnicodePlaceholderInfo info = { 0 };
+        XCTAssertTrue(iTermDecodeKittyUnicodePlaceholder(&line[i], nil, &state, &info));
+        XCTAssertEqual(info.row, 1);
+        XCTAssertEqual(info.column, i);
+        XCTAssertEqual(info.runLength, expectedLengths[i]);
+    }
+}
+
+- (NSArray<iTermKittyImageDraw *> *)drawsForCommands:(NSArray<NSString *> *)commands {
+    VT100Screen *screen = [[VT100Screen alloc] init];
+    __block NSArray<iTermKittyImageDraw *> *draws;
+    [screen performBlockWithJoinedThreads:^(VT100Terminal *terminal, VT100ScreenMutableState *state, id<VT100ScreenDelegate> delegate) {
+        VT100MutableScreenConfiguration *config = [[VT100MutableScreenConfiguration alloc] init];
+        config.cellSize = kCellSize;
+        [state setConfig:config];
+        for (NSString *command in commands) {
+            [state terminalDidReceiveKittyImageCommand:[[iTermKittyImageCommand alloc] initWithAPCString:command]];
+        }
+        draws = state.kittyImageDraws;
+    }];
+    return draws;
+}
+
+- (void)testDrawIndexMatchesFirstExactOrSizedVirtualPlacement {
+    // Images 7 and 8 share placement IDs. Image 7 has a real placement, a sizeless
+    // virtual placement, and two sized virtual placements in draw order.
+    NSArray *draws = [self drawsForCommands:@[ @"a=T,f=24,s=1,v=1,i=7,p=1,z=-2,C=1;/wAA",
+                                               @"a=p,i=7,p=2,U=1,z=-1",
+                                               @"a=p,i=7,p=1,U=1,c=4,r=2,z=0",
+                                               @"a=p,i=7,p=3,U=1,c=2,r=1,z=1",
+                                               @"a=T,f=24,s=1,v=1,i=8,p=1,U=1,c=2,r=1,z=2;/wAA" ]];
+    XCTAssertEqual(draws.count, 5u);
+    if (draws.count != 5) {
+        return;
+    }
+    iTermKittyPlaceholderDrawIndex *index = [[iTermKittyPlaceholderDrawIndex alloc] initWithDraws:draws];
+    XCTAssertEqual([index drawForImageID:7 placementID:1], draws[2]);
+    XCTAssertEqual([index drawForImageID:7 placementID:2], draws[1]);
+    XCTAssertEqual([index drawForImageID:7 placementID:3], draws[3]);
+    XCTAssertEqual([index drawForImageID:7 placementID:0], draws[2]);
+    XCTAssertEqual([index drawForImageID:7 placementID:99], draws[2]);
+    XCTAssertEqual([index drawForImageID:8 placementID:1], draws[4]);
+    XCTAssertNil([index drawForImageID:9 placementID:1]);
+}
+
+- (void)testRunOnlyExtendsAcrossMatchingAdjacentCells {
+    NSArray *draws = [self drawsForCommands:@[ @"a=T,f=24,s=1,v=1,i=1,U=1,c=4,r=2;/wAA",
+                                               @"a=p,i=1,p=2,U=1,c=4,r=2,z=1" ]];
+    XCTAssertEqual(draws.count, 2u);
+    if (draws.count != 2) {
+        return;
+    }
+    iTermKittyImageRun *run = [[iTermKittyImageRun alloc] initWithDraw:draws[0]
+                                                           sourceCoord:VT100GridCoordMake(0, 1)
+                                                             destCoord:VT100GridCoordMake(4, 5)];
+    const VT100GridCoord source = VT100GridCoordMake(1, 1);
+    const VT100GridCoord dest = VT100GridCoordMake(5, 5);
+    XCTAssertFalse([run extendWithDraw:draws[1] sourceCoord:source destCoord:dest]);
+    XCTAssertFalse([run extendWithDraw:draws[0] sourceCoord:VT100GridCoordMake(2, 1) destCoord:dest]);
+    XCTAssertFalse([run extendWithDraw:draws[0] sourceCoord:VT100GridCoordMake(1, 0) destCoord:dest]);
+    XCTAssertFalse([run extendWithDraw:draws[0] sourceCoord:source destCoord:VT100GridCoordMake(6, 5)]);
+    XCTAssertFalse([run extendWithDraw:draws[0] sourceCoord:source destCoord:VT100GridCoordMake(5, 6)]);
+    XCTAssertTrue([run extendWithDraw:draws[0] sourceCoord:source destCoord:dest]);
+    XCTAssertTrue([run extendWithDraw:draws[0] sourceCoord:VT100GridCoordMake(2, 1) destCoord:VT100GridCoordMake(6, 5)]);
+}
+
+- (void)testRectangularPlacementDrawsOnceBelowTheCursor {
+    id<MTLDevice> device = MTLCreateSystemDefaultDevice();
+    if (!device) {
+        XCTSkip(@"No Metal device");
+    }
+    id<MTLCommandQueue> queue = [device newCommandQueue];
+    id<MTLCommandBuffer> buffer = [queue commandBuffer];
+    iTermKittyImageRenderer *renderer = [[iTermKittyImageRenderer alloc] initWithDevice:device];
+    iTermCellRenderConfiguration *config =
+        [[iTermCellRenderConfiguration alloc] initWithViewportSize:(vector_uint2){640, 340}
+                                              legacyScrollbarWidth:0
+                                                             scale:1
+                                                hasBackgroundImage:NO
+                                                      extraMargins:NSEdgeInsetsZero
+                      maximumExtendedDynamicRangeColorComponentValue:1
+                                                        colorSpace:[NSColorSpace sRGBColorSpace]
+                                                  rightExtraPixels:0
+                                            panelReservationPixels:0
+                                                          cellSize:kCellSize
+                                                         glyphSize:kCellSize
+                                            cellSizeWithoutSpacing:kCellSize
+                                                          gridSize:VT100GridSizeMake(80, 20)
+                                             usingIntermediatePass:NO];
+    iTermKittyImageRendererTransientState *state = [renderer createTransientStateForCellConfiguration:config
+                                                                                       commandBuffer:buffer];
+    NSData *pixels = [NSMutableData dataWithLength:32 * 17 * 3];
+    NSString *command = [@"a=T,f=24,s=32,v=17,i=7,U=1,c=80,r=20,z=4;" stringByAppendingString:[pixels base64EncodedStringWithOptions:0]];
+    iTermKittyImageDraw *draw = [self drawsForCommands:@[ command ]].firstObject;
+    XCTAssertNotNil(draw);
+    if (!draw) {
+        return;
+    }
+    [state addDraw:draw];
+    for (int y = 0; y < 20; y++) {
+        VT100GridCoord start = VT100GridCoordMake(0, y);
+        iTermKittyImageRun *run = [[iTermKittyImageRun alloc] initWithDraw:draw sourceCoord:start destCoord:start];
+        for (int x = 1; x < 80; x++) {
+            VT100GridCoord coord = VT100GridCoordMake(x, y);
+            XCTAssertTrue([run extendWithDraw:draw sourceCoord:coord destCoord:coord]);
+        }
+        [state addRuns:@[ run ]];
+    }
+
+    iTermMetalView *view = [[iTermMetalView alloc] initWithFrame:NSMakeRect(0, 0, 640, 340) device:device];
+    iTermMetalFrameData *frame = [[iTermMetalFrameData alloc] initWithView:view fullSizeTexturePool:[[iTermTexturePool alloc] init]];
+    MTLTextureDescriptor *target = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:config.framebufferPixelFormat
+                                                                                      width:640 height:340 mipmapped:NO];
+    target.usage = MTLTextureUsageRenderTarget;
+    MTLRenderPassDescriptor *pass = [MTLRenderPassDescriptor renderPassDescriptor];
+    pass.colorAttachments[0].texture = [device newTextureWithDescriptor:target];
+    frame.renderEncoder = [buffer renderCommandEncoderWithDescriptor:pass];
+    iTermMetalDebugInfo *debug = [[iTermMetalDebugInfo alloc] init];
+    state.debugInfo = debug;
+
+    // The image's virtual prototype has z=4. The visible placeholder should still
+    // be in the middle pass, not over the cursor or duplicated across passes.
+    const int32_t ranges[][2] = { { INT32_MIN, -1073741825 }, { -1073741824, 0 }, { 1, INT32_MAX } };
+    for (int i = 0; i < 3; i++) {
+        renderer.minZ = ranges[i][0];
+        renderer.maxZ = ranges[i][1];
+        [renderer drawWithFrameData:frame transientState:state];
+        XCTAssertEqual(debug.numberOfRecordedDraws, i == 0 ? 0u : 1u);
+    }
+    [frame.renderEncoder endEncoding];
+    [buffer commit];
+    [buffer waitUntilCompleted];
+    XCTAssertNil(buffer.error);
 }
 
 @end

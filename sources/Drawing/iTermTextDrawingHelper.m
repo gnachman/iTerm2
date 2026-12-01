@@ -3104,6 +3104,7 @@ BOOL iTermDecodeKittyUnicodePlaceholder(const screen_char_t *c,
     if (![s parseKittyUnicodePlaceholder:&coord imageMSB:&imageMSB]) {
         return NO;
     }
+    state->runLength = coord.y == -1 ? state->runLength + 1 : 1;
     if (coord.x == -1 && state->previousCoord.x != -1) {
         coord.x = state->previousCoord.x + 1;
     }
@@ -3123,11 +3124,6 @@ BOOL iTermDecodeKittyUnicodePlaceholder(const screen_char_t *c,
     // image id that matches no placement (issue 13027).
     if (imageMSB == -1) {
         imageMSB = 0;
-    }
-    if (coord.y != -1) {
-        state->runLength = 1;
-    } else {
-        state->runLength += 1;
     }
     VT100TerminalColorValue colorValue = {
         .red = c->foregroundColor,
@@ -3494,6 +3490,17 @@ iTermKittyPlaceholderDrawInstructions iTermKittyPlaceholderDrawInstructionsCreat
                                                                                                 VT100GridCoord sourceCoord,
                                                                                                 NSPoint point,
                                                                                                 CGFloat virtualOffset) {
+    return iTermKittyPlaceholderDrawInstructionsForSpan(sourceFrame, placementSize, cellSize, sourceCoord,
+                                                       VT100GridSizeMake(1, 1), point, virtualOffset);
+}
+
+iTermKittyPlaceholderDrawInstructions iTermKittyPlaceholderDrawInstructionsForSpan(NSRect sourceFrame,
+                                                                                   VT100GridSize placementSize,
+                                                                                   NSSize cellSize,
+                                                                                   VT100GridCoord sourceCoord,
+                                                                                   VT100GridSize span,
+                                                                                   NSPoint point,
+                                                                                   CGFloat virtualOffset) {
     iTermKittyPlaceholderDrawInstructions result = { 0 };
     result.valid = NO;
 
@@ -3512,26 +3519,27 @@ iTermKittyPlaceholderDrawInstructions iTermKittyPlaceholderDrawInstructionsCreat
                                                                                  sourceImageSize:sourceFrame.size];
     const NSRect sourceRect = [iTermTextDrawingHelper sourceRectangleForKittyPlaceholderAtSourceCoord:sourceCoord
                                                                                        sourceCellSize:sourceCellSize
+                                                                                                 span:span
                                                                                         placementSize:placementSize
                                                                                              cellSize:cellSize
                                                                                           sourceFrame:sourceFrame];
-    // A cell in the letterbox padding around the image maps to a source rect that extends past the
+    // A span in the letterbox padding around the image maps to a source rect that extends past the
     // source frame. Clip it, or a cropped placement draws the neighboring part of the image there.
     // The dest rect shrinks in proportion. Both rects have their origin at the bottom.
     const NSRect clippedSourceRect = NSIntersectionRect(sourceRect, sourceFrame);
     if (clippedSourceRect.size.width <= 0 || clippedSourceRect.size.height <= 0) {
-        DLog(@"iTermKittyPlaceholderDrawInstructionsCreate: returning invalid - cell is entirely padding");
+        DLog(@"iTermKittyPlaceholderDrawInstructionsCreate: returning invalid - span is entirely padding");
         return result;
     }
-    const CGFloat xScale = cellSize.width / sourceRect.size.width;
-    const CGFloat yScale = cellSize.height / sourceRect.size.height;
+    const CGFloat xScale = cellSize.width / sourceCellSize.width;
+    const CGFloat yScale = cellSize.height / sourceCellSize.height;
     const NSRect destRect = NSMakeRect((NSMinX(clippedSourceRect) - NSMinX(sourceRect)) * xScale,
                                        (NSMinY(clippedSourceRect) - NSMinY(sourceRect)) * yScale,
                                        clippedSourceRect.size.width * xScale,
                                        clippedSourceRect.size.height * yScale);
 
     result.valid = YES;
-    result.translation = NSMakePoint(point.x, point.y + cellSize.height - virtualOffset);
+    result.translation = NSMakePoint(point.x, point.y + span.height * cellSize.height - virtualOffset);
     result.destRect = destRect;
     result.sourceRect = clippedSourceRect;
     return result;
@@ -3625,6 +3633,7 @@ iTermKittyImageDraw *iTermFindKittyImageDrawForVirtualPlaceholder(NSArray<iTermK
 
 + (NSRect)sourceRectangleForKittyPlaceholderAtSourceCoord:(VT100GridCoord)sourceCoord
                                            sourceCellSize:(NSSize)sourceCellSize
+                                                     span:(VT100GridSize)span
                                             placementSize:(VT100GridSize)placementSize
                                                  cellSize:(NSSize)cellSize
                                               sourceFrame:(NSRect)sourceFrame {
@@ -3658,11 +3667,11 @@ iTermKittyImageDraw *iTermFindKittyImageDrawForVirtualPlaceholder(NSArray<iTermK
 
     // sourceFrame has its origin at the bottom of the image, while adjustedSourceY counts down from
     // the top of the source frame.
-    const NSRect sourceRect = NSMakeRect(adjustedSourceX + sourceFrame.origin.x,
-                                         sourceFrame.origin.y + imageSize.height - adjustedSourceY - sourceCellSize.height,
-                                         sourceCellSize.width,
-                                         sourceCellSize.height);
-    return sourceRect;
+    const CGFloat height = span.height * sourceCellSize.height;
+    return NSMakeRect(adjustedSourceX + sourceFrame.origin.x,
+                      sourceFrame.origin.y + imageSize.height - adjustedSourceY - height,
+                      span.width * sourceCellSize.width,
+                      height);
 }
 
 // origin is the first location onscreen

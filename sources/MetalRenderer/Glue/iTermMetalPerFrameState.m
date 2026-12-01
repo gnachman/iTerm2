@@ -158,6 +158,7 @@ typedef struct {
     NSEdgeInsets _extraMargins;
     BOOL _haveOffscreenCommandLine;
     NSArray<iTermKittyImageDraw *> *_kittyImageDraws;
+    iTermKittyPlaceholderDrawIndex *_kittyPlaceholderDrawIndex;
 
     VT100GridRange _linesToSuppressDrawing;
     CGFloat _pointsOnBottomToSuppressDrawing;
@@ -269,6 +270,9 @@ typedef struct {
 
 - (void)loadImagesFromTextView:(PTYTextView *)textView {
     _kittyImageDraws = [textView.dataSource.kittyImageDraws copy];
+    if (_kittyImageDraws.count) {
+        _kittyPlaceholderDrawIndex = [[iTermKittyPlaceholderDrawIndex alloc] initWithDraws:_kittyImageDraws];
+    }
     DLog(@"loadImagesFromTextView: loaded %lu kitty image draws", (unsigned long)_kittyImageDraws.count);
     for (iTermKittyImageDraw *draw in _kittyImageDraws) {
         DLog(@"  draw: %@", draw);
@@ -1412,7 +1416,7 @@ NS_INLINE void iTermGlyphKeyEmitImage(const screen_char_t *const line,
                                       iTermExternalAttribute *ea,
                                       iTermKittyUnicodePlaceholderState *kittyPlaceholderStatePtr,
                                       NSMutableArray<iTermKittyImageRun *> *kittyImageRuns,
-                                      NSArray<iTermKittyImageDraw *> *kittyImageDraws,
+                                      iTermKittyPlaceholderDrawIndex *kittyPlaceholderDrawIndex,
                                       int *previousImageCodePtr,
                                       VT100GridCoord *previousImageCoordPtr,
                                       NSMutableArray<iTermMetalImageRun *> *imageRuns) {
@@ -1421,26 +1425,14 @@ NS_INLINE void iTermGlyphKeyEmitImage(const screen_char_t *const line,
         if (iTermDecodeKittyUnicodePlaceholder(&line[logicalIndex], ea, kittyPlaceholderStatePtr, &info)) {
             DLog(@"Metal: decoded virtual placeholder at logicalIndex=%d row=%d: imageID=%u (0x%x) placementID=%u sourceRow=%d sourceCol=%d runLength=%d",
                  logicalIndex, row, info.imageID, info.imageID, info.placementID, info.row, info.column, info.runLength);
-            if (info.runLength > 1) {
-                kittyImageRuns.lastObject.length += 1;
-                DLog(@"Metal: extending existing run, new length=%d", (int)kittyImageRuns.lastObject.length);
-            } else {
-                iTermKittyImageDraw *draw = iTermFindKittyImageDrawForVirtualPlaceholder(kittyImageDraws,
-                                                                                         info.placementID,
-                                                                                         info.imageID);
-                if (draw) {
-                    DLog(@"Metal: found draw for virtual placeholder: %@", draw);
-                    iTermKittyImageRun *run =
-                    [[iTermKittyImageRun alloc] initWithDraw:draw
-                                                 sourceCoord:VT100GridCoordMake(info.column,
-                                                                                info.row)
-                                                   destCoord:VT100GridCoordMake(logicalIndex, row)
-                                                      length:1];
-                    [kittyImageRuns addObject:run];
-                } else {
-                    DLog(@"Metal: NO DRAW FOUND for virtual placeholder imageID=%u (0x%x) placementID=%u",
-                         info.imageID, info.imageID, info.placementID);
-                }
+            iTermKittyImageDraw *draw = [kittyPlaceholderDrawIndex drawForImageID:info.imageID
+                                                                      placementID:info.placementID];
+            const VT100GridCoord source = VT100GridCoordMake(info.column, info.row);
+            const VT100GridCoord dest = VT100GridCoordMake(logicalIndex, row);
+            if (draw && ![kittyImageRuns.lastObject extendWithDraw:draw sourceCoord:source destCoord:dest]) {
+                [kittyImageRuns addObject:[[iTermKittyImageRun alloc] initWithDraw:draw
+                                                                       sourceCoord:source
+                                                                         destCoord:dest]];
             }
         } else {
             DLog(@"Metal: failed to decode virtual placeholder at logicalIndex=%d row=%d", logicalIndex, row);
@@ -1720,7 +1712,6 @@ static int iTermEmitGlyphsAndSetAttributes(iTermMetalPerFrameState *self,
                                            iTermExternalAttributeIndex * _Nullable eaIndex,
                                            iTermMetalPerFrameStateConfiguration *_configuration,
                                            NSMutableArray<iTermKittyImageRun *> *kittyImageRuns,
-                                           NSArray<iTermKittyImageDraw *> * _Nullable kittyImageDraws,
                                            NSMutableArray<iTermMetalImageRun *> *imageRuns,
                                            iTermLineAttribute lineAttribute,
                                            // out parameters:
@@ -1903,7 +1894,7 @@ static int iTermEmitGlyphsAndSetAttributes(iTermMetalPerFrameState *self,
                                    ea,
                                    &kittyPlaceholderState,
                                    kittyImageRuns,
-                                   kittyImageDraws,
+                                   self->_kittyPlaceholderDrawIndex,
                                    &previousImageCode,
                                    &previousImageCoord,
                                    imageRuns);
@@ -2163,7 +2154,6 @@ static int iTermEmitGlyphsAndSetAttributes(iTermMetalPerFrameState *self,
                                                         eaIndex,
                                                         _configuration,
                                                         kittyImageRuns,
-                                                        _kittyImageDraws,
                                                         imageRuns,
                                                         rowLineAttribute,
                                                         &buf,

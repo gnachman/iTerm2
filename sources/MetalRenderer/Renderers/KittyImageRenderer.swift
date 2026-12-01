@@ -7,26 +7,67 @@
 
 import Foundation
 
+@objc(iTermKittyPlaceholderDrawIndex)
+class KittyPlaceholderDrawIndex: NSObject {
+    private struct Key: Hashable {
+        let imageID: UInt32
+        let placementID: UInt32
+    }
+
+    private var draws = [Key: iTermKittyImageDraw]()
+
+    @objc(initWithDraws:)
+    init(draws: [iTermKittyImageDraw]) {
+        // First match wins. Placement ID zero is the fallback for an image and requires a size.
+        for draw in draws.reversed() where draw.virtual {
+            if draw.placementID != 0 {
+                self.draws[Key(imageID: draw.imageID, placementID: draw.placementID)] = draw
+            }
+            if draw.placementSize.width > 0 && draw.placementSize.height > 0 {
+                self.draws[Key(imageID: draw.imageID, placementID: 0)] = draw
+            }
+        }
+    }
+
+    @objc(drawForImageID:placementID:)
+    func draw(imageID: UInt32, placementID: UInt32) -> iTermKittyImageDraw? {
+        if placementID != 0, let exact = draws[Key(imageID: imageID, placementID: placementID)] {
+            return exact
+        }
+        return draws[Key(imageID: imageID, placementID: 0)]
+    }
+}
+
 // A sequence of draws to perform based on adjacent unicode placeholders.
 @objc(iTermKittyImageRun)
 class KittyImageRun: NSObject {
     let draw: iTermKittyImageDraw
     let sourceCoord: VT100GridCoord
     let destCoord: VT100GridCoord
-    @objc var length: UInt
+    private(set) var length: Int32 = 1
+    fileprivate var rowCount: Int32 = 1
 
     override var description: String {
         return "<KittyImageRun: \(it_addressString) source=\(VT100GridCoordDescription(sourceCoord)) dest=\(VT100GridCoordDescription(destCoord)) draw=\(draw.description)>"
     }
-    @objc(initWithDraw:sourceCoord:destCoord:length:)
+    @objc(initWithDraw:sourceCoord:destCoord:)
     init(draw: iTermKittyImageDraw,
          sourceCoord: VT100GridCoord,
-         destCoord: VT100GridCoord,
-         length: UInt) {
+         destCoord: VT100GridCoord) {
         self.draw = draw
         self.sourceCoord = sourceCoord
         self.destCoord = destCoord
-        self.length = length
+    }
+
+    @objc(extendWithDraw:sourceCoord:destCoord:)
+    func extend(draw: iTermKittyImageDraw, sourceCoord: VT100GridCoord, destCoord: VT100GridCoord) -> Bool {
+        guard self.draw === draw,
+              self.sourceCoord.y == sourceCoord.y, self.sourceCoord.x + length == sourceCoord.x,
+              self.destCoord.y == destCoord.y, self.destCoord.x + length == destCoord.x else {
+            return false
+        }
+        length += 1
+        return true
     }
 }
 
@@ -55,10 +96,15 @@ class KittyImageRendererTransientState: iTermMetalCellRendererTransientState {
     @objc(addRuns:)
     func add(runs: [KittyImageRun]) {
         DLog("KittyImageRendererTransientState.add(runs:): adding \(runs.count) runs")
-        for (i, run) in runs.enumerated() {
-            DLog("  run[\(i)]: imageID=\(run.draw.imageID) (0x\(String(run.draw.imageID, radix: 16))) sourceCoord=\(VT100GridCoordDescription(run.sourceCoord)) destCoord=\(VT100GridCoordDescription(run.destCoord)) length=\(run.length)")
+        for run in runs {
+            if let last = self.runs.last, last.draw === run.draw, last.length == run.length,
+               last.sourceCoord.x == run.sourceCoord.x, last.sourceCoord.y + last.rowCount == run.sourceCoord.y,
+               last.destCoord.x == run.destCoord.x, last.destCoord.y + last.rowCount == run.destCoord.y {
+                last.rowCount += 1
+            } else {
+                self.runs.append(run)
+            }
         }
-        self.runs.append(contentsOf: runs)
     }
 
     struct Operation {
@@ -72,11 +118,6 @@ class KittyImageRendererTransientState: iTermMetalCellRendererTransientState {
         DLog("enumerateOperations: zRange=\(zRange) draws.count=\(draws.count) runs.count=\(runs.count)")
         let screenOrigin = scaledVisibleRect.origin.addingY(-configuration.extraMargins.top)
         for (i, draw) in draws.enumerated() {
-            let texture = texture(for: draw)
-            guard let texture else {
-                DLog("enumerateOperations: draw[\(i)] imageID=\(draw.imageID) - no texture, skipping")
-                continue
-            }
             guard zRange.contains(Int(clamping: draw.zIndex)) else {
                 DLog("enumerateOperations: draw[\(i)] imageID=\(draw.imageID) - zIndex \(draw.zIndex) not in range, skipping")
                 continue
@@ -89,6 +130,10 @@ class KittyImageRendererTransientState: iTermMetalCellRendererTransientState {
             shiftedDestinationFrame.shiftY(by: cellConfiguration.cellSize.height * CGFloat(-totalScrollbackOverflow))
             guard shiftedDestinationFrame.intersects(scaledVisibleRect) else {
                 DLog("enumerateOperations: draw[\(i)] imageID=\(draw.imageID) - not visible, skipping")
+                continue
+            }
+            guard let texture = texture(for: draw) else {
+                DLog("enumerateOperations: draw[\(i)] imageID=\(draw.imageID) - no texture, skipping")
                 continue
             }
             DLog("enumerateOperations: draw[\(i)] imageID=\(draw.imageID) (0x\(String(draw.imageID, radix: 16))) - rendering")
@@ -105,37 +150,35 @@ class KittyImageRendererTransientState: iTermMetalCellRendererTransientState {
                               quad: quad))
         }
 
-        // Now do unicode placeholders.
+        // Like kitty, draw the placeholder itself above backgrounds and below the cursor,
+        // regardless of the z-index on the virtual placement it uses as its source.
+        guard zRange.contains(-1) else {
+            return
+        }
         DLog("enumerateOperations: processing \(runs.count) unicode placeholder runs")
         let cellSizePoints = cellConfiguration.cellSize / configuration.scale
         for (i, run) in runs.enumerated() {
-            guard let draw = draw(for: run) else {
-                DLog("enumerateOperations: run[\(i)] - NO DRAW FOUND for imageID=\(run.draw.imageID) placementID=\(run.draw.placementID)")
-                continue
-            }
+            let draw = run.draw
             let texture = texture(for: draw)
             guard let texture else {
                 DLog("enumerateOperations: run[\(i)] imageID=\(draw.imageID) - no texture, skipping")
                 continue
             }
             DLog("enumerateOperations: run[\(i)] imageID=\(draw.imageID) (0x\(String(draw.imageID, radix: 16))) sourceCoord=\(VT100GridCoordDescription(run.sourceCoord)) destCoord=\(VT100GridCoordDescription(run.destCoord)) - rendering")
-            let instructions =
-            iTermKittyPlaceholderDrawInstructionsCreate(
-                draw,
-                cellConfiguration.cellSize / configuration.scale,
+            let instructions = iTermKittyPlaceholderDrawInstructionsForSpan(
+                draw.sourceFrame,
+                draw.placementSize,
+                cellSizePoints,
                 run.sourceCoord,
-                run.destCoord,
+                VT100GridSize(width: run.length, height: run.rowCount),
                 NSPoint(x: cellSizePoints.width * CGFloat(run.destCoord.x) + self.margins.left / configuration.scale,
                         y: cellSizePoints.height * CGFloat(run.destCoord.y)),
-                draw.imageID,
-                draw.placementID,
                 0)
             guard instructions.valid.boolValue else {
                 continue
             }
             let quadTextureFrame = instructions.sourceRect.flipped(in: draw.image.scaledSize.height) / draw.image.scaledSize
-            // destRect's origin is at the bottom of the cell, while dest's y grows downward from
-            // the top of the view, and translation.y is the bottom of the cell.
+            // destRect is relative to the bottom of the span; dest's y grows down from the top.
             var dest = NSRect(x: instructions.translation.x + instructions.destRect.minX,
                               y: instructions.translation.y - instructions.destRect.maxY,
                               width: instructions.destRect.width,
@@ -151,12 +194,6 @@ class KittyImageRendererTransientState: iTermMetalCellRendererTransientState {
                               destination: instructions.destRect,
                               quad: quad))
         }
-    }
-
-    private func draw(for run: KittyImageRun) -> iTermKittyImageDraw? {
-        return iTermFindKittyImageDrawForVirtualPlaceholder(draws,
-                                                            run.draw.placementID,
-                                                            run.draw.imageID)
     }
 
     private func textureFrame(_ draw: iTermKittyImageDraw) -> NSRect {
