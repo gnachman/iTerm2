@@ -361,7 +361,10 @@
     }
 
     iTermController *controller = [iTermController sharedInstance];
-    NSURL *url = [NSURL URLWithString:clickContext[@"URL"]];
+    // Only a notification posted for a URL has a URL key. Without one there is nothing to
+    // open, and the click goes on to reveal the notification's session, if it has one.
+    NSString *urlString = clickContext[@"URL"];
+    NSURL *url = urlString ? [NSURL URLWithString:urlString] : nil;
     if (url) {
         [[NSWorkspace sharedWorkspace] it_openURL:url
                                            target:nil

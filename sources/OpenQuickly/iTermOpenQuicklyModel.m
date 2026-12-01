@@ -1488,7 +1488,13 @@ static const double kProfileNameMultiplierForWindowItem = 0.08;
 - (double)qualityOfMatchWithMatcher:(iTermMinimumSubsequenceMatcher *)matcher
                            document:(NSString *)documentString
                            indexSet:(NSMutableIndexSet *)indexSet {
-    [indexSet addIndexes:[matcher indexSetForDocument:documentString]];
+    // The matcher returns nil when the query's letters do not all occur, in order, in the
+    // document. Nothing is added to the set then. The only caller empties the set before
+    // each call, so such a document scores 0.
+    NSIndexSet *matchedIndexes = [matcher indexSetForDocument:documentString];
+    if (matchedIndexes) {
+        [indexSet addIndexes:matchedIndexes];
+    }
 
     double score;
     if (!indexSet.count) {
