@@ -32,7 +32,7 @@ enum SettingsNavigation {
             classic("appearance.general", LocalizedStringResource("Settings.Navigation.Appearance.General", defaultValue: "General", comment: "Title of Appearance › General in the Settings sidebar"), .setting("HideFromDockAndAppSwitcher")),
             classic("appearance.windows", LocalizedStringResource("Settings.Navigation.Appearance.Windows", defaultValue: "Windows", comment: "Title of Appearance › Windows in the Settings sidebar"), .setting("DisableFullscreenTransparency")),
             classic("appearance.tabs", LocalizedStringResource("Settings.Navigation.Appearance.Tabs", defaultValue: "Tabs", comment: "Title of Appearance › Tabs in the Settings sidebar"), .setting("AddNewTabAtEndOfTabs")),
-            classic("appearance.panes", LocalizedStringResource("Settings.Navigation.Appearance.Panes", defaultValue: "Panes", comment: "Title of Appearance › Panes in the Settings sidebar"), .setting("PerPaneBackgroundImage")),
+            .page(AppearancePanesPage.self),
             classic("appearance.dimming", LocalizedStringResource("Settings.Navigation.Appearance.Dimming", defaultValue: "Dimming", comment: "Title of Appearance › Dimming in the Settings sidebar"), .setting("DimBackgroundWindows")),
         ]),
         .category("profiles", LocalizedStringResource("Settings.Navigation.Profiles", defaultValue: "Profiles", comment: "Title of the Profiles category in the Settings sidebar"), icon: .personCropCircle, profileScoped: true, [

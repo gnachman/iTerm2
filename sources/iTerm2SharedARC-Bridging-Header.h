@@ -135,6 +135,7 @@
 #import "iTermPreferencesSearch.h"
 #import "iTermSearchableViewController.h"
 #import "PointerPreferencesViewController.h"
+#import "AppearancePreferencesViewController.h"
 #import "iTermProfilePreferences.h"
 #import "iTermProfileReadRecorder.h"
 #import "iTermProfileSearchToken.h"

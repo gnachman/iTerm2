@@ -992,7 +992,7 @@
       "key" : "TerminalMargin",
       "range" : [
         0,
-        2147483647
+        101
       ],
       "relatedView" : {
         "class" : "NSTextField",
@@ -1014,7 +1014,7 @@
       "key" : "TerminalVMargin",
       "range" : [
         0,
-        2147483647
+        101
       ],
       "relatedView" : {
         "class" : "NSTextField",
@@ -1031,7 +1031,7 @@
       "key" : "TerminalMargin",
       "range" : [
         0,
-        2147483647
+        101
       ],
       "relatedView" : {
         "class" : "NSTextField",
@@ -1048,7 +1048,7 @@
       "key" : "TerminalVMargin",
       "range" : [
         0,
-        2147483647
+        101
       ],
       "relatedView" : {
         "class" : "NSTextField",

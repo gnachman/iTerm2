@@ -23,6 +23,7 @@ final class SettingsLegacyPageTests: XCTestCase {
 
     private let conversions = [
         Conversion(page: PointerGeneralPage.self, container: PointerPreferencesViewController.self, tabLabel: "General"),
+        Conversion(page: AppearancePanesPage.self, container: AppearancePreferencesViewController.self, tabLabel: "Panes"),
     ]
 
     private static let repositoryRoot = URL(fileURLWithPath: #filePath)
@@ -47,6 +48,17 @@ final class SettingsLegacyPageTests: XCTestCase {
                 let info = try XCTUnwrap(container.safeInfo(forControl: control), "\(outletName) isn't bound")
                 XCTAssertEqual(info.key, node.setting?.name, outletName)
                 claimed[ObjectIdentifier(control)] = outletName
+                if let stepperName = node.xibStepperOutlet {
+                    let stepper = try XCTUnwrap(SettingsPanes.outlet(named: stepperName, of: container) as? NSStepper,
+                                                stepperName)
+                    XCTAssertTrue(info.associatedStepper === stepper, "\(stepperName) isn't the field's stepper")
+                    if case .textField(_, .integer(let range, _), _) = node.kind {
+                        XCTAssertEqual(stepper.minValue, Double(range.lowerBound), stepperName)
+                        XCTAssertEqual(stepper.maxValue, Double(range.upperBound), stepperName)
+                        XCTAssertEqual(info.range, NSRange(location: range.lowerBound, length: range.count), outletName)
+                    }
+                    claimed[ObjectIdentifier(stepper)] = stepperName
+                }
             }
             let buttonIDs = Set(Self.buttonIdentifiers(in: nodes))
             for control in Self.controls(in: tabView) {
@@ -174,6 +186,47 @@ final class SettingsLegacyPageTests: XCTestCase {
                            posts: [.pointerPrefsSemanticHistoryEnabledChanged])
             try checkClick(container: container, outlet: "threeFingerEmulatesMiddle", key: "ThreeFingerEmulates",
                            posts: [.refreshTerminal, .pointerPrefsChanged])
+        }
+    }
+
+    /// The margins' fields and steppers in the classic window keep the page's range (0 to 100),
+    /// agree with each other, and redraw terminals.
+    func testPanesMarginsInTheClassicWindow() throws {
+        try withConversions { conversion, container, _ in
+            guard conversion.page == AppearancePanesPage.self else {
+                return
+            }
+            let field = try XCTUnwrap(SettingsPanes.outlet(named: "sideMargins", of: container) as? NSTextField)
+            let stepper = try XCTUnwrap(SettingsPanes.outlet(named: "sideMarginsStepper", of: container) as? NSStepper)
+            let key = "TerminalMargin"
+            let original = iTermPreferences.object(forKey: key)
+            defer {
+                iTermPreferences.setObject(original, forKey: key)
+            }
+            var refreshes = 0
+            let token = NotificationCenter.default.addObserver(forName: .refreshTerminal, object: nil, queue: nil) { _ in
+                refreshes += 1
+            }
+            defer {
+                NotificationCenter.default.removeObserver(token)
+            }
+            field.stringValue = "12"
+            container.settingChanged(field)
+            XCTAssertEqual(iTermPreferences.integer(forKey: key), 12)
+            XCTAssertEqual(stepper.integerValue, 12)
+            XCTAssertEqual(refreshes, 1)
+
+            // Over the range: the most there is, in the field too.
+            field.stringValue = "150"
+            container.settingChanged(field)
+            XCTAssertEqual(iTermPreferences.integer(forKey: key), AppearancePanesPage.maximumMargin)
+            XCTAssertEqual(field.integerValue, AppearancePanesPage.maximumMargin)
+            XCTAssertEqual(stepper.integerValue, AppearancePanesPage.maximumMargin)
+
+            stepper.integerValue = 7
+            container.settingChanged(stepper)
+            XCTAssertEqual(iTermPreferences.integer(forKey: key), 7)
+            XCTAssertEqual(field.integerValue, 7)
         }
     }
 

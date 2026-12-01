@@ -11,6 +11,7 @@ import Foundation
 enum SettingsPageCatalog {
     static let all: [SettingsPage.Type] = [
         PointerGeneralPage.self,
+        AppearancePanesPage.self,
     ]
 
     static func page(identifier: String) -> SettingsPage.Type? {

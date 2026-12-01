@@ -84,13 +84,17 @@ final class SettingsFormItem {
     /// shares a row.
     fileprivate var hideable = [NSView]()
     fileprivate var showValue: ((Any?) -> Void)?
+    /// Views that go with the control, after it (a text field's stepper): enabled, hidden and
+    /// placed with it.
+    fileprivate(set) var companions = [NSView]()
     private(set) var isVisible = true
     private(set) var isEnabled = true
 
-    fileprivate init(visit: SettingsNodeVisit, control: NSView) {
+    fileprivate init(visit: SettingsNodeVisit, control: NSView, companions: [NSView] = []) {
         self.visit = visit
         self.control = control
-        hideable = [control]
+        self.companions = companions
+        hideable = [control] + companions
     }
 
     fileprivate func refresh(in context: SettingsNodeContext) {
@@ -103,7 +107,9 @@ final class SettingsFormItem {
             }
         }
         isEnabled = visit.enabledCondition?.evaluate(in: context) ?? true
-        (control as? NSControl)?.isEnabled = isEnabled
+        for view in [control] + companions {
+            (view as? NSControl)?.isEnabled = isEnabled
+        }
         title?.textColor = isEnabled ? enabledTitleColor : .disabledControlTextColor
         isVisible = visit.visibleCondition?.evaluate(in: context) ?? true
         // Hidden views take no clicks or focus. A row that keeps its space hides its contents,
@@ -212,6 +218,24 @@ struct SettingsFormRenderer {
         it_assert(builder.nextVisit == visits.count,
                   "Built \(builder.nextVisit) of \(visits.count) nodes; the rest aren't supported in the new Settings window yet")
         return form
+    }
+
+    /// The whole number in what was typed in a number field, kept in `range` (which has no
+    /// negative numbers). Anything but digits is ignored, and an empty field means 0. `rewrite`
+    /// says the field should show `value` instead of what was typed: something was ignored, or
+    /// the number was over the range. A number under the range may be on its way to one in it
+    /// (“1” on the way to 15 when the least is 10), so it's left as typed; the field shows the
+    /// stored number when editing ends.
+    static func integer(in text: String, range: ClosedRange<Int>) -> (value: Int, rewrite: Bool) {
+        it_assert(range.lowerBound >= 0, "Negative ranges aren't supported")
+        let digits = text.filter { $0.isASCII && $0.isNumber }
+        let ignored = digits.count != text.count
+        guard let number = digits.isEmpty ? 0 : Int(digits) else {
+            // Too many digits.
+            return (range.upperBound, true)
+        }
+        let clamped = min(max(number, range.lowerBound), range.upperBound)
+        return (clamped, !text.isEmpty && (ignored || number > range.upperBound))
     }
 
     /// A row label without its colon: in a grouped form, row and group titles have none
@@ -447,6 +471,9 @@ private struct Builder {
                 Self.store(value, for: popupItem, form: form, context: context)
             }
             item = popupItem
+        case .textField(_, .integer(let range, _), _):
+            item = makeIntegerField(node: node, visit: nodeVisit, range: range,
+                                    accessibilityLabel: accessibilityLabel)
         case .button(let title, let action):
             let button = SettingsFormButton(title: title.string)
             button.bezelStyle = .rounded
@@ -471,6 +498,72 @@ private struct Builder {
         node.onBuild?(item.control, context)
         form.items.append(item)
         return item
+    }
+
+    /// A field for a whole number, with a stepper if the node has one. What's typed is stored as
+    /// it's typed, kept in range: anything but digits is dropped, and a number out of range
+    /// becomes the nearest one in it (in the field too). An empty field stores the nearest
+    /// number to 0 but stays empty until editing ends.
+    private func makeIntegerField(node: SettingsNode, visit: SettingsNodeVisit, range: ClosedRange<Int>,
+                                  accessibilityLabel: String?) -> SettingsFormItem {
+        let field = SettingsFormTextField()
+        field.alignment = .right
+        field.translatesAutoresizingMaskIntoConstraints = false
+        field.widthAnchor.constraint(equalToConstant: 56).isActive = true
+        var companions = [NSView]()
+        var stepper: SettingsFormStepper?
+        if node.hasStepper {
+            let made = SettingsFormStepper()
+            made.minValue = Double(range.lowerBound)
+            made.maxValue = Double(range.upperBound)
+            made.increment = 1
+            made.valueWraps = false
+            // VoiceOver names it as it does the field: by the row's title.
+            if let accessibilityLabel {
+                made.setAccessibilityLabel(accessibilityLabel)
+            }
+            stepper = made
+            companions.append(made)
+        }
+        let fieldItem = SettingsFormItem(visit: visit, control: field, companions: companions)
+        fieldItem.showValue = { [weak field, weak stepper] value in
+            guard let field else {
+                return
+            }
+            let number = SettingsValueConversion.convert(value, to: Int.self) ?? range.lowerBound
+            stepper?.integerValue = number
+            // Leave what the user is typing alone if it already says this.
+            if field.isBeingEdited, !field.isEndingEditing,
+               SettingsFormRenderer.integer(in: field.stringValue, range: range).value == number {
+                return
+            }
+            field.stringValue = String(number)
+        }
+        field.onTextChange = { [weak context, weak form, weak fieldItem, weak field] in
+            guard let context, let fieldItem, let field else {
+                return
+            }
+            let parsed = SettingsFormRenderer.integer(in: field.stringValue, range: range)
+            if parsed.rewrite {
+                field.stringValue = String(parsed.value)
+            }
+            Self.store(parsed.value, for: fieldItem, form: form, context: context)
+        }
+        field.onEndEditing = { [weak context, weak fieldItem] in
+            // The field shows the number stored, written plainly (an empty field, “007”, or a
+            // number under the range typed on the way to another).
+            guard let context, let fieldItem else {
+                return
+            }
+            fieldItem.refresh(in: context)
+        }
+        stepper?.onAction = { [weak context, weak form, weak fieldItem, weak stepper] in
+            guard let context, let fieldItem, let stepper else {
+                return
+            }
+            Self.store(stepper.integerValue, for: fieldItem, form: form, context: context)
+        }
+        return fieldItem
     }
 
     /// Stores a value the user chose, with the node's hooks around it, then refreshes the form
@@ -639,7 +732,9 @@ private struct Builder {
             // Hidden, it still takes its place among the row's controls.
             trailing.detachesHiddenViews = false
         }
-        trailing.addArrangedSubview(item.control)
+        for view in [item.control] + item.companions {
+            trailing.addArrangedSubview(view)
+        }
     }
 
     private func makeTitle(_ string: String, toolTip: String?) -> NSTextField {
@@ -671,6 +766,16 @@ private struct Builder {
                 if case .action = item.kind {
                     it_fatalError("\(name): action items in popups aren't supported in the new Settings window yet")
                 }
+            }
+        case .textField(_, .integer(let range, unsigned: false), nil):
+            if range.lowerBound < 0 {
+                it_fatalError("\(name): negative ranges aren't supported in the new Settings window yet")
+            }
+            if node.updatesWhenEditingEnds || node.onClamp != nil || node.dynamicIntegerRange != nil {
+                it_fatalError("\(name): updatesWhenEditingEnds, onClamp and dynamic ranges aren't supported in the new Settings window yet")
+            }
+            if case .synthetic? = node.binding {
+                it_fatalError("\(name): synthetic number fields aren't supported in the new Settings window yet")
             }
         case .popup, .popover, .sheet, .custom, .slider, .textField, .comboBox, .tokenField, .colorWell:
             it_fatalError("\(name): \(node.kind) isn't supported in the new Settings window yet")
@@ -770,6 +875,56 @@ final class SettingsFormCheckboxTitle: NSTextField {
 
     private func isInside(_ event: NSEvent) -> Bool {
         bounds.contains(convert(event.locationInWindow, from: nil))
+    }
+}
+
+/// A text field that reports edits through closures.
+final class SettingsFormTextField: NSTextField, NSTextFieldDelegate {
+    var onTextChange: (() -> Void)?
+    var onEndEditing: (() -> Void)?
+
+    init() {
+        super.init(frame: .zero)
+        delegate = self
+    }
+
+    required init?(coder: NSCoder) {
+        it_fatalError("init(coder:) has not been implemented")
+    }
+
+    /// Whether the user is editing it now.
+    var isBeingEdited: Bool { currentEditor() != nil }
+    /// Set while editing ends (when it still has an editor), so it shows its value as it is.
+    private(set) var isEndingEditing = false
+
+    func controlTextDidChange(_ obj: Notification) {
+        onTextChange?()
+    }
+
+    func controlTextDidEndEditing(_ obj: Notification) {
+        isEndingEditing = true
+        defer {
+            isEndingEditing = false
+        }
+        onEndEditing?()
+    }
+}
+
+final class SettingsFormStepper: NSStepper {
+    var onAction: (() -> Void)?
+
+    init() {
+        super.init(frame: .zero)
+        target = self
+        action = #selector(performOnAction(_:))
+    }
+
+    required init?(coder: NSCoder) {
+        it_fatalError("init(coder:) has not been implemented")
+    }
+
+    @objc private func performOnAction(_ sender: Any?) {
+        onAction?()
     }
 }
 

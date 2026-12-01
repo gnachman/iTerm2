@@ -782,6 +782,23 @@ exist before the first conversion.
     Settings… opens the new window when it's on (closing the classic one if loaded); every
     other entry point (reveal key, profiles, status bar, Edit Session excepted) closes the new
     window and opens the classic one. Not yet: profile column, search, Edit Session, help.
+- Phase 5a (Appearance > Panes, the second conversion; chosen for number fields with steppers):
+  - `AppearancePanesPage`: “Per-pane UI” checkboxes (title bars refined by “…even if there is
+    only one pane”), side and top/bottom margins as integer fields with steppers.
+  - DECIDED 2026-11-30 (user): margins are 0–100 in both windows (the classic fields accepted
+    up to INT_MAX while their steppers stopped at 100). A stored value over 100 shows as is
+    until edited. Release note added.
+  - Legacy host: integer text fields (signed, no placeholder) with `xib(stepper:)`; sets
+    PreferenceInfo.range and the XIB stepper's limits from the page's range and associates the
+    stepper. The snapshot golden changed only in the margins' ranges.
+  - Renderer: integer fields (56pt, right-aligned) with an optional stepper as the item's
+    companion (enabled and hidden with the field, named by the row's title for VoiceOver).
+    Stored as typed: non-digits dropped and a number over the range clamped, both shown
+    (classic behavior); a number under the range is stored clamped but left as typed (it may be
+    on its way to one in range); when editing ends the field shows the stored number; a refresh
+    while editing leaves the text alone if it already says the stored number. Tab order between
+    fields not yet checked on a real screen. Not yet: updatesWhenEditingEnds, onClamp,
+    dynamic ranges, string/double fields.
 
 ## Phase 0b notes (snapshot tool research)
 

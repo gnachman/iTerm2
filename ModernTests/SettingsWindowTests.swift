@@ -177,6 +177,148 @@ final class SettingsWindowTests: XCTestCase {
         XCTAssertEqual(context.values[child] as? Bool, true)
     }
 
+    // MARK: Number fields
+
+    func testIntegerParsing() {
+        let range = 0...100
+        func parse(_ text: String) -> [String] {
+            let result = SettingsFormRenderer.integer(in: text, range: range)
+            return ["\(result.value)", result.rewrite ? "rewrite" : "keep"]
+        }
+        XCTAssertEqual(parse("12"), ["12", "keep"])
+        XCTAssertEqual(parse(""), ["0", "keep"])
+        XCTAssertEqual(parse("007"), ["7", "keep"])
+        XCTAssertEqual(parse("150"), ["100", "rewrite"])
+        XCTAssertEqual(parse("1a2"), ["12", "rewrite"])
+        XCTAssertEqual(parse("-5"), ["5", "rewrite"])
+        XCTAssertEqual(parse("99999999999999999999999"), ["100", "rewrite"])
+        // Under the range: stored clamped, left as typed (it may become 15).
+        let small = SettingsFormRenderer.integer(in: "1", range: 10...100)
+        XCTAssertEqual(small.value, 10)
+        XCTAssertFalse(small.rewrite)
+    }
+
+    private func panesForm(margin: Int = 5) -> (SettingsForm, FakeSettingsConditionContext, SettingsFormTextField, NSStepper) {
+        let context = FakeSettingsConditionContext()
+        context.values[SettingReference(GlobalKey<Int>.terminalMargin)] = margin
+        context.values[SettingReference(GlobalKey<Int>.terminalVMargin)] = 2
+        let form = SettingsFormRenderer(context: context).render(AppearancePanesPage().define())
+        form.refresh(in: context)
+        let field = form.control(for: SettingReference(GlobalKey<Int>.terminalMargin)) as! SettingsFormTextField
+        let stepper = field.superview!.subviews.compactMap { $0 as? NSStepper }.first!
+        return (form, context, field, stepper)
+    }
+
+    private func type(_ text: String, in field: SettingsFormTextField) {
+        field.stringValue = text
+        field.controlTextDidChange(Notification(name: NSControl.textDidChangeNotification, object: field))
+    }
+
+    func testNumberFieldShowsAndStoresAsItsTyped() throws {
+        let (form, context, field, stepper) = panesForm(margin: 5)
+        // The form owns what the controls do.
+        defer { withExtendedLifetime(form) {} }
+        let setting = SettingReference(GlobalKey<Int>.terminalMargin)
+        XCTAssertEqual(field.stringValue, "5")
+        XCTAssertEqual(stepper.integerValue, 5)
+        XCTAssertEqual(stepper.minValue, 0)
+        XCTAssertEqual(stepper.maxValue, Double(AppearancePanesPage.maximumMargin))
+
+        var refreshes = 0
+        let token = NotificationCenter.default.addObserver(forName: .refreshTerminal, object: nil, queue: nil) { _ in
+            refreshes += 1
+        }
+        defer {
+            NotificationCenter.default.removeObserver(token)
+        }
+        type("12", in: field)
+        XCTAssertEqual(context.values[setting] as? Int, 12)
+        XCTAssertEqual(stepper.integerValue, 12)
+        XCTAssertEqual(refreshes, 1)
+
+        // Out of range or not a number: what's stored is shown.
+        type("150", in: field)
+        XCTAssertEqual(context.values[setting] as? Int, AppearancePanesPage.maximumMargin)
+        XCTAssertEqual(field.stringValue, "\(AppearancePanesPage.maximumMargin)")
+        type("3x", in: field)
+        XCTAssertEqual(context.values[setting] as? Int, 3)
+        XCTAssertEqual(field.stringValue, "3")
+
+        // Empty stores 0 but stays empty while being edited.
+        type("", in: field)
+        XCTAssertEqual(context.values[setting] as? Int, 0)
+    }
+
+    func testStepperStoresAndUpdatesTheField() throws {
+        let (form, context, field, stepper) = panesForm(margin: 5)
+        // The form owns what the controls do.
+        defer { withExtendedLifetime(form) {} }
+        stepper.integerValue = 6
+        stepper.sendAction(stepper.action, to: stepper.target)
+        XCTAssertEqual(context.values[SettingReference(GlobalKey<Int>.terminalMargin)] as? Int, 6)
+        XCTAssertEqual(field.stringValue, "6")
+    }
+
+    /// A value stored before the range existed is shown as it is until it's edited.
+    func testNumberFieldShowsAStoredValueOutOfRange() {
+        let (form, _, field, stepper) = panesForm(margin: 150)
+        defer { withExtendedLifetime(form) {} }
+        XCTAssertEqual(field.stringValue, "150")
+        XCTAssertEqual(stepper.integerValue, AppearancePanesPage.maximumMargin)
+    }
+
+    /// While the user types, a refresh doesn't replace what they typed with the same number (which
+    /// would move the insertion point), but a change made elsewhere does show.
+    func testNumberFieldBeingEditedKeepsItsText() throws {
+        let (form, context, field, _) = panesForm(margin: 5)
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 700, height: 500),
+                              styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = form.view
+        XCTAssertTrue(window.makeFirstResponder(field))
+        XCTAssertTrue(field.isBeingEdited)
+        field.currentEditor()?.string = "05"
+        form.refresh(in: context)
+        XCTAssertEqual(field.currentEditor()?.string, "05", "Refreshing replaced the same number")
+        context.values[SettingReference(GlobalKey<Int>.terminalMargin)] = 9
+        form.refresh(in: context)
+        XCTAssertEqual(field.stringValue, "9")
+    }
+
+    /// When editing ends the field shows the number stored, written plainly.
+    func testNumberFieldShowsTheStoredNumberWhenEditingEnds() throws {
+        let (form, context, field, _) = panesForm(margin: 5)
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 700, height: 500),
+                              styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = form.view
+        for (typed, shown) in [("", "0"), ("007", "7")] {
+            XCTAssertTrue(window.makeFirstResponder(field))
+            let editor = try XCTUnwrap(field.currentEditor() as? NSTextView)
+            editor.selectAll(nil)
+            editor.insertText(typed, replacementRange: editor.selectedRange())
+            if typed.isEmpty {
+                editor.deleteBackward(nil)
+            }
+            XCTAssertEqual(field.stringValue, typed)
+            XCTAssertTrue(window.makeFirstResponder(nil))
+            XCTAssertEqual(field.stringValue, shown, "after typing “\(typed)”")
+            XCTAssertEqual(context.values[SettingReference(GlobalKey<Int>.terminalMargin)] as? Int, Int(shown))
+        }
+    }
+
+    func testNumberFieldAndStepperAreNamedAndDimTogether() throws {
+        let (form, context, field, stepper) = panesForm()
+        XCTAssertEqual(field.accessibilityLabel(), "Side margins")
+        XCTAssertEqual(stepper.accessibilityLabel(), "Side margins")
+        // The even-if-one-pane checkbox depends on per-pane title bars.
+        context.values[SettingReference(GlobalKey<Bool>.showPaneTitles)] = false
+        form.refresh(in: context)
+        let refinement = try XCTUnwrap(form.control(for: SettingReference(GlobalKey<Bool>.showPaneTitlesEvenIfOnlyOnePane)) as? NSButton)
+        XCTAssertFalse(refinement.isEnabled)
+        XCTAssertTrue(field.isEnabled && stepper.isEnabled)
+    }
+
     func testRefinementIsEnabledOnlyWhenItsParentIsOn() throws {
         let context = FakeSettingsConditionContext()
         let parent = SettingReference(GlobalKey<Bool>.focusFollowsMouse)

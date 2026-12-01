@@ -274,6 +274,8 @@ struct SettingsNode {
     var xibOutlet: String?
     var xibLabelOutlet: String?
     var xibHelpButton: String?
+    /// A text field's stepper's outlet (XIB mode only).
+    var xibStepperOutlet: String?
     var controlRef: AnyControlRef?
     /// Called before a change is stored, with the new value. Return false to keep the old value.
     var willChange: ((SettingsNodeContext, Any?) -> Bool)?
@@ -714,11 +716,12 @@ extension SettingsNode {
     func id(_ identifier: String) -> Self { with { $0.identifier = identifier } }
 
     /// The names of this control's outlets in the classic window's nib (XIB mode only).
-    func xib(_ outlet: String, label: String? = nil, helpButton: String? = nil) -> Self {
+    func xib(_ outlet: String, label: String? = nil, helpButton: String? = nil, stepper: String? = nil) -> Self {
         with {
             $0.xibOutlet = outlet
             $0.xibLabelOutlet = label
             $0.xibHelpButton = helpButton
+            $0.xibStepperOutlet = stepper
         }
     }
 
@@ -926,6 +929,9 @@ extension SettingsNode {
         }
         if hasStepper, !isNumericTextField {
             problems.append("\(name): stepper on something other than a numeric text field")
+        }
+        if xibStepperOutlet != nil, !hasStepper {
+            problems.append("\(name): xib(stepper:) on something without a stepper")
         }
         if onClamp != nil || dynamicIntegerRange != nil, !isIntegerTextField {
             problems.append("\(name): onClamp or range on something other than an integer text field")

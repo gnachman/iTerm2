@@ -333,3 +333,6 @@ Bug Fixes:
   Profile Key Bindings or Triggers, highlights
   the setting again after the Settings window
   has been closed and reopened.
+- The margin fields in Settings > Appearance >
+  Panes now go up to 100, as their steppers do,
+  rather than accepting any number.

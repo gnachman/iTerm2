@@ -72,6 +72,10 @@ final class SettingsLegacyPageHost: NSObject {
         switch node.kind {
         case .section, .group, .row, .label, .button, .checkbox, .popup:
             break
+        case .textField(_, .integer(_, unsigned: false), nil):
+            if node.hasStepper, node.xibStepperOutlet == nil {
+                it_fatalError("\(name): a stepper needs xib(stepper:) to run in the classic window")
+            }
         case .popover, .sheet, .custom, .slider, .textField, .comboBox, .tokenField, .colorWell:
             it_fatalError("\(name): \(node.kind) isn't supported in the classic window yet")
         }
@@ -89,6 +93,8 @@ final class SettingsLegacyPageHost: NSObject {
         if node.disabledValue != nil { unsupported.append("whenDisabled") }
         if node.appearanceVariants { unsupported.append("appearanceVariants") }
         if node.allowsUnlistedValue { unsupported.append("allowsUnlistedValue") }
+        if node.updatesWhenEditingEnds { unsupported.append("updatesWhenEditingEnds") }
+        if node.dynamicIntegerRange != nil { unsupported.append("range(_:dependsOn:)") }
         if node.controlRef != nil { unsupported.append("ref") }
         if !node.additionalEdits.isEmpty { unsupported.append("edits") }
         if node.binding == nil {
@@ -121,6 +127,21 @@ final class SettingsLegacyPageHost: NSObject {
         let label = node.xibLabelOutlet.map { Self.outlet(named: $0, of: container) }
 
         let info = container.defineControl(control, key: setting.name, relatedView: label, type: type)
+        if case .textField(_, .integer(let range, _), _) = node.kind {
+            // The classic window reads digits only (no minus sign) into an int.
+            it_assert(range.lowerBound >= 0 && range.upperBound < Int(Int32.max),
+                      "\(name): the classic window supports ranges from 0 to \(Int32.max - 1)")
+            info.range = NSRange(location: range.lowerBound, length: range.count)
+            if let stepperOutlet = node.xibStepperOutlet {
+                guard let stepper = Self.outlet(named: stepperOutlet, of: container) as? NSStepper else {
+                    it_fatalError("\(name): the XIB's \(stepperOutlet) isn't a stepper")
+                }
+                // The page's range applies to the stepper too.
+                stepper.minValue = Double(range.lowerBound)
+                stepper.maxValue = Double(range.upperBound)
+                container.associateStepper(stepper, withPreference: info)
+            }
+        }
         if let onChange = node.onChange {
             info.onChange = { [weak self] in
                 guard let self else {
@@ -152,6 +173,11 @@ final class SettingsLegacyPageHost: NSObject {
             it_assert(declared == popup.itemArray.map(\.tag),
                       "\(name): the page's items have tags \(declared), but the XIB's are \(popup.itemArray.map(\.tag))")
             return .popup
+        case .textField(_, .integer, _):
+            it_assert(control is NSTextField, "\(name): the XIB control isn't a text field")
+            it_assert(node.hasStepper == (node.xibStepperOutlet != nil),
+                      "\(name): a stepper needs xib(stepper:), and xib(stepper:) needs .stepper()")
+            return .integerTextField
         default:
             it_fatalError("\(name): \(node.kind) isn't supported in the classic window yet")
         }
