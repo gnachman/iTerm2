@@ -26,10 +26,12 @@ final class SettingsWindowController: NSWindowController {
     /// Asks to open the classic window at a place.
     var openClassic: ((SettingsClassicLocation) -> Void)?
 
-    init(tree: [SettingsCategory], persistent: Bool = true) {
+    /// `search` finds settings; by default, in the classic window's index.
+    init(tree: [SettingsCategory], persistent: Bool = true, search: SettingsSearching? = nil) {
         self.tree = tree
         self.persistent = persistent
         sidebar = SettingsSidebarViewController(tree: tree)
+        sidebar.search = search ?? ClassicSettingsSearch(tree: tree)
         let height: CGFloat = 600
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0,
                                                   width: Self.sidebarWidth + Self.pageWidth,
@@ -43,6 +45,7 @@ final class SettingsWindowController: NSWindowController {
                               defaultValue: "Settings",
                               comment: "Title of the new Settings window")
         super.init(window: window)
+        window.delegate = self
 
         let split = NSSplitViewController()
         let sidebarItem = NSSplitViewItem(sidebarWithViewController: sidebar)
@@ -68,6 +71,9 @@ final class SettingsWindowController: NSWindowController {
 
         sidebar.didSelect = { [weak self] place in
             self?.show(place)
+        }
+        sidebar.didChooseResult = { [weak self] result in
+            self?.reveal(result)
         }
         content.openClassic = { [weak self] location in
             self?.openClassic?(location)
@@ -148,12 +154,93 @@ final class SettingsWindowController: NSWindowController {
         }
     }
 
+    /// Shows a search result's page with the setting highlighted, or, for a page that's still
+    /// only in the classic window, its placeholder, whose button opens the classic window to the
+    /// setting.
+    func reveal(_ result: SettingsSearchResult) {
+        sidebar.select(identifierPath: result.identifierPath)
+        content.reveal(result)
+    }
+
+    // MARK: Find
+
+    /// Find focuses the search field, as in the classic window. (Other find actions, such as Use
+    /// Selection for Find, don't apply.)
+    @objc func performFindPanelAction(_ sender: Any?) {
+        guard canFocusSearchField(for: sender) else {
+            DLog("Ignore find panel action from \(String(describing: sender))")
+            return
+        }
+        sidebar.focusSearchField()
+    }
+
+    private func canFocusSearchField(for sender: Any?) -> Bool {
+        if let item = sender as? NSValidatedUserInterfaceItem, item.tag != NSFindPanelAction.showFindPanel.rawValue {
+            return false
+        }
+        return sidebar.search != nil
+    }
+
+    /// Text fields' field editor, which passes Find to this controller instead of claiming it.
+    private lazy var fieldEditor = SettingsFieldEditor()
+
+    func windowWillReturnFieldEditor(_ sender: NSWindow, to client: Any?) -> Any? {
+        client is NSTextField ? fieldEditor : nil
+    }
+
     private func show(_ location: SettingsSidebarViewController.Selection) {
         content.show(location.place)
         window?.subtitle = Self.titlePath(location.path)
         if persistent {
             iTermUserDefaults.userDefaults().set(location.identifierPath, forKey: Self.selectionKey)
         }
+    }
+}
+
+extension SettingsWindowController: NSMenuItemValidation, NSWindowDelegate {
+    func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        if menuItem.action == #selector(performFindPanelAction(_:)) {
+            return canFocusSearchField(for: menuItem)
+        }
+        return true
+    }
+}
+
+/// A field editor that leaves Find to the window controller: a text view would claim it even
+/// though it has no find panel, which disables Find while a text field is being edited (as the
+/// classic window's iTermPrefsFieldEditor works around too).
+final class SettingsFieldEditor: NSTextView {
+    init() {
+        super.init(frame: .zero)
+        isFieldEditor = true
+        isRichText = false
+    }
+
+    override init(frame frameRect: NSRect, textContainer container: NSTextContainer?) {
+        super.init(frame: frameRect, textContainer: container)
+    }
+
+    required init?(coder: NSCoder) {
+        it_fatalError("init(coder:) has not been implemented")
+    }
+
+    private var controller: SettingsWindowController? {
+        usesFindBar || usesFindPanel ? nil : window?.windowController as? SettingsWindowController
+    }
+
+    override func performFindPanelAction(_ sender: Any?) {
+        if let controller {
+            controller.performFindPanelAction(sender)
+            return
+        }
+        super.performFindPanelAction(sender)
+    }
+
+    override func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        if menuItem.action == #selector(performFindPanelAction(_:)), let controller {
+            return controller.validateMenuItem(menuItem)
+        }
+        return super.validateMenuItem(menuItem)
     }
 }
 
@@ -164,7 +251,7 @@ private extension LocalizedStringResource {
 // MARK: - Sidebar
 
 /// One level of the navigation tree at a time, with the categories above it as back rows.
-final class SettingsSidebarViewController: NSViewController, NSTableViewDataSource, NSTableViewDelegate {
+final class SettingsSidebarViewController: NSViewController, NSTableViewDataSource, NSTableViewDelegate, NSSearchFieldDelegate {
     struct Selection {
         var place: SettingsCategory
         /// The categories above the place and the place, outermost first.
@@ -187,8 +274,21 @@ final class SettingsSidebarViewController: NSViewController, NSTableViewDataSour
     private var selectingProgrammatically = false
     var didSelect: ((Selection) -> Void)?
 
+    // Search: the field at the top, and results in place of the navigation while it has a query.
+    let searchField = NSSearchField()
+    let results: SettingsSearchResultsViewController
+    private var placesScrollView: NSScrollView?
+    /// Finds settings. Nil turns search off.
+    var search: SettingsSearching?
+    var didChooseResult: ((SettingsSearchResult) -> Void)?
+    var isSearching: Bool { !query.isEmpty }
+    private var query: String {
+        searchField.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
     init(tree: [SettingsCategory]) {
         self.tree = tree
+        results = SettingsSearchResultsViewController(tree: tree)
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -236,19 +336,119 @@ final class SettingsSidebarViewController: NSViewController, NSTableViewDataSour
         scrollView.drawsBackground = false
         scrollView.translatesAutoresizingMaskIntoConstraints = false
 
+        placesScrollView = scrollView
+
+        // The field's placeholder is the system's localized “Search”.
+        searchField.sendsSearchStringImmediately = true
+        searchField.target = self
+        searchField.action = #selector(searchFieldChanged(_:))
+        searchField.delegate = self
+        searchField.setAccessibilityIdentifier("settingsSearch")
+        searchField.translatesAutoresizingMaskIntoConstraints = false
+
+        addChild(results)
+        let resultsView = results.view
+        resultsView.translatesAutoresizingMaskIntoConstraints = false
+        resultsView.isHidden = true
+        results.didChoose = { [weak self] result in
+            self?.didChooseResult?(result)
+        }
+        results.returnToSearchField = { [weak self] in
+            guard let self else {
+                return
+            }
+            self.view.window?.makeFirstResponder(self.searchField)
+        }
+
         let view = NSView()
+        view.addSubview(searchField)
         view.addSubview(backRows)
         view.addSubview(scrollView)
+        view.addSubview(resultsView)
         NSLayoutConstraint.activate([
-            backRows.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 8),
+            searchField.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 8),
+            searchField.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 10),
+            searchField.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -10),
+            backRows.topAnchor.constraint(equalTo: searchField.bottomAnchor, constant: 8),
             backRows.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 10),
             backRows.trailingAnchor.constraint(lessThanOrEqualTo: view.trailingAnchor, constant: -10),
             scrollView.topAnchor.constraint(equalTo: backRows.bottomAnchor, constant: 4),
             scrollView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             scrollView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             scrollView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            resultsView.topAnchor.constraint(equalTo: searchField.bottomAnchor, constant: 8),
+            resultsView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            resultsView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            resultsView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
         ])
         self.view = view
+    }
+
+    // MARK: Search
+
+    @objc private func searchFieldChanged(_ sender: Any?) {
+        updateSearch()
+    }
+
+    /// Searches for `query`, as typing it in the search field does, for tests.
+    func setQuery(_ query: String) {
+        _ = view
+        searchField.stringValue = query
+        updateSearch()
+    }
+
+    /// Shows the results for the query, or the navigation again once it's cleared.
+    private func updateSearch() {
+        let searching = isSearching && search != nil
+        // The list is about to hide (the field's clear button can do that while it has focus).
+        let focusNavigation = !searching && results.hasKeyboardFocus
+        results.view.isHidden = !searching
+        backRows.isHidden = searching
+        placesScrollView?.isHidden = searching
+        if searching, let search {
+            results.show(search.results(for: query))
+        } else {
+            results.clear()
+            // Back where the page shown is (a result may have moved there).
+            reload()
+            if let id = shownPath.dropFirst(stack.count).first,
+               let place = places.first(where: { $0.identifier == id }) {
+                highlight(place)
+            }
+            if focusNavigation {
+                view.window?.makeFirstResponder(tableView)
+            }
+        }
+    }
+
+    /// Focuses the search field, as Find does.
+    func focusSearchField() {
+        guard let window = view.window else {
+            return
+        }
+        if let editor = window.firstResponder as? NSText, editor.delegate === searchField {
+            // Already editing it. Refocusing would end and restart editing.
+            editor.selectAll(nil)
+            return
+        }
+        window.makeFirstResponder(searchField)
+    }
+
+    /// In the search field, the down arrow moves to the results and Return chooses the first.
+    func control(_ control: NSControl, textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
+        guard control === searchField, isSearching else {
+            return false
+        }
+        switch commandSelector {
+        case #selector(NSResponder.moveDown(_:)):
+            results.focusFirst()
+            return true
+        case #selector(NSResponder.insertNewline(_:)):
+            results.choose(row: 0)
+            return true
+        default:
+            return false
+        }
     }
 
     /// Shows the place at `identifierPath`, entering its categories. Falls back to the first page
@@ -518,6 +718,26 @@ final class SettingsContentViewController: NSViewController {
     override func loadView() {
         view = NSView()
     }
+
+    /// Highlights a search result on the page shown (SettingsWindowController.reveal shows it
+    /// first). A placeholder's button opens the classic window to the setting instead of the page.
+    func reveal(_ result: SettingsSearchResult) {
+        guard place?.identifier == result.identifierPath.last else {
+            return
+        }
+        if let page = current as? SettingsPageViewController {
+            if let binding = result.bindingIdentifier {
+                page.highlight(nodeIdentifier: binding)
+            }
+        } else if let placeholder = current as? SettingsPlaceholderViewController {
+            placeholder.openClassic = { [weak self] in
+                self?.openClassic?(.setting(result.key))
+            }
+        }
+    }
+
+    /// The page or placeholder shown.
+    var shown: NSViewController? { current }
 
     func show(_ place: SettingsCategory) {
         _ = view

@@ -172,9 +172,22 @@ behavior: the conversion test flags it and each case is decided explicitly.
   Contrast. Not yet seen toggling Increase Contrast live with the window open (check in VM QA).
 - DECIDED 2026-11-30 (user): checkboxes, not switches: the box leads and its title follows
   (clicking the title clicks the box). Scroll bars hide when there's nothing to scroll.
-- OPEN: search UX (recommend keep dropdown + highlight, show path, field at top of sidebar),
-  Edit Current Session mode (recommend supported from the start as a scope with no profile
-  column).
+- DECIDED 2026-11-30 (user): search field at the top of the sidebar; while it has a query the
+  results replace the navigation, each with its page's path. Choosing one shows its page and
+  tints the setting's row for a moment; for a page not converted yet, its placeholder's button
+  opens the classic window to the setting. Clearing the field returns to the navigation where
+  the page shown is. Find focuses the field. Until every page is converted, results come from
+  the classic window's index (ClassicSettingsSearch loads it, unshown, on the first search),
+  placed in the navigation by owner (pane) and the tab labels around the document's view
+  (iTermPreferencesBaseViewController.viewForSearchDocumentWithIdentifier:), matched to place
+  titles (the same strings). Results use the default profile's type. The classic panel stays
+  loaded (hidden) after a search, so later searches are fast; the router closes it only when
+  it's shown or minimized. Known gap for when more pages are converted: a classic pane's
+  dependents updated by info.onChange (e.g. updateEnabledState) don't rerun when a setting
+  changes in the new window, so they could be stale when the classic window is then shown.
+- DECIDED 2026-11-30 (user): the donate message is in the title bar, as in the classic window.
+- OPEN: Edit Current Session mode (recommend supported from the start as a scope with no
+  profile column).
 
 ### Lazy initialization
 - define() must be side-effect free and view-free (just returns the tree); VC/page init does no

@@ -18,6 +18,8 @@ final class SettingsPageViewController: NSViewController {
     private var dependencies = SettingsConditionDependencies()
     /// Asks to show a setting or node that might be on another page.
     var revealHandler: ((SettingsRevealTarget) -> Void)?
+    /// The row the last highlight(nodeIdentifier:) highlighted.
+    private(set) weak var highlightedRow: NSView?
 
     init(page: SettingsPage) {
         it_assert(type(of: page).scope == .global, "Only global pages are supported in the new Settings window so far")
@@ -149,6 +151,46 @@ extension SettingsPageViewController: PageContext {
         revealHandler?(.setting(setting))
     }
 
+    /// Scrolls to the row with this node or binding (SettingsBinding.identifier) and highlights
+    /// it for a moment, as when it's chosen from search results.
+    func highlight(nodeIdentifier: String) {
+        _ = view
+        guard let control = form?.control(forNodeIdentifier: nodeIdentifier) else {
+            DLog("No control for \(nodeIdentifier) on \(type(of: page).identifier)")
+            return
+        }
+        var row: NSView? = control
+        while let candidate = row, !(candidate is SettingsFormRowView) {
+            row = candidate.superview
+        }
+        guard let row else {
+            return
+        }
+        view.layoutSubtreeIfNeeded()
+        row.scrollToVisible(row.bounds)
+        highlightedRow?.subviews.filter { $0 is SettingsHighlightView }.forEach { $0.removeFromSuperview() }
+
+        let highlight = SettingsHighlightView()
+        highlight.translatesAutoresizingMaskIntoConstraints = false
+        row.addSubview(highlight, positioned: .below, relativeTo: nil)
+        NSLayoutConstraint.activate([
+            highlight.leadingAnchor.constraint(equalTo: row.leadingAnchor, constant: 4),
+            highlight.trailingAnchor.constraint(equalTo: row.trailingAnchor, constant: -4),
+            highlight.topAnchor.constraint(equalTo: row.topAnchor, constant: 2),
+            highlight.bottomAnchor.constraint(equalTo: row.bottomAnchor, constant: -2),
+        ])
+        highlightedRow = row
+        // Fades after a moment, long enough to find it.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak highlight] in
+            NSAnimationContext.runAnimationGroup({ context in
+                context.duration = 0.5
+                highlight?.animator().alphaValue = 0
+            }, completionHandler: {
+                highlight?.removeFromSuperview()
+            })
+        }
+    }
+
     func reveal(nodeIdentifier: String) {
         revealHandler?(.node(nodeIdentifier))
     }
@@ -176,4 +218,26 @@ private final class SettingsPreferenceObserver: NSObject {
 /// A scroll view's document view that lays out from the top.
 final class SettingsFlippedView: NSView {
     override var isFlipped: Bool { true }
+}
+
+/// The tint behind a row that search revealed.
+final class SettingsHighlightView: NSView {
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        wantsLayer = true
+        layer?.cornerRadius = 6
+    }
+
+    required init?(coder: NSCoder) {
+        it_fatalError("init(coder:) has not been implemented")
+    }
+
+    override var wantsUpdateLayer: Bool { true }
+
+    override func updateLayer() {
+        layer?.backgroundColor = NSColor.controlAccentColor.withAlphaComponent(0.25).cgColor
+    }
+
+    // Clicks go to the row's controls.
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
 }

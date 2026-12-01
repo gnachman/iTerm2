@@ -514,6 +514,9 @@ static PreferencePanel *gSessionsPreferencePanel;
 @end
 
 static iTermPreferencesSearchEngine *gSearchEngine;
+// The panel whose documents gSearchEngine has. Documents for controls without a key get a new
+// identifier each time a panel loads, so another panel's would be stale.
+static __weak PreferencePanel *gSearchEnginePanel;
 
 @implementation PreferencePanel {
     ProfileModel *_profileModel;
@@ -1440,9 +1443,10 @@ andEditComponentWithIdentifier:(NSString *)identifier
 }
 
 - (void)buildSearchEngineIfNeeded {
-    if (gSearchEngine) {
+    if (gSearchEngine && gSearchEnginePanel == self) {
         return;
     }
+    gSearchEnginePanel = self;
     [iTermSettingsSignposts measureBuildSearchIndex:^{
         gSearchEngine = [[iTermPreferencesSearchEngine alloc] init];
 
@@ -1458,6 +1462,20 @@ andEditComponentWithIdentifier:(NSString *)identifier
     NSString *guid = [self currentProfileGuid];
     Profile *profile = [_profileModel bookmarkWithGuid:guid] ?: [_profileModel defaultProfile];
     return profile.profileType ?: ProfileTypeAll;
+}
+
+- (NSArray<iTermPreferencesSearchDocument *> *)searchDocumentsMatchingQuery:(NSString *)query
+                                                        allowedProfileTypes:(ProfileType)profileTypes {
+    [self window];
+    [self buildSearchEngineIfNeeded];
+    return [gSearchEngine documentsMatchingQuery:query allowedProfileTypes:profileTypes];
+}
+
+- (NSArray<iTermPreferencesSearchDocument *> *)allSearchDocuments {
+    [self window];
+    return [self.searchableViewControllers flatMapWithBlock:^NSArray *(id<iTermSearchableViewController> vc) {
+        return [vc searchableViewControllerDocuments];
+    }];
 }
 
 - (NSArray<iTermPreferencesSearchDocument *> *)searchResults {
@@ -1541,6 +1559,7 @@ andEditComponentWithIdentifier:(NSString *)identifier
 }
 
 - (id<iTermSearchableViewController>)viewControllerForDocumentOwnerIdentifier:(NSString *)ownerIdentifier {
+    [self window];
     for (id<iTermSearchableViewController> vc in [self searchableViewControllers]) {
         if ([vc.documentOwnerIdentifier isEqualToString:ownerIdentifier]) {
             return vc;

@@ -85,8 +85,13 @@ final class SettingsRouter: NSObject {
     @objc
     static func showSettings() {
         if usesNewWindow {
-            // Don't load the classic window just to close it.
-            sharedPanel.windowIfLoaded?.close()
+            // Close the classic window if it's open, but don't load it just to close it, and
+            // keep it loaded if it's hidden: search uses it, and loading it again is slow.
+            // (A hidden app's windows aren't visible, so close it then too, to be safe.)
+            if let classic = sharedPanel.windowIfLoaded,
+               classic.isVisible || classic.isMiniaturized || NSApp.isHidden {
+                classic.close()
+            }
             // As the classic window does, so Settings from the status bar menu takes key focus.
             NSApp.activate(ignoringOtherApps: true)
             newWindow.showWindow(nil)

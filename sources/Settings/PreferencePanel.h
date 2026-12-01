@@ -33,6 +33,9 @@
 #import "TriggerController.h"
 #import "WindowArrangements.h"
 
+@class iTermPreferencesSearchDocument;
+@protocol iTermSearchableViewController;
+
 NS_ASSUME_NONNULL_BEGIN
 
 extern NSString *const kRefreshTerminalNotification;
@@ -128,6 +131,13 @@ andEditComponentWithIdentifier:(NSString * _Nullable)identifier
 
 - (void)openToPreferenceWithKey:(NSString *)key;
 - (NSArray<iTermSetting *> *)allSettings;
+
+// For the new Settings window's search, which uses this window's index. These load the window
+// (without showing it) if it isn't loaded.
+- (NSArray<iTermPreferencesSearchDocument *> *)searchDocumentsMatchingQuery:(NSString *)query
+                                                        allowedProfileTypes:(ProfileType)profileTypes;
+- (NSArray<iTermPreferencesSearchDocument *> *)allSearchDocuments;
+- (nullable id<iTermSearchableViewController>)viewControllerForDocumentOwnerIdentifier:(NSString *)ownerIdentifier;
 
 #if ITERM_DEBUG
 // Debug-only: walk every tab/sub-tab and log controls whose localized text is
