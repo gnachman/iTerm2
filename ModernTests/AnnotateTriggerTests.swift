@@ -45,14 +45,14 @@ final class AnnotateTriggerTests: XCTestCase {
     }
 
     // The description shows the parameter as it is stored: a string, the text of a number, or
-    // "(null)" when there is none. It repeats the word "as".
+    // "(null)" when there is none.
     func testDescription() throws {
         XCTAssertEqual(try TriggerTestSupport.trigger(action: triggerName, parameter: "Saw \\1").description,
-                       "Annotate as as “Saw \\1”")
+                       "Annotate as “Saw \\1”")
         XCTAssertEqual(try TriggerTestSupport.trigger(action: triggerName, parameter: NSNumber(value: 42)).description,
-                       "Annotate as as “42”")
+                       "Annotate as “42”")
         XCTAssertEqual(try TriggerTestSupport.trigger(action: triggerName).description,
-                       "Annotate as as “(null)”")
+                       "Annotate as “(null)”")
     }
 
     // A trigger dictionary as a profile stores it loads as this class and is written back the same.

@@ -13,7 +13,7 @@ class AnnotateTrigger: Trigger {
     }
 
     override var description: String {
-        return "Annotate as as “\(param ?? "(null)")”"
+        return "Annotate as “\(param ?? "(null)")”"
     }
 
     override func takesParameter() -> Bool {

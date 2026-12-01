@@ -479,3 +479,6 @@ Bug Fixes:
   past the right edge of the window, the next
   character went to the start of the next line.
   It now goes in the last column, as in xterm.
+- When importing triggers, the list of triggers
+  described an Annotate trigger as “Annotate as
+  as”. It now says “Annotate as”.
