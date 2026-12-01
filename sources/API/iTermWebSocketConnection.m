@@ -474,13 +474,17 @@ typedef NS_ENUM(NSUInteger, iTermWebSocketConnectionState) {
             if (_state == iTermWebSocketConnectionStateOpen) {
                 RLog(@"open->closing");
                 _state = iTermWebSocketConnectionStateClosing;
-                [self sendFrame:[iTermWebSocketFrame closeFrame]];
+                // Closing the connection shuts the socket down, which would make a write still
+                // pending on it fail, so the connection is closed only once the reply close frame
+                // has been written. The flushed block runs exactly once, also when the write fails.
+                [self sendData:[iTermWebSocketFrame closeFrame].data flushed:^{
+                    [self performClose];
+                }];
 
                 _state = iTermWebSocketConnectionStateClosed;
                 dispatch_async(self.delegateQueue, ^{
                     [self.delegate webSocketConnectionDidTerminate:self];
                 });
-                [self performClose];
             } else if (_state == iTermWebSocketConnectionStateClosing) {
                 RLog(@"closing->closed");
                 _state = iTermWebSocketConnectionStateClosed;
