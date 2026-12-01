@@ -3,7 +3,6 @@
 #import "PseudoTerminal+WindowStyle.h"
 #import "PseudoTerminal.h"
 
-#import "CaptureTrigger.h"
 #import "CapturedOutput.h"
 #import "ColorsMenuItemView.h"
 #import "CommandHistoryPopup.h"

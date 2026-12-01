@@ -3,7 +3,6 @@
 #import "PTYSession.h"
 
 #import "CVector.h"
-#import "CaptureTrigger.h"
 #import "CapturedOutput.h"
 #import "Coprocess.h"
 #import "FileTransferManager.h"

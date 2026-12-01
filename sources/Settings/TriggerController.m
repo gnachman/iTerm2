@@ -10,7 +10,6 @@
 #import "AlertTrigger.h"
 #import "AnnotateTrigger.h"
 #import "BounceTrigger.h"
-#import "CaptureTrigger.h"
 #import "CoprocessTrigger.h"
 #import "DebugLogging.h"
 #import "FutureMethods.h"
