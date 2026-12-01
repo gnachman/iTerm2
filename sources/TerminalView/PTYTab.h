@@ -237,6 +237,11 @@ typedef NS_ENUM(NSInteger, iTermHiddenFloatingPanesActivity) {
 // The tab arrangement without its tab group parent, so its group restores as a
 // top-level group.
 + (NSDictionary *)arrangementRemovingTabGroupParent:(NSDictionary *)arrangement;
+// The tab arrangement without its tab group (or the group's parent), so it
+// restores as an ungrouped tab.
++ (NSDictionary *)arrangementRemovingTabGroup:(NSDictionary *)arrangement;
+// The tab arrangement restoring as a pinned or unpinned tab.
++ (NSDictionary *)arrangement:(NSDictionary *)arrangement settingPinned:(BOOL)pinned;
 
 + (NSDictionary *)arrangementForSessionWithGUID:(NSString *)sessionGUID
                                   inArrangement:(NSDictionary *)arrangement;

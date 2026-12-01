@@ -675,6 +675,7 @@
 		1DFA9D6418F37160008ADC98 /* iTermEditKeyActionWindowController.h in Headers */ = {isa = PBXBuildFile; fileRef = 1DFA9D6118F37160008ADC98 /* iTermEditKeyActionWindowController.h */; };
 		1DFA9D7018F3A30F008ADC98 /* PointerPreferencesViewController.h in Headers */ = {isa = PBXBuildFile; fileRef = 1DFA9D6E18F3A30F008ADC98 /* PointerPreferencesViewController.h */; };
 		1E1783B5BFB844849D5E1A63 /* AILiveAttachmentMatrix.swift in Sources */ = {isa = PBXBuildFile; fileRef = AEDD42E885AF53FA8193D2E7 /* AILiveAttachmentMatrix.swift */; };
+		1E265CD912240170BC5474F1 /* TabSelectionTargets.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF8640B50CE8710D2843674E /* TabSelectionTargets.swift */; };
 		1E2A745E203A038C4BB0370C /* CompanionPluginInstaller.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16DB465E7EEA10EF77E809D5 /* CompanionPluginInstaller.swift */; };
 		1ED86583DBD2D4AFA13A058E /* TmuxWorkgroupState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 620FD9A95A9347502629BCC7 /* TmuxWorkgroupState.swift */; };
 		1E491A470A315CF391869434 /* AppCommand.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A66CD0466A0D99AC697D076 /* AppCommand.swift */; };
@@ -9155,6 +9156,7 @@
 		EEE4CF2ACFADC70AF0369F75 /* iTermProcessCacheSharedProvider.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = iTermProcessCacheSharedProvider.h; sourceTree = "<group>"; };
 		EE75D56A9127A8D669FBC208 /* AgentHookAddress.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = AgentHookAddress.swift; path = it2cli/Sources/it2core/AgentHook/AgentHookAddress.swift; sourceTree = "<group>"; };
 		EF5FA15853801D38481C3199 /* MessagesSinceResponder.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MessagesSinceResponder.swift; sourceTree = "<group>"; };
+		EF8640B50CE8710D2843674E /* TabSelectionTargets.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TabSelectionTargets.swift; sourceTree = "<group>"; };
 		EFD271D19F3C474BB5B313C9 /* mul */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; name = mul; path = mul.lproj/SplitPanel.xcstrings; sourceTree = "<group>"; };
 		EFF831B875F22773855E32DA /* MoveSessionBuiltInFunctions.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MoveSessionBuiltInFunctions.swift; sourceTree = "<group>"; };
 		F0C59C22641253239F1BF6BB /* ChatBlobCapture.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ChatBlobCapture.swift; sourceTree = "<group>"; };
@@ -15412,6 +15414,7 @@
 				82CC776C626F2EA8E741D816 /* TabBarOrder.swift */,
 				78CB1992494F7ED28096F2F4 /* TabBarOrderController.swift */,
 				5DF1EAF91E91567A263EE75B /* TabsToNewWindowPlan.swift */,
+				EF8640B50CE8710D2843674E /* TabSelectionTargets.swift */,
 			);
 			path = TabGroups;
 			sourceTree = "<group>";
@@ -20735,6 +20738,7 @@
 				8115410CD33BF84C26AA3FA4 /* ToolWebViewLoadRetrier.swift in Sources */,
 				31AFB3B07F4E2BBCE8EE033A /* SameProfileLaunch.swift in Sources */,
 				6DC6BAC29D65239D86B201CA /* TabsToNewWindowPlan.swift in Sources */,
+				1E265CD912240170BC5474F1 /* TabSelectionTargets.swift in Sources */,
 				38CDB343CD83A376105F381E /* PseudoTerminal+MultiTabActions.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

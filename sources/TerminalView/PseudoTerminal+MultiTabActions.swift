@@ -2,9 +2,11 @@
 //  PseudoTerminal+MultiTabActions.swift
 //  iTerm2SharedARC
 //
-//  What a window does with several selected tabs (Shift-clicked): Move N Tabs
-//  to New Window moves them together. The rules live in
-//  iTermTabsToNewWindowPlan; this carries them out.
+//  What a window does with several selected tabs (Shift-clicked): the
+//  context menu of one of them closes, duplicates, pins, saves, or keeps them
+//  all, and Move N Tabs to New Window moves them together. The rules live in
+//  iTermTabSelectionTargets and iTermTabsToNewWindowPlan; this carries them
+//  out.
 //
 
 import AppKit
@@ -47,14 +49,15 @@ extension PseudoTerminal {
                                    activeIndex: activeIndex)
     }
 
-    /// What iTermTabsToNewWindowPlan needs to know about each tab, in window
-    /// order.
+    /// What iTermTabsToNewWindowPlan and iTermTabSelectionTargets need to know
+    /// about each tab, in window order.
     @objc
     func tabMoveCandidates() -> [TabMoveCandidate] {
         return (tabs() ?? []).map { tab in
             TabMoveCandidate(groupID: tab.tabGroupID,
                              parentGroupID: tab.tabGroupParentID,
-                             isPinned: tab.isPinned)
+                             isPinned: tab.isPinned,
+                             isTmux: tab.isTmuxTab)
         }
     }
 
@@ -64,6 +67,238 @@ extension PseudoTerminal {
         let allTabs = self.tabs() ?? []
         return tabs.compactMap { tab in
             allTabs.firstIndex { $0 === tab }
+        }
+    }
+
+    @objc(tabsAtWindowIndexes:)
+    func tabs(atWindowIndexes indexes: [Int]) -> [PTYTab] {
+        let allTabs = self.tabs() ?? []
+        return indexes.compactMap { allTabs.indices.contains($0) ? allTabs[$0] : nil }
+    }
+
+    @objc(tabViewItemsAtWindowIndexes:)
+    func tabViewItems(atWindowIndexes indexes: [Int]) -> [NSTabViewItem] {
+        return tabs(atWindowIndexes: indexes).compactMap { $0.tabViewItem }
+    }
+
+    /// What the context menu of `tabViewItem` acts on: the selected tabs if it
+    /// is one of several, or nil for it alone (see iTermTabSelectionTargets).
+    @objc(selectionTargetsForClickedTabViewItem:)
+    func selectionTargets(forClickedTabViewItem tabViewItem: NSTabViewItem) -> TabSelectionTargets? {
+        let selectedItems = tabBarControl()?.multiSelectedTabViewItems ?? []
+        guard selectedItems.contains(where: { $0 === tabViewItem }) else {
+            return nil
+        }
+        return selectionTargets(forTabViewItems: selectedItems, clickedTabViewItem: tabViewItem)
+    }
+
+    /// The menu item's tabs are the ones selected when the menu opened. Tabs
+    /// can close or move away while it is open, so this uses only the ones
+    /// still here.
+    @objc(selectionTargetsForTabViewItems:clickedTabViewItem:)
+    func selectionTargets(forTabViewItems items: [NSTabViewItem],
+                          clickedTabViewItem clickedItem: NSTabViewItem?) -> TabSelectionTargets? {
+        let allTabs = tabs() ?? []
+        guard let clickedTab = clickedItem?.identifier as? PTYTab,
+              let clickedIndex = allTabs.firstIndex(where: { $0 === clickedTab }) else {
+            return nil
+        }
+        return TabSelectionTargets(windowTabs: tabMoveCandidates(),
+                                   selectedIndexes: windowIndexes(of: tabsForTabViewItems(items)),
+                                   clickedIndex: clickedIndex)
+    }
+
+    /// For a menu item whose represented object is the selected tab view
+    /// items. Whichever one was right-clicked doesn't matter to these actions.
+    @objc(selectionTargetsForMenuItem:)
+    func selectionTargets(forMenuItem sender: Any?) -> TabSelectionTargets? {
+        guard let items = (sender as? NSMenuItem)?.representedObject as? [NSTabViewItem] else {
+            return nil
+        }
+        let tabs: [PTYTab] = tabsForTabViewItems(items)
+        return selectionTargets(forTabViewItems: items, clickedTabViewItem: tabs.first?.tabViewItem)
+    }
+
+    // MARK: - Close
+
+    /// Close N Tabs, from the context menu of one of several selected tabs. It
+    /// asks first as closing several tabs does (Close Other Tabs, Close Group).
+    @objc(closeSelectedTabs:)
+    func closeSelectedTabs(_ sender: Any?) {
+        guard let items = (sender as? NSMenuItem)?.representedObject as? [NSTabViewItem] else {
+            return
+        }
+        closeTabs(tabsForTabViewItems(items),
+                  confirmWith: String(localized: "PseudoTerminal.CloseSelectedTabsPrompt",
+                                      defaultValue: "Close the selected tabs?",
+                                      comment: "Confirmation prompt for closing all the selected tabs (selected by Shift-clicking tabs)"),
+                  skippingPinned: false,
+                  alwaysConfirm: false)
+    }
+
+    /// Close Other Tabs, from the context menu of one of several selected
+    /// tabs: keeps every selected tab.
+    @objc(closeTabsOutsideSelection:)
+    func closeTabsOutsideSelection(_ sender: Any?) {
+        if isSearchingTabBar() {
+            // It would close tabs the search hides. The menu item is disabled.
+            return
+        }
+        guard let targets = selectionTargets(forMenuItem: sender) else {
+            return
+        }
+        closeTabs(tabs(atWindowIndexes: targets.otherIndexes),
+                  confirmWith: String(localized: "PseudoTerminal.CloseOtherTabsPrompt",
+                                      defaultValue: "Close all other tabs?",
+                                      comment: "Confirmation prompt for closing every tab except the one that was clicked, or except the selected tabs when several are selected"),
+                  skippingPinned: true,
+                  alwaysConfirm: false)
+    }
+
+    // MARK: - Duplicate
+
+    /// Duplicate N Tabs, from the context menu of one of several selected tabs.
+    @objc(duplicateSelectedTabs:)
+    func duplicateSelectedTabs(_ sender: Any?) {
+        if layoutLocked {
+            RLog("Layout is locked, refusing to duplicate tabs")
+            return
+        }
+        guard let targets = selectionTargets(forMenuItem: sender), targets.canDuplicate else {
+            return
+        }
+        duplicateTabs(with: targets)
+    }
+
+    /// Copies of the selected tabs go after them, in the same order, as when
+    /// duplicating one tab with its copy next to it (see
+    /// iTermTabSelectionTargets). If duplicated tabs don't open next to the
+    /// original, the copies go, in the same order, where one copy would:
+    /// wherever new tabs go.
+    @objc(duplicateTabsWithTargets:)
+    func duplicateTabs(with targets: TabSelectionTargets) {
+        let sources = tabs(atWindowIndexes: targets.indexes)
+        RLog("Duplicate \(sources.count) selected tabs")
+        let destination = iTermController.sharedInstance().windowControllerForNewTab(
+            withProfile: currentSession()?.profile,
+            candidate: self,
+            respectTabbingMode: false)
+        if destination !== self {
+            // The profile opens new tabs in new windows, so each copy gets its
+            // own, as for one tab.
+            for source in sources {
+                createDuplicate(of: source)
+            }
+            return
+        }
+        var index = (iTermAdvancedSettingsModel.duplicatedTabsOpenAdjacentToOriginal()
+                     ? targets.duplicateInsertionIndex
+                     : Int(indexForNewTabAtAutomaticallyDeterminedLocation()))
+        tabBarControl()?.clearTabMultiSelection()
+        var copies: [PTYTab] = []
+        for source in sources {
+            var arrangement: [AnyHashable: Any] = source.arrangementForDuplication() ?? [:]
+            if (source.tabGroupID ?? "").isEmpty {
+                // A grouped copy takes its group's pinned state when it joins below.
+                arrangement = PTYTab.arrangement(arrangement, settingPinned: targets.copiesArePinned)
+            }
+            guard let copy = openTab(withArrangement: arrangement,
+                                     named: nil,
+                                     hasFlexibleView: false,
+                                     viewMap: nil,
+                                     sessionMap: nil,
+                                     partialAttachments: nil,
+                                     options: [PTYSessionArrangementOptionsForDuplication: true,
+                                               iTermOpenTabArrangementInsertionIndexKey: index]) else {
+                continue
+            }
+            copies.append(copy)
+            index = Int(self.index(of: copy)) + 1
+        }
+        // As -createDuplicateOfTab: does for one copy: it joins its tab's
+        // group, which moves it into the group if it isn't next to it.
+        for copy in copies where !(copy.tabGroupID ?? "").isEmpty {
+            reconcileTabGroupDefinition(for: copy)
+        }
+        updateTabColors()
+        tabsDidReorder()
+        expandTabGroupIfSelectedTabIsCollapsed()
+    }
+
+    // MARK: - Save as Window Arrangement
+
+    /// Save N Tabs as Window Arrangement…, from the context menu of one of
+    /// several selected tabs.
+    @objc(saveSelectedTabsAsWindowArrangement:)
+    func saveSelectedTabsAsWindowArrangement(_ sender: Any?) {
+        guard let targets = selectionTargets(forMenuItem: sender),
+              let arrangement = arrangement(for: targets) else {
+            return
+        }
+        WindowArrangements.name(forNewArrangement: { name in
+            if let name {
+                WindowArrangements.setArrangement([arrangement], withName: name)
+            }
+        })
+    }
+
+    /// One window holding the selected tabs, in order. A tab keeps its group
+    /// only if the whole group is selected, as when moving the tabs to a new
+    /// window, so opening the arrangement never puts a group in two windows.
+    @objc(arrangementForSelectionTargets:)
+    func arrangement(for targets: TabSelectionTargets) -> [AnyHashable: Any]? {
+        let tabs = self.tabs(atWindowIndexes: targets.indexes)
+        guard var result = arrangement(with: tabs,
+                                       includingContents: false,
+                                       representsThisWindow: false) else {
+            return nil
+        }
+        let tabArrangements = result[TERMINAL_ARRANGEMENT_TABS] as? [[AnyHashable: Any]] ?? []
+        if tabArrangements.count != tabs.count {
+            RLog("Arrangement of \(tabs.count) selected tabs has \(tabArrangements.count) tabs")
+            return nil
+        }
+        result[TERMINAL_ARRANGEMENT_TABS] = tabArrangements.enumerated().map { i, tabArrangement in
+            switch targets.groupAction(at: i) {
+            case .notGrouped, .keepGroup:
+                return tabArrangement
+            case .leaveParentGroup:
+                return PTYTab.arrangementRemovingTabGroupParent(tabArrangement)
+            case .leaveGroup:
+                return PTYTab.arrangementRemovingTabGroup(tabArrangement)
+            }
+        }
+        // The window-wide index of the active tab would select the wrong tab,
+        // or none, among the saved ones. Select the active tab if it is saved,
+        // and otherwise the first saved tab.
+        result[TERMINAL_ARRANGEMENT_SELECTED_TAB_INDEX] = tabs.firstIndex { $0 === currentTab() } ?? 0
+        return result
+    }
+
+    // MARK: - Pin and Unpin
+
+    /// Pin or Unpin N Tabs, from the context menu of one of several selected
+    /// tabs. Each tab is pinned or unpinned as Pin Tab does, with its whole
+    /// group.
+    @objc(toggleSelectedTabsPinned:)
+    func toggleSelectedTabsPinned(_ sender: Any?) {
+        if isSearchingTabBar() || tabBarIsSorted() {
+            // As for -togglePinTab:. The menu item is disabled.
+            return
+        }
+        guard let rep = (sender as? NSMenuItem)?.representedObject as? [String: Any],
+              let items = rep["tabs"] as? [NSTabViewItem],
+              let targets = selectionTargets(forTabViewItems: items,
+                                             clickedTabViewItem: rep["clicked"] as? NSTabViewItem),
+              targets.canTogglePinned else {
+            return
+        }
+        // Pinning moves tabs, so find them all first.
+        let changing = tabs(atWindowIndexes: targets.pinOrder)
+        tabBarControl()?.clearTabMultiSelection()
+        // An earlier tab's group may have taken this one along.
+        for tab in changing where tab.isPinned != targets.pins {
+            setPinned(targets.pins, forTabAndItsGroup: tab)
         }
     }
 

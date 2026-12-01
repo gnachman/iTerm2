@@ -25,15 +25,28 @@ final class TabMoveCandidate: NSObject {
     @objc let groupID: String?
     @objc let parentGroupID: String?
     @objc let isPinned: Bool
+    @objc let isTmux: Bool
 
-    @objc init(groupID: String?, parentGroupID: String?, isPinned: Bool) {
+    @objc init(groupID: String?, parentGroupID: String?, isPinned: Bool, isTmux: Bool) {
         self.groupID = groupID
         self.parentGroupID = parentGroupID
         self.isPinned = isPinned
+        self.isTmux = isTmux
     }
 
-    fileprivate func isInGroup(_ id: String) -> Bool {
+    func isInGroup(_ id: String) -> Bool {
         return groupID == id || parentGroupID == id
+    }
+
+    /// The top-level group the tab is in, if any.
+    var topLevelGroupID: String? {
+        if let parentGroupID, !parentGroupID.isEmpty {
+            return parentGroupID
+        }
+        if let groupID, !groupID.isEmpty {
+            return groupID
+        }
+        return nil
     }
 }
 
@@ -48,6 +61,31 @@ enum TabGroupMoveAction: Int {
     case leaveParentGroup
     /// Only part of the tab's group moves: the tab leaves it.
     case leaveGroup
+
+    /// What happens to the group of each of `ordered` (indexes into
+    /// `windowTabs`) when those tabs go somewhere together without the rest:
+    /// a group goes along only if all of its tabs do.
+    static func actions(for ordered: [Int], of windowTabs: [TabMoveCandidate]) -> [TabGroupMoveAction] {
+        let selected = Set(ordered)
+        func goesWhole(_ groupID: String) -> Bool {
+            return windowTabs.indices.allSatisfy { i in
+                !windowTabs[i].isInGroup(groupID) || selected.contains(i)
+            }
+        }
+        return ordered.map { i in
+            let tab = windowTabs[i]
+            guard let groupID = tab.groupID, !groupID.isEmpty else {
+                return .notGrouped
+            }
+            guard goesWhole(groupID) else {
+                return .leaveGroup
+            }
+            if let parentID = tab.parentGroupID, !parentID.isEmpty, !goesWhole(parentID) {
+                return .leaveParentGroup
+            }
+            return .keepGroup
+        }
+    }
 }
 
 @objc(iTermTabsToNewWindowPlan)
@@ -73,27 +111,10 @@ final class TabsToNewWindowPlan: NSObject {
               !selected.contains(where: { windowTabs[$0].isPinned }) else {
             return nil
         }
-        func movesWhole(_ groupID: String) -> Bool {
-            return windowTabs.indices.allSatisfy { i in
-                !windowTabs[i].isInGroup(groupID) || selected.contains(i)
-            }
-        }
         let ordered = selected.sorted()
         indexes = ordered
         activePosition = ordered.firstIndex(of: activeIndex) ?? 0
-        groupActions = ordered.map { i in
-            let tab = windowTabs[i]
-            guard let groupID = tab.groupID, !groupID.isEmpty else {
-                return .notGrouped
-            }
-            guard movesWhole(groupID) else {
-                return .leaveGroup
-            }
-            if let parentID = tab.parentGroupID, !parentID.isEmpty, !movesWhole(parentID) {
-                return .leaveParentGroup
-            }
-            return .keepGroup
-        }
+        groupActions = TabGroupMoveAction.actions(for: ordered, of: windowTabs)
         super.init()
     }
 

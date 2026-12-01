@@ -165,10 +165,29 @@ extern NSString *const TERMINAL_ARRANGEMENT_LAYOUT_LOCKED;
 // For the multi-tab selection actions in PseudoTerminal+MultiTabActions.swift.
 - (NSArray<PTYTab *> *)tabsForTabViewItems:(NSArray<NSTabViewItem *> *)items NS_SWIFT_NAME(tabsForTabViewItems(_:));
 - (void)reconcileTabGroupDefinitionForTab:(PTYTab *)tab NS_SWIFT_NAME(reconcileTabGroupDefinition(for:));
+- (void)expandTabGroupIfSelectedTabIsCollapsed;
 - (void)settleTabGroupCollapsedStateAfterReorder;
 - (void)performWithTabGroupAutoExpandSuppressed:(void (NS_NOESCAPE ^)(void))block NS_SWIFT_NAME(performWithTabGroupAutoExpandSuppressed(_:));
+- (void)closeTabs:(NSArray<PTYTab *> *)tabsToClose
+      confirmWith:(NSString *)question
+   skippingPinned:(BOOL)skipPinned
+    alwaysConfirm:(BOOL)alwaysConfirm NS_SWIFT_NAME(closeTabs(_:confirmWith:skippingPinned:alwaysConfirm:));
+- (NSDictionary *)arrangementWithTabs:(NSArray<PTYTab *> *)tabs
+                    includingContents:(BOOL)includeContents
+                 representsThisWindow:(BOOL)representsThisWindow;
+- (PTYTab *)openTabWithArrangement:(NSDictionary *)arrangement
+                             named:(NSString *)arrangementName
+                   hasFlexibleView:(BOOL)hasFlexible
+                           viewMap:(NSDictionary<NSNumber *, SessionView *> *)viewMap
+                        sessionMap:(NSDictionary<NSString *, PTYSession *> *)sessionMap
+                partialAttachments:(NSDictionary *)partialAttachments
+                           options:(NSDictionary *)options;
 - (PseudoTerminal *)it_moveTabToNewWindow:(PTYTab *)aTab ungroup:(BOOL)ungroup NS_SWIFT_NAME(it_moveTab(toNewWindow:ungroup:));
 
 @end
+
+// An -openTabWithArrangement:... option: the window index at which to insert
+// the tab.
+extern NSString *const iTermOpenTabArrangementInsertionIndexKey;
 
 

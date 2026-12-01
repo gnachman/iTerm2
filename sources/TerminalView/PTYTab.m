@@ -4829,6 +4829,21 @@ static void SetAgainstGrainDim(BOOL isVertical, NSSize *dest, CGFloat value) {
     return result;
 }
 
++ (NSDictionary *)arrangementRemovingTabGroup:(NSDictionary *)arrangement {
+    NSMutableDictionary *result = [[self arrangementRemovingTabGroupParent:arrangement] mutableCopy];
+    [result removeObjectsForKeys:@[ TAB_ARRANGEMENT_GROUP_ID,
+                                    TAB_ARRANGEMENT_GROUP_NAME,
+                                    TAB_ARRANGEMENT_GROUP_COLOR,
+                                    TAB_ARRANGEMENT_GROUP_COLLAPSED ]];
+    return result;
+}
+
++ (NSDictionary *)arrangement:(NSDictionary *)arrangement settingPinned:(BOOL)pinned {
+    NSMutableDictionary *result = [arrangement mutableCopy];
+    result[TAB_ARRANGEMENT_PINNED] = @(pinned);
+    return result;
+}
+
 + (NSDictionary *)repairedArrangement:(NSDictionary *)arrangement
              replacingProfileWithGUID:(NSString *)badGuid
                           withProfile:(Profile *)goodProfile {

@@ -1,0 +1,536 @@
+//
+//  MultiTabSelectionActionsTests.swift
+//  ModernTests
+//
+//  After selecting several tabs by Shift-clicking, the context menu of
+//  one of them offers Close N Tabs, Duplicate N Tabs, Close Other Tabs, Pin or
+//  Unpin N Tabs, Save N Tabs as Window Arrangement…, and a Tab Color that
+//  applies to all of them. These tests drive a real terminal window and the
+//  real tab bar.
+//
+//  Closing asks first through iTermWarning, which these tests answer with a
+//  warning handler (no alert is shown): Close or Cancel, and how many times it
+//  asked. Saving an arrangement asks for a name, so the tests check the
+//  arrangement the action would save instead of choosing the menu item.
+//
+
+import XCTest
+@testable import iTerm2SharedARC
+
+final class MultiTabSelectionActionsTests: XCTestCase, iTermWarningHandler {
+    private var fixture: TerminalWindowTestFixture?
+    private var savedConfirmClosingMultipleTabs: Bool?
+    private var warningResponse = NSApplication.ModalResponse.alertFirstButtonReturn
+    private var warningsShown = 0
+
+    override func setUp() {
+        super.setUp()
+        warningsShown = 0
+        warningResponse = .alertFirstButtonReturn
+        iTermWarning.setWarningHandler(self)
+        // Closing several tabs asks only if a tab would ask on its own.
+        savedConfirmClosingMultipleTabs = iTermPreferences.bool(forKey: kPreferenceKeyConfirmClosingMultipleTabs)
+        iTermPreferences.setBool(false, forKey: kPreferenceKeyConfirmClosingMultipleTabs)
+        let fixture = TerminalWindowTestFixture()
+        // Four tabs in all: more don't fit in the fixture's window, and a tab
+        // in the overflow menu can't be selected.
+        for _ in 0..<3 {
+            fixture.addTab()
+        }
+        self.fixture = fixture
+    }
+
+    override func tearDown() {
+        fixture?.close()
+        fixture = nil
+        if let savedConfirmClosingMultipleTabs {
+            iTermPreferences.setBool(savedConfirmClosingMultipleTabs, forKey: kPreferenceKeyConfirmClosingMultipleTabs)
+            self.savedConfirmClosingMultipleTabs = nil
+        }
+        // nil goes back to real alerts.
+        iTermWarning.setWarningHandler(nil)
+        super.tearDown()
+    }
+
+    func warningWouldShow(_ alert: NSAlert, identifier: String?) -> NSApplication.ModalResponse {
+        warningsShown += 1
+        return warningResponse
+    }
+
+    // MARK: - Helpers
+
+    private func terminal() throws -> PseudoTerminal {
+        return try XCTUnwrap(fixture?.terminal)
+    }
+
+    private func tabs() throws -> [PTYTab] {
+        return try terminal().tabs() ?? []
+    }
+
+    private func tabBar() throws -> PSMTabBarControl {
+        return try XCTUnwrap(terminal().tabBarControl())
+    }
+
+    // A complete click (down and up) in the middle of `tab`'s cell.
+    private func click(_ tab: PTYTab, modifiers: NSEvent.ModifierFlags = []) throws {
+        let bar = try tabBar()
+        bar.updateWithoutAnimation()
+        let cells = bar.cells().compactMap { $0 as? PSMTabBarCell }
+        let cell = try XCTUnwrap(cells.first {
+            ($0.representedObject as? NSTabViewItem) === tab.tabViewItem && !$0.isTabGroupChip
+        })
+        XCTAssertFalse(cell.frame.isEmpty, "The tab to click has no frame")
+        let window = try XCTUnwrap(fixture?.window)
+        let location = bar.convert(NSPoint(x: cell.frame.midX, y: cell.frame.midY), to: nil)
+        func event(_ type: NSEvent.EventType) throws -> NSEvent {
+            return try XCTUnwrap(NSEvent.mouseEvent(with: type,
+                                                    location: location,
+                                                    modifierFlags: modifiers,
+                                                    timestamp: ProcessInfo.processInfo.systemUptime,
+                                                    windowNumber: window.windowNumber,
+                                                    context: nil,
+                                                    eventNumber: 0,
+                                                    clickCount: 1,
+                                                    pressure: 1))
+        }
+        bar.mouseDown(with: try event(.leftMouseDown))
+        bar.mouseUp(with: try event(.leftMouseUp))
+    }
+
+    // Select `tabs[first]` through `tabs[last]` the way a user does: click the
+    // first, then Shift-click the last, which becomes the active tab.
+    private func select(_ first: Int, through last: Int) throws {
+        let all = try tabs()
+        try click(all[first])
+        try click(all[last], modifiers: .shift)
+        XCTAssertEqual(try tabBar().multiSelectedTabViewItems.count, abs(last - first) + 1)
+    }
+
+    private func contextMenu(for tab: PTYTab) throws -> NSMenu {
+        let item = try XCTUnwrap(tab.tabViewItem)
+        let tabView = try XCTUnwrap(item.tabView)
+        return try XCTUnwrap(terminal().tabView(tabView, menuFor: item))
+    }
+
+    private func items(in menu: NSMenu, action: String) -> [NSMenuItem] {
+        return menu.items.filter { $0.action == NSSelectorFromString(action) }
+    }
+
+    private func item(in menu: NSMenu, action: String) throws -> NSMenuItem {
+        return try XCTUnwrap(items(in: menu, action: action).first, "No \(action) item")
+    }
+
+    // PseudoTerminal doesn't declare NSMenuItemValidation to Swift, so look
+    // the method up dynamically.
+    private func validate(_ item: NSMenuItem) throws -> Bool {
+        return try XCTUnwrap((try terminal() as AnyObject).validateMenuItem?(item))
+    }
+
+    // Choose `action`'s item in the context menu of `tab`.
+    private func choose(_ action: String, rightClicking tab: PTYTab) throws {
+        let menuItem = try item(in: try contextMenu(for: tab), action: action)
+        XCTAssertTrue(try validate(menuItem), "\(action) is disabled")
+        _ = try terminal().perform(NSSelectorFromString(action), with: menuItem)
+    }
+
+    private func group(_ tabs: [PTYTab], id: String, parent: String? = nil) throws {
+        for tab in tabs {
+            try terminal().addTab(tab,
+                                  toTabGroupWithID: id,
+                                  name: id,
+                                  color: .systemBlue,
+                                  collapsed: false,
+                                  parentGroupID: parent,
+                                  parentName: parent,
+                                  parentColor: parent == nil ? nil : .systemGreen,
+                                  parentCollapsed: false,
+                                  deferringExpansion: false)
+        }
+    }
+
+    // Name each tab after its window index so copies can be told apart.
+    private func nameTabs() throws -> [PTYTab] {
+        let all = try tabs()
+        for (i, tab) in all.enumerated() {
+            tab.titleOverride = "T\(i)"
+        }
+        return all
+    }
+
+    private func names(_ tabs: [PTYTab]) -> [String] {
+        return tabs.map { $0.titleOverride ?? "?" }
+    }
+
+    // MARK: - The menu
+
+    func testContextMenuOnASelectedTabActsOnTheSelection() throws {
+        try select(1, through: 3)
+        let clicked = try tabs()[2]
+        let menu = try contextMenu(for: clicked)
+        let expectations: [(selection: String, single: String)] = [
+            ("closeSelectedTabs:", "closeTabContextualMenuAction:"),
+            ("duplicateSelectedTabs:", "duplicateTab:"),
+            ("saveSelectedTabsAsWindowArrangement:", "saveTabAsWindowArrangement:"),
+            ("closeTabsOutsideSelection:", "closeOtherTabs:"),
+            ("toggleSelectedTabsPinned:", "togglePinTab:")]
+        for (selection, single) in expectations {
+            let menuItem = try item(in: menu, action: selection)
+            XCTAssertEqual(items(in: menu, action: single).count, 0, single)
+            XCTAssertTrue(try validate(menuItem), selection)
+            if selection != "closeTabsOutsideSelection:" {
+                XCTAssertTrue(menuItem.title.contains("3"), "\(selection): \(menuItem.title)")
+            }
+        }
+        let selectedItems = try tabs().enumerated().filter { [1, 2, 3].contains($0.offset) }.map { $0.element.tabViewItem }
+        let closeItem = try item(in: menu, action: "closeSelectedTabs:")
+        let represented = try XCTUnwrap(closeItem.representedObject as? [NSTabViewItem])
+        XCTAssertTrue(represented.elementsEqual(selectedItems, by: ===), "the selected tabs, in window order")
+        XCTAssertEqual(try item(in: menu, action: "closeTabsOutsideSelection:").title,
+                       String(localized: "PseudoTerminal.CloseOtherTabs",
+                              defaultValue: "Close Other Tabs",
+                              comment: "Menu item that closes every tab except the right-clicked tab, except the selected tabs when several are selected, or (in a tab group’s menu) except the group"))
+        XCTAssertTrue(try item(in: menu, action: "toggleSelectedTabsPinned:").title.hasPrefix("Pin"))
+        let color = try item(in: menu, action: "changeTabColorToMenuAction:")
+        XCTAssertEqual((color.representedObject as? [NSTabViewItem])?.count, 3)
+    }
+
+    func testItemsThatStayAboutTheClickedTab() throws {
+        try select(0, through: 2)
+        let clicked = try tabs()[1]
+        let menu = try contextMenu(for: clicked)
+        for action in ["renameTabContextualMenuAction:", "editSession:", "newTabToTheRight:", "closeTabsToTheRight:"] {
+            let menuItem = try item(in: menu, action: action)
+            XCTAssertTrue((menuItem.representedObject as? NSTabViewItem) === clicked.tabViewItem, action)
+        }
+    }
+
+    func testContextMenuOnAnUnselectedTabActsOnItAlone() throws {
+        try select(0, through: 1)
+        let menu = try contextMenu(for: try tabs()[3])
+        for action in ["closeSelectedTabs:", "duplicateSelectedTabs:", "saveSelectedTabsAsWindowArrangement:",
+                       "closeTabsOutsideSelection:", "toggleSelectedTabsPinned:"] {
+            XCTAssertEqual(items(in: menu, action: action).count, 0, action)
+        }
+        for action in ["closeTabContextualMenuAction:", "duplicateTab:", "saveTabAsWindowArrangement:",
+                       "closeOtherTabs:", "togglePinTab:"] {
+            XCTAssertEqual(items(in: menu, action: action).count, 1, action)
+        }
+        let color = try item(in: menu, action: "changeTabColorToMenuAction:")
+        XCTAssertTrue(color.representedObject is NSTabViewItem)
+    }
+
+    func testWithoutASelectionTheMenuIsUnchanged() throws {
+        let menu = try contextMenu(for: try tabs()[1])
+        XCTAssertEqual(items(in: menu, action: "closeTabContextualMenuAction:").first?.title,
+                       String(localized: "PseudoTerminal.CloseTab", defaultValue: "Close Tab", comment: "Menu item that closes a tab"))
+        XCTAssertEqual(items(in: menu, action: "closeSelectedTabs:").count, 0)
+    }
+
+    func testUnpinWhenTheClickedTabIsPinned() throws {
+        // Pinning moves a tab to the front, so pin the first one.
+        let all = try tabs()
+        all[0].isPinned = true
+        try select(0, through: 1)
+        let title = try item(in: try contextMenu(for: all[0]), action: "toggleSelectedTabsPinned:").title
+        XCTAssertTrue(title.hasPrefix("Unpin"), title)
+    }
+
+    func testCloseOtherTabsIsMissingWhenEveryOtherTabIsPinned() throws {
+        let all = try tabs()
+        all[0].isPinned = true
+        all[1].isPinned = true
+        try select(2, through: 3)
+        let menu = try contextMenu(for: all[3])
+        XCTAssertEqual(items(in: menu, action: "closeTabsOutsideSelection:").count, 0)
+        XCTAssertEqual(items(in: menu, action: "closeOtherTabs:").count, 0)
+    }
+
+    func testLockedLayoutDisablesClosingAndDuplicating() throws {
+        try select(0, through: 1)
+        _ = try terminal().perform(NSSelectorFromString("toggleLayoutLocked:"), with: nil)
+        defer { _ = try? terminal().perform(NSSelectorFromString("toggleLayoutLocked:"), with: nil) }
+        XCTAssertTrue(try terminal().layoutLocked, "precondition")
+        let menu = try contextMenu(for: try tabs()[0])
+        for action in ["closeSelectedTabs:", "duplicateSelectedTabs:", "closeTabsOutsideSelection:"] {
+            XCTAssertFalse(try validate(try item(in: menu, action: action)), action)
+        }
+    }
+
+    // MARK: - Close
+
+    func testCloseClosesEverySelectedTab() throws {
+        let all = try tabs()
+        try select(1, through: 3)
+        try choose("closeSelectedTabs:", rightClicking: all[2])
+        XCTAssertTrue(try tabs().elementsEqual([all[0]], by: ===))
+        XCTAssertEqual(warningsShown, 0, "no tab asks to be confirmed")
+    }
+
+    func testClosingAPinnedTabAsksFirst() throws {
+        let all = try tabs()
+        all[0].isPinned = true
+        try select(0, through: 1)
+        warningResponse = .alertSecondButtonReturn
+        try choose("closeSelectedTabs:", rightClicking: all[1])
+        XCTAssertEqual(warningsShown, 1, "asks once for all the tabs")
+        XCTAssertEqual(try tabs().count, 4, "cancelled")
+        XCTAssertEqual(try tabBar().multiSelectedTabViewItems.count, 2, "still selected after cancelling")
+
+        warningResponse = .alertFirstButtonReturn
+        try choose("closeSelectedTabs:", rightClicking: all[1])
+        XCTAssertEqual(warningsShown, 2)
+        XCTAssertTrue(try tabs().elementsEqual([all[2], all[3]], by: ===))
+    }
+
+    func testTheMultipleTabsSettingAsksOnce() throws {
+        iTermPreferences.setBool(true, forKey: kPreferenceKeyConfirmClosingMultipleTabs)
+        let all = try tabs()
+        try select(1, through: 3)
+        try choose("closeSelectedTabs:", rightClicking: all[3])
+        XCTAssertEqual(warningsShown, 1)
+        XCTAssertTrue(try tabs().elementsEqual([all[0]], by: ===))
+    }
+
+    func testCloseSkipsATabThatClosedWhileTheMenuWasOpen() throws {
+        let all = try tabs()
+        try select(0, through: 2)
+        let menuItem = try item(in: try contextMenu(for: all[0]), action: "closeSelectedTabs:")
+        try terminal().close(all[1])
+        _ = try terminal().perform(NSSelectorFromString("closeSelectedTabs:"), with: menuItem)
+        XCTAssertTrue(try tabs().elementsEqual([all[3]], by: ===))
+    }
+
+    // MARK: - Close Other Tabs
+
+    func testCloseOtherTabsKeepsEverySelectedTab() throws {
+        let all = try tabs()
+        try select(1, through: 2)
+        try choose("closeTabsOutsideSelection:", rightClicking: all[1])
+        XCTAssertTrue(try tabs().elementsEqual([all[1], all[2]], by: ===))
+    }
+
+    func testCloseOtherTabsSparesPinnedTabs() throws {
+        let all = try tabs()
+        all[0].isPinned = true
+        try select(2, through: 3)
+        try choose("closeTabsOutsideSelection:", rightClicking: all[2])
+        XCTAssertTrue(try tabs().elementsEqual([all[0], all[2], all[3]], by: ===))
+    }
+
+    // MARK: - Duplicate
+
+    func testCopiesGoAfterTheLastSelectedTabInOrder() throws {
+        try withAdvancedSetting("DuplicatedTabsOpenAdjacentToOriginal", true) {
+            let all = try nameTabs()
+            // Shift-clicking T0 last makes it the active tab, so copies placed
+            // after the active tab would go elsewhere.
+            try select(2, through: 0)
+            try choose("duplicateSelectedTabs:", rightClicking: all[0])
+            XCTAssertEqual(names(try tabs()), ["T0", "T1", "T2", "T0", "T1", "T2", "T3"])
+            let now = try tabs()
+            XCTAssertFalse(now[3] === all[0], "a copy, not the original")
+            XCTAssertFalse(now[4] === all[1], "a copy, not the original")
+            XCTAssertFalse(now[5] === all[2], "a copy, not the original")
+        }
+    }
+
+    // With duplicated tabs not opening next to the original, the copies go
+    // where new tabs go, as one copy would, in the same order.
+    private func duplicateWhereNewTabsGo(atEnd: Bool) throws -> [String] {
+        let saved = iTermPreferences.bool(forKey: kPreferenceKeyNewTabsOpenAtEndOfTabBar)
+        iTermPreferences.setBool(atEnd, forKey: kPreferenceKeyNewTabsOpenAtEndOfTabBar)
+        defer { iTermPreferences.setBool(saved, forKey: kPreferenceKeyNewTabsOpenAtEndOfTabBar) }
+        var result: [String] = []
+        try withAdvancedSetting("DuplicatedTabsOpenAdjacentToOriginal", false) {
+            let all = try nameTabs()
+            // T0 is the active tab.
+            try select(2, through: 0)
+            try choose("duplicateSelectedTabs:", rightClicking: all[0])
+            result = names(try tabs())
+        }
+        return result
+    }
+
+    func testCopiesGoAfterTheActiveTabWhenNotAdjacent() throws {
+        XCTAssertEqual(try duplicateWhereNewTabsGo(atEnd: false), ["T0", "T0", "T1", "T2", "T1", "T2", "T3"])
+    }
+
+    func testCopiesGoAtTheEndWhenNotAdjacent() throws {
+        XCTAssertEqual(try duplicateWhereNewTabsGo(atEnd: true), ["T0", "T1", "T2", "T3", "T0", "T1", "T2"])
+    }
+
+    func testACopyStaysInItsTabsGroup() throws {
+        let all = try nameTabs()
+        try group([all[1], all[2]], id: "G")
+        try select(0, through: 1)
+        try choose("duplicateSelectedTabs:", rightClicking: all[0])
+        let now = try tabs()
+        // The copies go after group G. The copy of T1 joins G, so it moves
+        // next to G's other tabs, ahead of the copy of T0.
+        XCTAssertEqual(names(now), ["T0", "T1", "T2", "T1", "T0", "T3"])
+        XCTAssertEqual(now.map { $0.tabGroupID ?? "-" }, ["-", "G", "G", "G", "-", "-"])
+        XCTAssertEqual(try terminal().tabs(inGroup: "G").count, 3)
+    }
+
+    func testCopiesOfPinnedAndUnpinnedTabsAreUnpinned() throws {
+        let all = try nameTabs()
+        all[0].isPinned = true
+        try select(0, through: 1)
+        try choose("duplicateSelectedTabs:", rightClicking: all[1])
+        let now = try tabs()
+        XCTAssertEqual(names(now), ["T0", "T1", "T0", "T1", "T2", "T3"])
+        XCTAssertEqual(now.map(\.isPinned), [true, false, false, false, false, false])
+    }
+
+    func testCopiesOfPinnedTabsStayPinned() throws {
+        let all = try nameTabs()
+        all[0].isPinned = true
+        all[1].isPinned = true
+        try select(0, through: 1)
+        try choose("duplicateSelectedTabs:", rightClicking: all[1])
+        let now = try tabs()
+        XCTAssertEqual(names(now), ["T0", "T1", "T0", "T1", "T2", "T3"])
+        XCTAssertEqual(now.map(\.isPinned), [true, true, true, true, false, false])
+    }
+
+    // MARK: - Save as Window Arrangement
+
+    private func savedArrangement(rightClicking tab: PTYTab) throws -> [AnyHashable: Any] {
+        let menuItem = try item(in: try contextMenu(for: tab), action: "saveSelectedTabsAsWindowArrangement:")
+        XCTAssertTrue(try validate(menuItem))
+        let targets = try XCTUnwrap(try terminal().perform(NSSelectorFromString("selectionTargetsForMenuItem:"),
+                                                           with: menuItem)?.takeUnretainedValue())
+        let arrangement = try terminal().perform(NSSelectorFromString("arrangementForSelectionTargets:"),
+                                                 with: targets)?.takeUnretainedValue()
+        return try XCTUnwrap(arrangement as? [AnyHashable: Any])
+    }
+
+    private func tabArrangements(_ arrangement: [AnyHashable: Any]) throws -> [[AnyHashable: Any]] {
+        return try XCTUnwrap(arrangement["Tabs"] as? [[AnyHashable: Any]])
+    }
+
+    func testArrangementHoldsTheSelectedTabsInOrder() throws {
+        let all = try nameTabs()
+        try select(3, through: 1)
+        let tabsSaved = try tabArrangements(try savedArrangement(rightClicking: all[2]))
+        XCTAssertEqual(tabsSaved.map { $0["Title Override"] as? String }, ["T1", "T2", "T3"])
+    }
+
+    // The Shift-clicked tab, `last`, is the active tab. The saved arrangement
+    // should open with it selected: its position among the saved tabs, not its
+    // window index.
+    private func assertSelectedTabIndex(selecting first: Int,
+                                        through last: Int,
+                                        expected: Int,
+                                        file: StaticString = #filePath,
+                                        line: UInt = #line) throws {
+        let all = try nameTabs()
+        try select(first, through: last)
+        let active = last
+        XCTAssertTrue(try terminal().currentTab() === all[active], "precondition", file: file, line: line)
+        let arrangement = try savedArrangement(rightClicking: all[active])
+        let saved = try tabArrangements(arrangement)
+        let selectedIndex = try XCTUnwrap(arrangement["Selected Tab Index"] as? Int, file: file, line: line)
+        XCTAssertEqual(selectedIndex, expected, file: file, line: line)
+        XCTAssertEqual(saved[selectedIndex]["Title Override"] as? String, "T\(active)", file: file, line: line)
+    }
+
+    func testArrangementSelectsTheActiveTabWhenItIsFirst() throws {
+        try assertSelectedTabIndex(selecting: 3, through: 1, expected: 0)
+    }
+
+    func testArrangementSelectsTheActiveTabWhenItIsLast() throws {
+        try assertSelectedTabIndex(selecting: 1, through: 3, expected: 2)
+    }
+
+    func testArrangementKeepsOnlyWholeGroups() throws {
+        let all = try nameTabs()
+        try group([all[0], all[1]], id: "A")
+        try group([all[2], all[3]], id: "B")
+        try select(0, through: 2)
+        let tabsSaved = try tabArrangements(try savedArrangement(rightClicking: all[0]))
+        // All of A is selected, but only part of B.
+        XCTAssertEqual(tabsSaved.map { $0["Tab Group ID"] as? String }, ["A", "A", nil])
+        XCTAssertNil(tabsSaved[2]["Tab Group Name"])
+    }
+
+    func testArrangementMakesAWholeSubgroupTopLevel() throws {
+        let all = try nameTabs()
+        try group([all[0]], id: "P")
+        try group([all[1], all[2]], id: "S", parent: "P")
+        try select(1, through: 3)
+        let tabsSaved = try tabArrangements(try savedArrangement(rightClicking: all[1]))
+        XCTAssertEqual(tabsSaved.map { $0["Tab Group ID"] as? String }, ["S", "S", nil])
+        XCTAssertEqual(tabsSaved.map { $0["Tab Group Parent ID"] as? String }, [nil, nil, nil])
+    }
+
+    // MARK: - Pin and Unpin
+
+    func testPinPinsEverySelectedTabInOrder() throws {
+        let all = try nameTabs()
+        try select(2, through: 3)
+        try choose("toggleSelectedTabsPinned:", rightClicking: all[3])
+        let now = try tabs()
+        XCTAssertEqual(names(now), ["T2", "T3", "T0", "T1"])
+        XCTAssertEqual(now.map(\.isPinned), [true, true, false, false])
+        XCTAssertEqual(try tabBar().multiSelectedTabViewItems.count, 0)
+    }
+
+    func testUnpinUnpinsEverySelectedTabInOrder() throws {
+        let all = try nameTabs()
+        all[0].isPinned = true
+        all[1].isPinned = true
+        all[2].isPinned = true
+        try select(0, through: 1)
+        try choose("toggleSelectedTabsPinned:", rightClicking: all[0])
+        let now = try tabs()
+        XCTAssertEqual(names(now), ["T2", "T0", "T1", "T3"])
+        XCTAssertEqual(now.map(\.isPinned), [true, false, false, false])
+    }
+
+    func testPinningASelectedTabPinsItsWholeGroup() throws {
+        let all = try nameTabs()
+        try group([all[2], all[3]], id: "G")
+        try select(1, through: 2)
+        try choose("toggleSelectedTabsPinned:", rightClicking: all[1])
+        let now = try tabs()
+        XCTAssertEqual(names(now), ["T1", "T2", "T3", "T0"])
+        XCTAssertEqual(now.map(\.isPinned), [true, true, true, false])
+    }
+
+    // MARK: - Tab Color
+
+    func testTabColorColorsEverySelectedTab() throws {
+        let all = try tabs()
+        try select(1, through: 2)
+        let menuItem = try item(in: try contextMenu(for: all[2]), action: "changeTabColorToMenuAction:")
+        let colors = try XCTUnwrap(menuItem.view as? ColorsMenuItemView)
+        // A swatch click sets the view's color, then sends the action.
+        colors.setValue(NSColor.systemRed, forKey: "color")
+        _ = try terminal().perform(NSSelectorFromString("changeTabColorToMenuAction:"), with: menuItem)
+        XCTAssertEqual(all.map { $0.activeSession?.tabColor != nil }, [false, true, true, false])
+        // The color picker opened from the same item colors the same tabs.
+        let selected = [all[1], all[2]].compactMap(\.tabViewItem)
+        XCTAssertEqual(PseudoTerminal.colorPickerTarget(for: menuItem), .tabs(selected))
+    }
+
+    func testColorPickerColorsOnlyTheSelectedTabsStillOpen() throws {
+        let all = try tabs()
+        let terminal = try terminal()
+        terminal.setColorPickerTarget(.tabs([all[0], all[2]].compactMap(\.tabViewItem)))
+        terminal.close(all[0])
+        terminal.applyTabColor(.systemRed)
+        XCTAssertEqual(try tabs().map { $0.activeSession?.tabColor != nil }, [false, true, false])
+    }
+
+    func testColorPickerColorsNothingWhenEverySelectedTabClosed() throws {
+        let all = try tabs()
+        let terminal = try terminal()
+        terminal.setColorPickerTarget(.tabs([all[1], all[2]].compactMap(\.tabViewItem)))
+        terminal.close(all[1])
+        terminal.close(all[2])
+        terminal.applyTabColor(.systemRed)
+        XCTAssertEqual(try tabs().map { $0.activeSession?.tabColor != nil }, [false, false],
+                       "no unselected tab, such as the current one, takes the color")
+    }
+}

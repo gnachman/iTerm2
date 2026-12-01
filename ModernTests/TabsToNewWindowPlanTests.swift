@@ -15,7 +15,7 @@ final class TabsToNewWindowPlanTests: XCTestCase {
     private func tab(_ group: String? = nil,
                      parent: String? = nil,
                      pinned: Bool = false) -> TabMoveCandidate {
-        return TabMoveCandidate(groupID: group, parentGroupID: parent, isPinned: pinned)
+        return TabMoveCandidate(groupID: group, parentGroupID: parent, isPinned: pinned, isTmux: false)
     }
 
     private func plan(_ tabs: [TabMoveCandidate],
