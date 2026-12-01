@@ -17,7 +17,6 @@
 #import "iTermAddTriggerViewController.h"
 #import "iTermUserNotificationTrigger.h"
 #import "HighlightTrigger.h"
-#import "iTermSetTitleTrigger.h"
 #import "ITAddressBookMgr.h"
 #import "iTermFunctionCallTextFieldDelegate.h"
 #import "iTermHighlightLineTrigger.h"
