@@ -382,6 +382,56 @@ final class SettingsWindowTests: XCTestCase {
         XCTAssertTrue(controller.content.pages[PointerGeneralPage.identifier] === built)
     }
 
+    /// Dismissing a link (like the donate message) hides the others for the same key, as when
+    /// both Settings windows are loaded.
+    func testHidingALinkHidesOthersForItsKey() {
+        let key = "NoSyncTestDismissableLink.\(UUID().uuidString)"
+        defer {
+            iTermUserDefaults.userDefaults().removeObject(forKey: key)
+        }
+        let url = URL(string: "https://example.com/")!
+        let first = DismissableLinkViewController(userDefaultsKey: key, text: "Link", url: url, clickToHide: false)
+        let second = DismissableLinkViewController(userDefaultsKey: key, text: "Link", url: url, clickToHide: false)
+        let other = DismissableLinkViewController(userDefaultsKey: key + ".other", text: "Link", url: url, clickToHide: false)
+        _ = first.view
+        _ = second.view
+        _ = other.view
+        XCTAssertFalse(second.view.isHidden)
+        first.hide(self)
+        XCTAssertTrue(first.view.isHidden)
+        XCTAssertTrue(second.view.isHidden)
+        XCTAssertFalse(other.view.isHidden)
+        // One made afterwards starts hidden.
+        let later = DismissableLinkViewController(userDefaultsKey: key, text: "Link", url: url, clickToHide: false)
+        XCTAssertTrue(later.view.isHidden)
+    }
+
+    /// The donate message is in the title bar, as in the classic window, sized to leave room for
+    /// the title and every page's path.
+    func testWindowHasTheDonateMessage() throws {
+        try XCTSkipUnless(SettingsWindowController.allowsTitlebarAccessories, "No titlebar accessories in debug builds on macOS 26.0")
+        let controller = SettingsWindowController(tree: sampleTree, persistent: false)
+        let window = try XCTUnwrap(controller.window)
+        let donate = try XCTUnwrap(controller.donateAccessory)
+        XCTAssertTrue(window.titlebarAccessoryViewControllers.contains { $0 === donate })
+        XCTAssertEqual(donate.layoutAttribute, .right)
+        XCTAssertEqual(SettingsWindowController.titlePaths(in: sampleTree),
+                       ["Settings.Test.A › General", "Settings.Test.A › Settings.Test.B", "Settings.Test.C"]
+                        .map { $0.replacingOccurrences(of: "General", with: String(localized: PointerGeneralPage.title)) })
+        // The real tree's paths leave room for a message.
+        let paths = SettingsWindowController.titlePaths(in: SettingsNavigation.tree)
+        XCTAssertEqual(paths.count, SettingsNavigation.tree.flatMap(\.allPlaces).filter {
+            if case .categories = $0.content { return false }
+            return true
+        }.count)
+        let roomy = SettingsWindowController.maxDonateTextWidth(windowWidth: window.frame.width, title: window.title, paths: paths)
+        XCTAssertGreaterThan(roomy, DismissableLinkViewController.width(of: "Donate"))
+        // A longer path leaves less.
+        let tighter = SettingsWindowController.maxDonateTextWidth(windowWidth: window.frame.width, title: window.title,
+                                                                  paths: paths + [String(repeating: "Long ", count: 20)])
+        XCTAssertLessThan(tighter, roomy)
+    }
+
     func testBackRowGoesBackWithoutChangingThePage() {
         let controller = SettingsWindowController(tree: sampleTree, persistent: false)
         controller.select(identifierPath: ["a", "a.b"])

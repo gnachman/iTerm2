@@ -64,6 +64,8 @@ final class SettingsWindowController: NSWindowController {
             window.setFrameAutosaveName("NoSyncNewSettingsWindow")
         }
 
+        addDonateAccessory()
+
         sidebar.didSelect = { [weak self] place in
             self?.show(place)
         }
@@ -86,13 +88,69 @@ final class SettingsWindowController: NSWindowController {
         sidebar.select(identifierPath: identifierPath)
     }
 
-    private func show(_ location: SettingsSidebarViewController.Selection) {
-        content.show(location.place)
-        // The path to the page, such as “Pointer › General”.
+    /// The donate message at the right of the title bar, as in the classic window. Hiding it in
+    /// either window hides it in both (DismissableLinkViewController).
+    private(set) var donateAccessory: DonateViewController?
+
+    /// Same as the classic window: titlebar accessories throw a constraint exception in debug
+    /// builds on macOS 26.0 (FB20421695).
+    static var allowsTitlebarAccessories: Bool {
+#if ITERM_DEBUG
+        if #available(macOS 26.1, *) {
+        } else if #available(macOS 26, *) {
+            return false
+        }
+#endif
+        return true
+    }
+
+    private func addDonateAccessory() {
+        guard let window else {
+            return
+        }
+        guard Self.allowsTitlebarAccessories else {
+            return
+        }
+        let vc = DonateViewController(maxTextWidth: Self.maxDonateTextWidth(windowWidth: window.frame.width,
+                                                                             title: window.title,
+                                                                             paths: Self.titlePaths(in: tree)))
+        window.addTitlebarAccessoryViewController(vc)
+        donateAccessory = vc
+    }
+
+    /// The widest donate message that leaves the title bar's text untruncated. Unlike the classic
+    /// window's, the title isn't centered: “Settings – Pointer › General” starts just past the
+    /// sidebar, and the path changes with the page, so this leaves room for the longest.
+    static func maxDonateTextWidth(windowWidth: CGFloat, title: String, paths: [String]) -> CGFloat {
+        let font = NSFont.titleBarFont(ofSize: 0)
+        let widestPath = paths.map { ($0 as NSString).size(withAttributes: [.font: font]).width }.max() ?? 0
+        let titleWidth = ("\(title) – " as NSString).size(withAttributes: [.font: font]).width + widestPath
+        // The title's inset from the sidebar (15pt, and a point to spare).
+        let titleInset: CGFloat = 16
+        return windowWidth - sidebarWidth - titleInset - titleWidth - DonateViewController.overhead
+    }
+
+    /// The path to the page, such as “Pointer › General”, shown as the window's subtitle.
+    static func titlePath(_ places: [SettingsCategory]) -> String {
         let separator = String(localized: "Settings.Window.PathSeparator",
                                defaultValue: " › ",
                                comment: "Between the parts of a path to a page in the Settings window's subtitle, as in “Pointer › General”")
-        window?.subtitle = location.path.map(\.title.string).joined(separator: separator)
+        return places.map(\.title.string).joined(separator: separator)
+    }
+
+    /// The paths to every page and placeholder.
+    static func titlePaths(in tree: [SettingsCategory], above: [SettingsCategory] = []) -> [String] {
+        tree.flatMap { place -> [String] in
+            if case .categories(let children) = place.content {
+                return titlePaths(in: children, above: above + [place])
+            }
+            return [titlePath(above + [place])]
+        }
+    }
+
+    private func show(_ location: SettingsSidebarViewController.Selection) {
+        content.show(location.place)
+        window?.subtitle = Self.titlePath(location.path)
         if persistent {
             iTermUserDefaults.userDefaults().set(location.identifierPath, forKey: Self.selectionKey)
         }
