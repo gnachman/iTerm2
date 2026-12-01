@@ -88,6 +88,9 @@ case by case, and note how each was tested when it wasn't the way a user would d
   image is scaled, so its pixels are not points.
 - `ctl move` glides through intermediate points like a real pointer, so tracking areas fire.
   `ctl down`, `ctl drag`, `ctl up` make drags.
+- `ctl click X Y COUNT` makes a multi-click: 2 is a double click, 3 a triple, 4 a quadruple
+  (Smart Selection). Two separate `ctl click` commands are two single clicks, however close
+  together. A fourth argument holds modifiers down: `ctl click X Y 1 cmd` is a Command-click.
 - `ctl type` types ASCII with key codes for a US layout. Common key codes: Return 36, Tab 48,
   Escape 53, Delete 51, arrows 123 (left) 124 (right) 125 (down) 126 (up), and with `cmd`: D 2,
   F 3, N 45, T 17, W 13, ] 30.
