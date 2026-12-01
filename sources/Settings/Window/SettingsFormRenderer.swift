@@ -169,6 +169,30 @@ struct SettingsFormRenderer {
     /// How far refinements are inset from what they refine.
     static let refinementIndent: CGFloat = 20
 
+    /// The fill of a group's box: a little darker than the window in light mode and a little
+    /// lighter in dark mode.
+    static let groupFillColor = NSColor(name: "SettingsFormGroupFill") { appearance in
+        let isDark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+        return isDark ? NSColor(white: 1, alpha: 0.05) : NSColor(white: 0, alpha: 0.035)
+    }
+
+    /// The border of a group's box: none, except with Increase Contrast, where the shade alone is
+    /// too faint to see (as in System Settings).
+    static let groupBorderColor = NSColor(name: "SettingsFormGroupBorder") { appearance in
+        // Windows get a high-contrast appearance when Increase Contrast is turned on, so this
+        // is resolved again then.
+        let highContrast: [NSAppearance.Name] = [.accessibilityHighContrastAqua,
+                                                 .accessibilityHighContrastDarkAqua]
+        let match = appearance.bestMatch(from: [.aqua, .darkAqua] + highContrast)
+        let increaseContrast = highContrast.contains { $0 == match } ||
+            NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast
+        return groupBorderColor(increaseContrast: increaseContrast)
+    }
+
+    static func groupBorderColor(increaseContrast: Bool) -> NSColor {
+        increaseContrast ? .separatorColor : .clear
+    }
+
     let context: SettingsNodeContext
 
     func render(_ nodes: [SettingsNode]) -> SettingsForm {
@@ -489,10 +513,12 @@ private struct Builder {
         }
         let box = NSBox()
         box.boxType = .custom
-        box.cornerRadius = 8
+        // Like System Settings, a box stands out from the window by its shade, not a border
+        // (except with Increase Contrast).
+        box.cornerRadius = 10
         box.borderWidth = 1
-        box.borderColor = .separatorColor
-        box.fillColor = .controlBackgroundColor
+        box.borderColor = SettingsFormRenderer.groupBorderColor
+        box.fillColor = SettingsFormRenderer.groupFillColor
         box.titlePosition = .noTitle
         box.contentViewMargins = .zero
         box.translatesAutoresizingMaskIntoConstraints = false

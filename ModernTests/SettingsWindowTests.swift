@@ -62,6 +62,48 @@ final class SettingsWindowTests: XCTestCase {
         XCTAssertFalse(Self.labels(in: form.view).contains { $0.hasSuffix(":") })
     }
 
+    /// Groups stand out from the window by their shade, as in System Settings, not by a border.
+    func testGroupsAreShadedWithoutBorders() throws {
+        let context = FakeSettingsConditionContext()
+        let form = SettingsFormRenderer(context: context).render(PointerGeneralPage().define())
+        let boxes = Self.views(of: NSBox.self, in: form.view).filter { $0.boxType == .custom }
+        // Clicks, Focus, Mouse Reporting, and the untitled group of loose controls.
+        XCTAssertEqual(boxes.count, 4)
+        for box in boxes {
+            XCTAssertEqual(box.borderColor, SettingsFormRenderer.groupBorderColor)
+            XCTAssertEqual(box.fillColor, SettingsFormRenderer.groupFillColor)
+        }
+        // A border only with Increase Contrast. (NSAppearance(named:) can't make the
+        // high-contrast appearances unless Increase Contrast is on, so this asks directly.)
+        XCTAssertEqual(SettingsFormRenderer.groupBorderColor(increaseContrast: false), .clear)
+        XCTAssertEqual(SettingsFormRenderer.groupBorderColor(increaseContrast: true), .separatorColor)
+        for name in [NSAppearance.Name.aqua, .darkAqua] {
+            let appearance = try XCTUnwrap(NSAppearance(named: name))
+            var resolvedFill: NSColor?
+            var resolvedWindow: NSColor?
+            var resolvedBorder: NSColor?
+            appearance.performAsCurrentDrawingAppearance {
+                resolvedFill = SettingsFormRenderer.groupFillColor.usingColorSpace(.deviceRGB)
+                resolvedWindow = NSColor.windowBackgroundColor.usingColorSpace(.deviceRGB)
+                resolvedBorder = SettingsFormRenderer.groupBorderColor.usingColorSpace(.deviceRGB)
+            }
+            let fill = try XCTUnwrap(resolvedFill)
+            let window = try XCTUnwrap(resolvedWindow)
+            if !NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast {
+                XCTAssertEqual(try XCTUnwrap(resolvedBorder).alphaComponent, 0, "\(name.rawValue) shouldn't have a border")
+            }
+            // Composite the translucent fill over the window background. Both are gray, so
+            // brightness stands in for each channel.
+            let a = fill.alphaComponent
+            let shaded = fill.brightnessComponent * a + window.brightnessComponent * (1 - a)
+            if name == .darkAqua {
+                XCTAssertGreaterThan(shaded, window.brightnessComponent + 0.02, "Groups should be lighter than the window in dark mode")
+            } else {
+                XCTAssertLessThan(shaded, window.brightnessComponent - 0.02, "Groups should be darker than the window in light mode")
+            }
+        }
+    }
+
     func testSwitchStoresValueAndRunsOnChange() throws {
         let context = FakeSettingsConditionContext()
         let setting = SettingReference(GlobalKey<Bool>.commandSelection)

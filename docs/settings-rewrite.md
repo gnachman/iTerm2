@@ -167,6 +167,9 @@ behavior: the conversion test flags it and each case is decided explicitly.
   title leading, control trailing, a group's title above its box; a row of checkboxes becomes
   a group titled by the row label, its colon dropped); page width 715pt (sidebar extra).
   Sidebar icons via the SFSymbol enum.
+- DECIDED 2026-11-30 (user): boxes are set apart by a shade, not a border, as in System
+  Settings; separators between a box's rows stay. A border comes back only with Increase
+  Contrast. Not yet seen toggling Increase Contrast live with the window open (check in VM QA).
 - OPEN: search UX (recommend keep dropdown + highlight, show path, field at top of sidebar),
   Edit Current Session mode (recommend supported from the start as a scope with no profile
   column).
