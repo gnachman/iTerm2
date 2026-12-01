@@ -236,3 +236,56 @@ Each entry says:
 - **Found in:** iTermStatusBarAutoRainbowController, the port
   (`enumerateColorsWithCount:block:` with a style a hand-edited profile can
   hold).
+
+### A header put in the bridging header is also compiled without ARC
+
+- **Pattern:** a header declares an object property with no ownership
+  attribute, `@property (nonatomic) id<Foo> foo;`. Under ARC that is strong,
+  and every file that imported the header so far was compiled with ARC.
+- **Naive port:** add the header to the bridging header so the Swift class
+  can use it. The generated `iTerm2SharedARC-Swift.h` imports the bridging
+  header, and files compiled without ARC import the generated header, so
+  they now compile the property too and fail on
+  `-Wobjc-property-no-attribute` (“default property attribute 'assign' not
+  appropriate for object”), an error here.
+- **Write instead:** say `strong` explicitly in the header, which changes
+  nothing under ARC, before or with the change that bridges it.
+- **Found in:** ToolJobs, the port (`-[iTermJobTreeViewController
+  processInfoProvider]`).
+
+### Swift requires an optional initializer of an Objective-C protocol
+
+- **Pattern:** an Objective-C class adopts a protocol with an `@optional`
+  initializer and does not implement it, and callers test for it with
+  `instancesRespondToSelector:`. `ToolbeltTool` has
+  `-initWithFrame:URL:identifier:`, and `-[iTermToolbeltView
+  classIsDynamic:]` treats any tool class whose instances answer it as a
+  dynamic tool, made only from the dynamic tools registry.
+- **Naive port:** Swift refuses the conformance until the class implements
+  the initializer (`final` does not help). Adding a trapping one makes the
+  class answer the selector, so the toolbelt never makes the built-in tool.
+- **Write instead:** implement the initializer as a trapping stub with
+  optional parameter types (`URL?`, `String?`; no implicitly
+  unwrapped types, which the lints report) and answer the second test the
+  caller makes: `class func isDynamic() -> Bool { false }`. Pin with a test
+  that mirrors the caller's check, and list the two new selectors in the
+  commit message's Snapshot line.
+- **Found in:** ToolJobs, the port.
+### A getter-only override of an SDK read-write property gains a setter
+
+- **Pattern:** an Objective-C subclass overrides only the getter of a
+  read-write property its superclass declares, for example
+  `- (BOOL)hidesOnDeactivate { return NO; }` in an NSPanel subclass.
+- **Naive port:** `override var hidesOnDeactivate: Bool { false }` does not
+  compile: Swift cannot override a read-write property with a read-only
+  one. The port must add `set { super.hidesOnDeactivate = newValue }`, and
+  then the class's method list gains `-setHidesOnDeactivate:` and a
+  read-write property entry, so `compare_runtime_snapshots.sh` fails. An
+  `@objc(hidesOnDeactivate)` method is rejected as a selector conflict
+  with the superclass getter.
+- **Write instead:** the forwarding setter, with the snapshot difference
+  (the added setter and the read-write property entry) named in the commit
+  message's Snapshot line as behavior unchanged, as the port of
+  iTermOpenQuicklyWindow did. Check before starting a unit whether it
+  overrides only one accessor of an SDK read-write property.
+- **Found in:** iTermOpenQuicklyWindow (2026-11-27).

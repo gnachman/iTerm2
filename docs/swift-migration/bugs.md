@@ -1228,6 +1228,11 @@ tests in `ShellIntegrationOfflineTcshFromZshInstallerTests` and its subclasses.
 - **Meanwhile:** both stay enabled. The whole suite was run again and
   passed. If either fails again with swap free, treat it as flaky by
   test-speed.md section 3.
+- **Again 2026-12-01:** the FramerFlowLedger test failed once more (5.099
+  s, its 5-second wait) in the gate's whole suite for the auto composer
+  fix, which touches nothing it uses; `vm.swapusage` showed 29.7 GB of
+  30.7 GB in use, with other lanes building. The whole suite was run again
+  and passed.
 - **Found:** 2026-11-26, closing checks and a gate.
 
 ## Loose ends in the combined sanitizer run
@@ -1327,6 +1332,34 @@ Fixed: `-[iTermTip attributedString]`, whose only caller is the tip window's Sha
 - **Found:** 2026-11-27. The owner was told of the first two; ports keep
   them. The last three come from the entries above and from reading
   `iTermDirectoryTree`, all checked on 2026-11-27.
+- `iTermQuotedRecognizer`'s own scan (`recogniseTokenInString:currentTokenPosition:`)
+  and its three class factories are never reached in the app: the only
+  instances are of its subclass `iTermSwiftyStringRecognizer`, made with
+  that class's own initializer, which overrides the scan without calling
+  super. Only tests send the factories.
+- **Found:** 2026-11-29, porting `iTermQuotedRecognizer`.
+- `-[TmuxHistoryParser parseDumpHistoryResponse:...]` returns nil when
+  `-dataForHistoryLine:...` gives nil, but that method always returns the
+  `NSMutableData` it made, so the check never fires, and the comment above
+  `-dataForHistoryLine:...`, “Returns nil on error”, is false.
+- `ToolJobs.tableView(_:pasteboardWriterForRow:)` (ToolJobs.swift) reads
+  the private `processInfos`, which nothing assigns, so it would write the
+  pid 0 for any row; and no table has a `ToolJobs` as its data source: the
+  job tree's outline view takes its controller, the xib's File's Owner.
+  Its private `fixCursor()` is never sent to a `ToolJobs` (the other tools
+  send `fixCursor` only to themselves), so `hasShutDown` gates only that
+  dead method, and its private `killable` property is never read or
+  written.
+- **Found:** 2026-11-29, reading `ToolJobs` and `TmuxHistoryParser` for
+  ports that were stopped.
+- `iTermSwiftyStringParser`'s callback at an unescaped quote (a block
+  together with `stopAtUnescapedQuote`) is never reached: the only parser
+  that sets the flag, `iTermSwiftyStringRecognizer`'s, passes no block.
+  Its range is also off by one: it drops the character before the quote,
+  and when the quote begins the string or directly follows an expression
+  it asks `NSString` for a length of -1, which raises or crashes. Whoever
+  revives it passes `i - start` as the length.
+- **Found:** 2026-11-29, porting `iTermSwiftyStringParser`.
 
 ## The classifier's “stores nothing” condition checks only the unit itself
 
@@ -1342,3 +1375,182 @@ Fixed: `-[iTermTip attributedString]`, whose only caller is the tip window's Sha
   methods' callers for arrangement, user defaults and archiver writes)
   before accepting the light path.
 - **Found:** 2026-11-27, authoring `iTermKeyLabels`.
+
+## `whole_suite.sh` is stopped by the 300-second watchdog while it is still building
+
+- **Where:** `tools/run_tests.expect`'s no-output watchdog, as run by
+  `tools/swift_migration/whole_suite.sh`.
+- **What:** the watchdog counts the build that `xcodebuild test` does
+  before any test runs. On 2026-11-30 at 00:20 the baseline run in lane 3,
+  building from nothing while a code database capture and an author's
+  build ran, printed “Emitting module for iTerm2SharedARC” and then
+  nothing for 300 seconds; the watchdog killed it with no test run
+  (`<lanes>/lane-3/tmp/test-stall-20261130-002023.txt`, log
+  `<lanes>/lane-3/tmp/baseline-whole-suite-1-stalled.log`). The Swift
+  module emit is one silent step that takes longer than 300 seconds under
+  that load.
+- **Meanwhile:** run it again; the second build is incremental. A build
+  before the suite (`tools/build.sh` does not build the ASan test
+  variant) or a watchdog that starts at the first test would avoid it;
+  `run_tests.expect` is the owner's script.
+- **Found:** 2026-11-30, the night's baseline whole suite.
+
+## Suspicions from the erase-with-pending-wrap fix, not yet confirmed
+
+- **DECSEL keeps a pending wrap.** `-terminalSelectiveEraseInLine:` calls
+  `selectiveEraseRange` directly rather than the EL method that the fix of
+  2026-11-30 changed, so a selective erase in line after a character in the
+  last column probably still leaves the wrap pending, unlike xterm's
+  `do_erase_line(..., DEC_PROTECT)`. Confirmed by reading the same night
+  and filed, then withdrawn the same day: EL, ED, DECSED and DECSEL keep
+  a pending wrap on purpose; see the next section.
+- **Protected ASCII loses its protection.** While writing tests, the author
+  saw ASCII printed after `CSI 1"q` (DECSCA) or ESC V (SPA) erased by a
+  selective erase as if unprotected, while `é` kept its protection; it
+  suspects the ASCII fast path drops the protected attribute. Not read in
+  the source. Confirm and file in `bugs/` if real.
+- **Found:** 2026-11-30, authoring the fix for
+  `2-wrong-behavior-erase-in-line-and-display-keep-a-pending-wrap`.
+
+## Erase in Line and Erase in Display keep a pending wrap on purpose
+
+- **Where:** `-eraseLineBeforeCursor:afterCursor:decProtect:` (EL,
+  `CSI K`) and `-eraseInDisplayBeforeCursor:afterCursor:decProtect:` (ED,
+  `CSI J`, and DECSED, `CSI ? J`) in
+  `sources/VT100Screen/VT100ScreenMutableState.m`, and
+  `-terminalSelectiveEraseInLine:` (DECSEL, `CSI ? K`) in
+  `VT100ScreenMutableState+TerminalDelegate.m`.
+- **What:** after a character is printed in the last column, no mode of
+  EL, ED or DECSED, and neither DECSEL 0 nor DECSEL 2, clears the pending
+  wrap, so the next character goes to the start of the next line, as in
+  kitty. This was measured with kitty 0.48.2 on 2026-11-30 by the harness
+  in `tests/terminal-compat/` (the cases named `wrap-*` and `grep-*`),
+  which lands in a separate commit. EL 0 and DECSEL 0 erase nothing while
+  the wrap is pending. xterm instead erases from the last column and
+  clears the wrap (ClearRight and ClearInLine2 in util.c). DECSEL 1 has a
+  bug of its own while a wrap is pending:
+  [bugs/2-wrong-behavior-selective-erase-in-line-1-overwrites-the-end-of-line-code.md](bugs/2-wrong-behavior-selective-erase-in-line-1-overwrites-the-end-of-line-code.md).
+  Erase Character (ECH) is not covered here: it still erases the last
+  column and clears the wrap (EditingWithPendingWrapTests).
+- **Why it stays:** the owner, 2026-11-30: “I think we should aim for
+  kitty compatibility.” This supersedes the owner's decision of 2026-11-28
+  to make these sequences match xterm. It was found when a build that
+  followed xterm made `printf '%*s\n' "$COLUMNS" foo | grep
+  --color=always foo` show “fo”: GNU grep sends SGR 0 and EL 0 right
+  after a colored match, and when the match ends in the last column,
+  erasing from the last column removes its final character. The DECSEL
+  bug file was withdrawn for the same reason.
+- **ED 0 and DECSED 0:** with a wrap pending they used to erase the last
+  column, which kitty does not. The owner, 2026-12-01, said to follow
+  kitty: they now erase only the rows below the cursor's row, and nothing
+  when the cursor is on the last row.
+- **Tests:** `EraseWithPendingWrapTests`.
+
+## `FontTable` overrides `isEqual` but not `hash`
+
+- **Where:** `sources/Fonts/FontTable.swift`.
+- **What:** two separate but equal font tables have different,
+  address-based hashes. No `Set`, dictionary or `NSSet` of font tables
+  exists in the tree, so nothing is affected today; a future collection
+  of them would misbehave.
+- **Meanwhile:** nothing. Override `hash` from the same fields `isEqual`
+  compares if a collection of font tables is ever added.
+- **Found:** 2026-11-30, by the author of the font table zoom fix.
+
+## Two nullability reports outside the baseline, first seen 2026-11-30
+
+- **Where:** the combined run of the closing checks of 2026-11-30
+  (`<lanes>/lane-3/tmp/sanitizers/runs/combined-20261130-032423`, log
+  `tmp/closing-combined-20261130.log`), tests passing, nullability
+  verdict FAIL:
+  - `sources/OpenQuickly/iTermOpenQuicklyModel.m:1491`,
+    `-qualityOfMatchWithMatcher:document:indexSet:` passes the result of
+    `iTermMinimumSubsequenceMatcher.indexSet(forDocument:)`, an
+    `IndexSet?` that is nil for no match, to `-addIndexes:` (nonnull).
+    The line predates the night; the night's Open Quickly fix added
+    `iTermOpenQuicklyModelHighlightTests`, which probably reach it for the
+    first time under the sanitizer. Adding nil does nothing, so no
+    behavior is wrong.
+  - `sources/Notifications/iTermNotificationController.m:364`,
+    `-notificationWasClicked:` passes `[NSURL URLWithString:]` a nil
+    `clickContext[@"URL"]`. Reached, probably, by
+    `iTermNotificationControllerClickTests`, added by the owner's commit
+    a016587a1 (2026-11-28) after the last combined run. Not the night's.
+- **Meanwhile:** both units stay landed, closing checks pending.
+- **Done 2026-12-01:** both were read and judged `sdk-claim`: nil reaches
+  an Apple method on an everyday app path, and nothing a user sees is
+  wrong. Each has a row in nullability-triage.tsv (nullability-triage.md
+  section 14) and was fixed by a guard that skips the call for nil and
+  keeps today's result (unit `openquickly-notification-nullability-guards`);
+  the nullability baseline stays empty. Both test classes report their
+  site in the targeted sanitizer run before the guards and pass after.
+  The combined check runs again at tonight's closing checks.
+- **Found:** 2026-11-30, the night's closing checks.
+
+## A WebSocket client that sends close and then never reads keeps its connection, noted 2026-12-01
+
+- **Where:** `sources/API/iTermWebSocketConnection.m`, the open-state close
+  case of `-handleFrame:`, as changed by the fix for the API server abort
+  (2026-12-01). The state becomes Closed before the reply close frame is
+  flushed, and `-performClose` runs in the flushed block.
+- **What:** a client that sends close, then neither reads (its receive
+  buffer full) nor closes, keeps the write pending, so `-performClose`
+  never runs and a later `-reallyAbort` (the Terminate button, server
+  stop) does nothing because the state is already Closed. The flushed
+  block's strong reference keeps the connection alive meanwhile. Before
+  the fix the same client also kept the descriptor and reader, so this is
+  not worse; only a client that misbehaves on purpose reaches it.
+- **Meanwhile:** nothing. A later improvement could let `-reallyAbort`
+  call `-performClose` when the state is already Closed. Found by the
+  review of that fix; not a file in `bugs/` because it is not a regression
+  and needs a deliberately broken client.
+
+## Edge cases left in the auto composer's prompt-redraw check, noted 2026-12-01
+
+- **Where:** `sources/VT100/PromptStateMachine.swift`, `handleFinalTermToken`
+  (case "A") and `handleFinalTermA`, as changed by the fix for the auto
+  composer losing unsent text on a prompt redraw (2026-12-01).
+- **What:** three things the review of that fix noted, none reachable
+  with the shell integrations in the tree:
+  - an empty `aid=` parses as `""`, so two prompts that both send it count
+    as a redraw, while `-[VT100Terminal aidFromArgs:]` treats an empty aid
+    as none;
+  - after an A that starts a redraw, a second A with a different aid
+    before the prompt is captured lands in `receivingPrompt`, which leaves
+    the redraw flag set;
+  - unverified suspicion: when a redraw puts the prompt at the same
+    absolute position, `-[VT100ScreenMutableState promptDidStartAt:...]`
+    and `-promptEndedAndCommandStartedAt:shortCircuitDups:` return early,
+    so the prompt may never be captured, the composer stays hidden with
+    the text saved, and the next real prompt's reset discards it (zsh
+    `zle reset-prompt`, a resize that keeps the row). Not seen in the app.
+- **Meanwhile:** nothing. The first two are one-line changes for a later
+  fix; the third needs a run in the app before it is filed in `bugs/`.
+
+## Five nullability reports outside the baseline in the combined run of 2026-12-01
+
+- **Where:** the closing checks' combined run of 2026-12-01
+  (`<lanes>/lane-3/tmp/sanitizers/runs/combined-20261201-035028`, log
+  `tmp/closing-combined-20261201.log`): tests PASS, nullability FAIL.
+  - `sources/API/iTermWebSocketFrame.m` near line 245, `-data` appends
+    `self.payload`, nil for the payload-less close frame, to
+    `-appendData:` (nonnull). Old code, reached for the first time under
+    the sanitizer by `iTermHTTPConnectionCloseTests`
+    (`testClientInitiatedCloseReceivesCloseFrameBeforeEndOfFile`), added by
+    the night's fix for the API server abort. Appending nil does nothing.
+  - Four from one test host, all in the set-up of
+    `CompanionTerminalFrameSourceDetachedTests` (added by the owner's
+    commit 4028a5aaf on 2026-11-30, after the previous combined run), which
+    sizes a session that has no profile: `-[PTYSession setScreenSize:parent:]`
+    near line 3056 (`+[iTermFontTable fontTableForProfile:nil]`, declared
+    in the generated Swift header), and `-[PTYSession textViewBadgeColor]`
+    near line 15813 with its two callees in `iTermProfilePreferences.m`
+    near lines 1387 and 1394 (nil profile). The badge line passed the same
+    nil before the night's badge color fix, which reads `_profile` the same
+    way when no recorder is installed.
+- **Meanwhile:** the night's six fix commits stay landed, closing checks
+  pending. The next session triages these by decisions.md (behavior-keeping
+  guards for the SDK call; for the session without a profile, a guard or a
+  test that gives the session a profile, which is the owner's test), with
+  rows in nullability-triage.tsv, then runs the combined check again.
+- **Found:** 2026-12-01, the night's closing checks.

@@ -772,3 +772,25 @@ failures), none of the 18 and not the PTYTab location. One location outside
 the baseline appeared in the after run, `-[PSMTabBarControl
 setSearchHighlightQuery:]` from `TabBarSearchWindowTests`, a class first
 included there; it is in the tab bar and left to that work.
+
+## 14. Two SDK calls from the combined run of 2026-11-30
+
+The combined closing-check run of 2026-11-30 (15092 tests executed, none
+failed) failed its nullability verdict on two reports outside the
+baseline, which was then empty. Both are nil passed to an Apple method on
+a path the app takes every day, and both behave correctly today. Each got
+an `sdk-claim` row in the TSV (which now has 208 rows) and was guarded
+(unit `openquickly-notification-nullability-guards`, class B of section
+11.2): the call is skipped when its argument is nil, which keeps the
+result the call gave with nil. The baseline stays empty.
+
+| Call | Where | Why nil arrives | What nil does |
+|---|---|---|---|
+| `-[NSMutableIndexSet addIndexes:]` | `-[iTermOpenQuicklyModel qualityOfMatchWithMatcher:document:indexSet:]` | The subsequence matcher returns nil for a document the query does not match | Nothing: the set, emptied before each document, stays empty and the document scores 0. The guard skips the call for a nil index set |
+| `+[NSURL URLWithString:]` | `-[iTermNotificationController notificationWasClicked:]` | Only a URL notification's user info has a URL key: a session notification carries only its session's stable ID (or nothing), and a `-notify:` notification and a web page notification carry no URL | `+URLWithString:` returns nil, so the click goes on to reveal the session. The guard leaves the URL nil without the call when the key is absent |
+
+The tests that reached them, `iTermOpenQuicklyModelHighlightTests` and
+`iTermNotificationControllerClickTests`, were new since the previous
+combined run. Both classes reported their site in the aborting targeted
+form of `sanitizer_tests.sh nullability` before the guards and pass in it
+after them.

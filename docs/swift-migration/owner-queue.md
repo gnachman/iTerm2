@@ -189,6 +189,38 @@ Things only the owner can do, noted on 2026-11-20 at his request.
 
 ## Needs a decision
 
+### Q34. Kitty graphics, the reserved Settings code, and a slower decoder (2026-12-01)
+
+- **Added:** 2026-12-01, by the orchestrator, after the kitty graphics
+  fixes.
+- **What:**
+  1. **Animation commands for an image that exists (`a=f`, `a=c`).**
+     iTerm2 does not implement animation and sends no reply. kitty replies
+     OK, which here would claim a frame was loaded. Reply
+     `EINVAL:Animation is not supported` (a reply kitty never sends, so a
+     waiting program falls back), or stay silent?
+  2. **Feature queries (`e=`).** A truthful answer needs a table of the
+     keys and values iTerm2 supports for each action, kept in step with
+     the controller by tests. Build it?
+  3. **A chunk whose `i=` differs from the transmission in progress.**
+     kitty appends it; iTerm2 abandons the stale transmission so that an
+     interrupted program does not swallow the next program's image. Kept
+     as it is unless you say otherwise.
+  4. **Two fixes inside `sources/Settings/`**, which is reserved: Edit
+     Session > Use Selected Profile keeps old overrides, and triggers
+     imported by opening a `.it2triggers` file are not saved. You
+     reproduced both on 2026-12-01. May they be fixed there now?
+  5. **The relative placement chain with no depth limit**
+     (`bugs/1-crash-kitty-graphics-relative-placement-chains-have-no-depth-limit.md`,
+     read, not run). kitty caps the chain at 8. Fix now?
+  6. **The kitty base64 decoder is about twice as slow as Foundation's**
+     (15.8 ms against 7.5 ms for a 24 MiB image, measured by a reviewer).
+     The plan is a follow-up commit that speeds it up.
+- **Blocked:** items 1, 2, 4 and 5. Nothing else.
+- **Meanwhile:** the bug files carry `Waiting on the owner` lines for 1,
+  2 and 4.
+- **Answer:**
+
 ### Q32. Choices the migration made in the lighter process (2026-11-24)
 
 - **ANSWERED 2026-11-24.** Item 3: “Bring it back for light and full”: the

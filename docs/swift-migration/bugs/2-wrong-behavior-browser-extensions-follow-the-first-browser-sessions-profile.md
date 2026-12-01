@@ -1,5 +1,7 @@
 # Browser extension settings follow the profile of whichever browser session opened first
 
+**Waiting on the owner:** he deferred the design (2026-11-28: “I’d prefer to defer this decision”) and asked that it not be worked on until he takes it up.
+
 **Where:** `iTermBrowserUserState.instance(for:configuration:profileObserver:profileMutator:)` in `sources/Browser/Core/iTermBrowserUserState.swift`, `iTermBrowserExtensionManager` in `sources/Browser/Extensions/iTermBrowserExtensionManager.swift`, and `becomeBrowser` in `sources/PTYSession/PTYSession.swift`, which builds the observer and mutator.
 
 **What happens:** every regular browser session shares one user state and so one extension manager. `instance(for:...)` returns the existing state and ignores the observer and mutator of each later session. The manager therefore reads the active extension list and the extensions folder from the profile the first browser session had when it was created (its divorced copy in the sessions model), and writes a toggle to that session's original shared profile. Consequences seen by reading:

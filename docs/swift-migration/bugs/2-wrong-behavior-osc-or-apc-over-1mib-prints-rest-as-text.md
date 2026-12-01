@@ -4,7 +4,7 @@
 
 **Where:** `sources/VT100/VT100XtermParser.m`, `+parseNextCharsInStringFromContext:...` (near line 256).
 
-**What happens:** the parser stops collecting an OSC or APC string at 1,048,576 bytes and ends the sequence there. The bytes that follow, up to and including the string terminator, are then parsed as ordinary output and appear on screen as a wall of base64 or other text. Any program that sends one long string is affected: for example a kitty graphics command sent without chunking (the protocol asks remote clients to chunk at 4096 bytes, so well-behaved clients do not hit this), or a large OSC 52 clipboard write. iTerm2's own `OSC 1337 ; File=` images are not affected, because they are parsed as a header followed by separate parts.
+**What happens:** the parser stops collecting an OSC or APC string at 1,048,576 bytes and ends the sequence there. The bytes that follow, up to and including the string terminator, are then parsed as ordinary output and appear on screen as a wall of base64 or other text. Any program that sends one long string is affected: for example a kitty graphics command sent without chunking (the protocol asks remote clients to chunk at 4096 bytes, so well-behaved clients do not hit this), or a large OSC 52 clipboard write. Since kitty graphics payloads are now decoded up to the first character that is not base64, as kitty does, a single unchunked kitty transmission over 1 MiB that is cut off may now display a cut-off PNG where it used to fail to decode. iTerm2's own `OSC 1337 ; File=` images are not affected, because they are parsed as a header followed by separate parts.
 
 **Why:**
 
