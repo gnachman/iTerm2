@@ -36,7 +36,6 @@
 #import "PasswordTrigger.h"
 #import "ProfileModel.h"
 #import "ScriptTrigger.h"
-#import "SendTextTrigger.h"
 #import "iTermHyperlinkTrigger.h"
 #import "Trigger.h"
 #import <ColorPicker/ColorPicker.h>

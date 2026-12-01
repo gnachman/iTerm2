@@ -123,7 +123,6 @@
 		1D21EE3B147711300066E04A /* ContextMenuActionPrefsController.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D21EE39147711300066E04A /* ContextMenuActionPrefsController.h */; };
 		1D237D28131D8741004DD60C /* FindView.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D237D26131D8741004DD60C /* FindView.h */; };
 		1D237D94131D8D66004DD60C /* iTermDropDownFindViewController.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D237D92131D8D66004DD60C /* iTermDropDownFindViewController.h */; };
-		1D24C284142EF334006B246F /* SendTextTrigger.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D24C282142EF334006B246F /* SendTextTrigger.h */; };
 		1D24C2C5142FEACF006B246F /* SmartSelectionController.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D24C2C3142FEACF006B246F /* SmartSelectionController.h */; };
 		1D2560AA13EE60E4006B35CD /* ArrangementPreviewView.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D2560A813EE60E4006B35CD /* ArrangementPreviewView.h */; };
 		1D29732714082676004C5DBE /* MovePaneController.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D29732514082676004C5DBE /* MovePaneController.h */; };
@@ -370,7 +369,6 @@
 		1D6ED90B19AEA20D005A7799 /* NSColor+Scripting.h in Headers */ = {isa = PBXBuildFile; fileRef = A6C7DE5B19A469D6001E5C75 /* NSColor+Scripting.h */; };
 		1D6ED90C19AEA20D005A7799 /* TransferrableFile.h in Headers */ = {isa = PBXBuildFile; fileRef = A68A30EF186D150A007F550F /* TransferrableFile.h */; };
 		1D6ED90D19AEA20D005A7799 /* Coprocess.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D9DDD9A142E5FBB00275650 /* Coprocess.h */; };
-		1D6ED90E19AEA20D005A7799 /* SendTextTrigger.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D24C282142EF334006B246F /* SendTextTrigger.h */; };
 		1D6ED90F19AEA20D005A7799 /* SmartSelectionController.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D24C2C3142FEACF006B246F /* SmartSelectionController.h */; };
 		1D6ED91019AEA20D005A7799 /* NSMutableAttributedString+iTerm.h in Headers */ = {isa = PBXBuildFile; fileRef = A60014F418550F3900CE38D8 /* NSMutableAttributedString+iTerm.h */; };
 		1D6ED91219AEA20D005A7799 /* iTermSemanticHistoryPrefsController.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D4AE8FC14343A760092EB49 /* iTermSemanticHistoryPrefsController.h */; };
@@ -1000,7 +998,7 @@
 		53E9DFE1220D51D50070C9C0 /* CoprocessTrigger.m in Sources */ = {isa = PBXBuildFile; fileRef = 1D9DDD91142E5AC600275650 /* CoprocessTrigger.m */; };
 		53E9DFE2220D52730070C9C0 /* PasswordTrigger.m in Sources */ = {isa = PBXBuildFile; fileRef = 1DABA03219253FEA00A228D8 /* PasswordTrigger.m */; };
 		53E9DFE3220D52B00070C9C0 /* ScriptTrigger.m in Sources */ = {isa = PBXBuildFile; fileRef = 1D9DCC11142D7F970016228A /* ScriptTrigger.m */; };
-		53E9DFE4220D52EF0070C9C0 /* SendTextTrigger.m in Sources */ = {isa = PBXBuildFile; fileRef = 1D24C283142EF334006B246F /* SendTextTrigger.m */; };
+		BF836095D85C473062F7C440 /* SendTextTrigger.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1BBC57F71266F6A8702D38B /* SendTextTrigger.swift */; };
 		CB3A3FC11B75ACB8163D7662 /* SetDirectoryTrigger.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2F20379A6544AA15CFF1B37 /* SetDirectoryTrigger.swift */; };
 		C6B2F1493DD133945FA72EA4 /* SetHostnameTrigger.swift in Sources */ = {isa = PBXBuildFile; fileRef = 673F19C0F70300978EE9B378 /* SetHostnameTrigger.swift */; };
 		53E9DFE7220D53230070C9C0 /* Trigger.m in Sources */ = {isa = PBXBuildFile; fileRef = 1D9DCBFD142D7BA60016228A /* Trigger.m */; };
@@ -5325,8 +5323,7 @@
 		1D237D27131D8741004DD60C /* FindView.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = FindView.m; sourceTree = "<group>"; tabWidth = 4; };
 		1D237D92131D8D66004DD60C /* iTermDropDownFindViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = iTermDropDownFindViewController.h; sourceTree = "<group>"; tabWidth = 4; };
 		1D237D93131D8D66004DD60C /* iTermDropDownFindViewController.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = iTermDropDownFindViewController.m; sourceTree = "<group>"; tabWidth = 4; };
-		1D24C282142EF334006B246F /* SendTextTrigger.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = SendTextTrigger.h; sourceTree = "<group>"; tabWidth = 4; };
-		1D24C283142EF334006B246F /* SendTextTrigger.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = SendTextTrigger.m; sourceTree = "<group>"; tabWidth = 4; };
+		C1BBC57F71266F6A8702D38B /* SendTextTrigger.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SendTextTrigger.swift; sourceTree = "<group>"; };
 		1D24C2C3142FEACF006B246F /* SmartSelectionController.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = SmartSelectionController.h; sourceTree = "<group>"; tabWidth = 4; };
 		1D24C2C4142FEACF006B246F /* SmartSelectionController.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = SmartSelectionController.m; sourceTree = "<group>"; tabWidth = 4; };
 		1D24FA729C97DC10CC13FB8C /* InlineChatToolbarView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = InlineChatToolbarView.swift; sourceTree = "<group>"; };
@@ -12401,7 +12398,7 @@
 				A68CB8582E3FC40A002531F5 /* ReaderModeBrowserTrigger.swift */,
 				A6AE58092E7E610D00762C1D /* ReloadBrowserTrigger.swift */,
 				1D9DCC11142D7F970016228A /* ScriptTrigger.m */,
-				1D24C283142EF334006B246F /* SendTextTrigger.m */,
+				C1BBC57F71266F6A8702D38B /* SendTextTrigger.swift */,
 				F2F20379A6544AA15CFF1B37 /* SetDirectoryTrigger.swift */,
 				673F19C0F70300978EE9B378 /* SetHostnameTrigger.swift */,
 				A62B36562D24C1A600FDF15E /* SetNamedMarkTrigger.swift */,
@@ -12418,7 +12415,6 @@
 				1D891E41190724DB0053C4BB /* MarkTrigger.h */,
 				1DABA03119253FEA00A228D8 /* PasswordTrigger.h */,
 				1D9DCC10142D7F970016228A /* ScriptTrigger.h */,
-				1D24C282142EF334006B246F /* SendTextTrigger.h */,
 				1D9DCBFC142D7BA60016228A /* Trigger.h */,
 				B23866DFB3D15427C93C0849 /* EnterWorkgroupTrigger.swift */,
 				E9D218FDCACCEF2DA820B7D4 /* ExitWorkgroupTrigger.swift */,
@@ -15644,7 +15640,6 @@
 				1D6ED90B19AEA20D005A7799 /* NSColor+Scripting.h in Headers */,
 				1D6ED90C19AEA20D005A7799 /* TransferrableFile.h in Headers */,
 				1D6ED90D19AEA20D005A7799 /* Coprocess.h in Headers */,
-				1D6ED90E19AEA20D005A7799 /* SendTextTrigger.h in Headers */,
 				1DA76A201B308AD000CB272A /* iTermTipCardViewController.h in Headers */,
 				A6E77F901A2449EF009B1CB6 /* NSEvent+iTerm.h in Headers */,
 				1D6ED90F19AEA20D005A7799 /* SmartSelectionController.h in Headers */,
@@ -15970,7 +15965,6 @@
 				A6C7DE5D19A469D6001E5C75 /* NSColor+Scripting.h in Headers */,
 				A68A30F9186D150B007F550F /* TransferrableFile.h in Headers */,
 				1D9DDD9C142E5FBB00275650 /* Coprocess.h in Headers */,
-				1D24C284142EF334006B246F /* SendTextTrigger.h in Headers */,
 				A6E77F8F1A2449EF009B1CB6 /* NSEvent+iTerm.h in Headers */,
 				1D24C2C5142FEACF006B246F /* SmartSelectionController.h in Headers */,
 				A67F57D01B0930CA00B4F135 /* iTermFileDescriptorServer.h in Headers */,
@@ -19533,7 +19527,7 @@
 				A67F5DE723947A2700D18028 /* iTermMultiServerConnection.m in Sources */,
 				2AD13F776F85CE346B387646 /* iTermTransparentLayerView.swift in Sources */,
 				A616D78C2EA82E71000C0C18 /* iTermTipWindowController.m in Sources */,
-				53E9DFE4220D52EF0070C9C0 /* SendTextTrigger.m in Sources */,
+				BF836095D85C473062F7C440 /* SendTextTrigger.swift in Sources */,
 				A6FE7A772E0DF1DA00BEBCE4 /* iTermBrowserBookmarkFinder.swift in Sources */,
 				A6A4865E20B6758D00493302 /* iTermPreferencesBaseViewController.m in Sources */,
 				A6069F2E2DF3ACA000EE6CC7 /* SSE.swift in Sources */,
