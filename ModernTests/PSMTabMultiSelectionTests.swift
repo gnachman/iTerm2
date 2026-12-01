@@ -31,6 +31,8 @@ final class PSMTabMultiSelectionTests: XCTestCase {
         tabView.tabViewType = .noTabsNoBorder
         control = PSMTabBarControl(frame: NSRect(x: 0, y: 376, width: 1000, height: 24))
         control.selectsTabsOnMouseDown = true
+        // Cmd-click toggles only in the key window, and the test host has none.
+        control.windowIsKeyForTesting = NSNumber(value: true)
         control.tabView = tabView
         tabView.delegate = control
         window.contentView?.addSubview(tabView)
@@ -63,7 +65,8 @@ final class PSMTabMultiSelectionTests: XCTestCase {
     // are still held when the button comes up.
     private func click(_ item: NSTabViewItem,
                        modifiers: NSEvent.ModifierFlags = [],
-                       upModifiers: NSEvent.ModifierFlags? = nil) {
+                       upModifiers: NSEvent.ModifierFlags? = nil,
+                       clickCount: Int = 1) {
         control.updateWithoutAnimation()
         let frame = cell(for: item).frame
         XCTAssertFalse(frame.isEmpty, "\(item.label) has no frame to click")
@@ -76,7 +79,7 @@ final class PSMTabMultiSelectionTests: XCTestCase {
                                       windowNumber: window.windowNumber,
                                       context: nil,
                                       eventNumber: 0,
-                                      clickCount: 1,
+                                      clickCount: clickCount,
                                       pressure: 1)!
         }
         control.mouseDown(with: event(.leftMouseDown, modifiers))
@@ -152,6 +155,132 @@ final class PSMTabMultiSelectionTests: XCTestCase {
                            "selectsTabsOnMouseDown=\(selectsOnMouseDown)")
             XCTAssertTrue(tabView.selectedTabViewItem === items[2])
         }
+    }
+
+    // MARK: - Cmd-click
+
+    private func cmdClick(_ item: NSTabViewItem) {
+        click(item, modifiers: .command)
+    }
+
+    func testCmdClickAddsTabsOneByOneAndActivatesTheClickedTab() {
+        for selectsOnMouseDown in [true, false] {
+            control.selectsTabsOnMouseDown = selectsOnMouseDown
+            click(items[0])
+            cmdClick(items[2])
+            XCTAssertEqual(selectedLabels, ["Tab 0", "Tab 2"], "selectsTabsOnMouseDown=\(selectsOnMouseDown)")
+            XCTAssertTrue(tabView.selectedTabViewItem === items[2])
+            cmdClick(items[4])
+            XCTAssertEqual(selectedLabels, ["Tab 0", "Tab 2", "Tab 4"])
+            XCTAssertTrue(tabView.selectedTabViewItem === items[4])
+        }
+    }
+
+    func testCmdClickOnASelectedTabTakesItOut() {
+        tabView.selectTabViewItem(items[0])
+        cmdClick(items[1])
+        cmdClick(items[3])
+        cmdClick(items[1])
+        XCTAssertEqual(selectedLabels, ["Tab 0", "Tab 3"])
+        XCTAssertTrue(tabView.selectedTabViewItem === items[3])
+    }
+
+    func testCmdClickOnTheActiveTabActivatesAnotherSelectedTab() {
+        tabView.selectTabViewItem(items[0])
+        cmdClick(items[2])
+        cmdClick(items[4])
+        cmdClick(items[4])
+        XCTAssertEqual(selectedLabels, ["Tab 0", "Tab 2"])
+        XCTAssertTrue(tabView.selectedTabViewItem === items[2])
+    }
+
+    func testCmdClickOnTheActiveTabAloneChangesNothing() {
+        tabView.selectTabViewItem(items[1])
+        cmdClick(items[1])
+        XCTAssertEqual(selectedLabels, [])
+        XCTAssertTrue(tabView.selectedTabViewItem === items[1])
+    }
+
+    func testCmdClickAddsToAShiftClickedRange() {
+        tabView.selectTabViewItem(items[0])
+        shiftClick(items[1])
+        cmdClick(items[3])
+        XCTAssertEqual(selectedLabels, ["Tab 0", "Tab 1", "Tab 3"])
+        XCTAssertTrue(tabView.selectedTabViewItem === items[3])
+    }
+
+    func testShiftClickAfterCmdClickRangesFromTheCmdClickedTab() {
+        tabView.selectTabViewItem(items[0])
+        cmdClick(items[2])
+        shiftClick(items[4])
+        XCTAssertEqual(selectedLabels, ["Tab 2", "Tab 3", "Tab 4"])
+    }
+
+    func testCmdShiftClickIsAShiftClick() {
+        tabView.selectTabViewItem(items[1])
+        click(items[3], modifiers: [.command, .shift])
+        XCTAssertEqual(selectedLabels, ["Tab 1", "Tab 2", "Tab 3"])
+    }
+
+    func testCmdClickInABackgroundWindowJustSwitchesTabs() {
+        // Cmd-click is how macOS clicks in a window without raising it.
+        for selectsOnMouseDown in [true, false] {
+            control.selectsTabsOnMouseDown = selectsOnMouseDown
+            control.windowIsKeyForTesting = NSNumber(value: true)
+            click(items[0])
+            cmdClick(items[2])
+            XCTAssertEqual(selectedLabels, ["Tab 0", "Tab 2"])
+            control.windowIsKeyForTesting = NSNumber(value: false)
+            cmdClick(items[4])
+            XCTAssertEqual(selectedLabels, [], "selectsTabsOnMouseDown=\(selectsOnMouseDown)")
+            XCTAssertTrue(tabView.selectedTabViewItem === items[4])
+            cmdClick(items[1])
+            XCTAssertEqual(selectedLabels, [])
+            XCTAssertTrue(tabView.selectedTabViewItem === items[1])
+        }
+    }
+
+    private func cmdDoubleClick(_ item: NSTabViewItem) {
+        click(item, modifiers: .command, clickCount: 1)
+        click(item, modifiers: .command, clickCount: 2)
+    }
+
+    func testCmdDoubleClickOnAnUnselectedTabLeavesTheSelectionAlone() {
+        for selectsOnMouseDown in [true, false] {
+            control.selectsTabsOnMouseDown = selectsOnMouseDown
+            click(items[0])
+            cmdClick(items[2])
+            cmdDoubleClick(items[4])
+            XCTAssertEqual(selectedLabels, ["Tab 0", "Tab 2"], "selectsTabsOnMouseDown=\(selectsOnMouseDown)")
+            XCTAssertTrue(tabView.selectedTabViewItem === items[2])
+        }
+    }
+
+    func testCmdDoubleClickOnTheActiveSelectedTabLeavesTheSelectionAlone() {
+        tabView.selectTabViewItem(items[0])
+        cmdClick(items[2])
+        cmdClick(items[4])
+        cmdDoubleClick(items[4])
+        XCTAssertEqual(selectedLabels, ["Tab 0", "Tab 2", "Tab 4"])
+        XCTAssertTrue(tabView.selectedTabViewItem === items[4])
+        // The anchor is back too: a Shift-click ranges from Tab 4.
+        shiftClick(items[3])
+        XCTAssertEqual(selectedLabels, ["Tab 3", "Tab 4"])
+    }
+
+    func testCmdDoubleClickWithoutASelectionLeavesTheActiveTab() {
+        tabView.selectTabViewItem(items[1])
+        cmdDoubleClick(items[3])
+        XCTAssertEqual(selectedLabels, [])
+        XCTAssertTrue(tabView.selectedTabViewItem === items[1])
+    }
+
+    func testPlainClickEndsACmdClickedSelection() {
+        tabView.selectTabViewItem(items[0])
+        cmdClick(items[2])
+        click(items[1])
+        XCTAssertEqual(selectedLabels, [])
+        XCTAssertTrue(tabView.selectedTabViewItem === items[1])
     }
 
     // MARK: - Ending a range

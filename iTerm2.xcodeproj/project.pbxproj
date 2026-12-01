@@ -1260,6 +1260,7 @@
 		A08917777C797D46F761CAD8 /* ConfigCommand.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C2A1099DFA4459A4A485034 /* ConfigCommand.swift */; };
 		A0F89D943B4D8F7FEF8B711C /* CompanionSessionLister.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E470DCAD5690B5FD7996CD1 /* CompanionSessionLister.swift */; };
 		A150EF3B582EF45E879E4ECF /* TmuxWorkgroupCommands.swift in Sources */ = {isa = PBXBuildFile; fileRef = F38A58A9C98BC08CC8CEEA2E /* TmuxWorkgroupCommands.swift */; };
+		A1C80D26978EDFCA901ED95B /* TabMultiSelectionToggle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F0D306D5259AF57B338E405 /* TabMultiSelectionToggle.swift */; };
 		A1F1A091602C6C5597DFE2B6 /* iTermOpenQuicklyHotKeyProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = F629D4C69CD80D78E2E014C6 /* iTermOpenQuicklyHotKeyProvider.swift */; };
 		A2663A4E2BC1C85588A6821A /* iTermTabGroupOrdering.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4EF5664748E7D360CA86213 /* iTermTabGroupOrdering.swift */; };
 		A2947930F174AADB974366B4 /* CompanionLaunchPromptSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1EEDB4D3C2128BB41EF94FAD /* CompanionLaunchPromptSource.swift */; };
@@ -5739,6 +5740,7 @@
 		3E6892F33EA732E982A1991D /* AICustomHeaders.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AICustomHeaders.swift; sourceTree = "<group>"; };
 		3EBF93C36BBE5709BAA52E61 /* CompanionHistoryWindow.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CompanionHistoryWindow.swift; sourceTree = "<group>"; };
 		3EF3E2C7B7E4492AAD68FDE7 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = Base; path = Base.lproj/iTermPasswordManager.xib; sourceTree = "<group>"; };
+		3F0D306D5259AF57B338E405 /* TabMultiSelectionToggle.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TabMultiSelectionToggle.swift; sourceTree = "<group>"; };
 		3F19F8B951B272A53398CE6B /* FocusOrder.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FocusOrder.swift; sourceTree = "<group>"; };
 		3F20922E7C56B246576E589A /* iTermPasswordInputDebouncer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = iTermPasswordInputDebouncer.swift; sourceTree = "<group>"; };
 		3FA61C02D50EE6E66768FE0C /* TmuxWorkgroupPeerCreation.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TmuxWorkgroupPeerCreation.swift; sourceTree = "<group>"; };
@@ -15418,6 +15420,7 @@
 				78CB1992494F7ED28096F2F4 /* TabBarOrderController.swift */,
 				5DF1EAF91E91567A263EE75B /* TabsToNewWindowPlan.swift */,
 				EF8640B50CE8710D2843674E /* TabSelectionTargets.swift */,
+				3F0D306D5259AF57B338E405 /* TabMultiSelectionToggle.swift */,
 			);
 			path = TabGroups;
 			sourceTree = "<group>";
@@ -20744,6 +20747,7 @@
 				6DC6BAC29D65239D86B201CA /* TabsToNewWindowPlan.swift in Sources */,
 				1E265CD912240170BC5474F1 /* TabSelectionTargets.swift in Sources */,
 				38CDB343CD83A376105F381E /* PseudoTerminal+MultiTabActions.swift in Sources */,
+				A1C80D26978EDFCA901ED95B /* TabMultiSelectionToggle.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

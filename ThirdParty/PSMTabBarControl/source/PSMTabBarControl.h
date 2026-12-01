@@ -333,7 +333,10 @@ extern const CGFloat PSMTabBarProgressBarHeight;
 
 // Multiple selection. Shift-clicking a tab selects every tab from the anchor
 // (the tab that was active when the selection began) through the clicked tab,
-// and makes the clicked tab active, as in Chrome. Any other change of the
+// and makes the clicked tab active, as in Chrome. Cmd-clicking a tab in the key
+// window adds it to the selection (making it active) or takes it out; in a
+// background window it just switches tabs. A Cmd-double-click is a
+// double-click and leaves the selection as it was. Any other change of the
 // active tab, a click without Shift, or moving a tab ends it. Collapsing a
 // group deselects its tabs.
 //
@@ -409,6 +412,10 @@ extern const CGFloat PSMTabBarProgressBarHeight;
 // For tests: the multiple selection. Setting it replaces the selection with
 // `items` without clicking; reading it gives multiSelectedTabViewItems.
 @property(nonatomic, copy) NSArray<NSTabViewItem *> *multiSelectedTabViewItemsForTesting;
+// For tests: whether the bar's window counts as key, which decides whether a
+// Cmd-click toggles a tab in the multiple selection, when not nil. A test host
+// that isn't the active app has no key window.
+@property(nonatomic, retain, nullable) NSNumber *windowIsKeyForTesting;
 // The pointer entered, moved, clicked, dragged, or scrolled over the bar.
 - (void)pointerDidMove;
 // The idle check. Public for tests.
