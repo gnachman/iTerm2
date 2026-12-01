@@ -495,3 +495,10 @@ Bug Fixes:
   the composer but not yet sent was lost when
   the shell redrew its prompt, as zsh does
   when the window is resized.
+- Replies to kitty graphics commands that
+  send or display an image are closer to
+  kitty’s. Such a command that names no image
+  gets no reply, which used to appear as stray
+  text at the prompt. One naming an image by
+  both id and number is refused, and an image
+  sent again under its id keeps its number.

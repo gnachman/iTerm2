@@ -39,7 +39,9 @@ class KittyImageController: NSObject {
     fileprivate struct Image {
         private static let autoincrement = AutoincrementingNumber()
         let uniqueId = UUID()
-        let sequence = Self.autoincrement.allocate()
+        // Orders images by when they were first transmitted. An image retransmitted under its id
+        // keeps the sequence it had, so it keeps its place among images with the same number.
+        var sequence = Self.autoincrement.allocate()
         var metadata: KittyImageCommand.ImageTransmission
         var rawData: Data?
         var decompressedData: Data?
@@ -332,6 +334,12 @@ class KittyImageController: NSObject {
         switch command.category {
         case .imageTransmission(let imageTransmission):
             DLog("execute: .imageTransmission - id=\(imageTransmission.identifier) (0x\(String(imageTransmission.identifier, radix: 16))) imageNumber=\(imageTransmission.imageNumber) more=\(imageTransmission.more) medium=\(imageTransmission.medium) format=\(imageTransmission.format) compression=\(imageTransmission.compression) width=\(imageTransmission.width) height=\(imageTransmission.height) verbosity=\(imageTransmission.verbosity)")
+            if command.action == .query && imageTransmission.identifier == 0 {
+                // kitty ignores a query that names no image id, even one that names an image
+                // number: it neither replies nor stores anything.
+                DLog("execute: ignoring a query with no image id")
+                break
+            }
             let result = executeTransmit(imageTransmission,
                                 display: nil,
                                 payload: command.payload,
@@ -414,13 +422,21 @@ class KittyImageController: NSObject {
                                  query: Bool) -> Bool {
         DLog("executeTransmit BEGIN - id=\(command.identifier) (0x\(String(command.identifier, radix: 16))) imageNumber=\(command.imageNumber) more=\(command.more) allocationAllowed=\(command.allocationAllowed) query=\(query) payloadLength=\(payload.count) hasDisplay=\(display != nil)")
         var modifiedCommand = command
+        if query {
+            // kitty's reply to a query names only the image id.
+            modifiedCommand.placement = 0
+        }
 
         if command.allocationAllowed && command.imageNumber > 0 {
             // Have not yet recursed after allocating an image ID.
             DLog("executeTransmit: allocationAllowed && imageNumber > 0, checking identifier")
             if command.identifier > 0 {
                 RLog("executeTransmit: ERROR - both i and I specified")
-                respondToTransmit(command, display: display, error: "EINVAL:Can't give both i and I")
+                // kitty refuses the command before it looks at m=, so even the first chunk of a
+                // chunked transmission gets this reply.
+                var refused = command
+                refused.more = .finalChunk
+                respondToTransmit(refused, error: Self.bothIdAndNumberError)
                 return false
             }
 
@@ -429,7 +445,7 @@ class KittyImageController: NSObject {
             DLog("executeTransmit: allocated identifier=\(modifiedCommand.identifier)")
             if modifiedCommand.identifier == 0 {
                 RLog("executeTransmit: ERROR - out of identifiers")
-                respondToTransmit(command, display: display, error: "ENOSPC:Out of identifiers")
+                respondToTransmit(command, error: "ENOSPC:Out of identifiers")
                 return false
             }
             modifiedCommand.allocationAllowed = false
@@ -442,7 +458,7 @@ class KittyImageController: NSObject {
         DLog("executeTransmit: reallyExecuteTransmit returned error=\(String(describing: error))")
         if !responseAlreadySent && (error != nil || display == nil) {
             DLog("executeTransmit: calling respondToTransmit (error=\(String(describing: error)), display=\(display == nil ? "nil" : "present"))")
-            respondToTransmit(responseTransmission(for: modifiedCommand), display: display, error: error)
+            respondToTransmit(responseTransmission(for: modifiedCommand), error: error)
         }
         let result = error == nil
         DLog("executeTransmit END - returning \(result)")
@@ -568,18 +584,18 @@ class KittyImageController: NSObject {
                         if displayError != nil {
                             // Return display error as the overall error
                             DLog("reallyExecuteTransmit: executeDisplay returned error=\(String(describing: displayError))")
-                            respondToTransmit(responseTransmission(for: command), display: display, error: displayError)
+                            respondToTransmit(responseTransmission(for: command), error: displayError)
                             responseAlreadySent = true
                             return displayError
                         }
                         // Send the combined response for successful transmit+display
                         DLog("reallyExecuteTransmit: executeDisplay succeeded, sending response")
-                        respondToTransmit(responseTransmission(for: command), display: display, error: nil)
+                        respondToTransmit(responseTransmission(for: command), error: nil)
                         responseAlreadySent = true
                     } else {
                         let error = "ENOENT:Image not found after transmission"
                         RLog("reallyExecuteTransmit: ERROR - image not found for key=\(imageKey) (id=\(modifiedCommand.identifier)) after transmission")
-                        respondToTransmit(responseTransmission(for: command), display: display, error: error)
+                        respondToTransmit(responseTransmission(for: command), error: error)
                         responseAlreadySent = true
                         return error
                     }
@@ -678,13 +694,30 @@ class KittyImageController: NSObject {
         // but a single transmission should post one notification, not one per step. Each redundant
         // notification triggers a full draws() rebuild plus a redraw request in the delegate.
         var changed = false
-        if !query && image.metadata.identifier != 0 {
+        if query {
+            // A query only checks that the image could be loaded. As in kitty, nothing is stored,
+            // so no later command can display the queried image.
+            DLog("transmissionDidFinish: not storing the image of a query")
+            return
+        }
+        if image.metadata.identifier != 0 {
             DLog("transmissionDidFinish: storing image with identifier=\(image.metadata.identifier) (0x\(String(image.metadata.identifier, radix: 16))) cost=\(image.cost)")
-            let evicted = handleEvictions(_images.insert(key: UInt64(image.metadata.identifier), value: image, cost: image.cost))
+            let key = UInt64(image.metadata.identifier)
+            var image = image
+            if let previous = _images.peek(key) {
+                // Sending an image again under an id that is in use replaces its pixels but, as in
+                // kitty, keeps its number and its place among images with the same number. The new
+                // transmission has no number of its own: a command naming both an id and a number
+                // is refused before it gets here, and an id chosen for a command that named only a
+                // number is always one that no image has.
+                image.metadata.imageNumber = previous.metadata.imageNumber
+                image.sequence = previous.sequence
+            }
+            let evicted = handleEvictions(_images.insert(key: key, value: image, cost: image.cost))
             let repointed = repointPlacements(toReplacementImage: image)
             changed = evicted || repointed
         } else {
-            DLog("transmissionDidFinish: storing image with lastImageKey (query=\(query), identifier=\(image.metadata.identifier))")
+            DLog("transmissionDidFinish: storing image with lastImageKey")
             changed = handleEvictions(_images.insert(key: Self.lastImageKey, value: image, cost: image.cost))
         }
         DLog("transmissionDidFinish: total images in cache: \(_images.keys.count)")
@@ -1173,43 +1206,67 @@ class KittyImageController: NSObject {
         return (string as NSString).replacingControlCharactersWithSpace()
     }
 
+    // The reply to a command that names both an image id (i=) and an image number (I=), which
+    // kitty refuses whatever the action.
+    private static let bothIdAndNumberError = "EINVAL:Must not specify both image id and image number"
+
+    // Builds a reply in kitty's format: "i=<id>" when the image id is nonzero, then ",I=<number>"
+    // when the image number is nonzero, then ",p=<placement>" when the placement id is nonzero,
+    // then ";" and the message, all inside an APC sequence. The comma before I= and p= is written
+    // even when nothing comes before it, so a reply naming only a number begins with a comma, as
+    // kitty's does. A command that names neither an image id nor an image number gets no reply,
+    // because the reply arrives on the program's input and nothing in it would tell the program
+    // which command it answers; this returns nil for such a command.
+    private static func response(identifier: UInt32,
+                                 imageNumber: UInt32,
+                                 placement: UInt32,
+                                 error: String?) -> String? {
+        guard identifier != 0 || imageNumber != 0 else {
+            return nil
+        }
+        var keys = ""
+        if identifier != 0 {
+            keys += "i=\(identifier)"
+        }
+        if imageNumber != 0 {
+            keys += ",I=\(imageNumber)"
+        }
+        if placement != 0 {
+            keys += ",p=\(placement)"
+        }
+        let message = error.map { sanitizedResponseMessage($0) } ?? "OK"
+        return "\u{1B}_G" + keys + ";" + message + "\u{1B}\\"
+    }
+
     func respondToTransmit(_ imageTransmission: KittyImageCommand.ImageTransmission,
-                            display: KittyImageCommand.ImageDisplay?,
-                            error: String?) {
+                           error: String?) {
         DLog("respondToTransmit: id=\(imageTransmission.identifier) (0x\(String(imageTransmission.identifier, radix: 16))) more=\(imageTransmission.more) verbosity=\(imageTransmission.verbosity) error=\(String(describing: error))")
         if imageTransmission.more == .expectMore {
             // This is undocumented by the spec.
             DLog("respondToTransmit: more=expectMore, not sending response")
             return
         }
-        var args = [String]()
-        args.append("i=\(imageTransmission.identifier)")
-        if imageTransmission.imageNumber > 0 {
-            args.append("I=\(imageTransmission.imageNumber)")
-        }
-        if let p = display?.placement {
-            args.append("p=\(p)")
-        }
-        let semi = args.isEmpty ? "" : ";"
-        let payload = args.joined(separator: ",") + semi + (error.map { Self.sanitizedResponseMessage($0) } ?? "OK")
-        let message = "\u{1B}_G\(payload)\u{1B}\\"
-
         switch imageTransmission.verbosity {
         case .normal:
-            DLog("respondToTransmit: verbosity=normal, sending response: \(payload)")
-            delegate?.kittyImageControllerReport(message: message)
+            break
         case .query:
-            if error != nil {
-                DLog("respondToTransmit: verbosity=query with error, sending response: \(payload)")
-                delegate?.kittyImageControllerReport(message: message)
-            } else {
+            if error == nil {
                 DLog("respondToTransmit: verbosity=query with no error, NOT sending response")
+                return
             }
-            return
         case .quiet:
             DLog("respondToTransmit: verbosity=quiet, NOT sending response (error would have been: \(String(describing: error)))")
             return
         }
+        guard let message = Self.response(identifier: imageTransmission.identifier,
+                                          imageNumber: imageTransmission.imageNumber,
+                                          placement: imageTransmission.placement,
+                                          error: error) else {
+            DLog("respondToTransmit: the command names neither an image id nor an image number, NOT sending response")
+            return
+        }
+        DLog("respondToTransmit: sending response: \(message)")
+        delegate?.kittyImageControllerReport(message: message)
     }
 
     // MARK: - Display
@@ -1217,6 +1274,17 @@ class KittyImageController: NSObject {
     func executeDisplay(_ command: KittyImageCommand.ImageDisplay) {
         DLog("executeDisplay BEGIN - identifier=\(command.identifier) (0x\(String(command.identifier, radix: 16))) placement=\(command.placement) createUnicodePlaceholder=\(command.createUnicodePlaceholder) rows=\(command.r) cols=\(command.c) q=\(command.q)")
         DLog("executeDisplay: _images has \(_images.keys.count) images, keys=\(_images.keys.map { "0x\(String($0, radix: 16))" })")
+        if command.identifier != 0 && command.number != 0 {
+            RLog("executeDisplay: ERROR - both i and I specified")
+            respondToDisplay(error: Self.bothIdAndNumberError,
+                             identifier: command.identifier,
+                             imageNumber: command.number,
+                             placement: command.placement,
+                             q: command.q)
+            return
+        }
+        // kitty's reply when no image has the id or number the command names.
+        let notFoundError = "ENOENT:Put command refers to non-existent image with id: \(command.identifier) and number: \(command.number)"
         if command.identifier != 0 {
             // The spec alludes to multiple images having the same ID but doesn't say what to do
             // when you try to display that ID ("Delete newest image with the specified number…")
@@ -1231,7 +1299,7 @@ class KittyImageController: NSObject {
                                  q: command.q)
             } else {
                 RLog("executeDisplay: NO IMAGE FOUND for identifier=\(command.identifier) (0x\(String(command.identifier, radix: 16))) - available keys: \(_images.keys.map { "0x\(String($0, radix: 16))" })")
-                respondToDisplay(error: "ENOENT:Put command refers to non-existent image",
+                respondToDisplay(error: notFoundError,
                                  identifier: command.identifier,
                                  imageNumber: 0,
                                  placement: command.placement,
@@ -1257,7 +1325,7 @@ class KittyImageController: NSObject {
                                  q: command.q)
             } else {
                 RLog("executeDisplay: NO IMAGE FOUND for number=\(command.number)")
-                respondToDisplay(error: "ENOENT:Put command refers to non-existent image",
+                respondToDisplay(error: notFoundError,
                                  identifier: 0,
                                  imageNumber: command.number,
                                  placement: command.placement,
@@ -1442,23 +1510,15 @@ class KittyImageController: NSObject {
             DLog("respondToDisplay: q=1 and no error, NOT sending response")
             return
         }
-        // The keys are written in a fixed order, i then I then p, and a key whose value is 0 is left
-        // out, as kitty does.
-        let keys: [(String, UInt32)] = [("i", identifier), ("I", imageNumber), ("p", placement)]
-        let parameters = keys.compactMap { key, value in
-            value == 0 ? nil : "\(key)=\(value)"
-        }.joined(separator: ",")
-        let pre = "\u{1B}_G"
-        let post = "\u{1B}\\"
-        let errorOrOK = error.map { Self.sanitizedResponseMessage($0) } ?? "OK"
-        let message =
-            if parameters.isEmpty {
-                errorOrOK
-            } else {
-                parameters + ";" + errorOrOK
-            }
+        guard let message = Self.response(identifier: identifier,
+                                          imageNumber: imageNumber,
+                                          placement: placement,
+                                          error: error) else {
+            DLog("respondToDisplay: the command names neither an image id nor an image number, NOT sending response")
+            return
+        }
         DLog("respondToDisplay: sending response: \(message)")
-        delegate?.kittyImageControllerReport(message: pre + message + post)
+        delegate?.kittyImageControllerReport(message: message)
     }
 
     func executeLoadAnimationFrame(_ command: KittyImageCommand.AnimationFrameLoading) {

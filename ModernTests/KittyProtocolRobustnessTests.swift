@@ -489,7 +489,7 @@ final class KittyProtocolRobustnessTests: XCTestCase {
         run(controller, "a=t,f=100,t=d,q=2;" + redPNGBase64)
         run(controller, "a=p,I=9,c=1,r=1")
         XCTAssertEqual(controller.draws().count, 0, "the image with no id or number must not be placed")
-        XCTAssertEqual(delegate.reports, ["\u{1B}_GI=9;ENOENT:Put command refers to non-existent image\u{1B}\\"])
+        XCTAssertEqual(delegate.reports, ["\u{1B}_G,I=9;ENOENT:Put command refers to non-existent image with id: 0 and number: 9\u{1B}\\"])
     }
 
     // MARK: - Files and shared memory
@@ -554,10 +554,10 @@ final class KittyProtocolRobustnessTests: XCTestCase {
     // MARK: - File transmission (t=f): the denylist and its replies
 
     /// The one reply the kitty specification asks for when a file cannot be read, whatever the
-    /// reason, so that the reply reveals nothing about the file system. The p=0 is there because
-    /// these tests transmit and display (a=T).
+    /// reason, so that the reply reveals nothing about the file system. These tests transmit and
+    /// display (a=T) with no placement id, and a placement id of 0 is left out of the reply.
     private func fileReadFailure(id: Int) -> String {
-        return "\u{1B}_Gi=\(id),p=0;EBADF:Failed to read image file\u{1B}\\"
+        return "\u{1B}_Gi=\(id);EBADF:Failed to read image file\u{1B}\\"
     }
 
     /// A new directory under the test's temporary directory, spelled as resolution spells it.
