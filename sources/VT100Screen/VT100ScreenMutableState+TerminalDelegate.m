@@ -1509,7 +1509,11 @@ typedef struct {
         [self.currentGrid scrollRect:VT100GridRectMake(left, top, width, height)
                               downBy:MIN(n, self.currentGrid.size.height)
                            softBreak:NO];
-        [self clearTriggerLine];
+        // As in xterm and kitty, IL moves the cursor to the left margin, which is the first
+        // column when no left margin is set. This also cancels a pending wrap. carriageReturn
+        // moves a cursor that is left of the left margin to the first column instead, but the
+        // cursor is inside the scroll region here, so it always goes to the left margin.
+        [self carriageReturn];
     }
 }
 
@@ -1547,7 +1551,11 @@ typedef struct {
                                                        self.currentGrid.bottomMargin - self.currentGrid.cursorY + 1)
                               downBy:-MIN(n, self.currentGrid.size.height)
                            softBreak:NO];
-        [self clearTriggerLine];
+        // As in xterm and kitty, DL moves the cursor to the left margin, which is the first
+        // column when no left margin is set. This also cancels a pending wrap. carriageReturn
+        // moves a cursor that is left of the left margin to the first column instead, but the
+        // cursor is inside the scroll region here, so it always goes to the left margin.
+        [self carriageReturn];
     }
 }
 

@@ -1941,10 +1941,19 @@ static BOOL sOSC7DisabledWarningShown;
     } else if (after) {
         // No form of Erase in Display moves the cursor, so a pending wrap stays pending, as in
         // kitty. While a wrap is pending at the right edge of the screen, the cursor column equals
-        // the width and x1 is clamped to the last column, so ED 0 erases the last column's
-        // character. EL 0 does not, and neither does kitty's ED 0.
-        x1 = MIN(self.currentGrid.cursor.x, self.currentGrid.size.width - 1);
-        yStart = self.currentGrid.cursor.y;
+        // the width, which is past the end of the cursor's row. ED 0 then erases nothing on the
+        // cursor's row and starts at the first column of the row below, just as EL 0 erases
+        // nothing and as kitty's ED 0 does. When the cursor is on the last row, yStart is past
+        // the last row and nothing is erased. Because no cell of the cursor's row is erased, a
+        // mark saying that the row wraps onto the next one stays even though the next row is
+        // now empty; kitty also keeps its row marked as wrapped.
+        if (self.currentGrid.cursor.x >= self.currentGrid.size.width) {
+            x1 = 0;
+            yStart = self.currentGrid.cursor.y + 1;
+        } else {
+            x1 = self.currentGrid.cursor.x;
+            yStart = self.currentGrid.cursor.y;
+        }
         x2 = self.currentGrid.size.width - 1;
         y2 = self.currentGrid.size.height - 1;
         if (x1 == 0 && yStart == 0 && [iTermAdvancedSettingsModel saveScrollBufferWhenClearing] && self.terminal.softAlternateScreenMode) {
@@ -1968,6 +1977,12 @@ static BOOL sOSC7DisabledWarningShown;
     }
     if (after) {
         [self removeSoftEOLBeforeCursor];
+    }
+    if (yStart > y2) {
+        // This happens only for ED 0 with a wrap pending on the last row, where nothing is left
+        // to erase.
+        [self clearTriggerLine];
+        return;
     }
     VT100GridRun theRun = VT100GridRunFromCoords(VT100GridCoordMake(x1, yStart),
                                                  VT100GridCoordMake(x2, y2),

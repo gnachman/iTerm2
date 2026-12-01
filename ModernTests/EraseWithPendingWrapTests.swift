@@ -15,7 +15,8 @@
 //    ends in the last column, erasing the last column would remove the match's final character.
 //  - EL 1, EL 2, DECSEL 2, ED 1 and ED 2 erase the whole cursor row, and the ED forms erase the
 //    rows above or the whole screen as well.
-//  - ED 0 and DECSED 0 erase the last column and every row below.
+//  - ED 0 and DECSED 0 erase every row below the cursor's row and nothing on it, as in kitty, so
+//    the last column keeps its character. On the last row they erase nothing.
 //  - ED 3 erases only the scrollback.
 //
 //  These tests feed the sequences through the real parser and check the screen and where the next
@@ -157,14 +158,62 @@ final class EraseWithPendingWrapTests: XCTestCase {
 
     // MARK: - Erase in Display
 
-    // ED 0 starts erasing at the last column, so the last character of the row is erased along
-    // with every row below, and the wrap stays pending.
-    func testED0WithWrapPendingErasesTheLastColumnAndBelowAndKeepsTheWrapPending() {
+    // While a wrap is pending, the cursor is past the end of its row, so ED 0 erases every row
+    // below and nothing on the cursor's row, and the wrap stays pending.
+    func testED0WithWrapPendingErasesOnlyTheRowsBelowAndKeepsTheWrapPending() {
         feed(csi("3;1H") + "xyz")
         fillRow(0)
         feed(csi("J"))
         XCTAssertEqual(rows[2], "..........", "the rows below should be erased")
-        assertWrapStillPending("abcdefghi.")
+        assertWrapStillPending("abcdefghij")
+    }
+
+    func testED0WithExplicitParameterAndWrapPendingErasesOnlyTheRowsBelow() {
+        feed(csi("3;1H") + "xyz")
+        fillRow(0)
+        feed(csi("0J"))
+        XCTAssertEqual(rows[2], "..........", "the rows below should be erased")
+        assertWrapStillPending("abcdefghij")
+    }
+
+    // On the last row there is no row below, so ED 0 erases nothing at all. The wrap stays
+    // pending, so Z scrolls the screen up by one row and lands at the start of the new bottom row.
+    func testED0WithWrapPendingOnTheLastRowErasesNothing() {
+        feed(csi("1;1H") + "xyz")
+        fillRow(Self.height - 1)
+        feed(csi("J"))
+        XCTAssertEqual(rows[0], "xyz.......", "the rows above should be left alone")
+        XCTAssertEqual(rows[Int(Self.height) - 1], "abcdefghij", "the cursor's row should be left alone")
+        XCTAssertEqual(cursor.x, Self.width, "the wrap should still be pending")
+        XCTAssertEqual(cursor.y, Self.height - 1)
+        feed("Z")
+        XCTAssertEqual(rows[Int(Self.height) - 2], "abcdefghij")
+        XCTAssertEqual(rows[Int(Self.height) - 1], "Z.........",
+                       "the next character should go to the start of a new bottom row")
+    }
+
+    // Without a pending wrap, ED 0 from the last column erases that column and every row below.
+    func testED0FromTheLastColumnWithoutAPendingWrapErasesTheLastColumn() {
+        feed(csi("3;1H") + "xyz")
+        fillRow(0)
+        feed(csi("1;10H"))
+        XCTAssertEqual(cursor.x, Self.width - 1, "precondition: no wrap is pending")
+        feed(csi("J"))
+        XCTAssertEqual(rows[0], "abcdefghi.")
+        XCTAssertEqual(rows[2], "..........", "the rows below should be erased")
+        XCTAssertEqual(cursor.x, Self.width - 1, "the cursor should not move")
+        XCTAssertEqual(cursor.y, 0)
+    }
+
+    // ESC V followed by ESC W puts the screen in ISO protected mode without protecting anything,
+    // so ED 0 erases through the path that honors protection. As on the other path, ED 0 leaves
+    // the cursor's row alone while a wrap is pending and erases the rows below to spaces.
+    func testED0InISOProtectedModeWithWrapPendingErasesOnlyTheRowsBelow() {
+        feed(csi("3;1H") + "xyz")
+        fillRow(0, with: ["abcdefghi", "\u{1b}V", "\u{1b}W", "j"])
+        feed(csi("J"))
+        XCTAssertEqual(rows[2], "          ", "the rows below should be erased")
+        assertWrapStillPending("abcdefghij", nextRowAfterZ: "Z         ")
     }
 
     // ED 1 erases every row above the cursor and the whole cursor row, and the wrap stays
@@ -211,11 +260,25 @@ final class EraseWithPendingWrapTests: XCTestCase {
 
     // MARK: - Selective Erase in Display and erases that honor protection
 
-    // Like ED 0, DECSED 0 erases the last column and keeps the wrap pending.
-    func testDECSED0WithWrapPendingErasesTheLastColumnAndKeepsTheWrapPending() {
+    // Like ED 0, DECSED 0 leaves the cursor's row alone while a wrap is pending, erases the rows
+    // below, and keeps the wrap pending.
+    func testDECSED0WithWrapPendingErasesOnlyTheRowsBelowAndKeepsTheWrapPending() {
+        feed(csi("3;1H") + "xyz")
         fillRow(0)
         feed(csi("?J"))
-        assertWrapStillPending("abcdefghi.")
+        XCTAssertEqual(rows[2], "..........", "the rows below should be erased")
+        assertWrapStillPending("abcdefghij")
+    }
+
+    // DECSCA puts the screen in DEC protected mode whatever its parameter, so DECSED 0 erases
+    // through the path that honors protection. Nothing is protected, so the rows below are erased
+    // to spaces, and the cursor's row is left alone while the wrap is pending.
+    func testDECSED0InDECProtectedModeWithWrapPendingErasesOnlyTheRowsBelow() {
+        feed(csi("3;1H") + "xyz")
+        fillRow(0, with: [csi("0\"q"), "abcdefghij"])
+        feed(csi("?J"))
+        XCTAssertEqual(rows[2], "          ", "the rows below should be erased")
+        assertWrapStillPending("abcdefghij", nextRowAfterZ: "Z         ")
     }
 
     // DECSCA puts the screen in DEC protected mode whatever its parameter, so DECSED 2 erases

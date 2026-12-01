@@ -1,0 +1,12 @@
+# kitty 0.51.1
+# Recorded by tests/terminal-compat/record_kitty.py from cases/dl-below-region.case. Do not edit by hand.
+# case-sha256: 83995d2b8baa55c6771c63cf7e16b24a8403acc50d2750a57f4994152b81ac8b
+# DL (CSI M) with a scroll region of rows 1 to 3 and the cursor on row 5, column 5.
+size 20x6
+|abcdefghijklmnopqrst|
+|ABCDEFGHIJKLMNOPQRST|
+|01234567890123456789|
+|uvwxyzuvwxyzuvwxyzuv|
+|                    |
+|                    |
+cursor row 5 col 5

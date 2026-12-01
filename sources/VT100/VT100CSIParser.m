@@ -831,7 +831,9 @@ static void SetCSITypeAndDefaultParameters(CSIParam *param, VT100Token *result) 
             break;
         case 'S':
             result->type = XTERMCC_SU;
-            SetCSICountParameterDefaultingToOne(param, 0);
+            // Unlike most counts, an explicit 0 stays 0, so CSI 0 S scrolls nothing. kitty does
+            // the same, and Scroll Down (CSI 0 T, below) also keeps an explicit 0.
+            iTermParserSetCSIParameterIfDefault(param, 0, 1);
             break;
         case 'T':
             if (param->count < 2) {

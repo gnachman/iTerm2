@@ -1,0 +1,13 @@
+# il-origin-mode
+description: IL (CSI L) with a scroll region of rows 2 to 4, origin mode on, and the cursor on row 1, column 5 of the region.
+# Four rows of text, then a scroll region of rows 2 to 4 and origin mode, then
+# the cursor goes to row 1, column 5 of the region, which is row 2 of the screen.
+send: \e[1;1Habcdefghijklmnopqrst
+send: \e[2;1HABCDEFGHIJKLMNOPQRST
+send: \e[3;1H01234567890123456789
+send: \e[4;1Huvwxyzuvwxyzuvwxyzuv
+send: \e[2;4r
+send: \e[?6h
+send: \e[1;5H
+# The sequence under test.
+send: \e[L

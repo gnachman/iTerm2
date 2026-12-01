@@ -7,6 +7,9 @@
 //  CSI 0 P deletes one character just as CSI P does. These tests feed each such sequence with an
 //  explicit 0 through the real parser and check that it acts once.
 //
+//  Scroll Up (CSI Pn S) and Scroll Down (CSI Pn T) are the exceptions: as in kitty, an explicit
+//  count of 0 scrolls nothing.
+//
 
 import XCTest
 @testable import iTerm2SharedARC
@@ -147,10 +150,20 @@ final class CSICountOfZeroTests: XCTestCase {
         XCTAssertEqual(rows, ["b.........", "c.........", "..........", ".........."])
     }
 
-    func testSUWithCountOfZeroScrollsUpOneLine() {
+    func testSUWithCountOfZeroDoesNothing() {
         printThreeRowsAndHome()
         feed(csi("0S"))
-        XCTAssertEqual(rows, ["b.........", "c.........", "..........", ".........."])
+        XCTAssertEqual(rows, ["a.........", "b.........", "c.........", ".........."])
+        XCTAssertEqual(cursor.x, 0)
+        XCTAssertEqual(cursor.y, 0)
+    }
+
+    func testSDWithCountOfZeroDoesNothing() {
+        printThreeRowsAndHome()
+        feed(csi("0T"))
+        XCTAssertEqual(rows, ["a.........", "b.........", "c.........", ".........."])
+        XCTAssertEqual(cursor.x, 0)
+        XCTAssertEqual(cursor.y, 0)
     }
 
     /// CSI Pn ^ is the scroll down sequence as ECMA-48 misprinted it, which xterm also accepts.
