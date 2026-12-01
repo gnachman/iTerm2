@@ -41,7 +41,6 @@
 #import "SendTextTrigger.h"
 #import "SetDirectoryTrigger.h"
 #import "SetHostnameTrigger.h"
-#import "StopTrigger.h"
 #import "iTermHyperlinkTrigger.h"
 #import "Trigger.h"
 #import <ColorPicker/ColorPicker.h>
