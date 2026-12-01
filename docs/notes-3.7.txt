@@ -457,3 +457,9 @@ Bug Fixes:
   old profile’s zoom, triggers and Instant
   Replay setting and ignored later edits to
   them.
+- ⌘-clicking a hyperlink to a file whose
+  address ended in a GitHub-style line, such as
+  #L10 or #L10-L20, now opens your editor at
+  that line. Before, VS Code and other editors
+  tried to open a file named like
+  “file.txt:L10”. Issue 13239.
