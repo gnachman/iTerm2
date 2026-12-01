@@ -824,6 +824,14 @@ exist before the first conversion.
     finds settings for the chosen profile's type. Placeholders under Profiles open the classic
     window at the chosen profile (`SettingsClassicLocation.inProfile`). “No profile selected.”
     when the filter leaves none. Not yet: Edit Session, page title naming the profile.
+  - Profile list actions (second commit): `ProfileListActions` (Swift, shared) does add,
+    remove (confirmation), duplicate, set as default, bulk copy, import JSON, save one/all as
+    JSON, moved from ProfilePreferencesViewController, whose IBActions now call it (add still
+    selects the General tab and focuses the name field there). The new window's list has +, −
+    and the same actions menu; bulk copy gets its window controller from the classic panel
+    (`bulkCopyControllerForProfileWithGuid:`, all categories, since the classic panel's tabs
+    reflect its own profile). Strings keep their ProfilePreferences.* keys, as Swift
+    String(localized:) so extraction still finds them.
 ## Phase 0b notes (snapshot tool research)
 
 - Panes: PreferencePanel `searchableViewControllers` (PreferencePanel.m:~1432; not in the

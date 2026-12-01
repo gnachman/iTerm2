@@ -67,6 +67,7 @@
  *  additional profile: parameter. The analog of iTermPreferences is iTermProfilePreferences.
  *  */
 #import "PreferencePanel.h"
+#import "BulkCopyProfilePreferencesWindowController.h"
 #import "SFSymbolEnum/SFSymbolEnum.h"
 
 #import "AppearancePreferencesViewController.h"
@@ -1469,6 +1470,11 @@ andEditComponentWithIdentifier:(NSString *)identifier
     [self window];
     [self buildSearchEngineIfNeeded];
     return [gSearchEngine documentsMatchingQuery:query allowedProfileTypes:profileTypes];
+}
+
+- (NSWindowController *)bulkCopyControllerForProfileWithGuid:(NSString *)guid {
+    [self window];
+    return [_profilesViewController bulkCopyControllerForProfileWithGuid:guid allCategories:YES];
 }
 
 - (NSArray<iTermPreferencesSearchDocument *> *)allSearchDocuments {

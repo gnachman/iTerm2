@@ -49,7 +49,41 @@ final class SettingsProfileListViewController: NSViewController, ProfileListView
         }
         updateTagsButton()
 
-        let bar = NSStackView(views: [NSView(), tagsButton])
+        let actions = ProfileListActions(model: model, listView: listView) { [weak self] in
+            self?.view.window
+        }
+        self.actions = actions
+        addButton.image = NSImage(named: NSImage.addTemplateName)
+        addButton.setAccessibilityLabel(String(localized: "Settings.ProfileList.Add",
+                                               defaultValue: "New Profile",
+                                               comment: "VoiceOver name of the + button under the profile list in Settings, which adds a profile"))
+        addButton.setAccessibilityIdentifier("addProfile")
+        addButton.onAction = { [weak actions] in
+            actions?.addProfile()
+        }
+        removeButton.image = NSImage(named: NSImage.removeTemplateName)
+        removeButton.setAccessibilityLabel(String(localized: "Settings.ProfileList.Remove",
+                                                  defaultValue: "Delete Profile",
+                                                  comment: "VoiceOver name of the − button under the profile list in Settings, which deletes the selected profile"))
+        removeButton.setAccessibilityIdentifier("removeProfile")
+        removeButton.onAction = { [weak actions] in
+            actions?.removeProfile()
+        }
+        for button in [addButton, removeButton] {
+            button.bezelStyle = .smallSquare
+            button.imagePosition = .imageOnly
+            button.translatesAutoresizingMaskIntoConstraints = false
+            button.widthAnchor.constraint(equalToConstant: 24).isActive = true
+        }
+        configureActionsMenu(actions)
+        updateButtons()
+        // Whether − can remove depends on how many profiles there are, which can change anywhere.
+        modelObserver = NotificationCenter.default.addObserver(forName: .reloadAddressBook, object: nil,
+                                                               queue: .main) { [weak self] _ in
+            self?.updateButtons()
+        }
+
+        let bar = NSStackView(views: [addButton, removeButton, actionsButton, NSView(), tagsButton])
         bar.orientation = .horizontal
         bar.spacing = 4
         bar.edgeInsets = NSEdgeInsets(top: 4, left: 6, bottom: 6, right: 6)
@@ -74,6 +108,89 @@ final class SettingsProfileListViewController: NSViewController, ProfileListView
 
     /// The bar under the list, for buttons that act on profiles.
     private(set) var bar: NSStackView?
+    /// What the buttons do (shared with the classic window).
+    private(set) var actions: ProfileListActions?
+    private var modelObserver: NSObjectProtocol?
+
+    deinit {
+        if let modelObserver {
+            NotificationCenter.default.removeObserver(modelObserver)
+        }
+    }
+    let addButton = SettingsFormButton(title: "")
+    let removeButton = SettingsFormButton(title: "")
+    /// The actions menu, as in the classic window.
+    let actionsButton = NSPopUpButton(frame: .zero, pullsDown: true)
+
+    /// Makes the bulk copy window for a profile (the classic window's panes know the categories
+    /// and keys).
+    var makeBulkCopyController: (String) -> NSWindowController? = { guid in
+        PreferencePanel.sharedInstance().bulkCopyControllerForProfile(withGuid: guid)
+    }
+
+    private func configureActionsMenu(_ actions: ProfileListActions) {
+        actionsButton.bezelStyle = .smallSquare
+        actionsButton.translatesAutoresizingMaskIntoConstraints = false
+        actionsButton.setAccessibilityIdentifier("profileActions")
+        let menu = NSMenu()
+        // A pull-down's first item is its title.
+        let title = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+        title.image = NSImage(named: NSImage.actionTemplateName)
+        menu.addItem(title)
+        actionsButton.setAccessibilityLabel(String(localized: "Settings.ProfileList.OtherActions",
+                                                   defaultValue: "Other Actions…",
+                                                   comment: "VoiceOver name of the menu of actions under the profile list in Settings"))
+        func add(_ title: String, _ perform: @escaping (ProfileListActions) -> Void) {
+            let item = SettingsMenuItem(title: title) { [weak actions] in
+                if let actions {
+                    perform(actions)
+                }
+            }
+            menu.addItem(item)
+        }
+        add(String(localized: "Settings.ProfileList.SetAsDefault", defaultValue: "Set as Default",
+                   comment: "Menu item under the profile list in Settings: makes the selected profile the default")) {
+            $0.setAsDefault()
+        }
+        menu.addItem(.separator())
+        add(String(localized: "Settings.ProfileList.Duplicate", defaultValue: "Duplicate Profile",
+                   comment: "Menu item under the profile list in Settings: adds a copy of the selected profile")) {
+            $0.duplicateProfile()
+        }
+        // As in the classic window.
+        menu.items.last?.keyEquivalent = "="
+        add(String(localized: "Settings.ProfileList.BulkCopy", defaultValue: "Bulk Copy from Selected Profile…",
+                   comment: "Menu item under the profile list in Settings: copies chosen settings from the selected profile to others")) {
+            [weak self] actions in
+            guard let make = self?.makeBulkCopyController else {
+                return
+            }
+            actions.bulkCopy(make: make)
+        }
+        menu.addItem(.separator())
+        add(String(localized: "Settings.ProfileList.SaveAsJSON", defaultValue: "Save Profile as JSON…",
+                   comment: "Menu item under the profile list in Settings: saves the selected profile to a JSON file")) {
+            $0.saveProfileAsJSON()
+        }
+        add(String(localized: "Settings.ProfileList.SaveAllAsJSON", defaultValue: "Save All Profiles as JSON…",
+                   comment: "Menu item under the profile list in Settings: saves every profile to a JSON file")) {
+            $0.saveAllProfilesAsJSON()
+        }
+        menu.addItem(.separator())
+        add(String(localized: "Settings.ProfileList.ImportJSON", defaultValue: "Import JSON Profiles…",
+                   comment: "Menu item under the profile list in Settings: adds profiles from JSON files")) {
+            $0.importJSONProfiles()
+        }
+        actionsButton.menu = menu
+    }
+
+    /// − needs a profile it may remove, the menu a profile, and + no filter text (a new profile
+    /// might not match it).
+    private func updateButtons() {
+        addButton.isEnabled = !(listView?.searchFieldHasText() ?? false)
+        removeButton.isEnabled = actions?.canRemove ?? false
+        actionsButton.isEnabled = actions?.hasSelection ?? false
+    }
 
     /// The profile chosen.
     var selectedGuid: String? {
@@ -119,7 +236,12 @@ final class SettingsProfileListViewController: NSViewController, ProfileListView
                 return
             }
         }
+        updateButtons()
         didSelect?(listView.selectedGuid)
+    }
+
+    func profileTableFilterDidChange(_ profileListView: ProfileListView!) {
+        updateButtons()
     }
 
     func profileTableTagsVisibilityDidChange(_ profileListView: ProfileListView!) {
@@ -157,4 +279,23 @@ final class SettingsProfileConditionContext: SettingsConditionContext {
     var profileType: ProfileType? { (profile as NSDictionary?)?.profileType }
     var isEditingCurrentSession: Bool { false }
     var isEditingTmuxSession: Bool { false }
+}
+
+/// A menu item that runs a closure.
+final class SettingsMenuItem: NSMenuItem {
+    private let perform: () -> Void
+
+    init(title: String, perform: @escaping () -> Void) {
+        self.perform = perform
+        super.init(title: title, action: #selector(run(_:)), keyEquivalent: "")
+        target = self
+    }
+
+    required init(coder: NSCoder) {
+        it_fatalError("init(coder:) has not been implemented")
+    }
+
+    @objc private func run(_ sender: Any?) {
+        perform()
+    }
 }

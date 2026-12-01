@@ -138,6 +138,9 @@ andEditComponentWithIdentifier:(NSString * _Nullable)identifier
                                                         allowedProfileTypes:(ProfileType)profileTypes;
 - (NSArray<iTermPreferencesSearchDocument *> *)allSearchDocuments;
 - (nullable id<iTermSearchableViewController>)viewControllerForDocumentOwnerIdentifier:(NSString *)ownerIdentifier;
+// For the new Settings window's profile list: a bulk copy window copying from a profile, with the
+// profile panes' categories and keys. Loads the window (without showing it).
+- (nullable NSWindowController *)bulkCopyControllerForProfileWithGuid:(NSString *)guid;
 
 #if ITERM_DEBUG
 // Debug-only: walk every tab/sub-tab and log controls whose localized text is
