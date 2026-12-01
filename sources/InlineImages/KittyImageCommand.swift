@@ -53,10 +53,22 @@ class KittyImageCommand: NSObject {
             case expectMore = "1"
             case finalChunk = "0"
         }
-        enum Verbosity: String {
-            case normal = "0"  // the documented behavior I guess?
-            case query = "1"  // suppress success response
-            case quiet = "2"  // supress error response
+        enum Verbosity {
+            case normal  // q=0: reply to success and to failure
+            case query  // q=1: reply only to failure
+            case quiet  // q=2 or more: never reply
+
+            // kitty reads q= as an unsigned number and treats every value above 1 as q=2.
+            init(level: UInt32) {
+                switch level {
+                case 0:
+                    self = .normal
+                case 1:
+                    self = .query
+                default:
+                    self = .quiet
+                }
+            }
         }
         var format: Format  // f
         var medium: Medium  // t
@@ -87,10 +99,14 @@ class KittyImageCommand: NSObject {
 
              <ESC>_Gi=31,s=1,v=1,a=q,t=d,f=24;AAAA<ESC>\<ESC>[c
              */
-            if let verbosity = extractEnum(from: dict, key: "q", defaultValue: Verbosity.normal) {
-                self.verbosity = verbosity
+            if let value = dict["q"] {
+                // A value that is not a number makes the whole command invalid, as in kitty.
+                guard let level = UInt32(value) else {
+                    return nil
+                }
+                verbosity = Verbosity(level: level)
             } else {
-                return nil
+                verbosity = .normal
             }
             if let format = extractEnum(from: dict, key: "f", defaultValue: Format.raw32) {
                 self.format = format
@@ -215,7 +231,16 @@ class KittyImageCommand: NSObject {
         // For example: 0xff0000ff is opaque red. 0x00ff0088 is translucent green
         var Y: UInt32
 
+        var identifier: UInt32  // i
+        var number: UInt32  // I
+        var placement: UInt32  // p
+        var q: UInt32
+
         init?(_ dict: [String: String]) {
+            identifier = dict["i"].compactMap { UInt32($0) } ?? 0
+            number = dict["I"].compactMap { UInt32($0) } ?? 0
+            placement = dict["p"].compactMap { UInt32($0) } ?? 0
+            q = dict["q"].compactMap { UInt32($0) } ?? 0
             x = dict["x"].compactMap { UInt32($0) } ?? 0
             y = dict["y"].compactMap { UInt32($0) } ?? 0
             s = dict["s"].compactMap { UInt32($0) } ?? 0
@@ -247,8 +272,16 @@ class KittyImageCommand: NSObject {
         var X: UInt32
         var Y: UInt32
         var blendingMode: BlendingMode  // C
+        var identifier: UInt32  // i
+        var number: UInt32  // I
+        var placement: UInt32  // p
+        var q: UInt32
 
         init?(_ dict: [String: String]) {
+            identifier = dict["i"].compactMap { UInt32($0) } ?? 0
+            number = dict["I"].compactMap { UInt32($0) } ?? 0
+            placement = dict["p"].compactMap { UInt32($0) } ?? 0
+            q = dict["q"].compactMap { UInt32($0) } ?? 0
             c = dict["c"].compactMap { UInt32($0) } ?? 0
             r = dict["r"].compactMap { UInt32($0) } ?? 0
             x = dict["x"].compactMap { UInt32($0) } ?? 0
@@ -279,8 +312,14 @@ class KittyImageCommand: NSObject {
         var c: UInt32
         var v: UInt32
         var identifier: UInt32  // i
+        var number: UInt32  // I
+        var placement: UInt32  // p
+        var q: UInt32
 
         init?(_ dict: [String: String]) {
+            number = dict["I"].compactMap { UInt32($0) } ?? 0
+            placement = dict["p"].compactMap { UInt32($0) } ?? 0
+            q = dict["q"].compactMap { UInt32($0) } ?? 0
             if let animationMode = extractEnum(from: dict, key: "s", defaultValue: AnimationMode.noMode) {
                 self.animationMode = animationMode
             } else {
@@ -309,8 +348,10 @@ class KittyImageCommand: NSObject {
         var x: UInt32  // x
         var y: UInt32  // y
         var z: Int32  // z
+        var q: UInt32
 
         init?(_ dict: [String: String]) {
+            q = dict["q"].compactMap { UInt32($0) } ?? 0
             d = dict["d"] ?? "a"
             imageId = dict["i"].compactMap { UInt32($0) } ?? 0
             placementId = dict["p"].compactMap { UInt32($0) } ?? 0
@@ -369,5 +410,72 @@ class KittyImageCommand: NSObject {
             return nil
         }
         payload = parts.count > 1 ? parts[1] : ""
+    }
+}
+
+// Decodes the base64 payload of a kitty graphics command as kitty does. kitty never rejects a
+// payload: it decodes characters up to the first one that is not in the standard base64
+// alphabet (A-Z, a-z, 0-9, "+" and "/"), so a padding "=", a newline, a space or any other
+// character ends the data, and the bytes decoded before it are kept. A trailing group of two
+// or three characters gives one or two bytes, and a single trailing character gives none. For
+// valid base64 the result is the same as Foundation's.
+enum KittyBase64 {
+    private static let invalid: UInt8 = 0xFF
+
+    // Maps a byte to its 6-bit value, or to `invalid` for a byte outside the alphabet.
+    private static let table: [UInt8] = {
+        var table = [UInt8](repeating: invalid, count: 256)
+        let alphabet = Array("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/".utf8)
+        for (value, character) in alphabet.enumerated() {
+            table[Int(character)] = UInt8(value)
+        }
+        return table
+    }()
+
+    static func decodedPrefix(_ string: String) -> Data {
+        var string = string
+        return string.withUTF8 { decodedPrefix($0) }
+    }
+
+    static func decodedPrefix(_ input: UnsafeBufferPointer<UInt8>) -> Data {
+        return table.withUnsafeBufferPointer { table in
+            var length = 0
+            while length < input.count && table[Int(input[length])] != invalid {
+                length += 1
+            }
+            let wholeGroups = length / 4
+            let leftover = length % 4
+            let outputCount = wholeGroups * 3 + max(0, leftover - 1)
+            var output = Data(count: outputCount)
+            guard outputCount > 0 else {
+                return output
+            }
+            output.withUnsafeMutableBytes { (raw: UnsafeMutableRawBufferPointer) in
+                let out = raw.bindMemory(to: UInt8.self)
+                var i = 0
+                var o = 0
+                for _ in 0..<wholeGroups {
+                    let a = table[Int(input[i])]
+                    let b = table[Int(input[i + 1])]
+                    let c = table[Int(input[i + 2])]
+                    let d = table[Int(input[i + 3])]
+                    out[o] = (a << 2) | (b >> 4)
+                    out[o + 1] = (b << 4) | (c >> 2)
+                    out[o + 2] = (c << 6) | d
+                    i += 4
+                    o += 3
+                }
+                if leftover >= 2 {
+                    let a = table[Int(input[i])]
+                    let b = table[Int(input[i + 1])]
+                    out[o] = (a << 2) | (b >> 4)
+                    if leftover == 3 {
+                        let c = table[Int(input[i + 2])]
+                        out[o + 1] = (b << 4) | (c >> 2)
+                    }
+                }
+            }
+            return output
+        }
     }
 }

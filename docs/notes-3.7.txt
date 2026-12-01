@@ -516,3 +516,11 @@ Bug Fixes:
   completions were offered while typing an
   expression inside \( in a string argument.
   They now are.
+- A kitty graphics image placed relative to a
+  parent image without naming one of its
+  placements is now placed relative to that
+  image instead of at the cursor. A display
+  command naming no image no longer shows the
+  last image sent without an id, and more
+  replies to kitty graphics commands match
+  kitty’s.

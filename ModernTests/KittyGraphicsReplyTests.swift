@@ -32,7 +32,10 @@ final class KittyGraphicsReplyTests: XCTestCase {
         func kittyImageControllerCursorCoord() -> VT100GridAbsCoord {
             return VT100GridAbsCoord(x: 0, y: 0)
         }
-        func kittyImageControllerMoveCursor(dx: Int, dy: Int) {}
+        var cursorMoves = 0
+        func kittyImageControllerMoveCursor(dx: Int, dy: Int) {
+            cursorMoves += 1
+        }
         func kittyImageControllerCellSize() -> NSSize {
             return NSSize(width: 10, height: 20)
         }
@@ -63,6 +66,14 @@ final class KittyGraphicsReplyTests: XCTestCase {
 
     private func reply(_ body: String) -> String {
         return "\u{1B}_G" + body + "\u{1B}\\"
+    }
+
+    private func makeController(budget: Int) -> (KittyImageController, RecordingDelegate) {
+        let delegate = RecordingDelegate()
+        delegates.append(delegate)
+        let controller = KittyImageController(imageCacheBudget: budget)
+        controller.delegate = delegate
+        return (controller, delegate)
     }
 
     // MARK: - No image id and no image number: no reply
@@ -289,5 +300,456 @@ final class KittyGraphicsReplyTests: XCTestCase {
         run(controller, "a=p,c=1,r=1,q=2")
         run(controller, "a=p,i=31,c=1,r=1,q=2")
         XCTAssertEqual(controller.draws().count, 0)
+    }
+
+    // MARK: - A transmit-and-display whose placement fails
+
+    // kitty builds the reply to a=T from the transmission before it places the image, so the reply
+    // is OK even when the placement then fails, and the image is kept.
+    func testTransmitAndDisplayWhosePlacementFailsRepliesWithTheTransmissionsResult() {
+        let (controller, delegate) = makeController()
+        run(controller, "a=T,f=100,t=d,i=5,P=9,Q=1,c=1,r=1;" + redPNGBase64)
+        XCTAssertFalse(controller.hasPlacement(imageID: 5, placementID: 0), "the parent image does not exist")
+        XCTAssertEqual(delegate.reports, [reply("i=5;OK")])
+        run(controller, "a=p,i=5,c=1,r=1,q=2")
+        XCTAssertEqual(controller.draws().count, 1, "the transmitted image was stored")
+    }
+
+    func testTransmitAndDisplayWhosePlacementFailsWithQuietOneGetsNoReply() {
+        let (controller, delegate) = makeController()
+        run(controller, "a=T,f=100,t=d,i=5,P=9,Q=1,c=1,r=1,q=1;" + redPNGBase64)
+        XCTAssertEqual(delegate.reports, [], "the transmission succeeded and q=1 suppresses OK")
+    }
+
+    func testTransmitAndDisplayOfAVirtualPlacementWithAParentRepliesOK() {
+        let (controller, delegate) = makeController()
+        run(controller, "a=T,f=100,t=d,i=5,U=1,P=9;" + redPNGBase64)
+        XCTAssertFalse(controller.hasPlacement(imageID: 5, placementID: 0))
+        XCTAssertEqual(delegate.reports, [reply("i=5;OK")])
+    }
+
+    // MARK: - Put errors carry kitty's texts
+
+    func testPutWithAMissingParentImageRepliesWithKittysText() {
+        let (controller, delegate) = makeController()
+        run(controller, "a=t,f=100,t=d,i=5,q=2;" + redPNGBase64)
+        run(controller, "a=p,i=5,P=9,Q=1")
+        XCTAssertFalse(controller.hasPlacement(imageID: 5, placementID: 0))
+        XCTAssertEqual(delegate.reports,
+                       [reply("i=5;ENOPARENT:Put command refers to a parent image with id: 9 that does not exist")])
+    }
+
+    func testPutWithAParentImageThatHasNoPlacementsRepliesWithKittysText() {
+        let (controller, delegate) = makeController()
+        run(controller, "a=t,f=100,t=d,i=5,q=2;" + redPNGBase64)
+        run(controller, "a=t,f=100,t=d,i=9,q=2;" + redPNGBase64)
+        run(controller, "a=p,i=5,P=9,Q=1")
+        XCTAssertEqual(delegate.reports,
+                       [reply("i=5;ENOPARENT:Put command refers to a parent image with id: 9 that has no placements")])
+    }
+
+    func testPutWithAMissingParentPlacementRepliesWithKittysText() {
+        let (controller, delegate) = makeController()
+        run(controller, "a=T,f=100,t=d,i=9,p=2,c=1,r=1,q=2;" + redPNGBase64)
+        run(controller, "a=t,f=100,t=d,i=5,q=2;" + redPNGBase64)
+        run(controller, "a=p,i=5,P=9,Q=1")
+        XCTAssertEqual(delegate.reports,
+                       [reply("i=5;ENOPARENT:Put command refers to a parent image placement with id: 9 and placement id: 1 that does not exist")])
+    }
+
+    func testVirtualPutWithAParentRepliesWithKittysText() {
+        let (controller, delegate) = makeController()
+        run(controller, "a=t,f=100,t=d,i=5,q=2;" + redPNGBase64)
+        run(controller, "a=p,i=5,U=1,P=9")
+        XCTAssertFalse(controller.hasPlacement(imageID: 5, placementID: 0))
+        XCTAssertEqual(delegate.reports,
+                       [reply("i=5;EINVAL:Put command creating a virtual placement cannot refer to a parent")])
+    }
+
+    // kitty checks for a parent before it looks for the image.
+    func testVirtualPutWithAParentIsRefusedBeforeTheImageIsLookedUp() {
+        let (controller, delegate) = makeController()
+        run(controller, "a=p,i=5,U=1,P=9")
+        XCTAssertEqual(delegate.reports,
+                       [reply("i=5;EINVAL:Put command creating a virtual placement cannot refer to a parent")])
+    }
+
+    func testPutThatIsItsOwnParentRepliesWithKittysText() {
+        let (controller, delegate) = makeController()
+        run(controller, "a=t,f=100,t=d,i=5,q=2;" + redPNGBase64)
+        run(controller, "a=p,i=5,p=3,c=1,r=1,q=2")
+        run(controller, "a=p,i=5,p=3,P=5,Q=3")
+        XCTAssertEqual(delegate.reports,
+                       [reply("i=5,p=3;EINVAL:Put command refers to itself as its own parent")])
+    }
+
+    func testPutThatFormsACycleRepliesWithKittysText() {
+        let (controller, delegate) = makeController()
+        run(controller, "a=t,f=100,t=d,i=5,q=2;" + redPNGBase64)
+        run(controller, "a=t,f=100,t=d,i=6,q=2;" + redPNGBase64)
+        run(controller, "a=p,i=5,p=1,c=1,r=1,q=2")
+        run(controller, "a=p,i=6,p=1,P=5,Q=1,q=2")
+        XCTAssertTrue(controller.hasPlacement(imageID: 6, placementID: 1))
+        run(controller, "a=p,i=5,p=1,P=6,Q=1")
+        XCTAssertEqual(delegate.reports,
+                       [reply("i=5,p=1;ECYCLE:This parent reference creates a cycle")])
+    }
+
+    // kitty's reply to a put that fails names the id the command gave, which for a put by number
+    // is none, even though the image was found and has an id.
+    func testFailedPutByNumberLeavesTheImageIdOutOfTheReply() {
+        let (controller, delegate) = makeController()
+        run(controller, "a=t,f=100,t=d,I=7,q=2;" + redPNGBase64)
+        run(controller, "a=p,I=7,P=9,Q=1")
+        XCTAssertFalse(controller.hasPlacement(imageID: 1, placementID: 0))
+        XCTAssertEqual(delegate.reports,
+                       [reply(",I=7;ENOPARENT:Put command refers to a parent image with id: 9 that does not exist")])
+    }
+
+    // MARK: - Which keys make a placement relative
+
+    // P= alone makes a placement relative to a placement of the parent image: the cursor does not
+    // move, and deleting the parent's placement deletes this one too.
+    func testPutWithOnlyAParentImageIsRelativeToThatImagesPlacement() {
+        let (controller, delegate) = makeController()
+        run(controller, "a=T,f=100,t=d,i=9,p=4,c=1,r=1,q=2;" + redPNGBase64)
+        XCTAssertEqual(delegate.cursorMoves, 1)
+        run(controller, "a=t,f=100,t=d,i=5,q=2;" + redPNGBase64)
+        run(controller, "a=p,i=5,P=9,H=1,V=1,c=1,r=1")
+        XCTAssertEqual(delegate.reports, [reply("i=5;OK")])
+        XCTAssertTrue(controller.hasPlacement(imageID: 5, placementID: 0))
+        XCTAssertEqual(delegate.cursorMoves, 1, "a relative placement does not move the cursor")
+        run(controller, "a=d,d=i,i=9,p=4,q=2")
+        XCTAssertFalse(controller.hasPlacement(imageID: 5, placementID: 0),
+                       "deleting the parent placement deletes its relative child")
+    }
+
+    // kitty ignores Q= without P=: the placement is at the cursor, and the cursor moves.
+    func testPutWithOnlyAParentPlacementIsPlacedAtTheCursor() {
+        let (controller, delegate) = makeController()
+        run(controller, "a=t,f=100,t=d,i=5,q=2;" + redPNGBase64)
+        run(controller, "a=p,i=5,Q=3,c=1,r=1")
+        XCTAssertEqual(delegate.reports, [reply("i=5;OK")])
+        XCTAssertTrue(controller.hasPlacement(imageID: 5, placementID: 0))
+        XCTAssertEqual(delegate.cursorMoves, 1)
+    }
+
+    // P=0 names no parent image.
+    func testPutWithAZeroParentImageIsPlacedAtTheCursor() {
+        let (controller, delegate) = makeController()
+        run(controller, "a=t,f=100,t=d,i=5,q=2;" + redPNGBase64)
+        run(controller, "a=p,i=5,P=0,Q=0,c=1,r=1")
+        XCTAssertEqual(delegate.reports, [reply("i=5;OK")])
+        XCTAssertEqual(delegate.cursorMoves, 1)
+    }
+
+    // A virtual placement may carry Q=, because kitty ignores Q= without P=.
+    func testVirtualPutWithOnlyAParentPlacementIsPlaced() {
+        let (controller, delegate) = makeController()
+        run(controller, "a=t,f=100,t=d,i=5,q=2;" + redPNGBase64)
+        run(controller, "a=p,i=5,U=1,Q=3")
+        XCTAssertEqual(delegate.reports, [reply("i=5;OK")])
+        XCTAssertTrue(controller.hasPlacement(imageID: 5, placementID: 0))
+    }
+
+    // MARK: - A put naming no image displays nothing
+
+    func testPutWithNeitherIdNorNumberDisplaysNothing() {
+        let (controller, delegate) = makeController()
+        run(controller, "a=t,f=100,t=d,q=2;" + redPNGBase64)
+        run(controller, "a=p,c=1,r=1")
+        XCTAssertEqual(controller.draws().count, 0, "kitty displays nothing")
+        XCTAssertEqual(delegate.reports, [])
+    }
+
+    // MARK: - Payloads that are not valid base64
+
+    // kitty decodes a payload up to the first character that is not part of base64 and carries
+    // the command out with the bytes decoded before it.
+
+    // The red PNG split into three chunks, each base64-encoded on its own.
+    private var redPNGThirds: (String, String, String) {
+        let data = Data(base64Encoded: redPNGBase64)!
+        let third = data.count / 3
+        return (data.prefix(third).base64EncodedString(),
+                data.subdata(in: third..<(2 * third)).base64EncodedString(),
+                data.suffix(from: 2 * third).base64EncodedString())
+    }
+
+    // A chunk contributes the bytes before its first character outside base64, and a chunk with
+    // no such bytes contributes nothing; the transmission continues with its next chunk.
+    func testChunksContributeTheBytesBeforeTheirFirstCharacterOutsideBase64() {
+        let (controller, delegate) = makeController()
+        let (first, second, third) = redPNGThirds
+        run(controller, "a=t,f=100,t=d,i=5,m=1;" + first)
+        run(controller, "m=1;" + second + "!!!!")
+        run(controller, "m=1;!!!!")
+        run(controller, "m=0;" + third)
+        XCTAssertEqual(delegate.reports, [reply("i=5;OK")])
+        run(controller, "a=p,i=5,c=1,r=1,q=2")
+        XCTAssertEqual(controller.draws().count, 1)
+    }
+
+    func testTransmitAndDisplayUsesTheBase64BeforeTheFirstOtherCharacter() {
+        let (controller, delegate) = makeController()
+        run(controller, "a=T,f=100,t=d,i=5,c=1,r=1;" + redPNGBase64 + "!!!!")
+        XCTAssertTrue(controller.hasPlacement(imageID: 5, placementID: 0))
+        XCTAssertEqual(delegate.reports, [reply("i=5;OK")])
+    }
+
+    // A line break ends the data too.
+    func testTransmitAndDisplayStopsAtALineBreak() {
+        let (controller, delegate) = makeController()
+        run(controller, "a=T,f=100,t=d,i=5,c=1,r=1;" + redPNGBase64 + "\nQUJD")
+        XCTAssertTrue(controller.hasPlacement(imageID: 5, placementID: 0))
+        XCTAssertEqual(delegate.reports, [reply("i=5;OK")])
+    }
+
+    // A payload with no base64 before its first other character is loaded as no data at all,
+    // which is not an image.
+    func testTransmissionWithNoBase64IsAnInvalidImage() {
+        let (controller, delegate) = makeController()
+        run(controller, "a=t,f=100,t=d,i=5;!!!!")
+        XCTAssertEqual(delegate.reports, [reply("i=5;invalid payload")])
+    }
+
+    func testTransmitAndDisplayWithNoBase64IsAnInvalidImage() {
+        let (controller, delegate) = makeController()
+        run(controller, "a=T,f=100,t=d,i=5,c=1,r=1;!!!!")
+        XCTAssertEqual(controller.draws().count, 0)
+        XCTAssertEqual(delegate.reports, [reply("i=5;invalid payload")])
+    }
+
+    // Guards: a put or a delete ignores its payload, so one that is not base64 changes nothing.
+    func testPutWithAPayloadThatIsNotBase64IsCarriedOut() {
+        let (controller, delegate) = makeController()
+        run(controller, "a=t,f=100,t=d,i=5,q=2;" + redPNGBase64)
+        run(controller, "a=p,i=5,c=1,r=1;!!!!")
+        XCTAssertTrue(controller.hasPlacement(imageID: 5, placementID: 0))
+        XCTAssertEqual(delegate.reports, [reply("i=5;OK")])
+    }
+
+    func testDeleteWithAPayloadThatIsNotBase64IsCarriedOut() {
+        let (controller, _) = makeController()
+        run(controller, "a=T,f=100,t=d,i=5,c=1,r=1,q=2;" + redPNGBase64)
+        run(controller, "a=d,d=a;@@@@")
+        XCTAssertFalse(controller.hasPlacement(imageID: 5, placementID: 0))
+    }
+
+    // A guard: a first chunk with no base64 starts the transmission with no data, and the chunks
+    // after it complete the image.
+    func testFirstChunkWithNoBase64StartsTheTransmissionWithNoData() {
+        let (controller, delegate) = makeController()
+        let (first, second) = redPNGChunks
+        run(controller, "a=t,f=100,t=d,i=5,m=1;!!!!")
+        run(controller, "a=t,f=100,t=d,i=5,m=1;" + first)
+        run(controller, "m=0;" + second)
+        XCTAssertEqual(delegate.reports, [reply("i=5;OK")])
+    }
+
+    // MARK: - A chunk that takes the data past the limit
+
+    private static let budget = 64 * 1024
+
+    // kitty refuses the chunk that takes the data past its limit at once, naming the first chunk's
+    // image.
+    func testChunkThatTakesTheDataPastTheLimitIsRefusedAtOnce() {
+        let (controller, delegate) = makeController(budget: Self.budget)
+        let half = Data(count: Self.budget / 2).base64EncodedString()
+        run(controller, "a=t,f=100,t=d,i=5,m=1;" + half)
+        run(controller, "m=1;" + half)
+        XCTAssertEqual(delegate.reports, [])
+        run(controller, "m=1;" + half)
+        XCTAssertEqual(delegate.reports, [reply("i=5;EFBIG:Too much data")])
+    }
+
+    // After the refusal kitty has forgotten the transmission, so later chunks begin a new one,
+    // which names no image and so gets no reply.
+    func testChunksAfterARefusedChunkBeginANewTransmission() {
+        let (controller, delegate) = makeController(budget: Self.budget)
+        let half = Data(count: Self.budget / 2).base64EncodedString()
+        let small = Data(count: 16).base64EncodedString()
+        run(controller, "a=t,f=100,t=d,i=5,m=1;" + half)
+        run(controller, "m=1;" + half)
+        run(controller, "m=1;" + half)
+        run(controller, "m=1;" + small)
+        run(controller, "m=0;" + small)
+        run(controller, "a=t,f=100,t=d,i=6;" + redPNGBase64)
+        XCTAssertEqual(delegate.reports, [reply("i=5;EFBIG:Too much data"), reply("i=6;OK")])
+    }
+
+    func testRefusedChunkHonorsItsOwnQuietFlag() {
+        let (controller, delegate) = makeController(budget: Self.budget)
+        let half = Data(count: Self.budget / 2).base64EncodedString()
+        run(controller, "a=t,f=100,t=d,i=5,m=1;" + half)
+        run(controller, "m=1;" + half)
+        run(controller, "m=1,q=2;" + half)
+        XCTAssertEqual(delegate.reports, [])
+    }
+
+    // MARK: - A query sent in chunks
+
+    // kitty answers nothing to a query sent in chunks and stores nothing.
+    func testChunkedQueryGetsNoReply() {
+        let (controller, delegate) = makeController()
+        let (first, second) = redPNGChunks
+        run(controller, "a=q,f=100,t=d,i=31,m=1;" + first)
+        run(controller, "m=0;" + second)
+        XCTAssertEqual(delegate.reports, [])
+        run(controller, "a=p,i=31,c=1,r=1,q=2")
+        XCTAssertEqual(controller.draws().count, 0)
+    }
+
+    // kitty drops the chunk after a chunked query's first chunk, and the chunks after that begin a
+    // new transmission.
+    func testChunksAfterTheSecondChunkOfAChunkedQueryBeginANewTransmission() {
+        let (controller, delegate) = makeController()
+        let (first, second) = redPNGChunks
+        run(controller, "a=q,f=100,t=d,i=31,m=1;" + first)
+        run(controller, "m=1;" + second)
+        run(controller, "a=t,f=100,t=d,i=5,m=1;" + first)
+        run(controller, "m=0;" + second)
+        XCTAssertEqual(delegate.reports, [reply("i=5;OK")])
+    }
+
+    // MARK: - q= above 2
+
+    // Parses a command that the test expects to be valid, failing the test instead of crashing
+    // when it is not.
+    private func runExpectingValid(_ controller: KittyImageController,
+                                   _ apc: String,
+                                   file: StaticString = #filePath,
+                                   line: UInt = #line) {
+        guard let command = KittyImageCommand(apc) else {
+            XCTFail("the command did not parse: \(apc)", file: file, line: line)
+            return
+        }
+        controller.execute(command: command)
+    }
+
+    // kitty treats every q= above 1 as q=2: the command is carried out and gets no reply.
+    func testTransmitWithQuietAboveTwoIsCarriedOutWithoutAReply() {
+        let (controller, delegate) = makeController()
+        runExpectingValid(controller, "a=t,f=100,t=d,i=5,q=3;" + redPNGBase64)
+        XCTAssertEqual(delegate.reports, [])
+        run(controller, "a=p,i=5,c=1,r=1,q=2")
+        XCTAssertEqual(controller.draws().count, 1)
+    }
+
+    func testTransmitAndDisplayWithQuietAboveTwoIsDisplayedWithoutAReply() {
+        let (controller, delegate) = makeController()
+        runExpectingValid(controller, "a=T,f=100,t=d,i=5,c=1,r=1,q=7;" + redPNGBase64)
+        XCTAssertTrue(controller.hasPlacement(imageID: 5, placementID: 0))
+        XCTAssertEqual(delegate.reports, [])
+    }
+
+    func testFailedQueryWithQuietAboveTwoGetsNoReply() {
+        let (controller, delegate) = makeController()
+        runExpectingValid(controller, "a=q,f=100,t=d,i=31,q=3;" + notAnImageBase64)
+        XCTAssertEqual(delegate.reports, [])
+    }
+
+    func testPutWithQuietAboveTwoGetsNoReply() {
+        let (controller, delegate) = makeController()
+        run(controller, "a=t,f=100,t=d,i=5,q=2;" + redPNGBase64)
+        run(controller, "a=p,i=5,c=1,r=1,q=3")
+        XCTAssertTrue(controller.hasPlacement(imageID: 5, placementID: 0))
+        run(controller, "a=p,i=99,c=1,r=1,q=3")
+        XCTAssertEqual(delegate.reports, [])
+    }
+
+    // A guard: as in kitty, a q= that is not a number makes a transmission invalid.
+    func testQuietValueThatIsNotANumberMakesATransmissionInvalid() {
+        XCTAssertNil(KittyImageCommand("a=t,f=100,t=d,i=5,q=x;" + redPNGBase64))
+    }
+
+    // MARK: - Delete and animation commands naming both an id and a number
+
+    func testDeleteWithBothIdAndNumberIsRefused() {
+        let (controller, delegate) = makeController()
+        run(controller, "a=T,f=100,t=d,i=5,c=1,r=1,q=2;" + redPNGBase64)
+        run(controller, "a=d,d=i,i=5,I=7")
+        XCTAssertTrue(controller.hasPlacement(imageID: 5, placementID: 0), "nothing is deleted")
+        XCTAssertEqual(delegate.reports, [reply("i=5,I=7;" + Self.bothError)])
+    }
+
+    func testDeleteWithBothIdAndNumberAndAPlacementIdNamesAllThree() {
+        let (controller, delegate) = makeController()
+        run(controller, "a=d,d=i,i=5,I=7,p=3")
+        XCTAssertEqual(delegate.reports, [reply("i=5,I=7,p=3;" + Self.bothError)])
+    }
+
+    func testQuietDeleteWithBothIdAndNumberIsRefusedWithoutAReply() {
+        let (controller, delegate) = makeController()
+        run(controller, "a=T,f=100,t=d,i=5,c=1,r=1,q=2;" + redPNGBase64)
+        run(controller, "a=d,d=i,i=5,I=7,q=2")
+        XCTAssertTrue(controller.hasPlacement(imageID: 5, placementID: 0), "nothing is deleted")
+        XCTAssertEqual(delegate.reports, [])
+    }
+
+    // kitty writes the frame number (r=) in replies to a=f and a=a.
+    func testAnimationFrameWithBothIdAndNumberIsRefused() {
+        let (controller, delegate) = makeController()
+        run(controller, "a=f,i=5,I=7,r=2")
+        XCTAssertEqual(delegate.reports, [reply("i=5,I=7,r=2;" + Self.bothError)])
+    }
+
+    func testAnimationControlWithBothIdAndNumberIsRefused() {
+        let (controller, delegate) = makeController()
+        run(controller, "a=a,i=5,I=7")
+        XCTAssertEqual(delegate.reports, [reply("i=5,I=7;" + Self.bothError)])
+    }
+
+    func testCompositionWithBothIdAndNumberIsRefused() {
+        let (controller, delegate) = makeController()
+        run(controller, "a=c,i=5,I=7,r=2")
+        XCTAssertEqual(delegate.reports, [reply("i=5,I=7;" + Self.bothError)])
+    }
+
+    // MARK: - Animation commands naming an image that does not exist
+
+    func testAnimationFrameForAnUnknownImageRepliesWithKittysText() {
+        let (controller, delegate) = makeController()
+        run(controller, "a=f,i=5,r=2")
+        XCTAssertEqual(delegate.reports,
+                       [reply("i=5,r=2;ENOENT:Animation command refers to non-existent image with id: 5 and number: 0")])
+    }
+
+    func testAnimationControlForAnUnknownNumberRepliesWithKittysText() {
+        let (controller, delegate) = makeController()
+        run(controller, "a=a,I=7,r=3,s=3")
+        XCTAssertEqual(delegate.reports,
+                       [reply(",I=7,r=3;ENOENT:Animation command refers to non-existent image with id: 0 and number: 7")])
+    }
+
+    func testCompositionForAnUnknownImageRepliesWithKittysText() {
+        let (controller, delegate) = makeController()
+        run(controller, "a=c,i=5,r=2,c=1,q=1")
+        XCTAssertEqual(delegate.reports,
+                       [reply("i=5;ENOENT:Animation command refers to non-existent image with id: 5 and number: 0")])
+    }
+
+    func testQuietAnimationCommandForAnUnknownImageGetsNoReply() {
+        let (controller, delegate) = makeController()
+        run(controller, "a=f,i=5,q=2")
+        run(controller, "a=c,i=5,q=4")
+        XCTAssertEqual(delegate.reports, [])
+    }
+
+    // Guards: kitty ignores an animation command that names no image, and sends no reply to an
+    // animation control command for an image that exists.
+    func testAnimationCommandsNamingNoImageGetNoReply() {
+        let (controller, delegate) = makeController()
+        run(controller, "a=f,r=2")
+        run(controller, "a=a,s=3")
+        run(controller, "a=c,r=2,c=1")
+        XCTAssertEqual(delegate.reports, [])
+    }
+
+    func testAnimationControlForAnExistingImageGetsNoReply() {
+        let (controller, delegate) = makeController()
+        run(controller, "a=t,f=100,t=d,i=5,q=2;" + redPNGBase64)
+        run(controller, "a=a,i=5,s=3")
+        XCTAssertEqual(delegate.reports, [])
     }
 }

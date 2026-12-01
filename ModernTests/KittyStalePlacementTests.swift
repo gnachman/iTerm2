@@ -206,9 +206,9 @@ final class KittyStalePlacementTests: XCTestCase {
     func testDeleteRemovesIdlessImagePlacement() {
         let controller = makeController()
 
-        // Transmit with neither an id nor an image number, then display the last image at placement 3.
-        controller.execute(command: KittyImageCommand("a=t,f=100,t=d,q=2;\(redPNGBase64)")!)
-        controller.execute(command: KittyImageCommand("a=p,p=3,q=2")!)
+        // Transmit and display an image with neither an id nor an image number at placement 3. A
+        // put cannot display such an image, because it names no image.
+        controller.execute(command: KittyImageCommand("a=T,f=100,t=d,p=3,q=2;\(redPNGBase64)")!)
         XCTAssertTrue(controller.draws().contains { $0.imageID == 0 && $0.placementID == 3 },
                       "the id-less image's placement should be displayed")
 

@@ -161,18 +161,16 @@ final class KittyProtocolRobustnessTests: XCTestCase {
 
     // MARK: - Chunked transmissions
 
+    // As in kitty, the chunk that takes the data past the limit is refused at once.
     func testAccumulatedChunksAreCappedAtTheCacheBudget() {
         let (controller, delegate) = makeController(budget: smallBudget)
         let chunk = Data(count: smallBudget / 2).base64EncodedString()
         run(controller, "a=T,f=100,t=d,i=7,m=1;" + chunk)
         run(controller, "a=T,f=100,t=d,i=7,m=1;" + chunk)
+        XCTAssertEqual(delegate.reports, [], "no response while the data is within the budget")
         run(controller, "a=T,f=100,t=d,i=7,m=1;" + chunk)
-        run(controller, "a=T,f=100,t=d,i=7,m=1;" + chunk)
-        XCTAssertEqual(delegate.reports, [], "no response until the final chunk")
-        run(controller, "a=T,f=100,t=d,i=7,m=0;" + chunk)
-        XCTAssertEqual(delegate.reports.count, 1)
-        XCTAssertTrue(delegate.reports[0].contains("i=7"), delegate.reports.description)
-        XCTAssertTrue(delegate.reports[0].contains("ENOSPC"), delegate.reports.description)
+        XCTAssertEqual(delegate.reports, ["\u{1B}_Gi=7;EFBIG:Too much data\u{1B}\\"])
+        XCTAssertFalse(controller.hasPlacement(imageID: 7, placementID: 0))
         // The abandoned transmission is forgotten: a new one works.
         run(controller, "a=T,f=100,t=d,i=8,q=2;" + redPNGBase64)
         XCTAssertTrue(controller.hasPlacement(imageID: 8, placementID: 0))
@@ -182,15 +180,18 @@ final class KittyProtocolRobustnessTests: XCTestCase {
     // transmission; later chunks need only m= and the payload. The reply to the final chunk is about
     // the whole transmission, so it names the first chunk's id and honors its quiet flag.
 
+    // The reply to the refused chunk names the first chunk's image, and the chunks after it begin
+    // a new transmission that names no image and so gets no reply.
     func testAbandonedChunkedTransmissionRepliesWithTheFirstChunksId() {
         let (controller, delegate) = makeController(budget: smallBudget)
         let chunk = Data(count: smallBudget / 2).base64EncodedString()
         run(controller, "a=t,f=100,t=d,i=5,m=1;" + chunk)
         run(controller, "m=1;" + chunk)
+        XCTAssertEqual(delegate.reports, [], "no response while the data is within the budget")
         run(controller, "m=1;" + chunk)
-        XCTAssertEqual(delegate.reports, [], "no response until the final chunk")
+        XCTAssertEqual(delegate.reports, ["\u{1B}_Gi=5;EFBIG:Too much data\u{1B}\\"])
         run(controller, "m=0;" + chunk)
-        XCTAssertEqual(delegate.reports, ["\u{1B}_Gi=5;ENOSPC:Image data exceeds the storage quota\u{1B}\\"])
+        XCTAssertEqual(delegate.reports, ["\u{1B}_Gi=5;EFBIG:Too much data\u{1B}\\"])
     }
 
     func testAbandonedChunkedTransmissionHonorsTheFirstChunksQuietFlag() {
@@ -208,7 +209,7 @@ final class KittyProtocolRobustnessTests: XCTestCase {
         let chunk = Data(count: smallBudget / 2 + 1).base64EncodedString()
         run(controller, "a=t,f=100,t=d,i=5,m=1;" + chunk)
         run(controller, "m=0;" + chunk)
-        XCTAssertEqual(delegate.reports, ["\u{1B}_Gi=5;ENOSPC:Image data exceeds the storage quota\u{1B}\\"])
+        XCTAssertEqual(delegate.reports, ["\u{1B}_Gi=5;EFBIG:Too much data\u{1B}\\"])
     }
 
     /// The red PNG split into two chunks, each base64-encoded on its own.
@@ -242,12 +243,16 @@ final class KittyProtocolRobustnessTests: XCTestCase {
         XCTAssertEqual(delegate.reports, ["\u{1B}_Gi=1,I=7;OK\u{1B}\\"])
     }
 
-    func testUndecodableFinalChunkRepliesWithTheFirstChunksId() {
+    // As in kitty, a final chunk whose payload is not base64 contributes no data and finishes
+    // the transmission, whose reply names the first chunk's id; here the data so far is not an
+    // image. A chunk after it begins a new transmission that names no image and so gets no reply.
+    func testFinalChunkWithNoBase64FinishesTheTransmissionWithTheDataSoFar() {
         let (controller, delegate) = makeController()
-        let (first, _) = redPNGChunks
-        run(controller, "a=t,f=100,t=d,i=5,m=1;" + first)
+        run(controller, "a=t,f=100,t=d,i=5,m=1;" + base64("not an image"))
         run(controller, "m=0;!!!!")
-        XCTAssertEqual(delegate.reports, ["\u{1B}_Gi=5;EINVAL:could not decode payload chunk\u{1B}\\"])
+        XCTAssertEqual(delegate.reports, ["\u{1B}_Gi=5;invalid payload\u{1B}\\"])
+        run(controller, "m=0;" + redPNGBase64)
+        XCTAssertEqual(delegate.reports, ["\u{1B}_Gi=5;invalid payload\u{1B}\\"])
     }
 
     // Guards for behavior that does not change.
@@ -306,15 +311,16 @@ final class KittyProtocolRobustnessTests: XCTestCase {
         XCTAssertEqual(delegate.reports, [], "q=2 on the final chunk asks for no response")
     }
 
-    func testChunkedTransmitAndDisplayWithADisplayErrorGetsOneErrorReply() {
+    // As in kitty, the one reply describes the transmission, which succeeded, even though the
+    // image could not be placed.
+    func testChunkedTransmitAndDisplayWithADisplayErrorGetsTheTransmissionsReply() {
         let (controller, delegate) = makeController()
         let (first, second) = redPNGChunks
         // A virtual placement (U=1) cannot have a parent (P=), so the display fails.
         run(controller, "a=T,f=100,t=d,i=5,U=1,P=3,m=1;" + first)
         run(controller, "m=0;" + second)
-        XCTAssertEqual(delegate.reports.count, 1, delegate.reports.description)
-        XCTAssertTrue(delegate.reports.first?.hasPrefix("\u{1B}_Gi=5") ?? false, delegate.reports.description)
-        XCTAssertTrue(delegate.reports.first?.contains(";EINVAL") ?? false, delegate.reports.description)
+        XCTAssertFalse(controller.hasPlacement(imageID: 5, placementID: 0))
+        XCTAssertEqual(delegate.reports, ["\u{1B}_Gi=5;OK\u{1B}\\"])
     }
 
     // A client that repeats a=T on every chunk sends display keys again with the final chunk.

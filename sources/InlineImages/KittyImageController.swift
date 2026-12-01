@@ -138,13 +138,6 @@ class KittyImageController: NSObject {
         // pair (imageId, placementId). The finder takes both.
         typealias PlacementFinder = ((_ imageId: UInt32, _ placementId: UInt32) -> Placement?)
 
-        func parent(finder: PlacementFinder) -> Placement? {
-            guard let pid = parentPlacementIdentifier, let iid = parentImageIdentifier else {
-                return nil
-            }
-            return finder(iid, pid)
-        }
-
 
         func intersects(coord: VT100GridAbsCoord, cellSize: NSSize, finder: PlacementFinder) -> Bool {
             return (intersects(column: coord.x, cellSize: cellSize, finder: finder) &&
@@ -286,23 +279,26 @@ class KittyImageController: NSObject {
     private let maximumDataSize: Int
     private static let dataTooLargeError = "ENOSPC:Image data exceeds the storage quota"
 
-    // The first chunk of a chunked transmission that was abandoned for exceeding maximumDataSize.
-    // Its remaining chunks are dropped, and its final chunk gets the error response.
-    private var discardedTransmission: KittyImageCommand.ImageTransmission?
+    // kitty's reply to the chunk of a chunked transmission that would take its data past the limit.
+    private static let chunkedDataTooLargeError = "EFBIG:Too much data"
 
-    // Set by reallyExecuteTransmit(_:payload:query:preDecodedData:) when the chunk it handled was
-    // the final chunk of a chunked transmission. It is that transmission's first chunk, which
-    // carries the image id, the image number and the verbosity: the protocol requires later chunks
-    // to carry only m= and, optionally, q=. The response to the final chunk is built from it.
+    // Set by reallyExecuteTransmit(_:display:payload:query:preDecodedData:) when the reply to the
+    // chunk it handled describes the transmission's first chunk: when the chunk was the final
+    // chunk of a chunked transmission, and when the chunk was refused because the transmission's
+    // data grew too large. The first chunk carries the image id, the image number and the
+    // verbosity: the protocol requires later chunks to carry only m= and, optionally, q=.
     // executeTransmit clears it before handling each command.
     private var finishedChunkedTransmission: KittyImageCommand.ImageTransmission?
 
-    // Set by reallyExecuteTransmit(_:payload:query:preDecodedData:) when it has already sent the
-    // response to the command being handled. That happens when the final chunk of a chunked
-    // transmit-and-display arrives: the image is displayed with the first chunk's display keys and
-    // the response covers both. executeTransmit clears it before handling each command and sends
-    // no second response when it is set, and execute(command:) does not display the image again.
-    private var responseAlreadySent = false
+    // Set with finishedChunkedTransmission when a chunked transmission is complete. It holds the
+    // display keys of the transmission's first chunk when that chunk was a transmit-and-display
+    // (a=T), and nil otherwise.
+    private var finishedChunkedDisplay: KittyImageCommand.ImageDisplay?
+
+    // Set by reallyExecuteTransmit(_:display:payload:query:preDecodedData:) when the command it
+    // handled must get no reply and display nothing. executeTransmit clears it before handling
+    // each command.
+    private var replySuppressed = false
 
     // Set by inflate(data:limit:) when it stops because the output would exceed the limit.
     private var inflateExceededLimit = false
@@ -331,6 +327,9 @@ class KittyImageController: NSObject {
     @objc(executeCommand:)
     func execute(command: KittyImageCommand) {
         DLog("execute(command:) BEGIN - category=\(command.category) action=\(command.action) payloadLength=\(command.payload.count)")
+        // The payload is decoded here, once, as kitty decodes it: up to the first character that is
+        // not part of base64. Transmissions use these bytes, and other commands ignore them.
+        let decodedPayload = KittyBase64.decodedPrefix(command.payload)
         switch command.category {
         case .imageTransmission(let imageTransmission):
             DLog("execute: .imageTransmission - id=\(imageTransmission.identifier) (0x\(String(imageTransmission.identifier, radix: 16))) imageNumber=\(imageTransmission.imageNumber) more=\(imageTransmission.more) medium=\(imageTransmission.medium) format=\(imageTransmission.format) compression=\(imageTransmission.compression) width=\(imageTransmission.width) height=\(imageTransmission.height) verbosity=\(imageTransmission.verbosity)")
@@ -343,6 +342,7 @@ class KittyImageController: NSObject {
             let result = executeTransmit(imageTransmission,
                                 display: nil,
                                 payload: command.payload,
+                                decodedPayload: decodedPayload,
                                 query: command.action == .query)
             DLog("execute: .imageTransmission completed - result=\(result)")
         case .imageDisplay(let imageDisplay):
@@ -351,32 +351,13 @@ class KittyImageController: NSObject {
         case .transmitAndDisplay(let imageTransmission, let imageDisplay):
             DLog("execute: .transmitAndDisplay - transmit.id=\(imageTransmission.identifier) (0x\(String(imageTransmission.identifier, radix: 16))) transmit.imageNumber=\(imageTransmission.imageNumber) transmit.more=\(imageTransmission.more) transmit.medium=\(imageTransmission.medium) transmit.format=\(imageTransmission.format) transmit.compression=\(imageTransmission.compression) transmit.verbosity=\(imageTransmission.verbosity)")
             DLog("execute: .transmitAndDisplay - display.id=\(imageDisplay.identifier) (0x\(String(imageDisplay.identifier, radix: 16))) display.placement=\(imageDisplay.placement) display.createUnicodePlaceholder=\(imageDisplay.createUnicodePlaceholder) display.rows=\(imageDisplay.r) display.cols=\(imageDisplay.c) display.q=\(imageDisplay.q)")
-            let hadAccumulator = (accumulator != nil)
-            DLog("execute: .transmitAndDisplay - hadAccumulator=\(hadAccumulator) savedDisplay=\(String(describing: accumulator?.display))")
-            let transmitResult = executeTransmit(imageTransmission, display: imageDisplay, payload: command.payload, query: false)
+            DLog("execute: .transmitAndDisplay - hadAccumulator=\(accumulator != nil) savedDisplay=\(String(describing: accumulator?.display))")
+            let transmitResult = executeTransmit(imageTransmission,
+                                                 display: imageDisplay,
+                                                 payload: command.payload,
+                                                 decodedPayload: decodedPayload,
+                                                 query: false)
             DLog("execute: .transmitAndDisplay - executeTransmit returned \(transmitResult)")
-            if transmitResult {
-                if (imageTransmission.more == .finalChunk) {
-                    if responseAlreadySent {
-                        // This was the final chunk of a chunked transmission whose first chunk was
-                        // also a transmit-and-display. reallyExecuteTransmit has already displayed
-                        // the image with the first chunk's display keys and replied.
-                        DLog("execute: .transmitAndDisplay - already displayed with the first chunk's display keys")
-                    } else {
-                        DLog("execute: .transmitAndDisplay - calling executeDisplay with imageDisplay")
-                        executeDisplay(imageDisplay)
-                    }
-                } else if !hadAccumulator, let accumulator, accumulator.display == nil {
-                    // This is the first part of a multipart transmitAndDisplay. Save the display
-                    // params in the accumulator.
-                    DLog("execute: .transmitAndDisplay - saving display params to accumulator for multipart transmission")
-                    self.accumulator?.display = imageDisplay
-                } else {
-                    DLog("execute: .transmitAndDisplay - not calling executeDisplay (more=\(imageTransmission.more), hadAccumulator=\(hadAccumulator))")
-                }
-            } else {
-                DLog("execute: .transmitAndDisplay - executeTransmit failed, not calling executeDisplay")
-            }
         case .animationFrameLoading(let animationFrameLoading):
             DLog("execute: .animationFrameLoading")
             executeLoadAnimationFrame(animationFrameLoading)
@@ -416,9 +397,11 @@ class KittyImageController: NSObject {
         return 0
     }
 
+    // `decodedPayload` is `payload` decoded as KittyBase64.decodedPrefix decodes it.
     private func executeTransmit(_ command: KittyImageCommand.ImageTransmission,
                                  display: KittyImageCommand.ImageDisplay?,
                                  payload: String,
+                                 decodedPayload: Data,
                                  query: Bool) -> Bool {
         DLog("executeTransmit BEGIN - id=\(command.identifier) (0x\(String(command.identifier, radix: 16))) imageNumber=\(command.imageNumber) more=\(command.more) allocationAllowed=\(command.allocationAllowed) query=\(query) payloadLength=\(payload.count) hasDisplay=\(display != nil)")
         var modifiedCommand = command
@@ -453,22 +436,55 @@ class KittyImageController: NSObject {
 
         DLog("executeTransmit: calling reallyExecuteTransmit with id=\(modifiedCommand.identifier) (0x\(String(modifiedCommand.identifier, radix: 16)))")
         finishedChunkedTransmission = nil
-        responseAlreadySent = false
-        let error = reallyExecuteTransmit(modifiedCommand, payload: payload, query: query)
+        finishedChunkedDisplay = nil
+        replySuppressed = false
+        let error = reallyExecuteTransmit(modifiedCommand,
+                                          display: display,
+                                          payload: payload,
+                                          decodedPayload: decodedPayload,
+                                          query: query)
         DLog("executeTransmit: reallyExecuteTransmit returned error=\(String(describing: error))")
-        if !responseAlreadySent && (error != nil || display == nil) {
-            DLog("executeTransmit: calling respondToTransmit (error=\(String(describing: error)), display=\(display == nil ? "nil" : "present"))")
-            respondToTransmit(responseTransmission(for: modifiedCommand), error: error)
+        if replySuppressed {
+            DLog("executeTransmit END - the command gets no reply")
+            return false
         }
+        if error == nil && modifiedCommand.more == .finalChunk {
+            displayTransmittedImage(display: display, transmission: modifiedCommand)
+        }
+        // As in kitty, the reply to a transmit-and-display (a=T) describes the transmission alone:
+        // when the image was loaded but could not be placed, the reply is still OK.
+        respondToTransmit(responseTransmission(for: modifiedCommand), error: error)
         let result = error == nil
         DLog("executeTransmit END - returning \(result)")
         return result
     }
 
-    // Returns the transmission that the response to `command` should describe. For the final chunk of a chunked
-    // transmission, this is the first chunk, because only the first chunk carries the image id,
-    // image number and verbosity. A nonzero q= on the final chunk replaces the first chunk's
-    // verbosity. For any other command, it is the command itself.
+    // Displays the image of a transmission that has just been loaded completely, when the
+    // transmission was a transmit-and-display (a=T). For a chunked transmission the display keys
+    // are those of its first chunk when that chunk was a transmit-and-display, so a final chunk
+    // that repeats a=T does not place the image a second time; otherwise they are those of the
+    // command being handled. `transmission` is the command being handled. A failure to place the
+    // image is not reported, because kitty's reply describes only the transmission.
+    private func displayTransmittedImage(display: KittyImageCommand.ImageDisplay?,
+                                         transmission: KittyImageCommand.ImageTransmission) {
+        guard let display = finishedChunkedDisplay ?? display else {
+            return
+        }
+        let identifier = (finishedChunkedTransmission ?? transmission).identifier
+        let key = identifier != 0 ? UInt64(identifier) : Self.lastImageKey
+        guard let image = _images[key] else {
+            RLog("displayTransmittedImage: ERROR - no image for key=\(key) after transmission")
+            return
+        }
+        let displayError = executeDisplay(display, image: image)
+        DLog("displayTransmittedImage: executeDisplay returned error=\(String(describing: displayError))")
+    }
+
+    // Returns the transmission that the reply to `command` should describe. When the command
+    // finished a chunked transmission, or was a chunk refused because the transmission's data grew
+    // too large, this is the transmission's first chunk, because only the first chunk carries the
+    // image id, the image number and the verbosity; a nonzero q= on the command replaces the first
+    // chunk's verbosity. For any other command it is the command itself.
     private func responseTransmission(for command: KittyImageCommand.ImageTransmission) -> KittyImageCommand.ImageTransmission {
         guard var first = finishedChunkedTransmission else {
             return command
@@ -480,27 +496,17 @@ class KittyImageController: NSObject {
         return first
     }
 
+    // `decodedPayload` is `payload` decoded as KittyBase64.decodedPrefix decodes it. Chunks and
+    // direct transmissions use it. The file, temporary file and shared memory media decode the
+    // name in `payload` themselves.
     private func reallyExecuteTransmit(_ command: KittyImageCommand.ImageTransmission,
+                                       display: KittyImageCommand.ImageDisplay?,
                                        payload: String,
+                                       decodedPayload: Data,
                                        query: Bool,
                                        preDecodedData: Data? = nil) -> String? {
         DLog("reallyExecuteTransmit BEGIN - id=\(command.identifier) (0x\(String(command.identifier, radix: 16))) more=\(command.more) medium=\(command.medium) format=\(command.format) query=\(query) payloadLength=\(payload.count)")
         DLog("reallyExecuteTransmit: current accumulator state: \(accumulator == nil ? "nil" : "exists with id=\(accumulator!.transmission.identifier) (0x\(String(accumulator!.transmission.identifier, radix: 16))) decodedDataLength=\(accumulator!.decodedData.count) hasDisplay=\(accumulator!.display != nil)")")
-
-        if let discarded = discardedTransmission {
-            if discarded.identifier == 0 || command.identifier == 0 || command.identifier == discarded.identifier {
-                if command.more == .expectMore {
-                    DLog("reallyExecuteTransmit: dropping a chunk of a transmission abandoned for its size")
-                    return nil
-                }
-                discardedTransmission = nil
-                finishedChunkedTransmission = discarded
-                RLog("reallyExecuteTransmit: final chunk of a transmission abandoned for its size")
-                return Self.dataTooLargeError
-            }
-            // A different image: the abandoned transmission was never finished.
-            discardedTransmission = nil
-        }
 
         if let accumulator {
             // Validate this chunk belongs to the same image transmission.
@@ -529,26 +535,32 @@ class KittyImageController: NSObject {
                 }
                 DLog("reallyExecuteTransmit: falling through to process as new single-chunk transmission")
                 // Fall through to process as a new single-chunk transmission
+            } else if accumulator.query {
+                // kitty loads nothing for a query sent in chunks. Its first chunk starts a load
+                // with no image id, which kitty discards at once, so the next chunk refers to an
+                // image that no longer exists: kitty drops that chunk and the load without a
+                // reply, and any chunks after it begin a new transmission.
+                DLog("reallyExecuteTransmit: dropping a chunk of a chunked query and the query with it")
+                self.accumulator = nil
+                replySuppressed = true
+                return nil
             } else {
+                // Each chunk is base64-decoded on its own and appended to the accumulated data,
+                // so senders may encode each chunk independently (with padding in non-final
+                // chunks).
+                let chunkData = decodedPayload
                 if command.more == .finalChunk {
                     finishedChunkedTransmission = accumulator.transmission
                 }
-                // Decode this chunk's base64 and append to accumulated data.
-                // This allows senders to base64-encode each chunk independently
-                // (which may include padding in non-final chunks).
-                guard let chunkData = payload.base64DecodedData else {
-                    DLog("reallyExecuteTransmit: ERROR - could not decode chunk payload (length=\(payload.count))")
-                    self.accumulator = nil
-                    return "EINVAL:could not decode payload chunk"
-                }
 
                 if accumulator.decodedData.count + chunkData.count > maximumDataSize {
+                    // As in kitty, the chunk that would take the data past the limit is refused
+                    // at once, with a reply naming the transmission's first chunk, and the
+                    // transmission is forgotten, so any later chunks begin a new one.
                     RLog("reallyExecuteTransmit: abandoning chunked transmission id=\(accumulator.transmission.identifier): \(accumulator.decodedData.count) + \(chunkData.count) bytes exceeds \(maximumDataSize)")
                     self.accumulator = nil
-                    if command.more == .expectMore {
-                        discardedTransmission = accumulator.transmission
-                    }
-                    return Self.dataTooLargeError
+                    finishedChunkedTransmission = accumulator.transmission
+                    return Self.chunkedDataTooLargeError
                 }
                 if command.more == .expectMore {
                     DLog("reallyExecuteTransmit: appending decoded chunk to accumulator (chunkBytes=\(chunkData.count), new total bytes=\(accumulator.decodedData.count + chunkData.count))")
@@ -560,58 +572,27 @@ class KittyImageController: NSObject {
                 // Processing final chunk of accumulated transmission
                 DLog("reallyExecuteTransmit: processing final chunk of accumulated transmission")
                 let combinedData = accumulator.decodedData + chunkData
-                let display = accumulator.display
                 let accumulatedDataLength = accumulator.decodedData.count
                 self.accumulator = nil
+                finishedChunkedDisplay = accumulator.display
                 var modifiedCommand = accumulator.transmission
                 modifiedCommand.more = .finalChunk
 
                 DLog("reallyExecuteTransmit: recursing with pre-decoded data (accum.bytes=\(accumulatedDataLength) + chunk.bytes=\(chunkData.count) = \(combinedData.count))")
                 let result = reallyExecuteTransmit(modifiedCommand,
+                                                   display: nil,
                                                    payload: "",
+                                                   decodedPayload: Data(),
                                                    query: accumulator.query,
                                                    preDecodedData: combinedData)
-                DLog("reallyExecuteTransmit: recursive call returned error=\(String(describing: result))")
-
-                // If transmission succeeded and we have saved display parameters, execute display
-                if result == nil, let display {
-                    DLog("reallyExecuteTransmit: transmission succeeded, executing saved display params")
-                    // Use lastImageKey when identifier is 0, matching storage behavior in transmissionDidFinish
-                    let imageKey = modifiedCommand.identifier != 0 ? UInt64(modifiedCommand.identifier) : Self.lastImageKey
-                    if let image = _images[imageKey] {
-                        DLog("reallyExecuteTransmit: found image for key=\(imageKey) (id=\(modifiedCommand.identifier)), calling executeDisplay")
-                        let displayError = executeDisplay(display, image: image)
-                        if displayError != nil {
-                            // Return display error as the overall error
-                            DLog("reallyExecuteTransmit: executeDisplay returned error=\(String(describing: displayError))")
-                            respondToTransmit(responseTransmission(for: command), error: displayError)
-                            responseAlreadySent = true
-                            return displayError
-                        }
-                        // Send the combined response for successful transmit+display
-                        DLog("reallyExecuteTransmit: executeDisplay succeeded, sending response")
-                        respondToTransmit(responseTransmission(for: command), error: nil)
-                        responseAlreadySent = true
-                    } else {
-                        let error = "ENOENT:Image not found after transmission"
-                        RLog("reallyExecuteTransmit: ERROR - image not found for key=\(imageKey) (id=\(modifiedCommand.identifier)) after transmission")
-                        respondToTransmit(responseTransmission(for: command), error: error)
-                        responseAlreadySent = true
-                        return error
-                    }
-                }
-
                 DLog("reallyExecuteTransmit END - returning result from recursive call: \(String(describing: result))")
                 return result
             }
         } else if command.more == .expectMore {
-            // First chunk of a new multipart transmission - decode and start accumulating
-            guard let chunkData = payload.base64DecodedData else {
-                DLog("reallyExecuteTransmit: ERROR - could not decode first chunk payload (length=\(payload.count))")
-                return "EINVAL:could not decode payload chunk"
-            }
+            // First chunk of a new multipart transmission: start accumulating.
+            let chunkData = decodedPayload
             DLog("reallyExecuteTransmit: no accumulator and more expected, creating new accumulator with id=\(command.identifier) (0x\(String(command.identifier, radix: 16))) decodedBytes=\(chunkData.count)")
-            accumulator = Accumulator(transmission: command, decodedData: chunkData, query: query)
+            accumulator = Accumulator(transmission: command, decodedData: chunkData, query: query, display: display)
             DLog("reallyExecuteTransmit END - returning nil (new accumulator created)")
             return nil
         }
@@ -620,7 +601,10 @@ class KittyImageController: NSObject {
         let result: String?
         switch command.medium {
         case .direct:
-            result = executeTransmitDirect(command, payload: payload, query: query, preDecodedData: preDecodedData)
+            result = executeTransmitDirect(command,
+                                           decodedData: preDecodedData ?? decodedPayload,
+                                           wasChunked: preDecodedData != nil,
+                                           query: query)
         case .file:
             result = executeTransmitFile(command, payload: payload, query: query)
         case .temporaryFile:
@@ -632,33 +616,27 @@ class KittyImageController: NSObject {
         return result
     }
 
-    // Direct (the data is transmitted within the escape code itself)
-    // preDecodedData is used for multipart transmissions where chunks were already base64-decoded during accumulation.
+    // Direct (the data is transmitted within the escape code itself). `decodedData` is the
+    // payload already decoded from base64: the transmission's own payload, or for a chunked
+    // transmission the data of all its chunks, in which case `wasChunked` is true.
     private func executeTransmitDirect(_ command: KittyImageCommand.ImageTransmission,
-                                       payload: String,
-                                       query: Bool,
-                                       preDecodedData: Data? = nil) -> String? {
-        DLog("executeTransmitDirect BEGIN - id=\(command.identifier) (0x\(String(command.identifier, radix: 16))) format=\(command.format) compression=\(command.compression) payloadLength=\(payload.count) preDecodedDataLength=\(preDecodedData?.count ?? 0)")
+                                       decodedData: Data,
+                                       wasChunked: Bool,
+                                       query: Bool) -> String? {
+        DLog("executeTransmitDirect BEGIN - id=\(command.identifier) (0x\(String(command.identifier, radix: 16))) format=\(command.format) compression=\(command.compression) decodedDataLength=\(decodedData.count) wasChunked=\(wasChunked)")
         let data: Data
-        if let preDecodedData {
-            // Multipart transmission: data was already base64-decoded during chunk accumulation
-            if command.compression == .zlib {
-                guard let decompressed = inflate(data: preDecodedData) else {
-                    DLog("executeTransmitDirect: ERROR - could not decompress pre-decoded data (length=\(preDecodedData.count))")
-                    return inflateExceededLimit ? Self.dataTooLargeError : "could not decompress payload"
+        switch command.compression {
+        case .zlib:
+            guard let decompressed = inflate(data: decodedData) else {
+                DLog("executeTransmitDirect: ERROR - could not decompress data (length=\(decodedData.count))")
+                if inflateExceededLimit {
+                    return Self.dataTooLargeError
                 }
-                data = decompressed
-            } else {
-                data = preDecodedData
+                return wasChunked ? "could not decompress payload" : "could not decode payload"
             }
-        } else {
-            // Single-chunk transmission: decode base64 (and decompress if needed)
-            inflateExceededLimit = false
-            guard let decoded = decodeDirectTransmission(command, payload: payload) else {
-                DLog("executeTransmitDirect: ERROR - could not decode payload (payloadLength=\(payload.count), compression=\(command.compression))")
-                return inflateExceededLimit ? Self.dataTooLargeError : "could not decode payload"
-            }
-            data = decoded
+            data = decompressed
+        case .uncompressed:
+            data = decodedData
         }
         DLog("executeTransmitDirect: decoded payload to \(data.count) bytes")
         let result = handle(command: command, data: data, query: query)
@@ -856,23 +834,6 @@ class KittyImageController: NSObject {
         return iTermImage(nativeImage: nsimage)
     }
 
-    private func decodeDirectTransmission(_ command: KittyImageCommand.ImageTransmission, payload: String) -> Data? {
-        DLog("decodeDirectTransmission: compression=\(command.compression) payloadLength=\(payload.count)")
-        let result: Data?
-        switch command.compression {
-        case .zlib:
-            result = decompressAndDecode(payload)
-        case .uncompressed:
-            result = decode(payload)
-        }
-        if let result {
-            DLog("decodeDirectTransmission: success - decodedLength=\(result.count)")
-        } else {
-            DLog("decodeDirectTransmission: FAILED to decode payload")
-        }
-        return result
-    }
-
     func inflate(data compressedData: Data) -> Data? {
         return inflate(data: compressedData, limit: maximumDataSize)
     }
@@ -942,34 +903,6 @@ class KittyImageController: NSObject {
                 }
             }
         }
-    }
-
-    private func decompressAndDecode(_ payload: String) -> Data? {
-        DLog("decompressAndDecode: payloadLength=\(payload.count)")
-        guard let compressed = payload.base64DecodedData else {
-            let prefix = String(payload.prefix(20))
-            let suffix = String(payload.suffix(20))
-            let paddingNeeded = (4 - (payload.count % 4)) % 4
-            DLog("decompressAndDecode: FAILED base64 decode - length=\(payload.count) mod4=\(payload.count % 4) paddingNeeded=\(paddingNeeded) prefix=\(prefix) suffix=\(suffix)")
-            return nil
-        }
-        DLog("decompressAndDecode: base64 decoded to \(compressed.count) bytes, calling inflate")
-        let result = inflate(data: compressed)
-        if result == nil {
-            DLog("decompressAndDecode: inflate returned nil")
-        }
-        return result
-    }
-
-    private func decode(_ payload: String) -> Data? {
-        let result = payload.base64DecodedData
-        if result == nil {
-            let prefix = String(payload.prefix(20))
-            let suffix = String(payload.suffix(20))
-            let paddingNeeded = (4 - (payload.count % 4)) % 4
-            DLog("decode: FAILED - length=\(payload.count) mod4=\(payload.count % 4) paddingNeeded=\(paddingNeeded) prefix=\(prefix) suffix=\(suffix)")
-        }
-        return result
     }
 
     func executeTransmitFile(_ command: KittyImageCommand.ImageTransmission,
@@ -1212,14 +1145,17 @@ class KittyImageController: NSObject {
 
     // Builds a reply in kitty's format: "i=<id>" when the image id is nonzero, then ",I=<number>"
     // when the image number is nonzero, then ",p=<placement>" when the placement id is nonzero,
-    // then ";" and the message, all inside an APC sequence. The comma before I= and p= is written
-    // even when nothing comes before it, so a reply naming only a number begins with a comma, as
-    // kitty's does. A command that names neither an image id nor an image number gets no reply,
-    // because the reply arrives on the program's input and nothing in it would tell the program
-    // which command it answers; this returns nil for such a command.
+    // then ",r=<frame>" when the frame number is nonzero (only replies to the animation commands
+    // a=f and a=a pass one), then ";" and the message, all inside an APC sequence. The comma
+    // before I=, p= and r= is written even when nothing comes before it, so a reply naming only a
+    // number begins with a comma, as kitty's does. A command that names neither an image id nor
+    // an image number gets no reply, because the reply arrives on the program's input and
+    // nothing in it would tell the program which command it answers; this returns nil for such a
+    // command.
     private static func response(identifier: UInt32,
                                  imageNumber: UInt32,
                                  placement: UInt32,
+                                 frameNumber: UInt32 = 0,
                                  error: String?) -> String? {
         guard identifier != 0 || imageNumber != 0 else {
             return nil
@@ -1233,6 +1169,9 @@ class KittyImageController: NSObject {
         }
         if placement != 0 {
             keys += ",p=\(placement)"
+        }
+        if frameNumber != 0 {
+            keys += ",r=\(frameNumber)"
         }
         let message = error.map { sanitizedResponseMessage($0) } ?? "OK"
         return "\u{1B}_G" + keys + ";" + message + "\u{1B}\\"
@@ -1283,6 +1222,22 @@ class KittyImageController: NSObject {
                              q: command.q)
             return
         }
+        if command.identifier == 0 && command.number == 0 {
+            // kitty displays nothing and sends no reply when a put names no image.
+            DLog("executeDisplay: ignoring a put with neither an image id nor an image number")
+            return
+        }
+        if let error = Self.virtualPlacementParentError(command) {
+            // kitty refuses a virtual placement that names a parent image before it looks for the
+            // image.
+            RLog("executeDisplay: ERROR - virtual placement cannot have parent")
+            respondToDisplay(error: error,
+                             identifier: command.identifier,
+                             imageNumber: command.number,
+                             placement: command.placement,
+                             q: command.q)
+            return
+        }
         // kitty's reply when no image has the id or number the command names.
         let notFoundError = "ENOENT:Put command refers to non-existent image with id: \(command.identifier) and number: \(command.number)"
         if command.identifier != 0 {
@@ -1308,18 +1263,14 @@ class KittyImageController: NSObject {
         } else if command.number != 0 {
             // The image is named by its number (I=). Several images can have the same number, and the
             // newest of them is meant. An image sent with a number and no id was given an id when it
-            // was transmitted, and the reply names that id so the program can learn it.
-            let newestKey = _images.keys.filter {
-                _images.peek($0)?.metadata.imageNumber == command.number
-            }.max { lhs, rhs in
-                _images.peek(lhs)!.sequence < _images.peek(rhs)!.sequence
-            }
-            if let newestKey, let image = _images[newestKey] {
+            // was transmitted, and the reply to a successful put names that id so the program can
+            // learn it. As in kitty, the reply to a put that fails names only the number.
+            if let newestKey = newestImageKey(withNumber: command.number), let image = _images[newestKey] {
                 DLog("executeDisplay: found image for number=\(command.number) under key=0x\(String(newestKey, radix: 16))")
                 let displayError = executeDisplay(command, image: image)
                 DLog("executeDisplay: executeDisplay(command, image:) returned error=\(String(describing: displayError))")
                 respondToDisplay(error: displayError,
-                                 identifier: image.metadata.identifier,
+                                 identifier: displayError == nil ? image.metadata.identifier : 0,
                                  imageNumber: command.number,
                                  placement: command.placement,
                                  q: command.q)
@@ -1331,19 +1282,61 @@ class KittyImageController: NSObject {
                                  placement: command.placement,
                                  q: command.q)
             }
-        } else if let lastImage = _images[Self.lastImageKey] {
-            DLog("executeDisplay: using lastImage (identifier=\(lastImage.metadata.identifier) (0x\(String(lastImage.metadata.identifier, radix: 16))))")
-            let displayError = executeDisplay(command, image: lastImage)
-            DLog("executeDisplay: executeDisplay(command, image:) returned error=\(String(describing: displayError))")
-            respondToDisplay(error: displayError,
-                             identifier: command.identifier,
-                             imageNumber: 0,
-                             placement: command.placement,
-                             q: command.q)
-        } else {
-            DLog("executeDisplay: no identifier specified and no lastImage available - available keys: \(_images.keys.map { "0x\(String($0, radix: 16))" })")
         }
         DLog("executeDisplay END")
+    }
+
+    // The key of the newest image with the given image number, or nil if no image has it.
+    private func newestImageKey(withNumber number: UInt32) -> UInt64? {
+        var newest: (key: UInt64, sequence: Int)?
+        for key in _images.keys {
+            guard let image = _images.peek(key), image.metadata.imageNumber == number else {
+                continue
+            }
+            if let current = newest, current.sequence >= image.sequence {
+                continue
+            }
+            newest = (key, image.sequence)
+        }
+        return newest?.key
+    }
+
+    // kitty refuses a put that creates a virtual placement (U=1) and names a parent image (a
+    // nonzero P=). A Q= without a P= is ignored, so it does not count.
+    private static func virtualPlacementParentError(_ command: KittyImageCommand.ImageDisplay) -> String? {
+        guard command.createUnicodePlaceholder == .createPlaceholder,
+              let parentImage = command.parentImageIdentifier,
+              parentImage != 0 else {
+            return nil
+        }
+        return "EINVAL:Put command creating a virtual placement cannot refer to a parent"
+    }
+
+    private enum ParentLookup {
+        case found(placementId: UInt32)
+        case failed(error: String)
+    }
+
+    // Finds the parent of a relative placement as kitty does: the parent image (P=) must exist and
+    // have at least one placement, and when Q= is nonzero the parent image must have a placement
+    // with that id. With no Q=, or Q=0, the placement is relative to one of the parent image's
+    // placements; kitty takes the first in its own unordered table, and this function takes the
+    // newest, which is the one that the pair of image id and placement id resolves to when the
+    // placement is drawn.
+    private func parentLookup(parentImage: UInt32, parentPlacement: UInt32) -> ParentLookup {
+        guard _images.peek(UInt64(parentImage)) != nil else {
+            return .failed(error: "ENOPARENT:Put command refers to a parent image with id: \(parentImage) that does not exist")
+        }
+        guard let newest = placements.last(where: { $0.image.metadata.identifier == parentImage }) else {
+            return .failed(error: "ENOPARENT:Put command refers to a parent image with id: \(parentImage) that has no placements")
+        }
+        if parentPlacement == 0 {
+            return .found(placementId: newest.placementId)
+        }
+        guard finder(imageId: parentImage, placementId: parentPlacement) != nil else {
+            return .failed(error: "ENOPARENT:Put command refers to a parent image placement with id: \(parentImage) and placement id: \(parentPlacement) that does not exist")
+        }
+        return .found(placementId: parentPlacement)
     }
 
     private func executeDisplay(_ command: KittyImageCommand.ImageDisplay,
@@ -1377,21 +1370,34 @@ class KittyImageController: NSObject {
             }
         let virtual = command.createUnicodePlaceholder == .createPlaceholder
         DLog("executeDisplay(image): virtual=\(virtual) pixelOffset=\(String(describing: pixelOffset)) sourceRect=\(String(describing: sourceRect))")
-        if virtual {
-            if command.parentImageIdentifier != nil || command.parentPlacement != nil {
-                RLog("executeDisplay(image): ERROR - virtual placement cannot have parent")
-                return "EINVAL"
-            }
+        if let error = Self.virtualPlacementParentError(command) {
+            RLog("executeDisplay(image): ERROR - virtual placement cannot have parent")
+            return error
         }
         let cursorCoord = delegate.kittyImageControllerCursorCoord()
-        let origin =
-            if let p = command.parentPlacement, let i = command.parentImageIdentifier {
-                Placement.Origin.relative(parentPlacementIdentifier: p,
-                                          parentImageIdentifier: i,
-                                          displacement: Placement.Displacement(x: command.H, y: command.V))
-            } else {
-                Placement.Origin.absolute(cursorCoord)
+        // A placement is relative when it names a parent image with a nonzero P=. kitty ignores
+        // Q= without P=, and P=0 means no parent.
+        let origin: Placement.Origin
+        if let parentImage = command.parentImageIdentifier, parentImage != 0 {
+            switch parentLookup(parentImage: parentImage, parentPlacement: command.parentPlacement ?? 0) {
+            case .failed(let error):
+                RLog("executeDisplay(image): ERROR - \(error)")
+                return error
+            case .found(let parentPlacementId):
+                if parentImage == image.metadata.identifier &&
+                    command.placement != 0 &&
+                    parentPlacementId == command.placement {
+                    // The new placement would replace the placement it names as its parent.
+                    RLog("executeDisplay(image): ERROR - placement is its own parent")
+                    return "EINVAL:Put command refers to itself as its own parent"
+                }
+                origin = .relative(parentPlacementIdentifier: parentPlacementId,
+                                   parentImageIdentifier: parentImage,
+                                   displacement: Placement.Displacement(x: command.H, y: command.V))
             }
+        } else {
+            origin = .absolute(cursorCoord)
+        }
         DLog("executeDisplay(image): origin=\(origin) cursorCoord=(\(cursorCoord.x), \(cursorCoord.y))")
         let placement = Placement(image: image,
                                   placementId: command.placement,
@@ -1404,11 +1410,7 @@ class KittyImageController: NSObject {
                                   virtual: virtual)
         if addingFormsCycle(placement: placement) {
             RLog("executeDisplay(image): ERROR - adding would form cycle")
-            return "ECYCLE"
-        }
-        if placement.parentPlacementIdentifier != nil && placement.parent(finder: finder) == nil {
-            RLog("executeDisplay(image): ERROR - parent placement not found")
-            return "ENOPARENT"
+            return "ECYCLE:This parent reference creates a cycle"
         }
         if placement.virtual {
             // Virtual placements are resolved purely by (imageID, placementID) at draw time,
@@ -1449,8 +1451,8 @@ class KittyImageController: NSObject {
             DLog("executeDisplay(image): cursorMovementPolicy=doNotMoveCursor")
             break
         case .moveCursorToAfterImage:
-            DLog("executeDisplay(image): cursorMovementPolicy=moveCursorToAfterImage parentPlacement=\(String(describing: command.parentPlacement)) virtual=\(placement.virtual)")
-            if command.parentPlacement == nil && !placement.virtual {
+            DLog("executeDisplay(image): cursorMovementPolicy=moveCursorToAfterImage parentPlacement=\(String(describing: placement.parentPlacementIdentifier)) virtual=\(placement.virtual)")
+            if placement.parentPlacementIdentifier == nil && !placement.virtual {
                 // Since a relative placement gets its position specified based on another placement,
                 // instead of the cursor, the cursor must not move after a relative position,
                 // regardless of the value of the C key to control cursor movement.
@@ -1500,10 +1502,17 @@ class KittyImageController: NSObject {
         return true
     }
 
-    private func respondToDisplay(error: String?, identifier: UInt32, imageNumber: UInt32, placement: UInt32, q: UInt32) {
+    // Replies to a command whose quiet key (q=) was parsed as a number: a put, a delete or an
+    // animation command. kitty treats every q= above 1 as q=2, which asks for no reply at all.
+    private func respondToDisplay(error: String?,
+                                  identifier: UInt32,
+                                  imageNumber: UInt32,
+                                  placement: UInt32,
+                                  frameNumber: UInt32 = 0,
+                                  q: UInt32) {
         DLog("respondToDisplay: identifier=\(identifier) (0x\(String(identifier, radix: 16))) imageNumber=\(imageNumber) placement=\(placement) q=\(q) error=\(String(describing: error))")
-        if q == 2 {
-            DLog("respondToDisplay: q=2 (quiet), NOT sending response (error would have been: \(String(describing: error)))")
+        if q >= 2 {
+            DLog("respondToDisplay: q>=2 (quiet), NOT sending response (error would have been: \(String(describing: error)))")
             return
         }
         if q == 1 && error == nil {
@@ -1513,6 +1522,7 @@ class KittyImageController: NSObject {
         guard let message = Self.response(identifier: identifier,
                                           imageNumber: imageNumber,
                                           placement: placement,
+                                          frameNumber: frameNumber,
                                           error: error) else {
             DLog("respondToDisplay: the command names neither an image id nor an image number, NOT sending response")
             return
@@ -1521,16 +1531,85 @@ class KittyImageController: NSObject {
         delegate?.kittyImageControllerReport(message: message)
     }
 
+    // Animation is not implemented. These three commands are checked as kitty checks them before
+    // it changes an image's frames, so a program gets kitty's reply when it names no image, names
+    // both an id and a number, or names an image that does not exist.
+
     func executeLoadAnimationFrame(_ command: KittyImageCommand.AnimationFrameLoading) {
-        // TODO
+        guard animationCommandNamesAnImage(identifier: command.identifier,
+                                           number: command.number,
+                                           placement: command.placement,
+                                           frameNumber: command.r,
+                                           q: command.q) else {
+            return
+        }
+        DLog("executeLoadAnimationFrame: animation is not supported")
     }
 
     func executeComposeAnimationFrame(_ command: KittyImageCommand.AnimationFrameComposition) {
-        // TODO
+        // kitty names the frame number (r=) only in replies to a=f and a=a, so none is passed.
+        guard animationCommandNamesAnImage(identifier: command.identifier,
+                                           number: command.number,
+                                           placement: command.placement,
+                                           frameNumber: 0,
+                                           q: command.q) else {
+            return
+        }
+        DLog("executeComposeAnimationFrame: animation is not supported")
     }
 
     func executeControlAnimation(_ command: KittyImageCommand.AnimationControl) {
-        // TODO
+        // kitty sends no reply to an animation control command that names an existing image.
+        guard animationCommandNamesAnImage(identifier: command.identifier,
+                                           number: command.number,
+                                           placement: command.placement,
+                                           frameNumber: command.r,
+                                           q: command.q) else {
+            return
+        }
+        DLog("executeControlAnimation: animation is not supported")
+    }
+
+    // Whether an animation command names an image that exists. A command that names neither an
+    // image id nor an image number is ignored without a reply. One that names both, or names an
+    // image that does not exist, is refused with kitty's reply. frameNumber is the r= key that
+    // kitty writes in replies to a=f and a=a.
+    private func animationCommandNamesAnImage(identifier: UInt32,
+                                              number: UInt32,
+                                              placement: UInt32,
+                                              frameNumber: UInt32,
+                                              q: UInt32) -> Bool {
+        if identifier != 0 && number != 0 {
+            RLog("animationCommandNamesAnImage: ERROR - both i and I specified")
+            respondToDisplay(error: Self.bothIdAndNumberError,
+                             identifier: identifier,
+                             imageNumber: number,
+                             placement: placement,
+                             frameNumber: frameNumber,
+                             q: q)
+            return false
+        }
+        if identifier == 0 && number == 0 {
+            DLog("animationCommandNamesAnImage: ignoring an animation command with neither an image id nor an image number")
+            return false
+        }
+        let exists =
+            if identifier != 0 {
+                _images.peek(UInt64(identifier)) != nil
+            } else {
+                newestImageKey(withNumber: number) != nil
+            }
+        guard exists else {
+            RLog("animationCommandNamesAnImage: ERROR - no image with id \(identifier) or number \(number)")
+            respondToDisplay(error: "ENOENT:Animation command refers to non-existent image with id: \(identifier) and number: \(number)",
+                             identifier: identifier,
+                             imageNumber: number,
+                             placement: placement,
+                             frameNumber: frameNumber,
+                             q: q)
+            return false
+        }
+        return true
     }
 
     // The index of the placement identified by (imageId, placementId). The pair is NOT unique: two
@@ -1551,6 +1630,17 @@ class KittyImageController: NSObject {
 
     func executeDeleteImage(_ command: KittyImageCommand.DeleteImage) {
         guard let delegate else {
+            return
+        }
+        if command.imageId != 0 && command.I != 0 {
+            // kitty refuses every command that names both an image id and an image number. A
+            // delete command otherwise never gets a reply.
+            RLog("executeDeleteImage: ERROR - both i and I specified")
+            respondToDisplay(error: Self.bothIdAndNumberError,
+                             identifier: command.imageId,
+                             imageNumber: command.I,
+                             placement: command.placementId,
+                             q: command.q)
             return
         }
         DLog("executeDeleteImage: d='\(command.d)' imageId=\(command.imageId) placementId=\(command.placementId) current placements=\(placements.count)")
