@@ -8,7 +8,6 @@
 #import "TriggerController.h"
 
 #import "AlertTrigger.h"
-#import "AnnotateTrigger.h"
 #import "BounceTrigger.h"
 #import "CoprocessTrigger.h"
 #import "DebugLogging.h"
