@@ -491,3 +491,7 @@ Bug Fixes:
 - In tmux integration, a window could be sized
   one row or column too small when a pane
   spanned three or more side-by-side panes.
+- With the Auto Composer on, text typed into
+  the composer but not yet sent was lost when
+  the shell redrew its prompt, as zsh does
+  when the window is resized.

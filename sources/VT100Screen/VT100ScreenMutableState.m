@@ -9432,11 +9432,26 @@ launchCoprocessWithCommand:(NSString *)command
 }
 
 - (void)promptStateMachineRevealComposerWithPrompt:(NSArray<ScreenCharArray *> *)prompt {
+    [self revealComposerWithPrompt:prompt forRedrawnPrompt:NO];
+}
+
+- (void)promptStateMachineRevealComposerForRedrawnPrompt:(NSArray<ScreenCharArray *> *)prompt {
+    [self revealComposerWithPrompt:prompt forRedrawnPrompt:YES];
+}
+
+// A redrawn prompt is one the shell drew again while the user was entering a command at it; the
+// delegate keeps the composer's text for it.
+- (void)revealComposerWithPrompt:(NSArray<ScreenCharArray *> *)prompt
+                forRedrawnPrompt:(BOOL)redrawn {
     if (self.config.autoComposerEnabled) {
         // Joined because the delegate places the composer using the last prompt mark and the
         // scrollback size, which must include the prompt that was just detected.
         [self addJoinedSideEffect:^(id<VT100ScreenDelegate> delegate) {
-            [delegate screenRevealComposerWithPrompt:prompt];
+            if (redrawn) {
+                [delegate screenRevealComposerForRedrawnPrompt:prompt];
+            } else {
+                [delegate screenRevealComposerWithPrompt:prompt];
+            }
         } name:@"prompt state machine reveal composer 1"];
     } else {
         [self addSideEffect:^(id<VT100ScreenDelegate> delegate) {

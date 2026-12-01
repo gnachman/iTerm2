@@ -3074,6 +3074,10 @@ class FakeSession: NSObject, VT100ScreenDelegate {
     func screenRevealComposer(withPrompt prompt: [ScreenCharArray]) {
 
     }
+
+    func screenRevealComposer(forRedrawnPrompt prompt: [ScreenCharArray]) {
+
+    }
     
     func screenDismissComposer() {
 

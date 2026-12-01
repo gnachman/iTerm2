@@ -17495,11 +17495,26 @@ static NSUInteger PTYSessionMinimumTurdLength(PTYSessionTurdType turdType) {
 }
 
 - (void)screenRevealComposerWithPrompt:(NSArray<ScreenCharArray *> *)prompt {
+    [self revealComposerWithPrompt:prompt keepingUnsentText:NO];
+}
+
+- (void)screenRevealComposerForRedrawnPrompt:(NSArray<ScreenCharArray *> *)prompt {
+    [self revealComposerWithPrompt:prompt keepingUnsentText:YES];
+}
+
+// When keepingUnsentText is YES, the text saved when the composer was last dismissed is shown
+// again; otherwise the composer is revealed empty.
+- (void)revealComposerWithPrompt:(NSArray<ScreenCharArray *> *)prompt
+               keepingUnsentText:(BOOL)keepingUnsentText {
     _promptStateAllowsAutoComposer = YES;
     if ([iTermPreferences boolForKey:kPreferenceAutoComposer]) {
         if (_initializationFinished) {
             if (![self haveAutoComposer]) {
-                [_composerManager reset];
+                if (keepingUnsentText) {
+                    [_composerManager resetKeepingSavedText];
+                } else {
+                    [_composerManager reset];
+                }
                 [self revealAutoComposerWithPrompt:prompt];
             }
         } else {
