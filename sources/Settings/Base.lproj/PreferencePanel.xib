@@ -3902,7 +3902,7 @@ CA
                             <rect key="frame" x="111" y="66" width="391" height="20"/>
                             <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                             <subviews>
-                                <slider toolTip="How much of the background image is visible through the background color." verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="VXt-Ga-Uvg">
+                                <slider verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="VXt-Ga-Uvg">
                                     <rect key="frame" x="-2" y="-6" width="365" height="28"/>
                                     <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMinY="YES"/>
                                     <sliderCell key="cell" continuous="YES" alignment="left" minValue="5" maxValue="500" doubleValue="5" tickMarkPosition="below" sliderType="linear" id="BPB-c8-rCC"/>

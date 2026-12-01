@@ -336,3 +336,6 @@ Bug Fixes:
 - The margin fields in Settings > Appearance >
   Panes now go up to 100, as their steppers do,
   rather than accepting any number.
+- The Page Zoom slider in Settings > Profiles >
+  Web no longer shows a tooltip meant for
+  another slider.

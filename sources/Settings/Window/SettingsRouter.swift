@@ -50,6 +50,11 @@ final class SettingsRouter: NSObject {
             }
         }
         switch location {
+        case .inProfile(let guid, .setting(let key)):
+            sharedPanel.openToProfile(withGuid: guid, key: key)
+        case .inProfile(let guid, _):
+            // The pane, on whichever of its tabs was last shown (as .pane(.profiles) does).
+            sharedPanel.openToProfile(withGuid: guid, selectGeneralTab: false, tmux: false, scope: nil, showWindow: true)
         case .setting(let key):
             sharedPanel.openToPreference(withKey: key)
             if sharedPanel.windowIfLoaded?.isVisible != true {

@@ -28,7 +28,8 @@ final class SettingsLegacyPageHost: NSObject {
         guard let type = SettingsPageCatalog.page(identifier: pageIdentifier) else {
             it_fatalError("No Settings page named \(pageIdentifier)")
         }
-        it_assert(type.scope == .global, "Only global pages run in the classic window so far")
+        it_assert(type.scope == .global || container is iTermProfilePreferencesBaseViewController,
+                  "A page of profile settings needs a profile pane to run in")
         page = type.init()
         self.container = container
         super.init()
@@ -70,20 +71,19 @@ final class SettingsLegacyPageHost: NSObject {
     private func checkSupported(_ node: SettingsNode) {
         let name = node.binding?.identifier ?? node.identifier ?? node.title?.string ?? "\(node.kind)"
         switch node.kind {
-        case .section, .group, .row, .label, .button, .checkbox, .popup:
+        case .section, .group, .row, .label, .button, .checkbox, .popup, .slider:
             break
         case .textField(_, .integer(_, unsigned: false), nil):
             if node.hasStepper, node.xibStepperOutlet == nil {
                 it_fatalError("\(name): a stepper needs xib(stepper:) to run in the classic window")
             }
-        case .popover, .sheet, .custom, .slider, .textField, .comboBox, .tokenField, .colorWell:
+        case .popover, .sheet, .custom, .textField, .comboBox, .tokenField, .colorWell:
             it_fatalError("\(name): \(node.kind) isn't supported in the classic window yet")
         }
         var unsupported = [String]()
         if node.visibleCondition != nil { unsupported.append("visible(when:)") }
         if node.help != nil { unsupported.append("help") }
         if node.xibHelpButton != nil { unsupported.append("xib(helpButton:)") }
-        if node.displayName != nil { unsupported.append("displayName") }
         if node.unsearchable { unsupported.append("unsearchable") }
         if node.hiddenFromActions { unsupported.append("hiddenFromActions") }
         if node.willChange != nil { unsupported.append("willChange") }
@@ -116,7 +116,7 @@ final class SettingsLegacyPageHost: NSObject {
         guard case .setting(let setting)? = node.binding else {
             it_fatalError("\(name): synthetic bindings aren't supported in the classic window yet")
         }
-        it_assert(setting.scope == .global, "\(name): profile settings aren't supported in the classic window yet")
+        it_assert(setting.scope == type(of: page).scope, "\(name): a \(setting.scope) setting on a \(type(of: page).scope) page")
         it_assert(visit.visibleCondition == nil, "\(name): visible conditions aren't supported in the classic window yet")
         guard let outlet = node.xibOutlet else {
             it_fatalError("\(name): needs .xib(outlet) to run in the classic window")
@@ -126,7 +126,15 @@ final class SettingsLegacyPageHost: NSObject {
         // The label is dimmed with the control and highlighted by search.
         let label = node.xibLabelOutlet.map { Self.outlet(named: $0, of: container) }
 
-        let info = container.defineControl(control, key: setting.name, relatedView: label, type: type)
+        // A control with no label (a slider) is named for search by its display name.
+        let info = container.defineControl(control,
+                                           key: setting.name,
+                                           relatedView: label,
+                                           displayName: node.displayName?.string,
+                                           type: type,
+                                           settingChanged: nil,
+                                           update: nil,
+                                           searchable: true)
         if case .textField(_, .integer(let range, _), _) = node.kind {
             // The classic window reads digits only (no minus sign) into an int.
             it_assert(range.lowerBound >= 0 && range.upperBound < Int(Int32.max),
@@ -173,6 +181,13 @@ final class SettingsLegacyPageHost: NSObject {
             it_assert(declared == popup.itemArray.map(\.tag),
                       "\(name): the page's items have tags \(declared), but the XIB's are \(popup.itemArray.map(\.tag))")
             return .popup
+        case .slider(_, let range):
+            guard let slider = control as? NSSlider else {
+                it_fatalError("\(name): the XIB control isn't a slider")
+            }
+            it_assert(slider.minValue == range.lowerBound && slider.maxValue == range.upperBound,
+                      "\(name): the page's range is \(range), but the XIB's is \(slider.minValue)...\(slider.maxValue)")
+            return .slider
         case .textField(_, .integer, _):
             it_assert(control is NSTextField, "\(name): the XIB control isn't a text field")
             it_assert(node.hasStepper == (node.xibStepperOutlet != nil),
@@ -219,12 +234,14 @@ final class SettingsLegacyPageHost: NSObject {
     }
 
     /// The container's outlet: the Objective-C instance variable named with a leading underscore
-    /// (cmdSelection is _cmdSelection). The ivar is read directly, not by KVC, which would call a
-    /// method of the same name if there were one.
+    /// (cmdSelection is _cmdSelection), or a Swift container's @IBOutlet property's, which has
+    /// the property's name. The ivar is read directly, not by KVC, which would call a method of
+    /// the same name if there were one. A Swift outlet must be strong (a weak one's storage
+    /// can't be read this way).
     private static func outlet(named name: String, of container: NSObject) -> NSView {
         var cls: AnyClass? = type(of: container)
         while let current = cls {
-            if let ivar = class_getInstanceVariable(current, "_" + name) {
+            if let ivar = class_getInstanceVariable(current, "_" + name) ?? class_getInstanceVariable(current, name) {
                 guard let view = object_getIvar(container, ivar) as? NSView else {
                     it_fatalError("Outlet \(name) isn't connected to a view")
                 }
@@ -238,19 +255,44 @@ final class SettingsLegacyPageHost: NSObject {
 
 extension SettingsLegacyPageHost: PageContext {
     var window: NSWindow? { container?.view.window }
-    var profileIdentifier: String? { nil }
-    var profileType: ProfileType? { nil }
+
+    /// The profile pane hosting a page of profile settings.
+    private var profilePane: iTermProfilePreferencesBaseViewController? {
+        container as? iTermProfilePreferencesBaseViewController
+    }
+
+    var profileIdentifier: String? { profilePane?.delegate?.profilePreferencesCurrentProfileGuid() }
+    var profileType: ProfileType? { profilePane?.profileType }
     var isEditingCurrentSession: Bool { false }
     var isEditingTmuxSession: Bool { false }
 
     func value(of setting: SettingReference) -> Any? {
-        it_assert(setting.scope == .global, "\(setting): profile settings aren't supported in the classic window yet")
-        return iTermPreferences.object(forKey: setting.name)
+        switch setting.scope {
+        case .global:
+            return iTermPreferences.object(forKey: setting.name)
+        case .profile:
+            guard let pane = profilePane else {
+                it_fatalError("\(setting): a profile setting outside a profile pane")
+            }
+            return iTermProfilePreferences.object(forKey: setting.name,
+                                                  inProfile: pane.delegate?.profilePreferencesCurrentProfile())
+        }
     }
 
     func set(_ value: Any?, for setting: SettingReference) {
-        it_assert(setting.scope == .global, "\(setting): profile settings aren't supported in the classic window yet")
-        iTermPreferences.setObject(value, forKey: setting.name)
+        switch setting.scope {
+        case .global:
+            iTermPreferences.setObject(value, forKey: setting.name)
+        case .profile:
+            guard let pane = profilePane else {
+                it_fatalError("\(setting): a profile setting outside a profile pane")
+            }
+            if let value = value as? NSObject {
+                pane.setObject(value, forKey: setting.name)
+            } else {
+                pane.setObjectsFrom([:], removingKeys: [setting.name])
+            }
+        }
     }
 
     func isTrue(_ state: SettingsStateID) -> Bool {

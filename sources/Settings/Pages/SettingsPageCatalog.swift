@@ -12,6 +12,7 @@ enum SettingsPageCatalog {
     static let all: [SettingsPage.Type] = [
         PointerGeneralPage.self,
         AppearancePanesPage.self,
+        ProfilesWebPage.self,
     ]
 
     static func page(identifier: String) -> SettingsPage.Type? {

@@ -94,6 +94,8 @@ enum SettingsClassicLocation: Equatable {
     case setting(String)
     /// A pane, for tabs with no settings to find them by.
     case pane(Pane)
+    /// A place under Profiles, with this profile (by guid) chosen.
+    indirect case inProfile(String, SettingsClassicLocation)
 }
 
 /// A place in the Settings navigation: a page, or a category of further places. It holds page

@@ -1235,42 +1235,10 @@ andEditComponentWithIdentifier:(NSString *)identifier
 
 - (void)showDynamicProfileWarning {
     Profile *profile = [self selectedProfile];
-    NSString *guid = [NSString castFrom:[profile objectForKey:KEY_GUID]];
-    if (!guid) {
+    if (!profile) {
         return;
     }
-    if (!profile.profileIsDynamic) {
-        return;
-    }
-    if ([iTermProfilePreferences boolForKey:KEY_DYNAMIC_PROFILE_REWRITABLE inProfile:profile]) {
-        return;
-    }
-    NSString *profileName = [profile objectForKey:KEY_NAME] ?: NSLocalizedStringWithDefaultValue(@"ProfilePreferences.UnknownProfileName", nil, [NSBundle mainBundle], @"(unknown name)", @"Placeholder shown when a profile has no name");
-    NSString *message = [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"ProfilePreferences.DynamicProfileWarningFormat", nil, [NSBundle mainBundle], @"The selected profile, “%@”, is a dynamic profile. These are generally only edited by hand.\n\niTerm2 is now able to write changes back to dynamic profiles when they are marked as “rewritable“. Rewriting can cause the order of values to change.", @"Warning about editing a dynamic profile. %@ is the profile name."), profileName];
-    NSString *revealInFinder = NSLocalizedStringWithDefaultValue(@"ProfilePreferences.RevealInFinder", nil, [NSBundle mainBundle], @"Reveal in Finder", @"Button to reveal a profile in Finder");
-    // "Reveal in Finder" is a one-time navigation action and shouldn't be remembered.
-    iTermWarning *warning = [[iTermWarning alloc] init];
-    warning.title = message;
-    warning.actionLabels = @[ NSLocalizedStringWithDefaultValue(@"ProfilePreferences.MarkAsRewritable", nil, [NSBundle mainBundle], @"Mark as Rewritable", @"Button to mark a dynamic profile as rewritable"), revealInFinder, iTermLocalizedCancel() ];
-    warning.identifier = @"NoSyncDynamicProfileChangeWillBeLost";
-    warning.warningType = kiTermWarningTypeTemporarilySilenceable;
-    warning.heading = NSLocalizedStringWithDefaultValue(@"ProfilePreferences.ChangesWillBeLost", nil, [NSBundle mainBundle], @"Changes Will Be Lost", @"Heading for the dynamic profile warning");
-    warning.window = self.view.window;
-    warning.doNotRememberLabels = @[ revealInFinder ];
-    warning.notOfferedRemotelyLabels = @[ revealInFinder ];
-    const iTermWarningSelection selection = [warning runModal];
-    switch (selection) {
-        case kiTermWarningSelection0:
-            [[iTermDynamicProfileManager sharedInstance] markProfileRewritableWithGuid:guid];
-            break;
-        case kiTermWarningSelection1:
-            [[iTermDynamicProfileManager sharedInstance] revealProfileWithGUID:guid];
-            break;
-        case kiTermWarningSelection2:
-            break;
-        default:
-            break;
-    }
+    [iTermProfileDynamicWarning showIfNeededForProfile:profile window:self.view.window];
 }
 
 #pragma mark - ProfilesGeneralPreferencesViewControllerDelegate

@@ -21,10 +21,89 @@ final class SettingsPageViewController: NSViewController {
     /// The row the last highlight(nodeIdentifier:) highlighted.
     private(set) weak var highlightedRow: NSView?
 
-    init(page: SettingsPage) {
-        it_assert(type(of: page).scope == .global, "Only global pages are supported in the new Settings window so far")
+    /// Where profiles are, for a page of profile settings.
+    let profileModel: ProfileModel
+    /// The profile a page of profile settings edits (see select(profileGuid:)).
+    private(set) var profileGuid: String?
+    private var profileObservers = [NSObjectProtocol]()
+
+    init(page: SettingsPage, profileModel: ProfileModel = ProfileModel.sharedInstance()) {
         self.page = page
+        self.profileModel = profileModel
         super.init(nibName: nil, bundle: nil)
+    }
+
+    deinit {
+        profileObservers.forEach { NotificationCenter.default.removeObserver($0) }
+    }
+
+    private var isProfilePage: Bool { type(of: page).scope == .profile }
+
+    /// Whether `responder` is in this page: one of its views, or a field editor editing one.
+    func isEditingHere(_ responder: NSResponder?) -> Bool {
+        var candidate = responder as? NSView
+        if let editor = responder as? NSText, editor.isFieldEditor, let client = editor.delegate as? NSView {
+            candidate = client
+        }
+        return candidate?.isDescendant(of: view) ?? false
+    }
+
+    /// Set while a warning about editing a dynamic profile is waiting to be shown, so a burst of
+    /// changes (a slider drag) shows it once.
+    private var dynamicWarningPending = false
+
+    /// An edit to a dynamic profile that iTerm2 can't write back is lost when the profile is
+    /// reloaded, so say so (after the change, as the classic window does).
+    private func warnIfDynamicSoon() {
+        guard !dynamicWarningPending, profileModel !== ProfileModel.sessionsInstance() else {
+            return
+        }
+        dynamicWarningPending = true
+        DispatchQueue.main.async { [weak self] in
+            guard let self else {
+                return
+            }
+            self.dynamicWarningPending = false
+            if let profile = self.profile {
+                ProfileDynamicWarning.showIfNeeded(for: profile, window: self.view.window)
+            }
+        }
+    }
+
+    /// Profile settings changed somewhere. Pages that aren't shown catch up when they are.
+    private func profilesDidChange() {
+        guard view.window != nil else {
+            return
+        }
+        refresh(changed: dependencies.settings.filter { $0.scope == .profile })
+    }
+
+    /// The profile being edited, if it still exists.
+    var profile: [AnyHashable: Any]? {
+        profileGuid.flatMap { profileModel.bookmark(withGuid: $0) }
+    }
+
+    /// Edits a different profile. Text being typed is stored in the old one first.
+    func select(profileGuid guid: String?) {
+        it_assert(isProfilePage, "\(type(of: page).identifier) doesn't edit a profile")
+        guard guid != profileGuid else {
+            return
+        }
+        if isViewLoaded {
+            page.commitPendingEdits(context: self)
+            // End editing on this page, but leave focus elsewhere (the profile list, its filter
+            // field) alone.
+            if let window = view.window, isEditingHere(window.firstResponder) {
+                window.makeFirstResponder(nil)
+            }
+        }
+        profileGuid = guid
+        guard let form else {
+            return
+        }
+        page.profileDidChange(context: self)
+        form.refresh(in: self)
+        page.settingsDidChange(form.dependencies.settings, context: self)
     }
 
     required init?(coder: NSCoder) {
@@ -85,6 +164,15 @@ final class SettingsPageViewController: NSViewController {
         preferenceObserver = SettingsPreferenceObserver { [weak self] key in
             self?.preferenceDidChange(key: key)
         }
+        if isProfilePage {
+            // A profile changed: this page's, through it or anywhere else, or the list of them.
+            for name in [NSNotification.Name(kReloadAllProfiles), .reloadAddressBook] {
+                profileObservers.append(NotificationCenter.default.addObserver(
+                    forName: name, object: nil, queue: .main) { [weak self] _ in
+                        self?.profilesDidChange()
+                    })
+            }
+        }
         if !dependencies.states.isEmpty {
             observations.append(SettingsStateRegistry.shared.observe(dependencies.states) { [weak self] in
                 self?.refresh(changed: [])
@@ -124,18 +212,42 @@ enum SettingsRevealTarget {
 
 extension SettingsPageViewController: PageContext {
     var window: NSWindow? { view.window }
-    var profileIdentifier: String? { nil }
-    var profileType: ProfileType? { nil }
+    var profileIdentifier: String? { isProfilePage ? profileGuid : nil }
+    var profileType: ProfileType? { isProfilePage ? (profile as NSDictionary?)?.profileType : nil }
     var isEditingCurrentSession: Bool { false }
     var isEditingTmuxSession: Bool { false }
 
     func value(of setting: SettingReference) -> Any? {
-        it_assert(setting.scope == .global, "\(setting): profile settings aren't supported in the new Settings window yet")
-        return iTermPreferences.object(forKey: setting.name)
+        switch setting.scope {
+        case .global:
+            return iTermPreferences.object(forKey: setting.name)
+        case .profile:
+            it_assert(isProfilePage, "\(setting): a profile setting on a page of global settings")
+            guard let profile else {
+                return iTermProfilePreferences.defaultObject(forKey: setting.name)
+            }
+            return iTermProfilePreferences.object(forKey: setting.name, inProfile: profile)
+        }
     }
 
     func set(_ value: Any?, for setting: SettingReference) {
-        it_assert(setting.scope == .global, "\(setting): profile settings aren't supported in the new Settings window yet")
+        if setting.scope == .profile {
+            it_assert(isProfilePage, "\(setting): a profile setting on a page of global settings")
+            guard let profile else {
+                DLog("No profile to store \(setting) in")
+                return
+            }
+            // Saves the model and posts kReloadAllProfiles, which updates sessions and the
+            // classic window.
+            warnIfDynamicSoon()
+            if let value {
+                iTermProfilePreferences.setObject(value, forKey: setting.name, inProfile: profile, model: profileModel)
+            } else {
+                iTermProfilePreferences.setObjectsFrom([:], removingKeys: [setting.name],
+                                                                 inProfile: profile, model: profileModel)
+            }
+            return
+        }
         iTermPreferences.setObject(value, forKey: setting.name)
         // The classic window's panes update their controls on this.
         NotificationCenter.default.post(name: NSNotification.Name(kPreferenceDidChangeFromOtherPanel),

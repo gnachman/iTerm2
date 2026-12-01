@@ -238,6 +238,20 @@ struct SettingsFormRenderer {
         return (clamped, !text.isEmpty && (ignored || number > range.upperBound))
     }
 
+    /// The value typed in a slider's field, or nil if it isn't a number (digits with at most one
+    /// decimal point, no sign) in range. A percentage is typed as 0–100 for 0–1.
+    static func sliderValue(in text: String, range: ClosedRange<Double>, percentage: Bool) -> Double? {
+        let trimmed = text.trimmingCharacters(in: .whitespaces)
+        guard !trimmed.isEmpty,
+              trimmed.allSatisfy({ ($0.isASCII && $0.isNumber) || $0 == "." }),
+              trimmed.filter({ $0 == "." }).count <= 1,
+              let typed = Double(trimmed) else {
+            return nil
+        }
+        let value = percentage ? typed / 100 : typed
+        return range.contains(value) ? value : nil
+    }
+
     /// A row label without its colon: in a grouped form, row and group titles have none
     /// (“Focus:” is the group “Focus”).
     static func withoutColon(_ label: String) -> String {
@@ -471,6 +485,8 @@ private struct Builder {
                 Self.store(value, for: popupItem, form: form, context: context)
             }
             item = popupItem
+        case .slider(_, let range):
+            item = makeSlider(visit: nodeVisit, range: range, accessibilityLabel: accessibilityLabel)
         case .textField(_, .integer(let range, _), _):
             item = makeIntegerField(node: node, visit: nodeVisit, range: range,
                                     accessibilityLabel: accessibilityLabel)
@@ -564,6 +580,79 @@ private struct Builder {
             Self.store(stepper.integerValue, for: fieldItem, form: form, context: context)
         }
         return fieldItem
+    }
+
+    /// A slider with a field and a stepper beside it, as in the classic window (iTermSlider). A
+    /// range within 0–1 is shown as a percentage in the field. What's typed is stored once it's
+    /// a number in range; anything else is left alone until editing ends, when the field shows
+    /// the stored value again.
+    private func makeSlider(visit: SettingsNodeVisit, range: ClosedRange<Double>,
+                            accessibilityLabel: String?) -> SettingsFormItem {
+        let percentage = range.lowerBound >= 0 && range.upperBound <= 1
+        let slider = SettingsFormSlider()
+        slider.minValue = range.lowerBound
+        slider.maxValue = range.upperBound
+        slider.isContinuous = true
+        slider.translatesAutoresizingMaskIntoConstraints = false
+        slider.widthAnchor.constraint(equalToConstant: 160).isActive = true
+        let field = SettingsFormTextField()
+        field.alignment = .right
+        field.translatesAutoresizingMaskIntoConstraints = false
+        field.widthAnchor.constraint(equalToConstant: 48).isActive = true
+        let stepper = SettingsFormStepper()
+        stepper.minValue = range.lowerBound
+        stepper.maxValue = range.upperBound
+        stepper.increment = percentage ? 0.01 : 1
+        stepper.valueWraps = false
+        if let accessibilityLabel {
+            field.setAccessibilityLabel(accessibilityLabel)
+            stepper.setAccessibilityLabel(accessibilityLabel)
+        }
+        let sliderItem = SettingsFormItem(visit: visit, control: slider, companions: [field, stepper])
+        func text(for value: Double) -> String {
+            String(Int((percentage ? value * 100 : value).rounded()))
+        }
+        sliderItem.showValue = { [weak slider, weak field, weak stepper] value in
+            guard let slider, let field, let stepper else {
+                return
+            }
+            let number = SettingsValueConversion.convert(value, to: Double.self) ?? range.lowerBound
+            slider.doubleValue = number
+            stepper.doubleValue = number
+            // Leave what the user is typing alone if it already says this.
+            if field.isBeingEdited, !field.isEndingEditing,
+               SettingsFormRenderer.sliderValue(in: field.stringValue, range: range, percentage: percentage) == number {
+                return
+            }
+            field.stringValue = text(for: number)
+        }
+        slider.onAction = { [weak context, weak form, weak sliderItem, weak slider] in
+            guard let context, let sliderItem, let slider else {
+                return
+            }
+            Self.store(slider.doubleValue, for: sliderItem, form: form, context: context)
+        }
+        stepper.onAction = { [weak context, weak form, weak sliderItem, weak stepper] in
+            guard let context, let sliderItem, let stepper else {
+                return
+            }
+            Self.store(stepper.doubleValue, for: sliderItem, form: form, context: context)
+        }
+        field.onTextChange = { [weak context, weak form, weak sliderItem, weak field] in
+            guard let context, let sliderItem, let field,
+                  let value = SettingsFormRenderer.sliderValue(in: field.stringValue, range: range, percentage: percentage) else {
+                // Not a number in range (yet).
+                return
+            }
+            Self.store(value, for: sliderItem, form: form, context: context)
+        }
+        field.onEndEditing = { [weak context, weak sliderItem] in
+            guard let context, let sliderItem else {
+                return
+            }
+            sliderItem.refresh(in: context)
+        }
+        return sliderItem
     }
 
     /// Stores a value the user chose, with the node's hooks around it, then refreshes the form
@@ -777,7 +866,11 @@ private struct Builder {
             if case .synthetic? = node.binding {
                 it_fatalError("\(name): synthetic number fields aren't supported in the new Settings window yet")
             }
-        case .popup, .popover, .sheet, .custom, .slider, .textField, .comboBox, .tokenField, .colorWell:
+        case .slider(let binding, _):
+            if case .synthetic = binding {
+                it_fatalError("\(name): synthetic sliders aren't supported in the new Settings window yet")
+            }
+        case .popup, .popover, .sheet, .custom, .textField, .comboBox, .tokenField, .colorWell:
             it_fatalError("\(name): \(node.kind) isn't supported in the new Settings window yet")
         }
         var unsupported = [String]()
@@ -907,6 +1000,24 @@ final class SettingsFormTextField: NSTextField, NSTextFieldDelegate {
             isEndingEditing = false
         }
         onEndEditing?()
+    }
+}
+
+final class SettingsFormSlider: NSSlider {
+    var onAction: (() -> Void)?
+
+    init() {
+        super.init(frame: .zero)
+        target = self
+        action = #selector(performOnAction(_:))
+    }
+
+    required init?(coder: NSCoder) {
+        it_fatalError("init(coder:) has not been implemented")
+    }
+
+    @objc private func performOnAction(_ sender: Any?) {
+        onAction?()
     }
 }
 

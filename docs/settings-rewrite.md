@@ -800,6 +800,30 @@ exist before the first conversion.
     fields not yet checked on a real screen. Not yet: updatesWhenEditingEnds, onClamp,
     dynamic ranges, string/double fields.
 
+- Phase 5b (Profiles > Web, the first profile page; the profile list):
+  - DECIDED 2026-11-30 (user): the profile list is on the left of the content area, for places
+    under Profiles; the page is 200pt (+1 separator) narrower beside it. Web is hidden from the
+    sidebar for terminal profiles (choosing one on Web moves to Profiles › General). The Web
+    tab's slider had another slider's tooltip (“How much of the background image is
+    visible…”): removed (it also stopped search finding the slider for “background image”).
+    The list gets +, − and the actions menu now too (separate commit).
+  - `ProfilesWebPage`: page zoom slider (5–500, display name “Browser page zoom” for search),
+    /dev/null mode, Instant Replay. Navigation: `.page(ProfilesWebPage.self).visible(when:
+    .profileType(.browser))`.
+  - Legacy host: profile pages in profile panes (value/set through the pane, which edits the
+    profile it has selected), sliders (XIB range asserted equal), displayName passed to
+    defineControl, and Swift containers' @IBOutlet ivars (no underscore).
+  - New window: `SettingsPageViewController` edits a profile (`select(profileGuid:)`, commits
+    edits first; reads/writes through iTermProfilePreferences on the chosen profile; refreshes
+    on kReloadAllProfiles/reloadAddressBook). Renderer sliders as in the classic window
+    (iTermSlider): slider + field + stepper, percentage for ranges within 0–1, typed values
+    stored once valid. `SettingsProfileListViewController` wraps ProfileListView (filter,
+    tags) with the selection saved in NoSyncSettingsWindowProfile (default profile first);
+    `SettingsProfileConditionContext` evaluates places' visible conditions for the profile
+    chosen; the sidebar filters places by them and moves off a place that disappears. Search
+    finds settings for the chosen profile's type. Placeholders under Profiles open the classic
+    window at the chosen profile (`SettingsClassicLocation.inProfile`). “No profile selected.”
+    when the filter leaves none. Not yet: Edit Session, page title naming the profile.
 ## Phase 0b notes (snapshot tool research)
 
 - Panes: PreferencePanel `searchableViewControllers` (PreferencePanel.m:~1432; not in the

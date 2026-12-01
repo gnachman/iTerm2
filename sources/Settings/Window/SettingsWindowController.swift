@@ -22,16 +22,24 @@ final class SettingsWindowController: NSWindowController {
     /// Whether the selection and frame are saved (not in tests).
     private let persistent: Bool
     let sidebar: SettingsSidebarViewController
-    let content = SettingsContentViewController()
+    let content: SettingsContentViewController
+    /// For places only some profiles have, such as Profiles › Web.
+    private let profileConditions: SettingsProfileConditionContext
+    private static let profileKey = "NoSyncSettingsWindowProfile"
     /// Asks to open the classic window at a place.
     var openClassic: ((SettingsClassicLocation) -> Void)?
 
     /// `search` finds settings; by default, in the classic window's index.
-    init(tree: [SettingsCategory], persistent: Bool = true, search: SettingsSearching? = nil) {
+    init(tree: [SettingsCategory], persistent: Bool = true, search: SettingsSearching? = nil,
+         profileModel: ProfileModel = ProfileModel.sharedInstance()) {
         self.tree = tree
         self.persistent = persistent
         sidebar = SettingsSidebarViewController(tree: tree)
-        sidebar.search = search ?? ClassicSettingsSearch(tree: tree)
+        content = SettingsContentViewController(profileModel: profileModel)
+        profileConditions = SettingsProfileConditionContext(model: profileModel)
+        let conditions = profileConditions
+        // As in the classic window, search finds settings for the type of profile chosen.
+        sidebar.search = search ?? ClassicSettingsSearch(tree: tree, profileTypes: { conditions.profileType ?? .all })
         let height: CGFloat = 600
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0,
                                                   width: Self.sidebarWidth + Self.pageWidth,
@@ -78,6 +86,27 @@ final class SettingsWindowController: NSWindowController {
         content.openClassic = { [weak self] location in
             self?.openClassic?(location)
         }
+        sidebar.isPlaceVisible = { [weak self] place in
+            guard let self, let condition = place.visibleCondition else {
+                return true
+            }
+            return condition.evaluate(in: self.profileConditions)
+        }
+        content.didSelectProfile = { [weak self] guid in
+            self?.profileDidChange(guid)
+        }
+        // The chosen profile's type can change (its command, through the API or a dynamic profile
+        // reload), and some places are only for some types.
+        for name in [NSNotification.Name(kReloadAllProfiles), .reloadAddressBook] {
+            profileObservers.append(NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) {
+                [weak self] _ in
+                self?.profilesDidChange()
+            })
+        }
+        let savedProfile = persistent ? iTermUserDefaults.userDefaults().string(forKey: Self.profileKey) : nil
+        content.profileList.select(guid: savedProfile)
+        profileConditions.profileGuid = content.profileGuid
+        lastProfileType = profileConditions.profileType
         let saved = persistent ? iTermUserDefaults.userDefaults().stringArray(forKey: Self.selectionKey) : nil
         sidebar.select(identifierPath: saved ?? [])
     }
@@ -188,8 +217,40 @@ final class SettingsWindowController: NSWindowController {
         client is NSTextField ? fieldEditor : nil
     }
 
+    private var profileObservers = [NSObjectProtocol]()
+    /// The chosen profile's type when places' visibility was last updated.
+    private var lastProfileType: ProfileType?
+
+    deinit {
+        profileObservers.forEach { NotificationCenter.default.removeObserver($0) }
+    }
+
+    /// Profiles changed. Only a change to the chosen profile's type matters here (this runs for
+    /// every change, such as each step of a slider drag).
+    private func profilesDidChange() {
+        // A deleted chosen profile has no type. The list chooses another and says so.
+        guard let guid = profileConditions.profileGuid,
+              content.profileList.model.bookmark(withGuid: guid) != nil,
+              profileConditions.profileType != lastProfileType else {
+            return
+        }
+        lastProfileType = profileConditions.profileType
+        sidebar.placeVisibilityDidChange()
+    }
+
+    /// A different profile was chosen: places only some profiles have may come or go, and
+    /// search results are for its type.
+    private func profileDidChange(_ guid: String?) {
+        profileConditions.profileGuid = guid
+        lastProfileType = profileConditions.profileType
+        if persistent, let guid {
+            iTermUserDefaults.userDefaults().set(guid, forKey: Self.profileKey)
+        }
+        sidebar.placeVisibilityDidChange()
+    }
+
     private func show(_ location: SettingsSidebarViewController.Selection) {
-        content.show(location.place)
+        content.show(location.place, profileScoped: location.path.contains { $0.isProfileScoped })
         window?.subtitle = Self.titlePath(location.path)
         if persistent {
             iTermUserDefaults.userDefaults().set(location.identifierPath, forKey: Self.selectionKey)
@@ -299,9 +360,66 @@ final class SettingsSidebarViewController: NSViewController, NSTableViewDataSour
     /// The places listed now.
     var places: [SettingsCategory] {
         guard let category = stack.last, case .categories(let children) = category.content else {
-            return tree
+            return tree.filter(isVisible)
         }
-        return children
+        return children.filter(isVisible)
+    }
+
+    /// Whether a place is listed: some are only for some profiles (Profiles › Web is only for
+    /// browser profiles).
+    var isPlaceVisible: ((SettingsCategory) -> Bool)?
+
+    private func isVisible(_ place: SettingsCategory) -> Bool {
+        isPlaceVisible?(place) ?? true
+    }
+
+    /// The profile chosen changed, so places may have come or gone. If the page shown went, the
+    /// first place in its category is shown instead.
+    func placeVisibilityDidChange() {
+        _ = view
+        var level = tree
+        var shownIsVisible = true
+        for identifier in shownPath {
+            guard let place = level.first(where: { $0.identifier == identifier }) else {
+                break
+            }
+            shownIsVisible = shownIsVisible && isVisible(place)
+            level = place.isCategory ? children(of: place) : []
+        }
+        if !shownIsVisible {
+            select(identifierPath: shownPath)
+        } else {
+            let highlighted = highlightedPlace
+            reload()
+            if let highlighted, places.contains(where: { $0.identifier == highlighted.identifier }) {
+                highlight(highlighted)
+            }
+        }
+        if isSearching {
+            updateSearch()
+        }
+    }
+
+    /// Whether every place on an identifier path is listed.
+    private func isPathVisible(_ result: SettingsSearchResult) -> Bool {
+        var level = tree
+        for identifier in result.identifierPath {
+            guard let place = level.first(where: { $0.identifier == identifier }) else {
+                return false
+            }
+            if !isVisible(place) {
+                return false
+            }
+            level = children(of: place)
+        }
+        return true
+    }
+
+    private func children(of place: SettingsCategory) -> [SettingsCategory] {
+        if case .categories(let children) = place.content {
+            return children
+        }
+        return []
     }
 
     override func loadView() {
@@ -406,7 +524,8 @@ final class SettingsSidebarViewController: NSViewController, NSTableViewDataSour
         backRows.isHidden = searching
         placesScrollView?.isHidden = searching
         if searching, let search {
-            results.show(search.results(for: query))
+            // Not results in places the profile chosen doesn't have.
+            results.show(search.results(for: query).filter(isPathVisible))
         } else {
             results.clear()
             // Back where the page shown is (a result may have moved there).
@@ -478,6 +597,20 @@ final class SettingsSidebarViewController: NSViewController, NSTableViewDataSour
             enter(categories)
             return
         }
+        if let place, !isVisible(place) || categories.contains(where: { !isVisible($0) }) {
+            // Not for the profile chosen: the first place in the nearest category that is.
+            let visibleCategories = Array(categories.prefix { isVisible($0) })
+            if visibleCategories.isEmpty {
+                stack = []
+                reload()
+                if let first = places.first {
+                    choose(first)
+                }
+            } else {
+                enter(visibleCategories)
+            }
+            return
+        }
         if let place {
             stack = categories
             reload()
@@ -486,7 +619,7 @@ final class SettingsSidebarViewController: NSViewController, NSTableViewDataSour
         }
         stack = []
         reload()
-        if let first = tree.first {
+        if let first = places.first {
             choose(first)
         }
     }
@@ -708,16 +841,85 @@ private extension SettingsCategory {
 // MARK: - Content
 
 /// The page being shown, or a placeholder for a page that's still only in the classic window.
+/// Pages under Profiles have the list of profiles on their left, and edit the profile chosen
+/// there.
 final class SettingsContentViewController: NSViewController {
     private(set) var place: SettingsCategory?
     /// Pages already built, by identifier, so coming back to one doesn't build it again.
     private(set) var pages = [String: SettingsPageViewController]()
     private var current: NSViewController?
     var openClassic: ((SettingsClassicLocation) -> Void)?
+    let profileList: SettingsProfileListViewController
+    /// The profile chosen changed.
+    var didSelectProfile: ((String?) -> Void)?
+    private let profileColumn = NSStackView()
+    private let pageArea = NSView()
+    private let noProfile = NSTextField(labelWithString: String(
+        localized: "Settings.ProfileList.NoneSelected",
+        defaultValue: "No profile selected.",
+        comment: "Shown in Settings in place of a page of profile settings when no profile is chosen in the list"))
+    /// Whether the place shown is under Profiles.
+    private(set) var isProfileScoped = false
+
+    init(profileModel: ProfileModel = ProfileModel.sharedInstance()) {
+        profileList = SettingsProfileListViewController(model: profileModel)
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    required init?(coder: NSCoder) {
+        it_fatalError("init(coder:) has not been implemented")
+    }
 
     override func loadView() {
-        view = NSView()
+        addChild(profileList)
+        let separator = NSBox()
+        separator.boxType = .separator
+        separator.translatesAutoresizingMaskIntoConstraints = false
+        separator.widthAnchor.constraint(equalToConstant: 1).isActive = true
+        profileColumn.orientation = .horizontal
+        profileColumn.spacing = 0
+        profileColumn.alignment = .height
+        profileColumn.setViews([profileList.view, separator], in: .leading)
+        profileColumn.isHidden = true
+        profileList.didSelect = { [weak self] guid in
+            self?.profileDidChange(guid)
+        }
+
+        noProfile.textColor = .secondaryLabelColor
+        noProfile.alignment = .center
+        noProfile.isHidden = true
+        noProfile.translatesAutoresizingMaskIntoConstraints = false
+        pageArea.addSubview(noProfile)
+
+        profileColumn.translatesAutoresizingMaskIntoConstraints = false
+        pageArea.translatesAutoresizingMaskIntoConstraints = false
+        let view = NSView()
+        view.addSubview(profileColumn)
+        view.addSubview(pageArea)
+        // The page starts after the profile list when it's shown, else at the leading edge.
+        pageAfterProfiles = pageArea.leadingAnchor.constraint(equalTo: profileColumn.trailingAnchor)
+        pageAtLeadingEdge = pageArea.leadingAnchor.constraint(equalTo: view.leadingAnchor)
+        NSLayoutConstraint.activate([
+            profileColumn.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            // The list and its separator.
+            profileColumn.widthAnchor.constraint(equalToConstant: SettingsProfileListViewController.width + 1),
+            profileColumn.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            profileColumn.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            pageAtLeadingEdge!,
+            pageArea.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            pageArea.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            pageArea.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            noProfile.centerXAnchor.constraint(equalTo: pageArea.centerXAnchor),
+            noProfile.centerYAnchor.constraint(equalTo: pageArea.centerYAnchor),
+        ])
+        self.view = view
     }
+
+    private var pageAfterProfiles: NSLayoutConstraint?
+    private var pageAtLeadingEdge: NSLayoutConstraint?
+
+    /// The profile chosen in the list.
+    var profileGuid: String? { profileList.selectedGuid }
 
     /// Highlights a search result on the page shown (SettingsWindowController.reveal shows it
     /// first). A placeholder's button opens the classic window to the setting instead of the page.
@@ -730,8 +932,12 @@ final class SettingsContentViewController: NSViewController {
                 page.highlight(nodeIdentifier: binding)
             }
         } else if let placeholder = current as? SettingsPlaceholderViewController {
+            // With whichever profile is chosen when the button is pressed.
             placeholder.openClassic = { [weak self] in
-                self?.openClassic?(.setting(result.key))
+                guard let self else {
+                    return
+                }
+                self.openClassic?(self.classicLocation(.setting(result.key)))
             }
         }
     }
@@ -739,27 +945,50 @@ final class SettingsContentViewController: NSViewController {
     /// The page or placeholder shown.
     var shown: NSViewController? { current }
 
-    func show(_ place: SettingsCategory) {
+    /// The classic window's place for a placeholder, with the profile chosen if it's under
+    /// Profiles.
+    private func classicLocation(_ location: SettingsClassicLocation) -> SettingsClassicLocation {
+        guard isProfileScoped, let guid = profileGuid else {
+            return location
+        }
+        return .inProfile(guid, location)
+    }
+
+    /// Shows a place. `profileScoped` says it's under Profiles, so the profile list is shown too.
+    func show(_ place: SettingsCategory, profileScoped: Bool = false) {
         _ = view
         self.place = place
+        isProfileScoped = profileScoped
+        profileColumn.isHidden = !profileScoped
+        pageAtLeadingEdge?.isActive = !profileScoped
+        pageAfterProfiles?.isActive = profileScoped
         let next: NSViewController
         switch place.content {
         case .page(let type):
             if let existing = pages[type.identifier] {
                 next = existing
             } else {
-                let made = SettingsPageViewController(page: type.init())
+                let made = SettingsPageViewController(page: type.init(), profileModel: profileList.model)
                 pages[type.identifier] = made
                 next = made
+            }
+            if type.scope == .profile {
+                (next as? SettingsPageViewController)?.select(profileGuid: profileGuid)
             }
         case .classic(let location):
             let placeholder = SettingsPlaceholderViewController(place: place)
             placeholder.openClassic = { [weak self] in
-                self?.openClassic?(location)
+                guard let self else {
+                    return
+                }
+                self.openClassic?(self.classicLocation(location))
             }
             next = placeholder
         case .categories:
             it_fatalError("\(place.identifier) is a category, not a page")
+        }
+        defer {
+            updateNoProfile()
         }
         guard next !== current else {
             return
@@ -770,14 +999,29 @@ final class SettingsContentViewController: NSViewController {
         }
         addChild(next)
         next.view.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(next.view)
+        pageArea.addSubview(next.view)
         NSLayoutConstraint.activate([
-            next.view.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            next.view.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            next.view.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
-            next.view.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            next.view.leadingAnchor.constraint(equalTo: pageArea.leadingAnchor),
+            next.view.trailingAnchor.constraint(equalTo: pageArea.trailingAnchor),
+            next.view.topAnchor.constraint(equalTo: pageArea.topAnchor),
+            next.view.bottomAnchor.constraint(equalTo: pageArea.bottomAnchor),
         ])
         current = next
+    }
+
+    /// With no profile chosen, a page under Profiles has nothing to edit.
+    private func updateNoProfile() {
+        let none = isProfileScoped && profileGuid == nil
+        noProfile.isHidden = !none
+        current?.view.isHidden = none
+    }
+
+    private func profileDidChange(_ guid: String?) {
+        if let page = current as? SettingsPageViewController, type(of: page.page).scope == .profile {
+            page.select(profileGuid: guid)
+        }
+        updateNoProfile()
+        didSelectProfile?(guid)
     }
 }
 

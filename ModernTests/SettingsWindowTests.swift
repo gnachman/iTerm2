@@ -653,7 +653,7 @@ final class SettingsWindowTests: XCTestCase {
         for (path, expected) in [(["a", "a.b"], SettingsClassicLocation.setting("X")),
                                  (["c"], .pane(.advanced))] {
             controller.select(identifierPath: path)
-            let placeholder = try XCTUnwrap(controller.content.children.first as? SettingsPlaceholderViewController)
+            let placeholder = try XCTUnwrap(controller.content.shown as? SettingsPlaceholderViewController)
             _ = placeholder.view
             try XCTUnwrap(placeholder.button).performClick(nil)
             XCTAssertEqual(opened.last, expected)

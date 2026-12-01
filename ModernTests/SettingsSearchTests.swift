@@ -17,7 +17,7 @@ final class SettingsSearchTests: XCTestCase {
     func testEveryClassicDocumentHasAPlace() {
         let model = SettingsTestPanel.makeProfileModel()
         SettingsTestPanel.withPanel(profileModel: model) { panel in
-            let search = ClassicSettingsSearch(tree: SettingsNavigation.tree) { panel }
+            let search = ClassicSettingsSearch(tree: SettingsNavigation.tree, panel: { panel })
             let documents = panel.allSearchDocuments()
             XCTAssertGreaterThan(documents.count, 500)
             var missing = [String]()
@@ -55,7 +55,7 @@ final class SettingsSearchTests: XCTestCase {
         let model = SettingsTestPanel.makeProfileModel()
         let failure: Error? = SettingsTestPanel.withPanel(profileModel: model) { panel in
           do {
-            let search = ClassicSettingsSearch(tree: SettingsNavigation.tree) { panel }
+            let search = ClassicSettingsSearch(tree: SettingsNavigation.tree, panel: { panel })
             let documents = panel.allSearchDocuments()
             func result(_ identifier: String) throws -> SettingsSearchResult {
                 let document = try XCTUnwrap(documents.first { $0.identifier == identifier }, identifier)
@@ -86,11 +86,40 @@ final class SettingsSearchTests: XCTestCase {
         }
     }
 
+    /// A place under Profiles is found in the classic window by a setting every profile type it's
+    /// listed for has. Otherwise the classic window switches to another profile to show it.
+    func testProfilePlaceholdersAreFoundForTheirProfileTypes() {
+        SettingsTestPanel.withPanel(profileModel: SettingsTestPanel.makeProfileModel()) { panel in
+            let documents = panel.allSearchDocuments()
+            for place in SettingsNavigation.tree.flatMap(\.allPlaces) {
+                guard place.identifier.hasPrefix("profiles."), case .classic(.setting(let key)) = place.content else {
+                    continue
+                }
+                let browserToo = place.visibleCondition?.evaluate(in: BrowserProfile()) ?? true
+                guard let document = documents.first(where: { $0.identifier == key }) else {
+                    XCTFail("\(place.identifier): no classic setting \(key)")
+                    continue
+                }
+                let needed: ProfileType = browserToo ? .all : .terminal
+                XCTAssertEqual(document.profileTypes.intersection(needed), needed,
+                               "\(place.identifier): \(key) isn't for every profile type the place is listed for")
+            }
+        }
+    }
+
+    private struct BrowserProfile: SettingsConditionContext {
+        func value(of setting: SettingReference) -> Any? { nil }
+        func isTrue(_ state: SettingsStateID) -> Bool { false }
+        var profileType: ProfileType? { .browser }
+        var isEditingCurrentSession: Bool { false }
+        var isEditingTmuxSession: Bool { false }
+    }
+
     /// Advanced settings are one document each, all with the same name: they're one result.
     func testResultsAreSearchedAndDeduplicated() {
         let model = SettingsTestPanel.makeProfileModel()
         SettingsTestPanel.withPanel(profileModel: model) { panel in
-            let search = ClassicSettingsSearch(tree: SettingsNavigation.tree) { panel }
+            let search = ClassicSettingsSearch(tree: SettingsNavigation.tree, panel: { panel })
             let focus = search.results(for: "focus follows mouse")
             XCTAssertTrue(focus.contains { $0.bindingIdentifier == GlobalKey<Bool>.focusFollowsMouse.name },
                           "\(focus)")
@@ -314,6 +343,23 @@ final class SettingsSearchTests: XCTestCase {
         let item = NSMenuItem(title: "Find", action: #selector(SettingsWindowController.performFindPanelAction(_:)), keyEquivalent: "")
         item.tag = Int(NSFindPanelAction.showFindPanel.rawValue)
         XCTAssertTrue(controller.validateMenuItem(item))
+    }
+
+    /// Results in places the chosen profile doesn't have aren't listed.
+    func testResultsInHiddenPlacesAreDropped() {
+        let hidden = SettingsSearchResult(title: "Hidden", identifierPath: ["a", "a.hidden"], key: "H")
+        let shown = SettingsSearchResult(title: "Shown", identifierPath: ["a", "a.shown"], key: "S")
+        let tree: [SettingsCategory] = [
+            .category("a", "Settings.Test.A", [
+                SettingsCategory(identifier: "a.hidden", title: "Settings.Test.Hidden", content: .classic(.setting("H")))
+                    .visible(when: .profileType(.browser)),
+                SettingsCategory(identifier: "a.shown", title: "Settings.Test.Shown", content: .classic(.setting("S"))),
+            ]),
+        ]
+        let controller = SettingsWindowController(tree: tree, persistent: false, search: FakeSearch([hidden, shown]),
+                                                  profileModel: SettingsTestPanel.makeProfileModel())
+        controller.sidebar.setQuery("x")
+        XCTAssertEqual(controller.sidebar.results.results, [shown])
     }
 
     func testChoosingTheSameResultAgainHighlightsItAgain() throws {

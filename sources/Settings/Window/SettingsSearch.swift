@@ -54,9 +54,18 @@ final class ClassicSettingsSearch: SettingsSearching {
         "ProfilesAdvancedPreferencesViewController": ["profiles", "profiles.advanced"],
     ]
 
-    init(tree: [SettingsCategory], panel: @escaping () -> PreferencePanel = { PreferencePanel.sharedInstance() }) {
+    /// The types of profile whose settings are found (as the classic window finds those of the
+    /// profile it shows).
+    private let profileTypes: () -> ProfileType
+
+    init(tree: [SettingsCategory],
+         panel: @escaping () -> PreferencePanel = { PreferencePanel.sharedInstance() },
+         profileTypes: @escaping () -> ProfileType = {
+             (ProfileModel.sharedInstance().defaultProfile() as NSDictionary?)?.profileType ?? .all
+         }) {
         self.tree = tree
         self.panel = panel
+        self.profileTypes = profileTypes
     }
 
     /// The panel identifierPaths is for: documents for controls without a key get new
@@ -69,10 +78,7 @@ final class ClassicSettingsSearch: SettingsSearching {
             identifierPaths.removeAll()
             lastPanel = panel
         }
-        // Settings for the default profile's type (terminal or browser), as the classic window
-        // shows for the profile it's editing. There's no profile list in the new window yet.
-        let profileTypes = (ProfileModel.sharedInstance().defaultProfile() as NSDictionary?)?.profileType ?? .all
-        let documents = panel.searchDocuments(matchingQuery: query, allowedProfileTypes: profileTypes)
+        let documents = panel.searchDocuments(matchingQuery: query, allowedProfileTypes: profileTypes())
         var seen = Set<[String]>()
         return documents.compactMap { document in
             guard let result = result(for: document, in: panel),

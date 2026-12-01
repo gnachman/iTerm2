@@ -37,17 +37,20 @@ enum SettingsNavigation {
         ]),
         .category("profiles", LocalizedStringResource("Settings.Navigation.Profiles", defaultValue: "Profiles", comment: "Title of the Profiles category in the Settings sidebar"), icon: .personCropCircle, profileScoped: true, [
             classic("profiles.general", LocalizedStringResource("Settings.Navigation.Profiles.General", defaultValue: "General", comment: "Title of Profiles › General in the Settings sidebar"), .pane(.profiles)),
-            classic("profiles.colors", LocalizedStringResource("Settings.Navigation.Profiles.Colors", defaultValue: "Colors", comment: "Title of Profiles › Colors in the Settings sidebar"), .setting("Active Pane Border Color")),
-            classic("profiles.text", LocalizedStringResource("Settings.Navigation.Profiles.Text", defaultValue: "Text", comment: "Title of Profiles › Text in the Settings sidebar"), .setting("ASCII Anti Aliased")),
-            classic("profiles.web", LocalizedStringResource("Settings.Navigation.Profiles.Web", defaultValue: "Web", comment: "Title of Profiles › Web, for browser profiles in the Settings sidebar"), .setting("Browser Zoom")),
-            classic("profiles.window", LocalizedStringResource("Settings.Navigation.Profiles.Window", defaultValue: "Window", comment: "Title of Profiles › Window in the Settings sidebar"), .setting("Background Image Folder Interval")),
-            classic("profiles.terminal", LocalizedStringResource("Settings.Navigation.Profiles.Terminal", defaultValue: "Terminal", comment: "Title of Profiles › Terminal in the Settings sidebar"), .setting("Allow Alternate Mouse Scroll")),
-            classic("profiles.session", LocalizedStringResource("Settings.Navigation.Profiles.Session", defaultValue: "Session", comment: "Title of Profiles › Session in the Settings sidebar"), .setting("Archive Directory")),
+            classic("profiles.colors", LocalizedStringResource("Settings.Navigation.Profiles.Colors", defaultValue: "Colors", comment: "Title of Profiles › Colors in the Settings sidebar"), .setting("Use Tab Color")),
+            classic("profiles.text", LocalizedStringResource("Settings.Navigation.Profiles.Text", defaultValue: "Text", comment: "Title of Profiles › Text in the Settings sidebar"), .setting("ASCII Anti Aliased"))
+                .visible(when: .profileType(.terminal)),
+            // Only browser profiles have web settings.
+            .page(ProfilesWebPage.self).visible(when: .profileType(.browser)),
+            classic("profiles.window", LocalizedStringResource("Settings.Navigation.Profiles.Window", defaultValue: "Window", comment: "Title of Profiles › Window in the Settings sidebar"), .setting("Custom Tab Title")),
+            classic("profiles.terminal", LocalizedStringResource("Settings.Navigation.Profiles.Terminal", defaultValue: "Terminal", comment: "Title of Profiles › Terminal in the Settings sidebar"), .setting("Allow Alternate Mouse Scroll"))
+                .visible(when: .profileType(.terminal)),
+            classic("profiles.session", LocalizedStringResource("Settings.Navigation.Profiles.Session", defaultValue: "Session", comment: "Title of Profiles › Session in the Settings sidebar"), .setting("Show Status Bar")),
             .category("profiles.keys", LocalizedStringResource("Settings.Navigation.Profiles.Keys", defaultValue: "Keys", comment: "Title of Profiles › Keys in the Settings sidebar"), [
-                classic("profiles.keys.general", LocalizedStringResource("Settings.Navigation.Profiles.Keys.General", defaultValue: "General", comment: "Title of Profiles › Keys › General in the Settings sidebar"), .setting("Allow modifyOtherKeys")),
+                classic("profiles.keys.general", LocalizedStringResource("Settings.Navigation.Profiles.Keys.General", defaultValue: "General", comment: "Title of Profiles › Keys › General in the Settings sidebar"), .setting("Has Hotkey")),
                 classic("profiles.keys.keyBindings", LocalizedStringResource("Settings.Navigation.Profiles.Keys.KeyBindings", defaultValue: "Key Bindings", comment: "Title of Profiles › Keys › Key Bindings in the Settings sidebar"), .pane(.profiles)),
             ]),
-            classic("profiles.advanced", LocalizedStringResource("Settings.Navigation.Profiles.Advanced", defaultValue: "Advanced", comment: "Title of Profiles › Advanced in the Settings sidebar"), .setting("Enable Triggers in Interactive Apps")),
+            classic("profiles.advanced", LocalizedStringResource("Settings.Navigation.Profiles.Advanced", defaultValue: "Advanced", comment: "Title of Profiles › Advanced in the Settings sidebar"), .setting("Snippets Filter")),
         ]),
         .category("keys", LocalizedStringResource("Settings.Navigation.Keys", defaultValue: "Keys", comment: "Title of the Keys category in the Settings sidebar"), icon: .keyboard, [
             classic("keys.keyBindings", LocalizedStringResource("Settings.Navigation.Keys.KeyBindings", defaultValue: "Key Bindings", comment: "Title of Keys › Key Bindings in the Settings sidebar"), .setting("LanguageAgnosticKeyBindings")),
@@ -71,6 +74,8 @@ enum SettingsNavigation {
         classic("advanced", LocalizedStringResource("Settings.Navigation.Advanced", defaultValue: "Advanced", comment: "Title of the Advanced page in the Settings sidebar"), .pane(.advanced), icon: .wrenchAndScrewdriver),
     ]
 
+    /// A place under Profiles is found by a setting every profile type it's for has (so the
+    /// classic window doesn't switch to another profile to show it); SettingsSearchTests checks.
     private static func classic(_ identifier: String, _ title: LocalizedStringResource,
                                 _ location: SettingsClassicLocation, icon: SFSymbol? = nil) -> SettingsCategory {
         SettingsCategory(identifier: identifier, title: title, content: .classic(location), icon: icon)

@@ -19,11 +19,16 @@ final class SettingsLegacyPageTests: XCTestCase {
         var tabLabel: String
         /// The XIB holding the container, relative to the repository root.
         var xib = "sources/Settings/Base.lproj/PreferencePanel.xib"
+        /// The page is the container's whole view (a profile pane, whose tab is in the Profiles
+        /// pane's tab view), not one of its tabs.
+        var isWholeView = false
     }
 
     private let conversions = [
         Conversion(page: PointerGeneralPage.self, container: PointerPreferencesViewController.self, tabLabel: "General"),
         Conversion(page: AppearancePanesPage.self, container: AppearancePreferencesViewController.self, tabLabel: "Panes"),
+        Conversion(page: ProfilesWebPage.self, container: ProfilesWebPreferencesViewController.self, tabLabel: "Web",
+                   isWholeView: true),
     ]
 
     private static let repositoryRoot = URL(fileURLWithPath: #filePath)
@@ -62,7 +67,9 @@ final class SettingsLegacyPageTests: XCTestCase {
             }
             let buttonIDs = Set(Self.buttonIdentifiers(in: nodes))
             for control in Self.controls(in: tabView) {
-                guard let action = control.action else {
+                // Controls inside other views' own machinery (iTermSlider's stepper) aren't the
+                // container's.
+                guard let action = control.action, control.target == nil || control.target === container else {
                     continue
                 }
                 if action == #selector(iTermPreferencesBaseViewController.settingChanged(_:)) {
@@ -103,7 +110,14 @@ final class SettingsLegacyPageTests: XCTestCase {
             }
             let resources = [conversion.page.title] +
                 SettingsPageValidation.localizedResources(in: nodes, context: FakeSettingsConditionContext())
-            let pageStrings = Set(resources.map { Self.normalized(String(localized: $0)) })
+            // Display names are only for search, not shown.
+            var displayNames = Set<String>()
+            nodes.walk { visit in
+                if case .localized(let name)? = visit.node.displayName {
+                    displayNames.insert(Self.normalized(String(localized: name)))
+                }
+            }
+            let pageStrings = Set(resources.map { Self.normalized(String(localized: $0)) }).subtracting(displayNames)
             let xibStrings = Set(([conversion.tabLabel] + Self.strings(in: tabView)).map(Self.normalized))
             XCTAssertEqual(pageStrings.subtracting(xibStrings), [], "\(conversion.page.identifier): not in the XIB")
             XCTAssertEqual(xibStrings.subtracting(pageStrings), [], "\(conversion.page.identifier): not in the page")
@@ -128,8 +142,19 @@ final class SettingsLegacyPageTests: XCTestCase {
             let xib = try XMLDocument(contentsOf: xibURL)
             // A Swift class's name is qualified by its module; the XIB names it without.
             let containerClass = NSStringFromClass(conversion.container).components(separatedBy: ".").last ?? ""
-            // The tab holding the first outlet that's in one (some may be in a popover).
+            // The tab holding the first outlet that's in one (some may be in a popover), or the
+            // container's view for a page that's all of it.
             var found: XMLElement?
+            var labelID: String?
+            if conversion.isWholeView {
+                let view = try xib.nodes(
+                    forXPath: "//*[@customClass=\(Self.xpathLiteral(containerClass))]/connections/outlet[@property='view']/@destination"
+                ).first?.stringValue ?? "?"
+                found = try xib.nodes(forXPath: "//*[@id=\(Self.xpathLiteral(view))]").first as? XMLElement
+                // Its tab is elsewhere (the Profiles pane's tab view).
+                labelID = try (xib.nodes(forXPath: "//tabViewItem[@label=\(Self.xpathLiteral(conversion.tabLabel))]").first as? XMLElement)?
+                    .attribute(forName: "id")?.stringValue
+            }
             for outlet in outlets where found == nil {
                 let property = "[@property=\(Self.xpathLiteral("_" + outlet)) or @property=\(Self.xpathLiteral(outlet))]"
                 guard let destination = try xib.nodes(
@@ -150,7 +175,7 @@ final class SettingsLegacyPageTests: XCTestCase {
             // Strings in the XIB must have entries whose English is current: a changed XIB string
             // whose catalog wasn't updated keeps its old translations.
             let tabID = tab.attribute(forName: "id")?.stringValue ?? "?"
-            let strings = [("\(tabID).label", conversion.tabLabel)] + (try Self.localizableStrings(in: tab))
+            let strings = [("\(labelID ?? tabID).label", conversion.tabLabel)] + (try Self.localizableStrings(in: tab))
             XCTAssertGreaterThan(strings.count, 1, "\(page): found no strings in the tab")
             for (key, english) in strings {
                 XCTAssertEqual(Self.catalogValue(catalog, key, "en"), english, "\(page): \(key) is stale or missing")
@@ -230,6 +255,37 @@ final class SettingsLegacyPageTests: XCTestCase {
         }
     }
 
+    /// The Web page in the classic window edits the profile the Profiles pane has selected, and
+    /// its slider is found by search by its display name.
+    func testWebPageEditsTheSelectedProfileInTheClassicWindow() throws {
+        try withConversions { conversion, container, _ in
+            guard conversion.page == ProfilesWebPage.self else {
+                return
+            }
+            let pane = try XCTUnwrap(container as? iTermProfilePreferencesBaseViewController)
+            func profileValue(_ key: String) -> Any? {
+                iTermProfilePreferences.object(forKey: key, inProfile: pane.delegate?.profilePreferencesCurrentProfile())
+            }
+            XCTAssertEqual(pane.delegate?.profilePreferencesCurrentProfileGuid(), SettingsTestPanel.profileGuid)
+            let devNull = try XCTUnwrap(SettingsPanes.outlet(named: "devNullMode", of: container) as? NSButton)
+            let before = (profileValue("Dev Null Mode") as? Bool) ?? false
+            devNull.performClick(nil)
+            XCTAssertEqual(profileValue("Dev Null Mode") as? Bool, !before)
+
+            let slider = try XCTUnwrap(SettingsPanes.outlet(named: "browserPageZoom", of: container) as? NSSlider)
+            XCTAssertNil(slider.toolTip, "The slider had another slider's tooltip")
+            slider.doubleValue = 150
+            container.settingChanged(slider)
+            XCTAssertEqual((profileValue("Browser Zoom") as? NSNumber)?.doubleValue, 150)
+
+            let names = container.searchableViewControllerDocuments().map(\.displayName)
+            XCTAssertTrue(names.contains(String(localized: "Settings.Profiles.Web.PageZoom.DisplayName",
+                                                defaultValue: "Browser page zoom",
+                                                comment: "Name of the web page zoom setting in Settings search results")),
+                          "\(names)")
+        }
+    }
+
     // MARK: - Helpers
 
     private func checkClick(container: NSViewController, outlet: String, key: String,
@@ -259,6 +315,10 @@ final class SettingsLegacyPageTests: XCTestCase {
                 for conversion in conversions {
                     let container = try XCTUnwrap(panes.settings.first { type(of: $0) == conversion.container },
                                                   "\(conversion.container) isn't loaded")
+                    if conversion.isWholeView {
+                        try body(conversion, container, container.view)
+                        continue
+                    }
                     let tabView = try XCTUnwrap(SettingsPanes.outlet(named: "tabView", of: container) as? NSTabView)
                     let item = try XCTUnwrap(tabView.tabViewItems.first { $0.label == conversion.tabLabel })
                     try body(conversion, container, try XCTUnwrap(item.view))
