@@ -210,10 +210,7 @@ final class iTermSwiftyStringRecognizerTests: XCTestCase {
             let found = try XCTUnwrap(token, "for \(input)")
             XCTAssertEqual(found.content, content, "for \(input)")
             XCTAssertEqual(position, end, "for \(input)")
-            // The recognizer never sets truncated, so it stays false even
-            // for a string that was cut off. See
-            // docs/swift-migration/bugs/2-wrong-behavior-swifty-string-token-never-truncated.md.
-            XCTAssertFalse(found.truncated, "for \(input)")
+            XCTAssertTrue(found.truncated, "for \(input)")
             XCTAssertEqual(found.endsWithLiteral, endsWithLiteral, "for \(input)")
             XCTAssertEqual(found.truncatedPart, truncatedPart, "for \(input)")
             XCTAssertEqual(found.quoteType, "\"", "for \(input)")

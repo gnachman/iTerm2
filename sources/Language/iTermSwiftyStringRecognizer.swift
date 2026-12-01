@@ -9,10 +9,11 @@ import Foundation
 
 // A quoted-string token whose content may contain interpolated expressions
 // written as \(...). For a string cut off before its closing quote, the
-// recognizer sets endsWithLiteral and truncatedPart. Nothing sets truncated,
-// so it is always false.
+// recognizer sets truncated, endsWithLiteral and truncatedPart.
 @objc(iTermSwiftyStringToken)
 class iTermSwiftyStringToken: CPQuotedToken {
+    // True when the string was cut off before its closing quote. Only a
+    // recognizer that tolerates truncation produces such a token.
     @objc fileprivate(set) var truncated = false
 
     // True when a string cut off before its closing quote ends in literal
@@ -108,6 +109,7 @@ class iTermSwiftyStringRecognizer: iTermQuotedRecognizer {
                                                                    quoteType: startQuote,
                                                                    name: name)
         if parser.wasTruncated {
+            token.truncated = true
             token.endsWithLiteral = parser.wasTruncatedInLiteral
             token.truncatedPart = substring.substring(from: index)
         }

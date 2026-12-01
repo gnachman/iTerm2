@@ -511,3 +511,8 @@ Bug Fixes:
   erased that character along with the lines
   below. It now erases only the lines below, as
   kitty does.
+- In a field that takes a function call, such as
+  the Invoke Script Function key binding, no
+  completions were offered while typing an
+  expression inside \( in a string argument.
+  They now are.
