@@ -9,7 +9,6 @@
 
 #import "AlertTrigger.h"
 #import "AnnotateTrigger.h"
-#import "BellTrigger.h"
 #import "BounceTrigger.h"
 #import "CaptureTrigger.h"
 #import "CoprocessTrigger.h"
