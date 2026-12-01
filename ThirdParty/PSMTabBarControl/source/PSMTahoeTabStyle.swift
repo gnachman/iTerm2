@@ -2997,8 +2997,8 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
         // Counter
         let counterString = attributedObjectCountValue(forTabCell: cell)
         if cell.count > 0 && !counterString.string.isEmpty {
-            let counterStringSize = Self.objectCountSize(counterString, fontSize: fontSize)
             let fontSize = self.fontSize
+            let counterStringSize = Self.objectCountSize(counterString, fontSize: fontSize)
             let gravity: Gravity = (richLines == nil && orientation == .horizontalOrientation) ? .center : .right
             objects.append(GroupLO(name: Name.objectCounter.rawValue, priority: Priority.objectCounter.rawValue, gravity: gravity, members: [
                 FixedSpacerLO(name: "Pre-Counter Space", width: 4.0, priority: Priority.required.rawValue, gravity: .left),
