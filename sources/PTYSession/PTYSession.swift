@@ -3903,3 +3903,18 @@ extension PTYSession {
         return (originalProfile[KEY_NAME] as? String) != (justProfile[KEY_NAME] as? String)
     }
 }
+
+extension PTYSession {
+    // Whether the user can see this session: it is the active pane of the
+    // selected tab, in the key window, which also means that the app is
+    // active. Notifications about a session the user can see may be
+    // suppressed, and are removed when it receives focus.
+    @objc var isVisibleToUser: Bool {
+        guard let delegate,
+              delegate.sessionIsActive(inTab: self),
+              delegate.sessionBelongsToVisibleTab() else {
+            return false
+        }
+        return view?.window?.isKeyWindow == true
+    }
+}
