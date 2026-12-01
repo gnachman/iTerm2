@@ -68,10 +68,8 @@ class DismissableLinkViewController: NSViewController {
     override func loadView() {
         let button = ButtonWithCustomCursor()
         button.cursor = NSCursor.pointingHand
-        let hyperlinkBlue = NSColor.init(srgbRed: 0,
-                                         green: 102.0 / 255.0,
-                                         blue: 204.0 / 255.0,
-                                         alpha: 1)
+        // The system's link color, which is readable in dark mode too.
+        let hyperlinkBlue = NSColor.linkColor
         let title = NSAttributedString(string: text,
                                        attributes: [.font: DismissableLinkViewController.font,
                                                     .foregroundColor: hyperlinkBlue,

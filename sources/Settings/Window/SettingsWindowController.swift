@@ -3,11 +3,12 @@
 //  iTerm2
 //
 //  The new Settings window (docs/settings-rewrite.md, “Window and navigation”), shown instead of
-//  the classic one when the useNewSettingsWindow advanced setting is on. A sidebar shows one level
-//  of SettingsNavigation.tree at a time: choosing a category replaces the list with its places,
-//  and the categories above are stacked at the top as “‹ Parent” rows that go back. The page is
-//  on the right, built the first time it's shown. Places whose pages haven't been converted show
-//  a placeholder that opens the classic window there.
+//  the classic one when the useNewSettingsWindow advanced setting is on. The sidebar is an
+//  outline of SettingsNavigation.tree in which only the way to the selection is expanded.
+//  Choosing a category selects the page last visited in it, or else its first page. Back and
+//  forward buttons in the title bar go through the places selected, as in System Settings. The
+//  page is on the right, built the first time it's shown. Places whose pages haven't been
+//  converted show a placeholder that opens the classic window there.
 //
 
 import AppKit
@@ -75,10 +76,21 @@ final class SettingsWindowController: NSWindowController {
             window.setFrameAutosaveName("NoSyncNewSettingsWindow")
         }
 
+        // The profile list's search field lines up with the sidebar's.
+        if let searchArea = content.profileList.searchArea {
+            let aligned = searchArea.centerYAnchor.constraint(equalTo: sidebar.searchField.centerYAnchor)
+            aligned.priority = .defaultHigh
+            aligned.isActive = true
+        }
+
+        addNavigationToolbar()
         addDonateAccessory()
 
         sidebar.didSelect = { [weak self] place in
             self?.show(place)
+        }
+        sidebar.historyDidChange = { [weak self] in
+            self?.updateNavigationButtons()
         }
         sidebar.didChooseResult = { [weak self] result in
             self?.reveal(result)
@@ -123,6 +135,72 @@ final class SettingsWindowController: NSWindowController {
         sidebar.select(identifierPath: identifierPath)
     }
 
+    // MARK: Back and forward
+
+    private static let navigationItemIdentifier = NSToolbarItem.Identifier("settingsNavigation")
+
+    private enum NavigationSegment: Int {
+        case back, forward
+    }
+    /// Back and forward, at the left of the title bar, as in System Settings.
+    let navigationControl = NSSegmentedControl()
+
+    private func addNavigationToolbar() {
+        guard let window else {
+            return
+        }
+        navigationControl.segmentCount = 2
+        navigationControl.trackingMode = .momentary
+        navigationControl.segmentStyle = .separated
+        let back = String(localized: "Settings.Window.Back",
+                          defaultValue: "Back",
+                          comment: "Button in the Settings window's title bar that goes back to the last page shown")
+        let forward = String(localized: "Settings.Window.Forward",
+                             defaultValue: "Forward",
+                             comment: "Button in the Settings window's title bar that goes forward again after going back")
+        for (segment, symbol, label) in [(NavigationSegment.back, SFSymbol.chevronLeft, back),
+                                         (.forward, .chevronRight, forward)] {
+            navigationControl.setImage(NSImage(systemSymbolName: symbol.rawValue, accessibilityDescription: label),
+                                       forSegment: segment.rawValue)
+            navigationControl.setToolTip(label, forSegment: segment.rawValue)
+        }
+        navigationControl.target = self
+        navigationControl.action = #selector(navigationClicked(_:))
+        navigationControl.setAccessibilityIdentifier("settingsNavigation")
+
+        let toolbar = NSToolbar(identifier: "NoSyncSettingsWindowToolbar")
+        toolbar.delegate = self
+        toolbar.displayMode = .iconOnly
+        toolbar.allowsUserCustomization = false
+        window.toolbarStyle = .unified
+        window.toolbar = toolbar
+        updateNavigationButtons()
+    }
+
+    @objc private func navigationClicked(_ sender: Any?) {
+        switch NavigationSegment(rawValue: navigationControl.selectedSegment) {
+        case .back:
+            goBack()
+        case .forward:
+            goForward()
+        case nil:
+            break
+        }
+    }
+
+    func goBack() {
+        sidebar.back()
+    }
+
+    func goForward() {
+        sidebar.forward()
+    }
+
+    private func updateNavigationButtons() {
+        navigationControl.setEnabled(sidebar.canGoBack, forSegment: NavigationSegment.back.rawValue)
+        navigationControl.setEnabled(sidebar.canGoForward, forSegment: NavigationSegment.forward.rawValue)
+    }
+
     /// The donate message at the right of the title bar, as in the classic window. Hiding it in
     /// either window hides it in both (DismissableLinkViewController).
     private(set) var donateAccessory: DonateViewController?
@@ -148,28 +226,32 @@ final class SettingsWindowController: NSWindowController {
         }
         let vc = DonateViewController(maxTextWidth: Self.maxDonateTextWidth(windowWidth: window.frame.width,
                                                                              title: window.title,
-                                                                             paths: Self.titlePaths(in: tree)))
+                                                                             paths: Self.titlePaths(in: tree),
+                                                                             navigationWidth: navigationControl.fittingSize.width))
         window.addTitlebarAccessoryViewController(vc)
         donateAccessory = vc
     }
 
     /// The widest donate message that leaves the title bar's text untruncated. Unlike the classic
-    /// window's, the title isn't centered: “Settings – Pointer › General” starts just past the
-    /// sidebar, and the path changes with the page, so this leaves room for the longest.
-    static func maxDonateTextWidth(windowWidth: CGFloat, title: String, paths: [String]) -> CGFloat {
+    /// window's, the title isn't centered: it starts past the sidebar and the back and forward
+    /// buttons, with the path to the place (“Pointer › General”) as its subtitle, which changes
+    /// with the place, so this leaves room for the longest.
+    static func maxDonateTextWidth(windowWidth: CGFloat, title: String, paths: [String],
+                                   navigationWidth: CGFloat) -> CGFloat {
         let font = NSFont.titleBarFont(ofSize: 0)
-        let widestPath = paths.map { ($0 as NSString).size(withAttributes: [.font: font]).width }.max() ?? 0
-        let titleWidth = ("\(title) – " as NSString).size(withAttributes: [.font: font]).width + widestPath
-        // The title's inset from the sidebar (15pt, and a point to spare).
-        let titleInset: CGFloat = 16
-        return windowWidth - sidebarWidth - titleInset - titleWidth - DonateViewController.overhead
+        // The subtitle's font is smaller; measuring it in the title's leaves some to spare.
+        let widths = ([title] + paths).map { ($0 as NSString).size(withAttributes: [.font: font]).width }
+        let titleWidth = widths.max() ?? 0
+        // Around the back and forward buttons and the title.
+        let insets: CGFloat = 40
+        return windowWidth - sidebarWidth - navigationWidth - insets - titleWidth - DonateViewController.overhead
     }
 
-    /// The path to the page, such as “Pointer › General”, shown as the window's subtitle.
+    /// The path to the page, such as “Pointer › General”, as text.
     static func titlePath(_ places: [SettingsCategory]) -> String {
         let separator = String(localized: "Settings.Window.PathSeparator",
                                defaultValue: " › ",
-                               comment: "Between the parts of a path to a page in the Settings window's subtitle, as in “Pointer › General”")
+                               comment: "Between the parts of a path to a page in Settings, as in “Pointer › General”")
         return places.map(\.title.string).joined(separator: separator)
     }
 
@@ -242,10 +324,14 @@ final class SettingsWindowController: NSWindowController {
     /// search results are for its type.
     private func profileDidChange(_ guid: String?) {
         profileConditions.profileGuid = guid
-        lastProfileType = profileConditions.profileType
         if persistent, let guid {
             iTermUserDefaults.userDefaults().set(guid, forKey: Self.profileKey)
         }
+        // Places and search results depend only on the profile's type.
+        guard profileConditions.profileType != lastProfileType else {
+            return
+        }
+        lastProfileType = profileConditions.profileType
         sidebar.placeVisibilityDidChange()
     }
 
@@ -255,6 +341,30 @@ final class SettingsWindowController: NSWindowController {
         if persistent {
             iTermUserDefaults.userDefaults().set(location.identifierPath, forKey: Self.selectionKey)
         }
+    }
+}
+
+extension SettingsWindowController: NSToolbarDelegate {
+    func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
+        [Self.navigationItemIdentifier]
+    }
+
+    func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
+        [Self.navigationItemIdentifier]
+    }
+
+    func toolbar(_ toolbar: NSToolbar, itemForItemIdentifier itemIdentifier: NSToolbarItem.Identifier,
+                 willBeInsertedIntoToolbar flag: Bool) -> NSToolbarItem? {
+        guard itemIdentifier == Self.navigationItemIdentifier else {
+            return nil
+        }
+        let item = NSToolbarItem(itemIdentifier: itemIdentifier)
+        item.view = navigationControl
+        item.isNavigational = true
+        item.label = String(localized: "Settings.Window.BackForward",
+                            defaultValue: "Back/Forward",
+                            comment: "Name of the back and forward buttons in the Settings window's title bar")
+        return item
     }
 }
 
@@ -311,8 +421,9 @@ private extension LocalizedStringResource {
 
 // MARK: - Sidebar
 
-/// One level of the navigation tree at a time, with the categories above it as back rows.
-final class SettingsSidebarViewController: NSViewController, NSTableViewDataSource, NSTableViewDelegate, NSSearchFieldDelegate {
+/// The navigation tree as an outline in which only the way to the selection is expanded. Pages
+/// are selected; choosing a category selects the page last visited in it, or else its first.
+final class SettingsSidebarViewController: NSViewController, NSOutlineViewDataSource, NSOutlineViewDelegate, NSSearchFieldDelegate {
     struct Selection {
         var place: SettingsCategory
         /// The categories above the place and the place, outermost first.
@@ -320,20 +431,41 @@ final class SettingsSidebarViewController: NSViewController, NSTableViewDataSour
         var identifierPath: [String] { path.map(\.identifier) }
     }
 
+    /// A row of the outline: a place listed for the profile chosen. Rebuilt when places come or go.
+    final class Node {
+        let place: SettingsCategory
+        /// The categories above the place and the place, outermost first.
+        let path: [SettingsCategory]
+        let children: [Node]
+
+        init(place: SettingsCategory, path: [SettingsCategory], children: [Node]) {
+            self.place = place
+            self.path = path
+            self.children = children
+        }
+
+        var identifierPath: [String] { path.map(\.identifier) }
+        var selection: Selection { Selection(place: place, path: path) }
+    }
+
     private let tree: [SettingsCategory]
-    /// The categories entered, outermost first. The list shows the last one's places.
-    private(set) var stack = [SettingsCategory]()
-    private let backRows = NSStackView()
-    /// Back rows removed by the last reload, kept until the next one: the one pressed is still
-    /// running its action when it's removed.
-    private var retiredBackRows = [NSView]()
-    private let tableView = SettingsSidebarTableView()
-    /// The path to the page shown, so returning to a category shows it again.
-    private var shownPath = [String]()
-    /// Set while the sidebar changes the table's selection itself, so that isn't taken as the
-    /// user choosing a place.
-    private var selectingProgrammatically = false
+    private var roots = [Node]()
+    private let outlineView = SettingsSidebarOutlineView()
+    /// The selected place's identifier path.
+    private(set) var selectedPath = [String]()
+    /// Set while the sidebar changes the outline itself, so that isn't taken as the user choosing
+    /// a place.
+    private var changingOutline = false
     var didSelect: ((Selection) -> Void)?
+
+    // History, for the back and forward buttons: the places selected.
+    private var history = [[String]]()
+    /// The current place's index in `history`.
+    private var historyIndex = -1
+    /// Whether back or forward became possible or impossible.
+    var historyDidChange: (() -> Void)?
+    var canGoBack: Bool { historyIndex > 0 }
+    var canGoForward: Bool { historyIndex >= 0 && historyIndex < history.count - 1 }
 
     // Search: the field at the top, and results in place of the navigation while it has a query.
     let searchField = NSSearchField()
@@ -357,14 +489,6 @@ final class SettingsSidebarViewController: NSViewController, NSTableViewDataSour
         it_fatalError("init(coder:) has not been implemented")
     }
 
-    /// The places listed now.
-    var places: [SettingsCategory] {
-        guard let category = stack.last, case .categories(let children) = category.content else {
-            return tree.filter(isVisible)
-        }
-        return children.filter(isVisible)
-    }
-
     /// Whether a place is listed: some are only for some profiles (Profiles › Web is only for
     /// browser profiles).
     var isPlaceVisible: ((SettingsCategory) -> Bool)?
@@ -373,46 +497,11 @@ final class SettingsSidebarViewController: NSViewController, NSTableViewDataSour
         isPlaceVisible?(place) ?? true
     }
 
-    /// The profile chosen changed, so places may have come or gone. If the page shown went, the
-    /// first place in its category is shown instead.
-    func placeVisibilityDidChange() {
-        _ = view
-        var level = tree
-        var shownIsVisible = true
-        for identifier in shownPath {
-            guard let place = level.first(where: { $0.identifier == identifier }) else {
-                break
-            }
-            shownIsVisible = shownIsVisible && isVisible(place)
-            level = place.isCategory ? children(of: place) : []
+    private func buildNodes(_ places: [SettingsCategory], above: [SettingsCategory] = []) -> [Node] {
+        places.filter(isVisible).map { place in
+            let path = above + [place]
+            return Node(place: place, path: path, children: buildNodes(children(of: place), above: path))
         }
-        if !shownIsVisible {
-            select(identifierPath: shownPath)
-        } else {
-            let highlighted = highlightedPlace
-            reload()
-            if let highlighted, places.contains(where: { $0.identifier == highlighted.identifier }) {
-                highlight(highlighted)
-            }
-        }
-        if isSearching {
-            updateSearch()
-        }
-    }
-
-    /// Whether every place on an identifier path is listed.
-    private func isPathVisible(_ result: SettingsSearchResult) -> Bool {
-        var level = tree
-        for identifier in result.identifierPath {
-            guard let place = level.first(where: { $0.identifier == identifier }) else {
-                return false
-            }
-            if !isVisible(place) {
-                return false
-            }
-            level = children(of: place)
-        }
-        return true
     }
 
     private func children(of place: SettingsCategory) -> [SettingsCategory] {
@@ -422,32 +511,130 @@ final class SettingsSidebarViewController: NSViewController, NSTableViewDataSour
         return []
     }
 
-    override func loadView() {
-        backRows.orientation = .vertical
-        backRows.alignment = .leading
-        backRows.spacing = 2
-        backRows.translatesAutoresizingMaskIntoConstraints = false
-
-        tableView.style = .sourceList
-        tableView.allowsEmptySelection = false
-        tableView.headerView = nil
-        tableView.rowSizeStyle = .default
-        tableView.addTableColumn(NSTableColumn(identifier: NSUserInterfaceItemIdentifier("place")))
-        tableView.dataSource = self
-        tableView.delegate = self
-        tableView.target = self
-        tableView.action = #selector(tableViewClicked(_:))
-        tableView.onEnter = { [weak self] in
-            self?.enterSelectedCategory()
-        }
-        tableView.onBack = { [weak self] in
-            guard let self, !self.stack.isEmpty else {
-                return
+    /// The listed node at an identifier path.
+    private func node(at identifierPath: [String]) -> Node? {
+        var level = roots
+        var found: Node?
+        for identifier in identifierPath {
+            guard let next = level.first(where: { $0.place.identifier == identifier }) else {
+                return nil
             }
-            self.goBack(to: self.stack.count - 1)
+            found = next
+            level = next.children
+        }
+        return found
+    }
+
+    /// The place last visited in each category, by the category's identifier path.
+    private var lastVisited = [[String]: String]()
+
+    /// The page to select for a node: the node if it's a page, or for a category, the page last
+    /// visited in it, or else its first. A category with nothing listed in it is selected itself.
+    private func page(for node: Node) -> Node {
+        guard node.place.isCategory else {
+            return node
+        }
+        let remembered = lastVisited[node.identifierPath].flatMap { identifier in
+            node.children.first { $0.place.identifier == identifier }
+        }
+        guard let child = remembered ?? node.children.first else {
+            return node
+        }
+        return page(for: child)
+    }
+
+    private func firstPage(in nodes: [Node]) -> Node? {
+        nodes.first.map(page(for:))
+    }
+
+    /// The page to select for an identifier path (see page(for:)): of the place there if it's
+    /// listed, or else of the innermost listed category on the path (a place may not be for the
+    /// profile chosen), or else the first page of all (a path saved by a different version may
+    /// lead nowhere).
+    private func resolve(_ identifierPath: [String]) -> Node? {
+        if !identifierPath.isEmpty, let node = node(at: identifierPath) {
+            return page(for: node)
+        }
+        var deepest: Node?
+        var level = roots
+        for identifier in identifierPath {
+            guard let next = level.first(where: { $0.place.identifier == identifier }), next.place.isCategory else {
+                break
+            }
+            deepest = next
+            level = next.children
+        }
+        // Only when the path is right but for places not listed now.
+        if let deepest, tree.containsPath(identifierPath) {
+            return page(for: deepest)
+        }
+        return firstPage(in: roots)
+    }
+
+    /// The profile chosen changed, so places may have come or gone. If the place selected went,
+    /// the first page in its category is selected instead.
+    func placeVisibilityDidChange() {
+        _ = view
+        reloadNodes()
+        // Nothing is selected yet (the window is choosing its profile before its place): leave
+        // that to whoever selects the place, which may have been saved.
+        guard !selectedPath.isEmpty else {
+            return
+        }
+        if node(at: selectedPath) == nil, let replacement = resolve(selectedPath) {
+            show(replacement)
+            // Back shouldn't return to a place that isn't listed.
+            replaceCurrentHistoryEntry()
+        }
+        if isSearching {
+            updateSearch()
+        }
+    }
+
+    /// Rebuilds the outline if the places listed changed.
+    private func reloadNodes() {
+        let rebuilt = buildNodes(tree)
+        if !roots.isEmpty, Self.identifierPaths(rebuilt) == Self.identifierPaths(roots) {
+            return
+        }
+        // The outline doesn't own its items: keep the old ones until it has let go of them.
+        let old = roots
+        roots = rebuilt
+        changingOutline = true
+        outlineView.reloadData()
+        changingOutline = false
+        withExtendedLifetime(old) {}
+        // Not animated: everything was collapsed by the reload, and sliding it all back in would
+        // look like a change.
+        syncOutline(animated: false)
+    }
+
+    private static func identifierPaths(_ nodes: [Node]) -> [[String]] {
+        nodes.flatMap { [$0.identifierPath] + identifierPaths($0.children) }
+    }
+
+    /// Whether every place on a search result's path is listed.
+    private func isPathVisible(_ result: SettingsSearchResult) -> Bool {
+        node(at: result.identifierPath) != nil
+    }
+
+    override func loadView() {
+        outlineView.style = .sourceList
+        outlineView.allowsEmptySelection = false
+        outlineView.headerView = nil
+        outlineView.rowSizeStyle = .default
+        outlineView.floatsGroupRows = false
+        let column = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("place"))
+        outlineView.addTableColumn(column)
+        outlineView.outlineTableColumn = column
+        outlineView.dataSource = self
+        outlineView.delegate = self
+        outlineView.setAccessibilityIdentifier("settingsSidebar")
+        outlineView.onMove = { [weak self] delta in
+            self?.move(by: delta)
         }
         let scrollView = NSScrollView()
-        scrollView.documentView = tableView
+        scrollView.documentView = outlineView
         scrollView.hasVerticalScroller = true
         // With “Always” show scroll bars, still none when there's nothing to scroll.
         scrollView.autohidesScrollers = true
@@ -480,17 +667,13 @@ final class SettingsSidebarViewController: NSViewController, NSTableViewDataSour
 
         let view = NSView()
         view.addSubview(searchField)
-        view.addSubview(backRows)
         view.addSubview(scrollView)
         view.addSubview(resultsView)
         NSLayoutConstraint.activate([
             searchField.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 8),
             searchField.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 10),
             searchField.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -10),
-            backRows.topAnchor.constraint(equalTo: searchField.bottomAnchor, constant: 8),
-            backRows.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 10),
-            backRows.trailingAnchor.constraint(lessThanOrEqualTo: view.trailingAnchor, constant: -10),
-            scrollView.topAnchor.constraint(equalTo: backRows.bottomAnchor, constant: 4),
+            scrollView.topAnchor.constraint(equalTo: searchField.bottomAnchor, constant: 8),
             scrollView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             scrollView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             scrollView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
@@ -500,6 +683,7 @@ final class SettingsSidebarViewController: NSViewController, NSTableViewDataSour
             resultsView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
         ])
         self.view = view
+        reloadNodes()
     }
 
     // MARK: Search
@@ -521,21 +705,16 @@ final class SettingsSidebarViewController: NSViewController, NSTableViewDataSour
         // The list is about to hide (the field's clear button can do that while it has focus).
         let focusNavigation = !searching && results.hasKeyboardFocus
         results.view.isHidden = !searching
-        backRows.isHidden = searching
         placesScrollView?.isHidden = searching
         if searching, let search {
             // Not results in places the profile chosen doesn't have.
             results.show(search.results(for: query).filter(isPathVisible))
         } else {
             results.clear()
-            // Back where the page shown is (a result may have moved there).
-            reload()
-            if let id = shownPath.dropFirst(stack.count).first,
-               let place = places.first(where: { $0.identifier == id }) {
-                highlight(place)
-            }
+            // Back where the place selected is (a result may have moved there).
+            syncOutline()
             if focusNavigation {
-                view.window?.makeFirstResponder(tableView)
+                view.window?.makeFirstResponder(outlineView)
             }
         }
     }
@@ -570,205 +749,227 @@ final class SettingsSidebarViewController: NSViewController, NSTableViewDataSour
         }
     }
 
-    /// Shows the place at `identifierPath`, entering its categories. Falls back to the first page
-    /// if the path doesn't lead to a place (it may have been saved by a different version).
+    // MARK: Selection
+
+    /// Selects the place at `identifierPath`. For a category, that's the page last visited in it,
+    /// or else its first. A path to a place that isn't listed selects the first page in its
+    /// category (see resolve).
     func select(identifierPath: [String]) {
         _ = view
-        var categories = [SettingsCategory]()
-        var level = tree
-        var place: SettingsCategory?
-        for identifier in identifierPath {
-            // Nothing is inside a page, so a path that goes on past one is wrong.
-            if let found = place, !found.isCategory {
-                place = nil
-                break
-            }
-            guard let found = level.first(where: { $0.identifier == identifier }) else {
-                place = nil
-                break
-            }
-            if case .categories(let children) = found.content {
-                categories.append(found)
-                level = children
-            }
-            place = found
-        }
-        if let place, case .categories = place.content {
-            enter(categories)
+        guard let node = resolve(identifierPath) else {
             return
         }
-        if let place, !isVisible(place) || categories.contains(where: { !isVisible($0) }) {
-            // Not for the profile chosen: the first place in the nearest category that is.
-            let visibleCategories = Array(categories.prefix { isVisible($0) })
-            if visibleCategories.isEmpty {
-                stack = []
-                reload()
-                if let first = places.first {
-                    choose(first)
+        show(node)
+        recordHistory()
+    }
+
+    /// Selects a node: expands the way to it, collapses the rest, and says so.
+    private func show(_ node: Node) {
+        let changed = node.identifierPath != selectedPath
+        selectedPath = node.identifierPath
+        for depth in 1..<max(1, selectedPath.count) {
+            lastVisited[Array(selectedPath.prefix(depth))] = selectedPath[depth]
+        }
+        syncOutline()
+        if changed {
+            didSelect?(node.selection)
+        }
+    }
+
+    /// Expands the categories on the way to the selection (and the selection, if it's a
+    /// category), collapses every other, and selects its row.
+    private func syncOutline(animated: Bool = true) {
+        changingOutline = true
+        defer {
+            changingOutline = false
+        }
+        // Rows slide in and out rather than jumping, once the window is on screen.
+        let animating: NSOutlineView = animated && outlineView.window?.isVisible == true ? outlineView.animator() : outlineView
+        func expand(_ nodes: [Node]) {
+            for node in nodes where node.place.isCategory && selectedPath.starts(with: node.identifierPath) {
+                if !outlineView.isItemExpanded(node) {
+                    animating.expandItem(node)
                 }
-            } else {
-                enter(visibleCategories)
+                expand(node.children)
             }
-            return
         }
-        if let place {
-            stack = categories
-            reload()
-            choose(place)
-            return
-        }
-        stack = []
-        reload()
-        if let first = places.first {
-            choose(first)
-        }
-    }
-
-    /// Enters `categories` (outermost first) and shows the page within them that's already
-    /// shown, if any, or else the first.
-    private func enter(_ categories: [SettingsCategory]) {
-        stack = categories
-        reload()
-        let ids = categories.map(\.identifier)
-        if shownPath.count > ids.count, Array(shownPath.prefix(ids.count)) == ids,
-           let current = places.first(where: { $0.identifier == shownPath[ids.count] }) {
-            if current.isCategory {
-                // The page is further in; leave it shown and highlight the way to it.
-                highlight(current)
-            } else {
-                choose(current)
+        func collapse(_ nodes: [Node]) {
+            for node in nodes where node.place.isCategory {
+                if selectedPath.starts(with: node.identifierPath) {
+                    collapse(node.children)
+                } else if outlineView.isItemExpanded(node) {
+                    animating.collapseItem(node, collapseChildren: true)
+                }
             }
+        }
+        // Select first: a category holding the selected row won't collapse.
+        expand(roots)
+        selectRowForSelection()
+        collapse(roots)
+        selectRowForSelection()
+    }
+
+    private func selectRowForSelection() {
+        guard let node = node(at: selectedPath) else {
             return
         }
-        if let first = places.first {
-            choose(first)
+        let row = outlineView.row(forItem: node)
+        if row >= 0 {
+            outlineView.selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false)
+            outlineView.scrollRowToVisible(row)
         }
     }
 
-    /// Chooses a place in the current list, as clicking it does: enters a category, or shows a
-    /// page.
-    func choose(_ place: SettingsCategory) {
-        if case .categories = place.content {
-            enter(stack + [place])
+    func outlineViewSelectionDidChange(_ notification: Notification) {
+        guard !changingOutline, let node = outlineView.item(atRow: outlineView.selectedRow) as? Node else {
             return
         }
-        highlight(place)
-        let selection = Selection(place: place, path: stack + [place])
-        guard selection.identifierPath != shownPath else {
+        show(page(for: node))
+        recordHistory()
+    }
+
+    /// The up or down arrow: selects the next row in that direction, passing over the categories
+    /// the selection is in (which would only select it again).
+    func move(by delta: Int) {
+        var row = outlineView.selectedRow + delta
+        while row >= 0, row < outlineView.numberOfRows,
+              let node = outlineView.item(atRow: row) as? Node,
+              node.place.isCategory, selectedPath.starts(with: node.identifierPath) {
+            row += delta
+        }
+        guard row >= 0, row < outlineView.numberOfRows, let node = outlineView.item(atRow: row) as? Node else {
             return
         }
-        shownPath = selection.identifierPath
-        didSelect?(selection)
-    }
-
-    private func highlight(_ place: SettingsCategory) {
-        guard let row = places.firstIndex(where: { $0.identifier == place.identifier }) else {
-            return
-        }
-        selectingProgrammatically = true
-        tableView.selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false)
-        selectingProgrammatically = false
-    }
-
-    /// Return or the right arrow enters the highlighted category.
-    private func enterSelectedCategory() {
-        let row = tableView.selectedRow
-        guard row >= 0, row < places.count, places[row].isCategory else {
-            return
-        }
-        choose(places[row])
-    }
-
-    private func reload() {
-        retiredBackRows = backRows.arrangedSubviews
-        for view in retiredBackRows {
-            backRows.removeArrangedSubview(view)
-            view.removeFromSuperview()
-        }
-        for (index, category) in stack.enumerated() {
-            let format = String(localized: "Settings.Sidebar.Back",
-                                defaultValue: "‹ %@",
-                                comment: "A row at the top of the Settings sidebar that goes back to a category. %@ is the category, such as General.")
-            let button = SettingsFormButton(title: String(format: format, String(localized: category.title)))
-            button.isBordered = false
-            button.contentTintColor = .controlAccentColor
-            button.setAccessibilityIdentifier("back:" + category.identifier)
-            button.setAccessibilityLabel(String(
-                format: String(localized: "Settings.Sidebar.BackAccessibility",
-                               defaultValue: "Back to %@",
-                               comment: "VoiceOver label of a row at the top of the Settings sidebar that goes back to a category. %@ is the category, such as General."),
-                String(localized: category.title)))
-            button.onAction = { [weak self] in
-                self?.goBack(to: index)
-            }
-            backRows.addArrangedSubview(button)
-        }
-        selectingProgrammatically = true
-        tableView.reloadData()
-        selectingProgrammatically = false
-    }
-
-    /// Goes back to the list holding the category at `index` in the stack, with the category
-    /// highlighted. The page shown doesn't change.
-    func goBack(to index: Int) {
-        guard index < stack.count else {
-            return
-        }
-        let category = stack[index]
-        stack = Array(stack.prefix(index))
-        reload()
-        highlight(category)
-        // The back row pressed is gone, so keyboard focus moves to the list.
-        view.window?.makeFirstResponder(tableView)
-    }
-
-    /// The back rows' titles, outermost first.
-    var backRowTitles: [String] {
-        backRows.arrangedSubviews.compactMap { ($0 as? NSButton)?.title }
-    }
-
-    /// A click enters a category. (A page is shown when the selection changes.)
-    @objc private func tableViewClicked(_ sender: Any?) {
-        let row = tableView.clickedRow
-        guard row >= 0, row < places.count, places[row].isCategory else {
-            return
-        }
-        choose(places[row])
-    }
-
-    /// The user moved the selection, by clicking or with the keyboard. A page is shown; a
-    /// category is only highlighted, so the arrow keys can move past it (Return, the right arrow
-    /// or a click enters it).
-    func tableViewSelectionDidChange(_ notification: Notification) {
-        let row = tableView.selectedRow
-        guard !selectingProgrammatically, row >= 0, row < places.count, !places[row].isCategory else {
-            return
-        }
-        choose(places[row])
+        show(page(for: node))
+        recordHistory()
     }
 
     /// Selects a row as the user would, for tests.
     func userSelect(row: Int) {
-        tableView.selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false)
+        outlineView.selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false)
     }
 
-    /// The highlighted row's place.
+    /// The selected place.
     var highlightedPlace: SettingsCategory? {
-        let row = tableView.selectedRow
-        return row >= 0 && row < places.count ? places[row] : nil
+        node(at: selectedPath)?.place
     }
 
-    /// Presses Return in the list, for tests.
-    func pressReturn() {
-        enterSelectedCategory()
+    /// The rows shown, as identifiers indented two spaces a level, for tests.
+    var rows: [String] {
+        (0..<outlineView.numberOfRows).compactMap { row in
+            guard let node = outlineView.item(atRow: row) as? Node else {
+                return nil
+            }
+            return String(repeating: "  ", count: outlineView.level(forRow: row)) + node.place.identifier
+        }
     }
 
-    func numberOfRows(in tableView: NSTableView) -> Int {
-        places.count
+    var outlineViewForTesting: NSOutlineView? { outlineView }
+
+    /// Whether a place is listed (whether or not its category is expanded).
+    func isListed(_ identifierPath: [String]) -> Bool {
+        node(at: identifierPath) != nil
     }
 
-    func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
-        let place = places[row]
+    // MARK: History
+
+    private func recordHistory() {
+        if historyIndex >= 0, historyIndex < history.count, history[historyIndex] == selectedPath {
+            return
+        }
+        history = Array(history.prefix(historyIndex + 1))
+        history.append(selectedPath)
+        historyIndex = history.count - 1
+        historyDidChange?()
+    }
+
+    /// Puts the place selected now in place of the current history entry (it went, and was
+    /// replaced), dropping any steps that became repeats, so back and forward always go
+    /// somewhere.
+    private func replaceCurrentHistoryEntry() {
+        guard historyIndex >= 0, historyIndex < history.count else {
+            return
+        }
+        history[historyIndex] = selectedPath
+        var deduplicated = [[String]]()
+        var newIndex = 0
+        for (i, entry) in history.enumerated() {
+            if entry != deduplicated.last {
+                deduplicated.append(entry)
+            }
+            if i == historyIndex {
+                newIndex = deduplicated.count - 1
+            }
+        }
+        history = deduplicated
+        historyIndex = newIndex
+        historyDidChange?()
+    }
+
+    /// Goes back to the place selected before.
+    func back() {
+        _ = view
+        guard canGoBack else {
+            return
+        }
+        historyIndex -= 1
+        restoreHistory()
+    }
+
+    func forward() {
+        _ = view
+        guard canGoForward else {
+            return
+        }
+        historyIndex += 1
+        restoreHistory()
+    }
+
+    /// Selects the place at historyIndex, or what replaces it if it isn't listed now.
+    private func restoreHistory() {
+        if let node = resolve(history[historyIndex]) {
+            show(node)
+            replaceCurrentHistoryEntry()
+        }
+        historyDidChange?()
+    }
+
+    // MARK: NSOutlineViewDataSource
+
+    func outlineView(_ outlineView: NSOutlineView, numberOfChildrenOfItem item: Any?) -> Int {
+        (item as? Node)?.children.count ?? roots.count
+    }
+
+    func outlineView(_ outlineView: NSOutlineView, child index: Int, ofItem item: Any?) -> Any {
+        (item as? Node)?.children[index] ?? roots[index]
+    }
+
+    func outlineView(_ outlineView: NSOutlineView, isItemExpandable item: Any) -> Bool {
+        guard let node = item as? Node else {
+            return false
+        }
+        return node.place.isCategory && !node.children.isEmpty
+    }
+
+    // MARK: NSOutlineViewDelegate
+
+    private static let iconWidth: CGFloat = 18
+    private static let iconGap: CGFloat = 6
+
+    /// Only the selection expands and collapses categories (not the arrow keys, say).
+    func outlineView(_ outlineView: NSOutlineView, shouldExpandItem item: Any) -> Bool {
+        changingOutline
+    }
+
+    func outlineView(_ outlineView: NSOutlineView, shouldCollapseItem item: Any) -> Bool {
+        changingOutline
+    }
+
+    func outlineView(_ outlineView: NSOutlineView, viewFor tableColumn: NSTableColumn?, item: Any) -> NSView? {
+        guard let node = item as? Node else {
+            return nil
+        }
+        let place = node.place
         let cell = NSTableCellView()
         let label = NSTextField(labelWithString: String(localized: place.title))
         label.lineBreakMode = .byTruncatingTail
@@ -787,24 +988,14 @@ final class SettingsSidebarViewController: NSViewController, NSTableViewDataSour
             constraints += [
                 imageView.leadingAnchor.constraint(equalTo: cell.leadingAnchor, constant: 4),
                 imageView.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
-                imageView.widthAnchor.constraint(equalToConstant: 18),
-                label.leadingAnchor.constraint(equalTo: imageView.trailingAnchor, constant: 6),
+                imageView.widthAnchor.constraint(equalToConstant: Self.iconWidth),
+                label.leadingAnchor.constraint(equalTo: imageView.trailingAnchor, constant: Self.iconGap),
             ]
         } else {
-            constraints.append(label.leadingAnchor.constraint(equalTo: cell.leadingAnchor, constant: 4))
-        }
-        if case .categories = place.content,
-           let image = NSImage(systemSymbolName: SFSymbol.chevronRight.rawValue, accessibilityDescription: nil) {
-            // Choosing a category shows its places.
-            let chevron = NSImageView(image: image)
-            chevron.contentTintColor = .tertiaryLabelColor
-            chevron.translatesAutoresizingMaskIntoConstraints = false
-            cell.addSubview(chevron)
-            constraints += [
-                chevron.trailingAnchor.constraint(equalTo: cell.trailingAnchor, constant: -6),
-                chevron.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
-                label.trailingAnchor.constraint(lessThanOrEqualTo: chevron.leadingAnchor, constant: -4),
-            ]
+            // Below the top level, places have no icons. Their text goes where an icon's would
+            // be followed by text, so each level's text is a step right of its parent's.
+            let leading = node.path.count > 1 ? Self.iconWidth + Self.iconGap + 4 : 4
+            constraints.append(label.leadingAnchor.constraint(equalTo: cell.leadingAnchor, constant: leading))
         }
         NSLayoutConstraint.activate(constraints)
         cell.setAccessibilityIdentifier("place:" + place.identifier)
@@ -812,20 +1003,49 @@ final class SettingsSidebarViewController: NSViewController, NSTableViewDataSour
     }
 }
 
-/// The sidebar's list, with keys for entering and leaving categories.
-private final class SettingsSidebarTableView: NSTableView {
-    var onEnter: (() -> Void)?
-    var onBack: (() -> Void)?
+/// The sidebar's outline, without disclosure triangles: selecting a category is the only way to
+/// expand it. (Hiding them through the delegate's shouldShowOutlineCellForItem would also stop
+/// the sidebar from collapsing categories.)
+final class SettingsSidebarOutlineView: NSOutlineView {
+    /// The up or down arrow (-1 or 1). The sidebar moves the selection itself: the row next to
+    /// the selection may be a category it's in, which would select the same page again.
+    var onMove: ((Int) -> Void)?
 
     override func keyDown(with event: NSEvent) {
+        let modifiers = event.modifierFlags.intersection([.command, .option, .control, .shift])
         switch event.specialKey {
-        case .carriageReturn?, .enter?, .rightArrow?:
-            onEnter?()
-        case .leftArrow?:
-            onBack?()
+        case .upArrow? where modifiers.isEmpty:
+            onMove?(-1)
+        case .downArrow? where modifiers.isEmpty:
+            onMove?(1)
         default:
             super.keyDown(with: event)
         }
+    }
+
+    override func frameOfOutlineCell(atRow row: Int) -> NSRect {
+        .zero
+    }
+
+    /// Rows start where the triangle would have been, rather than leaving room for it. Every
+    /// row leaves the same room (leaves too, so they line up with categories), so this takes
+    /// the width of the first triangle there is.
+    override func frameOfCell(atColumn column: Int, row: Int) -> NSRect {
+        var frame = super.frameOfCell(atColumn: column, row: row)
+        let reclaimed = min(triangleWidth, frame.minX)
+        frame.origin.x -= reclaimed
+        frame.size.width += reclaimed
+        return frame
+    }
+
+    private var triangleWidth: CGFloat {
+        for row in 0..<numberOfRows {
+            let width = super.frameOfOutlineCell(atRow: row).width
+            if width > 0 {
+                return width
+            }
+        }
+        return 0
     }
 }
 
@@ -835,6 +1055,24 @@ private extension SettingsCategory {
             return true
         }
         return false
+    }
+}
+
+private extension Array where Element == SettingsCategory {
+    /// Whether every identifier on the path names a place inside the one before (listed or not).
+    func containsPath(_ identifierPath: [String]) -> Bool {
+        var level = self
+        for (index, identifier) in identifierPath.enumerated() {
+            guard let place = level.first(where: { $0.identifier == identifier }) else {
+                return false
+            }
+            if case .categories(let children) = place.content {
+                level = children
+            } else {
+                return index == identifierPath.count - 1
+            }
+        }
+        return true
     }
 }
 
@@ -955,9 +1193,23 @@ final class SettingsContentViewController: NSViewController {
     }
 
     /// Shows a place. `profileScoped` says it's under Profiles, so the profile list is shown too.
+    /// A category shows nothing (not even the profile list) until a page in it is chosen.
     func show(_ place: SettingsCategory, profileScoped: Bool = false) {
         _ = view
         self.place = place
+        if case .categories = place.content {
+            isProfileScoped = false
+            profileColumn.isHidden = true
+            pageAtLeadingEdge?.isActive = true
+            pageAfterProfiles?.isActive = false
+            if let current {
+                current.view.removeFromSuperview()
+                current.removeFromParent()
+            }
+            current = nil
+            updateNoProfile()
+            return
+        }
         isProfileScoped = profileScoped
         profileColumn.isHidden = !profileScoped
         pageAtLeadingEdge?.isActive = !profileScoped
@@ -985,7 +1237,7 @@ final class SettingsContentViewController: NSViewController {
             }
             next = placeholder
         case .categories:
-            it_fatalError("\(place.identifier) is a category, not a page")
+            it_fatalError("\(place.identifier) was handled above")
         }
         defer {
             updateNoProfile()

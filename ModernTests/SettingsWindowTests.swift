@@ -511,13 +511,12 @@ final class SettingsWindowTests: XCTestCase {
     func testWindowShowsFirstPageAndBuildsOnlyIt() throws {
         let controller = SettingsWindowController(tree: sampleTree, persistent: false)
         XCTAssertEqual(controller.selectedPlace?.identifier, PointerGeneralPage.identifier)
-        XCTAssertEqual(controller.sidebar.stack.map(\.identifier), ["a"])
-        XCTAssertEqual(controller.sidebar.backRowTitles.count, 1)
+        XCTAssertEqual(controller.sidebar.rows, ["a", "  " + PointerGeneralPage.identifier, "  a.b", "c"])
         XCTAssertEqual(Array(controller.content.pages.keys), [PointerGeneralPage.identifier])
 
         controller.select(identifierPath: ["c"])
         XCTAssertEqual(controller.selectedPlace?.identifier, "c")
-        XCTAssertEqual(controller.sidebar.stack.count, 0)
+        XCTAssertEqual(controller.sidebar.rows, ["a", "c"])
         // Coming back reuses the page already built.
         let built = controller.content.pages[PointerGeneralPage.identifier]
         controller.select(identifierPath: ["a", PointerGeneralPage.identifier])
@@ -566,29 +565,157 @@ final class SettingsWindowTests: XCTestCase {
             if case .categories = $0.content { return false }
             return true
         }.count)
-        let roomy = SettingsWindowController.maxDonateTextWidth(windowWidth: window.frame.width, title: window.title, paths: paths)
+        let roomy = SettingsWindowController.maxDonateTextWidth(windowWidth: window.frame.width, title: window.title, paths: paths,
+                                                                navigationWidth: controller.navigationControl.fittingSize.width)
         XCTAssertGreaterThan(roomy, DismissableLinkViewController.width(of: "Donate"))
         // A longer path leaves less.
         let tighter = SettingsWindowController.maxDonateTextWidth(windowWidth: window.frame.width, title: window.title,
-                                                                  paths: paths + [String(repeating: "Long ", count: 20)])
+                                                                  paths: paths + [String(repeating: "Long ", count: 20)],
+                                                                  navigationWidth: controller.navigationControl.fittingSize.width)
         XCTAssertLessThan(tighter, roomy)
     }
 
-    func testBackRowGoesBackWithoutChangingThePage() {
-        let controller = SettingsWindowController(tree: sampleTree, persistent: false)
-        controller.select(identifierPath: ["a", "a.b"])
-        controller.sidebar.goBack(to: 0)
-        XCTAssertEqual(controller.sidebar.stack.count, 0)
-        XCTAssertEqual(controller.sidebar.places.map(\.identifier), ["a", "c"])
-        XCTAssertEqual(controller.selectedPlace?.identifier, "a.b")
+    private var deepTree: [SettingsCategory] {
+        [
+            .category("x", "Settings.Test.X", [
+                .category("x.y", "Settings.Test.Y", [
+                    SettingsCategory(identifier: "x.y.z", title: "Settings.Test.Z", content: .classic(.pane(.general))),
+                ]),
+                SettingsCategory(identifier: "x.w", title: "Settings.Test.W", content: .classic(.pane(.keys))),
+            ]),
+            SettingsCategory(identifier: "v", title: "Settings.Test.V", content: .classic(.pane(.advanced))),
+        ]
     }
 
-    func testChoosingACategoryEntersIt() {
+    /// The sidebar is an outline with only the way to the selection expanded.
+    func testOnlyTheWayToTheSelectionIsExpanded() {
+        let controller = SettingsWindowController(tree: deepTree, persistent: false)
+        controller.select(identifierPath: ["x", "x.y", "x.y.z"])
+        XCTAssertEqual(controller.sidebar.rows, ["x", "  x.y", "    x.y.z", "  x.w", "v"])
+        XCTAssertEqual(controller.sidebar.highlightedPlace?.identifier, "x.y.z")
+        controller.select(identifierPath: ["v"])
+        XCTAssertEqual(controller.sidebar.rows, ["x", "v"])
+        controller.select(identifierPath: ["x", "x.w"])
+        XCTAssertEqual(controller.sidebar.rows, ["x", "  x.y", "  x.w", "v"])
+    }
+
+    /// Choosing a category selects the page last visited in it, or else its first, at any depth.
+    func testChoosingACategorySelectsItsLastPage() {
+        let controller = SettingsWindowController(tree: deepTree, persistent: false)
+        controller.select(identifierPath: ["v"])
+        // As clicking X: its first page, through Y.
+        controller.sidebar.userSelect(row: 0)
+        XCTAssertEqual(controller.sidebar.selectedPath, ["x", "x.y", "x.y.z"])
+        XCTAssertEqual(controller.sidebar.rows, ["x", "  x.y", "    x.y.z", "  x.w", "v"])
+        XCTAssertTrue(controller.content.shown is SettingsPlaceholderViewController)
+        controller.select(identifierPath: ["x", "x.w"])
+        controller.select(identifierPath: ["v"])
+        controller.sidebar.userSelect(row: 0)
+        XCTAssertEqual(controller.sidebar.selectedPath, ["x", "x.w"])
+        // Y remembers Z (its only page) though X's last was W.
+        controller.select(identifierPath: ["x", "x.y"])
+        XCTAssertEqual(controller.sidebar.selectedPath, ["x", "x.y", "x.y.z"])
+        XCTAssertEqual(controller.window?.subtitle, "Settings.Test.X › Settings.Test.Y › Settings.Test.Z")
+    }
+
+    /// Rows don't leave room for the triangles they don't have, and a level's pages and
+    /// categories line up.
+    func testRowsDontLeaveRoomForTriangles() throws {
+        let controller = SettingsWindowController(tree: deepTree, persistent: false)
+        controller.select(identifierPath: ["x", "x.w"])
+        let outline = try XCTUnwrap(controller.sidebar.outlineViewForTesting)
+        controller.window?.contentView?.layoutSubtreeIfNeeded()
+        // x (a category) and v (a page) are both top level.
+        let x = outline.frameOfCell(atColumn: 0, row: 0)
+        let v = outline.frameOfCell(atColumn: 0, row: outline.numberOfRows - 1)
+        XCTAssertEqual(x.minX, v.minX)
+        // x.y (a category) and x.w (a page) are both one level in.
+        XCTAssertEqual(outline.frameOfCell(atColumn: 0, row: 1).minX, outline.frameOfCell(atColumn: 0, row: 2).minX)
+        // Without reclaiming the triangle's room, rows started about 28pt in.
+        XCTAssertLessThan(x.minX, 20)
+    }
+
+    /// The up and down arrows pass over the categories the selection is in (selecting one would
+    /// only select the same page again, so the up arrow would be stuck).
+    func testArrowsPassOverTheCategoriesTheSelectionIsIn() {
+        let tree = [SettingsCategory(identifier: "v", title: "Settings.Test.V", content: .classic(.pane(.advanced)))] + deepTree.filter { $0.identifier != "v" }
+        let controller = SettingsWindowController(tree: tree, persistent: false)
+        let sidebar = controller.sidebar
+        sidebar.select(identifierPath: ["x", "x.y", "x.y.z"])
+        sidebar.move(by: -1)
+        XCTAssertEqual(sidebar.selectedPath, ["v"])
+        XCTAssertEqual(sidebar.rows, ["v", "x"])
+        sidebar.move(by: 1)
+        XCTAssertEqual(sidebar.selectedPath, ["x", "x.y", "x.y.z"])
+        sidebar.move(by: 1)
+        XCTAssertEqual(sidebar.selectedPath, ["x", "x.w"])
+        // Nothing further down.
+        sidebar.move(by: 1)
+        XCTAssertEqual(sidebar.selectedPath, ["x", "x.w"])
+    }
+
+    /// Before the window selects its (perhaps saved) place, a change of profile doesn't select
+    /// one, which would be saved over the saved one.
+    func testProfileChangeBeforeAnythingIsSelectedSelectsNothing() {
+        let sidebar = SettingsSidebarViewController(tree: deepTree)
+        var selected = [[String]]()
+        sidebar.didSelect = { selected.append($0.identifierPath) }
+        sidebar.placeVisibilityDidChange()
+        XCTAssertEqual(selected, [])
+        XCTAssertEqual(sidebar.selectedPath, [])
+    }
+
+    /// There are no disclosure triangles, and nothing but the selection expands or collapses.
+    func testOnlySelectingExpands() {
+        let controller = SettingsWindowController(tree: deepTree, persistent: false)
+        let sidebar = controller.sidebar
+        let outline = SettingsSidebarOutlineView()
+        XCTAssertEqual(outline.frameOfOutlineCell(atRow: 0), .zero)
+        XCTAssertFalse(sidebar.outlineView(outline, shouldExpandItem: "x"))
+        XCTAssertFalse(sidebar.outlineView(outline, shouldCollapseItem: "x"))
+    }
+
+    private func navigationEnabled(_ controller: SettingsWindowController) -> [Bool] {
+        (0..<2).map { controller.navigationControl.isEnabled(forSegment: $0) }
+    }
+
+    /// Back and forward go through the places selected, categories too, as in System Settings.
+    func testBackAndForwardGoThroughHistory() throws {
         let controller = SettingsWindowController(tree: sampleTree, persistent: false)
+        let toolbar = try XCTUnwrap(controller.window?.toolbar)
+        let item = try XCTUnwrap(toolbar.items.first)
+        XCTAssertTrue(item.view === controller.navigationControl)
+        XCTAssertTrue(item.isNavigational)
+        XCTAssertEqual(controller.navigationControl.image(forSegment: 0)?.accessibilityDescription, "Back")
+        XCTAssertEqual(controller.navigationControl.image(forSegment: 1)?.accessibilityDescription, "Forward")
+
+        XCTAssertEqual(navigationEnabled(controller), [false, false])
+        controller.select(identifierPath: ["a", "a.b"])
         controller.select(identifierPath: ["c"])
-        controller.sidebar.choose(sampleTree[0])
-        XCTAssertEqual(controller.sidebar.stack.map(\.identifier), ["a"])
+        XCTAssertEqual(navigationEnabled(controller), [true, false])
+
+        controller.goBack()
+        XCTAssertEqual(controller.selectedPlace?.identifier, "a.b")
+        XCTAssertEqual(controller.sidebar.rows, ["a", "  " + PointerGeneralPage.identifier, "  a.b", "c"])
+        XCTAssertEqual(navigationEnabled(controller), [true, true])
+        controller.goBack()
         XCTAssertEqual(controller.selectedPlace?.identifier, PointerGeneralPage.identifier)
+        XCTAssertEqual(navigationEnabled(controller), [false, true])
+
+        controller.goForward()
+        controller.goForward()
+        XCTAssertEqual(controller.selectedPlace?.identifier, "c")
+        XCTAssertEqual(controller.sidebar.rows, ["a", "c"])
+        XCTAssertEqual(navigationEnabled(controller), [true, false])
+
+        // Going somewhere new drops what was ahead.
+        controller.goBack()
+        controller.select(identifierPath: ["a", PointerGeneralPage.identifier])
+        XCTAssertEqual(navigationEnabled(controller), [true, false])
+        // Choosing the page already selected isn't a step.
+        controller.select(identifierPath: ["a", PointerGeneralPage.identifier])
+        controller.goBack()
+        XCTAssertEqual(controller.selectedPlace?.identifier, "a.b")
     }
 
     func testUnknownSelectionFallsBackToTheFirstPage() {
@@ -600,50 +727,9 @@ final class SettingsWindowTests: XCTestCase {
         controller.select(identifierPath: ["c"])
         controller.select(identifierPath: ["c", PointerGeneralPage.identifier])
         XCTAssertEqual(controller.selectedPlace?.identifier, PointerGeneralPage.identifier)
-    }
-
-    func testKeyboardSelectionHighlightsCategoriesWithoutEnteringThem() {
-        let controller = SettingsWindowController(tree: sampleTree, persistent: false)
         controller.select(identifierPath: ["c"])
-        // Arrowing onto a category highlights it; the page stays.
-        controller.sidebar.userSelect(row: 0)
-        XCTAssertEqual(controller.sidebar.stack.count, 0)
-        XCTAssertEqual(controller.sidebar.highlightedPlace?.identifier, "a")
-        XCTAssertEqual(controller.selectedPlace?.identifier, "c")
-        // Return enters it.
-        controller.sidebar.pressReturn()
-        XCTAssertEqual(controller.sidebar.stack.map(\.identifier), ["a"])
-        // Arrowing onto a page shows it.
-        controller.sidebar.userSelect(row: 1)
-        XCTAssertEqual(controller.selectedPlace?.identifier, "a.b")
-    }
-
-    func testReenteringACategoryKeepsItsPageEvenTwoLevelsIn() {
-        let tree: [SettingsCategory] = [
-            .category("x", "Settings.Test.X", [
-                .category("x.y", "Settings.Test.Y", [
-                    SettingsCategory(identifier: "x.y.z", title: "Settings.Test.Z", content: .classic(.pane(.general))),
-                ]),
-                SettingsCategory(identifier: "x.w", title: "Settings.Test.W", content: .classic(.pane(.keys))),
-            ]),
-        ]
-        let controller = SettingsWindowController(tree: tree, persistent: false)
-        controller.select(identifierPath: ["x", "x.y", "x.y.z"])
-        controller.sidebar.goBack(to: 0)
-        controller.sidebar.choose(tree[0])
-        // Back in X's list (not Y's), with the way to the page highlighted.
-        XCTAssertEqual(controller.sidebar.stack.map(\.identifier), ["x"])
-        XCTAssertEqual(controller.sidebar.highlightedPlace?.identifier, "x.y")
-        XCTAssertEqual(controller.selectedPlace?.identifier, "x.y.z")
-    }
-
-    func testReenteringACategoryKeepsItsPage() {
-        let controller = SettingsWindowController(tree: sampleTree, persistent: false)
-        controller.select(identifierPath: ["a", "a.b"])
-        controller.sidebar.goBack(to: 0)
-        controller.sidebar.choose(sampleTree[0])
-        XCTAssertEqual(controller.selectedPlace?.identifier, "a.b")
-        XCTAssertEqual(controller.sidebar.highlightedPlace?.identifier, "a.b")
+        controller.select(identifierPath: ["a", "nonexistent"])
+        XCTAssertEqual(controller.selectedPlace?.identifier, PointerGeneralPage.identifier)
     }
 
     func testPlaceholderOpensTheClassicWindow() throws {

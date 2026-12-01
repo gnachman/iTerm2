@@ -153,9 +153,10 @@ behavior: the conversion test flags it and each case is decided explicitly.
 - Fixed width like System Settings; height user-resizable. Pages always scroll vertically.
   Labels wrap. A per-page, per-locale test enforces that every page fits its real width.
   Drop per-pane sizing (iTermSizeRememberingView, iTermPreferencePanelSizing).
-- Sidebar shows ONE list at a time. Choosing an item with children REPLACES the list with that
-  level; the path is shown as stacked clickable "‹ Parent" rows at the top of the sidebar.
-  User HATES outline views here (too dense) and rejected side-by-side Miller columns (wasted space).
+- (Superseded 2026-12-01, see below: an accordion outline.) Sidebar shows ONE list at a time.
+  Choosing an item with children REPLACES the list with that level; the path is shown as
+  stacked clickable "‹ Parent" rows at the top of the sidebar. User HATES fully expanded
+  outline views here (too dense) and rejected side-by-side Miller columns (wasted space).
 - Profiles exception: two vertical lists. Setting categories in the sidebar (same push/breadcrumb
   behavior; e.g. Keys › pushes General / Key Bindings), plus a second column of profiles
   (reuse ProfileListView: filter, tags, + − ⋯, bulk), then the page. Selections persist
@@ -186,6 +187,20 @@ behavior: the conversion test flags it and each case is decided explicitly.
   dependents updated by info.onChange (e.g. updateEnabledState) don't rerun when a setting
   changes in the new window, so they could be stale when the classic window is then shown.
 - DECIDED 2026-11-30 (user): the donate message is in the title bar, as in the classic window.
+- DECIDED 2026-12-01 (user): the sidebar is an outline after all, but only the way to the
+  selection is expanded (an accordion), so the whole hierarchy is visible without the density
+  of a fully expanded outline. This replaces the one-level-at-a-time list and its “‹ Parent”
+  rows (they looked un-Mac-like, and going up left a page from elsewhere showing). No
+  disclosure triangles: selecting is the only way to expand. Choosing a category selects the
+  page last visited in it, or else its first, at every level. Back and forward buttons in the
+  title bar (a navigational toolbar item) go through the pages selected, as in System Settings.
+  The page's path is the window's subtitle, as plain text (clickable breadcrumbs were tried and
+  dropped as unnecessary with the outline).
+- DECIDED 2026-12-01 (user): under the profile list, the tag toggle (SF Symbol tag) is at the
+  left and +, − and the actions menu are one segmented control at the right, clear of the
+  window's bottom corners. The list has no table header. Its filter field is moved out of
+  ProfileListView (searchFieldPlacedElsewhere), sits on Liquid Glass, and is lined up with the
+  sidebar's search field.
 - OPEN: Edit Current Session mode (recommend supported from the start as a scope with no
   profile column).
 
@@ -832,6 +847,19 @@ exist before the first conversion.
     (`bulkCopyControllerForProfileWithGuid:`, all categories, since the classic panel's tabs
     reflect its own profile). Strings keep their ProfilePreferences.* keys, as Swift
     String(localized:) so extraction still finds them.
+- Phase 5c (navigation and profile list polish, after on-screen review):
+  - Sidebar is an accordion outline (see DECIDED 2026-12-01): SettingsSidebarOutlineView hides
+    the triangles via frameOfOutlineCell (the delegate's shouldShowOutlineCellForItem would
+    also block programmatic collapse) and reclaims their room in frameOfCell. Expansion only
+    through syncOutline (shouldExpand/Collapse gated). lastVisited per category; history of
+    pages with repeats removed when a place goes; arrows skip categories holding the
+    selection. Rebuilds only when the listed places change (profile type), unanimated.
+  - Profile list: tag toggle left, segmented + − ⋯ right (SettingsKeyEquivalentView forwards
+    ⌘= to the segment's menu), search field on NSGlassEffectView aligned with the sidebar's,
+    no header, overlay scroller, tags above (ProfileListView.tagsAbove). ProfileListView fixes
+    for every user: no divider while tags are hidden, tags reopen after closing.
+  - Donate link uses NSColor.linkColor. VM QA on vm2 (4 passes): layout and toggle verified;
+    whether sidebar rows animate couldn't be judged from screenshots.
 ## Phase 0b notes (snapshot tool research)
 
 - Panes: PreferencePanel `searchableViewControllers` (PreferencePanel.m:~1432; not in the

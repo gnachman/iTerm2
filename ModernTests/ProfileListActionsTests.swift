@@ -128,27 +128,106 @@ final class ProfileListActionsTests: XCTestCase, iTermWarningHandler {
         let list = SettingsProfileListViewController(model: model)
         _ = list.view
         list.select(guid: "a")
-        XCTAssertTrue(list.removeButton.isEnabled)
-        XCTAssertTrue(list.actionsButton.isEnabled)
-        XCTAssertTrue(list.addButton.isEnabled)
-        XCTAssertEqual(list.addButton.accessibilityLabel(), "New Profile")
-        XCTAssertEqual(list.removeButton.accessibilityLabel(), "Delete Profile")
-        let titles = try XCTUnwrap(list.actionsButton.menu).items.dropFirst().map { $0.isSeparatorItem ? "---" : $0.title }
-        XCTAssertEqual(list.actionsButton.menu?.items.first { $0.title == "Duplicate Profile" }?.keyEquivalent, "=")
+        for segment in SettingsProfileListViewController.Segment.allCases {
+            XCTAssertTrue(list.isEnabled(segment), "\(segment)")
+        }
+        let descriptions = (0..<list.buttons.segmentCount).map { list.buttons.image(forSegment: $0)?.accessibilityDescription }
+        XCTAssertEqual(descriptions, ["New Profile", "Delete Profile", "Other Actions…"])
+        XCTAssertTrue(list.buttons.menu(forSegment: SettingsProfileListViewController.Segment.actions.rawValue) === list.actionsMenu)
+        // The tags toggle is at the left of the bar, the buttons at the right.
+        let bar = try XCTUnwrap(list.tagsToggle.superview as? NSStackView)
+        XCTAssertTrue(bar.arrangedSubviews.first === list.tagsToggle)
+        XCTAssertTrue(bar.arrangedSubviews.last === list.buttons)
+        XCTAssertEqual(list.tagsToggle.image(forSegment: 0)?.accessibilityDescription, "Tags")
+
+        let titles = list.actionsMenu.items.map { $0.isSeparatorItem ? "---" : $0.title }
+        XCTAssertEqual(list.actionsMenu.items.first { $0.title == "Duplicate Profile" }?.keyEquivalent, "=")
         XCTAssertEqual(titles, ["Set as Default", "---", "Duplicate Profile", "Bulk Copy from Selected Profile…", "---",
                                 "Save Profile as JSON…", "Save All Profiles as JSON…", "---", "Import JSON Profiles…"])
 
         var chosen = [String?]()
         list.didSelect = { chosen.append($0) }
-        list.addButton.performClick(nil)
+        XCTAssertTrue(list.buttons.target === list)
+        XCTAssertNotNil(list.buttons.action)
+        list.press(.add)
         XCTAssertEqual(model.numberOfBookmarks(), 3)
         XCTAssertEqual(chosen.last ?? nil, list.selectedGuid)
         XCTAssertNotEqual(list.selectedGuid, "a")
 
         // Duplicating from the menu.
-        let duplicate = try XCTUnwrap(list.actionsButton.menu?.items.first { $0.title == "Duplicate Profile" })
+        let duplicate = try XCTUnwrap(list.actionsMenu.items.first { $0.title == "Duplicate Profile" })
         _ = (duplicate.target as AnyObject).perform(duplicate.action, with: duplicate)
         XCTAssertEqual(model.numberOfBookmarks(), 4)
+    }
+
+    func testTagsToggleShowsTags() throws {
+        let list = SettingsProfileListViewController(model: makeModel())
+        _ = list.view
+        let listView = try XCTUnwrap(list.listView)
+        XCTAssertFalse(listView.tagsVisible)
+        XCTAssertFalse(list.tagsToggle.isSelected(forSegment: 0))
+        list.view.frame = NSRect(x: 0, y: 0, width: 200, height: 400)
+        list.view.layoutSubtreeIfNeeded()
+        listView.setTagsOpen(true, animated: false)
+        XCTAssertTrue(list.tagsToggle.isSelected(forSegment: 0))
+        // Above the profiles, each as wide as the list, so names aren't squeezed.
+        XCTAssertTrue(listView.tagsAbove)
+        let profiles = try XCTUnwrap(listView.tableView().enclosingScrollView)
+        XCTAssertEqual(profiles.frame.width, listView.bounds.width, accuracy: 0.5)
+        XCTAssertGreaterThan(listView.tagsFraction, 0)
+
+        // It keeps working: closing, then opening and closing again (the split view may keep a
+        // hidden pane's size, which once stopped it reopening).
+        for _ in 0..<3 {
+            listView.setTagsOpen(false, animated: false)
+            XCTAssertFalse(listView.tagsVisible)
+            XCTAssertFalse(list.tagsToggle.isSelected(forSegment: 0))
+            XCTAssertEqual(profiles.frame.height, listView.bounds.height, accuracy: 0.5)
+            listView.setTagsOpen(true, animated: false)
+            XCTAssertTrue(listView.tagsVisible)
+            XCTAssertTrue(list.tagsToggle.isSelected(forSegment: 0))
+            XCTAssertLessThan(profiles.frame.height, listView.bounds.height - 50)
+        }
+    }
+
+    /// The filter field is moved out of the list (to line up with the sidebar's) and still filters.
+    func testSearchFieldFiltersTheList() throws {
+        let list = SettingsProfileListViewController(model: makeModel())
+        _ = list.view
+        let listView = try XCTUnwrap(list.listView)
+        let field = try XCTUnwrap(list.searchField)
+        XCTAssertTrue(field === listView.searchField)
+        XCTAssertFalse(field.isDescendant(of: listView))
+        XCTAssertTrue(field.isDescendant(of: list.view))
+        // The placeholder is centered on what the field is on.
+        list.view.frame = NSRect(x: 0, y: 0, width: 200, height: 400)
+        list.view.layoutSubtreeIfNeeded()
+        let area = try XCTUnwrap(list.searchArea)
+        XCTAssertEqual(field.convert(field.bounds, to: nil).midY, area.convert(area.bounds, to: nil).midY, accuracy: 0.5)
+        XCTAssertNil(listView.tableView().headerView, "One column needs no header")
+        // The list starts where the search field does: no divider for the hidden tags.
+        let table = try XCTUnwrap(listView.tableView().enclosingScrollView)
+        XCTAssertEqual(table.convert(table.bounds, to: nil).minX, area.convert(area.bounds, to: nil).minX, accuracy: 0.5)
+        XCTAssertEqual(listView.numberOfRows, 2)
+        field.stringValue = "Beta"
+        NotificationCenter.default.post(name: NSControl.textDidChangeNotification, object: field)
+        XCTAssertEqual(listView.numberOfRows, 1)
+        // + is off while filtering (a new profile might not match).
+        XCTAssertFalse(list.isEnabled(.add))
+    }
+
+    /// ⌘= duplicates, as in the classic window (a segment's menu wouldn't handle it itself).
+    func testDuplicateKeyEquivalent() throws {
+        let model = makeModel()
+        let list = SettingsProfileListViewController(model: model)
+        _ = list.view
+        list.select(guid: "a")
+        let event = try XCTUnwrap(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: .command,
+                                                   timestamp: 0, windowNumber: 0, context: nil,
+                                                   characters: "=", charactersIgnoringModifiers: "=",
+                                                   isARepeat: false, keyCode: 24))
+        XCTAssertTrue(list.view.performKeyEquivalent(with: event))
+        XCTAssertEqual(model.numberOfBookmarks(), 3)
     }
 
     func testRemoveIsDisabledForTheLastProfile() {
@@ -157,11 +236,11 @@ final class ProfileListActionsTests: XCTestCase, iTermWarningHandler {
         let list = SettingsProfileListViewController(model: model)
         _ = list.view
         list.select(guid: "only")
-        XCTAssertFalse(list.removeButton.isEnabled)
+        XCTAssertFalse(list.isEnabled(.remove))
         // A profile added elsewhere (an import) enables it without a change of selection.
         model.addBookmark([KEY_GUID: "another", KEY_NAME: "Another"])
         NotificationCenter.default.post(name: .reloadAddressBook, object: nil)
         XCTAssertEqual(list.selectedGuid, "only")
-        XCTAssertTrue(list.removeButton.isEnabled)
+        XCTAssertTrue(list.isEnabled(.remove))
     }
 }

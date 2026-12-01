@@ -339,3 +339,8 @@ Bug Fixes:
 - The Page Zoom slider in Settings > Profiles >
   Web no longer shows a tooltip meant for
   another slider.
+- The donation link in the Settings window’s
+  title bar is now readable in dark mode.
+- The profile list in Settings > Profiles no
+  longer leaves a gap with a stray handle on its
+  left while its tags are hidden.

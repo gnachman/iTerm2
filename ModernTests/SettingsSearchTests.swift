@@ -316,8 +316,8 @@ final class SettingsSearchTests: XCTestCase {
         sidebar.results.choose(row: 1)
         sidebar.setQuery("")
         XCTAssertTrue(sidebar.results.view.isHidden)
-        XCTAssertEqual(sidebar.stack.map(\.identifier), ["general"])
-        XCTAssertEqual(sidebar.highlightedPlace?.identifier, "general.startup")
+        XCTAssertEqual(sidebar.selectedPath, ["general", "general.startup"])
+        XCTAssertTrue(sidebar.rows.contains("  general.startup"))
         XCTAssertEqual(controller.selectedPlace?.identifier, "general.startup")
     }
 

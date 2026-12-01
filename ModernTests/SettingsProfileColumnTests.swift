@@ -53,6 +53,54 @@ final class SettingsProfileColumnTests: XCTestCase {
         XCTAssertEqual(controller.content.shown?.view.frame.width, SettingsWindowController.pageWidth)
     }
 
+    /// The profile list's search field lines up with the sidebar's, and the bar under the list
+    /// is clear of the window's bottom corners.
+    func testSearchFieldsLineUp() throws {
+        let controller = makeController(makeModel())
+        controller.select(identifierPath: ["profiles", "profiles.general"])
+        let window = try XCTUnwrap(controller.window)
+        window.contentView?.layoutSubtreeIfNeeded()
+        let sidebarField = controller.sidebar.searchField
+        let area = try XCTUnwrap(controller.content.profileList.searchArea)
+        let sidebarFrame = sidebarField.convert(sidebarField.bounds, to: nil)
+        let areaFrame = area.convert(area.bounds, to: nil)
+        XCTAssertEqual(areaFrame.midY, sidebarFrame.midY, accuracy: 0.5)
+        XCTAssertEqual(areaFrame.height, sidebarFrame.height, accuracy: 0.5)
+        let buttons = controller.content.profileList.buttons
+        XCTAssertGreaterThanOrEqual(buttons.convert(buttons.bounds, to: nil).minY, 12)
+    }
+
+    /// Choosing another profile of the same type leaves the sidebar alone (rebuilding it would
+    /// collapse it and slide it all back in).
+    func testChoosingAProfileOfTheSameTypeDoesntRebuildTheSidebar() throws {
+        let model = makeModel()
+        model.addBookmark([KEY_GUID: "other", KEY_NAME: "Other"])
+        let controller = makeController(model)
+        controller.content.profileList.listView?.reloadData()
+        controller.select(identifierPath: ["profiles", "profiles.general"])
+        let outline = try XCTUnwrap(controller.sidebar.outlineViewForTesting)
+        let item = try XCTUnwrap(outline.item(atRow: 0) as AnyObject?)
+        controller.content.profileList.select(guid: "other")
+        XCTAssertTrue(outline.item(atRow: 0) as AnyObject? === item)
+        // A browser profile lists Web, so that does.
+        controller.content.profileList.select(guid: browserGuid)
+        XCTAssertFalse(outline.item(atRow: 0) as AnyObject? === item)
+    }
+
+    /// When a place in the history goes (Web, after choosing a terminal profile), its
+    /// replacement doesn't leave a step that goes nowhere.
+    func testHistoryHasNoRepeatsAfterAPlaceGoes() {
+        let controller = makeController(makeModel())
+        controller.content.profileList.select(guid: browserGuid)
+        controller.select(identifierPath: ["profiles", "profiles.general"])
+        controller.select(identifierPath: ["profiles", ProfilesWebPage.identifier])
+        controller.content.profileList.select(guid: terminalGuid)
+        XCTAssertEqual(controller.selectedPlace?.identifier, "profiles.general")
+        // Back skips the General it was replaced with.
+        controller.goBack()
+        XCTAssertNotEqual(controller.selectedPlace?.identifier, "profiles.general")
+    }
+
     func testTheDefaultProfileIsChosenFirst() {
         let controller = makeController(makeModel())
         XCTAssertEqual(controller.content.profileGuid, terminalGuid)
@@ -63,16 +111,16 @@ final class SettingsProfileColumnTests: XCTestCase {
     func testWebIsListedOnlyForBrowserProfiles() {
         let controller = makeController(makeModel())
         controller.select(identifierPath: ["profiles", "profiles.general"])
-        XCTAssertFalse(controller.sidebar.places.contains { $0.identifier == ProfilesWebPage.identifier })
+        XCTAssertFalse(controller.sidebar.isListed(["profiles", ProfilesWebPage.identifier]))
 
         controller.content.profileList.select(guid: browserGuid)
-        XCTAssertTrue(controller.sidebar.places.contains { $0.identifier == ProfilesWebPage.identifier })
+        XCTAssertTrue(controller.sidebar.isListed(["profiles", ProfilesWebPage.identifier]))
         controller.select(identifierPath: ["profiles", ProfilesWebPage.identifier])
         XCTAssertEqual(controller.selectedPlace?.identifier, ProfilesWebPage.identifier)
 
         controller.content.profileList.select(guid: terminalGuid)
         XCTAssertEqual(controller.selectedPlace?.identifier, "profiles.general")
-        XCTAssertFalse(controller.sidebar.places.contains { $0.identifier == ProfilesWebPage.identifier })
+        XCTAssertFalse(controller.sidebar.isListed(["profiles", ProfilesWebPage.identifier]))
 
         // Asking for it with a terminal profile chosen shows the first place in Profiles.
         controller.select(identifierPath: ["profiles", ProfilesWebPage.identifier])
@@ -180,7 +228,7 @@ final class SettingsProfileColumnTests: XCTestCase {
         let browser = try XCTUnwrap(model.bookmark(withGuid: browserGuid))
         iTermProfilePreferences.setObject("No", forKey: KEY_CUSTOM_COMMAND, inProfile: browser, model: model)
         XCTAssertEqual(controller.selectedPlace?.identifier, "profiles.general")
-        XCTAssertFalse(controller.sidebar.places.contains { $0.identifier == ProfilesWebPage.identifier })
+        XCTAssertFalse(controller.sidebar.isListed(["profiles", ProfilesWebPage.identifier]))
     }
 
     // MARK: - Sliders
