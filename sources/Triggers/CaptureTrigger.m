@@ -54,7 +54,7 @@
     } else {
         [aSession triggerSessionShowCapturedOutputToolNotVisibleAnnouncementIfNeeded:self];
     }
-    CapturedOutput *output = [[[CapturedOutput alloc] init] autorelease];
+    CapturedOutput *output = [[CapturedOutput alloc] init];
     output.absoluteLineNumber = lineNumber;
     output.line = stringLine.stringValue;
     const BOOL interpolate = [aSession triggerSessionShouldUseInterpolatedStrings:self];

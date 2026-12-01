@@ -20713,6 +20713,7 @@
 				3011750EE0AA187E6C380C03 /* StopTrigger.swift in Sources */,
 				79D5636DD44FCD7E53BF1818 /* BellTrigger.swift in Sources */,
 				48DE851D84CAA6374BC399EF /* iTermShellPromptTrigger.swift in Sources */,
+				A6C763AE1B45C52B00E3C992 /* CaptureTrigger.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -20832,7 +20833,6 @@
 				A6CEC1131DCE8146009F4FD2 /* GPBWellKnownTypes.m in Sources */,
 				A6C763E11B45C6DD00E3C992 /* PSMTabDragAssistant.m in Sources */,
 				BB3599576D131056222AF693 /* PSMTabDragSessionDriver.m in Sources */,
-				A6C763AE1B45C52B00E3C992 /* CaptureTrigger.m in Sources */,
 				A6E2A62D2B91053B00EC6070 /* VT100ScreenMutableState+MRR.m in Sources */,
 				A6C763411B45C52B00E3C992 /* iTermFindCursorView.m in Sources */,
 				A6C762E11B45C52B00E3C992 /* PTYWindow.m in Sources */,
