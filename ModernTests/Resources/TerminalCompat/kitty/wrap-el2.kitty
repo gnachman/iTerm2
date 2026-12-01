@@ -1,4 +1,4 @@
-# kitty 0.48.2
+# kitty 0.51.1
 # Recorded by tests/terminal-compat/record_kitty.py from cases/wrap-el2.case. Do not edit by hand.
 # case-sha256: 1704c56c504ce61308d990e20cee7f96c6fa709105308a33d0a0bc4c043d94c5
 # EL 2 (CSI 2 K) with a wrap pending at the end of row 2, then a probe.

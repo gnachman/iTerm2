@@ -1,4 +1,4 @@
-# kitty 0.48.2
+# kitty 0.51.1
 # Recorded by tests/terminal-compat/record_kitty.py from cases/zero-rep.case. Do not edit by hand.
 # case-sha256: 23b318f31aff098caea9ebca63b7a9ca15a0eff99e4254a31f1157fb61255e46
 # REP 0 (CSI 0 b) after printing Q with the cursor on row 2, column 5.

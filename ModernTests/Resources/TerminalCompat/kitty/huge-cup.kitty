@@ -1,4 +1,4 @@
-# kitty 0.48.2
+# kitty 0.51.1
 # Recorded by tests/terminal-compat/record_kitty.py from cases/huge-cup.case. Do not edit by hand.
 # case-sha256: a543879a2c372cc3661f96a82d0e341fba15ce95ba287b426e24c5438b1362b5
 # CUP to the largest row and column (2147483639) with the cursor on row 2, column 5.

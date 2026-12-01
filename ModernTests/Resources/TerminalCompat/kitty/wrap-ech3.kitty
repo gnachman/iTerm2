@@ -1,4 +1,4 @@
-# kitty 0.48.2
+# kitty 0.51.1
 # Recorded by tests/terminal-compat/record_kitty.py from cases/wrap-ech3.case. Do not edit by hand.
 # case-sha256: 23bc8f3fe487f8ed7d12626e2cc2a7e374a61600923b2dc3233b5414161503d3
 # ECH 3 (CSI 3 X) with a wrap pending at the end of row 2, then a probe.

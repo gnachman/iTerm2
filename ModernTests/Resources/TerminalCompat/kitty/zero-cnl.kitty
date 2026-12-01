@@ -1,4 +1,4 @@
-# kitty 0.48.2
+# kitty 0.51.1
 # Recorded by tests/terminal-compat/record_kitty.py from cases/zero-cnl.case. Do not edit by hand.
 # case-sha256: 2272b6dd0a56ea5400f0a4199887ae6f0c17594084e5cf19e2a9090b844858d5
 # CNL 0 (CSI 0 E) with the cursor on row 2, column 5.

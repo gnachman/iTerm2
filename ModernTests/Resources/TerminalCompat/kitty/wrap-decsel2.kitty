@@ -1,4 +1,4 @@
-# kitty 0.48.2
+# kitty 0.51.1
 # Recorded by tests/terminal-compat/record_kitty.py from cases/wrap-decsel2.case. Do not edit by hand.
 # case-sha256: 52a5170259f613d63c8a1263addc17ff29baeb1ec00d0ac867c45f147a9a7d11
 # DECSEL 2 (CSI ? 2 K) with a wrap pending at the end of row 2, then a probe.

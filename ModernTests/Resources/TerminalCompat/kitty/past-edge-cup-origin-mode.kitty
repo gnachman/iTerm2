@@ -1,4 +1,4 @@
-# kitty 0.48.2
+# kitty 0.51.1
 # Recorded by tests/terminal-compat/record_kitty.py from cases/past-edge-cup-origin-mode.case. Do not edit by hand.
 # case-sha256: d1fce31a9c89845efd00cb8b89b5b60aee32a965017d9b0621e1e38b4231bbe2
 # CUP to column 99 in origin mode with a scroll region of rows 2 to 5, then the probe XY.

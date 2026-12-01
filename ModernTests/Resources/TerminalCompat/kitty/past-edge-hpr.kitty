@@ -1,4 +1,4 @@
-# kitty 0.48.2
+# kitty 0.51.1
 # Recorded by tests/terminal-compat/record_kitty.py from cases/past-edge-hpr.case. Do not edit by hand.
 # case-sha256: 1f54a62bf8cb95112bd7b22e8b3396e1c532c92377cc3030f8c2fa10bafb1f8b
 # HPR by 99 (CSI 99 a), then the probe XY.

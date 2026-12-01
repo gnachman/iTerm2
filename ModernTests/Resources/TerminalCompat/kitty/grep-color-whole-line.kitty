@@ -1,4 +1,4 @@
-# kitty 0.48.2
+# kitty 0.51.1
 # Recorded by tests/terminal-compat/record_kitty.py from cases/grep-color-whole-line.case. Do not edit by hand.
 # case-sha256: 5210e7d58b116691b7b564df713062e554495a537d460a6548f481f793702602
 # grep --color output whose match fills the whole 20-column line, followed by the next line.

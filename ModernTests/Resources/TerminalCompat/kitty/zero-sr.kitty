@@ -1,4 +1,4 @@
-# kitty 0.48.2
+# kitty 0.51.1
 # Recorded by tests/terminal-compat/record_kitty.py from cases/zero-sr.case. Do not edit by hand.
 # case-sha256: cf99127332aa7e5fbfaceca2cfd1ae997f8cf98ba5ac1808c09ae9533ba411bc
 # SR 0 (CSI 0 SP A), scroll right with the cursor on row 2, column 5.
