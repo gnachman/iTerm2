@@ -177,11 +177,34 @@ final class IntervalMapTests: XCTestCase {
     // MARK: - Subtracting ranges
 
     // When the subtracted range is strictly inside, the two pieces returned
-    // are [min, other's limit) and [other's min, limit), which overlap the
+    // are [min, other's min) and [other's limit, limit), which leave out the
     // subtracted range.
     func testSubtractingARangeStrictlyInside() throws {
         XCTAssertEqual(try subtract(try range(3, limit: 5), from: try range(0, limit: 10)),
-                       ["[0,5)", "[3,10)"])
+                       ["[0,3)", "[5,10)"])
+        XCTAssertEqual(try subtract(try range(1, limit: 9), from: try range(0, limit: 10)),
+                       ["[0,1)", "[9,10)"])
+    }
+
+    // An empty range strictly inside self splits self at the empty range's
+    // position into two pieces that together cover all of self.
+    func testSubtractingAnEmptyRangeStrictlyInsideSplitsSelf() throws {
+        XCTAssertEqual(try subtract(try range(4, limit: 4), from: try range(0, limit: 10)),
+                       ["[0,4)", "[4,10)"])
+    }
+
+    // An empty range at either end of self, or anywhere outside it, leaves
+    // self whole.
+    func testSubtractingAnEmptyRangeAtAnEndLeavesSelf() throws {
+        XCTAssertEqual(try subtract(try range(0, limit: 0), from: try range(0, limit: 10)), ["[0,10)"])
+        XCTAssertEqual(try subtract(try range(10, limit: 10), from: try range(0, limit: 10)), ["[0,10)"])
+    }
+
+    // Subtracting from an empty range leaves nothing when the other range
+    // covers its position and leaves the empty range otherwise.
+    func testSubtractingFromAnEmptyRange() throws {
+        XCTAssertEqual(try subtract(try range(0, limit: 10), from: try range(4, limit: 4)), [])
+        XCTAssertEqual(try subtract(try range(6, limit: 9), from: try range(4, limit: 4)), ["[4,4)"])
     }
 
     func testSubtractingARangeThatCoversSelfLeavesNothing() throws {
@@ -221,7 +244,7 @@ final class IntervalMapTests: XCTestCase {
         (map as AnyObject).setObjectBySelector?("B", forRange: try range(8, limit: 14))
         XCTAssertEqual(map.description, "[0,8)=A [8,14)=B ")
         (map as AnyObject).setObjectBySelector?("C", forRange: try range(3, limit: 5))
-        XCTAssertEqual(map.description, "[8,14)=B [0,5)=A [3,8)=A [3,5)=C ")
+        XCTAssertEqual(map.description, "[8,14)=B [0,3)=A [5,8)=A [3,5)=C ")
         XCTAssertEqual(try values(map), ["B", "A", "A", "C"])
     }
 
@@ -244,7 +267,29 @@ final class IntervalMapTests: XCTestCase {
         let map = try newMap()
         (map as AnyObject).incrementNumbersBySelector?(1, inRange: try range(0, limit: 10))
         (map as AnyObject).incrementNumbersBySelector?(5, inRange: try range(3, limit: 5))
-        XCTAssertEqual(map.description, "[0,5)=1 [3,10)=1 [3,5)=6 ")
+        XCTAssertEqual(map.description, "[0,3)=1 [5,10)=1 [3,5)=6 ")
+    }
+
+    // Setting a value strictly inside an element leaves the element's value
+    // on exactly the two pieces outside the new range, so no two elements
+    // overlap.
+    func testSettingAValueStrictlyInsideLeavesNoOverlaps() throws {
+        let map = try newMap()
+        (map as AnyObject).setObjectBySelector?("A", forRange: try range(0, limit: 10))
+        (map as AnyObject).setObjectBySelector?("C", forRange: try range(3, limit: 5))
+        XCTAssertEqual(map.description, "[0,3)=A [5,10)=A [3,5)=C ")
+        XCTAssertEqual(try values(map), ["A", "A", "C"])
+    }
+
+    // Incrementing over a range that covers a smaller element adds to that
+    // element and sets the amount on the parts of the range outside it. A
+    // subtraction that kept the smaller element's part in the leftover
+    // pieces would overwrite the sum with the bare amount.
+    func testIncrementingOverASmallerElementKeepsItsSum() throws {
+        let map = try newMap()
+        (map as AnyObject).incrementNumbersBySelector?(4, inRange: try range(7, limit: 8))
+        (map as AnyObject).incrementNumbersBySelector?(4, inRange: try range(4, limit: 13))
+        XCTAssertEqual(map.description, "[7,8)=8 [4,7)=4 [8,13)=4 ")
     }
 
     // The value is sent intValue, so a string holding a number counts as

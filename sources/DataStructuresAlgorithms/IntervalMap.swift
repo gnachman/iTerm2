@@ -74,8 +74,8 @@ class IntRange: NSObject {
         //  ooo  | ooooo |    ooo | ooo    | oooo   |   oooo
         if other.min > min && other.limit() < limit() {
             // 1. Other is strictly inside self so return two results
-            return [IntRange.range(withMin: min, limit: other.limit()),
-                    IntRange.range(withMin: other.min, limit: limit())]
+            return [IntRange.range(withMin: min, limit: other.min),
+                    IntRange.range(withMin: other.limit(), limit: limit())]
         }
         if other.min <= min && other.limit() >= limit() {
             // 2. Self is contained by other
@@ -150,8 +150,8 @@ fileprivate class IntervalMapElement: NSObject {
 // Maps a range of integers to an object. There is special handling for objects that are numbers.
 @objc(IntervalMap)
 class IntervalMap: NSObject {
-    // In the order they were added. Ranges may overlap, as setting a value
-    // inside an existing range keeps two overlapping pieces of the old one.
+    // In the order they were added. Setting a value removes the parts of
+    // existing elements that it covers, so ranges do not overlap.
     private var elements = [IntervalMapElement]()
 
     @objc(elementsInRange:)
