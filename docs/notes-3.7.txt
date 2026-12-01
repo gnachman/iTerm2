@@ -62,7 +62,12 @@ New Features:
   between it and the current one, as in Chrome.
   Right-click one of the selected tabs and choose
   Add Tabs to Group to put them all in a new or
-  existing tab group.
+  existing tab group, or Move Tabs to New Window
+  to move them all to one new window (also in
+  Window > Move Tab). Close, Duplicate, Close
+  Other Tabs, Pin, Tab Color, and Save as Window
+  Arrangement in that menu also act on all the
+  selected tabs.
 - In the Python API, Window.async_create_tab,
   Window.async_create and
   Session.async_split_pane take a new
