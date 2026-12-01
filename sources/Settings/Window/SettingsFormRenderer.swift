@@ -335,11 +335,17 @@ private struct Builder {
             }
         case .checkbox(let title, _, _):
             let item = makeItem(for: node, accessibilityLabel: title.string)
-            let label = makeTitle(title.string, toolTip: node.toolTip?.string)
+            // The box leads and its title follows, as in any Mac checkbox. Clicking the title
+            // clicks the box. The title wraps, which an NSButton's own title doesn't do well.
+            let label = SettingsFormCheckboxTitle(wrappingLabelWithString: title.string)
+            label.isSelectable = false
+            label.toolTip = node.toolTip?.string
+            label.checkbox = item.control as? NSButton
+            // VoiceOver reads the title as the box's label.
+            label.setAccessibilityElement(false)
             item.title = label
-            let row = addRow(to: group, title: label, indent: indent)
+            let row = addRow(to: group, title: label, leading: item.control, indent: indent)
             row.items.append(item)
-            addTrailing(item, to: row)
             item.hideable = row.view.subviews
             addRefinements(of: node, to: group, indent: indent)
         case .label(let text):
@@ -381,10 +387,9 @@ private struct Builder {
         let item: SettingsFormItem
         switch node.kind {
         case .checkbox(_, _, let inverted):
-            let toggle = SettingsFormSwitch()
-            toggle.controlSize = .small
-            let switchItem = SettingsFormItem(visit: nodeVisit, control: toggle)
-            switchItem.showValue = { [weak toggle] value in
+            let toggle = SettingsFormCheckbox()
+            let checkboxItem = SettingsFormItem(visit: nodeVisit, control: toggle)
+            checkboxItem.showValue = { [weak toggle] value in
                 guard let toggle else {
                     return
                 }
@@ -392,13 +397,13 @@ private struct Builder {
                 toggle.state = (on != inverted) ? .on : .off
             }
             // Weak, since the context owns the view that owns the control that owns this.
-            toggle.onAction = { [weak context, weak form, weak switchItem, weak toggle] in
-                guard let context, let switchItem, let toggle else {
+            toggle.onAction = { [weak context, weak form, weak checkboxItem, weak toggle] in
+                guard let context, let checkboxItem, let toggle else {
                     return
                 }
-                Self.store(toggle.state == .on ? !inverted : inverted, for: switchItem, form: form, context: context)
+                Self.store(toggle.state == .on ? !inverted : inverted, for: checkboxItem, form: form, context: context)
             }
-            item = switchItem
+            item = checkboxItem
         case .popup(_, .fixed(let items), let storesTags, .menu):
             let popup = SettingsFormPopUpButton()
             popup.controlSize = .regular
@@ -547,7 +552,9 @@ private struct Builder {
 
     /// Adds a row to a group's box. `title` (if any) goes on the leading side; controls are added
     /// to its trailing side with addTrailing.
-    private func addRow(to group: SettingsFormGroup, title: NSView?, indent: CGFloat) -> SettingsFormRow {
+    /// `leading` (a checkbox) goes before the title.
+    private func addRow(to group: SettingsFormGroup, title: NSView?, leading: NSView? = nil,
+                        indent: CGFloat) -> SettingsFormRow {
         guard let rows = group.rowsStack else {
             it_fatalError("Group has no box")
         }
@@ -589,8 +596,24 @@ private struct Builder {
             // Centered beside the controls, unless it wraps to more lines than they're tall.
             let centered = title.centerYAnchor.constraint(equalTo: rowView.centerYAnchor)
             centered.priority = .defaultHigh
+            if let leading {
+                leading.translatesAutoresizingMaskIntoConstraints = false
+                leading.setContentHuggingPriority(.required, for: .horizontal)
+                leading.setContentCompressionResistancePriority(.required, for: .horizontal)
+                rowView.addSubview(leading)
+                constraints += [
+                    leading.leadingAnchor.constraint(equalTo: rowView.leadingAnchor, constant: 10 + indent),
+                    // Beside the title's first line, even when it wraps.
+                    leading.firstBaselineAnchor.constraint(equalTo: title.firstBaselineAnchor),
+                    leading.topAnchor.constraint(greaterThanOrEqualTo: rowView.topAnchor, constant: 8),
+                    // The label's text inset makes up the rest of a native checkbox's gap.
+                    title.leadingAnchor.constraint(equalTo: leading.trailingAnchor, constant: 3),
+                ]
+            } else {
+                constraints.append(title.leadingAnchor.constraint(equalTo: rowView.leadingAnchor,
+                                                                  constant: 10 + indent))
+            }
             constraints += [
-                title.leadingAnchor.constraint(equalTo: rowView.leadingAnchor, constant: 10 + indent),
                 title.topAnchor.constraint(greaterThanOrEqualTo: rowView.topAnchor, constant: 8),
                 title.bottomAnchor.constraint(lessThanOrEqualTo: rowView.bottomAnchor, constant: -8),
                 centered,
@@ -690,11 +713,13 @@ final class SettingsFormRowView: NSView {
 }
 
 /// Controls that call a closure, so the form needn't be an Objective-C target.
-final class SettingsFormSwitch: NSSwitch {
+final class SettingsFormCheckbox: NSButton {
     var onAction: (() -> Void)?
 
     init() {
         super.init(frame: .zero)
+        setButtonType(.switch)
+        title = ""
         target = self
         action = #selector(performOnAction(_:))
     }
@@ -705,6 +730,46 @@ final class SettingsFormSwitch: NSSwitch {
 
     @objc private func performOnAction(_ sender: Any?) {
         onAction?()
+    }
+}
+
+/// A checkbox's title, which clicks the box when clicked. Like a native checkbox's title, the box
+/// highlights while the mouse is down over it and is clicked on mouse up; dragging off cancels.
+final class SettingsFormCheckboxTitle: NSTextField {
+    weak var checkbox: NSButton?
+    private var tracking = false
+
+    override func mouseDown(with event: NSEvent) {
+        guard let checkbox, checkbox.isEnabled else {
+            super.mouseDown(with: event)
+            return
+        }
+        tracking = true
+        checkbox.highlight(true)
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        guard tracking else {
+            super.mouseDragged(with: event)
+            return
+        }
+        checkbox?.highlight(isInside(event))
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        guard tracking else {
+            super.mouseUp(with: event)
+            return
+        }
+        tracking = false
+        checkbox?.highlight(false)
+        if isInside(event), let checkbox, checkbox.isEnabled {
+            checkbox.performClick(nil)
+        }
+    }
+
+    private func isInside(_ event: NSEvent) -> Bool {
+        bounds.contains(convert(event.locationInWindow, from: nil))
     }
 }
 

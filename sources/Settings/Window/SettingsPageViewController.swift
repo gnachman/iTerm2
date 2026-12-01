@@ -48,6 +48,8 @@ final class SettingsPageViewController: NSViewController {
         ])
         let scrollView = NSScrollView()
         scrollView.hasVerticalScroller = true
+        // With “Always” show scroll bars, still none when there's nothing to scroll.
+        scrollView.autohidesScrollers = true
         scrollView.drawsBackground = false
         scrollView.borderType = .noBorder
         scrollView.documentView = document

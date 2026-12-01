@@ -170,6 +170,8 @@ behavior: the conversion test flags it and each case is decided explicitly.
 - DECIDED 2026-11-30 (user): boxes are set apart by a shade, not a border, as in System
   Settings; separators between a box's rows stay. A border comes back only with Increase
   Contrast. Not yet seen toggling Increase Contrast live with the window open (check in VM QA).
+- DECIDED 2026-11-30 (user): checkboxes, not switches: the box leads and its title follows
+  (clicking the title clicks the box). Scroll bars hide when there's nothing to scroll.
 - OPEN: search UX (recommend keep dropdown + highlight, show path, field at top of sidebar),
   Edit Current Session mode (recommend supported from the start as a scope with no profile
   column).
@@ -748,8 +750,8 @@ exist before the first conversion.
     Arrangements, Shortcuts, Advanced), icons from SFSymbol. Titles are
     `Settings.Navigation.*`, translations copied from the XIB's toolbar/tab labels with --prefer
     (zsh note: write `${P}:id`, since `$P:c…`/`:A`/`:w`/`:g` are history modifiers).
-  - `SettingsFormRenderer.swift`: grouped form (see Window decisions). NSSwitch for checkboxes,
-    NSPopUpButton for fixed .menu popups, push buttons, labels; refinements inset 20pt in the
+  - `SettingsFormRenderer.swift`: grouped form (see Window decisions). Checkboxes (box
+    leading, wrapping title after it), NSPopUpButton for fixed .menu popups, push buttons, labels; refinements inset 20pt in the
     same box; rows hide by visit.visibleCondition (keepsSpaceWhenHidden hides the controls but
     keeps the row), groups hide when all rows are hidden; enabled conditions dim the row's labels. Nodes are built in walk order
     so each control gets its full SettingsNodeVisit (asserted). Stops on anything else (help,

@@ -53,7 +53,7 @@ final class SettingsWindowTests: XCTestCase {
         form.refresh(in: context)
         let headers = Self.groupHeaders(in: form.view)
         XCTAssertEqual(headers, ["Clicks", "Focus", "Mouse Reporting"])
-        XCTAssertEqual(Self.views(of: NSSwitch.self, in: form.view).count, 9)
+        XCTAssertEqual(Self.views(of: SettingsFormCheckbox.self, in: form.view).count, 9)
         let popup = try XCTUnwrap(form.control(for: SettingReference(GlobalKey<Int>.quickLookHoverMode)) as? NSPopUpButton)
         XCTAssertEqual(popup.itemArray.map(\.tag), [0, 1, 2])
         XCTAssertNotNil(form.control(forNodeIdentifier: "configureQuickLook") as? NSButton)
@@ -104,13 +104,13 @@ final class SettingsWindowTests: XCTestCase {
         }
     }
 
-    func testSwitchStoresValueAndRunsOnChange() throws {
+    func testCheckboxStoresValueAndRunsOnChange() throws {
         let context = FakeSettingsConditionContext()
         let setting = SettingReference(GlobalKey<Bool>.commandSelection)
         context.values[setting] = false
         let form = SettingsFormRenderer(context: context).render(PointerGeneralPage().define())
         form.refresh(in: context)
-        let toggle = try XCTUnwrap(form.control(for: setting) as? NSSwitch)
+        let toggle = try XCTUnwrap(form.control(for: setting) as? NSButton)
         XCTAssertEqual(toggle.state, .off)
         var posted = 0
         let token = NotificationCenter.default.addObserver(forName: .pointerPrefsSemanticHistoryEnabledChanged,
@@ -123,6 +123,60 @@ final class SettingsWindowTests: XCTestCase {
         XCTAssertEqual(posted, 1)
     }
 
+    /// A checkbox leads its title, and clicking the title clicks the box unless it's disabled.
+    func testClickingACheckboxTitleClicksIt() throws {
+        let context = FakeSettingsConditionContext()
+        let parent = SettingReference(GlobalKey<Bool>.focusFollowsMouse)
+        let child = SettingReference(GlobalKey<Bool>.ffmIncludingSubviews)
+        context.values[parent] = false
+        context.values[child] = false
+        let form = SettingsFormRenderer(context: context).render(PointerGeneralPage().define())
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 600, height: 600),
+                              styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = form.view
+        form.view.layoutSubtreeIfNeeded()
+        form.refresh(in: context)
+        let titles = Self.views(of: SettingsFormCheckboxTitle.self, in: form.view)
+        let parentBox = try XCTUnwrap(form.control(for: parent) as? NSButton)
+        let parentTitle = try XCTUnwrap(titles.first { $0.checkbox === parentBox })
+        XCTAssertEqual(parentBox.title, "")
+        XCTAssertEqual(parentBox.accessibilityLabel(), parentTitle.stringValue)
+        XCTAssertFalse(parentTitle.isAccessibilityElement())
+
+        func mouse(_ type: NSEvent.EventType, at view: NSView, inside: Bool = true) throws -> NSEvent {
+            let center = view.convert(NSPoint(x: view.bounds.midX, y: view.bounds.midY), to: nil)
+            let point = inside ? center : NSPoint(x: -100, y: -100)
+            return try XCTUnwrap(NSEvent.mouseEvent(with: type, location: point, modifierFlags: [],
+                                                    timestamp: 0, windowNumber: window.windowNumber,
+                                                    context: nil, eventNumber: 0, clickCount: 1,
+                                                    pressure: 1))
+        }
+        func click(_ title: SettingsFormCheckboxTitle, releasedInside: Bool = true) throws {
+            title.mouseDown(with: try mouse(.leftMouseDown, at: title))
+            title.mouseDragged(with: try mouse(.leftMouseDragged, at: title, inside: releasedInside))
+            title.mouseUp(with: try mouse(.leftMouseUp, at: title, inside: releasedInside))
+        }
+
+        // Dragging off before letting go cancels.
+        try click(parentTitle, releasedInside: false)
+        XCTAssertEqual(context.values[parent] as? Bool, false)
+        XCTAssertEqual(parentBox.state, .off)
+
+        // Disabled while its parent is off.
+        let childBox = try XCTUnwrap(form.control(for: child) as? NSButton)
+        let childTitle = try XCTUnwrap(titles.first { $0.checkbox === childBox })
+        try click(childTitle)
+        XCTAssertEqual(context.values[child] as? Bool, false)
+
+        try click(parentTitle)
+        XCTAssertEqual(context.values[parent] as? Bool, true)
+        XCTAssertEqual(parentBox.state, .on)
+        form.refresh(in: context)
+        try click(childTitle)
+        XCTAssertEqual(context.values[child] as? Bool, true)
+    }
+
     func testRefinementIsEnabledOnlyWhenItsParentIsOn() throws {
         let context = FakeSettingsConditionContext()
         let parent = SettingReference(GlobalKey<Bool>.focusFollowsMouse)
@@ -130,12 +184,12 @@ final class SettingsWindowTests: XCTestCase {
         context.values[parent] = false
         let form = SettingsFormRenderer(context: context).render(PointerGeneralPage().define())
         form.refresh(in: context)
-        let childSwitch = try XCTUnwrap(form.control(for: child) as? NSSwitch)
-        XCTAssertFalse(childSwitch.isEnabled)
-        try XCTUnwrap(form.control(for: parent) as? NSSwitch).performClick(nil)
+        let childCheckbox = try XCTUnwrap(form.control(for: child) as? NSButton)
+        XCTAssertFalse(childCheckbox.isEnabled)
+        try XCTUnwrap(form.control(for: parent) as? NSButton).performClick(nil)
         // The page host refreshes the form when a setting changes; the fake context doesn't.
         form.refresh(in: context)
-        XCTAssertTrue(childSwitch.isEnabled)
+        XCTAssertTrue(childCheckbox.isEnabled)
     }
 
     func testPopupShowsAndStoresTags() throws {
@@ -168,13 +222,13 @@ final class SettingsWindowTests: XCTestCase {
         form.refresh(in: context)
 
         // Inverted checkboxes show and store the opposite.
-        let invertedSwitch = try XCTUnwrap(form.control(for: inverted) as? NSSwitch)
-        XCTAssertEqual(invertedSwitch.state, .off)
-        invertedSwitch.performClick(nil)
+        let invertedCheckbox = try XCTUnwrap(form.control(for: inverted) as? NSButton)
+        XCTAssertEqual(invertedCheckbox.state, .off)
+        invertedCheckbox.performClick(nil)
         XCTAssertEqual(context.values[inverted] as? Bool, false)
 
         // Synthetic bindings read and write through their closures.
-        let synthetic = try XCTUnwrap(form.control(forNodeIdentifier: "sample.synthetic") as? NSSwitch)
+        let synthetic = try XCTUnwrap(form.control(forNodeIdentifier: "sample.synthetic") as? NSButton)
         XCTAssertEqual(synthetic.state, .off)
         synthetic.performClick(nil)
         XCTAssertEqual(page.syntheticValue, true)
@@ -234,8 +288,10 @@ final class SettingsWindowTests: XCTestCase {
         let label = try XCTUnwrap(Self.views(of: NSTextField.self, in: form.view).first { $0.stringValue == LongTitlePage.longTitle })
         let labelFrame = label.convert(label.bounds, to: form.view)
         let toggleFrame = toggle.convert(toggle.bounds, to: form.view)
-        XCTAssertLessThanOrEqual(labelFrame.maxX, toggleFrame.minX, "The title overlaps its switch")
-        XCTAssertLessThanOrEqual(toggleFrame.maxX, form.view.bounds.maxX, "The switch is pushed out of the page")
+        XCTAssertLessThanOrEqual(toggleFrame.maxX, labelFrame.minX, "The title overlaps its checkbox")
+        XCTAssertLessThanOrEqual(labelFrame.maxX, form.view.bounds.maxX, "The title is pushed out of the page")
+        // The box is beside the title's first line, not its middle.
+        XCTAssertGreaterThan(toggleFrame.minY, labelFrame.midY, "The checkbox isn't beside the first line")
         let oneLine = label.font.map { NSLayoutManager().defaultLineHeight(for: $0) } ?? 16
         XCTAssertGreaterThan(labelFrame.height, oneLine * 1.5, "The title didn't wrap")
         // All of the text fits in the label's frame.
@@ -264,7 +320,7 @@ final class SettingsWindowTests: XCTestCase {
         let host = SettingsPageViewController(page: PointerGeneralPage())
         _ = host.view
         let form = try XCTUnwrap(host.form)
-        let toggle = try XCTUnwrap(form.control(for: SettingReference(GlobalKey<Bool>.commandSelection)) as? NSSwitch)
+        let toggle = try XCTUnwrap(form.control(for: SettingReference(GlobalKey<Bool>.commandSelection)) as? NSButton)
         XCTAssertEqual(toggle.state, .off)
 
         // The classic window's panes are told about changes made here.

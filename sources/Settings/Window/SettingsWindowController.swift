@@ -173,6 +173,8 @@ final class SettingsSidebarViewController: NSViewController, NSTableViewDataSour
         let scrollView = NSScrollView()
         scrollView.documentView = tableView
         scrollView.hasVerticalScroller = true
+        // With “Always” show scroll bars, still none when there's nothing to scroll.
+        scrollView.autohidesScrollers = true
         scrollView.drawsBackground = false
         scrollView.translatesAutoresizingMaskIntoConstraints = false
 
