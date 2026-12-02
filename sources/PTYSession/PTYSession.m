@@ -3617,12 +3617,13 @@ ITERM_WEAKLY_REFERENCEABLE
         env[@"IT2_APP_PATH"] = bundlePath;
         return;
     }
-    // Remove rather than leave alone. Whatever is here was inherited from the process that
+    // Remove rather than leave alone. Any value would have been inherited from the process that
     // started this one: a parent tab running another build, or a tmux server started days and
-    // several builds ago, whose environment every pane inherits. A stale value is worse than
-    // none, because it2 then asks THAT iTerm2 for a cookie and this one rejects it, so every
-    // hook fails with "Authentication failed" having set nothing. With no value at all, it2
-    // targets plain "iTerm2", which is correct whenever only one is running.
+    // several builds ago, whose environment every pane inherits. +[PTYTask
+    // mutableEnvironmentDictionary] likewise leaves out the copy in iTerm2's own environment. A
+    // stale value is worse than none, because it2 then asks THAT iTerm2 for a cookie and this one
+    // rejects it, so every hook fails with "Authentication failed" having set nothing. With no
+    // value at all, it2 targets plain "iTerm2", which is correct whenever only one is running.
     [env removeObjectForKey:@"IT2_APP_PATH"];
 }
 

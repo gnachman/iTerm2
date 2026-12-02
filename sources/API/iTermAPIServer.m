@@ -7,6 +7,7 @@
 //
 
 #import "iTermAPIServer.h"
+#import "iTerm2SharedARC-Swift.h"
 
 #import "Api.pbobjc.h"
 #import "DebugLogging.h"
@@ -249,8 +250,14 @@ NSString *const iTermAPIServerConnectionClosed = @"iTermAPIServerConnectionClose
         return NO;
     }
     chmod([iTermAPIServer unixSocketPath].UTF8String, (S_IRUSR | S_IWUSR));
+    // Grants made for an earlier server don't carry over, and new ones are marked beside this
+    // socket for it2 to find.
+    [[iTermIT2ParentGrants shared] didBindSocketAtPath:path];
 
-    BOOL ok = [_unixSocket listenWithBacklog:5 accept:^(int fd, iTermSocketAddress *clientAddress, NSNumber *euid) {
+    // As deep a queue as the system allows (it caps this at kern.ipc.somaxconn). it2 run in a
+    // burst, as by a program's hooks, connects many times at once, and a full queue refuses the
+    // excess outright.
+    BOOL ok = [_unixSocket listenWithBacklog:SOMAXCONN accept:^(int fd, iTermSocketAddress *clientAddress, NSNumber *euid) {
         [self didAcceptConnectionOnFileDescriptor:fd fromAddress:clientAddress euid:euid retries:1];
     }];
     if (!ok) {
@@ -402,6 +409,7 @@ NSString *const iTermAPIServerConnectionClosed = @"iTermAPIServerConnectionClose
 
 - (void)stop {
     self.delegate = nil;
+    [[iTermIT2ParentGrants shared] didStopServer];
     [_unixSocket close];
     _unixSocket = nil;
     if (_lockFd >= 0) {
@@ -566,6 +574,7 @@ NSString *const iTermAPIServerConnectionClosed = @"iTermAPIServerConnectionClose
             DLog(@"Request authorization from delegate");
             const BOOL ok = [self.delegate apiServerAuthorizeProcesses:pids
                                                          preauthorized:webSocketConnection.preauthorized
+                                               authorizedByParentGrant:webSocketConnection.authorizedByParentGrant
                                                          disableAuthUI:disableAuthUI
                                                           advisoryName:webSocketConnection.advisoryName
                                                                 reason:&reason
@@ -595,7 +604,17 @@ NSString *const iTermAPIServerConnectionClosed = @"iTermAPIServerConnectionClose
                     DLog(@"Private queue: upgrading request to websocket - done");
                 });
             } else {
-                if (disableAuthUI) {
+                // it2 first tries without a cookie, in case iTermIT2ParentGrants trusts the program
+                // that ran it, and asks for one when refused. Logging each such refusal would fill
+                // the Script Console with an entry for nearly every call. Only signed it2 may ask
+                // for quiet, and only without a cookie, so a cookie that was tried and failed, and
+                // any other program's refusal, is always logged.
+                const BOOL quiet = (disableAuthUI &&
+                                    webSocketConnection.quietIfRefusedRequested &&
+                                    webSocketConnection.peerIsSignedIT2);
+                if (quiet) {
+                    DLog(@"Quietly refusing: %@", reason);
+                } else if (disableAuthUI) {
                     [[NSNotificationCenter defaultCenter] postNotificationName:iTermAPIServerConnectionRejected
                                                                         object:nil
                                                                       userInfo:@{ @"reason": reason ?: @"Unknown reason",

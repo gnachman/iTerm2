@@ -9,6 +9,7 @@
 #import "iTermHTTPConnection.h"
 #import "DebugLogging.h"
 #import "iTermSocketAddress.h"
+#import "iTerm2SharedARC-Swift.h"
 #include <poll.h>
 #include <sys/time.h>
 
@@ -69,6 +70,7 @@
         _buffer = [[NSMutableData alloc] init];
         _clientAddress = address;
         _euid = euid;
+        _peerAuditToken = [iTermPeerProcess auditTokenOfPeerOfSocket:fd];
         _queue = dispatch_queue_create("com.iterm2.httpconn", NULL);
         _stream = [[iTermStream alloc] initWithFileDescriptor:fd queue:_queue];
 

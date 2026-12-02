@@ -784,7 +784,14 @@ static void HandleSigChld(int n) {
     extern char **environ;
     if (environ != NULL) {
         NSSet<NSString *> *forbiddenKeys = [NSSet setWithArray:@[ @"NSZombieEnabled",
-                                                                  @"MallocStackLogging"]];
+                                                                  @"MallocStackLogging",
+                                                                  // Set per session by iTerm2 when
+                                                                  // wanted. A value inherited from
+                                                                  // whatever started iTerm2 (say, a
+                                                                  // session of another instance)
+                                                                  // names that instance, so it
+                                                                  // must not reach a job here.
+                                                                  @"IT2_APP_PATH" ]];
         for (int i = 0; environ[i]; i++) {
             NSString *kvp = [NSString stringWithUTF8String:environ[i]];
             NSRange equalsRange = [kvp rangeOfString:@"=" options:NSLiteralSearch];

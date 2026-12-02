@@ -21,6 +21,7 @@ extern NSString *const iTermAPIServerConnectionClosed;
 @protocol iTermAPIServerDelegate<NSObject>
 - (BOOL)apiServerAuthorizeProcesses:(NSArray<NSNumber *> *)pids
                       preauthorized:(BOOL)preauthorized
+            authorizedByParentGrant:(BOOL)authorizedByParentGrant
                       disableAuthUI:(BOOL)disableAuthUI
                        advisoryName:(NSString *)advisoryName
                              reason:(out NSString **)reason
