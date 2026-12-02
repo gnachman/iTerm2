@@ -488,6 +488,14 @@ final class PSMTabMultiSelectionTests: XCTestCase {
         XCTAssertTrue(tabView.selectedTabViewItem === items[1])
     }
 
+    func testTestingHookSetsTheSelectionInBarOrder() {
+        tabView.selectTabViewItem(items[0])
+        control.multiSelectedTabViewItemsForTesting = [items[3], items[1]]
+        XCTAssertEqual(selectedLabels, ["Tab 1", "Tab 3"])
+        XCTAssertEqual(control.multiSelectedTabViewItemsForTesting.map { $0.label }, ["Tab 1", "Tab 3"])
+        XCTAssertTrue(tabView.selectedTabViewItem === items[0])
+    }
+
     // MARK: - Hidden tabs
 
     func testRangeLeavesOutTabsHiddenInACollapsedGroup() {

@@ -5163,19 +5163,8 @@ static CFAbsoluteTime gDragMoveFirstTime = 0;
     return [self multiSelectedTabViewItems];
 }
 
-// A selection set this way has no Shift-click anchor, so the next Shift-click
-// anchors at the active tab.
 - (void)setMultiSelectedTabViewItemsForTesting:(NSArray<NSTabViewItem *> *)items {
-    _multiSelectionAnchor = nil;
-    if (!_multiSelection) {
-        _multiSelection = [[NSHashTable weakObjectsHashTable] retain];
-    }
-    [_multiSelection removeAllObjects];
-    for (NSTabViewItem *item in items) {
-        [_multiSelection addObject:item];
-    }
-    [self update];
-    [self setNeedsDisplay:YES];
+    [self setTabMultiSelection:items];
 }
 
 // A real tab the user can see and click: not a group chip, not a drag
