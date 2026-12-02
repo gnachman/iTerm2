@@ -835,6 +835,47 @@ final class KittyGraphicsParsingTests: XCTestCase {
         XCTAssertTrue(firstLine.hasPrefix("XYZ."), firstLine)
     }
 
+    // ESC ] is data inside an APC, but when an APC already holds 1 MiB the ESC is the byte that
+    // takes it past the limit, so the ESC and the ] are both given back. They then begin an OSC,
+    // which sets the title, and only the text after it is printed.
+    func testOSCIntroducerCrossingTheLimitIsParsedAgain() {
+        let session = ReportingSession()
+        self.session = session
+        let screen = makeScreen(session)
+        let head = "Ga=t,i=8,f=24,s=1,v=1;"
+        let apc = head + String(repeating: "A", count: 1_048_576 - head.utf8.count)
+        feed(screen, "\u{1b}_" + apc + "\u{1b}]0;T\u{07}XYZ")
+        XCTAssertEqual(session.reports, [])
+        let firstLine = screen.compactLineDump().components(separatedBy: "\n").first ?? ""
+        XCTAssertTrue(firstLine.hasPrefix("XYZ."), firstLine)
+    }
+
+    // ESC ] is kept or given back as a pair. With one byte of room left in the APC, the ESC would
+    // fit but the ] would not, so both are given back and begin an OSC, which sets the title, and
+    // only the text after it is printed.
+    func testOSCIntroducerStraddlingTheLimitIsParsedAgain() {
+        let session = ReportingSession()
+        self.session = session
+        let screen = makeScreen(session)
+        let head = "Ga=t,i=8,f=24,s=1,v=1;"
+        let apc = head + String(repeating: "A", count: 1_048_575 - head.utf8.count)
+        feed(screen, "\u{1b}_" + apc + "\u{1b}]0;T\u{07}XYZ")
+        XCTAssertEqual(session.reports, [])
+        let firstLine = screen.compactLineDump().components(separatedBy: "\n").first ?? ""
+        XCTAssertTrue(firstLine.hasPrefix("XYZ."), firstLine)
+    }
+
+    // Guard: an APC that reaches exactly 1 MiB with an ESC ] as its last two bytes is carried out.
+    func testAPCEndingInOSCIntroducerAtExactlyTheLimitIsExecuted() {
+        let session = ReportingSession()
+        self.session = session
+        let screen = makeScreen(session)
+        let head = "Ga=t,i=7,f=24,s=1,v=1;AAAA"
+        let apc = head + String(repeating: "=", count: 1_048_574 - head.utf8.count)
+        feed(screen, "\u{1b}_" + apc + "\u{1b}]\u{1b}\\")
+        XCTAssertEqual(session.reports, [reply("i=7;OK")])
+    }
+
     // Guard: an APC of exactly 1 MiB is carried out.
     func testAPCOfExactlyTheLimitIsExecuted() {
         let session = ReportingSession()

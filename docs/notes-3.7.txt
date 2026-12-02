@@ -523,7 +523,8 @@ Bug Fixes:
   command naming no image no longer shows the
   last image sent without an id, and more
   replies to kitty graphics commands match
-  kitty’s.
+  kitty’s, including for commands holding bytes
+  that are not valid UTF-8 or ESC ].
 - A program using kitty graphics could crash
   iTerm2 with images placed relative to each
   other, hang it with long chains of them or
