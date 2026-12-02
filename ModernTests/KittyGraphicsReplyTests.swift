@@ -406,6 +406,58 @@ final class KittyGraphicsReplyTests: XCTestCase {
                        [reply(",I=7;ENOPARENT:Put command refers to a parent image with id: 9 that does not exist")])
     }
 
+    // MARK: - How deep a chain of relative placements may be
+
+    // kitty allows a placement at most 8 levels of parent references (PARENT_DEPTH_LIMIT in its
+    // graphics.c). This transmits image 5, puts placement 1 at the cursor, and then puts
+    // placements 2 through `last`, each relative to the one before, so placement k has k - 1
+    // ancestors. Every put is quiet.
+    private func putChainOfPlacements(_ controller: KittyImageController, through last: Int) {
+        run(controller, "a=t,f=100,t=d,i=5,q=2;" + redPNGBase64)
+        run(controller, "a=p,i=5,p=1,c=1,r=1,q=2")
+        if last < 2 {
+            return
+        }
+        for k in 2...last {
+            run(controller, "a=p,i=5,p=\(k),P=5,Q=\(k - 1),c=1,r=1,q=2")
+        }
+    }
+
+    // kitty checks for a cycle before it checks the depth at each level, so a cycle of 8 parent
+    // references is a cycle.
+    func testCycleOfEightParentReferencesRepliesWithTheCycleText() {
+        let (controller, delegate) = makeController()
+        putChainOfPlacements(controller, through: 8)
+        run(controller, "a=p,i=5,p=1,P=5,Q=8,c=1,r=1")
+        XCTAssertEqual(delegate.reports,
+                       [reply("i=5,p=1;ECYCLE:This parent reference creates a cycle")])
+    }
+
+    // A cycle of 9 parent references reaches the depth limit before it comes back to the new
+    // placement, so kitty reports it as too deep rather than as a cycle.
+    func testCycleOfNineParentReferencesRepliesWithTheTooDeepText() {
+        let (controller, delegate) = makeController()
+        putChainOfPlacements(controller, through: 9)
+        run(controller, "a=p,i=5,p=1,P=5,Q=9,c=1,r=1")
+        XCTAssertEqual(delegate.reports,
+                       [reply("i=5,p=1;ETOODEEP:Too many levels of parent references")])
+    }
+
+    // Making the root of a chain relative to another placement lengthens the chain of every
+    // placement below it, which the check on the new placement's own ancestors does not see.
+    // Placement 9 of image 5 then has 9 levels of parents, and kitty stops following parents at
+    // the limit when it positions placements, so that placement is not drawn. Placement 8, with
+    // 8 levels, is still drawn.
+    func testPlacementDeeperThanTheLimitIsNotDrawn() {
+        let (controller, delegate) = makeController()
+        putChainOfPlacements(controller, through: 9)
+        run(controller, "a=T,f=100,t=d,i=6,p=1,c=1,r=1,q=2;" + redPNGBase64)
+        run(controller, "a=p,i=5,p=1,P=6,Q=1,c=1,r=1")
+        XCTAssertEqual(delegate.reports, [reply("i=5,p=1;OK")])
+        let drawn = controller.draws().map { "\($0.imageID)/\($0.placementID)" }.sorted()
+        XCTAssertEqual(drawn, ["5/1", "5/2", "5/3", "5/4", "5/5", "5/6", "5/7", "5/8", "6/1"])
+    }
+
     // MARK: - Which keys make a placement relative
 
     // P= alone makes a placement relative to a placement of the parent image: the cursor does not
