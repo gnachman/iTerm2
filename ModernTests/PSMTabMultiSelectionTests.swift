@@ -507,6 +507,32 @@ final class PSMTabMultiSelectionTests: XCTestCase {
         XCTAssertEqual(selectedLabels, [])
     }
 
+    func testCmdClickKeepsSelectedTabsThatAreInTheOverflowMenu() {
+        // A bar that scrolls has no overflow menu.
+        let savedScrollable = iTermPreferences.bool(forKey: kPreferenceKeyScrollableSideTabBar)
+        iTermPreferences.setBool(false, forKey: kPreferenceKeyScrollableSideTabBar)
+        defer { iTermPreferences.setBool(savedScrollable, forKey: kPreferenceKeyScrollableSideTabBar) }
+        control.cellMinWidth = 100
+        tabView.selectTabViewItem(items[0])
+        cmdClick(items[2])
+        cmdClick(items[4])
+        XCTAssertEqual(selectedLabels, ["Tab 0", "Tab 2", "Tab 4"])
+        // Narrow the bar until Tab 4 moves into the overflow menu.
+        control.frame = NSRect(x: 0, y: 376, width: 400, height: 24)
+        control.updateWithoutAnimation()
+        let overflowed = items.map { cell(for: $0).isInOverflowMenu }
+        XCTAssertEqual(Array(overflowed[0...2]), [false, false, false], "overflowed: \(overflowed)")
+        XCTAssertTrue(overflowed[4], "overflowed: \(overflowed)")
+        XCTAssertEqual(selectedLabels, ["Tab 0", "Tab 2"])
+        cmdClick(items[1])
+        XCTAssertEqual(selectedLabels, ["Tab 0", "Tab 1", "Tab 2"])
+        // Tab 4 is still selected once it is back in view.
+        control.frame = NSRect(x: 0, y: 376, width: 1000, height: 24)
+        control.updateWithoutAnimation()
+        XCTAssertEqual(selectedLabels, ["Tab 0", "Tab 1", "Tab 2", "Tab 4"])
+        XCTAssertTrue(tabView.selectedTabViewItem === items[0])
+    }
+
     func testCollapsingAGroupDeselectsItsTabsForGood() {
         tabView.selectTabViewItem(items[0])
         shiftClick(items[3])

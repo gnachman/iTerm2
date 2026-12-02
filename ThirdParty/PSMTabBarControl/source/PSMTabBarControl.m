@@ -5258,13 +5258,25 @@ static CFAbsoluteTime gDragMoveFirstTime = 0;
             [barOrder addObject:candidate.representedObject];
         }
     }
+    NSArray<NSTabViewItem *> *const shown = [self multiSelectedTabViewItems];
     NSArray<NSTabViewItem *> *selection =
         (NSArray<NSTabViewItem *> *)[iTermTabMultiSelectionToggle selectionAfterToggling:cell.representedObject
                                                                                  barOrder:barOrder
-                                                                                selection:[self multiSelectedTabViewItems]
+                                                                                selection:shown
                                                                                    active:_tabView.selectedTabViewItem];
     if (!selection) {
         return;
+    }
+    if (shown.count > 0 && selection.count > 0) {
+        // The selection lasts, so tabs in it that are out of view (in the
+        // overflow menu) stay in it and are selected again when they are back.
+        NSMutableArray<NSTabViewItem *> *kept = [[selection mutableCopy] autorelease];
+        for (NSTabViewItem *item in _multiSelection) {
+            if (![shown containsObject:item] && ![kept containsObject:item]) {
+                [kept addObject:item];
+            }
+        }
+        selection = kept;
     }
     [self rememberTabMultiSelectionBeforeToggling:cell.representedObject];
     [self setTabMultiSelection:selection];
