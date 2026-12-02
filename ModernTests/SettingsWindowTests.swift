@@ -599,6 +599,99 @@ final class SettingsWindowTests: XCTestCase {
         XCTAssertEqual(controller.sidebar.rows, ["x", "  x.y", "  x.w", "v"])
     }
 
+    /// On screen, rows grow and shrink into place; the outline ends up the same, even when the
+    /// selection changes again before the first change finishes.
+    func testAnimatedChangesSettle() throws {
+        let controller = SettingsWindowController(tree: deepTree, persistent: false)
+        let window = try XCTUnwrap(controller.window)
+        window.setFrameOrigin(NSPoint(x: -10000, y: -10000))
+        window.orderFront(nil)
+        defer {
+            window.orderOut(nil)
+        }
+        XCTAssertTrue(window.isVisible)
+        controller.select(identifierPath: ["x", "x.w"])
+        settle(controller, rows: ["x", "  x.y", "  x.w", "v"])
+        // Changed again mid-animation: the first change ends as it would have, and the second
+        // still animates (x's rows go smoothly, not all at once).
+        controller.select(identifierPath: ["x", "x.y", "x.y.z"])
+        controller.select(identifierPath: ["v"])
+        XCTAssertTrue(controller.sidebar.isAnimatingRows)
+        settle(controller, rows: ["x", "v"])
+        controller.select(identifierPath: ["x", "x.y", "x.y.z"])
+        settle(controller, rows: ["x", "  x.y", "    x.y.z", "  x.w", "v"])
+        XCTAssertEqual(controller.sidebar.highlightedPlace?.identifier, "x.y.z")
+        controller.select(identifierPath: ["v"])
+        settle(controller, rows: ["x", "v"])
+        XCTAssertEqual(controller.sidebar.highlightedPlace?.identifier, "v")
+    }
+
+    private func settle(_ controller: SettingsWindowController, rows: [String],
+                        file: StaticString = #filePath, line: UInt = #line) {
+        let done = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            controller.sidebar.rows == rows && controller.sidebar.rowsAreFullHeight
+        }, object: nil)
+        if XCTWaiter.wait(for: [done], timeout: 10) != .completed {
+            XCTFail("Rows are \(controller.sidebar.rows)", file: file, line: line)
+        }
+    }
+
+    /// The sidebar's search field scrolls to follow typing (made in code, it wouldn't).
+    func testSearchFieldScrollsToTheInsertionPoint() throws {
+        let controller = SettingsWindowController(tree: deepTree, persistent: false)
+        let window = try XCTUnwrap(controller.window)
+        let field = controller.sidebar.searchField
+        XCTAssertTrue(window.makeFirstResponder(field))
+        let textView = try XCTUnwrap(field.currentEditor() as? NSTextView)
+        textView.insertText(String(repeating: "ABCDEFGHIJKLMNOPQRSTUVWXYZ", count: 3),
+                            replacementRange: NSRange(location: NSNotFound, length: 0))
+        let layoutManager = try XCTUnwrap(textView.layoutManager)
+        let container = try XCTUnwrap(textView.textContainer)
+        layoutManager.ensureLayout(for: container)
+        // As typing does once the window is on screen.
+        textView.scrollRangeToVisible(textView.selectedRange())
+        let clip = try XCTUnwrap(textView.superview as? NSClipView)
+        let end = layoutManager.usedRect(for: container).maxX + textView.textContainerOrigin.x
+        XCTAssertGreaterThan(end, clip.bounds.width + 50)
+        XCTAssertLessThanOrEqual(end, clip.bounds.maxX + 2, "The end of the text is scrolled into view")
+    }
+
+    /// Rows coming or going show as one block: whole rows, then one cut off, then none.
+    func testRowsAreRevealedAsABlock() {
+        XCTAssertEqual(SettingsSidebarViewController.revealedHeights(count: 4, fraction: 0), [0, 0, 0, 0])
+        XCTAssertEqual(SettingsSidebarViewController.revealedHeights(count: 4, fraction: 0.625), [1, 1, 0.5, 0])
+        XCTAssertEqual(SettingsSidebarViewController.revealedHeights(count: 4, fraction: 1), [1, 1, 1, 1])
+    }
+
+    /// A closed category has a chevron saying selecting it opens it; an open one and a page don't.
+    func testClosedCategoriesHaveChevrons() throws {
+        let controller = SettingsWindowController(tree: deepTree, persistent: false)
+        // On screen, so rows keep their cells and opening or closing a category updates them.
+        let window = try XCTUnwrap(controller.window)
+        window.setFrameOrigin(NSPoint(x: -10000, y: -10000))
+        window.orderFront(nil)
+        defer {
+            window.orderOut(nil)
+        }
+        let sidebar = controller.sidebar
+        controller.select(identifierPath: ["v"])
+        settle(controller, rows: ["x", "v"])
+        XCTAssertEqual(sidebar.showsChevron(["x"]), true)
+        XCTAssertEqual(sidebar.showsChevron(["v"]), false)
+        // Opening, then closing, a category whose row is on screen.
+        controller.select(identifierPath: ["x", "x.w"])
+        settle(controller, rows: ["x", "  x.y", "  x.w", "v"])
+        XCTAssertEqual(sidebar.showsChevron(["x"]), false)
+        XCTAssertEqual(sidebar.showsChevron(["x", "x.y"]), true)
+        XCTAssertEqual(sidebar.showsChevron(["x", "x.w"]), false)
+        controller.select(identifierPath: ["v"])
+        settle(controller, rows: ["x", "v"])
+        XCTAssertEqual(sidebar.showsChevron(["x"]), true)
+        controller.select(identifierPath: ["x", "x.y", "x.y.z"])
+        settle(controller, rows: ["x", "  x.y", "    x.y.z", "  x.w", "v"])
+        XCTAssertEqual(sidebar.showsChevron(["x", "x.y"]), false)
+    }
+
     /// Choosing a category selects the page last visited in it, or else its first, at any depth.
     func testChoosingACategorySelectsItsLastPage() {
         let controller = SettingsWindowController(tree: deepTree, persistent: false)

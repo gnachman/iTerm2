@@ -57,8 +57,9 @@ final class SettingsProfileListViewController: NSViewController, ProfileListView
         listView.delegate = self
         listView.translatesAutoresizingMaskIntoConstraints = false
         listView.setAccessibilityIdentifier("profileList")
-        // One column, so no header.
+        // One column each, so no headers.
         listView.tableView().headerView = nil
+        listView.tagsTableView().headerView = nil
         // No scroll bar track when there's nothing to scroll.
         listView.forceOverlayScroller()
         // Side by side, the tags and the profiles would share a narrow column.
@@ -140,24 +141,16 @@ final class SettingsProfileListViewController: NSViewController, ProfileListView
         if #available(macOS 26, *) {
             let glass = NSGlassEffectView()
             glass.translatesAutoresizingMaskIntoConstraints = false
-            // As tall as a search field with its own bezel, like the sidebar's.
+            // The field keeps its bezel's layout (see iTermBorderlessSearchFieldCell) without
+            // drawing it: the glass is its background.
             let height = field.intrinsicContentSize.height
-            field.isBezeled = false
-            field.isBordered = false
+            (field.cell as? iTermBorderlessSearchFieldCell)?.drawsBezel = false
             field.drawsBackground = false
             field.focusRingType = .none
-            // A borderless field draws its text at the top, so it keeps its own height and is
-            // centered on the glass.
-            let container = NSView()
-            container.addSubview(field)
-            glass.contentView = container
+            field.translatesAutoresizingMaskIntoConstraints = false
+            glass.contentView = field
             glass.cornerRadius = height / 2
-            NSLayoutConstraint.activate([
-                glass.heightAnchor.constraint(equalToConstant: height),
-                field.leadingAnchor.constraint(equalTo: container.leadingAnchor),
-                field.trailingAnchor.constraint(equalTo: container.trailingAnchor),
-                field.centerYAnchor.constraint(equalTo: container.centerYAnchor),
-            ])
+            glass.heightAnchor.constraint(equalToConstant: height).isActive = true
             return glass
         }
         return field

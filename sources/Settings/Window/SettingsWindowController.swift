@@ -645,6 +645,8 @@ final class SettingsSidebarViewController: NSViewController, NSOutlineViewDataSo
 
         // The field's placeholder is the system's localized “Search”.
         searchField.sendsSearchStringImmediately = true
+        // Scroll to follow typing (a search field made in code doesn't).
+        searchField.cell?.isScrollable = true
         searchField.target = self
         searchField.action = #selector(searchFieldChanged(_:))
         searchField.delegate = self
@@ -765,48 +767,229 @@ final class SettingsSidebarViewController: NSViewController, NSOutlineViewDataSo
 
     /// Selects a node: expands the way to it, collapses the rest, and says so.
     private func show(_ node: Node) {
+        // An animation under way ends against the selection it started for.
+        finishRowAnimation()
         let changed = node.identifierPath != selectedPath
         selectedPath = node.identifierPath
         for depth in 1..<max(1, selectedPath.count) {
             lastVisited[Array(selectedPath.prefix(depth))] = selectedPath[depth]
         }
-        syncOutline()
+        // The page first: building it takes a moment, which would otherwise hold up the
+        // sidebar's animation once it had started.
         if changed {
             didSelect?(node.selection)
         }
+        syncOutline()
     }
 
     /// Expands the categories on the way to the selection (and the selection, if it's a
     /// category), collapses every other, and selects its row.
+    ///
+    /// Once the window is on screen, rows slide rather than jump: the rows that are going are
+    /// covered up from the bottom as the ones that are coming are uncovered from the top, so
+    /// everything below them moves together. (NSOutlineView's own animations move rows on
+    /// different schedules, so text overlaps while they move, and don't animate collapsing.)
     private func syncOutline(animated: Bool = true) {
-        changingOutline = true
-        defer {
+        finishRowAnimation()
+        guard animated, outlineView.window?.isVisible == true,
+              !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {
+            changingOutline = true
+            // Select first: a category holding the selected row won't collapse.
+            expandToSelection(outlineView)
+            collapseOthers(outlineView)
+            selectRowForSelection()
             changingOutline = false
+            scrollToSelection()
+            return
         }
-        // Rows slide in and out rather than jumping, once the window is on screen.
-        let animating: NSOutlineView = animated && outlineView.window?.isVisible == true ? outlineView.animator() : outlineView
+        let before = visibleNodes()
+        let after = listedNodes(roots)
+        let beforeIDs = Set(before.map(ObjectIdentifier.init))
+        let afterIDs = Set(after.map(ObjectIdentifier.init))
+        let arriving = after.filter { !beforeIDs.contains(ObjectIdentifier($0)) }
+        let leaving = before.filter { !afterIDs.contains(ObjectIdentifier($0)) }
+        // The coming rows start with no height, so expanding moves nothing yet.
+        for node in arriving {
+            heightFractions[ObjectIdentifier(node)] = 0
+        }
+        changingOutline = true
+        expandToSelection(outlineView)
+        changingOutline = false
+        guard !arriving.isEmpty || !leaving.isEmpty else {
+            scrollToSelection()
+            return
+        }
+        for node in leaving {
+            heightFractions[ObjectIdentifier(node)] = 1
+        }
+        // Lay out and draw the new page now. Its first frame is slow, and the animation would
+        // otherwise lose that time and start most of the way through.
+        outlineView.window?.displayIfNeeded()
+        let arrivingRuns = Self.runs(of: arriving, in: after)
+        let leavingRuns = Self.runs(of: leaving, in: before)
+        rowAnimation = SettingsSidebarRowAnimation(duration: 0.25) { [weak self] progress in
+            guard let self else {
+                return
+            }
+            for run in arrivingRuns {
+                reveal(run, progress)
+            }
+            for run in leavingRuns {
+                reveal(run, 1 - progress)
+            }
+            noteHeights(of: arriving + leaving)
+        } completion: { [weak self] in
+            self?.rowAnimationDidFinish()
+        }
+    }
+
+    /// Shows the top `fraction` of a run of rows as one block: the rows above the edge are whole,
+    /// those below have no height, and only the one at the edge is cut off. (Growing every row a
+    /// little at once would show a slice of each, mostly the blank above its text.)
+    private func reveal(_ run: [Node], _ fraction: CGFloat) {
+        for (node, height) in zip(run, Self.revealedHeights(count: run.count, fraction: fraction)) {
+            heightFractions[ObjectIdentifier(node)] = height
+        }
+    }
+
+    /// How much of each of `count` rows shows when the top `fraction` of them does.
+    static func revealedHeights(count: Int, fraction: CGFloat) -> [CGFloat] {
+        let edge = fraction * CGFloat(count)
+        return (0..<count).map { min(1, max(0, edge - CGFloat($0))) }
+    }
+
+    /// Splits nodes into runs that are next to each other in `list`.
+    private static func runs(of nodes: [Node], in list: [Node]) -> [[Node]] {
+        let ids = Set(nodes.map(ObjectIdentifier.init))
+        var runs = [[Node]]()
+        var current = [Node]()
+        for node in list {
+            if ids.contains(ObjectIdentifier(node)) {
+                current.append(node)
+            } else if !current.isEmpty {
+                runs.append(current)
+                current = []
+            }
+        }
+        if !current.isEmpty {
+            runs.append(current)
+        }
+        return runs
+    }
+
+    /// The rows animating, by node, with how much of a row's height each has (0 to 1).
+    private var heightFractions = [ObjectIdentifier: CGFloat]()
+    private var rowAnimation: SettingsSidebarRowAnimation?
+
+    /// Ends a row animation now, as if it had run to the end.
+    private func finishRowAnimation() {
+        rowAnimation?.finish()
+    }
+
+    private func rowAnimationDidFinish() {
+        rowAnimation = nil
+        // The rows that went have no height left, so collapsing them moves nothing.
+        changingOutline = true
+        collapseOthers(outlineView)
+        selectRowForSelection()
+        changingOutline = false
+        let animated = heightFractions.keys
+        heightFractions.removeAll()
+        let rows = IndexSet((0..<outlineView.numberOfRows).filter { row in
+            (outlineView.item(atRow: row) as? Node).map { animated.contains(ObjectIdentifier($0)) } ?? false
+        })
+        noteHeights(rows)
+        scrollToSelection()
+    }
+
+    private func noteHeights(of nodes: [Node]) {
+        noteHeights(IndexSet(nodes.map { outlineView.row(forItem: $0) }.filter { $0 >= 0 }))
+    }
+
+    private func noteHeights(_ rows: IndexSet) {
+        guard !rows.isEmpty else {
+            return
+        }
+        // Each step of the animation is set directly, without AppKit animating it again.
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0
+            outlineView.noteHeightOfRows(withIndexesChanged: rows)
+        }
+    }
+
+    /// The rows listed now.
+    private func visibleNodes() -> [Node] {
+        (0..<outlineView.numberOfRows).compactMap { outlineView.item(atRow: $0) as? Node }
+    }
+
+    /// The rows listed once the categories on the way to the selection are open and the rest
+    /// closed.
+    private func listedNodes(_ nodes: [Node]) -> [Node] {
+        nodes.flatMap { node -> [Node] in
+            let open = node.place.isCategory && selectedPath.starts(with: node.identifierPath)
+            return [node] + (open ? listedNodes(node.children) : [])
+        }
+    }
+
+    /// Test hook: whether rows are growing or shrinking.
+    var isAnimatingRows: Bool {
+        rowAnimation != nil
+    }
+
+    /// Test hook: whether every row is its full height (no animation is under way).
+    var rowsAreFullHeight: Bool {
+        (0..<outlineView.numberOfRows).allSatisfy { outlineView.rect(ofRow: $0).height == outlineView.rowHeight }
+    }
+
+    func outlineView(_ outlineView: NSOutlineView, heightOfRowByItem item: Any) -> CGFloat {
+        guard let node = item as? Node, let fraction = heightFractions[ObjectIdentifier(node)] else {
+            return outlineView.rowHeight
+        }
+        // A row can't have no height at all.
+        return max(0.1, outlineView.rowHeight * fraction)
+    }
+
+    /// Expanded categories not on the way to the selection (not those inside them, which go
+    /// with them).
+    private func categoriesToCollapse(_ nodes: [Node]) -> [Node] {
+        nodes.flatMap { node -> [Node] in
+            guard node.place.isCategory else {
+                return []
+            }
+            if selectedPath.starts(with: node.identifierPath) {
+                return categoriesToCollapse(node.children)
+            }
+            return outlineView.isItemExpanded(node) ? [node] : []
+        }
+    }
+
+    private func collapseOthers(_ outline: NSOutlineView) {
+        for node in categoriesToCollapse(roots) {
+            outline.collapseItem(node, collapseChildren: true)
+        }
+    }
+
+    private func expandToSelection(_ outline: NSOutlineView) {
         func expand(_ nodes: [Node]) {
             for node in nodes where node.place.isCategory && selectedPath.starts(with: node.identifierPath) {
                 if !outlineView.isItemExpanded(node) {
-                    animating.expandItem(node)
+                    outline.expandItem(node)
                 }
                 expand(node.children)
             }
         }
-        func collapse(_ nodes: [Node]) {
-            for node in nodes where node.place.isCategory {
-                if selectedPath.starts(with: node.identifierPath) {
-                    collapse(node.children)
-                } else if outlineView.isItemExpanded(node) {
-                    animating.collapseItem(node, collapseChildren: true)
-                }
-            }
-        }
-        // Select first: a category holding the selected row won't collapse.
         expand(roots)
         selectRowForSelection()
-        collapse(roots)
-        selectRowForSelection()
+    }
+
+    private func scrollToSelection() {
+        guard let node = node(at: selectedPath) else {
+            return
+        }
+        let row = outlineView.row(forItem: node)
+        if row >= 0 {
+            outlineView.scrollRowToVisible(row)
+        }
     }
 
     private func selectRowForSelection() {
@@ -816,7 +999,6 @@ final class SettingsSidebarViewController: NSViewController, NSOutlineViewDataSo
         let row = outlineView.row(forItem: node)
         if row >= 0 {
             outlineView.selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false)
-            outlineView.scrollRowToVisible(row)
         }
     }
 
@@ -831,6 +1013,8 @@ final class SettingsSidebarViewController: NSViewController, NSOutlineViewDataSo
     /// The up or down arrow: selects the next row in that direction, passing over the categories
     /// the selection is in (which would only select it again).
     func move(by delta: Int) {
+        // Not through rows on their way out.
+        finishRowAnimation()
         var row = outlineView.selectedRow + delta
         while row >= 0, row < outlineView.numberOfRows,
               let node = outlineView.item(atRow: row) as? Node,
@@ -965,21 +1149,81 @@ final class SettingsSidebarViewController: NSViewController, NSOutlineViewDataSo
         changingOutline
     }
 
+    func outlineViewItemDidExpand(_ notification: Notification) {
+        updateChevron(notification)
+    }
+
+    func outlineViewItemDidCollapse(_ notification: Notification) {
+        updateChevron(notification)
+    }
+
+    private func updateChevron(_ notification: Notification) {
+        guard let node = notification.userInfo?["NSObject"] as? Node else {
+            return
+        }
+        let row = outlineView.row(forItem: node)
+        guard row >= 0,
+              let cell = outlineView.view(atColumn: 0, row: row, makeIfNecessary: false) as? SettingsSidebarCellView else {
+            return
+        }
+        cell.chevron?.isHidden = outlineView.isItemExpanded(node)
+    }
+
+    /// Test hook: whether a place's row shows the chevron that says selecting it opens it, or nil
+    /// if the row has no cell. Only rows already on screen, so the cell isn't made afresh.
+    func showsChevron(_ identifierPath: [String]) -> Bool? {
+        guard let node = node(at: identifierPath) else {
+            return nil
+        }
+        let row = outlineView.row(forItem: node)
+        guard row >= 0,
+              let cell = outlineView.view(atColumn: 0, row: row, makeIfNecessary: false) as? SettingsSidebarCellView else {
+            return nil
+        }
+        return cell.chevron.map { !$0.isHidden } ?? false
+    }
+
     func outlineView(_ outlineView: NSOutlineView, viewFor tableColumn: NSTableColumn?, item: Any) -> NSView? {
         guard let node = item as? Node else {
             return nil
         }
         let place = node.place
-        let cell = NSTableCellView()
+        let cell = SettingsSidebarCellView()
+        // While a row grows or shrinks (see syncOutline), its content stays put at the top and
+        // is cut off below, rather than spilling onto the rows around it.
+        if #available(macOS 14, *) {
+            cell.clipsToBounds = true
+        }
+        let content = NSLayoutGuide()
+        cell.addLayoutGuide(content)
         let label = NSTextField(labelWithString: String(localized: place.title))
         label.lineBreakMode = .byTruncatingTail
         label.translatesAutoresizingMaskIntoConstraints = false
         cell.addSubview(label)
         cell.textField = label
         var constraints = [
-            label.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
-            label.trailingAnchor.constraint(lessThanOrEqualTo: cell.trailingAnchor, constant: -4),
+            content.topAnchor.constraint(equalTo: cell.topAnchor),
+            content.heightAnchor.constraint(equalToConstant: outlineView.rowHeight),
+            label.centerYAnchor.constraint(equalTo: content.centerYAnchor),
         ]
+        if place.isCategory, !node.children.isEmpty,
+           let image = NSImage(systemSymbolName: SFSymbol.chevronRight.rawValue, accessibilityDescription: nil)?
+            .withSymbolConfiguration(.init(pointSize: 11, weight: .semibold)) {
+            // Says selecting it opens it (there are no disclosure triangles).
+            let chevron = NSImageView(image: image)
+            chevron.contentTintColor = .tertiaryLabelColor
+            chevron.translatesAutoresizingMaskIntoConstraints = false
+            chevron.isHidden = outlineView.isItemExpanded(node)
+            cell.addSubview(chevron)
+            cell.chevron = chevron
+            constraints += [
+                chevron.trailingAnchor.constraint(equalTo: cell.trailingAnchor, constant: -6),
+                chevron.centerYAnchor.constraint(equalTo: content.centerYAnchor),
+                label.trailingAnchor.constraint(lessThanOrEqualTo: chevron.leadingAnchor, constant: -4),
+            ]
+        } else {
+            constraints.append(label.trailingAnchor.constraint(lessThanOrEqualTo: cell.trailingAnchor, constant: -4))
+        }
         if let icon = place.icon, let image = NSImage(systemSymbolName: icon.rawValue, accessibilityDescription: nil) {
             let imageView = NSImageView(image: image)
             imageView.translatesAutoresizingMaskIntoConstraints = false
@@ -987,7 +1231,7 @@ final class SettingsSidebarViewController: NSViewController, NSOutlineViewDataSo
             cell.imageView = imageView
             constraints += [
                 imageView.leadingAnchor.constraint(equalTo: cell.leadingAnchor, constant: 4),
-                imageView.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
+                imageView.centerYAnchor.constraint(equalTo: content.centerYAnchor),
                 imageView.widthAnchor.constraint(equalToConstant: Self.iconWidth),
                 label.leadingAnchor.constraint(equalTo: imageView.trailingAnchor, constant: Self.iconGap),
             ]
@@ -1001,6 +1245,74 @@ final class SettingsSidebarViewController: NSViewController, NSOutlineViewDataSo
         cell.setAccessibilityIdentifier("place:" + place.identifier)
         return cell
     }
+}
+
+/// Runs a sidebar row animation: calls `step` each frame with how far along it is (0 to 1, eased),
+/// then `completion`.
+final class SettingsSidebarRowAnimation {
+    /// Frames to run for. It steps a frame's worth each frame rather than following the clock,
+    /// so a stall (the main thread busy with something else) doesn't make it skip ahead; but
+    /// when frames come late it catches up, at most two frames' worth at a time, so a slow
+    /// machine doesn't drag it out.
+    private let frames: Int
+    private var progress: CGFloat = 0
+    private var start: CFTimeInterval?
+    private let step: (CGFloat) -> Void
+    private var completion: (() -> Void)?
+    private var timer: Timer?
+
+    init(duration: CFTimeInterval, step: @escaping (CGFloat) -> Void, completion: @escaping () -> Void) {
+        frames = max(1, Int((duration * 60).rounded()))
+        self.step = step
+        self.completion = completion
+        let timer = Timer(timeInterval: 1.0 / 60.0, repeats: true) { [weak self] _ in
+            self?.tick()
+        }
+        // Also while the mouse is down.
+        RunLoop.main.add(timer, forMode: .common)
+        self.timer = timer
+    }
+
+    deinit {
+        timer?.invalidate()
+    }
+
+    private func tick() {
+        let now = CACurrentMediaTime()
+        let start = self.start ?? now
+        self.start = start
+        let frame = 1 / CGFloat(frames)
+        let onTime = CGFloat((now - start) * 60 + 1) * frame
+        progress = max(progress + frame, min(onTime, progress + 2 * frame))
+        let t = progress
+        if t >= 1 {
+            finish()
+            return
+        }
+        step(Self.ease(t))
+    }
+
+    /// Jumps to the end.
+    func finish() {
+        guard let completion else {
+            return
+        }
+        self.completion = nil
+        timer?.invalidate()
+        timer = nil
+        step(1)
+        completion()
+    }
+
+    /// Fast, then slowing to a stop, so it moves as soon as it's clicked.
+    private static func ease(_ t: CGFloat) -> CGFloat {
+        1 - pow(1 - t, 3)
+    }
+}
+
+/// A row in the sidebar: a place's icon and title, and for a closed category, a chevron.
+final class SettingsSidebarCellView: NSTableCellView {
+    var chevron: NSImageView?
 }
 
 /// The sidebar's outline, without disclosure triangles: selecting a category is the only way to

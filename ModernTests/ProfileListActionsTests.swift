@@ -190,6 +190,54 @@ final class ProfileListActionsTests: XCTestCase, iTermWarningHandler {
         }
     }
 
+    /// Tags reopen at the size they were left at, but never so big the list has no room.
+    func testTagsReopenAtTheSizeTheyWereLeftAt() throws {
+        let list = SettingsProfileListViewController(model: makeModel())
+        _ = list.view
+        let listView = try XCTUnwrap(list.listView)
+        list.view.frame = NSRect(x: 0, y: 0, width: 200, height: 500)
+        list.view.layoutSubtreeIfNeeded()
+        XCTAssertNil(listView.tagsTableView().headerView, "One column needs no header")
+        listView.setTagsOpen(true, animated: false)
+        let tags = try XCTUnwrap(listView.tagsTableView().enclosingScrollView?.superview)
+        let defaultHeight = tags.frame.height
+        listView.tagsFraction = 0.5
+        let leftAt = tags.frame.height
+        XCTAssertGreaterThan(leftAt, defaultHeight + 20)
+        listView.setTagsOpen(false, animated: false)
+        listView.setTagsOpen(true, animated: false)
+        XCTAssertEqual(tags.frame.height, leftAt, accuracy: 1)
+
+        // In a short window the list keeps some room.
+        listView.setTagsOpen(false, animated: false)
+        list.view.frame = NSRect(x: 0, y: 0, width: 200, height: 220)
+        list.view.layoutSubtreeIfNeeded()
+        listView.setTagsOpen(true, animated: false)
+        let profiles = try XCTUnwrap(listView.tableView().enclosingScrollView)
+        XCTAssertTrue(listView.tagsVisible)
+        XCTAssertGreaterThan(tags.frame.height, 20)
+        XCTAssertGreaterThanOrEqual(profiles.frame.height, 50)
+
+        // Squeezed to fit isn't what they were left at: in a tall window again, they're as before.
+        listView.setTagsOpen(false, animated: false)
+        list.view.frame = NSRect(x: 0, y: 0, width: 200, height: 500)
+        list.view.layoutSubtreeIfNeeded()
+        listView.setTagsOpen(true, animated: false)
+        XCTAssertEqual(tags.frame.height, leftAt, accuracy: 1)
+    }
+
+    /// The search menu's items work though the field isn't inside the list (and so isn't in its
+    /// responder chain).
+    func testSearchSyntaxHelpIsTargeted() throws {
+        let list = SettingsProfileListViewController(model: makeModel())
+        _ = list.view
+        let field = try XCTUnwrap(list.searchField)
+        let menu = try XCTUnwrap((field.cell as? NSSearchFieldCell)?.searchMenuTemplate)
+        let help = try XCTUnwrap(menu.items.last)
+        let action = try XCTUnwrap(help.action)
+        XCTAssertTrue((help.target as? NSObject)?.responds(to: action) ?? false)
+    }
+
     /// The filter field is moved out of the list (to line up with the sidebar's) and still filters.
     func testSearchFieldFiltersTheList() throws {
         let list = SettingsProfileListViewController(model: makeModel())
@@ -214,6 +262,46 @@ final class ProfileListActionsTests: XCTestCase, iTermWarningHandler {
         XCTAssertEqual(listView.numberOfRows, 1)
         // + is off while filtering (a new profile might not match).
         XCTAssertFalse(list.isEnabled(.add))
+    }
+
+    /// Typing in the borderless search field on glass puts the text where it's drawn when not
+    /// editing: after the magnifying glass, not on top of it.
+    func testEditingTheSearchFieldKeepsTextClearOfTheIcon() throws {
+        let list = SettingsProfileListViewController(model: makeModel())
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 240, height: 400),
+                              styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer {
+            window.close()
+        }
+        window.contentView = list.view
+        list.view.layoutSubtreeIfNeeded()
+        let field = try XCTUnwrap(list.searchField)
+        let cell = try XCTUnwrap(field.cell as? NSSearchFieldCell)
+        let textRect = cell.searchTextRect(forBounds: field.bounds)
+        XCTAssertTrue(window.makeFirstResponder(field))
+        let editor = try XCTUnwrap(field.currentEditor())
+        let editorFrame = editor.convert(editor.bounds, to: field)
+        XCTAssertGreaterThanOrEqual(editorFrame.minX, textRect.minX - 0.5)
+        XCTAssertLessThanOrEqual(editorFrame.maxX, textRect.maxX + 0.5)
+
+        // Typing more than fits scrolls to keep the insertion point in view.
+        let textView = try XCTUnwrap(editor as? NSTextView)
+        textView.insertText(String(repeating: "ABCDEFGHIJKLMNOPQRSTUVWXYZ", count: 3),
+                            replacementRange: NSRange(location: NSNotFound, length: 0))
+        let clip = try XCTUnwrap(textView.enclosingScrollView?.contentView ?? textView.superview as? NSClipView)
+        let layoutManager = try XCTUnwrap(textView.layoutManager)
+        let container = try XCTUnwrap(textView.textContainer)
+        layoutManager.ensureLayout(for: container)
+        // As typing does once the window is on screen.
+        textView.scrollRangeToVisible(textView.selectedRange())
+        let used = layoutManager.usedRect(for: container)
+        let endX = used.maxX + textView.textContainerOrigin.x
+        let visible = textView.convert(clip.bounds, from: clip)
+        XCTAssertGreaterThan(endX, visible.width + 50, "One long line, not cut off at the field's width")
+        XCTAssertLessThanOrEqual(endX, visible.maxX + 2, "The end of the text is scrolled into view")
+        XCTAssertLessThanOrEqual(clip.convert(clip.bounds, to: field).maxX, textRect.maxX + 0.5,
+                                 "The text is clipped before the cancel button")
     }
 
     /// ⌘= duplicates, as in the classic window (a segment's menu wouldn't handle it itself).

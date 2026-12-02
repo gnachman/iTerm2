@@ -108,6 +108,7 @@
 #import "iTermRightGutterPanel.h"
 #import "iTermRightGutterPanelRegistry.h"
 #import "iTermRule.h"
+#import "iTermSearchField.h"
 #import "iTermSearchFieldCell.h"
 #import "iTermShortcutInputView.h"
 #import "iTermSizeRememberingView.h"

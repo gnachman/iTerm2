@@ -104,6 +104,8 @@ extern NSString *const kProfileWasDeletedNotification;
 - (void)resizeSubviewsWithOldSize:(NSSize)oldBoundsSize;
 - (void)turnOnDebug;
 - (NSTableView*)tableView;
+// The table listing tags.
+- (NSTableView *)tagsTableView;
 
 - (void)setFont:(NSFont *)theFont;
 - (void)disableArrowHandler;

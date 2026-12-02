@@ -146,6 +146,9 @@ Improvements:
   it later, use “Restore windows to same
   Spaces” in Settings > General > Startup.
   Issue 13240.
+- The tags beside the profile list in Settings >
+  Profiles now reopen at the size you left them,
+  as long as the window has room.
 
 Bug Fixes:
 - With tabs on the left or right, clicking a
@@ -344,3 +347,6 @@ Bug Fixes:
 - The profile list in Settings > Profiles no
   longer leaves a gap with a stray handle on its
   left while its tags are hidden.
+- Search fields in the Toolbelt and in Settings >
+  Profiles now scroll to keep up with your typing
+  when the text is longer than the field.

@@ -860,6 +860,22 @@ exist before the first conversion.
     for every user: no divider while tags are hidden, tags reopen after closing.
   - Donate link uses NSColor.linkColor. VM QA on vm2 (4 passes): layout and toggle verified;
     whether sidebar rows animate couldn't be judged from screenshots.
+  - Sidebar animation is custom, not NSOutlineView's: recorded on vm2 (qa.sh video), the
+    outline's expand slides new rows ~31pt while rows below travel the full distance on the
+    same curve, so they cross, and its collapse isn't animated; batching or sequencing doesn't
+    help. Now rows stay listed while a Timer steps heightOfRowByItem: arriving runs are
+    uncovered from the top and leaving runs covered from the bottom as blocks (one partial
+    row per block), content pinned to the top and clipped, cubic ease-out over 15 frames,
+    stepping per frame and catching up at most two frames' worth (a stall neither skips nor
+    drags it out). The page is built and drawn before it starts. Leaving categories collapse
+    at the end. A new selection or arrow key finishes the animation first. Reduce Motion
+    skips it. About 2 to 5 ms per step locally; vm2 takes 35 to 50 ms (row layers redrawing
+    on its virtual GPU), so smoothness is judged on real hardware.
+  - Closed categories show a chevron. Search fields made in code didn't scroll to follow
+    typing (cell not scrollable); iTermSearchField now has iTermBorderlessSearchFieldCell
+    (scrollable, optional bezel drawing, used without bezel on the glass), and the sidebar's
+    field is scrollable. Tags reopen at the size the user left them, clamped to leave the list
+    60pt; the new window hides the tags header.
 ## Phase 0b notes (snapshot tool research)
 
 - Panes: PreferencePanel `searchableViewControllers` (PreferencePanel.m:~1432; not in the

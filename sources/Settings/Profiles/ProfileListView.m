@@ -81,6 +81,10 @@ const CGFloat kDefaultTagsHeight = 120;
     ProfileTagsView *tagsView_;
     // The tags are opening (from nothing), so their size isn't a request to hide them.
     BOOL _openingTags;
+    // How wide (or tall, above the list) the tags were when last closed; 0 until then.
+    CGFloat _lastTagsExtent;
+    // The size they last opened at, which may be smaller than _lastTagsExtent to fit.
+    CGFloat _openedTagsExtent;
     NSSplitView *splitView_;
     NSMutableDictionary<NSNumber *, NSNumber *> *_savedHeights;
 
@@ -445,7 +449,9 @@ const CGFloat kDefaultTagsHeight = 120;
     }
 
     [cellMenu insertItem:[NSMenuItem separatorItem] atIndex:cellMenu.numberOfItems];
-    [cellMenu addItemWithTitle:NSLocalizedStringWithDefaultValue(@"ProfileListView.SearchSyntaxHelp", nil, [NSBundle mainBundle], @"Search Syntax Help", @"Menu item that opens help about search syntax") action:@selector(openHowToSearchHelp:) keyEquivalent:@""];
+    // Targeted: the field may be outside this view, and so outside its responder chain.
+    NSMenuItem *helpItem = [cellMenu addItemWithTitle:NSLocalizedStringWithDefaultValue(@"ProfileListView.SearchSyntaxHelp", nil, [NSBundle mainBundle], @"Search Syntax Help", @"Menu item that opens help about search syntax") action:@selector(openHowToSearchHelp:) keyEquivalent:@""];
+    helpItem.target = self;
 
     id searchCell = [searchField cell];
     [searchCell setSearchMenuTemplate:cellMenu];
@@ -1153,7 +1159,8 @@ const CGFloat kDefaultTagsHeight = 120;
     }
 
     if (open) {
-        const CGFloat newTagsWidth = _tagsAbove ? kDefaultTagsHeight : kDefaultTagsWidth;
+        const CGFloat newTagsWidth = [self extentForOpeningTags];
+        _openedTagsExtent = newTagsWidth;
         // A hidden subview may keep its old size, so start from nothing.
         _openingTags = YES;
         [splitView_ setPosition:0 ofDividerAtIndex:0];
@@ -1173,6 +1180,10 @@ const CGFloat kDefaultTagsHeight = 120;
         }
     } else {
         const CGFloat oldDividerPosition = [self tagsExtent];
+        // Remember a size the user chose, not one squeezed to fit a short window.
+        if (oldDividerPosition >= 4 && fabs(oldDividerPosition - _openedTagsExtent) > 1) {
+            _lastTagsExtent = oldDividerPosition;
+        }
         if (animated) {
             [[[[iTermSplitViewAnimation alloc] initWithSplitView:splitView_
                                                   dividerAtIndex:0
@@ -1187,6 +1198,19 @@ const CGFloat kDefaultTagsHeight = 120;
             [self setTagsHidden:YES];
         }
     }
+}
+
+// The size the tags open at: what they were left at, or the default the first time, leaving the
+// list room to show some profiles.
+- (CGFloat)extentForOpeningTags {
+    const CGFloat preferred = _lastTagsExtent > 0 ? _lastTagsExtent : (_tagsAbove ? kDefaultTagsHeight : kDefaultTagsWidth);
+    const CGFloat available = (_tagsAbove ? NSHeight(splitView_.frame) : NSWidth(splitView_.frame)) - splitView_.dividerThickness;
+    const CGFloat minimumListExtent = 60;
+    return MAX(0, MIN(preferred, MAX(available - minimumListExtent, available / 2)));
+}
+
+- (NSTableView *)tagsTableView {
+    return [NSTableView castFrom:tagsView_.scrollView.documentView];
 }
 
 // Shows or hides the tags, and says so if that changes whether they're visible.
@@ -1222,6 +1246,8 @@ const CGFloat kDefaultTagsHeight = 120;
     // A collapsed tags view is collapsed in its width; it would get the whole height.
     const BOOL collapsed = tagsView_.isHidden || [self tagsExtent] < 4;
     _tagsAbove = tagsAbove;
+    // A remembered width isn't a height.
+    _lastTagsExtent = 0;
     splitView_.vertical = !tagsAbove;
     if (collapsed) {
         NSRect frame = tagsView_.frame;
