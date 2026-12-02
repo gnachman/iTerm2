@@ -806,4 +806,289 @@ final class KittyGraphicsReplyTests: XCTestCase {
         run(controller, "a=a,i=5,s=3")
         XCTAssertEqual(delegate.reports, [])
     }
+
+    // MARK: - Animation frames and composition for an image that exists
+
+    // kitty loads the frame or composes and replies OK, and a program may wait for that reply.
+    // Animation is not supported, so the command is refused with an error that the program can
+    // fall back on. kitty's rules for whether to reply still apply: q=1 sends only errors, q=2 or
+    // more sends nothing, and the reply names the keys kitty's would.
+
+    private static let animationError = "EINVAL:Animation is not supported"
+
+    // Four opaque blue pixels in RGBA, 2 by 2, and the same bytes in three chunks.
+    private let bluePixelsBase64 = "AAD//wAA//8AAP//AAD//w=="
+    private let bluePixelChunks = ["AAD//wAA", "//8AAP//", "AAD//w=="]
+
+    // Transmits image 5 and places it, quietly, so that a test can check that an animation
+    // command changes nothing.
+    private func makeControllerWithPlacedImage() -> (KittyImageController, RecordingDelegate) {
+        let (controller, delegate) = makeController()
+        run(controller, "a=T,f=100,t=d,i=5,c=1,r=1,q=2;" + redPNGBase64)
+        XCTAssertTrue(controller.hasPlacement(imageID: 5, placementID: 0))
+        XCTAssertEqual(delegate.reports, [])
+        return (controller, delegate)
+    }
+
+    private func assertImageUnchanged(_ controller: KittyImageController,
+                                      file: StaticString = #filePath,
+                                      line: UInt = #line) {
+        XCTAssertEqual(controller.storedImageCount, 1, "no image is added or removed", file: file, line: line)
+        XCTAssertTrue(controller.hasPlacement(imageID: 5, placementID: 0), "the placement stays", file: file, line: line)
+        XCTAssertEqual(controller.draws().count, 1, file: file, line: line)
+    }
+
+    // kitty replies with the frame number it chose: with no r=, the number of a new frame, which
+    // is 2 for an image with only its root frame (kitty answered a=f,i=4501,f=32,s=2,v=2 with
+    // i=4501,r=2;OK).
+    func testAnimationFrameForAnExistingImageIsRefused() {
+        let (controller, delegate) = makeControllerWithPlacedImage()
+        run(controller, "a=f,i=5,f=32,s=2,v=2;" + bluePixelsBase64)
+        XCTAssertEqual(delegate.reports, [reply("i=5,r=2;" + Self.animationError)])
+        assertImageUnchanged(controller)
+    }
+
+    // kitty writes the frame number (r=) in replies to a=f, and the placement id when given.
+    func testAnimationFrameRefusalNamesTheFrameAndPlacement() {
+        let (controller, delegate) = makeControllerWithPlacedImage()
+        run(controller, "a=f,i=5,p=3,r=2,f=32,s=2,v=2;" + bluePixelsBase64)
+        XCTAssertEqual(delegate.reports, [reply("i=5,p=3,r=2;" + Self.animationError)])
+    }
+
+    func testAnimationFrameForAnExistingImageNumberIsRefused() {
+        let (controller, delegate) = makeController()
+        run(controller, "a=t,f=100,t=d,I=7,q=2;" + redPNGBase64)
+        run(controller, "a=f,I=7,f=32,s=2,v=2;" + bluePixelsBase64)
+        XCTAssertEqual(delegate.reports, [reply(",I=7,r=2;" + Self.animationError)])
+    }
+
+    // kitty does not name the frame number in a reply to a=c.
+    func testCompositionForAnExistingImageIsRefused() {
+        let (controller, delegate) = makeControllerWithPlacedImage()
+        run(controller, "a=c,i=5,r=1,c=2")
+        XCTAssertEqual(delegate.reports, [reply("i=5;" + Self.animationError)])
+        assertImageUnchanged(controller)
+    }
+
+    func testRefusalsAreSentAtQuietLevelOne() {
+        let (controller, delegate) = makeControllerWithPlacedImage()
+        run(controller, "a=f,i=5,f=32,s=2,v=2,q=1;" + bluePixelsBase64)
+        run(controller, "a=c,i=5,r=1,c=2,q=1")
+        XCTAssertEqual(delegate.reports, [reply("i=5,r=2;" + Self.animationError),
+                                          reply("i=5;" + Self.animationError)])
+    }
+
+    func testRefusalsAreNotSentAtQuietLevelTwoOrMore() {
+        let (controller, delegate) = makeControllerWithPlacedImage()
+        run(controller, "a=f,i=5,f=32,s=2,v=2,q=2;" + bluePixelsBase64)
+        run(controller, "a=c,i=5,r=1,c=2,q=2")
+        run(controller, "a=c,i=5,r=1,c=2,q=9")
+        XCTAssertEqual(delegate.reports, [])
+        assertImageUnchanged(controller)
+    }
+
+    // A frame sent in chunks: kitty replies once, to the last chunk (m=0), with the first
+    // chunk's image id. The chunks after the first carry no a key, or a=f, and no image id, and
+    // they add no image.
+    func testChunkedAnimationFrameIsRefusedAfterItsLastChunk() {
+        let (controller, delegate) = makeControllerWithPlacedImage()
+        run(controller, "a=f,i=5,r=2,f=32,s=2,v=2,m=1;" + bluePixelChunks[0])
+        XCTAssertEqual(delegate.reports, [], "no reply before the last chunk")
+        run(controller, "m=1;" + bluePixelChunks[1])
+        XCTAssertEqual(delegate.reports, [], "no reply before the last chunk")
+        run(controller, "m=0;" + bluePixelChunks[2])
+        XCTAssertEqual(delegate.reports, [reply("i=5,r=2;" + Self.animationError)])
+        assertImageUnchanged(controller)
+
+        // The frame is finished, so a transmission that follows is an image of its own.
+        run(controller, "a=t,f=100,t=d,i=6;" + redPNGBase64)
+        XCTAssertEqual(delegate.reports.last, reply("i=6;OK"))
+        XCTAssertEqual(controller.storedImageCount, 2)
+    }
+
+    func testChunkedAnimationFrameWithAFContinuationsIsRefusedAfterItsLastChunk() {
+        let (controller, delegate) = makeControllerWithPlacedImage()
+        run(controller, "a=f,i=5,f=32,s=2,v=2,m=1;" + bluePixelChunks[0])
+        run(controller, "a=f,m=1;" + bluePixelChunks[1])
+        XCTAssertEqual(delegate.reports, [], "no reply before the last chunk")
+        run(controller, "a=f,m=0;" + bluePixelChunks[2])
+        XCTAssertEqual(delegate.reports, [reply("i=5,r=2;" + Self.animationError)], "the first chunk's resolved frame number")
+        assertImageUnchanged(controller)
+    }
+
+    // kitty takes the quiet level from the first chunk unless a later chunk gives a nonzero one.
+    func testChunkedAnimationFrameKeepsTheFirstChunksQuietLevel() {
+        let (controller, delegate) = makeControllerWithPlacedImage()
+        run(controller, "a=f,i=5,f=32,s=2,v=2,m=1,q=2;" + bluePixelChunks[0])
+        run(controller, "m=0;" + bluePixelChunks[1])
+        XCTAssertEqual(delegate.reports, [])
+        run(controller, "a=f,i=5,f=32,s=2,v=2,m=1;" + bluePixelChunks[0])
+        run(controller, "m=0,q=2;" + bluePixelChunks[1])
+        XCTAssertEqual(delegate.reports, [])
+        assertImageUnchanged(controller)
+    }
+
+    // kitty abandons a chunked frame when a delete command arrives, so the frame gets no reply.
+    // A put leaves the frame in progress.
+    func testChunkedAnimationFrameIsAbandonedByADeleteButNotByAPut() {
+        let (controller, delegate) = makeControllerWithPlacedImage()
+        run(controller, "a=f,i=5,f=32,s=2,v=2,m=1;" + bluePixelChunks[0])
+        run(controller, "a=p,i=5,p=4,q=2")
+        run(controller, "m=0;" + bluePixelChunks[1])
+        XCTAssertEqual(delegate.reports, [reply("i=5,r=2;" + Self.animationError)])
+
+        run(controller, "a=f,i=5,f=32,s=2,v=2,m=1;" + bluePixelChunks[0])
+        run(controller, "a=d,d=i,i=5,p=4")
+        run(controller, "m=0;" + bluePixelChunks[1])
+        XCTAssertEqual(delegate.reports, [reply("i=5,r=2;" + Self.animationError)], "no second reply")
+    }
+
+    // kitty keeps r=1, the root frame, and replaces any r= past the number a new frame would get
+    // with that number.
+    func testAnimationFrameRefusalNamesTheFrameKittyWouldChoose() {
+        let (controller, delegate) = makeControllerWithPlacedImage()
+        run(controller, "a=f,i=5,r=1,f=32,s=2,v=2;" + bluePixelsBase64)
+        run(controller, "a=f,i=5,r=7,f=32,s=2,v=2;" + bluePixelsBase64)
+        XCTAssertEqual(delegate.reports, [reply("i=5,r=1;" + Self.animationError),
+                                          reply("i=5,r=2;" + Self.animationError)])
+    }
+
+    // The last chunk's own r=, when it has one, is the frame number in the reply, with or without
+    // an a key, as kitty does it.
+    func testChunkedAnimationFrameTakesTheFrameNumberFromItsLastChunk() {
+        let (controller, delegate) = makeControllerWithPlacedImage()
+        run(controller, "a=f,i=5,f=32,s=2,v=2,m=1;" + bluePixelChunks[0])
+        run(controller, "a=f,m=0,r=3;" + bluePixelChunks[1])
+        run(controller, "a=f,i=5,f=32,s=2,v=2,m=1;" + bluePixelChunks[0])
+        run(controller, "m=0,r=4;" + bluePixelChunks[1])
+        XCTAssertEqual(delegate.reports, [reply("i=5,r=3;" + Self.animationError),
+                                          reply("i=5,r=4;" + Self.animationError)])
+    }
+
+    // q=1 on the first chunk lets the refusal, an error, through.
+    func testChunkedAnimationFrameRefusalIsSentAtQuietLevelOne() {
+        let (controller, delegate) = makeControllerWithPlacedImage()
+        run(controller, "a=f,i=5,f=32,s=2,v=2,m=1,q=1;" + bluePixelChunks[0])
+        run(controller, "m=0;" + bluePixelChunks[1])
+        XCTAssertEqual(delegate.reports, [reply("i=5,r=2;" + Self.animationError)])
+    }
+
+    // kitty refuses a chunk that names both an image id and an image number at once, and the
+    // frame goes on to be refused after its last chunk.
+    func testAChunkNamingBothIdAndNumberIsRefusedAndTheFrameGoesOn() {
+        let (controller, delegate) = makeControllerWithPlacedImage()
+        run(controller, "a=f,i=5,f=32,s=2,v=2,m=1;" + bluePixelChunks[0])
+        run(controller, "a=f,i=5,I=7,m=1;" + bluePixelChunks[1])
+        XCTAssertEqual(delegate.reports, [reply("i=5,I=7;" + Self.bothError)])
+        run(controller, "m=0;" + bluePixelChunks[2])
+        XCTAssertEqual(delegate.reports, [reply("i=5,I=7;" + Self.bothError),
+                                          reply("i=5,r=2;" + Self.animationError)])
+        assertImageUnchanged(controller)
+    }
+
+    // A transmit-and-display (a=T) in the middle of a chunked frame abandons the frame without a
+    // reply and is carried out as usual; kitty would add the a=T to the frame instead. The
+    // frame's last chunk then arrives on its own and is handled as a transmission, which names no
+    // image and so gets no reply.
+    func testATransmitAndDisplayAbandonsAChunkedFrameAndWorks() {
+        let (controller, delegate) = makeControllerWithPlacedImage()
+        run(controller, "a=f,i=5,f=32,s=2,v=2,m=1;" + bluePixelChunks[0])
+        run(controller, "a=T,f=100,t=d,i=6,c=1,r=1;" + redPNGBase64)
+        XCTAssertEqual(delegate.reports, [reply("i=6;OK")])
+        XCTAssertTrue(controller.hasPlacement(imageID: 6, placementID: 0))
+        run(controller, "m=0;" + bluePixelChunks[1])
+        XCTAssertEqual(delegate.reports, [reply("i=6;OK")])
+    }
+
+    // kitty ignores m= when the frame's data is in a file, so the frame is refused at once and
+    // the next command is not one of its chunks.
+    func testAnAnimationFrameFromAFileIsRefusedAtOnceDespiteM() {
+        let (controller, delegate) = makeControllerWithPlacedImage()
+        let path = Data("/nonexistent/frame.rgba".utf8).base64EncodedString()
+        run(controller, "a=f,i=5,t=f,f=32,s=2,v=2,m=1;" + path)
+        XCTAssertEqual(delegate.reports, [reply("i=5,r=2;" + Self.animationError)])
+        run(controller, "m=0;" + bluePixelChunks[1])
+        XCTAssertEqual(delegate.reports, [reply("i=5,r=2;" + Self.animationError)])
+        assertImageUnchanged(controller)
+    }
+
+    // Clearing the images (as a terminal reset does) forgets a chunked frame in progress. A later
+    // a=f that names no image is then ignored, as kitty ignores it, instead of being taken as the
+    // frame's last chunk and refused.
+    func testClearingForgetsAChunkedFrame() {
+        let (controller, delegate) = makeControllerWithPlacedImage()
+        run(controller, "a=f,i=5,f=32,s=2,v=2,m=1;" + bluePixelChunks[0])
+        controller.clear()
+        run(controller, "a=f,m=0;" + bluePixelChunks[1])
+        XCTAssertEqual(delegate.reports, [])
+    }
+
+    // A frame for an image that does not exist is refused with kitty's reply at once, even when
+    // more chunks are announced.
+    func testChunkedAnimationFrameForAMissingImageGetsKittysReplyAtOnce() {
+        let (controller, delegate) = makeController()
+        run(controller, "a=f,i=9,f=32,s=2,v=2,m=1;" + bluePixelChunks[0])
+        XCTAssertEqual(delegate.reports,
+                       [reply("i=9;ENOENT:Animation command refers to non-existent image with id: 9 and number: 0")])
+    }
+
+    // kitty refuses a chunk that names both an image id and an image number before it treats the
+    // chunk as part of the frame, so a chunk with no a key gets that reply without r=, which kitty
+    // writes only for a=f and a=a. The frame's last chunk still names its own r=.
+    func testABothIdsChunkWithNoAKeyIsRefusedWithoutAFrameNumber() {
+        let (controller, delegate) = makeControllerWithPlacedImage()
+        run(controller, "a=f,i=5,f=32,s=2,v=2,m=1;" + bluePixelChunks[0])
+        run(controller, "i=5,I=7,r=3,m=1;" + bluePixelChunks[1])
+        XCTAssertEqual(delegate.reports, [reply("i=5,I=7;" + Self.bothError)])
+        run(controller, "a=t,i=5,I=7,r=3,m=1;" + bluePixelChunks[1])
+        XCTAssertEqual(delegate.reports, [reply("i=5,I=7;" + Self.bothError),
+                                          reply("i=5,I=7;" + Self.bothError)])
+        run(controller, "m=0,r=3;" + bluePixelChunks[2])
+        XCTAssertEqual(delegate.reports.last, reply("i=5,r=3;" + Self.animationError))
+        XCTAssertEqual(delegate.reports.count, 3)
+    }
+
+    // kitty answers a command that names both an image id and an image number before anything
+    // else and leaves a chunked frame in progress, even when the command would otherwise
+    // interrupt the frame. The frame's last chunk is then refused as usual.
+    func testABothIdsTransmissionLeavesAChunkedFrameInProgress() {
+        let (controller, delegate) = makeControllerWithPlacedImage()
+        let path = Data("/nonexistent/frame.rgba".utf8).base64EncodedString()
+        run(controller, "a=f,i=5,f=32,s=2,v=2,m=1;" + bluePixelChunks[0])
+        run(controller, "a=T,f=100,t=d,i=5,I=7;" + redPNGBase64)
+        run(controller, "a=f,t=f,i=5,I=7,r=3;" + path)
+        run(controller, "m=0;" + bluePixelChunks[1])
+        XCTAssertEqual(delegate.reports, [reply("i=5,I=7;" + Self.bothError),
+                                          reply("i=5,I=7,r=3;" + Self.bothError),
+                                          reply("i=5,r=2;" + Self.animationError)])
+        assertImageUnchanged(controller)
+    }
+
+    // kitty reads X= on a frame (its blend mode) and C= on a composition (its compose mode) as
+    // any unsigned number, so a value other than 0 or 1 does not stop the command or its reply.
+    func testAnimationCommandsWithAnyBlendOrComposeModeAreAnswered() {
+        let (controller, delegate) = makeControllerWithPlacedImage()
+        run(controller, "a=f,i=5,X=2,f=32,s=2,v=2;" + bluePixelsBase64)
+        run(controller, "a=c,i=5,r=1,c=2,C=7")
+        run(controller, "a=f,i=9,X=4000000000,f=32,s=2,v=2;" + bluePixelsBase64)
+        run(controller, "a=c,i=9,C=2")
+        XCTAssertEqual(delegate.reports, [
+            reply("i=5,r=2;" + Self.animationError),
+            reply("i=5;" + Self.animationError),
+            reply("i=9;ENOENT:Animation command refers to non-existent image with id: 9 and number: 0"),
+            reply("i=9;ENOENT:Animation command refers to non-existent image with id: 9 and number: 0")])
+        assertImageUnchanged(controller)
+    }
+
+    // kitty reads s= on an animation control command as any unsigned number and ignores a value
+    // above 3, so the command is answered as any other: ENOENT for a missing image, and nothing
+    // for an image that exists.
+    func testAnimationControlWithAnUnknownStateIsAnsweredAsKittyDoes() {
+        let (controller, delegate) = makeControllerWithPlacedImage()
+        run(controller, "a=a,i=9,r=3,s=4")
+        run(controller, "a=a,i=5,s=4")
+        XCTAssertEqual(delegate.reports, [
+            reply("i=9,r=3;ENOENT:Animation command refers to non-existent image with id: 9 and number: 0")])
+        assertImageUnchanged(controller)
+    }
 }

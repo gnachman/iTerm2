@@ -590,3 +590,8 @@ Bug Fixes:
   session and runs the page’s click handler, so
   the page can open what the notification was
   about. It used to do nothing.
+- Programs that send kitty graphics animation
+  frames or compose them now get an error
+  reply saying animation is not supported, so
+  they can fall back, instead of waiting for a
+  reply that never came.

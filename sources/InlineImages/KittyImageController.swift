@@ -305,6 +305,10 @@ class KittyImageController: NSObject {
     // start forgets it. A transmission under its id that succeeds keeps its number and sequence.
     private var unloadedImages = [UInt32: (imageNumber: UInt32, sequence: Int)]()
     private var accumulator: Accumulator?
+    // An animation frame for an image that exists, sent in chunks (a=f with m=1), whose later
+    // chunks have not all arrived. Animation is not supported, so the chunks are discarded, and
+    // the frame is refused when its last chunk arrives, which is when kitty replies to a frame.
+    private var refusedFrameLoad: RefusedFrameLoad?
     // refId -> Placement.
     private var placements = [Int: Placement]()
     // The refId the next new placement gets.
@@ -424,6 +428,10 @@ class KittyImageController: NSObject {
         // The payload is decoded here, once, as kitty decodes it: up to the first character that is
         // not part of base64. Transmissions use these bytes, and other commands ignore them.
         let decodedPayload = KittyBase64.decodedPrefix(command.payload)
+        if continueRefusedFrameLoad(command) {
+            DLog("execute(command:) END - the command was a chunk of a refused animation frame")
+            return
+        }
         switch command.category {
         case .imageTransmission(let imageTransmission):
             DLog("execute: .imageTransmission - id=\(imageTransmission.identifier) (0x\(String(imageTransmission.identifier, radix: 16))) imageNumber=\(imageTransmission.imageNumber) more=\(imageTransmission.more) medium=\(imageTransmission.medium) format=\(imageTransmission.format) compression=\(imageTransmission.compression) width=\(imageTransmission.width) height=\(imageTransmission.height) verbosity=\(imageTransmission.verbosity)")
@@ -475,6 +483,7 @@ class KittyImageController: NSObject {
         lastIdlessImageKey = nil
         unloadedImages = [:]
         accumulator = nil
+        refusedFrameLoad = nil
         let hadPlacements = !placements.isEmpty
         removeAllPlacements()
         if hadPlacements {
@@ -2570,7 +2579,27 @@ class KittyImageController: NSObject {
 
     // Animation is not implemented. These three commands are checked as kitty checks them before
     // it changes an image's frames, so a program gets kitty's reply when it names no image, names
-    // both an id and a number, or names an image that does not exist.
+    // both an id and a number, or names an image that does not exist. For an image that exists,
+    // kitty replies to a frame (a=f) and to a composition (a=c), and a program may wait for that
+    // reply, so both are refused with this error, under kitty's rules for whether to reply.
+    private static let animationNotSupportedError = "EINVAL:Animation is not supported"
+
+    // The keys of the first chunk of a refused chunked animation frame that its reply may use.
+    // frameNumber is the resolved frame number (see resolvedFrameNumber(_:)).
+    private struct RefusedFrameLoad {
+        var identifier: UInt32
+        var number: UInt32
+        var frameNumber: UInt32
+        var q: UInt32
+    }
+
+    // The frame number kitty writes in its reply to a frame for an image that exists. Before it
+    // replies, kitty replaces an r= of 0, or one greater than the number a new frame would get,
+    // with the number a new frame would get. Frames are never stored here, so every image has
+    // only its root frame, frame 1, and a new frame would be frame 2.
+    private static func resolvedFrameNumber(_ r: UInt32) -> UInt32 {
+        return r == 1 ? 1 : 2
+    }
 
     func executeLoadAnimationFrame(_ command: KittyImageCommand.AnimationFrameLoading) {
         guard animationCommandNamesAnImage(identifier: command.identifier,
@@ -2580,7 +2609,101 @@ class KittyImageController: NSObject {
                                            q: command.q) else {
             return
         }
-        DLog("executeLoadAnimationFrame: animation is not supported")
+        if command.expectsMoreChunks {
+            // kitty replies to a frame only once its last chunk has arrived.
+            DLog("executeLoadAnimationFrame: animation is not supported; the refusal waits for the frame's last chunk")
+            refusedFrameLoad = RefusedFrameLoad(identifier: command.identifier,
+                                                number: command.number,
+                                                frameNumber: Self.resolvedFrameNumber(command.r),
+                                                q: command.q)
+            return
+        }
+        RLog("executeLoadAnimationFrame: animation is not supported")
+        respondToDisplay(error: Self.animationNotSupportedError,
+                         identifier: command.identifier,
+                         imageNumber: command.number,
+                         placement: command.placement,
+                         frameNumber: Self.resolvedFrameNumber(command.r),
+                         q: command.q)
+    }
+
+    // Handles a command that arrives while a refused chunked animation frame is being sent, and
+    // returns whether it was the frame's next chunk. As in kitty, the next chunk is any command
+    // that sends its data directly and either has no a key (which iTerm2 parses as a=t) or is
+    // a=f, whatever image it names; its data is discarded. A transmission that is not one of these
+    // abandons the frame without a reply. For a=T and a=q sending data directly, kitty would
+    // instead add the command to the frame in progress. For data from a file, a temporary file or
+    // shared memory, kitty also abandons the frame; when such a command has no a key, kitty then
+    // loads it as a new frame of the abandoned frame's image, while here it is handled as a
+    // transmission. A command that names both an image id and an image number, and any other
+    // command, leaves the frame in progress.
+    private func continueRefusedFrameLoad(_ command: KittyImageCommand) -> Bool {
+        guard let pending = refusedFrameLoad else {
+            return false
+        }
+        // isFrameCommand says whether the chunk is an a=f command, as opposed to a transmission.
+        let chunk: (identifier: UInt32, number: UInt32, placement: UInt32, frameNumber: UInt32, q: UInt32, more: Bool,
+                    isFrameCommand: Bool)
+        switch command.category {
+        case .imageTransmission(let transmission) where command.action == .transmit && transmission.medium == .direct:
+            let q: UInt32 =
+                switch transmission.verbosity {
+                case .normal: 0
+                case .query: 1
+                case .quiet: 2
+                }
+            chunk = (transmission.identifier, transmission.imageNumber, transmission.placement,
+                     transmission.frameNumber, q, transmission.more == .expectMore, false)
+        case .animationFrameLoading(let frame) where frame.sendsDataDirectly:
+            chunk = (frame.identifier, frame.number, frame.placement, frame.r, frame.q, frame.expectsMoreChunks, true)
+        case .imageTransmission(let transmission), .transmitAndDisplay(let transmission, _):
+            // kitty answers a command that names both an image id and an image number before
+            // anything else, and that leaves the frame in progress.
+            if transmission.identifier == 0 || transmission.imageNumber == 0 {
+                DLog("continueRefusedFrameLoad: a transmission abandons the refused animation frame")
+                refusedFrameLoad = nil
+            }
+            return false
+        case .animationFrameLoading(let frame):
+            if frame.identifier == 0 || frame.number == 0 {
+                DLog("continueRefusedFrameLoad: a transmission abandons the refused animation frame")
+                refusedFrameLoad = nil
+            }
+            return false
+        case .imageDisplay, .animationFrameComposition, .animationControl, .deleteImage:
+            return false
+        }
+        if chunk.identifier != 0 && chunk.number != 0 {
+            // kitty refuses a command that names both an image id and an image number before it
+            // looks for a load in progress, so the refused frame stays in progress and this
+            // command is not counted as one of its chunks. The reply is built from the command as
+            // it came, so it names the frame number (r=) only for an a=f command.
+            RLog("continueRefusedFrameLoad: ERROR - both i and I specified")
+            respondToDisplay(error: Self.bothIdAndNumberError,
+                             identifier: chunk.identifier,
+                             imageNumber: chunk.number,
+                             placement: chunk.placement,
+                             frameNumber: chunk.isFrameCommand ? chunk.frameNumber : 0,
+                             q: chunk.q)
+            return true
+        }
+        if chunk.more {
+            DLog("continueRefusedFrameLoad: discarding a chunk of the refused animation frame")
+            return true
+        }
+        refusedFrameLoad = nil
+        // As in kitty, the reply names the last chunk's image id or number, and its frame number
+        // and quiet level when nonzero, and otherwise those of the first chunk, whose frame number
+        // is the resolved one. The placement id is always the last chunk's.
+        let namesAnImage = chunk.identifier != 0 || chunk.number != 0
+        RLog("continueRefusedFrameLoad: animation is not supported")
+        respondToDisplay(error: Self.animationNotSupportedError,
+                         identifier: namesAnImage ? chunk.identifier : pending.identifier,
+                         imageNumber: namesAnImage ? chunk.number : pending.number,
+                         placement: chunk.placement,
+                         frameNumber: chunk.frameNumber != 0 ? chunk.frameNumber : pending.frameNumber,
+                         q: chunk.q != 0 ? chunk.q : pending.q)
+        return true
     }
 
     func executeComposeAnimationFrame(_ command: KittyImageCommand.AnimationFrameComposition) {
@@ -2592,7 +2715,12 @@ class KittyImageController: NSObject {
                                            q: command.q) else {
             return
         }
-        DLog("executeComposeAnimationFrame: animation is not supported")
+        RLog("executeComposeAnimationFrame: animation is not supported")
+        respondToDisplay(error: Self.animationNotSupportedError,
+                         identifier: command.identifier,
+                         imageNumber: command.number,
+                         placement: command.placement,
+                         q: command.q)
     }
 
     func executeControlAnimation(_ command: KittyImageCommand.AnimationControl) {
@@ -2680,6 +2808,12 @@ class KittyImageController: NSObject {
             // later chunks begin a new transmission.
             DLog("executeDeleteImage: abandoning the chunked transmission in progress")
             accumulator = nil
+        }
+        if refusedFrameLoad != nil {
+            // kitty abandons a chunked animation frame in progress in the same way, without a
+            // reply.
+            DLog("executeDeleteImage: abandoning the chunked animation frame in progress")
+            refusedFrameLoad = nil
         }
         DLog("executeDeleteImage: d='\(command.d)' imageId=\(command.imageId) placementId=\(command.placementId) current placements=\(placements.count)")
         let count = placements.count

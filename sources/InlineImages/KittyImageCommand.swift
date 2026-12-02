@@ -329,6 +329,9 @@ class KittyImageCommand: NSObject {
         var compression: Compression  // o
         var more: More  // m
         var verbosity: Verbosity  // q
+        // The r key, which a transmission does not use. It is the frame number when this command
+        // is the next chunk of an animation frame.
+        var frameNumber: UInt32  // r
         var allocationAllowed = true
 
         fileprivate init?(_ keys: KittyGraphicsKeys) {
@@ -365,6 +368,7 @@ class KittyImageCommand: NSObject {
             compression = keys.o == UInt8(ascii: "z") ? .zlib : .uncompressed
             more = keys.m != 0 ? .expectMore : .finalChunk
             verbosity = Verbosity(level: keys.q)
+            frameNumber = keys.r
         }
     }
 
@@ -434,10 +438,6 @@ class KittyImageCommand: NSObject {
     }
 
     struct AnimationFrameLoading {
-        enum AnimationComposition: UInt32 {
-            case fullAlphaBlend = 0
-            case simpleReplacement = 1
-        }
         // Region of image to replace
         var x: UInt32
         var y: UInt32
@@ -455,7 +455,9 @@ class KittyImageCommand: NSObject {
         // If 0, the spec doesn't say what to do.
         var z: Int32
 
-        var animationComposition: AnimationComposition  // X
+        // How the frame is drawn over the frame beneath it: 1 replaces it, and kitty alpha blends
+        // for any other value, so every value is accepted.
+        var blendMode: UInt32  // X
 
         // Background color including alpha channel.
         // For example: 0xff0000ff is opaque red. 0x00ff0088 is translucent green
@@ -466,7 +468,16 @@ class KittyImageCommand: NSObject {
         var placement: UInt32  // p
         var q: UInt32
 
-        fileprivate init?(_ keys: KittyGraphicsKeys) {
+        // Whether the frame's data is in the payload (t=d or no t key) rather than in a file, a
+        // temporary file or shared memory.
+        var sendsDataDirectly: Bool
+
+        // Whether more chunks of the frame's data follow this command: m is nonzero and the data
+        // is sent directly. As for an image, kitty ignores m when the data is in a file, a
+        // temporary file or shared memory.
+        var expectsMoreChunks: Bool
+
+        fileprivate init(_ keys: KittyGraphicsKeys) {
             identifier = keys.i
             number = keys.I
             placement = keys.p
@@ -478,19 +489,14 @@ class KittyImageCommand: NSObject {
             c = keys.c
             r = keys.r
             z = keys.z
-            guard let animationComposition = AnimationComposition(rawValue: keys.X) else {
-                return nil
-            }
-            self.animationComposition = animationComposition
+            sendsDataDirectly = keys.t != UInt8(ascii: "f") && keys.t != UInt8(ascii: "t") && keys.t != UInt8(ascii: "s")
+            expectsMoreChunks = keys.m != 0 && sendsDataDirectly
+            blendMode = keys.X
             Y = keys.Y
         }
     }
 
     struct AnimationFrameComposition {
-        enum BlendingMode: UInt32 {
-            case fullAlphaBlending = 0
-            case simplerOverwrite = 1
-        }
 
         var c: UInt32
         var r: UInt32
@@ -500,13 +506,15 @@ class KittyImageCommand: NSObject {
         var h: UInt32
         var X: UInt32
         var Y: UInt32
-        var blendingMode: BlendingMode  // C
+        // How the source is drawn over the destination: 0 alpha blends, and kitty overwrites for
+        // any other value, so every value is accepted.
+        var composeMode: UInt32  // C
         var identifier: UInt32  // i
         var number: UInt32  // I
         var placement: UInt32  // p
         var q: UInt32
 
-        fileprivate init?(_ keys: KittyGraphicsKeys) {
+        fileprivate init(_ keys: KittyGraphicsKeys) {
             identifier = keys.i
             number = keys.I
             placement = keys.p
@@ -519,22 +527,15 @@ class KittyImageCommand: NSObject {
             h = keys.h
             X = keys.X
             Y = keys.Y
-            guard let blendingMode = BlendingMode(rawValue: keys.C) else {
-                return nil
-            }
-            self.blendingMode = blendingMode
+            composeMode = keys.C
         }
     }
 
     struct AnimationControl {
-        enum AnimationMode: UInt32 {
-            case noMode = 0
-            case stop = 1
-            case runAndWait = 2
-            case runWithoutWaiting = 3
-        }
-
-        var animationMode: AnimationMode  // s
+        // The animation state to set: 1 stops the animation, 2 runs it while waiting for more
+        // frames, 3 runs it, and 0 leaves it as it is. kitty accepts every value; one above 3
+        // does not change the state.
+        var animationState: UInt32  // s
         var r: UInt32
         var z: Int32
         var c: UInt32
@@ -544,14 +545,11 @@ class KittyImageCommand: NSObject {
         var placement: UInt32  // p
         var q: UInt32
 
-        fileprivate init?(_ keys: KittyGraphicsKeys) {
+        fileprivate init(_ keys: KittyGraphicsKeys) {
             number = keys.I
             placement = keys.p
             q = keys.q
-            guard let animationMode = AnimationMode(rawValue: keys.s) else {
-                return nil
-            }
-            self.animationMode = animationMode
+            animationState = keys.s
             r = keys.r
             z = keys.z
             c = keys.c
@@ -612,7 +610,7 @@ class KittyImageCommand: NSObject {
         let category: Category? =
             switch action {
             case .animationFrame:
-                AnimationFrameLoading(keys).map { Category.animationFrameLoading($0) }
+                Category.animationFrameLoading(AnimationFrameLoading(keys))
             case .query, .transmit:
                 ImageTransmission(keys).map { Category.imageTransmission($0) }
             case .transmitAndDisplay:
@@ -622,9 +620,9 @@ class KittyImageCommand: NSObject {
             case .delete:
                 Category.deleteImage(DeleteImage(keys))
             case .controlAnimation:
-                AnimationControl(keys).map { Category.animationControl($0) }
+                Category.animationControl(AnimationControl(keys))
             case .compose:
-                AnimationFrameComposition(keys).map { Category.animationFrameComposition($0) }
+                Category.animationFrameComposition(AnimationFrameComposition(keys))
             }
         guard let category else {
             return nil
