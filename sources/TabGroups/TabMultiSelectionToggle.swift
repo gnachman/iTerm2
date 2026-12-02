@@ -6,11 +6,11 @@
 //  bar (PSMTabBarControl) holds the selection; this decides how it changes, so
 //  the rules can be tested without a bar.
 //
-//  - The active tab stays as it is and is always selected.
+//  - The active tab stays as it is. It is one tab like the others: it can be in
+//    the selection or out of it.
 //  - A tab that isn't selected joins the selection. With no selection yet, the
 //    selection starts from the active tab.
-//  - A selected tab other than the active one leaves it.
-//  - Cmd-clicking the active tab changes nothing.
+//  - A selected tab leaves it, the active tab included.
 //  - Fewer than two selected tabs is no selection.
 //
 
@@ -18,9 +18,9 @@ import Foundation
 
 @objc(iTermTabMultiSelectionToggle)
 final class TabMultiSelectionToggle: NSObject {
-    /// The selected tabs in bar order after the click, empty if the selection
-    /// ended, or nil when the click changes nothing: `clicked` isn't one of
-    /// `barOrder`, it is the active tab, or there is no active tab in the bar.
+    /// The selected tabs in bar order after the click, empty if there is no
+    /// selection afterwards, or nil when the click changes nothing: `clicked`
+    /// isn't one of `barOrder`, or it is the active tab and nothing is selected.
     ///
     /// - Parameters:
     ///   - clicked: The Cmd-clicked tab.
@@ -39,13 +39,20 @@ final class TabMultiSelectionToggle: NSObject {
             }
             return barOrder.firstIndex { $0 === item }
         }
-        guard let clickedPosition = position(clicked),
-              let activePosition = position(active),
-              clickedPosition != activePosition else {
+        guard let clickedPosition = position(clicked) else {
             return nil
         }
-        var selected = selection.count < 2 ? Set<Int>() : Set(selection.compactMap { position($0) })
-        selected.insert(activePosition)
+        var selected = Set(selection.compactMap { position($0) })
+        if selected.count < 2 {
+            // No selection yet: it starts from the active tab.
+            guard let activePosition = position(active) else {
+                return nil
+            }
+            if clickedPosition == activePosition {
+                return nil
+            }
+            selected = [activePosition]
+        }
         if selected.contains(clickedPosition) {
             selected.remove(clickedPosition)
         } else {

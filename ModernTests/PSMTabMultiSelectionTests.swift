@@ -4,11 +4,12 @@
 //
 //  Shift-clicking a tab selects every tab from the active tab through the
 //  clicked one, and Cmd-clicking a tab adds it to the selection or takes it
-//  out. Neither changes the active tab, which is always part of the selection,
-//  so later Shift-clicks move the far end of the range. A click without Shift
-//  or Cmd, or any other change of the active tab, ends the selection. These
-//  tests drive the real -mouseDown:/-mouseUp: handlers on a bar laid out from
-//  a real NSTabView.
+//  out. Neither changes the active tab. A Shift-clicked range always includes
+//  it, so later Shift-clicks move the far end of the range, but Cmd-clicking
+//  it takes it out of the selection while it stays the tab on show. A click
+//  without Shift or Cmd, or any other change of the active tab, ends the
+//  selection. These tests drive the real -mouseDown:/-mouseUp: handlers on a
+//  bar laid out from a real NSTabView.
 //
 
 import XCTest
@@ -92,6 +93,11 @@ final class PSMTabMultiSelectionTests: XCTestCase {
 
     private var selectedLabels: [String] {
         return control.multiSelectedTabViewItems.map { $0.label }
+    }
+
+    private var tintedLabels: [String] {
+        control.updateWithoutAnimation()
+        return control.multiSelectionTintedCells.compactMap { ($0.representedObject as? NSTabViewItem)?.label }
     }
 
     // MARK: - Making a range
@@ -185,13 +191,107 @@ final class PSMTabMultiSelectionTests: XCTestCase {
         XCTAssertTrue(tabView.selectedTabViewItem === items[0])
     }
 
-    func testCmdClickOnTheActiveTabOfASelectionChangesNothing() {
+    func testCmdClickOnTheActiveTabTakesItOutButKeepsItOnShow() {
+        for selectsOnMouseDown in [true, false] {
+            control.selectsTabsOnMouseDown = selectsOnMouseDown
+            click(items[0])
+            cmdClick(items[2])
+            cmdClick(items[4])
+            cmdClick(items[0])
+            XCTAssertEqual(selectedLabels, ["Tab 2", "Tab 4"], "selectsTabsOnMouseDown=\(selectsOnMouseDown)")
+            XCTAssertTrue(tabView.selectedTabViewItem === items[0])
+        }
+    }
+
+    func testCmdClickOnTheActiveTabPutsItBack() {
         tabView.selectTabViewItem(items[0])
         cmdClick(items[2])
         cmdClick(items[4])
         cmdClick(items[0])
+        cmdClick(items[0])
         XCTAssertEqual(selectedLabels, ["Tab 0", "Tab 2", "Tab 4"])
         XCTAssertTrue(tabView.selectedTabViewItem === items[0])
+    }
+
+    func testTakingTheActiveTabOutOfATwoTabSelectionEndsIt() {
+        tabView.selectTabViewItem(items[1])
+        cmdClick(items[3])
+        cmdClick(items[1])
+        XCTAssertEqual(selectedLabels, [])
+        XCTAssertTrue(tabView.selectedTabViewItem === items[1])
+    }
+
+    func testTakingOutAllButOneOtherTabEndsTheSelection() {
+        tabView.selectTabViewItem(items[0])
+        cmdClick(items[2])
+        cmdClick(items[4])
+        cmdClick(items[0])
+        cmdClick(items[4])
+        XCTAssertEqual(selectedLabels, [])
+        // A new selection starts from the active tab again.
+        cmdClick(items[3])
+        XCTAssertEqual(selectedLabels, ["Tab 0", "Tab 3"])
+        XCTAssertTrue(tabView.selectedTabViewItem === items[0])
+    }
+
+    func testShiftClickAfterTheActiveTabWasTakenOutRangesFromIt() {
+        tabView.selectTabViewItem(items[0])
+        cmdClick(items[2])
+        cmdClick(items[4])
+        cmdClick(items[0])
+        shiftClick(items[3])
+        XCTAssertEqual(selectedLabels, ["Tab 0", "Tab 1", "Tab 2", "Tab 3"])
+        XCTAssertTrue(tabView.selectedTabViewItem === items[0])
+    }
+
+    func testPlainClickEndsASelectionWithoutTheActiveTab() {
+        tabView.selectTabViewItem(items[0])
+        cmdClick(items[2])
+        cmdClick(items[4])
+        cmdClick(items[0])
+        click(items[0])
+        XCTAssertEqual(selectedLabels, [])
+        XCTAssertTrue(tabView.selectedTabViewItem === items[0])
+    }
+
+    func testSwitchingTabsAnotherWayEndsASelectionWithoutTheActiveTab() {
+        tabView.selectTabViewItem(items[0])
+        cmdClick(items[2])
+        cmdClick(items[4])
+        cmdClick(items[0])
+        tabView.selectTabViewItem(items[2])
+        XCTAssertEqual(selectedLabels, [])
+    }
+
+    func testCmdDoubleClickOnTheActiveTabOutsideTheSelectionLeavesItOut() {
+        tabView.selectTabViewItem(items[0])
+        cmdClick(items[2])
+        cmdClick(items[4])
+        cmdClick(items[0])
+        cmdDoubleClick(items[0])
+        XCTAssertEqual(selectedLabels, ["Tab 2", "Tab 4"])
+        XCTAssertTrue(tabView.selectedTabViewItem === items[0])
+    }
+
+    // MARK: - Tint
+
+    func testASelectedActiveTabIsTinted() {
+        tabView.selectTabViewItem(items[1])
+        cmdClick(items[3])
+        XCTAssertEqual(tintedLabels, ["Tab 1", "Tab 3"])
+    }
+
+    func testAnActiveTabLeftOutOfTheSelectionIsNotTinted() {
+        tabView.selectTabViewItem(items[1])
+        cmdClick(items[3])
+        cmdClick(items[4])
+        cmdClick(items[1])
+        XCTAssertEqual(tintedLabels, ["Tab 3", "Tab 4"])
+    }
+
+    func testNothingIsTintedWithoutASelection() {
+        tabView.selectTabViewItem(items[1])
+        XCTAssertEqual(tintedLabels, [])
     }
 
     func testTakingOutAllButTheActiveTabEndsTheSelection() {

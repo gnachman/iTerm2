@@ -334,15 +334,20 @@ extern const CGFloat PSMTabBarProgressBarHeight;
 // Multiple selection. Shift-clicking a tab selects every tab from the active
 // tab through the clicked tab. Cmd-clicking a tab in the key window adds it to
 // the selection or takes it out; in a background window it just switches tabs.
-// Neither changes the active tab, which is always selected, so Cmd-clicking it
-// does nothing. A Cmd-double-click is a double-click and leaves the selection
-// as it was. Any change of the active tab, a click without Shift or Cmd, or
-// moving a tab ends it. Collapsing a group deselects its tabs.
+// Neither changes the active tab. A Shift-clicked range always includes it, but
+// Cmd-clicking it takes it out of the selection (or puts it back) while it
+// stays the tab on show. A new selection starts from the active tab. A
+// Cmd-double-click is a double-click and leaves the selection as it was. Any
+// change of the active tab, a click without Shift or Cmd, moving a tab, or
+// fewer than two selected tabs ends it. Collapsing a group deselects its tabs.
 //
-// The selected tabs in bar order, including the active tab. Empty unless at
-// least two tabs are selected. A tab in the overflow menu or hidden in a
-// collapsed group never counts, so it is never acted on unseen.
+// The selected tabs in bar order, which may or may not include the active tab.
+// Empty unless at least two tabs are selected. A tab in the overflow menu or
+// hidden in a collapsed group never counts, so it is never acted on unseen.
 @property(nonatomic, readonly) NSArray<NSTabViewItem *> *multiSelectedTabViewItems;
+// The cells drawn with the selection tint: every selected tab in view, the
+// active tab included when it is selected. Public for tests.
+@property(nonatomic, readonly) NSArray<PSMTabBarCell *> *multiSelectionTintedCells;
 - (void)clearTabMultiSelection;
 // The tab cells from `anchor` through `target` inclusive, in bar order, leaving
 // out group chips, placeholders, and cells not drawn in the bar. Empty if either

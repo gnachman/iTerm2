@@ -3,9 +3,10 @@
 //  iTerm2XCTests
 //
 //  Cmd-clicking a tab adds it to the multiple selection or takes it out. The
-//  active tab never changes and is always selected, so Cmd-clicking it does
-//  nothing. A selection that drops below two tabs ends. These tests exercise
-//  the decision alone, without a tab bar.
+//  active tab never changes, but it can be taken out of the selection and put
+//  back like any other tab. A new selection starts from the active tab, and a
+//  selection that drops below two tabs ends. These tests exercise the decision
+//  alone, without a tab bar.
 //
 
 import XCTest
@@ -47,9 +48,16 @@ final class TabMultiSelectionToggleTests: XCTestCase {
         XCTAssertEqual(toggle(3, selection: [0], active: 1), [1, 3])
     }
 
-    func testTheActiveTabIsAlwaysSelected() {
-        // A selection that somehow lacks the active tab gets it back.
-        XCTAssertEqual(toggle(4, selection: [0, 1], active: 2), [0, 1, 2, 4])
+    func testASelectionWithoutTheActiveTabStaysWithoutIt() {
+        XCTAssertEqual(toggle(4, selection: [0, 1], active: 2), [0, 1, 4])
+    }
+
+    func testCmdClickOnTheActiveTabPutsItBackInTheSelection() {
+        XCTAssertEqual(toggle(1, selection: [0, 3], active: 1), [0, 1, 3])
+    }
+
+    func testWithNoActiveTabCmdClickStillChangesASelection() {
+        XCTAssertEqual(toggle(2, selection: [0, 1], active: nil), [0, 1, 2])
     }
 
     // MARK: - Taking tabs out
@@ -62,15 +70,24 @@ final class TabMultiSelectionToggleTests: XCTestCase {
         XCTAssertEqual(toggle(3, selection: [1, 3], active: 1), [])
     }
 
+    func testCmdClickOnTheActiveTabTakesItOut() {
+        // It stays the active tab; only the selection changes.
+        XCTAssertEqual(toggle(1, selection: [0, 1, 3], active: 1), [0, 3])
+    }
+
+    func testTakingTheActiveTabOutOfATwoTabSelectionEndsIt() {
+        XCTAssertEqual(toggle(1, selection: [1, 3], active: 1), [])
+    }
+
+    func testDeselectingDownToOneTabWithoutTheActiveTabEndsTheSelection() {
+        // The active tab is not brought back to keep the selection going.
+        XCTAssertEqual(toggle(3, selection: [3, 4], active: 0), [])
+    }
+
     // MARK: - Nothing to do
 
     func testCmdClickOnTheActiveTabWithNoSelectionDoesNothing() {
         XCTAssertNil(toggle(2, selection: [], active: 2))
-    }
-
-    func testCmdClickOnTheActiveTabOfASelectionDoesNothing() {
-        // It can't leave the selection while it is active.
-        XCTAssertNil(toggle(1, selection: [0, 1, 3], active: 1))
     }
 
     func testCmdClickOnATabNotInTheBarDoesNothing() {
@@ -81,7 +98,7 @@ final class TabMultiSelectionToggleTests: XCTestCase {
                                                        active: tabs[0]))
     }
 
-    func testWithNoActiveTabCmdClickDoesNothing() {
+    func testWithNoActiveTabAndNoSelectionCmdClickDoesNothing() {
         XCTAssertNil(toggle(2, selection: [], active: nil))
     }
 

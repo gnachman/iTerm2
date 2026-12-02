@@ -5246,7 +5246,8 @@ static CFAbsoluteTime gDragMoveFirstTime = 0;
 }
 
 // Cmd-click on `cell`: add it to the multiple selection or take it out (see
-// iTermTabMultiSelectionToggle for the rules). The active tab stays as it is.
+// iTermTabMultiSelectionToggle for the rules). The active tab stays the tab on
+// show, even when the click takes it out of the selection.
 - (void)toggleTabMultiSelectionForCell:(PSMTabBarCell *)cell {
     if (![self cellIsSelectableTab:cell]) {
         return;
@@ -5309,24 +5310,33 @@ static CFAbsoluteTime gDragMoveFirstTime = 0;
     DLog(@"Cmd-double-click on %@: multiple selection back to %@", item, [self multiSelectedTabViewItems]);
 }
 
-// Tint the selected tabs other than the active one, which already looks
-// selected. Drawn over the cells, in the shape the style gives a tab, so it works
-// with every style without each one knowing about multiple selection.
-- (void)drawMultiSelectionHighlights {
+- (NSArray<PSMTabBarCell *> *)multiSelectionTintedCells {
     NSArray<NSTabViewItem *> *items = [self multiSelectedTabViewItems];
     if (items.count == 0) {
+        return @[];
+    }
+    NSMutableArray<PSMTabBarCell *> *result = [NSMutableArray array];
+    for (PSMTabBarCell *cell in _cells) {
+        if ([items containsObject:cell.representedObject] &&
+            [self cellIsSelectableTab:cell] &&
+            !NSIsEmptyRect(cell.frame)) {
+            [result addObject:cell];
+        }
+    }
+    return result;
+}
+
+// Tint the selected tabs, the active one too when it is selected, so an active
+// tab in the selection looks different from one left out of it. Drawn over the
+// cells, in the shape the style gives a tab, so it works with every style
+// without each one knowing about multiple selection.
+- (void)drawMultiSelectionHighlights {
+    NSArray<PSMTabBarCell *> *cells = [self multiSelectionTintedCells];
+    if (cells.count == 0) {
         return;
     }
-    NSTabViewItem *activeItem = _tabView.selectedTabViewItem;
     NSColor *fillColor = [[NSColor controlAccentColor] colorWithAlphaComponent:0.25];
-    for (PSMTabBarCell *cell in _cells) {
-        NSTabViewItem *item = cell.representedObject;
-        if (item == activeItem ||
-            ![items containsObject:item] ||
-            ![self cellIsSelectableTab:cell] ||
-            NSIsEmptyRect(cell.frame)) {
-            continue;
-        }
+    for (PSMTabBarCell *cell in cells) {
         NSBezierPath *path = nil;
         if ([_style respondsToSelector:@selector(previewOutlinePathForTabCell:lineWidth:)]) {
             path = [_style previewOutlinePathForTabCell:cell lineWidth:0];

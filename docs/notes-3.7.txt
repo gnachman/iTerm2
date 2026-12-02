@@ -63,6 +63,8 @@ New Features:
   tabs to select them one by one. Shift-click no
   longer switches to the clicked tab, and neither
   does Cmd-click: the current tab stays in view.
+  Cmd-click the current tab to leave it out of
+  the selection while it stays in view.
   Right-click one of the selected tabs and choose
   Add Tabs to Group to put them all in a new or
   existing tab group, or Move Tabs to New Window
