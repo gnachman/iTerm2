@@ -13,6 +13,20 @@ import WebKit
 @MainActor
 class iTermBrowserNotificationHandler {
     static let messageHandlerName = "iTermNotification"
+
+    // The key in a notification's user info whose value is true when a web
+    // page posted the notification.
+    nonisolated static let webNotificationUserInfoKey = "webNotification"
+
+    // The key in the user info of a notification that a web page posted
+    // whose value is the ID that the page's script gave the notification.
+    nonisolated static let notificationIDUserInfoKey = "webNotificationID"
+
+    // When this is set, a notification request that a page would post is
+    // handed to it instead of being added to the user notification center.
+    // Tests set it so that they can inspect the request without putting
+    // anything on screen. It is read only on the main actor. Nil by default.
+    static var notificationRequestInterceptorForTesting: ((UNNotificationRequest) -> Void)?
     private let secret: String
     private let user: iTermBrowserUser
 
@@ -31,8 +45,12 @@ class iTermBrowserNotificationHandler {
 
     }
 
+    // `sessionStableID` is the stable ID of the session that shows the web
+    // view. A notification that the page posts carries it, so that a click on
+    // the notification can find the session.
     func handleMessage(webView: iTermBrowserWebView,
-                       message: WKScriptMessage) {
+                       message: WKScriptMessage,
+                       sessionStableID: String?) {
         guard let messageDict = message.body as? [String: Any],
               let type = messageDict["type"] as? String,
               let sessionSecret = messageDict["sessionSecret"] as? String,
@@ -54,7 +72,9 @@ class iTermBrowserNotificationHandler {
                     DLog("Permission denied for \(originString)")
                     return
                 }
-                await handleShowNotification(messageDict, originString: originString)
+                await handleShowNotification(messageDict,
+                                             originString: originString,
+                                             sessionStableID: sessionStableID)
             case "close":
                 if await !originIsPermitted(originString) {
                     DLog("Permission denied for \(originString)")
@@ -98,7 +118,9 @@ class iTermBrowserNotificationHandler {
         }
     }
     
-    private func handleShowNotification(_ messageDict: [String: Any], originString: String) async {
+    private func handleShowNotification(_ messageDict: [String: Any],
+                                        originString: String,
+                                        sessionStableID: String?) async {
         guard let notificationId = messageDict["id"] as? String,
               let title = messageDict["title"] as? String else {
             RLog("Missing required fields in show notification message")
@@ -113,7 +135,8 @@ class iTermBrowserNotificationHandler {
             title: title,
             body: body,
             icon: icon,
-            origin: originString)
+            origin: originString,
+            sessionStableID: sessionStableID)
     }
     
     private func handleCloseNotification(_ messageDict: [String: Any]) async {
@@ -132,7 +155,8 @@ class iTermBrowserNotificationHandler {
                                   title: String,
                                   body: String,
                                   icon: String?,
-                                  origin: String) async {
+                                  origin: String,
+                                  sessionStableID: String?) async {
         guard let decision = await iTermBrowserPermissionManager(user: user).getPermissionDecision(for: .notification, origin: origin),
               decision == .granted else {
             DLog("Notifications not allowed for origin: \(origin)")
@@ -144,11 +168,19 @@ class iTermBrowserNotificationHandler {
         content.body = body
         content.sound = .default
         
-        // Add origin info to userInfo to distinguish from iTerm2's own notifications
-        content.userInfo = [
+        // The user info marks the notification as a web page's, to tell it
+        // apart from iTerm2's own notifications. It names the session that
+        // shows the page, so that a click reveals the session, and the page's
+        // ID for the notification, so that the click is passed to the page.
+        var userInfo: [AnyHashable: Any] = [
             "origin": origin,
-            "webNotification": true
+            Self.webNotificationUserInfoKey: true,
+            Self.notificationIDUserInfoKey: id
         ]
+        if let sessionStableID {
+            userInfo[iTermNotificationController.sessionStableIDUserInfoKey] = sessionStableID
+        }
+        content.userInfo = userInfo
         
         let request = UNNotificationRequest(
             identifier: id,
@@ -156,6 +188,10 @@ class iTermBrowserNotificationHandler {
             trigger: nil // Show immediately
         )
         
+        if let interceptor = Self.notificationRequestInterceptorForTesting {
+            interceptor(request)
+            return
+        }
         let center = UNUserNotificationCenter.current()
         do {
             try await center.add(request)
@@ -165,6 +201,25 @@ class iTermBrowserNotificationHandler {
         }
     }
     
+    // MARK: - Clicks
+
+    // Tells the page in `webView` that the user clicked the notification
+    // whose ID is `notificationID`. The page's script then runs the click
+    // listeners and the onclick handler of that notification, if the page
+    // still has it. The ID is passed as an argument, not written into the
+    // script, because the page chose it.
+    func notificationWasClicked(id notificationID: String, webView: iTermBrowserWebView) {
+        DLog("Notification click for ID: \(notificationID)")
+        webView.safelyCallAsyncJavaScript(
+            "window.iTermNotificationHandler.handleNotificationClick(sessionSecret, notificationID);",
+            arguments: ["sessionSecret": secret, "notificationID": notificationID],
+            contentWorld: .page) { _, error in
+                if let error {
+                    RLog("Error sending notification click: \(error)")
+                }
+            }
+    }
+
     // MARK: - Permission State Updates
     
     func updatePermissionState(for origin: String, webView: iTermBrowserWebView) async {

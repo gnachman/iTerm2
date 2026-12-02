@@ -377,6 +377,7 @@
     DLog(@"Reveal %@", theSession);
     if (theSession) {
         [self revealSessionForNotificationClick:theSession];
+        [self passClickOnWebNotificationWithClickContext:clickContext toSession:theSession];
     }
 }
 

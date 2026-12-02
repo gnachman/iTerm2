@@ -70,6 +70,23 @@ extension iTermNotificationController {
         return [Self.sessionStableIDUserInfoKey: session.stableID]
     }
 
+    // If a web page in a browser session posted the notification with this
+    // user info, passes the click to the page, which then runs the
+    // notification's click handlers. Does nothing for any other notification.
+    @MainActor
+    @objc(passClickOnWebNotificationWithClickContext:toSession:)
+    func passClickOnWebNotification(clickContext: [AnyHashable: Any], to session: PTYSession) {
+        guard clickContext[iTermBrowserNotificationHandler.webNotificationUserInfoKey] as? Bool == true,
+              let notificationID = clickContext[iTermBrowserNotificationHandler.notificationIDUserInfoKey] as? String else {
+            return
+        }
+        guard let browserViewController = session.view?.browserViewController else {
+            DLog("The session for web notification \(notificationID) has no browser")
+            return
+        }
+        browserViewController.webNotificationWasClicked(id: notificationID)
+    }
+
     // The session in a tab of a terminal window that a click on a
     // notification with this user info reveals, or nil if there is none.
     @objc(sessionForClickContext:)

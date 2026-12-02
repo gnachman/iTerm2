@@ -48,6 +48,8 @@ protocol iTermBrowserViewControllerDelegate: AnyObject, iTermBrowserFindManagerD
 
     func browserViewControllerMovePane(_ controller: iTermBrowserViewController)
     func browserViewControllerEnclosingTerminal(_ controller: iTermBrowserViewController) -> PseudoTerminal?
+    // The stable ID of the session that shows the browser.
+    func browserViewControllerSessionStableID(_ controller: iTermBrowserViewController) -> String?
     func browserViewControllerSplit(_ controller: iTermBrowserViewController,
                                     vertically: Bool,
                                     guid: String)
@@ -516,6 +518,11 @@ extension iTermBrowserViewController {
     
     func continueFind(progress: UnsafeMutablePointer<Double>, range: NSRangePointer) -> Bool {
         return browserManager.browserFindManager?.continueFind(progress: progress, range: range) ?? false
+    }
+
+    // Tells the page that the user clicked a notification that the page posted.
+    func webNotificationWasClicked(id notificationID: String) {
+        browserManager.webNotificationWasClicked(id: notificationID)
     }
 
     @objc func loadURL(_ urlString: String) {
@@ -1126,6 +1133,10 @@ extension iTermBrowserViewController: iTermBrowserManagerDelegate {
 
     func browserManager(_ manager: iTermBrowserManager, didUpdateTitle title: String?) {
         delegate?.browserViewController(self, didUpdateTitle: title)
+    }
+
+    func browserManagerSessionStableID(_ browserManager: iTermBrowserManager) -> String? {
+        return delegate?.browserViewControllerSessionStableID(self)
     }
 
     func browserManager(_ manager: iTermBrowserManager, didUpdateFavicon favicon: NSImage?) {

@@ -75,6 +75,9 @@ protocol iTermBrowserManagerDelegate: AnyObject, iTermBrowserFindManagerDelegate
     func browserManagerBroadcastWebViews(_ browserManager: iTermBrowserManager) -> [iTermBrowserWebView]
     func browserManager<T>(_ browserManager: iTermBrowserManager, announce: BrowserAnnouncement<T>) async -> T?
     func browserManager(_ browserManager: iTermBrowserManager, handleKeyDown event: NSEvent) -> Bool
+    // The stable ID of the session that shows this browser, or nil if there
+    // is none.
+    func browserManagerSessionStableID(_ browserManager: iTermBrowserManager) -> String?
 }
 
 @objc(iTermBrowserManager)
@@ -661,6 +664,11 @@ class iTermBrowserManager: NSObject, WKURLSchemeHandler, WKScriptMessageHandler 
         return currentMainFrameHTTPMethod
     }
     
+    // Tells the page that the user clicked a notification that the page posted.
+    func webNotificationWasClicked(id notificationID: String) {
+        notificationHandler?.notificationWasClicked(id: notificationID, webView: webView)
+    }
+
     func loadURL(_ urlString: String) {
         guard let url = normalizeURL(urlString) else {
             // TODO: Handle invalid URL
@@ -1117,7 +1125,9 @@ extension iTermBrowserManager {
             graphDiscovery.handleMessage(webView: webView, message: message)
 
         case iTermBrowserNotificationHandler.messageHandlerName:
-            notificationHandler?.handleMessage(webView: webView, message: message)
+            notificationHandler?.handleMessage(webView: webView,
+                                               message: message,
+                                               sessionStableID: delegate?.browserManagerSessionStableID(self))
 
         case iTermBrowserGeolocationHandler.messageHandlerName:
             iTermBrowserGeolocationHandler.instance(for: user)?.handleMessage(webView: webView, message: message)

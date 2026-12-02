@@ -52,6 +52,10 @@ extension PTYSession: iTermBrowserViewControllerDelegate {
         nameController.setNeedsUpdate()
     }
 
+    func browserViewControllerSessionStableID(_ controller: iTermBrowserViewController) -> String? {
+        return stableID
+    }
+
     func browserViewController(_ controller: iTermBrowserViewController, didUpdateFavicon favicon: NSImage?) {
         if let favicon {
             delegate?.sessionDidChangeGraphic(self, shouldShow: true, image: favicon)

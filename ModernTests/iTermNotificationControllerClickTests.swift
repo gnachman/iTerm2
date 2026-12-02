@@ -4,10 +4,13 @@
 //
 //  A notification about a session must lead back to that session when it is
 //  clicked, even if windows or tabs were closed or moved in the meantime, and
-//  must lead nowhere when it was posted without a session.
+//  must lead nowhere when it was posted without a session. A notification
+//  that a web page in a browser session posts must lead back to that session
+//  and to the page's click handlers.
 //
 
 import UserNotifications
+import WebKit
 import XCTest
 @testable import iTerm2SharedARC
 
@@ -287,5 +290,103 @@ final class iTermNotificationControllerClickTests: XCTestCase {
                                                          tabIndex: session.screenTabIndex(),
                                                          viewIndex: session.screenViewIndex()))
         XCTAssertTrue(posted.isEmpty)
+    }
+
+    // MARK: - Notifications posted by a web page
+
+    // The origin of the test page, which is loaded from a string with this as
+    // its base URL. The .invalid top-level domain never resolves, so any fetch
+    // from it fails at once without using the network.
+    private static let webPageOrigin = "https://web-notification-click.invalid"
+
+    // Waits until the page's title becomes `title`.
+    @MainActor
+    private func waitForTitle(_ title: String,
+                              in webView: WKWebView,
+                              file: StaticString = #filePath,
+                              line: UInt = #line) async {
+        let done = expectation(description: "The page's title becomes \(title)")
+        var fulfilled = false
+        let observation = webView.observe(\.title, options: [.initial, .new]) { webView, _ in
+            MainActor.assumeIsolated {
+                if !fulfilled && webView.title == title {
+                    fulfilled = true
+                    done.fulfill()
+                }
+            }
+        }
+        await fulfillment(of: [done], timeout: 30)
+        observation.invalidate()
+        if webView.title != title {
+            XCTFail("The page's title is \(webView.title ?? "nil"), not \(title)", file: file, line: line)
+        }
+    }
+
+    // A page in a browser session that may post notifications posts one with
+    // the web Notification API, and another tab is selected. A click on the
+    // notification must reveal the browser session and run, in the page, the
+    // click listeners and then the onclick handler of that notification.
+    @MainActor
+    func testClickingAWebPageNotificationRevealsItsSessionAndRunsThePagesClickHandlers() async throws {
+        try XCTSkipUnless(iTermBrowserGateway.browserAllowed(checkIfNo: true), "Browser plugin not installed")
+        let permissions = iTermBrowserPermissionManager(user: .devNull)
+        await permissions.savePermissionDecision(origin: Self.webPageOrigin,
+                                                 permissionType: .notification,
+                                                 decision: .granted)
+        addTeardownBlock { @MainActor in
+            iTermBrowserNotificationHandler.notificationRequestInterceptorForTesting = nil
+            await iTermBrowserPermissionManager(user: .devNull).resetPermission(origin: Self.webPageOrigin,
+                                                                                 permissionType: .notification)
+        }
+        var requests = [UNNotificationRequest]()
+        let posted = expectation(description: "The page posts a notification")
+        iTermBrowserNotificationHandler.notificationRequestInterceptorForTesting = { request in
+            requests.append(request)
+            posted.fulfill()
+        }
+
+        let fixture = makeFixture()
+        var profile = fixture.browserProfile
+        // A /dev/null browser keeps its permissions and history in memory.
+        profile[KEY_BROWSER_DEV_NULL] = true
+        profile[KEY_INITIAL_URL] = "about:blank"
+        let browser = fixture.addTab(profile: profile)
+        // A test session runs no program, so the browser is started the way
+        // starting the session's program would start it.
+        XCTAssertTrue(browser.becomeBrowser(configuration: WKWebViewConfiguration(), restorableState: nil))
+        // The session view starts its initial load in a block on the main
+        // queue. A block queued after it runs after it, so the page loaded
+        // below replaces the initial page instead of being replaced by it.
+        await withCheckedContinuation { continuation in
+            DispatchQueue.main.async {
+                continuation.resume()
+            }
+        }
+        let webView = try XCTUnwrap(browser.view?.browserViewController?.webView)
+        let pageURL = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .appendingPathComponent("Resources/WebNotificationClick/page.html")
+        let html = try String(contentsOf: pageURL, encoding: .utf8)
+        webView.loadHTMLString(html, baseURL: try XCTUnwrap(URL(string: Self.webPageOrigin + "/")))
+        await waitForTitle("waiting", in: webView)
+
+        fixture.addTab()
+        XCTAssertFalse(fixture.terminal.currentSession() === browser)
+
+        let result = try await webView.callAsyncJavaScript("return await postTestNotification();",
+                                                           contentWorld: .page)
+        let notificationID = try XCTUnwrap(result as? String)
+        XCTAssertTrue(notificationID.hasPrefix("iterm_notification_"), notificationID)
+        await fulfillment(of: [posted], timeout: 30)
+        XCTAssertEqual(requests.count, 1, "The page posts one notification")
+        let request = try XCTUnwrap(requests.first)
+        XCTAssertEqual(request.identifier, notificationID)
+
+        _ = notificationController.perform(NSSelectorFromString("notificationWasClicked:"),
+                                           with: request.content.userInfo)
+
+        XCTAssertEqual(revealed.count, 1, "The click reveals one session")
+        XCTAssertTrue(revealed.first === browser, "The click reveals the browser session that posted it")
+        await waitForTitle("listener and onclick \(notificationID)", in: webView)
     }
 }

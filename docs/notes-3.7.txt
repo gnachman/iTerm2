@@ -585,3 +585,8 @@ Bug Fixes:
   the cursor up before printing any text, and
   images sent but not yet shown are no longer
   forgotten at that point.
+- Clicking a notification that a web page in a
+  browser session posted now reveals that
+  session and runs the page’s click handler, so
+  the page can open what the notification was
+  about. It used to do nothing.
