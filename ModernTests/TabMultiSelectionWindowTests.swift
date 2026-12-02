@@ -15,6 +15,7 @@ import XCTest
 
 final class TabMultiSelectionWindowTests: XCTestCase {
     private var fixture: TerminalWindowTestFixture?
+    private var otherFixture: TerminalWindowTestFixture?
     private var dragDriver: FakeTabDragSessionDriver?
     private var savedDragDriver: PSMTabDragSessionDriver?
 
@@ -33,6 +34,8 @@ final class TabMultiSelectionWindowTests: XCTestCase {
             savedDragDriver = nil
             dragDriver = nil
         }
+        otherFixture?.close()
+        otherFixture = nil
         fixture?.close()
         fixture = nil
         super.tearDown()
@@ -64,7 +67,11 @@ final class TabMultiSelectionWindowTests: XCTestCase {
     }
 
     private func location(of tab: PTYTab) throws -> NSPoint {
-        let bar = try tabBar()
+        return try location(of: tab, overridingKeyStatus: true)
+    }
+
+    private func location(of tab: PTYTab, overridingKeyStatus: Bool) throws -> NSPoint {
+        let bar = overridingKeyStatus ? try tabBar() : try XCTUnwrap(terminal().tabBarControl())
         bar.updateWithoutAnimation()
         let cells = bar.cells().compactMap { $0 as? PSMTabBarCell }
         let cell = try XCTUnwrap(cells.first {
@@ -227,6 +234,84 @@ final class TabMultiSelectionWindowTests: XCTestCase {
                 XCTAssertEqual(try currentIndex(), 1, label)
             }
         }
+    }
+
+    // The same clicks delivered through the window, as AppKit delivers a
+    // user's: -[NSWindow sendEvent:] hit-tests them and sends the mouse-up to
+    // the view that took the mouse-down. Each Cmd-click toggles its tab once,
+    // and the tab on show doesn't change even while the button is down.
+    func testClicksThroughTheWindowToggleOncePerCmdClickWithoutSwitchingTabs() throws {
+        try OnscreenTestGate.skipUnlessEnabled()
+        for selectsOnMouseDown in [true, false] {
+            try withAdvancedSetting("SelectsTabsOnMouseDown", selectsOnMouseDown) {
+                fixture?.close()
+                let fixture = makeFixture()
+                self.fixture = fixture
+                XCTAssertEqual(try tabBar().selectsTabsOnMouseDown, selectsOnMouseDown)
+                let label = "selectsTabsOnMouseDown=\(selectsOnMouseDown)"
+                let all = try tabs()
+                let first = try location(of: all[0])
+                fixture.mouse.click(at: first)
+                XCTAssertEqual(try currentIndex(), 0, label)
+
+                let steps: [(tab: Int, modifiers: NSEvent.ModifierFlags, selection: [Int])] = [
+                    (2, .command, [0, 2]),
+                    (3, .command, [0, 2, 3]),
+                    (2, .command, [0, 3]),
+                    (2, .shift, [0, 1, 2]),
+                ]
+                for step in steps {
+                    let stepLabel = "\(label), \(step.modifiers == .command ? "Cmd" : "Shift")-click tab \(step.tab)"
+                    let point = try location(of: all[step.tab])
+                    fixture.mouse.down(at: point, modifiers: step.modifiers)
+                    XCTAssertEqual(try currentIndex(), 0, "\(stepLabel), button down")
+                    fixture.mouse.up(at: point, modifiers: step.modifiers)
+                    XCTAssertEqual(try selectedIndexes(), step.selection, stepLabel)
+                    XCTAssertEqual(try currentIndex(), 0, stepLabel)
+                }
+            }
+        }
+    }
+
+    // MARK: - A window that isn't key
+
+    // Cmd-click in a window that isn't key is how macOS clicks without
+    // bringing the window forward, so it just switches tabs. This uses the
+    // window's real key status (no testing override): the test host is never
+    // the active app, so none of its windows is key. The click goes through
+    // -[NSApplication sendEvent:], which routes it by window number as it does
+    // a user's click.
+    func testCmdClickInAWindowBehindAnotherSwitchesTabsAndLeavesItBehind() throws {
+        try OnscreenTestGate.skipUnlessEnabled()
+        let back = try XCTUnwrap(fixture)
+        let front = makeFixture()
+        otherFixture = front
+        XCTAssertFalse(back.window.isKeyWindow, "precondition")
+        XCTAssertTrue(isInFront(front.window, of: back.window), "precondition")
+        let bar = try XCTUnwrap(back.terminal.tabBarControl())
+        bar.windowIsKeyForTesting = nil
+        let all = try tabs()
+        let start = try XCTUnwrap(currentIndex())
+        let target = (start + 2) % all.count
+
+        let point = try location(of: all[target], overridingKeyStatus: false)
+        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            NSApp.sendEvent(try event(type, at: point, modifiers: .command, clickCount: 1))
+        }
+
+        XCTAssertEqual(try currentIndex(), target, "the Cmd-clicked tab becomes active")
+        XCTAssertEqual(bar.multiSelectedTabViewItems.count, 0, "nothing is selected")
+        XCTAssertFalse(back.window.isKeyWindow)
+        XCTAssertTrue(isInFront(front.window, of: back.window), "the window stays behind")
+    }
+
+    private func isInFront(_ window: NSWindow, of other: NSWindow) -> Bool {
+        let ordered = NSApp.orderedWindows
+        guard let a = ordered.firstIndex(where: { $0 === window }),
+              let b = ordered.firstIndex(where: { $0 === other }) else {
+            return false
+        }
+        return a < b
     }
 
     // MARK: - Cmd-double-click
