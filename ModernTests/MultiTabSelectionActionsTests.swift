@@ -22,10 +22,12 @@ final class MultiTabSelectionActionsTests: XCTestCase, iTermWarningHandler {
     private var savedConfirmClosingMultipleTabs: Bool?
     private var warningResponse = NSApplication.ModalResponse.alertFirstButtonReturn
     private var warningsShown = 0
+    private var warningTexts = [String]()
 
     override func setUp() {
         super.setUp()
         warningsShown = 0
+        warningTexts = []
         warningResponse = .alertFirstButtonReturn
         iTermWarning.setWarningHandler(self)
         // Closing several tabs asks only if a tab would ask on its own.
@@ -54,6 +56,7 @@ final class MultiTabSelectionActionsTests: XCTestCase, iTermWarningHandler {
 
     func warningWouldShow(_ alert: NSAlert, identifier: String?) -> NSApplication.ModalResponse {
         warningsShown += 1
+        warningTexts.append(alert.messageText + "\n" + alert.informativeText)
         return warningResponse
     }
 
@@ -305,6 +308,85 @@ final class MultiTabSelectionActionsTests: XCTestCase, iTermWarningHandler {
         try choose("closeSelectedTabs:", rightClicking: all[1])
         XCTAssertEqual(warningsShown, 2)
         XCTAssertTrue(try tabs().elementsEqual([all[2], all[3]], by: ===))
+    }
+
+    // A tab running a job asks before closing. Launching a real process puts
+    // a window on screen in a way that may make the test host active, so this
+    // runs only with ITERM2_ONSCREEN_TESTS=1.
+    func testClosingATabRunningAJobAsksOnceAndNamesTheJob() throws {
+        try OnscreenTestGate.skipUnlessEnabled()
+        // Three tabs and the tab running the job: more don't fit.
+        fixture?.close()
+        let fixture = TerminalWindowTestFixture()
+        for _ in 0..<2 {
+            fixture.addTab()
+        }
+        self.fixture = fixture
+        let session = try launchTab(running: "sleep 100; true")
+        let all = try tabs()
+        XCTAssertEqual(all.count, 4, "precondition")
+        XCTAssertTrue(all[3].sessions()?.contains { $0 === session } ?? false, "precondition: the job's tab is last")
+        try select(1, through: 3)
+        let selected = all[1...3].compactMap(\.tabViewItem)
+
+        warningResponse = .alertSecondButtonReturn
+        try choose("closeSelectedTabs:", rightClicking: all[2])
+        XCTAssertEqual(warningsShown, 1, "one warning for all the tabs")
+        let text = try XCTUnwrap(warningTexts.first)
+        XCTAssertTrue(text.contains("sleep"), "the warning names the job: \(text)")
+        XCTAssertTrue(try tabs().elementsEqual(all, by: ===), "Cancel keeps every tab open")
+        XCTAssertTrue(try tabBar().multiSelectedTabViewItems.elementsEqual(selected, by: ===),
+                      "Cancel keeps the tabs selected")
+
+        warningResponse = .alertFirstButtonReturn
+        try choose("closeSelectedTabs:", rightClicking: all[2])
+        XCTAssertEqual(warningsShown, 2)
+        XCTAssertTrue(try tabs().elementsEqual([all[0]], by: ===), "Close closes every selected tab")
+    }
+
+    // Adds a tab to the fixture's window whose session runs `script` with
+    // /bin/sh, and waits until the script's first command is running as a job
+    // of the session. The tab closes in tear-down if the test leaves it open.
+    private func launchTab(running script: String) throws -> PTYSession {
+        let terminal = try terminal()
+        var profile = (ProfileModel.sharedInstance()?.defaultProfile() as? [AnyHashable: Any]) ?? [:]
+        profile[KEY_GUID] = UUID().uuidString
+        profile[KEY_CUSTOM_COMMAND] = kProfilePreferenceCommandTypeCustomValue
+        profile[KEY_COMMAND_LINE] = "/bin/sh -c \"\(script)\""
+        profile[KEY_PROMPT_CLOSE] = PROMPT_EX_JOBS
+        profile[KEY_JOBS] = [String]()
+        var launched: PTYSession?
+        iTermSessionLauncher.launchBookmark(profile, in: terminal, respectTabbingMode: false) { launched = $0 }
+        waitUntil("the session to launch") { launched != nil }
+        let session = try XCTUnwrap(launched)
+        // Closing the tab before the job ends is what the test is about; the
+        // session must not ask about having ended soon after it started.
+        session.isSingleUseSession = true
+        addTeardownBlock { [weak session] in
+            guard let session, session.delegate != nil else {
+                return
+            }
+            session.terminate()
+        }
+        let job = try XCTUnwrap(script.split(separator: " ").first.map(String.init))
+        waitUntil("\(job) to run in the session") {
+            session.childJobNameTuples.contains { $0.firstObject.map { String($0) } == job }
+        }
+        return session
+    }
+
+    private func waitUntil(_ what: String,
+                           file: StaticString = #filePath,
+                           line: UInt = #line,
+                           _ condition: () -> Bool) {
+        let deadline = Date(timeIntervalSinceNow: 30)
+        while !condition() {
+            if Date() > deadline {
+                XCTFail("Timed out waiting for \(what)", file: file, line: line)
+                return
+            }
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+        }
     }
 
     func testTheMultipleTabsSettingAsksOnce() throws {

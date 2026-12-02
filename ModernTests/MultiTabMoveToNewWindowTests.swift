@@ -308,6 +308,44 @@ final class MultiTabMoveToNewWindowTests: XCTestCase {
         XCTAssertEqual(dest.tabBarControl()?.multiSelectedTabViewItems.count, 0)
     }
 
+    // The new window comes to the front and is made key. Only the active app
+    // has a key window, and the test host can't make itself active (the
+    // iTerm2 that runs the tests is), so the window's key status is checked
+    // only when the test host happens to be active. Making the window key
+    // and ordering it front also makes it the current terminal, which is
+    // checked either way.
+    func testTheNewWindowComesToTheFront() throws {
+        try OnscreenTestGate.skipUnlessEnabled()
+        let window = try XCTUnwrap(fixture?.window)
+        let all = try tabs()
+        try select(keepingActive: 2, through: 1)
+        let dest = try moveSelection(rightClicking: all[1])
+        let destWindow = try XCTUnwrap(dest.window)
+
+        XCTAssertTrue(destWindow.isVisible)
+        let ordered = NSApp.orderedWindows.filter(\.isVisible)
+        XCTAssertTrue(ordered.first === destWindow, "the new window is in front of every other: \(ordered)")
+        XCTAssertTrue(ordered.contains { $0 === window }, "the old window is still open")
+        XCTAssertTrue(iTermController.sharedInstance()?.currentTerminal === dest, "the new window is the current terminal")
+        if NSApp.isActive {
+            waitUntil("the new window to be key") { destWindow.isKeyWindow }
+        }
+    }
+
+    private func waitUntil(_ what: String,
+                           file: StaticString = #filePath,
+                           line: UInt = #line,
+                           _ condition: () -> Bool) {
+        let deadline = Date(timeIntervalSinceNow: 30)
+        while !condition() {
+            if Date() > deadline {
+                XCTFail("Timed out waiting for \(what)", file: file, line: line)
+                return
+            }
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+        }
+    }
+
     func testWholeGroupMovesIntact() throws {
         let all = try tabs()
         try group([all[1], all[2]], id: "G")
