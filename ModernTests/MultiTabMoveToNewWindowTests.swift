@@ -93,12 +93,25 @@ final class MultiTabMoveToNewWindowTests: XCTestCase {
     }
 
     // Select `tabs[first]` through `tabs[last]` the way a user does: click the
-    // first, then Shift-click the last, which becomes the active tab.
+    // first, then Shift-click the last.
     private func select(_ first: Int, through last: Int) throws {
         let all = try tabs()
         try click(all[first])
         try click(all[last], modifiers: .shift)
         XCTAssertEqual(try tabBar().multiSelectedTabViewItems.count, abs(last - first) + 1)
+    }
+
+    // Select `tabs[active]` through `tabs[other]` with `tabs[active]` as the
+    // active tab. Whether a Shift-click switches to the clicked tab isn't what
+    // these tests are about, so if Shift-clicking `other` switched to it, select
+    // the range from the other end instead.
+    private func select(keepingActive active: Int, through other: Int) throws {
+        let all = try tabs()
+        try select(active, through: other)
+        if try terminal().currentTab() !== all[active] {
+            try select(other, through: active)
+        }
+        XCTAssertTrue(try terminal().currentTab() === all[active], "precondition")
     }
 
     private func contextMenu(for tab: PTYTab) throws -> NSMenu {
@@ -264,9 +277,7 @@ final class MultiTabMoveToNewWindowTests: XCTestCase {
 
     func testMovesSelectedTabsInOrderAndKeepsTheActiveTab() throws {
         let all = try tabs()
-        // Shift-clicking 3 leaves it active.
-        try select(1, through: 3)
-        XCTAssertTrue(try terminal().currentTab() === all[3])
+        try select(keepingActive: 3, through: 1)
         let dest = try moveSelection(rightClicking: all[1])
 
         let moved = dest.tabs() ?? []

@@ -2,12 +2,13 @@
 
 Build with `make run` (it passes `-suite`). Open a window with six tabs, titled
 so you can tell them apart (for example `printf '\e]0;T1\a'` in each). To
-select tabs, click the first and Shift-click the last: the Shift-clicked tab
-becomes active.
+select tabs, click one end of the range and Shift-click the other. When a step
+names the active tab, make it active: if Shift-click switches to the clicked
+tab in your build, Shift-click that tab; otherwise click it first.
 
 ## Moving
 
-1. Click T2, Shift-click T4 (T2, T3, T4 selected, T4 active). Right-click T3.
+1. Select T2 through T4 with T4 active. Right-click T3.
    The menu shows “Move 3 Tabs to New Window” and no “Move to New Window”.
    Choose it.
    - A new window opens and becomes key, holding T2, T3, T4 in that order,

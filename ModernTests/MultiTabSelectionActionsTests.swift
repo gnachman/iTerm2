@@ -98,12 +98,25 @@ final class MultiTabSelectionActionsTests: XCTestCase, iTermWarningHandler {
     }
 
     // Select `tabs[first]` through `tabs[last]` the way a user does: click the
-    // first, then Shift-click the last, which becomes the active tab.
+    // first, then Shift-click the last.
     private func select(_ first: Int, through last: Int) throws {
         let all = try tabs()
         try click(all[first])
         try click(all[last], modifiers: .shift)
         XCTAssertEqual(try tabBar().multiSelectedTabViewItems.count, abs(last - first) + 1)
+    }
+
+    // Select `tabs[active]` through `tabs[other]` with `tabs[active]` as the
+    // active tab. Whether a Shift-click switches to the clicked tab isn't what
+    // these tests are about, so if Shift-clicking `other` switched to it, select
+    // the range from the other end instead.
+    private func select(keepingActive active: Int, through other: Int) throws {
+        let all = try tabs()
+        try select(active, through: other)
+        if try terminal().currentTab() !== all[active] {
+            try select(other, through: active)
+        }
+        XCTAssertTrue(try terminal().currentTab() === all[active], "precondition")
     }
 
     private func contextMenu(for tab: PTYTab) throws -> NSMenu {
@@ -322,9 +335,9 @@ final class MultiTabSelectionActionsTests: XCTestCase, iTermWarningHandler {
     func testCopiesGoAfterTheLastSelectedTabInOrder() throws {
         try withAdvancedSetting("DuplicatedTabsOpenAdjacentToOriginal", true) {
             let all = try nameTabs()
-            // Shift-clicking T0 last makes it the active tab, so copies placed
-            // after the active tab would go elsewhere.
-            try select(2, through: 0)
+            // With T0 active, copies placed after the active tab would go
+            // elsewhere.
+            try select(keepingActive: 0, through: 2)
             try choose("duplicateSelectedTabs:", rightClicking: all[0])
             XCTAssertEqual(names(try tabs()), ["T0", "T1", "T2", "T0", "T1", "T2", "T3"])
             let now = try tabs()
@@ -343,8 +356,7 @@ final class MultiTabSelectionActionsTests: XCTestCase, iTermWarningHandler {
         var result: [String] = []
         try withAdvancedSetting("DuplicatedTabsOpenAdjacentToOriginal", false) {
             let all = try nameTabs()
-            // T0 is the active tab.
-            try select(2, through: 0)
+            try select(keepingActive: 0, through: 2)
             try choose("duplicateSelectedTabs:", rightClicking: all[0])
             result = names(try tabs())
         }
@@ -416,18 +428,15 @@ final class MultiTabSelectionActionsTests: XCTestCase, iTermWarningHandler {
         XCTAssertEqual(tabsSaved.map { $0["Title Override"] as? String }, ["T1", "T2", "T3"])
     }
 
-    // The Shift-clicked tab, `last`, is the active tab. The saved arrangement
-    // should open with it selected: its position among the saved tabs, not its
-    // window index.
-    private func assertSelectedTabIndex(selecting first: Int,
-                                        through last: Int,
+    // The saved arrangement should open with the active tab selected: its
+    // position among the saved tabs, not its window index.
+    private func assertSelectedTabIndex(selectingActive active: Int,
+                                        through other: Int,
                                         expected: Int,
                                         file: StaticString = #filePath,
                                         line: UInt = #line) throws {
         let all = try nameTabs()
-        try select(first, through: last)
-        let active = last
-        XCTAssertTrue(try terminal().currentTab() === all[active], "precondition", file: file, line: line)
+        try select(keepingActive: active, through: other)
         let arrangement = try savedArrangement(rightClicking: all[active])
         let saved = try tabArrangements(arrangement)
         let selectedIndex = try XCTUnwrap(arrangement["Selected Tab Index"] as? Int, file: file, line: line)
@@ -436,11 +445,11 @@ final class MultiTabSelectionActionsTests: XCTestCase, iTermWarningHandler {
     }
 
     func testArrangementSelectsTheActiveTabWhenItIsFirst() throws {
-        try assertSelectedTabIndex(selecting: 3, through: 1, expected: 0)
+        try assertSelectedTabIndex(selectingActive: 1, through: 3, expected: 0)
     }
 
     func testArrangementSelectsTheActiveTabWhenItIsLast() throws {
-        try assertSelectedTabIndex(selecting: 1, through: 3, expected: 2)
+        try assertSelectedTabIndex(selectingActive: 3, through: 1, expected: 2)
     }
 
     func testArrangementKeepsOnlyWholeGroups() throws {
