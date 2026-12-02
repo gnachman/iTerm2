@@ -794,3 +794,44 @@ The tests that reached them, `iTermOpenQuicklyModelHighlightTests` and
 combined run. Both classes reported their site in the aborting targeted
 form of `sanitizer_tests.sh nullability` before the guards and pass in it
 after them.
+
+## 15. Five reports from the combined run of 2026-12-01
+
+The combined closing-check run of 2026-12-01 passed its tests and failed
+its nullability verdict on five reports outside the empty baseline (unit
+`combined-run-nullability-reports-2026-12-01`). The TSV, which now has 212
+rows, gained four rows and an updated `-[NSMutableData appendData:]` row;
+each reason starts with “2026-12-02 (combined closing-check run of
+2026-12-01; nullability-triage.md section 15)”. The baseline stays empty.
+
+| Report | Verdict | Fix |
+|---|---|---|
+| `-[iTermWebSocketFrame data]` passes `self.payload` to `-[NSMutableData appendData:]` | `sdk-claim` | A guard: the close frame from `+closeFrame`, which `iTermWebSocketConnection` sends when it closes, has no payload, and appending nil did nothing, so the call is skipped for a nil payload and the encoding still ends after the length byte |
+| `-[PTYSession setScreenSize:parent:]` passes a nil profile to `+[iTermFontTable fontTableForProfile:]` (a non-optional Swift parameter) | `test-only` | The test gives the session a profile |
+| `-[PTYSession textViewBadgeColor]` passes a nil profile to `+colorForKey:dark:profile:`, which passes it to `+objectForColorKey:dark:profile:` and then to `+amendedColorKey:dark:profile:` | `test-only` | The same |
+
+**Why the profile reports are test-only.** All four came from the set-up
+of `CompanionTerminalFrameSourceDetachedTests`, which sized a
+`PTYSession(synthetic: true)` that it never gave a profile. A session's
+profile is nil only between `-initSynthetic:` and the first
+`-setProfile:`, which asserts a non-nil profile. Every app path that calls
+`-setScreenSize:parent:` sets the profile first:
+`-[iTermSessionFactory newSessionWithProfile:parent:]` asserts a profile
+and sets it, `+sessionFromArrangement:...` sets it on the line before
+sizing, and the synthetic sessions of instant replay, the recording codec
+and the rendering comparer assign one before `-setupSession:withSize:` or
+`-setScreenSize:parent:`; the workgroup peer and layout mutator paths go
+through the factory. The text view, the only asker of the badge color, is
+created inside `-setScreenSize:parent:`. So no app path reaches either
+line with a nil profile, and the test now assigns the default profile
+before sizing, as `FindIndicatorClipTests` and
+`SessionArchivePropertyListTests` do. The three `iTermProfilePreferences`
+bodies would accept nil (they only pass the profile on to methods declared
+`nullable` and subscript it), so if a real nil path is ever found, the
+remedy is to make the three parameters `nullable`; `sources/Settings/` is
+reserved ([reserved.md](reserved.md)), and nothing there was changed.
+
+**Verification.** `sanitizer_tests.sh nullability --recover` over
+`iTermHTTPConnectionCloseTests` and
+`CompanionTerminalFrameSourceDetachedTests` (9 tests, 0 failures) reported
+the five locations before the change and none after it.

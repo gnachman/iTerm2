@@ -189,6 +189,132 @@ Things only the owner can do, noted on 2026-11-20 at his request.
 
 ## Needs a decision
 
+### Q35. Kitty graphics after the rework to match kitty 0.51.1, and three other items (2026-12-02)
+
+- **Added:** 2026-12-02, by the orchestrator's housekeeping after the eight
+  kitty graphics commits on master (the first is “Fix kitty graphics
+  crash, hangs and memory growth from image lifetimes”). Each question
+  gives the choice now in the code; the code stays as it is until you
+  answer. The model adopted is in decisions.md. Items 13, 15 and 16 are
+  not about kitty graphics; they are here so that the night's other loose
+  ends are in one place.
+- **What:**
+  1. **ED 2 and RIS on the main screen.** For both, kitty deletes every
+     image that reaches the screen. iTerm2 moves the screen's text into the
+     scrollback first, and now deletes the images afterwards, so those that moved with the
+     text stay with it (`placementsFollowErasedTextIntoHistory = true` in
+     `KittyImageController.swift`; false would delete them first, as
+     kitty). Keep?
+  2. **CSI 3 J and Edit > Clear Scrollback Buffer.** kitty's ED 3 also
+     erases the screen and deletes every image. iTerm2 erases only the
+     scrollback (your decision of 2026-12-01), and now keeps the images on
+     the screen on their text (`clearingScrollbackKeepsOnScreenPlacements
+     = true`; false would delete every image, as kitty). Keep?
+  3. **One reply for every `t=f` failure.** iTerm2 answers every failure
+     of a file transmission `EBADF:Failed to read image file`, including a
+     file that was read but is not an image
+     (`fileMediumAnswersEveryFailureAlike = true`); kitty answers such data
+     with the decoder's reply, such as `EBADPNG:Not a PNG file`, which tells
+     a remote program what kind of data a local file holds. Keep the single
+     reply?
+  4. **`t=t` and `t=s` over the data budget.** These used to be refused;
+     they are now read up to a bound, as in kitty (a `t=f` file over the
+     budget is still refused). Confirm, or restore the refusal?
+  5. **`t=t` outside the temporary directories.** iTerm2 reads a
+     temporary file only from `/tmp` or the temporary directory and only
+     when its path contains `tty-graphics-protocol`. kitty reads it
+     anywhere and only deletes it under those conditions. Keep the
+     restriction?
+  6. **Two limits across the alternate screen**
+     (`bugs/2-wrong-behavior-kitty-images-in-the-scrollback-are-lost-across-the-alternate-screen.md`):
+     alternate-screen images in the scrollback vanish after leaving the
+     alternate screen, and the main screen's placeholder images in the
+     scrollback are looked up in the alternate screen's store while it is
+     shown. Fix before the next release, or leave in the bug folder's
+     order?
+  7. **Animation replies (`a=f`, `a=c` on an image that exists).**
+     Replaces Q34 item 1. iTerm2 sends nothing; kitty replies OK, which here
+     would claim a frame was loaded. Recommended: reply
+     `EINVAL:Animation is not supported`, so that a waiting program falls
+     back. Error, OK, or silence?
+  8. **Feature queries (`e=`) and the indexed formats `f=8` and `f=16`.**
+     Replaces Q34 item 2
+     (`bugs/2-wrong-behavior-kitty-graphics-feature-queries-and-indexed-color-formats-are-not-supported.md`).
+     Build the table of supported keys that a truthful answer needs, and
+     implement the indexed formats (or answer them with an error)?
+  9. **CSI 14 t and CSI 16 t report points.** kitty reports device
+     pixels, the same as `TIOCGWINSZ`, and so does iTerm2's `TIOCGWINSZ`;
+     iTerm2's CSI 14 t and 16 t report points, deliberately (a comment in
+     `VT100Terminal.m` says so). A program that sizes an image from CSI 16 t
+     on a Retina display makes it half the intended size. Keep points?
+  10. **z order in a real kitty window.** kitty 0.51.1 cannot open a window
+     on vm1 (no accelerated OpenGL), so z 0 over text, negative z over
+     colored cells, equal-z ordering and `c` with `r` stretching were
+     compared with kitty's layer list and shader source only, not with
+     pixels. Could you look at them in kitty on a real Mac, or provide a
+     machine where kitty can open a window?
+  11. **Placeholder images: exact z -1 ordering and anchors above the
+     visible area** (in
+     `bugs/2-wrong-behavior-kitty-unicode-placeholder-images-differ-from-kitty-in-small-ways.md`).
+     Cut from the placeholder fix, mainly because the legacy renderer draws
+     placeholder images with the text. Do them now or leave them in the
+     folder?
+  12. **APC over the length limit.** You decided on 2026-11-28 to skip an
+     over-long OSC or APC to its terminator, like xterm. An APC over 1 MiB
+     is now dropped and the rest printed as text, which is what kitty does
+     past its own 256 KiB limit (seen in kitty); kitty applies that limit
+     only while the terminator has not yet arrived, and accepts a longer
+     code whose terminator it has already read. Keep kitty's behavior for
+     APC and skip only OSC, or skip both?
+  13. **The IntRange release note overclaims.** The note for “Fix IntRange
+     subtraction of an inner range returning pieces that overlap it”
+     (already pushed) says a tmux window could be sized one row or column
+     too small; that was modelled, not seen in the app. Proposal: remove
+     the note in a new commit. Yes?
+  14. **For your information, security:** a `t=f` transmission lets a
+     program, perhaps on a remote host, learn whether a readable file
+     exists outside the deny list and a lower bound on its size (raw data
+     of a chosen size succeeds or fails), and a `t=s` transmission unlinks
+     any shared memory object of the user's that it names, once opened.
+     kitty does both the same way. No change proposed.
+  15. **For your information, a flaky test:**
+     `FramerFlowLedgerTests.testABackgroundSessionCountsWhatItRunsWhileAnotherIsBusy`
+     failed twice more in whole-suite runs under load on 2026-12-02 (about
+     5.1 s against its 5-second wall-clock deadline; bugs.md, “Two timing
+     tests failed once each”). It has NOT been disabled yet. test-speed.md
+     section 3 calls for disabling it (the orchestrator's step) and for
+     another agent to debug it; the fix is to wait on a condition instead
+     of a deadline.
+  16. **To confirm with a clean build:** Swift concurrency warnings were
+     reported at `sources/Companion/CompanionMainThreadMonitor.swift:120`
+     (the default `runOnMain` closure that calls `DispatchQueue.main.async`)
+     and `sources/Companion/CompanionWizardWindowController.swift:606` (the
+     `runModalAsync` completion that calls `self?.close()`). Reading the
+     code does not show a plain cause; no build was run for this.
+  17. **Not confirmed:** restoring a session that was in the alternate
+     screen sets the current grid without telling the kitty image stores
+     which screen is hidden. No placements are restored, so no effect was
+     found; noted in case session restoration of kitty images is added.
+  18. **Three deviations from kitty chosen by the orchestrator, not by
+     you** (decisions.md), during the screen-state fix of 2026-12-01. Keep
+     each, or follow kitty?
+     - A scroll of a region at the top of the screen whose lines go into
+       the scrollback keeps an image whole in the scrollback with its text.
+       kitty clips the image at the region's top and leaves images in its
+       history at their screen rows.
+     - A whole-screen scroll of the alternate screen with no scrollback
+       clips an image at the screen's top. kitty does not clip it (it has
+       nothing above the alternate screen); iTerm2 shows the scrollback
+       there.
+     - Leaving the alternate screen with mode 1047 clears the alternate
+       screen's images along with its text. kitty keeps both the text and
+       the images.
+- **Blocked:** nothing; every item has a provisional choice or is
+  information.
+- **Meanwhile:** the bug files for items 6, 7, 8 and 11 stay in `bugs/`;
+  items 7 and 8 carry `Waiting on the owner` lines.
+- **Answer:**
+
 ### Q34. Kitty graphics, the reserved Settings code, and a slower decoder (2026-12-01)
 
 - **Added:** 2026-12-01, by the orchestrator, after the kitty graphics
@@ -198,27 +324,33 @@ Things only the owner can do, noted on 2026-11-20 at his request.
      iTerm2 does not implement animation and sends no reply. kitty replies
      OK, which here would claim a frame was loaded. Reply
      `EINVAL:Animation is not supported` (a reply kitty never sends, so a
-     waiting program falls back), or stay silent?
+     waiting program falls back), or stay silent? *Moved to Q35 item 7.*
   2. **Feature queries (`e=`).** A truthful answer needs a table of the
      keys and values iTerm2 supports for each action, kept in step with
-     the controller by tests. Build it?
+     the controller by tests. Build it? *Moved to Q35 item 8.*
   3. **A chunk whose `i=` differs from the transmission in progress.**
      kitty appends it; iTerm2 abandons the stale transmission so that an
      interrupted program does not swallow the next program's image. Kept
-     as it is unless you say otherwise.
+     as it is unless you say otherwise. *Overtaken: master's “Read kitty graphics commands and
+     answer failures as kitty does” (2026-12-02) follows kitty, so any
+     direct transmission during an upload is its next chunk.*
   4. **Two fixes inside `sources/Settings/`**, which is reserved: Edit
      Session > Use Selected Profile keeps old overrides, and triggers
      imported by opening a `.it2triggers` file are not saved. You
      reproduced both on 2026-12-01. May they be fixed there now?
   5. **The relative placement chain with no depth limit**
      (`bugs/1-crash-kitty-graphics-relative-placement-chains-have-no-depth-limit.md`,
-     read, not run). kitty caps the chain at 8. Fix now?
+     read, not run). kitty caps the chain at 8. Fix now? *Done on
+     master on 2026-12-02 in “Fix kitty graphics crash, hangs and memory
+     growth from image lifetimes”, which refuses a chain deeper than 8
+     with kitty's ETOODEEP; the night's own fix for it was dropped when
+     the night was integrated, and the bug file is removed.*
   6. **The kitty base64 decoder is about twice as slow as Foundation's**
      (15.8 ms against 7.5 ms for a 24 MiB image, measured by a reviewer).
      The plan is a follow-up commit that speeds it up.
-- **Blocked:** items 1, 2, 4 and 5. Nothing else.
-- **Meanwhile:** the bug files carry `Waiting on the owner` lines for 1,
-  2 and 4.
+- **Blocked:** item 4 (items 1 and 2 moved to Q35). Nothing else.
+- **Meanwhile:** the bug files carry `Waiting on the owner` lines for 4,
+  and for 1 and 2 under Q35.
 - **Answer:**
 
 ### Q32. Choices the migration made in the lighter process (2026-11-24)

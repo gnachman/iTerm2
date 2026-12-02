@@ -675,37 +675,39 @@ Fixed: the parser makes the Nil expression from a nil interpolated string (Expre
     one abandoned for its size, now uses the first chunk's keys (i=, I=, q=),
     and a chunked transmit-and-display gets one reply
     (KittyProtocolRobustnessTests).
-  - A FIFO under `/tmp` named like a `t=t` temporary file blocks the
-    `open`, and the session's thread with it, until a writer appears. Only
-    a local program can arrange this. `O_NONBLOCK` would fix it. Still so on 2026-11-27 (the `open` in
-    `executeTransmitTemporaryFile` has no `O_NONBLOCK`); kept out of
-    [bugs/](bugs/) because only a local program can make the FIFO.
+  - Fixed: a FIFO under `/tmp` named like a `t=t` temporary file no longer
+    blocks the session. Files are checked with `lstat` to be regular files
+    and opened with `O_NONBLOCK` (master, 2026-12-02, “Read kitty graphics
+    files and shared memory as kitty does”).
   - `t=f` reads any regular file the user can read except a denylist, by the
     protocol's design. The owner did not decide to restrict it further
     (owner-queue.md Q23 item 9). Its two defects, three denylist entries
     that never matched and error replies that told which paths exist, were
     fixed on 2026-11-22 (unit `kitty-file-denylist`): the denylist matches
     after resolution, and every `t=f` failure gets the specification's one
-    reply, `EBADF:Failed to read image file`.
+    reply, `EBADF:Failed to read image file`. A file over the data budget is
+    still refused, where kitty reads part of it.
   - Still distinguishable after that fix, by timing only: a missing,
     denied or oversized path fails before any read, while a readable file
     that is not an image is read in full (up to the cap) before it fails.
-  - `t=f` checks the resolved path and then reads by that path, so a local
-    program that swaps a symlink between the check and the read can make
-    it read a denied file. A hard link to a denied file, made by a local
-    program, is not caught either. Both need a local program that can
-    already read the file.
-  - `t=t` and `t=s` replies still differ by cause (`t=t`: outside the
-    temporary directory, no `tty-graphics-protocol` in the name, cannot
-    open, not a regular file, over the cap; `t=s`: the system's error
-    text), so they reveal whether a temporary file or shared memory object
-    of a given name exists. Their names are confined to temporary files
-    and shared memory.
-  - The `S=` and `O=` keys are parsed and ignored.
-  - A string cut at 1 MiB, the rest printed as text (OSC as well as APC): [bugs/2-wrong-behavior-osc-or-apc-over-1mib-prints-rest-as-text.md](bugs/2-wrong-behavior-osc-or-apc-over-1mib-prints-rest-as-text.md) (checked 2026-11-27).
-- **Meanwhile:** the items not linked to a file are left as they are: by
-  design, needing a local program (the FIFO, the `t=f` and `t=t` items),
-  or (the `S=` and `O=` keys) a part of the protocol not implemented.
+    Checked 2026-12-02.
+  - Fixed for symlinks: `t=f` now checks the path of the file actually
+    opened (`F_GETPATH`), resolves the name again and compares device and
+    inode, so swapping a symlink between the check and the read is caught.
+    A hard link to a denied file, made by a local program that can already
+    read it, is still not caught, because `F_GETPATH` reports the name
+    looked up most recently. Checked 2026-12-02.
+  - Fixed: `t=t` and `t=s` no longer reply by cause. Every failure to read
+    gets `EBADF:Failed to read image file`, as in kitty; data that was read
+    but is not a usable image gets kitty's decoder reply. That a transmission
+    succeeds still tells a program that the file or object exists, as in
+    kitty (owner-queue.md Q35).
+  - Fixed: `S=` and `O=` are honored for files, temporary files and shared
+    memory, and `o=z` is inflated for every medium.
+  - An OSC string cut at 1 MiB, the rest printed as text: [bugs/2-wrong-behavior-osc-over-1mib-prints-rest-as-text.md](bugs/2-wrong-behavior-osc-over-1mib-prints-rest-as-text.md) (checked 2026-12-02). An APC string over 1 MiB is now dropped.
+- **Meanwhile:** the items not marked fixed and not linked to a file are
+  left as they are: by design or needing a local program (the `t=f`
+  items).
 - **Found:** 2026-11-21, units `integer-findings-fixes-3` and `-4` and their
   reviews; the remaining `t=f`, `t=t` and `t=s` items on 2026-11-22, unit
   `kitty-file-denylist`.
@@ -1233,6 +1235,26 @@ tests in `ShellIntegrationOfflineTcshFromZshInstallerTests` and its subclasses.
   fix, which touches nothing it uses; `vm.swapusage` showed 29.7 GB of
   30.7 GB in use, with other lanes building. The whole suite was run again
   and passed.
+- **Again 2026-12-02:** the FramerFlowLedger test failed twice more in
+  whole-suite runs during the kitty graphics work, again at about 5.1 s
+  under machine load, in changes that touch nothing it uses.
+- **Why it depends on timing:** the test holds one session's executor
+  paused, sends five bytes to a second session marked as a background
+  session, and then loops calling `sync()` until the ledger has counted
+  five executed bytes or a wall-clock deadline of five seconds
+  (`Date(timeIntervalSinceNow: 5)`) passes. A background session yields to
+  the busy one after each token, so how soon its tokens run depends on how
+  the executor threads are scheduled; on a loaded machine that can take
+  more than five seconds, the loop gives up with fewer than five bytes
+  counted, and the assertion fails. Nothing in the test is wrong in logic;
+  it needs a condition to wait on instead of a deadline (for example an
+  expectation fulfilled by the ledger's wake-up callback, with a generous
+  timeout), or the deadline raised well past any scheduling delay.
+- **Not done:** the test was not disabled or changed here. By test-speed.md
+  section 3 it probably meets the definition of flaky (it failed in full
+  runs and passed when run alone on 2026-11-26; whether it was run alone
+  on the commits of 2026-12-02 was not recorded); disabling it, and reporting it in
+  owner-queue.md, is the orchestrator's step.
 - **Found:** 2026-11-26, closing checks and a gate.
 
 ## Loose ends in the combined sanitizer run
@@ -1485,6 +1507,15 @@ Fixed: `-[iTermTip attributedString]`, whose only caller is the tip window's Sha
   the nullability baseline stays empty. Both test classes report their
   site in the targeted sanitizer run before the guards and pass after.
   The combined check runs again at tonight's closing checks.
+- **Outcome, 2026-12-02:** the night's closing checks, run in the night
+  clone's full-suite lane over the night's four fix commits and those of
+  the two nights before, passed: the combined run (log
+  `tmp/closing-combined-20261202.log` in the night clone) gave tests PASS
+  and nullability PASS with no report outside the empty baseline (integer
+  informational, 15 reports at 12 locations, as before); the thread run
+  and the x86_64 build passed too. The units this entry kept pending left
+  claims.md (the night's report, `tmp/swift-migration-night-2026-12-02.md`
+  in the night clone).
 - **Found:** 2026-11-30, the night's closing checks.
 
 ## A WebSocket client that sends close and then never reads keeps its connection, noted 2026-12-01
@@ -1553,4 +1584,83 @@ Fixed: `-[iTermTip attributedString]`, whose only caller is the tip window's Sha
   guards for the SDK call; for the session without a profile, a guard or a
   test that gives the session a profile, which is the owner's test), with
   rows in nullability-triage.tsv, then runs the combined check again.
+- **Done 2026-12-02:** the WebSocket close frame report was judged
+  `sdk-claim` and fixed by a guard that skips appending a nil payload,
+  which did nothing. The four profile reports were judged `test-only`:
+  every app path sets a session's profile, which `-setProfile:` asserts
+  is non-nil, before `-setScreenSize:parent:` creates the text view, so
+  only the test reached those lines with a nil profile, and the test now
+  gives its session the default profile. Rows in nullability-triage.tsv
+  (nullability-triage.md section 15); the baseline stays empty (unit
+  `combined-run-nullability-reports-2026-12-01`). Both test classes
+  report the five locations in the targeted sanitizer run before the
+  change and none after. The combined check runs again at tonight's
+  closing checks.
+- **Outcome, 2026-12-02:** the night's closing checks, run in the night
+  clone's full-suite lane over the night's four fix commits and those of
+  the two nights before, passed: the combined run (log
+  `tmp/closing-combined-20261202.log` in the night clone) gave tests PASS
+  and nullability PASS with no report outside the empty baseline (integer
+  informational, 15 reports at 12 locations, as before); the thread run
+  and the x86_64 build passed too. The units this entry kept pending left
+  claims.md (the night's report, `tmp/swift-migration-night-2026-12-02.md`
+  in the night clone).
 - **Found:** 2026-12-01, the night's closing checks.
+
+## A lane's first test run can be killed by run_tests.expect's watchdog during a cold compile, noted 2026-12-02
+
+- **Where:** `tools/run_tests.expect`, its 300-second no-output watchdog,
+  in a build lane whose build products are cold or stale.
+- **What:** the first targeted run of the night in lane 1 was stopped by
+  the watchdog before any test ran: the address-sanitized compile printed
+  nothing for 300 seconds on the loaded machine. Setting
+  `RUN_TESTS_STALL_SECONDS=1500` for targeted runs avoided it.
+- **Meanwhile:** the night's briefs tell authors and reviewers to set
+  `RUN_TESTS_STALL_SECONDS=1500` for targeted runs. The watchdog of the
+  whole suite was left as it is.
+- **Found:** 2026-12-02, by the author of the night's fix for the kitty
+  chain depth limit (that fix was later dropped in favor of master's).
+
+## The full-suite lane's build failed once on a stale precompiled header, noted 2026-12-02
+
+- **Where:** `<lanes>/lane-3/Build/Intermediates.noindex/PrecompiledHeaders`.
+- **What:** the gate's `tools/build.sh` failed at once with “File
+  .../GeneratedModuleMaps/BrowserExtensionShared.modulemap has been
+  modified since the precompiled header ... was built” (target
+  iTerm2SharedARC). The change being gated touched only Swift sources and
+  a test. Removing that `PrecompiledHeaders` directory and building again
+  passed, so the products, not the change, were at fault.
+- **Meanwhile:** if it recurs, remove the directory and build again.
+- **Found:** 2026-12-02, the gate of the night's fix for the kitty chain
+  depth limit (that fix was later dropped in favor of master's).
+
+## kitty ignores an unterminated escape code past 256 KiB; iTerm2's limit is 1 MiB, noted 2026-12-02
+
+- **Where:** `sources/VT100/VT100XtermParser.m`, `kXtermParserMaxStringLength`
+  (1 MiB); kitty's `MAX_ESCAPE_CODE_LENGTH` (`BUF_SZ / 4`, 256 KiB) in
+  `kitty/vt-parser.c` at tag v0.51.1.
+- **What:** an APC string (a kitty graphics command) over iTerm2's limit is
+  now dropped and holds at most 1,048,576 bytes (an `ESC ]` kept inside it
+  counts against the limit). The byte that would pass the limit and
+  everything after it are given back to be parsed as ordinary output, so
+  the rest of the payload is printed as text, which is what kitty does past
+  its own limit. One exception: when the bytes at the limit are an `ESC ]`
+  inside the APC, both are given back, they begin an OSC, and the rest of
+  the APC is read as a malformed OSC and swallowed silently up to its
+  terminator instead of printed (and that malformed OSC is never capped;
+  see the OSC file). kitty's 256 KiB limit applies only while the
+  terminator has not yet arrived: `accumulate_st_terminated_esc_code` in
+  vt-parser.c checks the length only when it has not found the
+  terminator in the bytes read so far, and accepts a code of any length
+  whose terminator is already there. So an APC between 256 KiB and 1 MiB
+  that arrives over several reads is usually ignored by kitty, which then
+  prints the rest, while iTerm2 carries it out.
+  kitty also sends an over-long OSC 52 in parts instead of ignoring it.
+  The OSC side, cut at 1 MiB and carried out, is
+  [bugs/2-wrong-behavior-osc-over-1mib-prints-rest-as-text.md](bugs/2-wrong-behavior-osc-over-1mib-prints-rest-as-text.md).
+- **Meanwhile:** left as it is; kept out of [bugs/](bugs/) because carrying
+  out a command kitty would ignore harms nothing that a well-behaved
+  program sends (kitty's protocol asks for chunks of 4096 bytes).
+- **Found:** 2026-12-02, in the review of the APC parser fix; corrected the
+  same day after master's commit “Read kitty graphics commands and answer
+  failures as kitty does” began dropping over-long APC strings.

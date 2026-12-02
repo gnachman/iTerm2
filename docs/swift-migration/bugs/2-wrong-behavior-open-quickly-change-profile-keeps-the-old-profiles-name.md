@@ -12,4 +12,4 @@
 
 **Found:** 2026-11-30, by hands-on QA of browser sessions on a test VM.
 
-**Checked against the tree:** 2026-12-01: the Open Quickly change-profile branch, `setProfile:preservingName:adjustWindow:`, `profileNameDidChangeTo:`, the profile switch in `PTYSession+Browser.swift`, and the other callers that pass `preservingName:YES`.
+**Checked against the tree:** 2026-12-02: the Open Quickly change-profile branch, `setProfile:preservingName:adjustWindow:`, `profileNameDidChangeTo:`, the profile switch in `PTYSession+Browser.swift`, and the other callers that pass `preservingName:YES`.
