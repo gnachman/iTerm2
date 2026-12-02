@@ -208,8 +208,14 @@ final class KittyStalePlacementTests: XCTestCase {
         XCTAssertTrue(controller.draws().contains { $0.imageID == 0 && $0.placementID == 3 },
                       "the id-less image's placement should be displayed")
 
-        // Delete it (d=n resolves the last image by its number 0 and removes placement 3).
+        // As in kitty, a placement of an image with no id has no placement id of its own, so a
+        // delete naming placement 3 does not match it.
         controller.execute(command: KittyImageCommand("a=d,d=n,I=0,p=3,q=2")!)
+        XCTAssertTrue(controller.draws().contains { $0.imageID == 0 && $0.placementID == 3 },
+                      "a placement id does not address a placement of an image with no id")
+        // kitty's d=n with I=0 addresses the newest image whose number is 0, which here is the
+        // image with no id, and with no p= it removes all of that image's placements.
+        controller.execute(command: KittyImageCommand("a=d,d=n,I=0,q=2")!)
         XCTAssertFalse(controller.draws().contains { $0.imageID == 0 && $0.placementID == 3 },
                        "deleting must remove the id-less image's placement")
     }
@@ -253,8 +259,8 @@ final class KittyStalePlacementTests: XCTestCase {
     }
 
     // Evicting an image deletes its placements and, as in kitty, the placements positioned
-    // relative to them, even when they belong to a still-resident image: their parent is gone for
-    // good, so they could never be drawn again.
+    // relative to them when the draws are next built, even when they belong to a still-resident
+    // image: their parent is gone for good, so they could never be drawn again.
     func testEvictionDeletesRelativeChildOfResidentImage() {
         let controller = makeController(imageCacheBudget: 40000)  // holds two 64x64 images, not three
 
@@ -267,6 +273,7 @@ final class KittyStalePlacementTests: XCTestCase {
         controller.execute(command: KittyImageCommand("a=t,f=100,t=d,i=8,q=2;\(greenPNGBase64)")!)
         XCTAssertFalse(controller.hasPlacement(imageID: 3, placementID: 5),
                        "the evicted image's own placement should be removed")
+        _ = controller.draws()
         XCTAssertFalse(controller.hasPlacement(imageID: 7, placementID: 6),
                        "evicting image 3 deletes the placement relative to its placement")
     }
@@ -292,29 +299,28 @@ final class KittyStalePlacementTests: XCTestCase {
                       "freeing a later id-less image must not remove an earlier id-less image's live placement")
     }
 
-    // d=i,i=0 addresses id-less images. It must remove their placements (regression guard).
-    func testDeleteByImageIdZeroRemovesIdlessPlacement() {
+    // As in kitty, d=i needs a nonzero image id: d=i,i=0 deletes nothing, not even the placement
+    // of an image sent without an id.
+    func testDeleteByImageIdZeroKeepsIdlessPlacement() {
         let controller = makeController()
 
         controller.execute(command: KittyImageCommand("a=T,f=100,t=d,p=1,q=2;\(redPNGBase64)")!)
         XCTAssertTrue(controller.draws().contains { $0.imageID == 0 && $0.placementID == 1 })
 
         controller.execute(command: KittyImageCommand("a=d,d=i,i=0,q=2")!)
-        XCTAssertFalse(controller.draws().contains { $0.imageID == 0 && $0.placementID == 1 },
-                       "d=i,i=0 must remove id-less image placements")
+        XCTAssertTrue(controller.draws().contains { $0.imageID == 0 && $0.placementID == 1 },
+                      "d=i,i=0 must not remove id-less image placements")
     }
 
-    // d=i,i=0 targets only the most recently stored id-less image, not every id-less image ever
-    // displayed.
+    // As in kitty, d=i,i=0 names no image, so an id-less image's placement survives it.
     func testDeleteByImageIdZeroKeepsOtherIdlessPlacements() {
         let controller = makeController()
 
-        // Display id-less image A at placement 1, then transmit a second id-less image B, which is
-        // now the most recently stored id-less image.
+        // Display id-less image A at placement 1, then transmit a second id-less image B.
         controller.execute(command: KittyImageCommand("a=T,f=100,t=d,p=1,q=2;\(redPNGBase64)")!)
         controller.execute(command: KittyImageCommand("a=t,f=100,t=d,q=2;\(greenPNGBase64)")!)
 
-        // d=i,i=0 addresses the current id-less image (B), which has no placement, so A must survive.
+        // As in kitty, d=i,i=0 names no image, so an id-less image's placement survives it.
         controller.execute(command: KittyImageCommand("a=d,d=i,i=0,q=2")!)
         XCTAssertTrue(controller.draws().contains { $0.imageID == 0 && $0.placementID == 1 },
                       "d=i,i=0 must not delete an earlier id-less image's placement")

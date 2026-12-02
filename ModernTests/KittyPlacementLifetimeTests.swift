@@ -323,8 +323,9 @@ final class KittyPlacementLifetimeTests: XCTestCase {
     }
 
     // A guard for the invariant that the per-image placement count stays exact when placements are
-    // removed by cascade; not a test of a finding. A placement removed because its parent was
-    // deleted no longer counts for its image.
+    // removed because their parent was deleted; not a test of a finding. As in kitty, such a
+    // placement is removed when the draws are next built, it no longer counts for its image, and
+    // its image, left with no placements, is freed.
     func testPlacementRemovedByCascadeIsNotCounted() {
         let (controller, _) = makeController(budget: 3 * 256 + 100)
         run(controller, "a=T,f=32,s=8,v=8,i=4,C=1,q=2;" + rgba(width: 8, height: 8))
@@ -332,10 +333,12 @@ final class KittyPlacementLifetimeTests: XCTestCase {
         run(controller, "a=t,f=32,s=8,v=8,i=1,q=2;" + rgba(width: 8, height: 8))
         run(controller, "a=p,i=1,p=1,P=2,Q=1,q=2")
         run(controller, "a=d,d=i,i=2,p=1,q=2")
+        _ = controller.draws()
         XCTAssertFalse(controller.hasPlacement(imageID: 1, placementID: 1))
-        run(controller, "a=t,f=32,s=8,v=8,i=3,q=2;" + rgba(width: 8, height: 8))
-        XCTAssertTrue(controller.hasPlacement(imageID: 4, placementID: 0))
+        XCTAssertTrue(controller.placementCountsAreExact)
+        // Images 4 and 2 remain; image 1 was freed with its last placement.
         XCTAssertEqual(controller.storedImageCount, 2)
+        XCTAssertTrue(controller.hasPlacement(imageID: 4, placementID: 0))
     }
 
     // A guard for the invariant that placements never form a cycle of parents; not a test of a

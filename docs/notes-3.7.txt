@@ -531,3 +531,9 @@ Bug Fixes:
   memory with many images. Sending an image
   again under the same id now removes its
   earlier placements, as kitty does.
+- Kitty graphics delete commands now behave as
+  in kitty: lowercase ones keep the image data,
+  deleting everything on screen spares images in
+  the scrollback, and deleting by position or
+  stacking order no longer removes images shown
+  with Unicode placeholders.

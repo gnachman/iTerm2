@@ -409,7 +409,8 @@ final class KittyGraphicsReplyTests: XCTestCase {
     // MARK: - Which keys make a placement relative
 
     // P= alone makes a placement relative to a placement of the parent image: the cursor does not
-    // move, and deleting the parent's placement deletes this one too.
+    // move, and deleting the parent's placement deletes this one too when the draws are next
+    // built, as kitty deletes it when it builds the next frame.
     func testPutWithOnlyAParentImageIsRelativeToThatImagesPlacement() {
         let (controller, delegate) = makeController()
         run(controller, "a=T,f=100,t=d,i=9,p=4,c=1,r=1,q=2;" + redPNGBase64)
@@ -420,6 +421,7 @@ final class KittyGraphicsReplyTests: XCTestCase {
         XCTAssertTrue(controller.hasPlacement(imageID: 5, placementID: 0))
         XCTAssertEqual(delegate.cursorMoves, 1, "a relative placement does not move the cursor")
         run(controller, "a=d,d=i,i=9,p=4,q=2")
+        _ = controller.draws()
         XCTAssertFalse(controller.hasPlacement(imageID: 5, placementID: 0),
                        "deleting the parent placement deletes its relative child")
     }
