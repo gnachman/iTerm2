@@ -5,8 +5,9 @@
 //  The tab selection in a real terminal window: switching tabs with the
 //  keyboard ends it, closing a selected tab keeps the rest, dragging a tab
 //  ends it, and the “Select tabs on mouse-down?” setting reaches new windows
-//  without changing what Cmd- and Shift-click do. These drive the real tab
-//  bar of a terminal window with NSEvents.
+//  without changing what Cmd- and Shift-click do, and a Cmd-double-click
+//  edits the tab's title without switching to it or ending the selection.
+//  These drive the real tab bar of a terminal window with NSEvents.
 //
 
 import XCTest
@@ -23,6 +24,9 @@ final class TabMultiSelectionWindowTests: XCTestCase {
     }
 
     override func tearDown() {
+        if let window = fixture?.window, let sheet = window.attachedSheet {
+            window.endSheet(sheet, returnCode: .alertSecondButtonReturn)
+        }
         if dragDriver != nil {
             PSMTabDragAssistant.shared().finishDrag()
             PSMTabDragAssistant.shared().dragSessionDriver = savedDragDriver
@@ -101,6 +105,39 @@ final class TabMultiSelectionWindowTests: XCTestCase {
         for index in others {
             try click(all[index], modifiers: .command)
         }
+    }
+
+    // A double-click: a click, then a second one with a click count of 2.
+    private func doubleClick(_ tab: PTYTab,
+                             firstModifiers: NSEvent.ModifierFlags,
+                             secondModifiers: NSEvent.ModifierFlags) throws {
+        try click(tab, modifiers: firstModifiers)
+        try click(tab, modifiers: secondModifiers, clickCount: 2)
+    }
+
+    // The text field of the open Set Tab Title sheet.
+    private func titleSheetField() throws -> NSTextField {
+        let window = try XCTUnwrap(fixture?.window)
+        let sheet = try XCTUnwrap(window.attachedSheet, "No title sheet is open")
+        func editableField(in view: NSView) -> NSTextField? {
+            if let field = view as? NSTextField, field.isEditable {
+                return field
+            }
+            return view.subviews.lazy.compactMap { editableField(in: $0) }.first
+        }
+        let contentView = try XCTUnwrap(sheet.contentView)
+        return try XCTUnwrap(editableField(in: contentView), "The title sheet has no text field")
+    }
+
+    // Press OK (or Cancel) on the open Set Tab Title sheet.
+    private func endTitleSheet(_ returnCode: NSApplication.ModalResponse) throws {
+        let window = try XCTUnwrap(fixture?.window)
+        let sheet = try XCTUnwrap(window.attachedSheet, "No title sheet is open")
+        window.endSheet(sheet, returnCode: returnCode)
+    }
+
+    private func titleOverride(of tab: PTYTab) -> String? {
+        return tab.titleOverride
     }
 
     private func selectedIndexes() throws -> [Int] {
@@ -189,6 +226,62 @@ final class TabMultiSelectionWindowTests: XCTestCase {
                 XCTAssertEqual(try selectedIndexes(), [0, 1, 2, 3], label)
                 XCTAssertEqual(try currentIndex(), 1, label)
             }
+        }
+    }
+
+    // MARK: - Cmd-double-click
+
+    func testCmdDoubleClickKeepsTheSelectionAndTheTabOnShow() throws {
+        try withAdvancedSetting("DoubleClickTabToEdit", false) {
+            // Letting go of Cmd before the second click makes no difference:
+            // the first click decides.
+            for secondModifiers: NSEvent.ModifierFlags in [.command, []] {
+                let label = "second click with \(secondModifiers.isEmpty ? "no modifiers" : "Cmd")"
+                let all = try tabs()
+                try cmdSelect([3], active: 1)
+                XCTAssertEqual(try selectedIndexes(), [1, 3], "precondition, \(label)")
+                try doubleClick(all[3], firstModifiers: .command, secondModifiers: secondModifiers)
+                XCTAssertEqual(try selectedIndexes(), [1, 3], label)
+                XCTAssertEqual(try currentIndex(), 1, label)
+            }
+        }
+    }
+
+    func testCmdDoubleClickEditsTheDoubleClickedTabsTitleInPlace() throws {
+        try withAdvancedSetting("DoubleClickTabToEdit", true) {
+            let all = try tabs()
+            all[1].titleOverride = "one"
+            all[3].titleOverride = "three"
+            try cmdSelect([3], active: 1)
+            try doubleClick(all[3], firstModifiers: .command, secondModifiers: [])
+            XCTAssertEqual(try selectedIndexes(), [1, 3])
+            XCTAssertEqual(try currentIndex(), 1)
+
+            let field = try titleSheetField()
+            XCTAssertEqual(field.stringValue, "three")
+            field.stringValue = "renamed"
+            try endTitleSheet(.alertFirstButtonReturn)
+            XCTAssertEqual(titleOverride(of: all[3]), "renamed")
+            XCTAssertEqual(titleOverride(of: all[1]), "one")
+            XCTAssertEqual(try selectedIndexes(), [1, 3])
+            XCTAssertEqual(try currentIndex(), 1)
+        }
+    }
+
+    func testPlainDoubleClickSwitchesToTheTabAndEditsItsTitle() throws {
+        try withAdvancedSetting("DoubleClickTabToEdit", true) {
+            let all = try tabs()
+            all[2].titleOverride = "two"
+            try cmdSelect([3], active: 1)
+            try doubleClick(all[2], firstModifiers: [], secondModifiers: [])
+            XCTAssertEqual(try selectedIndexes(), [])
+            XCTAssertEqual(try currentIndex(), 2)
+
+            let field = try titleSheetField()
+            XCTAssertEqual(field.stringValue, "two")
+            field.stringValue = "renamed"
+            try endTitleSheet(.alertFirstButtonReturn)
+            XCTAssertEqual(titleOverride(of: all[2]), "renamed")
         }
     }
 }

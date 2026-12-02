@@ -4650,14 +4650,16 @@ typedef struct {
                 return;
             }
 
-            case 2:
+            case 2: {
                 // A Cmd-double-click is a double-click. If its first click
                 // toggled this tab, put the selection back. That click decides,
                 // not this one, so letting go of Cmd before the second click
-                // still undoes the toggle.
-                [self undoTabMultiSelectionToggleOf:cell.representedObject];
-                [self tabDoubleClick:cell];
+                // still undoes the toggle, and the delegate is told so it can
+                // leave the selection and the tab on show alone.
+                const BOOL fromSelectionToggle = [self undoTabMultiSelectionToggleOf:cell.representedObject];
+                [self tabDoubleClick:cell fromSelectionToggle:fromSelectionToggle];
                 return;
+            }
 
             default:
                 return;
@@ -5300,15 +5302,16 @@ static CFAbsoluteTime gDragMoveFirstTime = 0;
 }
 
 // Put the multiple selection back as it was before the last Cmd-click toggled
-// `item`. Does nothing if that click toggled another tab.
-- (void)undoTabMultiSelectionToggleOf:(NSTabViewItem *)item {
+// `item`. Does nothing and returns NO if that click toggled another tab.
+- (BOOL)undoTabMultiSelectionToggleOf:(NSTabViewItem *)item {
     if (!item || _toggledTabViewItem != item) {
-        return;
+        return NO;
     }
     NSHashTable<NSTabViewItem *> *before = [[_multiSelectionBeforeToggle retain] autorelease];
     [self forgetTabMultiSelectionToggle];
     [self setTabMultiSelection:before];
     DLog(@"Cmd-double-click on %@: multiple selection back to %@", item, [self multiSelectedTabViewItems]);
+    return YES;
 }
 
 - (NSArray<PSMTabBarCell *> *)multiSelectionTintedCells {
@@ -5350,9 +5353,9 @@ static CFAbsoluteTime gDragMoveFirstTime = 0;
     }
 }
 
-- (void)tabDoubleClick:(id)sender {
-    if ([[self delegate] respondsToSelector:@selector(tabView:doubleClickTabViewItem:)]) {
-        [[self delegate] tabView:[self tabView] doubleClickTabViewItem:[sender representedObject]];
+- (void)tabDoubleClick:(id)sender fromSelectionToggle:(BOOL)fromSelectionToggle {
+    if ([[self delegate] respondsToSelector:@selector(tabView:doubleClickTabViewItem:fromSelectionToggle:)]) {
+        [[self delegate] tabView:[self tabView] doubleClickTabViewItem:[sender representedObject] fromSelectionToggle:fromSelectionToggle];
     }
 }
 
@@ -5793,7 +5796,7 @@ static CFAbsoluteTime gDragMoveFirstTime = 0;
     NSAccessibilityPostNotification(self, NSAccessibilityValueChangedNotification);
 }
 
-- (void)tabView:(NSTabView *)tabView doubleClickTabViewItem:(NSTabViewItem *)tabViewItem {
+- (void)tabView:(NSTabView *)tabView doubleClickTabViewItem:(NSTabViewItem *)tabViewItem fromSelectionToggle:(BOOL)fromSelectionToggle {
 }
 
 - (BOOL)tabView:(NSTabView *)aTabView shouldSelectTabViewItem:(NSTabViewItem *)tabViewItem {

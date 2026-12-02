@@ -10163,13 +10163,18 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
             [session.shell originalCommand] ?: NSLocalizedStringWithDefaultValue(@"PseudoTerminal.None", nil, [NSBundle mainBundle], @"None", @"Shown when there is no command")];
 }
 
-- (void)tabView:(NSTabView *)tabView doubleClickTabViewItem:(NSTabViewItem *)tabViewItem {
-    if (!tabViewItem) {
+- (void)tabView:(NSTabView *)tabView doubleClickTabViewItem:(NSTabViewItem *)tabViewItem fromSelectionToggle:(BOOL)fromSelectionToggle {
+    PTYTab *tab = [PTYTab castFrom:tabViewItem.identifier];
+    if (!tab) {
         return;
     }
-    [tabView selectTabViewItem:tabViewItem];
+    // A Cmd-double-click keeps the tab selection and the tab on show, so it
+    // edits the double-clicked tab where it is.
+    if (!fromSelectionToggle) {
+        [tabView selectTabViewItem:tabViewItem];
+    }
     if ([iTermAdvancedSettingsModel doubleClickTabToEdit]) {
-        [self openEditTabTitleWindow];
+        [self openEditTabTitleWindowForTab:tab];
     }
 }
 
@@ -10192,6 +10197,10 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
 }
 
 - (void)openEditTabTitleWindow {
+    [self openEditTabTitleWindowForTab:self.currentTab];
+}
+
+- (void)openEditTabTitleWindowForTab:(PTYTab *)tab {
     NSAlert *alert = [[[NSAlert alloc] init] autorelease];
     alert.messageText = NSLocalizedStringWithDefaultValue(@"PseudoTerminal.SetTabTitle", nil, [NSBundle mainBundle], @"Set Tab Title", @"Title of the dialog for setting a tab title");
     alert.informativeText = NSLocalizedStringWithDefaultValue(@"PseudoTerminal.TabTitleHelp", nil, [NSBundle mainBundle], @"If this is empty, the tab takes the active session’s title. Variables and function calls enclosed in \\(…) will be replaced with their evaluation. This interpolated string is evaluated in the tab’s context.", @"Explanatory text in the set-tab-title dialog");
@@ -10204,7 +10213,7 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
     _currentTabTitleTextFieldDelegate.contextMistakeText = NSLocalizedStringWithDefaultValue(@"PseudoTerminal.TabTitleContextMistake", nil, [NSBundle mainBundle], @"This interpolated string is evaluated in the tab’s context, not the session’s context. To access variables in the current session, use currentSession.sessionVariableNameHere", @"Warning shown when a tab title interpolated string references session variables incorrectly");
     titleTextField.editable = YES;
     titleTextField.selectable = YES;
-    titleTextField.stringValue = self.currentTab.variablesScope.tabTitleOverrideFormat ?: @"";
+    titleTextField.stringValue = tab.variablesScope.tabTitleOverrideFormat ?: @"";
     alert.accessoryView = titleTextField;
     [alert addButtonWithTitle:iTermLocalizedOK()];
     [alert addButtonWithTitle:iTermLocalizedCancel()];
@@ -10219,10 +10228,11 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
     [NSApp activateIgnoringOtherApps:YES];
     [alert beginSheetModalForWindow:self.window completionHandler:^(NSModalResponse returnCode) {
         [weakSelf releaseTabTitleTextFieldDelegate];
-        if (returnCode == NSAlertFirstButtonReturn) {
+        // Nothing to rename if the tab closed while the sheet was open.
+        if (returnCode == NSAlertFirstButtonReturn && [weakSelf.tabs containsObject:tab]) {
             // Show the tab being renamed.
-            [weakSelf endTabBarSearchIfCurrentTabIsHidden];
-            [weakSelf setCurrentTabTitle:titleTextField.stringValue];
+            [weakSelf endTabBarSearchIfTabIsHidden:tab];
+            [weakSelf setTitle:titleTextField.stringValue ofTab:tab];
         }
     }];
     [titleTextField.window makeFirstResponder:titleTextField];
@@ -10234,7 +10244,10 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
 }
 
 - (void)setCurrentTabTitle:(NSString *)title {
-    PTYTab *tab = self.currentTab;
+    [self setTitle:title ofTab:self.currentTab];
+}
+
+- (void)setTitle:(NSString *)title ofTab:(PTYTab *)tab {
     // Only a real change to a shown tab: OK with the same title changes
     // nothing, so no new title would arrive to check.
     if (tab &&
