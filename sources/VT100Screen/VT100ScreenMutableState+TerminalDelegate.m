@@ -1626,6 +1626,7 @@ typedef struct {
     [self.currentGrid scrollRect:[self.currentGrid scrollRegionRect]
                           downBy:MIN(self.currentGrid.size.height, n)
                        softBreak:NO];
+    [self scrollKittyPlacementsDownBy:MIN(self.currentGrid.size.height, n)];
     [self clearTriggerLine];
 }
 
@@ -2050,6 +2051,13 @@ typedef struct {
 
 - (void)terminalClearScreen {
     DLog(@"begin");
+    if (self.currentGrid == self.altGrid) {
+        // This clears the alternate screen when entering it with DECSET 1049 and when leaving it
+        // with DECRST 1047. kitty deletes the alternate screen's placements for 1049 and keeps
+        // them for 1047, which in kitty also keeps the alternate screen's text. iTerm2 clears the
+        // text for 1047, so the placements go with it.
+        [_alternateKittyImageController clearPlacementsOnScreenOnly:NO screenTop:self.kittyScreenTopAbsLine];
+    }
     [self eraseScreenAndRemoveSelection];
 }
 
@@ -2100,6 +2108,9 @@ typedef struct {
             [delegate screenAskAboutClearingScrollback];
         } name:@"clear scrollback buffer"];
         return;
+    }
+    if (!iTermKittyImageController.clearingScrollbackKeepsOnScreenPlacements) {
+        [self.kittyImageController clearPlacementsOnScreenOnly:NO screenTop:self.kittyScreenTopAbsLine];
     }
     [self clearScrollbackBuffer];
     [self addSideEffect:^(id<VT100ScreenDelegate>  _Nonnull delegate) {
@@ -4555,7 +4566,7 @@ willExecuteToken:(VT100Token *)token
 }
 
 - (void)terminalDidReceiveKittyImageCommand:(iTermKittyImageCommand *)kittyImageCommand {
-    [_kittyImageController executeCommand:kittyImageCommand];
+    [self.kittyImageController executeCommand:kittyImageCommand];
 }
 
 - (void)terminalDidReceiveKittyDragAndDrop:(NSString *)content {

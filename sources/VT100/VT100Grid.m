@@ -1081,14 +1081,22 @@ makeCursorLineSoft:(BOOL)makeCursorLineSoft {
         if (sentToLineBuffer) {
             *sentToLineBuffer = YES;
         }
+        if (!lineBuffer) {
+            [delegate_ gridWillScrollUpRowsFrom:0 through:size_.height - 1 grid:self intoLineBuffer:NO];
+        }
         return [self scrollWholeScreenUpIntoLineBuffer:lineBuffer
                                    unlimitedScrollback:unlimitedScrollback];
     } else {
         // Scroll a region
 
         int numLinesDropped = 0;
+        const BOOL appendsToLineBuffer = (scrollTop == 0 && useScrollbackWithRegion && ![self haveColumnScrollRegion]);
+        [delegate_ gridWillScrollUpRowsFrom:scrollTop
+                                    through:scrollBottom
+                                       grid:self
+                             intoLineBuffer:appendsToLineBuffer && lineBuffer != nil];
         // Not scrolling the whole screen.
-        if (scrollTop == 0 && useScrollbackWithRegion && ![self haveColumnScrollRegion]) {
+        if (appendsToLineBuffer) {
             // A line is being scrolled off the top of the screen so add it to
             // the scrollback buffer.
             if (sentToLineBuffer) {

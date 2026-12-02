@@ -1838,5 +1838,12 @@ static NSRange NSRangeFromBounds(NSInteger lowerBound, NSInteger upperBound) {
     // only to build a temporary copy.
 }
 
+- (void)gridWillScrollUpRowsFrom:(int)top
+                         through:(int)bottom
+                            grid:(VT100Grid *)grid
+                  intoLineBuffer:(BOOL)intoLineBuffer {
+    // Only the mutable state owns kitty graphics placements.
+}
+
 @end
 

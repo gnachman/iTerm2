@@ -1,0 +1,829 @@
+//
+//  KittyScreenStateTests.swift
+//  ModernTests
+//
+//  How kitty graphics placements follow the screen, as kitty 0.51.1 does it: the main and the
+//  alternate screen have separate images and placements; clearing the screen or resetting the
+//  terminal deletes the placements on the screen and frees images left without any; scrolling
+//  moves placements with the text, inside a scroll region too, clipping a placement at the
+//  region's edge; and placements are drawn again at once when the cell size changes. The cell
+//  is 14x34 pixels, as in the QA runs these expectations come from.
+//
+
+import XCTest
+import AppKit
+@testable import iTerm2SharedARC
+
+final class KittyScreenStateTests: XCTestCase {
+    // Records the replies the terminal sends to the program.
+    private final class ReportingSession: FakeSession {
+        var reports = [String]()
+        override func screenSendReport(_ data: Data) {
+            reports.append(String(decoding: data, as: UTF8.self))
+        }
+    }
+
+    private var session = ReportingSession()
+
+    override func setUp() {
+        super.setUp()
+        session = ReportingSession()
+    }
+
+    private static let cellSize = NSSize(width: 14, height: 34)
+
+    // Raw RGBA pixels of a 4x2-cell image (56x68 pixels), base64 encoded.
+    private static let fourByTwo = Data(repeating: 0xff, count: 56 * 68 * 4).base64EncodedString()
+
+    private func makeConfig(cellSize: NSSize = KittyScreenStateTests.cellSize,
+                            scale: CGFloat = 1,
+                            maxScrollbackLines: Int32,
+                            configure: (VT100MutableScreenConfiguration) -> Void) -> VT100MutableScreenConfiguration {
+        let config = VT100MutableScreenConfiguration()
+        config.sessionGuid = "KittyScreenStateTests"
+        config.cellSize = cellSize
+        config.backingScaleFactor = scale
+        config.maxScrollbackLines = maxScrollbackLines
+        config.unicodeVersion = 9
+        configure(config)
+        config.isDirty = true
+        return config
+    }
+
+    private func makeScreen(width: Int32 = 40,
+                            height: Int32 = 20,
+                            maxScrollbackLines: Int32 = 1000,
+                            configure: (VT100MutableScreenConfiguration) -> Void = { _ in }) -> VT100Screen {
+        let config = makeConfig(maxScrollbackLines: maxScrollbackLines, configure: configure)
+        let screen = VT100Screen()
+        session.screen = screen
+        screen.delegate = session
+        screen.performBlock(joinedThreads: { _, mutableState, _ in
+            mutableState.setConfig(config)
+            mutableState.terminalEnabled = true
+            mutableState.terminal?.termType = "xterm"
+            mutableState.terminal?.encoding = String.Encoding.utf8.rawValue
+            screen.destructivelySetScreenWidth(width, height: height, mutableState: mutableState)
+        })
+        return screen
+    }
+
+    private func feed(_ screen: VT100Screen, _ string: String) {
+        screen.inject(Data(string.utf8))
+        screen.waitForQueuedTokensForTesting()
+        screen.performBlock(joinedThreads: { _, _, _ in })
+        screen.waitForQueuedTokensForTesting()
+    }
+
+    private func inspect(_ screen: VT100Screen, _ block: (VT100ScreenMutableState) -> Void) {
+        screen.performBlock(joinedThreads: { _, mutableState, _ in
+            block(mutableState)
+        })
+    }
+
+    private func kitty(_ keys: String, payload: String = "") -> String {
+        return "\u{1b}_G\(keys);\(payload)\u{1b}\\"
+    }
+
+    // Moves the cursor to a 1-based row and column and transmits and displays a 4x2-cell image
+    // there without moving the cursor and without a reply.
+    private func put(_ id: Int, row: Int, column: Int = 1, extraKeys: String = "") -> String {
+        return "\u{1b}[\(row);\(column)H" + kitty("a=T,f=32,s=56,v=68,i=\(id),C=1,q=2\(extraKeys)",
+                                                   payload: Self.fourByTwo)
+    }
+
+    private func notFound(_ id: Int) -> String {
+        return "\u{1B}_Gi=\(id);ENOENT:Put command refers to non-existent image with id: \(id) and number: 0\u{1B}\\"
+    }
+
+    private func ok(_ id: Int) -> String {
+        return "\u{1B}_Gi=\(id);OK\u{1B}\\"
+    }
+
+    // Sends a put of image `id` and returns the reply, which says whether the image exists.
+    private func putReply(_ screen: VT100Screen, _ id: Int) -> String? {
+        session.reports = []
+        feed(screen, kitty("a=p,i=\(id),C=1"))
+        return session.reports.last
+    }
+
+    // A non-virtual placement as drawn: the image and the 1-based screen rows and columns it
+    // covers. Rows above the screen are zero or negative.
+    private struct Drawn: Equatable, CustomStringConvertible {
+        var imageID: UInt32
+        var firstRow: Int64
+        var lastRow: Int64
+        var firstColumn: Int64
+
+        var description: String {
+            return "image \(imageID) rows \(firstRow)-\(lastRow) column \(firstColumn)"
+        }
+    }
+
+    private func drawn(_ screen: VT100Screen) -> [Drawn] {
+        var result = [Drawn]()
+        inspect(screen) { mutableState in
+            let top = Int64(mutableState.numberOfScrollbackLines) + mutableState.cumulativeScrollbackOverflow
+            let cell = Self.cellSize
+            for draw in mutableState.kittyImageDraws where !draw.virtual {
+                let frame = draw.destinationFrame
+                result.append(Drawn(imageID: draw.imageID,
+                                    firstRow: Int64(floor(frame.minY / cell.height)) - top + 1,
+                                    lastRow: Int64(ceil(frame.maxY / cell.height)) - 1 - top + 1,
+                                    firstColumn: Int64(floor(frame.minX / cell.width)) + 1))
+            }
+        }
+        return result
+    }
+
+    private func image(_ id: UInt32, rows: ClosedRange<Int64>, column: Int64 = 1) -> Drawn {
+        return Drawn(imageID: id, firstRow: rows.lowerBound, lastRow: rows.upperBound, firstColumn: column)
+    }
+
+    // MARK: - Separate stores for the main and alternate screens
+
+    // kitty keeps one set of images and placements per screen. In the alternate screen the main
+    // screen's image is not drawn and its id is unknown; an image made in the alternate screen is
+    // neither drawn nor known after leaving it, while the main image is drawn again; entering the
+    // alternate screen again with 1049 clears it, so its image is gone.
+    func testMainAndAlternateScreensHaveSeparateImages() {
+        let screen = makeScreen()
+        feed(screen, put(1001, row: 3, column: 3))
+        XCTAssertEqual(drawn(screen), [image(1001, rows: 3...4, column: 3)])
+
+        feed(screen, "\u{1b}[?1049h")
+        XCTAssertEqual(drawn(screen), [])
+        XCTAssertEqual(putReply(screen, 1001), notFound(1001))
+
+        feed(screen, put(1002, row: 8, column: 8))
+        XCTAssertEqual(drawn(screen), [image(1002, rows: 8...9, column: 8)])
+
+        feed(screen, "\u{1b}[?1049l")
+        XCTAssertEqual(drawn(screen), [image(1001, rows: 3...4, column: 3)])
+        XCTAssertEqual(putReply(screen, 1002), notFound(1002))
+
+        feed(screen, "\u{1b}[?1049h")
+        XCTAssertEqual(putReply(screen, 1002), notFound(1002))
+    }
+
+    // kitty switches image stores for 47 as for 1049 but 47 clears nothing, so the alternate
+    // screen's image is still there on the next visit.
+    func testMode47KeepsTheAlternateScreensImages() {
+        let screen = makeScreen()
+        feed(screen, "\u{1b}[?47h" + put(1003, row: 2))
+        feed(screen, "\u{1b}[?47l")
+        XCTAssertEqual(drawn(screen), [])
+        feed(screen, "\u{1b}[?47h")
+        XCTAssertEqual(drawn(screen), [image(1003, rows: 2...3)])
+    }
+
+    // A chunked upload in progress belongs to the screen where it started, as kitty keeps one
+    // upload per screen: chunks sent in the other screen begin a separate upload there, and the
+    // first upload completes when its screen is shown again.
+    func testChunkedUploadBelongsToTheScreenWhereItStarted() {
+        let screen = makeScreen()
+        let data = Self.fourByTwo
+        let half = data.index(data.startIndex, offsetBy: (data.count / 2) / 4 * 4)
+        feed(screen, "\u{1b}[2;1H" + kitty("a=T,f=32,s=56,v=68,i=1010,C=1,q=2,m=1", payload: String(data[..<half])))
+        feed(screen, "\u{1b}[?1049h")
+        feed(screen, put(1011, row: 5))
+        XCTAssertEqual(drawn(screen), [image(1011, rows: 5...6)])
+        feed(screen, "\u{1b}[?1049l")
+        feed(screen, kitty("m=0", payload: String(data[half...])))
+        XCTAssertEqual(drawn(screen), [image(1010, rows: 2...3)])
+    }
+
+    // MARK: - Clearing and resetting
+
+    // kitty's ED 2 in the alternate screen deletes the placements on the screen and frees the
+    // images left without placements.
+    func testEraseDisplayInAlternateScreenDeletesPlacementsAndFreesImages() {
+        let screen = makeScreen()
+        feed(screen, "\u{1b}[?1049h" + put(1102, row: 3, column: 3) + "\u{1b}[1;1H\u{1b}[2J")
+        XCTAssertEqual(drawn(screen), [])
+        XCTAssertEqual(putReply(screen, 1102), notFound(1102))
+    }
+
+    // ED 2 on the main screen moves the screen's text into the scrollback, and a placement on
+    // that text goes with it. As kitty does when it clears, an image that has no placements,
+    // such as one that was only transmitted, is freed.
+    func testEraseDisplayOnMainScreenKeepsPlacementsWithTheirTextAndFreesBareImages() {
+        let screen = makeScreen()
+        feed(screen, "text on row 1\r\n" + put(1103, row: 3, column: 3))
+        feed(screen, kitty("a=t,f=32,s=56,v=68,i=1104,q=2", payload: Self.fourByTwo))
+        feed(screen, "\u{1b}[1;1H\u{1b}[2J")
+        // The screen's first four rows, through the image's last row, went into the scrollback.
+        XCTAssertEqual(drawn(screen), [image(1103, rows: -1...0, column: 3)])
+        XCTAssertEqual(putReply(screen, 1104), notFound(1104))
+    }
+
+    private func screenTop(_ screen: VT100Screen) -> Int64 {
+        var result: Int64 = 0
+        inspect(screen) { mutableState in
+            result = Int64(mutableState.numberOfScrollbackLines) + mutableState.cumulativeScrollbackOverflow
+        }
+        return result
+    }
+
+    // ED 2 on the main screen moves the screen's rows into the scrollback up to the last
+    // non-empty one or the last row a placement covers, whichever is lower, and no further: with
+    // the screen's text erased and an image on rows 10-11, eleven rows go, both with plenty of
+    // scrollback and with a full one that has dropped lines.
+    func testEraseDisplayMovesRowsOnlyThroughTheLastImageRow() {
+        for maxScrollbackLines: Int32 in [1000, 50] {
+            let screen = makeScreen(maxScrollbackLines: maxScrollbackLines)
+            feed(screen, String(repeating: "history line\r\n", count: 100) + "\u{1b}[1;1H\u{1b}[J")
+            feed(screen, put(1120, row: 10) + "\u{1b}[1;1H")
+            let before = screenTop(screen)
+            feed(screen, "\u{1b}[2J")
+            XCTAssertEqual(screenTop(screen) - before, 11, "scrollback \(maxScrollbackLines)")
+            XCTAssertEqual(drawn(screen), [image(1120, rows: -1...0)], "scrollback \(maxScrollbackLines)")
+        }
+    }
+
+    // An image on the first two rows of a new screen goes into the scrollback with its two rows
+    // on ED 2, so it is kept.
+    func testEraseDisplayMovesAnImageOnTheFirstRowsIntoTheScrollback() {
+        let screen = makeScreen()
+        feed(screen, put(1121, row: 1) + "\u{1b}[2J")
+        XCTAssertEqual(screenTop(screen), 2)
+        XCTAssertEqual(drawn(screen), [image(1121, rows: -1...0)])
+    }
+
+    // kitty's RIS deletes the placements on the main screen and frees the images left without
+    // placements. Here the screen has no text, so nothing moves into the scrollback and the
+    // placement goes.
+    func testResetDeletesPlacementsOnTheMainScreenAndFreesImages() {
+        let screen = makeScreen()
+        feed(screen, put(1105, row: 3, column: 3) + "\u{1b}[1;1H\u{1b}c")
+        XCTAssertEqual(drawn(screen), [])
+        XCTAssertEqual(putReply(screen, 1105), notFound(1105))
+    }
+
+    // RIS in the alternate screen returns to the main screen and, as in kitty, deletes every
+    // placement of the alternate screen and frees its images. iTerm2 moves the main screen's text
+    // into the scrollback (here five rows), and the main placement on that text goes with it.
+    func testResetInAlternateScreenDeletesItsPlacementsAndKeepsMainOnesWithTheirText() {
+        let screen = makeScreen()
+        feed(screen, String(repeating: "main\r\n", count: 5) + put(1107, row: 3, column: 3))
+        feed(screen, "\u{1b}[?1049h" + put(1106, row: 3, column: 3) + "\u{1b}[1;1H\u{1b}c")
+        XCTAssertEqual(drawn(screen), [image(1107, rows: -2...(-1), column: 3)])
+        XCTAssertEqual(putReply(screen, 1106), notFound(1106))
+        XCTAssertEqual(putReply(screen, 1107), ok(1107))
+    }
+
+    // kitty keeps placements for ED 0 from the home position, ED 1 and DECSTR. In the alternate
+    // screen iTerm2 saves the screen's text into the scrollback for ED 0 from home, and the
+    // placement must stay on the screen where kitty keeps it.
+    func testEraseBelowEraseAboveAndSoftResetKeepPlacements() {
+        let cases: [(String, Bool)] = [
+            ("\u{1b}[1;1H\u{1b}[J", false),
+            ("\u{1b}[1;1H\u{1b}[J", true),
+            ("\u{1b}[10;1H\u{1b}[1J", false),
+            ("\u{1b}[!p", false),
+        ]
+        for (index, (sequence, alternate)) in cases.enumerated() {
+            let screen = makeScreen { config in
+                config.saveToScrollbackInAlternateScreen = true
+            }
+            let id = 1110 + index
+            feed(screen, (alternate ? "\u{1b}[?1049h" : "") + put(id, row: 3, column: 3) + sequence)
+            XCTAssertEqual(drawn(screen), [image(UInt32(id), rows: 3...4, column: 3)],
+                           "case \(index), alternate \(alternate)")
+            XCTAssertEqual(putReply(screen, id), ok(id), "case \(index)")
+        }
+    }
+
+    // A virtual placement is drawn where its placeholder characters are, so it must not make
+    // ED 2 push extra lines into the scrollback: only the two lines of text go.
+    func testVirtualPlacementDoesNotAddLinesToTheScrollbackOnEraseDisplay() {
+        let screen = makeScreen(height: 40)
+        feed(screen, "MARK-A on row 1")
+        feed(screen, kitty("a=t,f=32,s=56,v=68,i=4201,q=2", payload: Self.fourByTwo))
+        feed(screen, "\u{1b}[30;1H" + kitty("a=p,i=4201,U=1,c=2,r=2,q=2"))
+        feed(screen, "\u{1b}[2;1HMARK-B on row 2\u{1b}[3;1H\u{1b}[2J")
+        inspect(screen) { mutableState in
+            XCTAssertEqual(mutableState.numberOfScrollbackLines, 2)
+        }
+    }
+
+    // MARK: - Clearing the scrollback
+
+    // ED 3 erases the scrollback. A placement in it goes with it, and a placement on the screen
+    // stays on its text, so it scrolls away with that text later instead of reappearing over
+    // other lines.
+    func testClearScrollbackKeepsOnScreenPlacementsOnTheirText() {
+        let screen = makeScreen { config in
+            config.clearScrollbackAllowed = true
+        }
+        feed(screen, put(900, row: 1))
+        feed(screen, String(repeating: "history line\r\n", count: 100))
+        feed(screen, put(901, row: 10, column: 20))
+        feed(screen, "\u{1b}[3J")
+        XCTAssertEqual(drawn(screen), [image(901, rows: 10...11, column: 20)])
+        inspect(screen) { mutableState in
+            XCTAssertFalse(mutableState.kittyImageController.hasPlacement(imageID: 900, placementID: 0))
+        }
+        feed(screen, "\u{1b}[20;1H" + String(repeating: "\r\nmore output", count: 40))
+        XCTAssertEqual(drawn(screen), [image(901, rows: -30...(-29), column: 20)])
+    }
+
+    // Edit > Clear Scrollback Buffer takes the same path as ED 3.
+    func testClearScrollbackBufferCommandKeepsOnScreenPlacementsOnTheirText() {
+        let screen = makeScreen()
+        feed(screen, String(repeating: "history line\r\n", count: 100))
+        feed(screen, put(902, row: 10, column: 20))
+        inspect(screen) { mutableState in
+            mutableState.clearScrollbackBuffer()
+        }
+        XCTAssertEqual(drawn(screen), [image(902, rows: 10...11, column: 20)])
+    }
+
+    // Clearing from a line to the end (as Clear to Start of Selection does) erases the
+    // placements on the erased text, so they do not reappear over new output.
+    func testClearFromLineToEndRemovesPlacementsOnTheErasedText() {
+        let screen = makeScreen()
+        feed(screen, String(repeating: "history line\r\n", count: 30))
+        feed(screen, put(903, row: 2) + put(904, row: 10))
+        var line: Int64 = 0
+        inspect(screen) { mutableState in
+            line = Int64(mutableState.numberOfScrollbackLines) + mutableState.cumulativeScrollbackOverflow + 5
+            mutableState.clearFromAbsoluteLine(toEnd: line)
+        }
+        XCTAssertEqual(drawn(screen), [image(903, rows: 2...3)])
+        feed(screen, "\u{1b}[20;1H" + String(repeating: "\r\nmore output", count: 5))
+        XCTAssertEqual(drawn(screen), [image(903, rows: -3...(-2))])
+    }
+
+    // MARK: - Scrolling
+
+    // As in kitty, SD moves placements down with the text.
+    func testScrollDownMovesPlacements() {
+        let screen = makeScreen()
+        feed(screen, put(1201, row: 5) + "\u{1b}[2T")
+        XCTAssertEqual(drawn(screen), [image(1201, rows: 7...8)])
+    }
+
+    // As in kitty, RI at the top row moves placements down with the text.
+    func testReverseIndexAtTheTopMovesPlacements() {
+        let screen = makeScreen()
+        feed(screen, put(1202, row: 5) + "\u{1b}[1;1H\u{1b}M")
+        XCTAssertEqual(drawn(screen), [image(1202, rows: 6...7)])
+    }
+
+    // A guard that passes with or without this change: SU and line feeds at the bottom move
+    // placements, and IL and DL do not, as in kitty.
+    func testScrollUpLineFeedInsertAndDeleteLinesAsBefore() {
+        let cases: [(String, ClosedRange<Int64>)] = [
+            ("\u{1b}[S", 4...5),
+            ("\u{1b}[20;1H\n\n", 3...4),
+            ("\u{1b}[1;1H\u{1b}[L", 5...6),
+            ("\u{1b}[1;1H\u{1b}[M", 5...6),
+        ]
+        for (index, (sequence, rows)) in cases.enumerated() {
+            let screen = makeScreen()
+            feed(screen, put(1210 + index, row: 5) + sequence)
+            XCTAssertEqual(drawn(screen), [image(UInt32(1210 + index), rows: rows)], "case \(index)")
+        }
+    }
+
+    // In the alternate screen with its lines not saved, line feeds at the bottom move the
+    // placements up with the text, as kitty does.
+    func testLineFeedsInAlternateScreenWithoutSavingMovePlacements() {
+        let screen = makeScreen { config in
+            config.saveToScrollbackInAlternateScreen = false
+        }
+        feed(screen, "\u{1b}[?1049h" + put(1203, row: 5) + "\u{1b}[20;1H\n\n")
+        XCTAssertEqual(drawn(screen), [image(1203, rows: 3...4)])
+    }
+
+    // In region 3..8 a line feed at row 8 moves a placement inside the region up a row.
+    func testLineFeedInRegionMovesPlacementInsideIt() {
+        let screen = makeScreen()
+        feed(screen, put(1204, row: 4) + "\u{1b}[3;8r\u{1b}[8;1H\n")
+        XCTAssertEqual(drawn(screen), [image(1204, rows: 3...4)])
+    }
+
+    // A guard that passes with or without this change: a placement outside region 3..8 does not
+    // move.
+    func testLineFeedInRegionLeavesPlacementOutsideIt() {
+        let screen = makeScreen()
+        feed(screen, put(1205, row: 12) + "\u{1b}[3;8r\u{1b}[8;1H\n")
+        XCTAssertEqual(drawn(screen), [image(1205, rows: 12...13)])
+    }
+
+    // In region 1..8 the scrolled lines enter the scrollback, but a placement below the region
+    // stays where it is on the screen.
+    func testRegionAtTheTopDoesNotMovePlacementBelowIt() {
+        let screen = makeScreen { config in
+            config.appendToScrollbackWithStatusBar = true
+        }
+        feed(screen, put(1206, row: 12) + "\u{1b}[1;8r\u{1b}[8;1H\n")
+        XCTAssertEqual(drawn(screen), [image(1206, rows: 12...13)])
+    }
+
+    // Many wraps in one write inside region 1..8, with a full scrollback dropping a line for each
+    // one, leave the placement below the region where it is.
+    func testWrapsInOneWriteInRegionAtTheTopDoNotMovePlacementBelowIt() {
+        for maxScrollbackLines: Int32 in [1000, 5] {
+            let screen = makeScreen(maxScrollbackLines: maxScrollbackLines) { config in
+                config.appendToScrollbackWithStatusBar = true
+            }
+            feed(screen, String(repeating: "filler\r\n", count: 30))
+            feed(screen, put(1207, row: 12) + "\u{1b}[1;8r\u{1b}[8;1H")
+            feed(screen, String(repeating: "x", count: 40 * 10 + 5))
+            XCTAssertEqual(drawn(screen), [image(1207, rows: 12...13)], "scrollback \(maxScrollbackLines)")
+        }
+    }
+
+    // Line feeds in region 1..8 interleaved with line feeds at the bottom of the whole screen:
+    // only the whole-screen ones move the placement below the region, one row each. Each line
+    // feed is its own operation; several scrolls within one operation are covered by the test of
+    // wraps above.
+    func testRegionLineFeedsInterleavedWithWholeScreenLineFeeds() {
+        for maxScrollbackLines: Int32 in [1000, 5] {
+            let screen = makeScreen(maxScrollbackLines: maxScrollbackLines) { config in
+                config.appendToScrollbackWithStatusBar = true
+            }
+            feed(screen, String(repeating: "filler\r\n", count: 30))
+            feed(screen, put(1208, row: 12))
+            let regionLineFeeds = "\u{1b}[1;8r\u{1b}[8;1Hx\nx\nx\n"
+            let wholeScreenLineFeed = "\u{1b}[r\u{1b}[20;1Hy\n"
+            feed(screen, regionLineFeeds + wholeScreenLineFeed + regionLineFeeds + wholeScreenLineFeed + regionLineFeeds)
+            XCTAssertEqual(drawn(screen), [image(1208, rows: 10...11)], "scrollback \(maxScrollbackLines)")
+        }
+    }
+
+    // A clipped placement scrolled again inside the region loses another row each time: a
+    // three-row placement on rows 3-5 of region 3..8 shows its bottom two thirds on rows 3-4
+    // after one scroll and its bottom third on row 3 after two.
+    func testClipOfAPlacementGrowsAsItScrollsFurther() {
+        let screen = makeScreen()
+        feed(screen, put(1223, row: 3, extraKeys: ",c=4,r=3") + "\u{1b}[3;8r\u{1b}[8;1H\n")
+        XCTAssertEqual(drawn(screen), [image(1223, rows: 3...4)])
+        inspect(screen) { mutableState in
+            let draw = mutableState.kittyImageDraws.first
+            XCTAssertEqual(draw?.destinationFrame.height ?? 0, 68, accuracy: 0.001)
+            XCTAssertEqual(draw?.sourceFrame.minY ?? -1, 0, accuracy: 0.001)
+            XCTAssertEqual(draw?.sourceFrame.height ?? 0, 68 * 2 / 3, accuracy: 0.001)
+        }
+        feed(screen, "\n")
+        XCTAssertEqual(drawn(screen), [image(1223, rows: 3...3)])
+        inspect(screen) { mutableState in
+            let draw = mutableState.kittyImageDraws.first
+            XCTAssertEqual(draw?.destinationFrame.height ?? 0, 34, accuracy: 0.001)
+            XCTAssertEqual(draw?.sourceFrame.minY ?? -1, 0, accuracy: 0.001)
+            XCTAssertEqual(draw?.sourceFrame.height ?? 0, 68 / 3, accuracy: 0.001)
+        }
+        feed(screen, "\n")
+        XCTAssertEqual(drawn(screen), [])
+    }
+
+    // In region 3..8 a placement on rows 5-6 scrolled up three rows has its top half above the
+    // region, so kitty clips it: only row 3 is drawn, showing the bottom half of the image.
+    func testRegionScrollClipsPlacementAtTheRegionTop() {
+        let screen = makeScreen()
+        feed(screen, put(1209, row: 5) + "\u{1b}[3;8r\u{1b}[8;1H\n\n\n")
+        XCTAssertEqual(drawn(screen), [image(1209, rows: 3...3)])
+        inspect(screen) { mutableState in
+            let top = CGFloat(mutableState.numberOfScrollbackLines) + CGFloat(mutableState.cumulativeScrollbackOverflow)
+            let draws = mutableState.kittyImageDraws
+            XCTAssertEqual(draws.count, 1)
+            XCTAssertEqual(draws.first?.destinationFrame, NSRect(x: 0, y: (top + 2) * 34, width: 56, height: 34))
+            // The source is measured from the bottom of the image, so its bottom half starts at 0.
+            XCTAssertEqual(draws.first?.sourceFrame, NSRect(x: 0, y: 0, width: 56, height: 34))
+        }
+        // One more scroll takes the rest of it out of the region, and kitty removes it.
+        feed(screen, "\n")
+        XCTAssertEqual(drawn(screen), [])
+        inspect(screen) { mutableState in
+            XCTAssertFalse(mutableState.kittyImageController.hasPlacement(imageID: 1209, placementID: 0))
+        }
+    }
+
+    // A clipped placement covers only its visible rows: a delete by position on a clipped-away
+    // row leaves it, and one on its visible row deletes it.
+    func testClippedPlacementIsDeletedOnlyByItsVisibleRows() {
+        let screen = makeScreen()
+        feed(screen, put(1220, row: 5) + "\u{1b}[3;8r\u{1b}[8;1H\n\n\n\u{1b}[r")
+        feed(screen, kitty("a=d,d=p,x=1,y=2,q=2"))
+        XCTAssertEqual(drawn(screen), [image(1220, rows: 3...3)])
+        feed(screen, kitty("a=d,d=p,x=1,y=3,q=2"))
+        XCTAssertEqual(drawn(screen), [])
+    }
+
+    // A placement pushed past the region's bottom by SD is clipped there, and removed once it
+    // has left the region.
+    func testScrollDownInRegionClipsPlacementAtTheRegionBottom() {
+        let screen = makeScreen()
+        feed(screen, put(1221, row: 6) + "\u{1b}[3;8r\u{1b}[2T")
+        XCTAssertEqual(drawn(screen), [image(1221, rows: 8...8)])
+        inspect(screen) { mutableState in
+            // The top half of the image, measured from the image's bottom, starts at 34.
+            XCTAssertEqual(mutableState.kittyImageDraws.first?.sourceFrame,
+                           NSRect(x: 0, y: 34, width: 56, height: 34))
+        }
+        feed(screen, "\u{1b}[T")
+        XCTAssertEqual(drawn(screen), [])
+    }
+
+    // Moving the screen's content to the bottom (as showing the composer does) moves the
+    // placements on the screen with it.
+    func testMovingContentToTheBottomMovesPlacements() {
+        let screen = makeScreen()
+        feed(screen, "line 1\r\nline 2\r\n" + put(1222, row: 1, column: 10) + "\u{1b}[3;1H")
+        inspect(screen) { mutableState in
+            mutableState.moveScreenContentToBottom()
+        }
+        // Three lines are in use, so the content moves down 17 rows.
+        XCTAssertEqual(drawn(screen), [image(1222, rows: 18...19, column: 10)])
+    }
+
+    // With left and right margins set (DECSLRM) only the text between them scrolls, and kitty
+    // has no such margins, so a line feed at the bottom leaves the placement where it is.
+    func testLeftAndRightMarginsKeepPlacementsInPlace() {
+        let screen = makeScreen()
+        feed(screen, put(1224, row: 5) + "\u{1b}[?69h\u{1b}[5;20s\u{1b}[20;10H\n")
+        XCTAssertEqual(drawn(screen), [image(1224, rows: 5...6)])
+        feed(screen, "\u{1b}[1;10H\u{1b}M\u{1b}[T")
+        XCTAssertEqual(drawn(screen), [image(1224, rows: 5...6)])
+    }
+
+    // As kitty's scroll without margins does, SD in the alternate screen pushes a placement
+    // below the screen without removing it, and line feeds at the bottom bring it back.
+    func testPlacementPushedBelowTheAlternateScreenComesBack() {
+        let screen = makeScreen { config in
+            config.saveToScrollbackInAlternateScreen = false
+        }
+        feed(screen, "\u{1b}[?1049h" + put(1225, row: 18) + "\u{1b}[3T")
+        XCTAssertEqual(drawn(screen), [image(1225, rows: 21...22)])
+        feed(screen, "\u{1b}[20;1H\n\n\n")
+        XCTAssertEqual(drawn(screen), [image(1225, rows: 18...19)])
+    }
+
+    // When the composer makes room and the scrollback has no lines to bring back, the screen's
+    // text moves down, and the placements on it move with it.
+    func testComposerMovingTextDownMovesPlacements() {
+        let screen = makeScreen()
+        feed(screen, "line 1\r\nline 2\r\n" + put(1226, row: 1, column: 10) + "\u{1b}[3;1H")
+        let config = makeConfig(maxScrollbackLines: 1000) { config in
+            config.useLineStyleMarks = true
+            config.desiredComposerRows = 5
+        }
+        inspect(screen) { mutableState in
+            mutableState.setConfig(config)
+        }
+        // The cursor's row 3 moves to row 15, above the five rows of the composer.
+        XCTAssertEqual(drawn(screen), [image(1226, rows: 14...15, column: 10)])
+    }
+
+    // MARK: - Screens shown in turn
+
+    // Guards that the main screen's image stays on its rows when the alternate screen saves lines
+    // to a full scrollback that drops the lines once holding the image's rows.
+    // While the alternate screen is shown and saves its lines to the scrollback, the main screen's
+    // text stays on its rows, so when it is shown again its image is still at rows 3-4, as in
+    // kitty, also when the scrollback is full and has dropped the lines that once held the
+    // image's rows.
+    func testMainScreenPlacementStaysOnItsRowsWhileTheAlternateScreenSavesLines() {
+        for maxScrollbackLines: Int32 in [1000, 3] {
+            let screen = makeScreen(maxScrollbackLines: maxScrollbackLines) { config in
+                config.saveToScrollbackInAlternateScreen = true
+            }
+            feed(screen, put(1301, row: 3, column: 3))
+            feed(screen, "\u{1b}[?1049h\u{1b}[20;1H" + String(repeating: "\n", count: 30) + "\u{1b}[?1049l")
+            XCTAssertEqual(drawn(screen), [image(1301, rows: 3...4, column: 3)], "scrollback \(maxScrollbackLines)")
+        }
+    }
+
+    // A guard that passes with or without this change: a main screen placement already in the
+    // scrollback stays with its text there while the alternate screen adds lines after it.
+    func testMainScreenPlacementInTheScrollbackStaysWithItsText() {
+        let screen = makeScreen { config in
+            config.saveToScrollbackInAlternateScreen = true
+        }
+        feed(screen, put(1302, row: 1) + "\u{1b}[20;1H" + String(repeating: "\n", count: 22))
+        XCTAssertEqual(drawn(screen), [image(1302, rows: -21...(-20))])
+        feed(screen, "\u{1b}[?1049h\u{1b}[20;1H\n\n\n\n\n\u{1b}[?1049l")
+        XCTAssertEqual(drawn(screen), [image(1302, rows: -26...(-25))])
+    }
+
+    // With mode 47 the alternate screen keeps its text and images while hidden; when the main
+    // screen scrolls in between, the alternate screen's image is still on its rows when shown.
+    func testAlternateScreenPlacementStaysOnItsRowsWhileTheMainScreenScrolls() {
+        let screen = makeScreen()
+        feed(screen, "\u{1b}[?47h" + put(1303, row: 5) + "\u{1b}[?47l")
+        feed(screen, "\u{1b}[20;1H\n\n\n\u{1b}[?47h")
+        XCTAssertEqual(drawn(screen), [image(1303, rows: 5...6)])
+    }
+
+    // While the alternate screen is shown, the scrollback above it holds the main screen's
+    // history, and the main screen's images there are drawn with their text. Those on the hidden
+    // main screen itself are not.
+    func testMainScreenImagesInTheScrollbackAreDrawnWhileTheAlternateScreenIsShown() {
+        let screen = makeScreen { config in
+            config.saveToScrollbackInAlternateScreen = false
+        }
+        feed(screen, put(1304, row: 18) + "\u{1b}[20;1H" + String(repeating: "\n", count: 30))
+        feed(screen, put(1305, row: 5))
+        feed(screen, "\u{1b}[?1049h" + put(1306, row: 8))
+        XCTAssertEqual(drawn(screen), [image(1304, rows: -12...(-11)), image(1306, rows: 8...9)])
+        XCTAssertEqual(putReply(screen, 1304), notFound(1304))
+    }
+
+    // A 25-row image on the first row of a 20-row alternate screen that saves no lines extends
+    // below the screen. Two line feeds at the bottom move it up two rows, as in kitty, and the
+    // rows that leave the top are clipped, so rows 1-23 remain.
+    func testTallImageOnTheFirstRowScrollsInAlternateScreenWithoutSaving() {
+        let screen = makeScreen { config in
+            config.saveToScrollbackInAlternateScreen = false
+        }
+        feed(screen, "\u{1b}[?1049h" + put(1240, row: 1, extraKeys: ",c=4,r=25") + "\u{1b}[20;1H\n\n")
+        XCTAssertEqual(drawn(screen), [image(1240, rows: 1...23)])
+    }
+
+    // A 30-row image put on row 4 keeps moving up with each line feed after it reaches the top
+    // row: five line feeds leave rows 1-28.
+    func testTallImageKeepsScrollingAfterReachingTheTopOfTheAlternateScreen() {
+        let screen = makeScreen { config in
+            config.saveToScrollbackInAlternateScreen = false
+        }
+        feed(screen, "\u{1b}[?1049h" + put(1241, row: 4, extraKeys: ",c=4,r=30") + "\u{1b}[20;1H\n\n\n\n\n")
+        XCTAssertEqual(drawn(screen), [image(1241, rows: 1...28)])
+    }
+
+    // While the alternate screen is shown, a main screen image that crosses the screen's top is
+    // drawn in the scrollback by its rows above the top, beside their text: here the top half of
+    // a ten-row image.
+    func testMainScreenImageCrossingTheTopIsDrawnByItsRowsAboveIt() {
+        let screen = makeScreen { config in
+            config.saveToScrollbackInAlternateScreen = false
+        }
+        feed(screen, put(1242, row: 1, extraKeys: ",c=4,r=10") + "\u{1b}[20;1H\n\n\n\n\n")
+        feed(screen, "\u{1b}[?1049h")
+        XCTAssertEqual(drawn(screen), [image(1242, rows: -4...0)])
+        inspect(screen) { mutableState in
+            let draw = mutableState.kittyImageDraws.first
+            XCTAssertEqual(draw?.destinationFrame, NSRect(x: 0, y: 0, width: 56, height: 170))
+            // The source is measured from the bottom of the image, so its top half starts at 34.
+            XCTAssertEqual(draw?.sourceFrame, NSRect(x: 0, y: 34, width: 56, height: 34))
+        }
+    }
+
+    // When the cell size is momentarily empty while the alternate screen is shown, the main
+    // screen's placements cannot be moved then, and are moved by the whole change later.
+    func testHiddenScreenCatchesUpAfterAnEmptyCellSize() {
+        let screen = makeScreen { config in
+            config.saveToScrollbackInAlternateScreen = true
+        }
+        func setCellSize(_ cellSize: NSSize) {
+            let config = makeConfig(cellSize: cellSize, maxScrollbackLines: 1000) { config in
+                config.saveToScrollbackInAlternateScreen = true
+            }
+            inspect(screen) { mutableState in
+                mutableState.setConfig(config)
+            }
+        }
+        feed(screen, put(1243, row: 3, column: 3) + "\u{1b}[?1049h")
+        setCellSize(.zero)
+        feed(screen, "\u{1b}[20;1H\n\n\n\n\n")
+        setCellSize(Self.cellSize)
+        feed(screen, "\u{1b}[?1049l")
+        XCTAssertEqual(drawn(screen), [image(1243, rows: 3...4, column: 3)])
+    }
+
+    // Guards that the main screen's image stays on its rows when ED 3 erases the scrollback while
+    // the alternate screen is shown.
+    // ED 3 in the alternate screen erases the shared scrollback; the main screen's text stays on
+    // its rows, and so does its image when the main screen is shown again.
+    func testClearScrollbackInAlternateScreenKeepsMainPlacementOnItsRows() {
+        let screen = makeScreen { config in
+            config.saveToScrollbackInAlternateScreen = true
+            config.clearScrollbackAllowed = true
+        }
+        feed(screen, put(1244, row: 3, column: 3))
+        feed(screen, "\u{1b}[?1049h\u{1b}[20;1H" + String(repeating: "\n", count: 30) + "\u{1b}[3J\u{1b}[?1049l")
+        XCTAssertEqual(drawn(screen), [image(1244, rows: 3...4, column: 3)])
+    }
+
+    // Guards that the main screen's image stays on its rows when the scrollback is cleared from a
+    // line to the end while the alternate screen is shown.
+    // Clearing from a line in the scrollback to the end while the alternate screen is shown
+    // removes scrollback lines; the main screen's image stays on its rows.
+    func testClearFromLineToEndInAlternateScreenKeepsMainPlacementOnItsRows() {
+        let screen = makeScreen { config in
+            config.saveToScrollbackInAlternateScreen = true
+        }
+        feed(screen, put(1245, row: 3, column: 3))
+        feed(screen, "\u{1b}[?1049h\u{1b}[20;1H" + String(repeating: "alt\r\n", count: 30))
+        inspect(screen) { mutableState in
+            let top = Int64(mutableState.numberOfScrollbackLines) + mutableState.cumulativeScrollbackOverflow
+            mutableState.clearFromAbsoluteLine(toEnd: top - 10)
+        }
+        feed(screen, "\u{1b}[?1049l")
+        XCTAssertEqual(drawn(screen), [image(1245, rows: 3...4, column: 3)])
+    }
+
+    // Guards that the hidden alternate screen's image stays on its rows when the composer brings
+    // lines back from the scrollback while the main screen is shown.
+    // When the composer brings lines back from the scrollback while the main screen is shown, the
+    // hidden alternate screen (mode 47) keeps its text on its rows, and its image with it.
+    func testComposerPoppingScrollbackKeepsHiddenAlternatePlacementOnItsRows() {
+        let screen = makeScreen()
+        feed(screen, "\u{1b}[?47h" + put(1246, row: 5) + "\u{1b}[?47l")
+        feed(screen, String(repeating: "line\r\n", count: 30) + "\u{1b}[1;1H\u{1b}[J")
+        let config = makeConfig(maxScrollbackLines: 1000) { config in
+            config.useLineStyleMarks = true
+            config.desiredComposerRows = 5
+        }
+        inspect(screen) { mutableState in
+            mutableState.setConfig(config)
+        }
+        feed(screen, "\u{1b}[?47h")
+        XCTAssertEqual(drawn(screen), [image(1246, rows: 5...6)])
+    }
+
+    // MARK: - Cost of scrolling
+
+    // A guard that passes with or without this change: scrolling the whole screen into the
+    // scrollback, and scrolling a region when no placement could move, do no work on the
+    // placements, and a region scroll that moves no placement does not rebuild the draws.
+    func testScrollingDoesNoPlacementWorkWhenNothingCanMove() {
+        let screen = makeScreen()
+        feed(screen, put(1230, row: 12))
+        var buildsBefore = 0
+        inspect(screen) { mutableState in
+            _ = mutableState.kittyImageDraws
+            buildsBefore = mutableState.kittyImageController.drawsBuildCount
+        }
+        feed(screen, "\u{1b}[20;1H" + String(repeating: "\n", count: 50))
+        inspect(screen) { mutableState in
+            XCTAssertEqual(mutableState.kittyImageController.scrollCallCount, 0)
+        }
+        feed(screen, "\u{1b}[3;8r\u{1b}[8;1H" + String(repeating: "\n", count: 50) + "\u{1b}[r")
+        inspect(screen) { mutableState in
+            _ = mutableState.kittyImageDraws
+            XCTAssertEqual(mutableState.kittyImageController.drawsBuildCount, buildsBefore)
+        }
+
+        let empty = makeScreen()
+        feed(empty, kitty("a=t,f=32,s=56,v=68,i=1231,q=2", payload: Self.fourByTwo))
+        feed(empty, kitty("a=p,i=1231,U=1,q=2"))
+        feed(empty, "\u{1b}[3;8r\u{1b}[8;1H" + String(repeating: "\n", count: 50) + "\u{1b}[2T\u{1b}[3;1H\u{1b}M")
+        inspect(empty) { mutableState in
+            XCTAssertEqual(mutableState.kittyImageController.scrollCallCount, 0)
+        }
+    }
+
+    // MARK: - Cell size changes
+
+    private func setCellSize(_ screen: VT100Screen, _ cellSize: NSSize, scale: CGFloat = 1) {
+        let config = makeConfig(cellSize: cellSize, scale: scale, maxScrollbackLines: 1000) { _ in }
+        inspect(screen) { mutableState in
+            mutableState.setConfig(config)
+        }
+    }
+
+    private func frames(_ screen: VT100Screen) -> [UInt32: NSRect] {
+        var result = [UInt32: NSRect]()
+        inspect(screen) { mutableState in
+            for draw in mutableState.kittyImageDraws where !draw.virtual {
+                result[draw.imageID] = draw.destinationFrame
+            }
+        }
+        return result
+    }
+
+    // As kitty does, a cell size change redraws direct placements at once at the same cell: one
+    // with c and r fills those cells, and one without keeps its size in pixels. A virtual
+    // placement is drawn by its placeholders and keeps its size in cells.
+    func testCellSizeChangeRedrawsPlacementsAtTheirCells() {
+        let screen = makeScreen()
+        feed(screen, put(1901, row: 3, column: 5, extraKeys: ",c=4,r=2"))
+        feed(screen, put(1902, row: 10, column: 5))
+        feed(screen, kitty("a=p,i=1902,U=1,c=3,r=1,q=2"))
+        XCTAssertEqual(frames(screen), [1901: NSRect(x: 56, y: 68, width: 56, height: 68),
+                                        1902: NSRect(x: 56, y: 306, width: 56, height: 68)])
+        setCellSize(screen, NSSize(width: 21, height: 51))
+        XCTAssertEqual(frames(screen), [1901: NSRect(x: 84, y: 102, width: 84, height: 102),
+                                        1902: NSRect(x: 84, y: 459, width: 56, height: 68)])
+        inspect(screen) { mutableState in
+            let virtual = mutableState.kittyImageDraws.filter { $0.virtual }
+            XCTAssertEqual(virtual.count, 1)
+            XCTAssertEqual(virtual.first?.imageID, 1902)
+            XCTAssertEqual(virtual.first?.placementSize.width, 3)
+            XCTAssertEqual(virtual.first?.placementSize.height, 1)
+        }
+    }
+
+    // A change of the display's scale changes the cell size in pixels in the same way.
+    func testBackingScaleChangeRedrawsPlacementsAtTheirCells() {
+        let screen = makeScreen()
+        feed(screen, put(1903, row: 3, column: 5, extraKeys: ",c=4,r=2"))
+        feed(screen, put(1904, row: 10, column: 5))
+        _ = frames(screen)
+        setCellSize(screen, Self.cellSize, scale: 2)
+        XCTAssertEqual(frames(screen), [1903: NSRect(x: 112, y: 136, width: 112, height: 136),
+                                        1904: NSRect(x: 112, y: 612, width: 56, height: 68)])
+    }
+}

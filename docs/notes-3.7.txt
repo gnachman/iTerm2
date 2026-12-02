@@ -537,3 +537,12 @@ Bug Fixes:
   the scrollback, and deleting by position or
   stacking order no longer removes images shown
   with Unicode placeholders.
+- Kitty graphics images now follow the screen
+  as in kitty: the main and alternate screens
+  keep separate images, clearing the screen or
+  resetting the terminal removes them, they
+  scroll with the text in scroll regions and
+  with reverse scrolling, they stay with their
+  text after the scrollback is cleared, and
+  they are redrawn at once when the font size
+  changes.
