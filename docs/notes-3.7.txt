@@ -555,3 +555,14 @@ Bug Fixes:
   order, images with the default z-index draw
   over text, and the cursor ends where kitty
   puts it after an image.
+- Kitty graphics images shown with Unicode
+  placeholders now work as in kitty: a sequence
+  of placeholder cells whose first cell leaves
+  out the row or column diacritic starts at the
+  image’s first row or column, a new image,
+  placement or row starts a new run, a virtual
+  placement without a size is sized from its
+  image and shows all of it, placeholders
+  naming a missing placement show nothing, and
+  images placed relative to a virtual placement
+  follow its placeholders.

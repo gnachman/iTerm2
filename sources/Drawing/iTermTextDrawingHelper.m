@@ -131,6 +131,13 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
                                                                          CGFloat transparencyAlpha,
                                                                          CGFloat blend);
 @implementation iTermTextDrawingHelper {
+    // Finds the virtual placement that Unicode placeholder cells show. Built when
+    // kittyImageDraws is set.
+    iTermKittyPlaceholderDrawIndex *_kittyPlaceholderDrawIndex;
+    // kittyImageDraws with the draws relative to a virtual placement put in their place for the
+    // frame being drawn. Set by -drawRanges:count:origin:boundingRect:visibleLines:virtualOffset:.
+    NSArray<iTermKittyImageDraw *> *_positionedKittyImageDraws;
+
     NSFont *_cachedFont;
     CGFontRef _cgFont;
 
@@ -405,6 +412,7 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
     _blinkingFound = NO;
 
     NSMutableArray<iTermBackgroundColorRunsInLine *> *backgroundRunArrays = [NSMutableArray array];
+    [self positionKittyImageDrawsForVisibleLines:visibleLines];
 
     for (NSInteger i = 0; i < numRanges; i++) {
         const int line = origin.y + i;
@@ -3075,42 +3083,26 @@ static unsigned int VT100TerminalColorValueToKittyImageNumber(VT100TerminalColor
     return 0xffffffff;
 }
 
-void iTermKittyUnicodePlaceholderStateInit(iTermKittyUnicodePlaceholderState *state) {
-    state->previousCoord = VT100GridCoordMake(-1, -1);
-    state->previousImageMSB = -1;
-    state->runLength = 0;
+void iTermKittyPlaceholderScannerInit(iTermKittyPlaceholderScanner *scanner) {
+    scanner->previousColumn = -1;
+    scanner->previousImageIDLowBits = 0;
+    scanner->previousPlacementID = 0;
+    scanner->previousImageRow = 0;
+    scanner->previousImageColumn = 0;
+    scanner->previousImageMSB = 0;
 }
 
-BOOL iTermDecodeKittyUnicodePlaceholder(const screen_char_t *c,
-                                        iTermExternalAttribute *ea,
-                                        iTermKittyUnicodePlaceholderState *state,
-                                        iTermKittyUnicodePlaceholderInfo *info) {
+BOOL iTermKittyPlaceholderScannerAddCell(iTermKittyPlaceholderScanner *scanner,
+                                         const screen_char_t *c,
+                                         iTermExternalAttribute *ea,
+                                         int column,
+                                         iTermKittyPlaceholderCell *cell) {
     NSString *s = ScreenCharToKittyPlaceholder(c);
     VT100GridCoord coord;
     int imageMSB = -1;
     if (![s parseKittyUnicodePlaceholder:&coord imageMSB:&imageMSB]) {
+        scanner->previousColumn = -1;
         return NO;
-    }
-    state->runLength = coord.y == -1 ? state->runLength + 1 : 1;
-    if (coord.x == -1 && state->previousCoord.x != -1) {
-        coord.x = state->previousCoord.x + 1;
-    }
-    if (coord.y == -1 && state->previousCoord.y != -1) {
-        coord.y = state->previousCoord.y;
-    }
-    state->previousCoord = coord;
-    if (state->previousImageMSB != -1 && imageMSB == -1) {
-        imageMSB = state->previousImageMSB;
-    } else if (imageMSB != -1) {
-        state->previousImageMSB = imageMSB;
-    }
-    // The third diacritic (the most significant byte of the image id) is
-    // optional while the image id fits in 24 bits. When no cell in the run ever
-    // specified it, treat it as zero rather than leaving the -1 "absent"
-    // sentinel, which would otherwise shift to 0xff000000 and produce a bogus
-    // image id that matches no placement (issue 13027).
-    if (imageMSB == -1) {
-        imageMSB = 0;
     }
     VT100TerminalColorValue colorValue = {
         .red = c->foregroundColor,
@@ -3118,19 +3110,59 @@ BOOL iTermDecodeKittyUnicodePlaceholder(const screen_char_t *c,
         .blue = c->fgBlue,
         .mode = c->foregroundColorMode
     };
-    unsigned int imageID = VT100TerminalColorValueToKittyImageNumber(colorValue, imageMSB);
-    unsigned int placementID = ea.hasUnderlineColor ? VT100TerminalColorValueToKittyImageNumber(ea.underlineColor, 0) : 0;
-
-    *info = (iTermKittyUnicodePlaceholderInfo) {
-        .row = coord.y,
-        .column = coord.x,
-        .imageID = imageID,
+    const unsigned int imageIDLowBits = VT100TerminalColorValueToKittyImageNumber(colorValue, 0);
+    const unsigned int placementID = ea.hasUnderlineColor ? VT100TerminalColorValueToKittyImageNumber(ea.underlineColor, 0) : 0;
+    // A row, column or most significant byte of -1 was not given. As in kitty, the cell
+    // continues the previous cell's run when it is in the next column, has the same image id
+    // and placement id, and each of these is either not given or agrees with the previous cell.
+    // Those not given are then taken from the previous cell, the column being one more. A cell
+    // that starts a run takes 0 for each one not given.
+    const BOOL continues = (scanner->previousColumn >= 0 &&
+                            column == scanner->previousColumn + 1 &&
+                            imageIDLowBits == scanner->previousImageIDLowBits &&
+                            placementID == scanner->previousPlacementID &&
+                            (coord.y == -1 || coord.y == scanner->previousImageRow) &&
+                            (coord.x == -1 || coord.x == scanner->previousImageColumn + 1) &&
+                            (imageMSB == -1 || imageMSB == scanner->previousImageMSB));
+    if (continues) {
+        coord = VT100GridCoordMake(scanner->previousImageColumn + 1, scanner->previousImageRow);
+        imageMSB = scanner->previousImageMSB;
+    } else {
+        coord = VT100GridCoordMake(MAX(0, coord.x), MAX(0, coord.y));
+        imageMSB = MAX(0, imageMSB);
+    }
+    scanner->previousColumn = column;
+    scanner->previousImageIDLowBits = imageIDLowBits;
+    scanner->previousPlacementID = placementID;
+    scanner->previousImageRow = coord.y;
+    scanner->previousImageColumn = coord.x;
+    scanner->previousImageMSB = imageMSB;
+    *cell = (iTermKittyPlaceholderCell) {
+        .imageRow = coord.y,
+        .imageColumn = coord.x,
+        .imageID = VT100TerminalColorValueToKittyImageNumber(colorValue, imageMSB),
         .placementID = placementID,
-        .runLength = state->runLength
+        .startsRun = !continues
     };
-    DLog(@"Decoded kitty unicode placeholder: imageID=%u (0x%x) placementID=%u row=%d col=%d runLength=%d",
-         imageID, imageID, placementID, coord.y, coord.x, state->runLength);
     return YES;
+}
+
+void iTermKittyPlaceholderScannerAddCellsBefore(iTermKittyPlaceholderScanner *scanner,
+                                                const screen_char_t *line,
+                                                int column,
+                                                id<iTermExternalAttributeIndexReading> eaIndex) {
+    if (column <= 0 || !line[column].image || !line[column].virtualPlaceholder) {
+        return;
+    }
+    // Only an unbroken sequence of placeholder cells can be part of the same run.
+    int start = column;
+    while (start > 0 && line[start - 1].image && line[start - 1].virtualPlaceholder) {
+        start -= 1;
+    }
+    for (int i = start; i < column; i++) {
+        iTermKittyPlaceholderCell cell;
+        iTermKittyPlaceholderScannerAddCell(scanner, &line[i], eaIndex[i], i, &cell);
+    }
 }
 
 - (BOOL)zippy {
@@ -3384,10 +3416,40 @@ BOOL iTermDecodeKittyUnicodePlaceholder(const screen_char_t *c,
     }];
 }
 
+- (void)setKittyImageDraws:(NSArray<iTermKittyImageDraw *> *)kittyImageDraws {
+    _kittyImageDraws = [kittyImageDraws copy];
+    _kittyPlaceholderDrawIndex = _kittyImageDraws.count ? [[iTermKittyPlaceholderDrawIndex alloc] initWithDraws:_kittyImageDraws] : nil;
+    _positionedKittyImageDraws = _kittyImageDraws;
+}
+
+// Gives the draws relative to a virtual placement their place for this frame, from the Unicode
+// placeholder cells of the visible lines. All of them are scanned, not just those being drawn,
+// because such a draw can be far from its placeholders. Nothing is scanned when no draw needs it.
+- (void)positionKittyImageDrawsForVisibleLines:(NSRange)visibleLines {
+    if (![iTermKittyPlaceholderAnchors drawsNeedAnchors:_kittyImageDraws ?: @[]]) {
+        _positionedKittyImageDraws = _kittyImageDraws;
+        return;
+    }
+    const CGFloat scale = self.isRetina ? 2.0 : 1.0;
+    _positionedKittyImageDraws =
+        [iTermKittyPlaceholderAnchors positionedDraws:_kittyImageDraws
+                                                index:_kittyPlaceholderDrawIndex
+                                             cellSize:NSMakeSize(_cellSize.width * scale, _cellSize.height * scale)
+                                                lines:visibleLines
+                              totalScrollbackOverflow:_totalScrollbackOverflow
+                                                width:_gridSize.width
+                                                 line:^const screen_char_t *(int line) {
+            return [self lineAtIndex:line isFirst:nil];
+        }
+                                   externalAttributes:^id<iTermExternalAttributeIndexReading>(int line) {
+            return [self.delegate drawingHelperExternalAttributesOnLine:line];
+        }];
+}
+
 - (void)drawKittyImagesInLayer:(iTermKittyImageLayer)layer virtualOffset:(CGFloat)virtualOffset {
     // Virtual placements are not included: they are drawn in their Unicode placeholders.
     NSArray<iTermKittyImageDraw *> *draws = [iTermKittyImageLayers drawsInLayer:layer
-                                                                      fromDraws:_kittyImageDraws ?: @[]];
+                                                                      fromDraws:_positionedKittyImageDraws ?: @[]];
     DLog(@"drawKittyImagesInLayer: layer=%ld virtualOffset=%f drawing %lu of %lu draws",
          (long)layer, virtualOffset, (unsigned long)draws.count, (unsigned long)_kittyImageDraws.count);
     for (iTermKittyImageDraw *draw in draws) {
@@ -3529,42 +3591,6 @@ iTermKittyPlaceholderDrawInstructions iTermKittyPlaceholderDrawInstructionsForSp
     return result;
 }
 
-iTermKittyImageDraw *iTermFindKittyImageDrawForVirtualPlaceholder(NSArray<iTermKittyImageDraw *> *draws,
-                                                                  unsigned int placementID,
-                                                                  unsigned int imageID) {
-    DLog(@"Looking for virtual placeholder: placementID=%u imageID=%u (0x%x) in %lu draws",
-         placementID, imageID, imageID, (unsigned long)draws.count);
-    if (gDebugLogging) {
-        for (iTermKittyImageDraw *element in draws) {
-            DLog(@"  Available draw: placementID=%u imageID=%u (0x%x) placementSize=%@ virtual=%@",
-                 element.placementID, element.imageID, element.imageID,
-                 VT100GridSizeDescription(element.placementSize),
-                 element.virtual ? @"YES" : @"NO");
-        }
-    }
-    // A Unicode placeholder always refers to a virtual placement, so only ever match virtual
-    // placements here; a non-virtual placement of the same image (which is drawn directly at its own
-    // screen position) must never be picked up by a placeholder cell. Issue 13028.
-    iTermKittyImageDraw *draw = nil;
-    if (placementID != 0) {
-        // Look up by placement ID when specified. Placement ids are unique per image, not globally,
-        // so the image id must match too; otherwise a placement of a different image that happens to
-        // reuse this placement id could be returned.
-        draw = [draws it_objectPassingTest:^BOOL(iTermKittyImageDraw *element, NSUInteger index, BOOL *stop) {
-            return element.virtual && element.placementID == placementID && element.imageID == imageID;
-        }];
-        DLog(@"Looked up by placementID, found: %@", draw);
-    }
-    if (!draw) {
-        // Look up placement by image ID. Must include a size.
-        draw = [draws it_objectPassingTest:^BOOL(iTermKittyImageDraw *element, NSUInteger index, BOOL *stop) {
-            return element.virtual && element.imageID == imageID && element.placementSize.width > 0 && element.placementSize.height > 0;
-        }];
-        DLog(@"Looked up by imageID, found: %@", draw);
-    }
-    return draw;
-}
-
 - (void)drawKittyImageInPlaceholderWithCoord:(VT100GridCoord)sourceCoord
                                       origin:(VT100GridCoord)destCoord
                                      atPoint:(NSPoint)point
@@ -3574,9 +3600,7 @@ iTermKittyImageDraw *iTermFindKittyImageDrawForVirtualPlaceholder(NSArray<iTermK
     DLog(@"drawKittyImageInPlaceholderWithCoord: sourceCoord=(%d,%d) destCoord=(%d,%d) point=%@ imageID=%u (0x%x) placementID=%u",
          sourceCoord.x, sourceCoord.y, destCoord.x, destCoord.y, NSStringFromPoint(point), imageID, imageID, placementID);
     // Look up the placement
-    iTermKittyImageDraw *draw = iTermFindKittyImageDrawForVirtualPlaceholder(_kittyImageDraws,
-                                                                             placementID,
-                                                                             imageID);
+    iTermKittyImageDraw *draw = [_kittyPlaceholderDrawIndex drawForImageID:imageID placementID:placementID];
     if (!draw) {
         DLog(@"drawKittyImageInPlaceholderWithCoord: NO DRAW FOUND for imageID=%u placementID=%u", imageID, placementID);
         return;

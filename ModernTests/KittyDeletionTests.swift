@@ -179,7 +179,7 @@ final class KittyDeletionTests: XCTestCase {
         XCTAssertFalse(controller.hasPlacement(imageID: 2102, placementID: 0))
         XCTAssertTrue(controller.hasPlacement(imageID: 2103, placementID: 0))
         XCTAssertFalse(controller.hasPlacement(imageID: 2104, placementID: 0))
-        XCTAssertNotNil(iTermFindKittyImageDrawForVirtualPlaceholder(controller.draws(), 0, 2103))
+        XCTAssertNotNil(KittyPlaceholderDrawIndex(draws: controller.draws()).draw(imageID: 2103, placementID: 0))
         XCTAssertEqual(controller.storedImageCount, 4)
         for id in 2101...2104 {
             XCTAssertEqual(probe(controller, delegate, id: id), okReply(id))

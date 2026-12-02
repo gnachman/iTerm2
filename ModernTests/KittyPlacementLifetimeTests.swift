@@ -170,14 +170,14 @@ final class KittyPlacementLifetimeTests: XCTestCase {
 
         run(controller, "a=t,f=32,s=1,v=1,i=2601,q=2;" + rgba(width: 1, height: 1, byte: 0x22))
         XCTAssertEqual(controller.draws().count, 0)
-        XCTAssertNil(iTermFindKittyImageDrawForVirtualPlaceholder(controller.draws(), 0, 2601))
+        XCTAssertNil(KittyPlaceholderDrawIndex(draws: controller.draws()).draw(imageID: 2601, placementID: 0))
 
         run(controller, "a=p,i=2601,U=1,c=2,r=1,q=2")
         run(controller, "a=p,i=2601,q=2")
         let draws = controller.draws()
         XCTAssertEqual(draws.count, 2)
         XCTAssertFalse(draws.contains { $0.imageUniqueID == oldUniqueID })
-        XCTAssertNotNil(iTermFindKittyImageDrawForVirtualPlaceholder(draws, 0, 2601))
+        XCTAssertNotNil(KittyPlaceholderDrawIndex(draws: draws).draw(imageID: 2601, placementID: 0))
     }
 
     // The same for a transmit-and-display: only the new placement remains.

@@ -1414,22 +1414,24 @@ NS_INLINE void iTermGlyphKeyEmitImage(const screen_char_t *const line,
                                       int logicalIndex,
                                       int row,
                                       iTermExternalAttribute *ea,
-                                      iTermKittyUnicodePlaceholderState *kittyPlaceholderStatePtr,
+                                      iTermKittyPlaceholderScanner *kittyPlaceholderScannerPtr,
                                       NSMutableArray<iTermKittyImageRun *> *kittyImageRuns,
                                       iTermKittyPlaceholderDrawIndex *kittyPlaceholderDrawIndex,
                                       int *previousImageCodePtr,
                                       VT100GridCoord *previousImageCoordPtr,
                                       NSMutableArray<iTermMetalImageRun *> *imageRuns) {
     if (line[logicalIndex].virtualPlaceholder) {
-        iTermKittyUnicodePlaceholderInfo info;
-        if (iTermDecodeKittyUnicodePlaceholder(&line[logicalIndex], ea, kittyPlaceholderStatePtr, &info)) {
-            DLog(@"Metal: decoded virtual placeholder at logicalIndex=%d row=%d: imageID=%u (0x%x) placementID=%u sourceRow=%d sourceCol=%d runLength=%d",
-                 logicalIndex, row, info.imageID, info.imageID, info.placementID, info.row, info.column, info.runLength);
-            iTermKittyImageDraw *draw = [kittyPlaceholderDrawIndex drawForImageID:info.imageID
-                                                                      placementID:info.placementID];
-            const VT100GridCoord source = VT100GridCoordMake(info.column, info.row);
+        iTermKittyPlaceholderCell cell;
+        if (iTermKittyPlaceholderScannerAddCell(kittyPlaceholderScannerPtr, &line[logicalIndex], ea, logicalIndex, &cell)) {
+            DLog(@"Metal: decoded virtual placeholder at logicalIndex=%d row=%d: imageID=%u (0x%x) placementID=%u sourceRow=%d sourceCol=%d startsRun=%d",
+                 logicalIndex, row, cell.imageID, cell.imageID, cell.placementID, cell.imageRow, cell.imageColumn, (int)cell.startsRun);
+            iTermKittyImageDraw *draw = [kittyPlaceholderDrawIndex drawForImageID:cell.imageID
+                                                                      placementID:cell.placementID];
+            const VT100GridCoord source = VT100GridCoordMake(cell.imageColumn, cell.imageRow);
             const VT100GridCoord dest = VT100GridCoordMake(logicalIndex, row);
-            if (draw && ![kittyImageRuns.lastObject extendWithDraw:draw sourceCoord:source destCoord:dest]) {
+            // A cell that continues a run is in the next column and shows the next column of the
+            // same image, so it extends the run's last draw when the run has one.
+            if (draw && (cell.startsRun || ![kittyImageRuns.lastObject extendWithDraw:draw sourceCoord:source destCoord:dest])) {
                 [kittyImageRuns addObject:[[iTermKittyImageRun alloc] initWithDraw:draw
                                                                        sourceCoord:source
                                                                          destCoord:dest]];
@@ -1752,8 +1754,8 @@ static int iTermEmitGlyphsAndSetAttributes(iTermMetalPerFrameState *self,
     VT100GridCoord previousImageCoord = VT100GridCoordMake(-1, -1);
     int lastDrawableGlyph = -1;
 
-    iTermKittyUnicodePlaceholderState kittyPlaceholderState;
-    iTermKittyUnicodePlaceholderStateInit(&kittyPlaceholderState);
+    iTermKittyPlaceholderScanner kittyPlaceholderScanner;
+    iTermKittyPlaceholderScannerInit(&kittyPlaceholderScanner);
 
     iTermMetalPerFrameStateCaches caches;
     memset(&caches, 0, sizeof(caches));
@@ -1892,7 +1894,7 @@ static int iTermEmitGlyphsAndSetAttributes(iTermMetalPerFrameState *self,
                                    logicalIndex,
                                    row,
                                    ea,
-                                   &kittyPlaceholderState,
+                                   &kittyPlaceholderScanner,
                                    kittyImageRuns,
                                    self->_kittyPlaceholderDrawIndex,
                                    &previousImageCode,

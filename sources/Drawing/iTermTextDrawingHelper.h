@@ -46,20 +46,6 @@ typedef NS_ENUM(NSUInteger, iTermMarkIndicatorType) {
 };
 
 typedef struct {
-    VT100GridCoord previousCoord;
-    int previousImageMSB;
-    int runLength;
-} iTermKittyUnicodePlaceholderState;
-
-typedef struct {
-    int row;
-    int column;
-    unsigned int imageID;
-    unsigned int placementID;
-    int runLength;
-} iTermKittyUnicodePlaceholderInfo;
-
-typedef struct {
     BOOL valid;
     NSPoint translation;
     NSRect destRect;
@@ -90,15 +76,61 @@ iTermKittyPlaceholderDrawInstructions iTermKittyPlaceholderDrawInstructionsForSp
                                                                                    VT100GridSize span,
                                                                                    NSPoint point,
                                                                                    CGFloat virtualOffset);
-iTermKittyImageDraw *iTermFindKittyImageDrawForVirtualPlaceholder(NSArray<iTermKittyImageDraw *> *draws,
-                                                                  unsigned int placementID,
-                                                                  unsigned int imageID);
 
-void iTermKittyUnicodePlaceholderStateInit(iTermKittyUnicodePlaceholderState *state);
-BOOL iTermDecodeKittyUnicodePlaceholder(const screen_char_t *c,
-                                        iTermExternalAttribute *ea,
-                                        iTermKittyUnicodePlaceholderState *state,
-                                        iTermKittyUnicodePlaceholderInfo *info);
+// Finds the runs of kitty Unicode placeholder cells in one line, as kitty's
+// screen_render_line_graphics does. Start a scanner for each line and pass it the line's
+// placeholder cells from left to right; other cells need not be passed, because a cell that is
+// not in the column after the previous placeholder cell always starts a new run.
+typedef struct {
+    // The column of the previous placeholder cell, or -1 when there is none.
+    int previousColumn;
+    // The previous cell's image id without its most significant byte and its placement id, and
+    // the image row, image column and most significant byte that it resolved to.
+    unsigned int previousImageIDLowBits;
+    unsigned int previousPlacementID;
+    int previousImageRow;
+    int previousImageColumn;
+    int previousImageMSB;
+} iTermKittyPlaceholderScanner;
+
+// One placeholder cell as the scanner resolved it. The image row and column count from 0.
+typedef struct {
+    int imageRow;
+    int imageColumn;
+    unsigned int imageID;
+    unsigned int placementID;
+    // Whether this cell starts a new run instead of continuing the previous cell's.
+    BOOL startsRun;
+} iTermKittyPlaceholderCell;
+
+// A run of placeholder cells in one line that show consecutive columns of one row of an image.
+typedef struct {
+    int screenColumn;
+    int length;
+    int imageColumn;
+    int imageRow;
+    unsigned int imageID;
+    unsigned int placementID;
+} iTermKittyPlaceholderRun;
+
+void iTermKittyPlaceholderScannerInit(iTermKittyPlaceholderScanner *scanner);
+
+// Resolves the placeholder cell `c` in column `column` of the line. `ea` holds its underline
+// color and may be nil. Returns NO, and forgets the previous cell, when `c` is not a placeholder.
+BOOL iTermKittyPlaceholderScannerAddCell(iTermKittyPlaceholderScanner *scanner,
+                                         const screen_char_t *c,
+                                         iTermExternalAttribute *ea,
+                                         int column,
+                                         iTermKittyPlaceholderCell *cell);
+
+// Passes the scanner the placeholder cells before `column` in the run that the cell at `column`
+// is part of, if it is a placeholder, so that the cells from `column` on resolve as they would if
+// the whole line were scanned. Costs nothing more when the cell at `column` is not a placeholder.
+void iTermKittyPlaceholderScannerAddCellsBefore(iTermKittyPlaceholderScanner *scanner,
+                                                const screen_char_t *line,
+                                                int column,
+                                                id<iTermExternalAttributeIndexReading> eaIndex);
+
 
 BOOL CheckFindMatchAtIndex(NSData *findMatches, int index);
 

@@ -717,6 +717,12 @@ static BOOL sOSC7DisabledWarningShown;
     return self.config.saveToScrollbackInAlternateScreen;
 }
 
+// Whether lines that scroll off the top of `grid` go to the scrollback: always for the main
+// grid, and for the alternate grid only when the user asked for it.
+- (BOOL)gridKeepsScrollback:(VT100Grid *)grid {
+    return grid != self.altGrid || self.saveToScrollbackInAlternateScreen;
+}
+
 - (BOOL)unlimitedScrollback {
     return self.config.unlimitedScrollback;
 }
@@ -855,8 +861,7 @@ static BOOL sOSC7DisabledWarningShown;
     VT100Grid *grid = self.currentGrid;
 
     LineBuffer *lineBufferToUse = self.linebuffer;
-    const BOOL noScrollback = (grid == self.altGrid && !self.saveToScrollbackInAlternateScreen);
-    if (noScrollback) {
+    if (![self gridKeepsScrollback:grid]) {
         // In alt grid but saving to scrollback in alt-screen is off, so pass in a nil linebuffer.
         lineBufferToUse = nil;
     }
@@ -1462,8 +1467,8 @@ static BOOL sOSC7DisabledWarningShown;
             self.lastExternalAttribute = actualExternalAttributes[actualLen];
         }
         LineBuffer *lineBuffer = nil;
-        if (self.currentGrid != self.altGrid || self.saveToScrollbackInAlternateScreen) {
-            // Not in alt screen or it's ok to scroll into line buffer while in alt screen.k
+        if ([self gridKeepsScrollback:self.currentGrid]) {
+            // Not in alt screen or it's ok to scroll into line buffer while in alt screen.
             lineBuffer = self.linebuffer;
         }
         [self incrementOverflowBy:[self.currentGrid appendCharsAtCursor:actualBuffer
@@ -1876,8 +1881,9 @@ static BOOL sOSC7DisabledWarningShown;
     long long result = -1;
     for (iTermKittyImageDraw *draw in self.kittyImageDraws) {
         // A virtual placement is drawn where its placeholder characters are, which are text, so
-        // it has no rows of its own.
-        if (draw.virtual || draw.destinationFrame.size.height <= 0) {
+        // it has no rows of its own. A placement relative to one is placed by those characters
+        // when a frame is drawn, so its frame here is not on the screen's rows either.
+        if (draw.virtual || draw.anchorRefId != 0 || draw.destinationFrame.size.height <= 0) {
             continue;
         }
         // The destination frame of a clipped placement covers only its visible rows.
@@ -9727,8 +9733,7 @@ launchCoprocessWithCommand:(NSString *)command
     // This is kitty's rule for adding lines to the scrollback when it scrolls past an image: no
     // top margin is set, and the screen keeps a scrollback (an alternate screen keeps one only
     // when the user asked for it). It is not the condition appendLineFeed uses.
-    const BOOL linesGoToScrollback = (grid.topMargin == 0 &&
-                                      !(grid == self.altGrid && !self.saveToScrollbackInAlternateScreen));
+    const BOOL linesGoToScrollback = (grid.topMargin == 0 && [self gridKeepsScrollback:grid]);
     iTermKittyCursorMove *move =
         [iTermKittyCursorMove moveFromCursor:grid.cursor
                                           dx:dx
@@ -9750,22 +9755,14 @@ launchCoprocessWithCommand:(NSString *)command
             [self appendLineFeed];
         }
     }
-    if (move.imageOnlyLines > 0) {
-        // The rest of the rows move only the placements. With a scrollback, those on the screen
-        // move up into it. Without one, they move as for a scroll of the whole screen, so one
-        // that crosses the screen's top is clipped there and one wholly above it is removed.
-        // Placements wholly in the scrollback are not moved: iTerm2 keeps a placement in history
-        // with its text, where kitty moves every image.
-        iTermKittyImageController *store = self.kittyImageController;
-        const long long screenTop = self.kittyScreenTopAbsLine;
-        if (linesGoToScrollback) {
-            [store shiftPlacementsEndingAtOrBelow:screenTop by:-move.imageOnlyLines];
-        } else {
-            [store scrollRegionTop:screenTop
-                            bottom:screenTop + grid.size.height - 1
-                                by:-move.imageOnlyLines
-                             clips:NO];
-        }
+    if (move.imageOnlyLines > 0 && !grid.haveColumnScrollRegion) {
+        // The rest of the rows move only the placements. With left and right margins only the
+        // text between them scrolls, and kitty has no such margins, so placements stay, as they
+        // do for a line feed.
+        [self.kittyImageController moveImagesOnlyWithLinesGoToScrollback:linesGoToScrollback
+                                                               screenTop:self.kittyScreenTopAbsLine
+                                                                  height:grid.size.height
+                                                                  amount:move.imageOnlyLines];
     }
     grid.cursor = VT100GridCoordMake(move.x, move.y);
 }

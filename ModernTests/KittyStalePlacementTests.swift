@@ -116,7 +116,7 @@ final class KittyStalePlacementTests: XCTestCase {
         controller.execute(command: transmitAndDisplay(id: 7, pngBase64: greenPNGBase64, virtual: true, placementId: 5))
 
         let draws = controller.draws()
-        let found = iTermFindKittyImageDrawForVirtualPlaceholder(draws, 5, 7)
+        let found = KittyPlaceholderDrawIndex(draws: draws).draw(imageID: 7, placementID: 5)
         XCTAssertNotNil(found)
         XCTAssertEqual(found?.imageID, 7,
                        "placement id 5 of image 3 must not shadow placement id 5 of image 7")
@@ -377,7 +377,7 @@ final class KittyStalePlacementTests: XCTestCase {
 
         // No virtual placement of image 7 exists, so a placeholder for image 7 must resolve to
         // nothing rather than the non-virtual placement.
-        XCTAssertNil(iTermFindKittyImageDrawForVirtualPlaceholder(controller.draws(), 0, 7),
+        XCTAssertNil(KittyPlaceholderDrawIndex(draws: controller.draws()).draw(imageID: 7, placementID: 0),
                      "a Unicode placeholder must not resolve to a non-virtual placement")
     }
 }

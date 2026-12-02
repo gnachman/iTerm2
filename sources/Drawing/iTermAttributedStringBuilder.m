@@ -479,8 +479,9 @@ preferSpeedToFullLigatureSupport:(BOOL)preferSpeedToFullLigatureSupport
     iTermExternalAttribute *prevEa = nil;
     // The cell whose attributes are in characterAttributes.
     int attributesIndex = -1;
-    iTermKittyUnicodePlaceholderState kittyPlaceholderState;
-    iTermKittyUnicodePlaceholderStateInit(&kittyPlaceholderState);
+    iTermKittyPlaceholderScanner kittyPlaceholderScanner;
+    iTermKittyPlaceholderScannerInit(&kittyPlaceholderScanner);
+    iTermKittyPlaceholderScannerAddCellsBefore(&kittyPlaceholderScanner, line, (int)indexRange.location, eaIndex);
 
     // Only defined if not preferring speed to full ligature support.
     BOOL lastWasNull = NO;
@@ -679,7 +680,7 @@ preferSpeedToFullLigatureSupport:(BOOL)preferSpeedToFullLigatureSupport
 
         NSDictionary *imageAttributes = [self imageAttributesForCharacter:&c
                                                        externalAttributes:ea
-                                                                    state:&kittyPlaceholderState
+                                                                  scanner:&kittyPlaceholderScanner
                                                             displayColumn:i];
         BOOL combinedAttributesChanged = NO;
 
@@ -1211,18 +1212,20 @@ withExtendedAttributes:(iTermExternalAttribute *)ea2 {
 
 - (NSDictionary *)imageAttributesForCharacter:(screen_char_t *)c
                            externalAttributes:(iTermExternalAttribute *)ea
-                                        state:(iTermKittyUnicodePlaceholderState *)state
+                                      scanner:(iTermKittyPlaceholderScanner *)scanner
                                 displayColumn:(int)displayColumn {
     if (c->image) {
         if (c->virtualPlaceholder) {
-            iTermKittyUnicodePlaceholderInfo info;
-            if (!iTermDecodeKittyUnicodePlaceholder(c, ea, state, &info)) {
+            iTermKittyPlaceholderCell cell;
+            if (!iTermKittyPlaceholderScannerAddCell(scanner, c, ea, displayColumn, &cell)) {
                 return nil;
             }
-            return @{ iTermKittyImageRowAttribute: @(info.row),
-                      iTermKittyImageColumnAttribute: @(info.column),
-                      iTermKittyImageIDAttribute: @(info.imageID),
-                      iTermKittyImagePlacementIDAttribute: @(info.placementID),
+            DLog(@"Decoded kitty unicode placeholder at column %d: imageID=%u (0x%x) placementID=%u row=%d col=%d startsRun=%d",
+                 displayColumn, cell.imageID, cell.imageID, cell.placementID, cell.imageRow, cell.imageColumn, (int)cell.startsRun);
+            return @{ iTermKittyImageRowAttribute: @(cell.imageRow),
+                      iTermKittyImageColumnAttribute: @(cell.imageColumn),
+                      iTermKittyImageIDAttribute: @(cell.imageID),
+                      iTermKittyImagePlacementIDAttribute: @(cell.placementID),
                       iTermImageDisplayColumnAttribute: @(displayColumn)
             };
         } else {
@@ -1232,7 +1235,7 @@ withExtendedAttributes:(iTermExternalAttribute *)ea2 {
                       iTermImageDisplayColumnAttribute: @(displayColumn) };
         }
     } else {
-        iTermKittyUnicodePlaceholderStateInit(state);
+        iTermKittyPlaceholderScannerInit(scanner);
         return nil;
     }
 }

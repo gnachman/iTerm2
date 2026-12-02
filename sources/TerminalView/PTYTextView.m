@@ -2993,6 +2993,12 @@ static NSString *iTermStringForEventPhase(NSEventPhase eventPhase) {
                 [cleanLines addIndex:y - lineStart];
             }
         }
+        if (foundDirty && !haveScrolled &&
+            [iTermKittyPlaceholderAnchors refreshNeedsFullRedrawWithDraws:[_dataSource kittyImageDraws] ?: @[]
+                                                           foundDirtyLine:foundDirty]) {
+            // A kitty image placed by Unicode placeholders may have moved with them.
+            [self requestDelegateRedraw];
+        }
     }
 
     // Always mark the IME as needing to be drawn to keep things simple.

@@ -35,8 +35,10 @@ final class KittyGeometryTests: XCTestCase {
 
     private static let cellSize = NSSize(width: 14, height: 34)
 
-    private func makeScreen(width: Int32 = 196, height: Int32 = 44) -> VT100Screen {
+    private func makeScreen(width: Int32 = 196, height: Int32 = 44,
+                            saveToScrollbackInAlternateScreen: Bool = false) -> VT100Screen {
         let config = VT100MutableScreenConfiguration()
+        config.saveToScrollbackInAlternateScreen = saveToScrollbackInAlternateScreen
         config.sessionGuid = "KittyGeometryTests"
         config.cellSize = Self.cellSize
         config.backingScaleFactor = 1
@@ -232,6 +234,54 @@ final class KittyGeometryTests: XCTestCase {
         let png = Self.png(width: 14 * 3, height: 34 * 2)
         XCTAssertEqual(cursorAfter(screen, from: 1, 1, "a=T,i=1312,f=100,c=3,r=1100,q=2", payload: png), at(44, 4))
         XCTAssertEqual(drawn(screen).map(\.lastRow), [44])
+    }
+
+    // With left and right margins set, scrolling moves only the text between them, so no
+    // placement moves with a line feed, and the rows that move only the images after a tall put
+    // must not move them either. In the alternate screen a 100-row image put at row 1 needs 56
+    // such rows; image 1321 at row 5 stays there.
+    func testImageOnlyRowsMoveNothingWithLeftAndRightMargins() {
+        let screen = makeScreen()
+        feed(screen, "\u{1b}[?1049h\u{1b}[?69h\u{1b}[10;20s")
+        let png = Self.png(width: 14 * 2, height: 34)
+        feed(screen, goto(5, 1) + kitty("a=T,i=1321,f=100,C=1,q=2", payload: png))
+        feed(screen, goto(1, 1) + kitty("a=T,i=1322,f=100,c=3,r=100,q=2", payload: png))
+        XCTAssertEqual(drawn(screen).filter { $0.imageID == 1321 }.map { $0.firstRow...$0.lastRow }, [5...5])
+    }
+
+    // A guard for the invariant that the alternate screen keeps no scrollback for kitty's moves
+    // exactly when it keeps none for line feeds: with the alternate screen saving lines to the
+    // scrollback, a 100-row image put at row 1 of the alternate screen pushes lines into the
+    // scrollback and the image ends on the last row with its top above the screen.
+    func testAlternateScreenSavingToScrollbackScrollsLikeTheMainScreen() {
+        let screen = makeScreen(saveToScrollbackInAlternateScreen: true)
+        feed(screen, "\u{1b}[?1049h")
+        let png = Self.png(width: 14 * 3, height: 34 * 2)
+        XCTAssertEqual(cursorAfter(screen, from: 1, 1, "a=T,i=1323,f=100,c=3,r=100,q=2", payload: png), at(44, 4))
+        XCTAssertEqual(drawn(screen).map { $0.firstRow...$0.lastRow }, [-55...44])
+    }
+
+    // A guard for the invariant that the rows a tall put moves only the images: with lines going
+    // to the scrollback, the placements ending on the screen move up into it and those in the
+    // scrollback stay; without, the screen scrolls as a whole, so a placement pushed wholly above
+    // its top is removed. Cells are 10x20 pixels, the screen's top is line 40 and it is 44 rows
+    // high.
+    func testMovingOnlyTheImagesShiftsOrScrolls() {
+        for linesGoToScrollback in [true, false] {
+            let (controller, delegate) = makeController()
+            transmit(controller, 1)
+            for (placement, line) in [(1, 10), (2, 41), (3, 50)] {
+                delegate.cursor = VT100GridAbsCoord(x: 0, y: Int64(line))
+                run(controller, "a=p,i=1,p=\(placement),c=1,r=1,C=1,q=2")
+            }
+            controller.moveImagesOnly(linesGoToScrollback: linesGoToScrollback, screenTop: 40, height: 44, amount: 3)
+            let lines = controller.draws().map { [Int($0.placementID), Int($0.destinationFrame.minY / 20)] }
+            if linesGoToScrollback {
+                XCTAssertEqual(lines, [[1, 10], [2, 38], [3, 47]])
+            } else {
+                XCTAssertEqual(lines, [[1, 10], [3, 47]])
+            }
+        }
     }
 
     // kitty's cursor is clamped to the screen, not to the scroll region, unless the cursor was

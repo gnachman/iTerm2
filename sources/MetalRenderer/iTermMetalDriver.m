@@ -2120,6 +2120,7 @@ panelReservationPoints:(CGFloat)panelReservationPoints {
     iTermKittyImageRendererTransientState *tState = [frameData transientStateForRenderer:_kittyImageRenderer];
     tState.visibleRect = frameData.perFrameState.adjustedDocumentVisibleRect;
     tState.totalScrollbackOverflow = frameData.perFrameState.totalScrollbackOverflow;
+    tState.firstVisibleAbsLine = frameData.perFrameState.firstVisibleAbsoluteLineNumber;
     for (iTermKittyImageDraw *draw in frameData.perFrameState.kittyImageDraws) {
         [tState addDraw:draw];
     }

@@ -193,22 +193,24 @@ static iTermKittyPlaceholderDrawInstructions Instructions(NSRect sourceFrame, in
     [self assertRect:[self destinationInView:right] equals:NSMakeRect(124, 200, 16, 17)];
 }
 
-- (void)testOmittedRowExtendsDecodedRunUntilNextExplicitRow {
+// A first cell with row 1 and column 0, two bare cells, and a cell that gives row 1 and column 3
+// again are one run of four cells, as in kitty: the bare cells take the previous row and the next
+// column, and the last cell's row and column agree with that.
+- (void)testOmittedRowAndColumnContinueTheRunUntilACellAgreesAgain {
     NSString *text = @"\U0010EEEE\u030d\u0305\u0305\U0010EEEE\U0010EEEE\U0010EEEE\u030d\u0310\u0305";
     screen_char_t line[16] = { 0 };
     int width = 0;
     StringToScreenChars(text, line, line[0], line[0], &width, NO, NULL, NULL,
                         iTermUnicodeNormalizationNone, 9, NO, NULL);
     XCTAssertEqual(width, 4);
-    iTermKittyUnicodePlaceholderState state;
-    iTermKittyUnicodePlaceholderStateInit(&state);
-    const int expectedLengths[] = { 1, 2, 3, 1 };
+    iTermKittyPlaceholderScanner scanner;
+    iTermKittyPlaceholderScannerInit(&scanner);
     for (int i = 0; i < 4; i++) {
-        iTermKittyUnicodePlaceholderInfo info = { 0 };
-        XCTAssertTrue(iTermDecodeKittyUnicodePlaceholder(&line[i], nil, &state, &info));
-        XCTAssertEqual(info.row, 1);
-        XCTAssertEqual(info.column, i);
-        XCTAssertEqual(info.runLength, expectedLengths[i]);
+        iTermKittyPlaceholderCell cell = { 0 };
+        XCTAssertTrue(iTermKittyPlaceholderScannerAddCell(&scanner, &line[i], nil, i, &cell));
+        XCTAssertEqual(cell.imageRow, 1);
+        XCTAssertEqual(cell.imageColumn, i);
+        XCTAssertEqual(cell.startsRun, i == 0, @"cell %d", i);
     }
 }
 
@@ -227,10 +229,12 @@ static iTermKittyPlaceholderDrawInstructions Instructions(NSRect sourceFrame, in
     return draws;
 }
 
-- (void)testDrawIndexMatchesFirstExactOrSizedVirtualPlacement {
-    // Images 7 and 8 share placement IDs. Image 7 has a real placement, a sizeless
-    // virtual placement, and two sized virtual placements in draw order. As in kitty, an
-    // image has one placement per placement id, so the real placement has an id of its own.
+- (void)testDrawIndexMatchesTheExactVirtualPlacementOrAnyVirtualOneForPlacementZero {
+    // Images 7 and 8 share placement IDs. Image 7 has a real placement and three virtual
+    // placements in draw order, the first without c and r. As in kitty, an image has one
+    // placement per placement id, so the real placement has an id of its own. A placeholder
+    // naming a placement id finds only the virtual placement with that id; one naming placement
+    // 0 finds a virtual placement of the image, sized from the image when it has no c and r.
     NSArray *draws = [self drawsForCommands:@[ @"a=T,f=24,s=1,v=1,i=7,p=4,z=-2,C=1;/wAA",
                                                @"a=p,i=7,p=2,U=1,z=-1",
                                                @"a=p,i=7,p=1,U=1,c=4,r=2,z=0",
@@ -244,10 +248,10 @@ static iTermKittyPlaceholderDrawInstructions Instructions(NSRect sourceFrame, in
     XCTAssertEqual([index drawForImageID:7 placementID:1], draws[2]);
     XCTAssertEqual([index drawForImageID:7 placementID:2], draws[1]);
     XCTAssertEqual([index drawForImageID:7 placementID:3], draws[3]);
-    XCTAssertEqual([index drawForImageID:7 placementID:0], draws[2]);
-    XCTAssertEqual([index drawForImageID:7 placementID:99], draws[2]);
+    XCTAssertEqual([index drawForImageID:7 placementID:0], draws[1]);
+    XCTAssertNil([index drawForImageID:7 placementID:99]);
     // The real placement is never used for a placeholder.
-    XCTAssertEqual([index drawForImageID:7 placementID:4], draws[2]);
+    XCTAssertNil([index drawForImageID:7 placementID:4]);
     XCTAssertEqual([index drawForImageID:8 placementID:1], draws[4]);
     XCTAssertNil([index drawForImageID:9 placementID:1]);
 }

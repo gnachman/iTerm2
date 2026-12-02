@@ -567,7 +567,9 @@ class KittyImageController: NSObject {
         }
         let limit = CGFloat(line) * cellSize.height
         return draws().compactMap { draw in
-            if draw.virtual || draw.destinationFrame.minY >= limit {
+            // A placement relative to a virtual placement is placed by the placeholder cells on
+            // the shown screen, which belong to the other store, so it is left out.
+            if draw.virtual || draw.anchorRefId != 0 || draw.destinationFrame.minY >= limit {
                 return nil
             }
             if draw.destinationFrame.maxY <= limit {
@@ -755,6 +757,25 @@ class KittyImageController: NSObject {
         }
     }
 
+    // Moves the images up by `amount` rows with no text moving, for the rows a put must scroll
+    // beyond those that line feeds scroll (see KittyCursorMove.imageOnlyLines). `screenTop` is the
+    // absolute line of the screen's first row and `height` the screen's height. When
+    // `linesGoToScrollback`, the placements ending on the screen move up into the scrollback and
+    // those wholly in the scrollback stay with their text there, where kitty moves every image.
+    // Otherwise they move as for a scroll of the whole screen, so one that crosses the screen's
+    // top is clipped there and one wholly above it is removed.
+    @objc(moveImagesOnlyWithLinesGoToScrollback:screenTop:height:amount:)
+    func moveImagesOnly(linesGoToScrollback: Bool, screenTop: Int64, height: Int64, amount: Int64) {
+        guard amount > 0 else {
+            return
+        }
+        if linesGoToScrollback {
+            shiftPlacements(endingAtOrBelow: screenTop, by: -amount)
+        } else {
+            scroll(regionTop: screenTop, regionBottom: screenTop + height - 1, by: -amount, clips: false)
+        }
+    }
+
     // Called when the cell size in pixels changes, because of the font or the display's scale.
     // As kitty does, the placements keep their cells and are drawn again at the new size.
     @objc
@@ -912,32 +933,37 @@ class KittyImageController: NSObject {
 
     private enum ResolvedOrigin {
         case origin(NSPoint)
-        // The parents could not be followed to an absolute placement within the depth limit.
-        case unresolvable(hasVirtualAncestor: Bool)
+        // The topmost ancestor is a virtual placement. The placement's top left is `offset`
+        // pixels from the cell in the topmost row and leftmost column of all cells where Unicode
+        // placeholders show that virtual placement. Only a renderer knows where that is.
+        case anchored(virtualRefId: Int, offset: NSPoint)
+        // The parents could not be followed to an absolute or a virtual placement within the
+        // depth limit.
+        case unresolvable
     }
 
     // The top left of `placement` in pixels. As in kitty's resolve_parent_offset, a relative
     // placement is placed at its topmost ancestor's cell, plus the cell displacements along the
     // chain, plus its own pixel offset; the ancestors' pixel offsets are not used. When the
     // topmost ancestor lost rows at its top to a scroll region, its cell is that many rows lower,
-    // as kitty moves the start row of a placement it clips there. The parents are followed
-    // iteratively, at most parentDepthLimit steps.
+    // as kitty moves the start row of a placement it clips there. When the topmost ancestor is a
+    // virtual placement, which has no cell of its own (it cannot have a parent, so it can only be
+    // the topmost), its cell is where its placeholders are. The parents are followed iteratively,
+    // at most parentDepthLimit steps.
     private func resolvedOrigin(of placement: Placement, cellSize: NSSize) -> ResolvedOrigin {
         var current = placement
         var columns = CGFloat(0)
         var rows = CGFloat(0)
         var steps = 0
-        var hasVirtualAncestor = false
         while case .relative(let parentRefId, let displacement) = current.origin {
             guard steps < Self.parentDepthLimit else {
-                return .unresolvable(hasVirtualAncestor: hasVirtualAncestor)
+                return .unresolvable
             }
             steps += 1
             parentResolutionWork += 1
             guard let parent = placements[parentRefId] else {
-                return .unresolvable(hasVirtualAncestor: hasVirtualAncestor)
+                return .unresolvable
             }
-            hasVirtualAncestor = hasVirtualAncestor || parent.virtual
             columns += CGFloat(displacement.x)
             rows += CGFloat(displacement.y)
             current = parent
@@ -945,10 +971,15 @@ class KittyImageController: NSObject {
         guard case .absolute(let coord) = current.origin else {
             it_fatalError("The loop above ends only at an absolute placement")
         }
+        let pixelOffset = placement.cellOffset(cellSize: cellSize)
+        if steps > 0 && current.virtual {
+            return .anchored(virtualRefId: current.refId,
+                             offset: NSPoint(x: columns * cellSize.width + pixelOffset.x,
+                                             y: rows * cellSize.height + pixelOffset.y))
+        }
         if steps > 0 {
             rows += CGFloat(current.rowsClippedAtRegionTop)
         }
-        let pixelOffset = placement.cellOffset(cellSize: cellSize)
         return .origin(NSPoint(x: (CGFloat(coord.x) + columns) * cellSize.width + pixelOffset.x,
                                y: (CGFloat(coord.y) + rows) * cellSize.height + pixelOffset.y))
     }
@@ -2486,10 +2517,13 @@ class KittyImageController: NSObject {
     // the next change, so a burst of commands costs one build. Building them also removes, as kitty
     // does, the placements that can no longer be drawn: non-virtual placements whose rows at the
     // position where they were put are all above the oldest line in the scrollback, and then the
-    // placements whose parents cannot be followed to an absolute placement (unless one of the
-    // parents is virtual). Images left with no placements by the second kind are freed. Neither
-    // removing placements nor freeing images notifies the delegate, so this never re-enters
-    // itself.
+    // placements whose parents cannot be followed to an absolute or a virtual placement. Images
+    // left with no placements by the second kind are freed. A placement relative to a virtual
+    // placement is never removed for want of a position: as in kitty it stays, and is drawn only
+    // while placeholders of the virtual placement are shown. Like any non-virtual placement it is
+    // removed once the rows it covers at the cursor position where it was put leave the
+    // scrollback. Neither removing placements nor freeing images notifies the delegate, so this
+    // never re-enters itself.
     @objc(draws)
     func draws() -> [iTermKittyImageDraw] {
         if let cachedDraws {
@@ -2528,33 +2562,37 @@ class KittyImageController: NSObject {
             }
         }
         // As kitty does when it builds a frame, remove the placements whose parents cannot be
-        // followed to an absolute placement (unless one of the parents is virtual), such as those
-        // relative to a removed placement, and free the images of those placements that are left
-        // with no placements, whether or not they have an id.
-        var drawable = [(Placement, NSRect)]()
+        // followed to an absolute or a virtual placement, such as those relative to a removed
+        // placement, and free the images of those placements that are left with no placements,
+        // whether or not they have an id.
+        var drawable = [(placement: Placement, rect: NSRect, anchorRefId: Int)]()
         var unresolvable = Set<Int>()
         var imagesOfUnresolvable = Set<UUID>()
         for placement in placementsInCreationOrder {
             DLog("draws(): placement refId=\(placement.refId) imageID=\(placement.image.metadata.identifier) placementID=\(placement.placementId) virtual=\(placement.virtual)")
+            let origin: NSPoint
+            var anchorRefId = 0
             switch resolvedOrigin(of: placement, cellSize: cellSize) {
-            case .unresolvable(let hasVirtualAncestor):
+            case .unresolvable:
                 DLog("draws(): cannot resolve the position of refId=\(placement.refId)")
-                if !hasVirtualAncestor {
-                    unresolvable.insert(placement.refId)
-                    imagesOfUnresolvable.insert(placement.image.uniqueId)
-                }
-            case .origin(let origin):
-                if !placement.virtual && (placement.sourceRect.width <= 0 || placement.sourceRect.height <= 0) {
-                    // The source rectangle starts past the image's right or bottom edge. kitty
-                    // keeps such a placement but nothing of it can be seen: whatever area it
-                    // covers on the screen, every pixel samples the transparent border outside
-                    // the image's texture.
-                    DLog("draws(): refId=\(placement.refId) shows none of its image")
-                    continue
-                }
-                let rect = NSRect(origin: origin, size: placement.drawnPixelSize(cellSize: cellSize))
-                drawable.append((placement, rect))
+                unresolvable.insert(placement.refId)
+                imagesOfUnresolvable.insert(placement.image.uniqueId)
+                continue
+            case .anchored(let virtualRefId, let offset):
+                origin = offset
+                anchorRefId = virtualRefId
+            case .origin(let resolved):
+                origin = resolved
             }
+            if !placement.virtual && (placement.sourceRect.width <= 0 || placement.sourceRect.height <= 0) {
+                // The source rectangle starts past the image's right or bottom edge. kitty keeps
+                // such a placement but nothing of it can be seen: whatever area it covers on the
+                // screen, every pixel samples the transparent border outside the image's texture.
+                DLog("draws(): refId=\(placement.refId) shows none of its image")
+                continue
+            }
+            let rect = NSRect(origin: origin, size: placement.drawnPixelSize(cellSize: cellSize))
+            drawable.append((placement, rect, anchorRefId))
         }
         if !unresolvable.isEmpty {
             removePlacements(withRefIds: unresolvable)
@@ -2564,15 +2602,18 @@ class KittyImageController: NSObject {
         // when the placement was made (the sort at the end of grman_update_layers), so this is the
         // order from bottom to top.
         drawable.sort { lhs, rhs in
-            let left = (lhs.0.zIndex, lhs.0.image.sequence, lhs.0.refId)
-            let right = (rhs.0.zIndex, rhs.0.image.sequence, rhs.0.refId)
+            let left = (lhs.placement.zIndex, lhs.placement.image.sequence, lhs.placement.refId)
+            let right = (rhs.placement.zIndex, rhs.placement.image.sequence, rhs.placement.refId)
             return left < right
         }
-        let result = drawable.compactMap { placement, rect -> iTermKittyImageDraw? in
+        let result = drawable.compactMap { placement, rect, anchorRefId -> iTermKittyImageDraw? in
             // A clipped placement draws only its visible rows, counted from the row where it is
             // drawn, and the matching part of its source.
             guard placement.visibleRows != nil, rect.height > 0 else {
-                return iTermKittyImageDraw(placement: placement, destinationFrame: rect)
+                return iTermKittyImageDraw(placement: placement,
+                                           destinationFrame: rect,
+                                           cellSize: cellSize,
+                                           anchorRefId: anchorRefId)
             }
             let visible = Self.clipped(rect, to: placement.visibleRows, cellSize: cellSize)
             guard visible.height > 0 else {
@@ -2580,8 +2621,10 @@ class KittyImageController: NSObject {
             }
             return iTermKittyImageDraw(placement: placement,
                                        destinationFrame: visible,
+                                       cellSize: cellSize,
                                        topFraction: (visible.minY - rect.minY) / rect.height,
-                                       bottomFraction: (rect.maxY - visible.maxY) / rect.height)
+                                       bottomFraction: (rect.maxY - visible.maxY) / rect.height,
+                                       anchorRefId: anchorRefId)
         }
         DLog("draws(): returning \(result.count) draws")
         if gDebugLogging.boolValue {
@@ -2609,16 +2652,30 @@ class iTermKittyImageDraw: NSObject {
     @objc var imageID: UInt32
     @objc var placementSize: VT100GridSize
     @objc var imageUniqueID: UUID
+    // The refId of the placement this draws, which identifies it among the draws.
+    @objc let refId: Int
+    // Nonzero for a placement positioned relative to a virtual placement, directly or through
+    // other relative placements: the refId of that virtual placement. Such a placement is drawn
+    // relative to the Unicode placeholder cells that show the virtual placement, which only a
+    // renderer knows, so its destinationFrame is relative to the topmost row and leftmost column
+    // of those cells, taken separately, and KittyPlaceholderAnchors gives it its place on the
+    // screen.
+    @objc let anchorRefId: Int
 
     // `topFraction` and `bottomFraction` are the parts of the placement's height, from the top
     // and from the bottom, that are not drawn. The same parts of the source are left out.
+    // `cellSize` is in pixels. `anchorRefId` is as for the property.
     fileprivate init?(placement: KittyImageController.Placement,
                       destinationFrame: NSRect,
+                      cellSize: NSSize,
                       topFraction: CGFloat = 0,
-                      bottomFraction: CGFloat = 0) {
+                      bottomFraction: CGFloat = 0,
+                      anchorRefId: Int) {
         guard let image = placement.image.image.value else {
             return nil
         }
+        self.refId = placement.refId
+        self.anchorRefId = anchorRefId
         self.imageUniqueID = placement.image.uniqueId
         self.virtual = placement.virtual
         self.placementID = placement.placementId
@@ -2631,8 +2688,9 @@ class iTermKittyImageDraw: NSObject {
         // Multiply by this to convert pixels to physical size.
         let pxToPhys = physicalSize.multiplied(by: pixelSize.inverted)
         // The source in pixels, measured from the image's top left, with the parts that are not
-        // drawn removed.
-        var sourceRect = placement.sourceRect
+        // drawn removed. As in kitty's grman_put_cell_image, a virtual placement's placeholders
+        // show the whole image whatever its x, y, w and h keys.
+        var sourceRect = placement.virtual ? NSRect(origin: .zero, size: pixelSize) : placement.sourceRect
         if topFraction > 0 || bottomFraction > 0 {
             let full = placement.sourceRect
             sourceRect = NSRect(x: full.minX,
@@ -2648,11 +2706,30 @@ class iTermKittyImageDraw: NSObject {
         self.image = image
         self.index = 0
         self.zIndex = placement.zIndex
-        placementSize = VT100GridSize(width: Int32(clamping: placement.columns ?? 0),
-                                      height: Int32(clamping: placement.rows ?? 0))
+        if placement.virtual {
+            // As in kitty's grman_put_cell_image, a virtual placement without c or r gets the
+            // number of cells the image needs at its own size, rounded up.
+            placementSize = VT100GridSize(
+                width: Int32(clamping: placement.columns.map(Int64.init) ?? Self.cells(pixelSize.width, cellSize.width)),
+                height: Int32(clamping: placement.rows.map(Int64.init) ?? Self.cells(pixelSize.height, cellSize.height)))
+        } else {
+            placementSize = VT100GridSize(width: Int32(clamping: placement.columns ?? 0),
+                                          height: Int32(clamping: placement.rows ?? 0))
+        }
     }
 
-    private init(copying other: iTermKittyImageDraw) {
+    // The number of cells of `cellLength` pixels that `length` pixels need, or 0 when the cell
+    // has no size or the length is not finite.
+    private static func cells(_ length: CGFloat, _ cellLength: CGFloat) -> Int64 {
+        guard cellLength > 0, length.isFinite else {
+            return 0
+        }
+        return Int64(min(ceil(length / cellLength), CGFloat(UInt32.max)))
+    }
+
+    private init(copying other: iTermKittyImageDraw, anchorRefId: Int) {
+        refId = other.refId
+        self.anchorRefId = anchorRefId
         destinationFrame = other.destinationFrame
         sourceFrame = other.sourceFrame
         image = other.image
@@ -2668,7 +2745,7 @@ class iTermKittyImageDraw: NSObject {
     // A copy that draws only the part of this draw above `maxY`, with the matching part of the
     // source. `maxY` must be inside the destination frame.
     fileprivate func cut(atMaxY maxY: CGFloat) -> iTermKittyImageDraw {
-        let copy = iTermKittyImageDraw(copying: self)
+        let copy = iTermKittyImageDraw(copying: self, anchorRefId: anchorRefId)
         let frame = destinationFrame
         let bottomFraction = (frame.maxY - maxY) / frame.height
         copy.destinationFrame = NSRect(x: frame.minX, y: frame.minY, width: frame.width, height: maxY - frame.minY)
@@ -2678,6 +2755,14 @@ class iTermKittyImageDraw: NSObject {
                                   y: sourceFrame.minY + sourceFrame.height * bottomFraction,
                                   width: sourceFrame.width,
                                   height: sourceFrame.height * (1 - bottomFraction))
+        return copy
+    }
+
+    // A copy of a draw positioned relative to Unicode placeholder cells, moved by `offset` pixels
+    // to its place on the screen. The copy is no longer relative to anything.
+    func positioned(by offset: NSPoint) -> iTermKittyImageDraw {
+        let copy = iTermKittyImageDraw(copying: self, anchorRefId: 0)
+        copy.destinationFrame = destinationFrame.offsetBy(dx: offset.x, dy: offset.y)
         return copy
     }
 }
@@ -2807,10 +2892,11 @@ class KittyImageLayers: NSObject {
     }
 
     // The non-virtual draws in `layer`, in the order given. Virtual placements are drawn in their
-    // Unicode placeholders instead.
+    // Unicode placeholders instead. Draws relative to a virtual placement are left out until
+    // KittyPlaceholderAnchors has given them their place on the screen.
     @objc(drawsInLayer:fromDraws:)
     static func draws(in layer: KittyImageLayer, from draws: [iTermKittyImageDraw]) -> [iTermKittyImageDraw] {
-        return draws.filter { !$0.virtual && Self.layer(forZIndex: $0.zIndex) == layer }
+        return draws.filter { !$0.virtual && $0.anchorRefId == 0 && Self.layer(forZIndex: $0.zIndex) == layer }
     }
 }
 
