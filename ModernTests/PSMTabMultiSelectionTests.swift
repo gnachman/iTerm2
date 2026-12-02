@@ -189,6 +189,17 @@ final class PSMTabMultiSelectionTests: XCTestCase {
         XCTAssertEqual(selectedLabels, ["Tab 3", "Tab 4"])
     }
 
+    func testSettingTheSelectionForTestsDropsTheShiftClickAnchor() throws {
+        tabView.selectTabViewItem(items[0])
+        shiftClick(items[2])
+        control.multiSelectedTabViewItemsForTesting = [items[2], items[3]]
+        // The next Shift-click runs from the active tab, not from where the
+        // earlier Shift-click started.
+        let active = tabView.indexOfTabViewItem(try XCTUnwrap(tabView.selectedTabViewItem))
+        shiftClick(items[4])
+        XCTAssertEqual(selectedLabels, (min(active, 4)...4).map { "Tab \($0)" })
+    }
+
     func testMovingATabEndsTheSelection() {
         // Moving the active tab and moving one of the others behave the same.
         for moved in [3, 2] {
