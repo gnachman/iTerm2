@@ -46,6 +46,13 @@ final class TabSelectionTargetsTests: XCTestCase {
         XCTAssertNil(targets([tab(), tab(), tab()], selected: [1, 7], clicked: 1))
     }
 
+    func testTheTabOnShowDoesNotMatter() throws {
+        // Close Other Tabs closes every unselected tab, whichever is on show.
+        let result = try XCTUnwrap(targets([tab(), tab(), tab(), tab()], selected: [1, 3], clicked: 3))
+        XCTAssertEqual(result.indexes, [1, 3])
+        XCTAssertEqual(result.otherIndexes, [0, 2])
+    }
+
     func testClickingAnUnselectedTabActsOnItAlone() {
         XCTAssertNil(targets([tab(), tab(), tab(), tab()], selected: [0, 1], clicked: 3))
     }

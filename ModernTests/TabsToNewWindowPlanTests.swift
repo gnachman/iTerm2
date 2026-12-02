@@ -46,6 +46,12 @@ final class TabsToNewWindowPlanTests: XCTestCase {
         XCTAssertEqual(result.activePosition, 0)
     }
 
+    func testActiveTabBetweenSelectedTabsStaysBehind() throws {
+        let result = try XCTUnwrap(plan([tab(), tab(), tab(), tab()], selected: [1, 3], active: 2))
+        XCTAssertEqual(result.indexes, [1, 3])
+        XCTAssertEqual(result.activePosition, 0)
+    }
+
     func testDuplicateAndOutOfRangeIndexesAreIgnored() throws {
         let result = try XCTUnwrap(plan([tab(), tab(), tab(), tab()], selected: [1, 1, 9, -1, 2], active: 1))
         XCTAssertEqual(result.indexes, [1, 2])

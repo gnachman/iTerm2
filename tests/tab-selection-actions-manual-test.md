@@ -89,6 +89,29 @@ select T3 through T5 (T5 active) unless the step says otherwise.
 10. Lock the layout (Window > Lock Layout): Close N Tabs, Duplicate N Tabs and
     Close Other Tabs are disabled.
 
+## A selection without the tab on show
+
+This needs a build where Cmd-clicking the active tab takes it out of the
+selection. Click T1, Cmd-click T3 and T5, then Cmd-click T1: T3 and T5 are
+selected and T1 is still on show.
+
+1. Right-click T3: every item counts 2 tabs (“Close 2 Tabs”, “Move 2 Tabs to
+   New Window”, …). Right-click T1: every item acts on T1 alone, and T3 and
+   T5 stay selected.
+2. Move 2 Tabs to New Window: the new window holds T3 and T5 with T3 on show;
+   the old window keeps T1, T2, T4, T6 with T1 still on show.
+3. Close 2 Tabs: T3 and T5 close; T1 stays on show.
+4. Close Other Tabs: only T3 and T5 are left, and T3 is on show. Pin T1
+   first: T1 is kept and stays on show. Pin T1 and show T2 instead: T2
+   closes and T3 (not the pinned T1) is on show.
+5. Duplicate 2 Tabs: copies of T3 and T5 go after T5; T1 stays on show.
+6. Pin 2 Tabs: T3 and T5 move to the front pinned; T1 stays on show. With
+   T1 pinned and on show, right-clicking an unpinned selected tab still
+   offers “Pin 2 Tabs”.
+7. Tab Color: only T3 and T5 take the color.
+8. Save 2 Tabs as Window Arrangement…: the restored window holds T3 and T5
+   with T3 on show.
+
 ## Undo
 
 Moving tabs is not undoable (as with Move to New Window for one tab). Drag the

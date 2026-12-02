@@ -114,6 +114,26 @@ final class MultiTabMoveToNewWindowTests: XCTestCase {
         XCTAssertTrue(try terminal().currentTab() === all[active], "precondition")
     }
 
+    // Make `tabs[selected]` the selection while `tabs[active]` stays on show,
+    // whether or not it is one of them. Not every build can click such a
+    // selection, so this fills the tab bar's selection directly, once a
+    // Shift-click has made the bar create it.
+    private func select(_ selected: [Int], showing active: Int) throws {
+        let all = try tabs()
+        try click(all[0])
+        try click(all[1], modifiers: .shift)
+        try click(all[active])
+        let bar = try tabBar()
+        let selection = try XCTUnwrap(bar.value(forKey: "multiSelection") as? NSHashTable<NSTabViewItem>)
+        selection.removeAllObjects()
+        for i in selected {
+            selection.add(try XCTUnwrap(all[i].tabViewItem))
+        }
+        bar.needsDisplay = true
+        XCTAssertEqual(bar.multiSelectedTabViewItems.count, selected.count, "precondition")
+        XCTAssertTrue(try terminal().currentTab() === all[active], "precondition")
+    }
+
     private func contextMenu(for tab: PTYTab) throws -> NSMenu {
         let item = try XCTUnwrap(tab.tabViewItem)
         let tabView = try XCTUnwrap(item.tabView)
@@ -331,5 +351,24 @@ final class MultiTabMoveToNewWindowTests: XCTestCase {
         XCTAssertNil(all[2].tabGroupParentID)
         XCTAssertEqual(dest.tabs(inGroup: "S").count, 2)
         XCTAssertEqual(all[0].tabGroupID, "P")
+    }
+
+    // MARK: - A selection without the tab on show
+
+    func testMovingASelectionWithoutTheTabOnShow() throws {
+        let all = try tabs()
+        try select([1, 3], showing: 0)
+        let item = windowMenuItem()
+        XCTAssertTrue(try validate(item))
+        XCTAssertTrue(item.title.contains("2"), item.title)
+        let dest = try moveSelection(rightClicking: all[3])
+
+        let moved = dest.tabs() ?? []
+        XCTAssertTrue(moved.elementsEqual([all[1], all[3]], by: ===))
+        // The first moved tab is on show in the new window, and this window
+        // keeps showing its tab.
+        XCTAssertTrue(dest.currentTab() === all[1])
+        XCTAssertTrue(try tabs().elementsEqual([all[0], all[2]], by: ===))
+        XCTAssertTrue(try terminal().currentTab() === all[0])
     }
 }

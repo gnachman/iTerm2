@@ -10,9 +10,11 @@
 //
 //  - The menu acts on the selection only when at least two tabs are selected
 //    and the right-clicked tab is one of them. Otherwise it acts on the
-//    right-clicked tab alone, as it always has.
+//    right-clicked tab alone, as it always has, and the selection stays.
+//  - The selection need not include the tab on show. Nothing here depends on
+//    which tab that is.
 //  - Close Other Tabs closes every tab that isn't selected, except pinned
-//    tabs (as it does for one tab).
+//    tabs (as it does for one tab), the tab on show included.
 //  - Copies go after the last selected tab, in the same order, but never
 //    inside a group: if the last selected tab is in a group, after the group.
 //    A copy is pinned only if every selected tab is pinned, since an unpinned

@@ -137,7 +137,8 @@ extension PseudoTerminal {
     }
 
     /// Close Other Tabs, from the context menu of one of several selected
-    /// tabs: keeps every selected tab.
+    /// tabs: keeps every selected tab. The tab on show closes too if it isn't
+    /// selected, and then the first selected tab is shown.
     @objc(closeTabsOutsideSelection:)
     func closeTabsOutsideSelection(_ sender: Any?) {
         if isSearchingTabBar() {
@@ -147,12 +148,25 @@ extension PseudoTerminal {
         guard let targets = selectionTargets(forMenuItem: sender) else {
             return
         }
+        let kept = tabs(atWindowIndexes: targets.indexes)
+        let active = currentTab()
         closeTabs(tabs(atWindowIndexes: targets.otherIndexes),
                   confirmWith: String(localized: "PseudoTerminal.CloseOtherTabsPrompt",
                                       defaultValue: "Close all other tabs?",
                                       comment: "Confirmation prompt for closing every tab except the one that was clicked, or except the selected tabs when several are selected"),
                   skippingPinned: true,
                   alwaysConfirm: false)
+        let remaining = self.tabs() ?? []
+        guard let active, !remaining.contains(where: { $0 === active }) else {
+            // The tab on show was selected, pinned, or the closing was cancelled.
+            return
+        }
+        // Closing the tab on show switched to a neighbor, which could be a
+        // pinned tab that wasn't selected.
+        if let first = kept.first(where: { tab in remaining.contains { $0 === tab } }),
+           let item = first.tabViewItem {
+            contentView.tabView.selectTabViewItem(item)
+        }
     }
 
     // MARK: - Duplicate

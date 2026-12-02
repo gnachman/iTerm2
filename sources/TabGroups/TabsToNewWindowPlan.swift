@@ -6,7 +6,9 @@
 //  happens to their groups. The window (PseudoTerminal) does the moving; this
 //  decides it, so the rules can be tested without windows.
 //
-//  - The selected tabs move in window order, and the active one stays active.
+//  - The selected tabs move in window order. The active tab stays active in
+//    the new window if it moves; otherwise the first moved tab is active
+//    there, and this window keeps its active tab.
 //  - A group whose tabs all move goes along intact, its sub-groups nested in it.
 //  - A tab whose group only partly moves leaves the group (and the group's
 //    parent). A group can't live in two windows.
