@@ -1010064,7 +1010064,7 @@
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mou les pestanyes seleccionades a una finestra nova"
+            "value" : "Mou les pestanyes seleccionades a una nova finestra"
           }
         },
         "cs" : {
@@ -1010594,19 +1010594,19 @@
               "many" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Mou %ld pestanyes a una finestra nova"
+                  "value" : "Mou %ld pestanyes a una nova finestra"
                 }
               },
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Mou %ld pestanya a una finestra nova"
+                  "value" : "Mou %ld pestanya a una nova finestra"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Mou %ld pestanyes a una finestra nova"
+                  "value" : "Mou %ld pestanyes a una nova finestra"
                 }
               }
             }
@@ -1010810,19 +1010810,19 @@
               "many" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Mover %ld pestañas a ventana nueva"
+                  "value" : "Mover %ld pestañas a nueva ventana"
                 }
               },
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Mover %ld pestaña a ventana nueva"
+                  "value" : "Mover %ld pestaña a nueva ventana"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Mover %ld pestañas a ventana nueva"
+                  "value" : "Mover %ld pestañas a nueva ventana"
                 }
               }
             }
@@ -1010834,19 +1010834,19 @@
               "many" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Mover %ld pestañas a ventana nueva"
+                  "value" : "Mover %ld pestañas a nueva ventana"
                 }
               },
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Mover %ld pestaña a ventana nueva"
+                  "value" : "Mover %ld pestaña a nueva ventana"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Mover %ld pestañas a ventana nueva"
+                  "value" : "Mover %ld pestañas a nueva ventana"
                 }
               }
             }
@@ -1010858,19 +1010858,19 @@
               "many" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Mover %ld pestañas a ventana nueva"
+                  "value" : "Mover %ld pestañas a nueva ventana"
                 }
               },
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Mover %ld pestaña a ventana nueva"
+                  "value" : "Mover %ld pestaña a nueva ventana"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Mover %ld pestañas a ventana nueva"
+                  "value" : "Mover %ld pestañas a nueva ventana"
                 }
               }
             }
@@ -1011020,19 +1011020,19 @@
               "many" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Sposta %ld pannelli in una nuova finestra"
+                  "value" : "Sposta %ld pannelli in nuova finestra"
                 }
               },
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Sposta %ld pannello in una nuova finestra"
+                  "value" : "Sposta %ld pannello in nuova finestra"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Sposta %ld pannelli in una nuova finestra"
+                  "value" : "Sposta %ld pannelli in nuova finestra"
                 }
               }
             }
@@ -1021852,7 +1021852,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "บันทึก %ld แถบ เป็นการจัดเรียงหน้าต่าง…"
+                  "value" : "บันทึก %ld แถบเป็นการจัดเรียงหน้าต่าง…"
                 }
               }
             }
