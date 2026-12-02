@@ -30,6 +30,7 @@
 //   watchfocus PID N         sample the focused element's x position N times, 50ms apart
 // Other
 //   shot FILE                screenshot (needs Screen Recording; run it through guirun.sh)
+//   video FILE SECONDS       record the screen to a .mov for SECONDS (same needs as shot)
 //   screen                   print the main screen's size in points
 //   trusted                  print which permissions this process has
 //   request                  ask for Accessibility, event posting and Screen Recording
@@ -347,6 +348,12 @@ case "shot":
     let task = Process()
     task.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
     task.arguments = ["-x", args[2]]
+    try! task.run()
+    task.waitUntilExit()
+case "video":
+    let task = Process()
+    task.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+    task.arguments = ["-v", "-V", args[3], "-x", args[2]]
     try! task.run()
     task.waitUntilExit()
 case "screen":
