@@ -384,6 +384,21 @@ final class PSMTabMultiSelectionTests: XCTestCase {
         XCTAssertTrue(tabView.selectedTabViewItem === items[0])
     }
 
+    func testLettingGoOfCmdBeforeTheSecondClickStillLeavesTheSelectionAlone() {
+        // The first click of the double-click decides, so a second click
+        // without Cmd still puts back what the first one toggled.
+        for selectsOnMouseDown in [true, false] {
+            control.selectsTabsOnMouseDown = selectsOnMouseDown
+            click(items[0])
+            cmdClick(items[2])
+            click(items[4], modifiers: .command, clickCount: 1)
+            XCTAssertEqual(selectedLabels, ["Tab 0", "Tab 2", "Tab 4"], "selectsTabsOnMouseDown=\(selectsOnMouseDown)")
+            click(items[4], clickCount: 2)
+            XCTAssertEqual(selectedLabels, ["Tab 0", "Tab 2"], "selectsTabsOnMouseDown=\(selectsOnMouseDown)")
+            XCTAssertTrue(tabView.selectedTabViewItem === items[0])
+        }
+    }
+
     func testCmdDoubleClickWithoutASelectionLeavesTheActiveTab() {
         tabView.selectTabViewItem(items[1])
         cmdDoubleClick(items[3])

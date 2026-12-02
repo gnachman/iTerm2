@@ -4651,11 +4651,11 @@ typedef struct {
             }
 
             case 2:
-                if (_mouseDownTogglesTabSelection) {
-                    // A Cmd-double-click is a double-click. Its first click
-                    // toggled the tab; put the selection back.
-                    [self undoTabMultiSelectionToggleOf:cell.representedObject];
-                }
+                // A Cmd-double-click is a double-click. If its first click
+                // toggled this tab, put the selection back. That click decides,
+                // not this one, so letting go of Cmd before the second click
+                // still undoes the toggle.
+                [self undoTabMultiSelectionToggleOf:cell.representedObject];
                 [self tabDoubleClick:cell];
                 return;
 
