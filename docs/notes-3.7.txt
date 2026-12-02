@@ -637,3 +637,7 @@ Bug Fixes:
   hid the tool and showed it again. It now
   keeps trying to load until the script is
   ready.
+- Output that mixed plain text with text in a
+  tmux passthrough sequence could show some of
+  the text twice, lose some of it, or crash
+  iTerm2.
