@@ -242,7 +242,11 @@
 
         // Do not encode masking key since we're a server.
 
-        [data appendData:self.payload];
+        // A frame made without a payload, such as the close frame from +closeFrame, has a nil
+        // payload. Its encoding ends after the length byte.
+        if (self.payload) {
+            [data appendData:self.payload];
+        }
         _data = data;
     }
     return _data;

@@ -17,6 +17,8 @@ final class CompanionTerminalFrameSourceDetachedTests: XCTestCase {
     override func setUpWithError() throws {
         let frameSize = NSSize(width: 400, height: 300)
         session = try XCTUnwrap(PTYSession(synthetic: true))
+        // Every session the app sizes has a profile, which supplies its font and colors.
+        session.profile = try XCTUnwrap(ProfileModel.sharedInstance()?.defaultBookmark())
         let parent = iTermHeadlessWindowController(frame: NSRect(origin: .zero, size: frameSize))
         session.setScreenSize(frameSize, parent: parent)
         try XCTUnwrap(session.textview).dataSource = nil
