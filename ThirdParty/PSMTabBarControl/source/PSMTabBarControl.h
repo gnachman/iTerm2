@@ -331,14 +331,13 @@ extern const CGFloat PSMTabBarProgressBarHeight;
 // -addTabViewItem: sets up.
 - (NSMutableArray *)cells;
 
-// Multiple selection. Shift-clicking a tab selects every tab from the anchor
-// (the tab that was active when the selection began) through the clicked tab,
-// and makes the clicked tab active, as in Chrome. Cmd-clicking a tab in the key
-// window adds it to the selection (making it active) or takes it out; in a
-// background window it just switches tabs. A Cmd-double-click is a
-// double-click and leaves the selection as it was. Any other change of the
-// active tab, a click without Shift, or moving a tab ends it. Collapsing a
-// group deselects its tabs.
+// Multiple selection. Shift-clicking a tab selects every tab from the active
+// tab through the clicked tab. Cmd-clicking a tab in the key window adds it to
+// the selection or takes it out; in a background window it just switches tabs.
+// Neither changes the active tab, which is always selected, so Cmd-clicking it
+// does nothing. A Cmd-double-click is a double-click and leaves the selection
+// as it was. Any change of the active tab, a click without Shift or Cmd, or
+// moving a tab ends it. Collapsing a group deselects its tabs.
 //
 // The selected tabs in bar order, including the active tab. Empty unless at
 // least two tabs are selected. A tab in the overflow menu or hidden in a
