@@ -902,8 +902,19 @@ exist before the first conversion.
   following after the new window closes. Bookkeeping answers for whichever is open. Not yet:
   the session's General page (needs Profiles › General's settings and custom controls for
   changing the profile and the title lock); page contexts still say isEditingCurrentSession and
-  isEditingTmuxSession are false (no converted page uses them yet, but sharedProfileOnly will);
-  VM QA.
+  isEditingTmuxSession are false (no converted page uses them yet, but sharedProfileOnly will).
+- Edit Session VM QA (vm3, 972dcd953): opening, following tab switches without taking focus
+  (Web appears and Text and Terminal go for a browser session), staying closed, placeholders
+  to the classic panel and back with ⌘I, session-only edits, the setting off, and tmux (the
+  classic panel opened from a placeholder disables the status bar controls) all pass. Fixed
+  after: ⌘W (closeCurrentSession:) and Shell › Close Terminal Window (closeTerminalWindow:; the
+  classic window's closeWindow: is dead code, nothing sends it) did nothing in either new
+  window; Edit Session's placeholders said they open classic Settings; Settings and Edit Session
+  opened at the same frame, so the second now steps down and right if their top-left corners
+  are within 24 points (up and left if that leaves the screen's visible frame, else not at all);
+  Edit Session's top-level places got SF Symbol icons, as Settings' have. Left alone: a
+  placeholder found by a setting (Colors by Use Tab Color) opens the classic tab scrolled to
+  that setting.
 ## Phase 0b notes (snapshot tool research)
 
 - Panes: PreferencePanel `searchableViewControllers` (PreferencePanel.m:~1432; not in the

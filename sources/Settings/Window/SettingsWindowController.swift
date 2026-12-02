@@ -189,6 +189,38 @@ final class SettingsWindowController: NSWindowController {
         }
     }
 
+    /// Settings and Edit Session can both be open, and open in the same place at first: moves
+    /// this window down and right of `other` if it would cover it.
+    func moveAside(from other: NSWindow?) {
+        guard let window, let other, other.isVisible else {
+            return
+        }
+        let bounds = (other.screen ?? NSScreen.main)?.visibleFrame
+        let frame = Self.frame(window.frame, avoiding: other.frame, within: bounds)
+        if frame != window.frame {
+            DLog("Move \(kind) window aside from \(other.frame) to \(frame)")
+            window.setFrame(frame, display: false)
+        }
+    }
+
+    /// `frame`, moved down and right of `other` if their top-left corners are close together, or
+    /// up and left if that would leave `bounds` (the screen's visible frame), or not at all if
+    /// neither fits.
+    static func frame(_ frame: NSRect, avoiding other: NSRect, within bounds: NSRect? = nil) -> NSRect {
+        let step: CGFloat = 24
+        guard abs(frame.minX - other.minX) < step, abs(frame.maxY - other.maxY) < step else {
+            return frame
+        }
+        for direction: CGFloat in [1, -1] {
+            let moved = frame.offsetBy(dx: other.minX + direction * step - frame.minX,
+                                       dy: other.maxY - direction * step - frame.maxY)
+            if bounds.map({ $0.contains(moved) }) ?? true {
+                return moved
+            }
+        }
+        return frame
+    }
+
     /// The profile changed somewhere the page wouldn't hear of it (a session's own profile
     /// changes without a notification), so show its values again.
     func profileDidChangeElsewhere() {
@@ -443,6 +475,20 @@ extension SettingsWindowController: NSMenuItemValidation, NSWindowDelegate {
 
     func windowWillClose(_ notification: Notification) {
         didClose?()
+    }
+
+    /// Shell › Close (⌘W), as in the classic window.
+    @objc(closeCurrentSession:)
+    func closeCurrentSession(_ sender: Any?) {
+        DLog("Close \(kind) window")
+        close()
+    }
+
+    /// Shell › Close Terminal Window (⇧⌘W). The classic window doesn't answer it.
+    @objc(closeTerminalWindow:)
+    func closeTerminalWindow(_ sender: Any?) {
+        DLog("Close \(kind) window")
+        close()
     }
 }
 
@@ -1635,7 +1681,7 @@ final class SettingsContentViewController: NSViewController {
                 (next as? SettingsPageViewController)?.select(profileGuid: profileGuid)
             }
         case .classic(let location):
-            let placeholder = SettingsPlaceholderViewController(place: place)
+            let placeholder = SettingsPlaceholderViewController(place: place, inEditSession: !showsProfileList)
             placeholder.openClassic = { [weak self] in
                 guard let self else {
                     return
@@ -1687,11 +1733,15 @@ final class SettingsContentViewController: NSViewController {
 /// Says a page is still only in the classic window, with a button that opens it there.
 final class SettingsPlaceholderViewController: NSViewController {
     let place: SettingsCategory
+    /// In Edit Session, whose button opens the classic Edit Session panel.
+    let inEditSession: Bool
     var openClassic: (() -> Void)?
     private(set) var button: SettingsFormButton?
+    private(set) var message: NSTextField?
 
-    init(place: SettingsCategory) {
+    init(place: SettingsCategory, inEditSession: Bool = false) {
         self.place = place
+        self.inEditSession = inEditSession
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -1700,16 +1750,25 @@ final class SettingsPlaceholderViewController: NSViewController {
     }
 
     override func loadView() {
-        let message = NSTextField(wrappingLabelWithString: String(
-            localized: "Settings.Placeholder.Message",
-            defaultValue: "This page isn’t in the new Settings window yet.",
-            comment: "Shown in the new Settings window in place of a page that's still only in the classic Settings window"))
+        let messageText = inEditSession
+            ? String(localized: "Settings.Placeholder.EditSession.Message",
+                     defaultValue: "This page isn’t in the new Edit Session window yet.",
+                     comment: "Shown in the new Edit Session window in place of a page that's still only in the classic Edit Session window")
+            : String(localized: "Settings.Placeholder.Message",
+                     defaultValue: "This page isn’t in the new Settings window yet.",
+                     comment: "Shown in the new Settings window in place of a page that's still only in the classic Settings window")
+        let buttonTitle = inEditSession
+            ? String(localized: "Settings.Placeholder.EditSession.OpenClassic",
+                     defaultValue: "Open in Classic Edit Session",
+                     comment: "Button that opens the classic Edit Session window at the page that isn't in the new Edit Session window yet")
+            : String(localized: "Settings.Placeholder.OpenClassic",
+                     defaultValue: "Open in Classic Settings",
+                     comment: "Button that opens the classic Settings window at the page that isn't in the new window yet")
+        let message = NSTextField(wrappingLabelWithString: messageText)
         message.alignment = .center
         message.textColor = .secondaryLabelColor
-        let button = SettingsFormButton(title: String(
-            localized: "Settings.Placeholder.OpenClassic",
-            defaultValue: "Open in Classic Settings",
-            comment: "Button that opens the classic Settings window at the page that isn't in the new window yet"))
+        self.message = message
+        let button = SettingsFormButton(title: buttonTitle)
         button.bezelStyle = .rounded
         button.setAccessibilityIdentifier("openInClassicSettings")
         button.onAction = { [weak self] in

@@ -82,14 +82,28 @@ enum SettingsNavigation {
               case .categories(let places) = profiles.content else {
             it_fatalError("No Profiles category")
         }
-        var general = classic("session.general", LocalizedStringResource("Settings.Navigation.Session.General", defaultValue: "General", comment: "Title of General in the Edit Session window's sidebar, for the session's name, badge, titles and profile"), .profilesGeneral)
-        general.isProfileScoped = true
-        return [general] + places.filter { $0.identifier != "profiles.general" }.map { place in
+        let general = classic("session.general", LocalizedStringResource("Settings.Navigation.Session.General", defaultValue: "General", comment: "Title of General in the Edit Session window's sidebar, for the session's name, badge, titles and profile"), .profilesGeneral)
+        return ([general] + places.filter { $0.identifier != "profiles.general" }).map { place in
             var copy = place
             copy.isProfileScoped = true
+            // Top-level places have icons, as in Settings.
+            copy.icon = editSessionIcons[place.identifier]
+            it_assert(copy.icon != nil, "No Edit Session icon for \(place.identifier)")
             return copy
         }
     }()
+
+    private static let editSessionIcons: [String: SFSymbol] = [
+        "session.general": .gearshape,
+        "profiles.colors": .paintpalette,
+        "profiles.text": .textformat,
+        ProfilesWebPage.identifier: .globe,
+        "profiles.window": .macwindow,
+        "profiles.terminal": .terminal,
+        "profiles.session": .menubarRectangle,
+        "profiles.keys": .keyboard,
+        "profiles.advanced": .wrenchAndScrewdriver,
+    ]
 
     /// A place under Profiles is found by a setting every profile type it's for has (so the
     /// classic window doesn't switch to another profile to show it); SettingsSearchTests checks.

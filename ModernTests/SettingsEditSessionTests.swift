@@ -184,4 +184,74 @@ final class SettingsEditSessionTests: XCTestCase {
         XCTAssertEqual(search.results(for: "").map(\.identifierPath),
                        [["profiles.colors"], ["profiles.keys", "profiles.keys.keyBindings"]])
     }
+
+    /// Top-level places have icons, as in Settings.
+    func testEveryPlaceHasAnIcon() {
+        for place in SettingsNavigation.editSessionTree {
+            XCTAssertNotNil(place.icon, place.identifier)
+            if let icon = place.icon {
+                XCTAssertNotNil(NSImage(systemSymbolName: icon.rawValue, accessibilityDescription: nil), place.identifier)
+            }
+        }
+    }
+
+    /// Edit Session's placeholders say they open the classic Edit Session panel, not Settings.
+    func testPlaceholderSaysEditSession() throws {
+        let controller = makeController(makeModel())
+        controller.edit(profileGuid: terminalGuid, selectGeneral: true)
+        let placeholder = try XCTUnwrap(controller.content.shown as? SettingsPlaceholderViewController)
+        _ = placeholder.view
+        let settings = SettingsPlaceholderViewController(place: placeholder.place)
+        _ = settings.view
+        XCTAssertTrue(placeholder.inEditSession)
+        XCTAssertEqual(placeholder.button?.title,
+                       String(localized: "Settings.Placeholder.EditSession.OpenClassic",
+                              defaultValue: "Open in Classic Edit Session",
+                              comment: "Button that opens the classic Edit Session window at the page that isn't in the new Edit Session window yet"))
+        XCTAssertNotEqual(placeholder.button?.title, settings.button?.title)
+        XCTAssertNotEqual(placeholder.message?.stringValue, settings.message?.stringValue)
+    }
+
+    /// Shell › Close (⌘W) and Close Terminal Window (⇧⌘W) close the window, as in the classic one.
+    func testCloseCommandsCloseTheWindow() throws {
+        let shell = try XCTUnwrap(NSApp.mainMenu?.items.compactMap(\.submenu).first { menu in
+            menu.items.contains { $0.identifier?.rawValue == "Close" }
+        })
+        let actions = try ["Close", "Close Terminal Window"].map { identifier in
+            try XCTUnwrap(shell.items.first { $0.identifier?.rawValue == identifier }?.action, identifier)
+        }
+        for action in actions {
+            let controller = makeController(makeModel())
+            var closed = false
+            controller.didClose = { closed = true }
+            controller.showWindow(nil)
+            defer { controller.close() }
+            let window = try XCTUnwrap(controller.window)
+            XCTAssertTrue(window.isVisible)
+            // The menu's action reaches the window's delegate, which is in the responder chain.
+            XCTAssertTrue(window.delegate?.responds(to: action) == true, "\(action)")
+            XCTAssertTrue(NSApp.sendAction(action, to: window.delegate, from: nil))
+            XCTAssertFalse(window.isVisible, "\(action)")
+            XCTAssertTrue(closed, "\(action)")
+        }
+    }
+
+    /// Settings and Edit Session open in the same place at first; the second steps aside.
+    func testSecondWindowStepsAsideFromTheFirst() {
+        let other = NSRect(x: 100, y: 100, width: 935, height: 600)
+        let moved = SettingsWindowController.frame(other, avoiding: other)
+        XCTAssertEqual(moved, NSRect(x: 124, y: 76, width: 935, height: 600))
+        let nearly = NSRect(x: 110, y: 195, width: 935, height: 500)
+        XCTAssertEqual(SettingsWindowController.frame(nearly, avoiding: other),
+                       NSRect(x: 124, y: 176, width: 935, height: 500))
+        let apart = NSRect(x: 400, y: 100, width: 935, height: 600)
+        XCTAssertEqual(SettingsWindowController.frame(apart, avoiding: other), apart)
+        // Against the screen's right edge, it steps up and left instead.
+        let screen = NSRect(x: 0, y: 0, width: 1035, height: 750)
+        XCTAssertEqual(SettingsWindowController.frame(other, avoiding: other, within: screen),
+                       NSRect(x: 76, y: 124, width: 935, height: 600))
+        // Filling the screen's height, it can't step either way.
+        let tall = NSRect(x: 100, y: 0, width: 935, height: 750)
+        XCTAssertEqual(SettingsWindowController.frame(tall, avoiding: tall, within: screen), tall)
+    }
 }

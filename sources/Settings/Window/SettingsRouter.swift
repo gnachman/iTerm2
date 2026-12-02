@@ -105,7 +105,11 @@ final class SettingsRouter: NSObject {
             }
             // As the classic window does, so Settings from the status bar menu takes key focus.
             NSApp.activate(ignoringOtherApps: true)
-            newWindow.showWindow(nil)
+            let controller = newWindow
+            if controller.window?.isVisible != true {
+                controller.moveAside(from: newEditSessionIfMade?.window)
+            }
+            controller.showWindow(nil)
             return
         }
         closeNewWindow()
@@ -225,6 +229,7 @@ final class SettingsRouter: NSObject {
             // As the classic panel does.
             NSApp.activate(ignoringOtherApps: true)
             if controller.window?.isVisible != true {
+                controller.moveAside(from: newWindowIfMade?.window)
                 controller.showWindow(nil)
             }
             if makeKey {
