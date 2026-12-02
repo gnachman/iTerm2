@@ -46,8 +46,13 @@ when left out it has only its active look.
     tab’s title opens (the Advanced setting “Should double-clicking a tab open
     a window to edit its title?” is on by default), and T2 and T4 are still
     selected, with T2 active.
+    Repeat, but let go of Cmd before the second click: T2 and T4 are still
+    the selection.
 14. Right-click one of several Cmd-clicked tabs and choose Add Tabs to Group:
     every selected tab joins the group.
+15. Click T1, Cmd-click T3 and T6, then make the window narrow enough that T6
+    moves into the overflow menu. Cmd-click T2: T1 to T3 are tinted. Widen the
+    window: T6 is tinted again.
 
 ## Highlight in every theme
 
