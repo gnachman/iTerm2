@@ -3,7 +3,7 @@
 //  iTerm2SharedARC
 //
 //  What a tab's context menu acts on when it was opened on one of several
-//  selected tabs (Shift-clicked): Close, Duplicate, Close Other Tabs,
+//  selected tabs: Close, Duplicate, Close Other Tabs,
 //  Save as Window Arrangement, Pin or Unpin, and Tab Color then act on the
 //  whole selection, in window order. The window (PseudoTerminal) does the
 //  work; this decides it, so the rules can be tested without windows.
@@ -23,7 +23,10 @@
 //  - Tmux tabs can't be duplicated or pinned, so a selection that holds one
 //    offers neither.
 //  - Pin or Unpin follows the right-clicked tab: if it is pinned the selected
-//    tabs are unpinned, and otherwise they are pinned.
+//    tabs are unpinned, and otherwise they are pinned. Each takes the rest of
+//    its top-level group along, as Pin Tab does, unless the group holds a tmux
+//    tab, and then the group stays as it is. The menu item counts the tabs
+//    that change.
 //  - A saved arrangement keeps a tab's group only if all of the group is
 //    selected. A sub-group selected without all of its parent group becomes a
 //    top-level group (as when moving the selected tabs to a new window).
@@ -43,7 +46,8 @@ final class TabSelectionTargets: NSObject {
     @objc let duplicateInsertionIndex: Int
     /// Whether copies of tabs that aren't in a group are pinned.
     @objc let copiesArePinned: Bool
-    /// Whether the selected tabs can be pinned or unpinned (none is a tmux tab).
+    /// Whether the selected tabs can be pinned or unpinned: none is a tmux tab,
+    /// and at least one tab would change.
     @objc let canTogglePinned: Bool
     /// True to pin the selected tabs, false to unpin them.
     @objc let pins: Bool
@@ -51,6 +55,9 @@ final class TabSelectionTargets: NSObject {
     /// the order to change them so they keep their order: pinning goes left to
     /// right and unpinning right to left, as each tab moves to the boundary.
     @objc let pinOrder: [Int]
+    /// How many tabs Pin or Unpin changes: the selected tabs not yet in the
+    /// new state, with the rest of their top-level groups.
+    @objc let pinChangeCount: Int
     private let groupActions: [TabGroupMoveAction]
 
     /// Returns nil when the menu should act on the clicked tab alone (see the
@@ -76,7 +83,6 @@ final class TabSelectionTargets: NSObject {
 
         let anyTmux = ordered.contains { windowTabs[$0].isTmux }
         canDuplicate = !anyTmux
-        canTogglePinned = !anyTmux
 
         var insertion = last + 1
         if let group = windowTabs[last].topLevelGroupID {
@@ -91,6 +97,20 @@ final class TabSelectionTargets: NSObject {
         pins = pinning
         let changing = ordered.filter { windowTabs[$0].isPinned != pinning }
         pinOrder = pinning ? changing : changing.reversed()
+        var changed = Set<Int>()
+        for index in changing {
+            guard let group = windowTabs[index].topLevelGroupID else {
+                changed.insert(index)
+                continue
+            }
+            let members = windowTabs.indices.filter { windowTabs[$0].isInGroup(group) }
+            if members.contains(where: { windowTabs[$0].isTmux }) {
+                continue
+            }
+            changed.formUnion(members.filter { windowTabs[$0].isPinned != pinning })
+        }
+        pinChangeCount = changed.count
+        canTogglePinned = !anyTmux && pinChangeCount > 0
 
         groupActions = TabGroupMoveAction.actions(for: ordered, of: windowTabs)
         super.init()

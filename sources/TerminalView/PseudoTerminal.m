@@ -9687,7 +9687,7 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
         NSMenuItem *item;
 
         if (selection) {
-            item = [[[NSMenuItem alloc] initWithTitle:[NSString localizedStringWithFormat:NSLocalizedStringWithDefaultValue(@"PseudoTerminal.CloseSelectedTabs", nil, [NSBundle mainBundle], @"Close %ld Tabs", @"Menu item in a tab’s context menu that closes all the selected tabs, shown when several tabs were selected by Shift-clicking. %ld is the number of selected tabs, always at least 2."), (long)selectedCount]
+            item = [[[NSMenuItem alloc] initWithTitle:[NSString localizedStringWithFormat:NSLocalizedStringWithDefaultValue(@"PseudoTerminal.CloseSelectedTabs", nil, [NSBundle mainBundle], @"Close %ld Tabs", @"Menu item in a tab’s context menu that closes all the selected tabs, shown when several tabs are selected. %ld is the number of selected tabs, always at least 2."), (long)selectedCount]
                                                action:@selector(closeSelectedTabs:)
                                         keyEquivalent:@""] autorelease];
             [item setRepresentedObject:selectedItems];
@@ -9708,7 +9708,7 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
             if (!selection.canDuplicate) {
                 return NO;
             }
-            item = [[[NSMenuItem alloc] initWithTitle:[NSString localizedStringWithFormat:NSLocalizedStringWithDefaultValue(@"PseudoTerminal.DuplicateSelectedTabs", nil, [NSBundle mainBundle], @"Duplicate %ld Tabs", @"Menu item in a tab’s context menu that duplicates all the selected tabs, shown when several tabs were selected by Shift-clicking. %ld is the number of selected tabs, always at least 2."), (long)selectedCount]
+            item = [[[NSMenuItem alloc] initWithTitle:[NSString localizedStringWithFormat:NSLocalizedStringWithDefaultValue(@"PseudoTerminal.DuplicateSelectedTabs", nil, [NSBundle mainBundle], @"Duplicate %ld Tabs", @"Menu item in a tab’s context menu that duplicates all the selected tabs, shown when several tabs are selected. %ld is the number of selected tabs, always at least 2."), (long)selectedCount]
                                                action:@selector(duplicateSelectedTabs:)
                                         keyEquivalent:@""] autorelease];
             [item setRepresentedObject:selectedItems];
@@ -9735,7 +9735,7 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
         NSMenuItem *item;
 
         if (selection) {
-            item = [[[NSMenuItem alloc] initWithTitle:[NSString localizedStringWithFormat:NSLocalizedStringWithDefaultValue(@"PseudoTerminal.SaveSelectedTabsAsArrangement", nil, [NSBundle mainBundle], @"Save %ld Tabs as Window Arrangement…", @"Menu item in a tab’s context menu that saves all the selected tabs as one window arrangement, after asking for its name. Shown when several tabs were selected by Shift-clicking. %ld is the number of selected tabs, always at least 2."), (long)selectedCount]
+            item = [[[NSMenuItem alloc] initWithTitle:[NSString localizedStringWithFormat:NSLocalizedStringWithDefaultValue(@"PseudoTerminal.SaveSelectedTabsAsArrangement", nil, [NSBundle mainBundle], @"Save %ld Tabs as Window Arrangement…", @"Menu item in a tab’s context menu that saves all the selected tabs as one window arrangement, after asking for its name. Shown when several tabs are selected. %ld is the number of selected tabs, always at least 2."), (long)selectedCount]
                                                action:@selector(saveSelectedTabsAsWindowArrangement:)
                                         keyEquivalent:@""] autorelease];
             [item setRepresentedObject:selectedItems];
@@ -9833,8 +9833,8 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
                 return NO;
             }
             NSString *title = (selection.pins
-                               ? [NSString localizedStringWithFormat:NSLocalizedStringWithDefaultValue(@"PseudoTerminal.PinSelectedTabs", nil, [NSBundle mainBundle], @"Pin %ld Tabs", @"Menu item in a tab’s context menu that pins all the selected tabs, shown when several tabs were selected by Shift-clicking and the right-clicked tab isn’t pinned. %ld is the number of selected tabs, always at least 2."), (long)selectedCount]
-                               : [NSString localizedStringWithFormat:NSLocalizedStringWithDefaultValue(@"PseudoTerminal.UnpinSelectedTabs", nil, [NSBundle mainBundle], @"Unpin %ld Tabs", @"Menu item in a tab’s context menu that unpins all the selected tabs, shown when several tabs were selected by Shift-clicking and the right-clicked tab is pinned. %ld is the number of selected tabs, always at least 2."), (long)selectedCount]);
+                               ? [NSString localizedStringWithFormat:NSLocalizedStringWithDefaultValue(@"PseudoTerminal.PinSelectedTabs", nil, [NSBundle mainBundle], @"Pin %ld Tabs", @"Menu item in a tab’s context menu that pins the selected tabs, shown when several tabs are selected and the right-clicked tab isn’t pinned. %ld is the number of tabs it pins: the selected tabs that aren’t pinned yet, with the rest of their tab groups. At least 1."), (long)selection.pinChangeCount]
+                               : [NSString localizedStringWithFormat:NSLocalizedStringWithDefaultValue(@"PseudoTerminal.UnpinSelectedTabs", nil, [NSBundle mainBundle], @"Unpin %ld Tabs", @"Menu item in a tab’s context menu that unpins the selected tabs, shown when several tabs are selected and the right-clicked tab is pinned. %ld is the number of tabs it unpins: the selected tabs that are pinned, with the rest of their tab groups. At least 1."), (long)selection.pinChangeCount]);
             item = [[[NSMenuItem alloc] initWithTitle:title
                                                action:@selector(toggleSelectedTabsPinned:)
                                         keyEquivalent:@""] autorelease];

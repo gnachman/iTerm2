@@ -513,6 +513,9 @@ final class MultiTabSelectionActionsTests: XCTestCase, iTermWarningHandler {
         let all = try nameTabs()
         try group([all[2], all[3]], id: "G")
         try select(1, through: 2)
+        // It counts T3 too, which goes along with its group.
+        let title = try item(in: try contextMenu(for: all[1]), action: "toggleSelectedTabsPinned:").title
+        XCTAssertTrue(title.contains("3"), title)
         try choose("toggleSelectedTabsPinned:", rightClicking: all[1])
         let now = try tabs()
         XCTAssertEqual(names(now), ["T1", "T2", "T3", "T0"])

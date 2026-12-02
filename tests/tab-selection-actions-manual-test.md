@@ -77,7 +77,9 @@ select T3 through T5 (T5 active) unless the step says otherwise.
    - In a tmux window, a selection with a tmux tab has no Duplicate item.
 7. Pin: choose “Pin 3 Tabs”. T3, T4, T5 move to the front pinned, in that
    order. Right-click a pinned selected tab: “Unpin 3 Tabs” unpins them in
-   order. A selected tab in a group pins the whole group, as Pin Tab does.
+   order. A selected tab in a group pins the whole group, as Pin Tab does,
+   and the item counts the group’s other tabs too: put T5 and T6 in a group
+   and it reads “Pin 4 Tabs”. Pin T3 first: it reads “Pin 3 Tabs”.
    The item is disabled during a tab bar search and when the bar is sorted.
 8. Tab Color: click a swatch. T3, T4 and T5 take the color; the others don’t.
    Click the color picker swatch, pick a color: all three change while you

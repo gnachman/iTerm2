@@ -999116,7 +999116,7 @@
       }
     },
     "PseudoTerminal.CloseSelectedTabs" : {
-      "comment" : "Menu item in a tab’s context menu that closes all the selected tabs, shown when several tabs were selected by Shift-clicking. %ld is the number of selected tabs, always at least 2.",
+      "comment" : "Menu item in a tab’s context menu that closes all the selected tabs, shown when several tabs are selected. %ld is the number of selected tabs, always at least 2.",
       "localizations" : {
         "ca" : {
           "variations" : {
@@ -999967,7 +999967,7 @@
       }
     },
     "PseudoTerminal.CloseSelectedTabsPrompt" : {
-      "comment" : "Confirmation prompt for closing all the selected tabs (selected by Shift-clicking tabs)",
+      "comment" : "Confirmation prompt for closing all the selected tabs",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
@@ -1004983,7 +1004983,7 @@
       }
     },
     "PseudoTerminal.DuplicateSelectedTabs" : {
-      "comment" : "Menu item in a tab’s context menu that duplicates all the selected tabs, shown when several tabs were selected by Shift-clicking. %ld is the number of selected tabs, always at least 2.",
+      "comment" : "Menu item in a tab’s context menu that duplicates all the selected tabs, shown when several tabs are selected. %ld is the number of selected tabs, always at least 2.",
       "localizations" : {
         "ca" : {
           "variations" : {
@@ -1010586,7 +1010586,7 @@
       }
     },
     "PseudoTerminal.MoveTabsToNewWindow" : {
-      "comment" : "Menu item that moves all the selected tabs to one new window. Shown in a tab’s context menu and in the Window menu when several tabs were selected by Shift-clicking. %ld is the number of selected tabs, always at least 2.",
+      "comment" : "Menu item that moves all the selected tabs to one new window. Shown in a tab’s context menu and in the Window menu when several tabs are selected. %ld is the number of selected tabs, always at least 2.",
       "localizations" : {
         "ca" : {
           "variations" : {
@@ -1015192,7 +1015192,7 @@
       }
     },
     "PseudoTerminal.PinSelectedTabs" : {
-      "comment" : "Menu item in a tab’s context menu that pins all the selected tabs, shown when several tabs were selected by Shift-clicking and the right-clicked tab isn’t pinned. %ld is the number of selected tabs, always at least 2.",
+      "comment" : "Menu item in a tab’s context menu that pins the selected tabs, shown when several tabs are selected and the right-clicked tab isn’t pinned. %ld is the number of tabs it pins: the selected tabs that aren’t pinned yet, with the rest of their tab groups. At least 1.",
       "localizations" : {
         "ca" : {
           "variations" : {
@@ -1021118,7 +1021118,7 @@
       }
     },
     "PseudoTerminal.SaveSelectedTabsAsArrangement" : {
-      "comment" : "Menu item in a tab’s context menu that saves all the selected tabs as one window arrangement, after asking for its name. Shown when several tabs were selected by Shift-clicking. %ld is the number of selected tabs, always at least 2.",
+      "comment" : "Menu item in a tab’s context menu that saves all the selected tabs as one window arrangement, after asking for its name. Shown when several tabs are selected. %ld is the number of selected tabs, always at least 2.",
       "localizations" : {
         "ca" : {
           "variations" : {
@@ -1025988,7 +1025988,7 @@
       }
     },
     "PseudoTerminal.UnpinSelectedTabs" : {
-      "comment" : "Menu item in a tab’s context menu that unpins all the selected tabs, shown when several tabs were selected by Shift-clicking and the right-clicked tab is pinned. %ld is the number of selected tabs, always at least 2.",
+      "comment" : "Menu item in a tab’s context menu that unpins the selected tabs, shown when several tabs are selected and the right-clicked tab is pinned. %ld is the number of tabs it unpins: the selected tabs that are pinned, with the rest of their tab groups. At least 1.",
       "localizations" : {
         "ca" : {
           "variations" : {

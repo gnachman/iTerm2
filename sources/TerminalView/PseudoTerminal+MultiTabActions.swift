@@ -2,7 +2,7 @@
 //  PseudoTerminal+MultiTabActions.swift
 //  iTerm2SharedARC
 //
-//  What a window does with several selected tabs (Shift-clicked): the
+//  What a window does with several selected tabs: the
 //  context menu of one of them closes, duplicates, pins, saves, or keeps them
 //  all, and Move N Tabs to New Window moves them together. The rules live in
 //  iTermTabSelectionTargets and iTermTabsToNewWindowPlan; this carries them
@@ -28,7 +28,7 @@ extension PseudoTerminal {
         return String.localizedStringWithFormat(
             String(localized: "PseudoTerminal.MoveTabsToNewWindow",
                    defaultValue: "Move %ld Tabs to New Window",
-                   comment: "Menu item that moves all the selected tabs to one new window. Shown in a tab’s context menu and in the Window menu when several tabs were selected by Shift-clicking. %ld is the number of selected tabs, always at least 2."),
+                   comment: "Menu item that moves all the selected tabs to one new window. Shown in a tab’s context menu and in the Window menu when several tabs are selected. %ld is the number of selected tabs, always at least 2."),
             count)
     }
 
@@ -131,7 +131,7 @@ extension PseudoTerminal {
         closeTabs(tabsForTabViewItems(items),
                   confirmWith: String(localized: "PseudoTerminal.CloseSelectedTabsPrompt",
                                       defaultValue: "Close the selected tabs?",
-                                      comment: "Confirmation prompt for closing all the selected tabs (selected by Shift-clicking tabs)"),
+                                      comment: "Confirmation prompt for closing all the selected tabs"),
                   skippingPinned: false,
                   alwaysConfirm: false,
                   beforeClosing: nil)

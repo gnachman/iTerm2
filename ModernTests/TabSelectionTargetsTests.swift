@@ -140,6 +140,7 @@ final class TabSelectionTargetsTests: XCTestCase {
         XCTAssertTrue(result.canTogglePinned)
         // Left to right, skipping the one already pinned.
         XCTAssertEqual(result.pinOrder, [1, 3])
+        XCTAssertEqual(result.pinChangeCount, 2)
     }
 
     func testUnpinsWhenTheClickedTabIsPinned() throws {
@@ -148,6 +149,43 @@ final class TabSelectionTargetsTests: XCTestCase {
         XCTAssertFalse(result.pins)
         // Right to left, skipping the one already unpinned.
         XCTAssertEqual(result.pinOrder, [2, 0])
+        XCTAssertEqual(result.pinChangeCount, 2)
+    }
+
+    func testPinCountsTheRestOfEachChangingTabsGroup() throws {
+        let tabs = [tab(), tab("G"), tab("G"), tab("G"), tab()]
+        let result = try XCTUnwrap(targets(tabs, selected: [0, 1], clicked: 0))
+        XCTAssertEqual(result.pinOrder, [0, 1])
+        XCTAssertEqual(result.pinChangeCount, 4)
+    }
+
+    func testPinCountsAWholeTopLevelGroupForATabInASubgroup() throws {
+        let tabs = [tab("P"), tab("S", parent: "P"), tab("S", parent: "P"), tab()]
+        let result = try XCTUnwrap(targets(tabs, selected: [2, 3], clicked: 3))
+        XCTAssertEqual(result.pinChangeCount, 4)
+    }
+
+    func testUnpinCountsTheRestOfEachChangingTabsGroup() throws {
+        let tabs = [tab("G", pinned: true), tab("G", pinned: true), tab(pinned: true), tab()]
+        let result = try XCTUnwrap(targets(tabs, selected: [1, 2], clicked: 2))
+        XCTAssertFalse(result.pins)
+        XCTAssertEqual(result.pinChangeCount, 3)
+    }
+
+    func testPinCountLeavesOutAGroupWithATmuxTab() throws {
+        // Pin Tab leaves such a group as it is.
+        let tabs = [tab(), tab("G"), tab("G", tmux: true), tab()]
+        let result = try XCTUnwrap(targets(tabs, selected: [0, 1], clicked: 0))
+        XCTAssertTrue(result.canTogglePinned)
+        XCTAssertEqual(result.pinChangeCount, 1)
+    }
+
+    func testNoPinWhenNoTabWouldChange() throws {
+        let tabs = [tab(pinned: true), tab("G"), tab("G", tmux: true)]
+        let result = try XCTUnwrap(targets(tabs, selected: [0, 1], clicked: 1))
+        XCTAssertTrue(result.pins)
+        XCTAssertEqual(result.pinChangeCount, 0)
+        XCTAssertFalse(result.canTogglePinned)
     }
 
     // MARK: - Groups in a saved arrangement
