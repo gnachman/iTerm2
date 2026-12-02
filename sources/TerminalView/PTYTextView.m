@@ -36,7 +36,6 @@
 #import "PasteboardHistory.h"
 #import "PointerController.h"
 #import "PointerPrefsController.h"
-#import "PreferencePanel.h"
 #import "RegexKitLite.h"
 #import "SCPPath.h"
 #import "SearchResult.h"
@@ -471,14 +470,6 @@ const CGFloat PTYTextViewMarginClickGraceWidth = 2.0;
             _dataSource,
             _delegate,
             self.window];
-}
-
-- (void)changeFont:(id)fontManager {
-    if ([[[PreferencePanel sharedInstance] windowIfLoaded] isVisible]) {
-        [[PreferencePanel sharedInstance] changeFont:fontManager];
-    } else if ([[[PreferencePanel sessionsInstance] windowIfLoaded] isVisible]) {
-        [[PreferencePanel sessionsInstance] changeFont:fontManager];
-    }
 }
 
 #pragma mark - NSResponder

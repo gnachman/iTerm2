@@ -7,11 +7,13 @@
 //  classic window and the new one, so callers don't need to know which is in use. Only Settings…
 //  opens the new window so far; everything that goes to a particular setting or profile still
 //  opens the classic window. Only one of them is open at a time, for the ways of opening Settings
-//  that come through here.
+//  that come through here. Edit Session is the exception: it's a window of its own, which can be
+//  open alongside either.
 //
-//  Code that uses the classic window for other purposes (listing settings, toggling a setting
-//  without showing the window, the Edit Session panel's bookkeeping) still talks to
-//  PreferencePanel directly.
+//  The Edit Session panel's bookkeeping (following the current session, refreshing it, closing
+//  it) also comes through here, so a new Edit Session window can take its place. Code that uses
+//  the classic window for other purposes (listing settings, toggling a setting without showing
+//  the window) still talks to PreferencePanel directly.
 //
 
 import AppKit
@@ -208,5 +210,41 @@ final class SettingsRouter: NSObject {
         if makeKey {
             panel.window?.makeKeyAndOrderFront(nil)
         }
+    }
+
+    // MARK: - Edit Session bookkeeping
+
+    private static var editSessionPanel: PreferencePanel { PreferencePanel.sessionsInstance() }
+
+    /// Whether Edit Session has been opened. Once it has, it follows the current session, even
+    /// after its window is closed.
+    @objc
+    static var editSessionIsLoaded: Bool {
+        editSessionPanel.isWindowLoaded
+    }
+
+    /// Whether Edit Session's window is on screen.
+    @objc
+    static var editSessionIsVisible: Bool {
+        editSessionPanel.windowIfLoaded?.isVisible == true
+    }
+
+    /// The guid of the session profile Edit Session is editing, if any.
+    @objc
+    static var editSessionProfileGuid: String? {
+        editSessionPanel.currentProfileGuid
+    }
+
+    /// Shows the latest values of the session profile Edit Session is editing, after something
+    /// other than Edit Session changed it.
+    @objc
+    static func editSessionProfileDidChange() {
+        editSessionPanel.underlyingProfileDidChange()
+    }
+
+    /// Closes Edit Session's window, if it's loaded.
+    @objc
+    static func closeEditSession() {
+        editSessionPanel.windowIfLoaded?.close()
     }
 }

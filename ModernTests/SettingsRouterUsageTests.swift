@@ -24,6 +24,11 @@ final class SettingsRouterUsageTests: XCTestCase {
         #"PreferencePanel\s*\*\s*\w+\s*[=;]"#,
         #"\w+\s*=\s*\[PreferencePanel[ .](sharedInstance|sessionsInstance)"#,
         #"(let|var)\s+\w+\s*(:\s*PreferencePanel\s*)?=\s*PreferencePanel\.(sharedInstance|sessionsInstance)\(\)\s*($|//)"#,
+        // Asking about, refreshing or closing the window the user may be looking at (Edit
+        // Session's bookkeeping).
+        #"PreferencePanel[ .](sharedInstance|sessionsInstance)\]?(\s+|\.)(isWindowLoaded|currentProfileGuid|underlyingProfileDidChange|changeFont|windowIfLoaded)"#,
+        #"PreferencePanel[ .](sharedInstance|sessionsInstance)\]?(\s+|\.)window\]?\s+(close|performClose|orderOut)"#,
+        #"PreferencePanel\.(sharedInstance|sessionsInstance)\(\)\??\.(isWindowLoaded|currentProfileGuid|underlyingProfileDidChange|changeFont|windowIfLoaded)"#,
     ]
     private let allowMarker = "// settings-router-ok:"
 
@@ -80,11 +85,28 @@ final class SettingsRouterUsageTests: XCTestCase {
             "_panel = [PreferencePanel sharedInstance];",
             "[[PreferencePanel sharedInstance].window makeKeyAndOrderFront:nil];",
             "[PreferencePanel.sharedInstance.window makeKeyAndOrderFront:nil];",
+            "if ([[PreferencePanel sessionsInstance] isWindowLoaded]) {",
+            "[[[PreferencePanel sessionsInstance] currentProfileGuid] isEqualToString:guid] &&",
+            "[[PreferencePanel sessionsInstance] underlyingProfileDidChange];",
+            "[[[PreferencePanel sessionsInstance] window] close];",
+            "if ([[[PreferencePanel sessionsInstance] windowIfLoaded] isVisible]) {",
+            "[[PreferencePanel sharedInstance] changeFont:fontManager];",
+            "PreferencePanel.sessionsInstance().isWindowLoaded",
+            "PreferencePanel.sessionsInstance()?.currentProfileGuid",
+            "[PreferencePanel sessionsInstance].isWindowLoaded",
+            "PreferencePanel.sessionsInstance.isWindowLoaded",
+            "[PreferencePanel.sessionsInstance.windowIfLoaded isVisible]",
+            "[[PreferencePanel sessionsInstance].window close];",
+            "[PreferencePanel.sessionsInstance.window close];",
+            "[[[PreferencePanel sessionsInstance] window] performClose:nil];",
+            "[[[PreferencePanel sessionsInstance] window] orderOut:nil];",
         ]
         let shouldNotMatch = [
             "[iTermSettingsRouter revealSettingWithKey:kKey];",
             "let settings = PreferencePanel.sharedInstance().allSettings()",
             "[PreferencePanel.sharedInstance toggleSetting:key];",
+            "[[[PreferencePanel sharedInstance] window] beginSheet:sheet completionHandler:nil];",
+            "if (iTermSettingsRouter.editSessionIsLoaded) {",
             "PreferencePanel *panel = [PreferencePanel sharedInstance];  // settings-router-ok: lists settings",
         ]
         for line in shouldMatch {

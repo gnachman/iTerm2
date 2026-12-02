@@ -201,8 +201,14 @@ behavior: the conversion test flags it and each case is decided explicitly.
   window's bottom corners. The list has no table header. Its filter field is moved out of
   ProfileListView (searchFieldPlacedElsewhere), sits on Liquid Glass, and is lined up with the
   sidebar's search field.
-- OPEN: Edit Current Session mode (recommend supported from the start as a scope with no
-  profile column).
+- DECIDED 2026-12-01 (user): Edit Session stays a separate window, so it and Settings can be
+  open at once (an exception to one Settings window at a time). It edits the session's own
+  profile (ProfileModel.sessionsInstance), has no profile list, and lists only Profiles places.
+  Its General page is a separate page (name, badge, titles, change profile, title lock), not
+  Profiles › General with parts hidden. Steps: route the classic panel's bookkeeping (follow
+  the current session, its profile's guid, refresh, close) through SettingsRouter
+  with no visible change; then the new window behind the advanced setting, unconverted pages
+  opening the classic Edit Session panel; then its General page; then following, and VM QA.
 
 ### Lazy initialization
 - define() must be side-effect free and view-free (just returns the tree); VC/page init does no
@@ -504,20 +510,14 @@ exist before the first conversion.
        AITermGatekeeper x2), auto-log notification and PTYSession revealProfileSettingWithKey
        (shared or Edit Session panel), PTYSession status bar component editing, PseudoTerminal
        editSession (Edit Session panel).
-    B. Edit Session panel bookkeeping (NOT routed yet). These still talk to the classic Edit
-       Session panel and need router equivalents BEFORE the advanced setting can pick the new
-       window: PseudoTerminal's "follow the current session" gates test
-       `[[PreferencePanel sessionsInstance] isWindowLoaded]` (~6103, 8582, 14702, 18892) and then
-       call the (routed) editSession:makeKey:; it also reads `currentProfileGuid` (~18276,
-       18894), closes the panel's window (~18901) and refreshes it
-       (`underlyingProfileDidChange`, ~18278; PTYSession ~9279). PTYSession
-       toggleSettingWithKey opens the sessions panel with showWindow:NO to toggle a profile
-       setting. PTYTextView routes font panel changes to whichever classic panel is visible
-       (~477-480).
+    B. Edit Session panel bookkeeping, routed 2026-12-01 (see the progress log):
+       PseudoTerminal's "follow the current session" gates, its reads of the panel's profile
+       guid, closing and refreshing the panel, and PTYSession's refresh. Still direct:
+       PTYSession toggleSettingWithKey opens the sessions panel with showWindow:NO to toggle a
+       profile setting (phase 6). PTYTextView's font panel forwarding was removed, not routed.
     C. Not about showing (NOT routed): allSettings (SettingPopupView, ProfileBoolSettingCatalog),
-       toggleSetting:/toggleProfileSetting:, arrangements (WindowArrangements), changeFont: (font
-       panel routing in PTYTextView), hotkey field check (iTermAppHotKey), sheets on the Settings
-       window (PointerPrefsController), configureHotkeyForProfile (KeysPreferences), debug
+       toggleSetting:/toggleProfileSetting:, arrangements (WindowArrangements), sheets on the
+       Settings window (PointerPrefsController), configureHotkeyForProfile (KeysPreferences), debug
        truncation check.
   - Bridging header now imports iTermVariableScope+Session.h (iTermSessionScope) so Swift can call
     PreferencePanel methods that take a session scope. PreferencePanel.h marks the status bar
@@ -876,6 +876,14 @@ exist before the first conversion.
     (scrollable, optional bezel drawing, used without bezel on the glass), and the sidebar's
     field is scrollable. Tags reopen at the size the user left them, clamped to leave the list
     60pt; the new window hides the tags header.
+- Edit Session, step 1 (bookkeeping through the router; no visible change): SettingsRouter has
+  editSessionIsLoaded, editSessionIsVisible, editSessionProfileGuid,
+  editSessionProfileDidChange and closeEditSession, used by PseudoTerminal (following the
+  current session, refreshing, closing) and PTYSession (refreshing after a profile change).
+  SettingsRouterUsageTests rejects those calls on PreferencePanel outside the router.
+  PTYSession's toggleSettingWithKey still opens the classic panel unseen (phase 6). PTYTextView
+  forwarded font panel changes to a PreferencePanel changeFont: that was removed in July 2025
+  (525cd615c), which would raise an unrecognized selector; the forward is gone.
 ## Phase 0b notes (snapshot tool research)
 
 - Panes: PreferencePanel `searchableViewControllers` (PreferencePanel.m:~1432; not in the

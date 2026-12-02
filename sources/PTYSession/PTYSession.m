@@ -9275,8 +9275,8 @@ static NSString *const PTYSessionComposerPrefixUserDataKeyDetectedByTrigger = @"
         [[ProfileModel sessionsInstance] setBookmark:[self profile] withGuid:guid];
 
         // Update an existing one-bookmark prefs dialog, if open.
-        if ([[[PreferencePanel sessionsInstance] windowIfLoaded] isVisible]) {
-            [[PreferencePanel sessionsInstance] underlyingProfileDidChange];
+        if (iTermSettingsRouter.editSessionIsVisible) {
+            [iTermSettingsRouter editSessionProfileDidChange];
         }
     }
 }
