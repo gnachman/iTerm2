@@ -94,6 +94,10 @@ NS_ASSUME_NONNULL_BEGIN
     if (!_enabled) {
         return nil;
     }
+    [self loadTextureIfNeeded];
+    if (!_texture) {
+        return nil;
+    }
     __kindof iTermMetalRendererTransientState * _Nonnull transientState =
         [_metalRenderer createTransientStateForConfiguration:configuration
                                            commandBuffer:commandBuffer];
@@ -102,7 +106,6 @@ NS_ASSUME_NONNULL_BEGIN
 }
 
 - (void)initializeTransientState:(iTermBroadcastStripesRendererTransientState *)tState {
-    [self loadTextureIfNeeded];
     tState.texture = _texture;
     CGSize size = _size;
     size.width *= tState.configuration.scale;
