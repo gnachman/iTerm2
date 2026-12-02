@@ -58,23 +58,17 @@ class KittyImageController: NSObject {
         var image: Image
         var placementId: UInt32
 
-        // The key under which this placement's image lives in _images. An image with no id (i=0) is
-        // addressed only by its image number and is stored under lastImageKey with metadata.identifier
-        // == 0, so its key is not simply its identifier. The delete paths work in _images keys, so
-        // they compare against this rather than metadata.identifier.
-        var imageKey: UInt64 {
-            image.metadata.identifier == 0 ? KittyImageController.lastImageKey : UInt64(image.metadata.identifier)
-        }
+        // Identifies this placement for as long as it exists. Values are never reused and grow in
+        // the order placements are created, so they also give the creation order. A put that
+        // replaces an existing placement keeps that placement's refId, so placements relative to
+        // it stay attached to it.
+        var refId: Int
 
         struct Displacement {
             var x: Int32
             var y: Int32
         }
         enum Origin {
-            // The relative placement can be offset from the parent’s location by a specified number of
-            // cells, using the H and V keys for horizontal and vertical displacement. Positive values
-            // move right and down. Negative values move left and up. The origin is the top left cell of
-            // the parent placement.
             case absolute(VT100GridAbsCoord)
             // To specify that a placement should be relative to another, use the
             // P=<image_id>,Q=<placement_id> keys, when creating the relative placement. For example:
@@ -87,32 +81,28 @@ class KittyImageController: NSObject {
             // specified number of cells, using the H and V keys for horizontal and vertical
             // displacement. Positive values move right and down. Negative values move left and up.
             // The origin is the top left cell of the parent placement.
-            case relative(parentPlacementIdentifier: UInt32,
-                          parentImageIdentifier: UInt32,
-                          displacement: Displacement)
+            //
+            // The parent is the placement that P and Q named when this placement was created,
+            // identified by its refId. Later placements with the same image id and placement id do
+            // not become the parent, as in kitty.
+            case relative(parentRefId: Int, displacement: Displacement)
         }
         var origin: Origin
-        var parentPlacementIdentifier: UInt32? {
+        // The cursor position when this placement was put. For an absolute placement it is also
+        // the origin.
+        var cursorAtPut: VT100GridAbsCoord
+        var parentRefId: Int? {
             switch origin {
             case .absolute:
                 nil
-            case .relative(parentPlacementIdentifier: let ppid, parentImageIdentifier: _, displacement: _):
-                ppid
-            }
-        }
-
-        var parentImageIdentifier: UInt32? {
-            switch origin {
-            case .absolute:
-                nil
-            case .relative(parentPlacementIdentifier: _, parentImageIdentifier: let piid, displacement: _):
-                piid
+            case .relative(parentRefId: let parentRefId, displacement: _):
+                parentRefId
             }
         }
 
         var pixelOffset: NSPoint?
         // The source rectangle from the x/y/w/h keys, resolved against the image at display time and
-        // stored in pixels. It is not re-resolved on retransmit.
+        // stored in pixels.
         var sourceRect: NSRect?
 
         // Size in cells. If both are nonnil, stretch to fit. If exactly one is nonnil, pick the other
@@ -133,57 +123,6 @@ class KittyImageController: NSObject {
         // variants never affect virtual placements because they do not have a physical location
         // on the screen
         var virtual: Bool
-
-        // Placement ids are unique per image, not globally, so a placement is identified by the
-        // pair (imageId, placementId). The finder takes both.
-        typealias PlacementFinder = ((_ imageId: UInt32, _ placementId: UInt32) -> Placement?)
-
-
-        func intersects(coord: VT100GridAbsCoord, cellSize: NSSize, finder: PlacementFinder) -> Bool {
-            return (intersects(column: coord.x, cellSize: cellSize, finder: finder) &&
-                    intersects(row: coord.y, cellSize: cellSize, finder: finder))
-        }
-
-        func intersects(column: Int32, cellSize: NSSize, finder: PlacementFinder) -> Bool {
-            guard let rect = pixelRect(cellSize: cellSize, finder: finder) else {
-                return false
-            }
-            let myRange: Range<CGFloat> = rect.xRange
-            let queryMin: CGFloat = CGFloat(column) * cellSize.width
-            // Add in CGFloat: column + 1 traps for Int32.max, which a delete command can supply.
-            let queryMax: CGFloat = (CGFloat(column) + 1) * cellSize.width
-            let queryRange = queryMin..<queryMax
-            return myRange.overlaps(queryRange)
-        }
-
-        func intersects(row: Int64, cellSize: NSSize, finder: PlacementFinder) -> Bool {
-            guard let rect = pixelRect(cellSize: cellSize, finder: finder) else {
-                return false
-            }
-            let myRange = rect.yRange
-            let queryMin: CGFloat = CGFloat(row) * cellSize.height
-            let queryMax: CGFloat = (CGFloat(row) + 1) * cellSize.height
-            let queryRange = queryMin..<queryMax
-            return myRange.overlaps(queryRange)
-        }
-
-        private func pixelOrigin(cellSize: NSSize, finder: PlacementFinder) -> NSPoint? {
-            let pixelOffset = self.pixelOffset ?? NSPoint.zero
-            switch origin {
-            case .absolute(let coord):
-                return NSPoint(x: CGFloat(coord.x) * cellSize.width + pixelOffset.x,
-                               y: CGFloat(coord.y) * cellSize.height + pixelOffset.y)
-            case .relative(let parentPlacementIdentifier, let parentImageIdentifier, let displacement):
-                guard let parent = finder(parentImageIdentifier, parentPlacementIdentifier) else {
-                    return nil
-                }
-                guard let parentOrigin = parent.pixelOrigin(cellSize: cellSize, finder: finder) else {
-                    return nil
-                }
-                return NSPoint(x: parentOrigin.x + CGFloat(displacement.x) * cellSize.width,
-                               y: parentOrigin.y + CGFloat(displacement.y) * cellSize.height)
-            }
-        }
 
         // In pixels, not points.
         func pixelSize(forCellSize cellSize: NSSize) -> NSSize {
@@ -226,25 +165,28 @@ class KittyImageController: NSObject {
             let aspectRatio = CGFloat(image.metadata.width) / CGFloat(image.metadata.height)
             return round(width / aspectRatio);
         }
+    }
 
-        func pixelRect(cellSize: NSSize, finder: PlacementFinder) -> NSRect? {
-            guard let pxStart = pixelOrigin(cellSize: cellSize, finder: finder) else {
-                return nil
-            }
-            let pxSize = pixelSize(forCellSize: cellSize)
-            return NSRect(origin: pxStart, size: pxSize)
-        }
+    // The cells that a rectangle in pixels covers, inclusive.
+    private static func absRect(pixelRect: NSRect, cellSize: NSSize) -> VT100GridAbsCoordRange {
+        return VT100GridAbsCoordRange(
+            start: VT100GridAbsCoord(x: Int32(clamping: floor(pixelRect.minX / cellSize.width)),
+                                     y: Int64(clamping: floor(pixelRect.minY / cellSize.height))),
+            end: VT100GridAbsCoord(x: Int32(clamping: ceil(pixelRect.maxX / cellSize.width)),
+                                   y: Int64(clamping: ceil(pixelRect.maxY / cellSize.height)) - 1))
+    }
 
-        func absRect(cellSize: NSSize, finder: PlacementFinder) -> VT100GridAbsCoordRange? {
-            guard let pixelRect = self.pixelRect(cellSize: cellSize, finder: finder) else {
-                return nil
-            }
-            return VT100GridAbsCoordRange(
-                start: VT100GridAbsCoord(x: Int32(clamping: floor(pixelRect.minX / cellSize.width)),
-                                         y: Int64(clamping: floor(pixelRect.minY / cellSize.height))),
-                end: VT100GridAbsCoord(x: Int32(clamping: ceil(pixelRect.maxX / cellSize.width)),
-                                       y: Int64(clamping: ceil(pixelRect.maxY / cellSize.height)) - 1))
-        }
+    private static func pixelRect(_ rect: NSRect, intersectsColumn column: Int32, cellSize: NSSize) -> Bool {
+        let queryMin: CGFloat = CGFloat(column) * cellSize.width
+        // Add in CGFloat: column + 1 traps for Int32.max, which a delete command can supply.
+        let queryMax: CGFloat = (CGFloat(column) + 1) * cellSize.width
+        return rect.xRange.overlaps(queryMin..<queryMax)
+    }
+
+    private static func pixelRect(_ rect: NSRect, intersectsRow row: Int64, cellSize: NSSize) -> Bool {
+        let queryMin: CGFloat = CGFloat(row) * cellSize.height
+        let queryMax: CGFloat = (CGFloat(row) + 1) * cellSize.height
+        return rect.yRange.overlaps(queryMin..<queryMax)
     }
 
     // Stores state for multipart transmissions.
@@ -260,16 +202,50 @@ class KittyImageController: NSObject {
 
     static let defaultImageCacheBudget = 320 * 1024 * 1024
 
-    // Identifier -> Image. Looking an image up to display it counts as a use, so when the budget
-    // fills the images evicted are those not displayed for longest. Scans over the whole cache
-    // (allocating an identifier, finding an image by number) use peek so they don't count.
+    // Key -> Image. An image with an id is stored under its id. An image with no id gets a key of
+    // its own above UInt32.max, so every stored bitmap is counted against the budget. Looking an
+    // image up to display it counts as a use, so when the budget fills the images evicted are
+    // those not displayed for longest. Scans over the whole cache (allocating an identifier,
+    // finding an image by number) use peek so they don't count.
+    //
+    // Every placement belongs to a stored image: whenever an image leaves the store (a retransmit
+    // under its id, eviction, a delete command, clear()), its placements are removed too, along
+    // with the placements positioned relative to them.
     private var _images: LRUDictionary<UInt64, Image>
-    // Key under which an image transmitted without an id (i=0, addressed only by its image number I)
-    // is stored. Its metadata.identifier is 0, so it cannot be its own key. Static so Placement can
-    // derive its own _images key (see Placement.imageKey).
-    fileprivate static let lastImageKey = UInt64(UInt32.max) + 1
+    // The key the next image with no id is stored under.
+    private var nextIdlessImageKey = UInt64(UInt32.max) + 1
+    // The key of the most recently stored image with no id, which a=T displays and d=i with i=0
+    // addresses. The image may since have left the store.
+    private var lastIdlessImageKey: UInt64?
+    // Image id -> the number and sequence of an image whose data and placements were deleted when
+    // a new transmission under its id started, and which has not been replaced yet. As in kitty,
+    // a put naming it is told the image could not load its data, and the next transmission to
+    // start forgets it. A transmission under its id that succeeds keeps its number and sequence.
+    private var unloadedImages = [UInt32: (imageNumber: UInt32, sequence: Int)]()
     private var accumulator: Accumulator?
-    private var placements = [Placement]()
+    // refId -> Placement.
+    private var placements = [Int: Placement]()
+    // The refId the next new placement gets.
+    private var nextRefId = 1
+    // Image unique id -> the number of placements of that image.
+    private var placementCountByImage = [UUID: Int]()
+    // The draw objects built from the placements, or nil when a placement has changed since they
+    // were built. draws() builds them when they are next read, which is about once per frame.
+    private var cachedDraws: [iTermKittyImageDraw]?
+    // The absolute line number of the oldest line still in the scrollback. A non-virtual placement
+    // whose own rows (on the line where it was put) are all above it can never be seen again and
+    // is removed when the draws are next built. Until then its image stays in the store and is
+    // counted against the budget.
+    private var firstRetainedAbsLine: Int64 = 0
+    // The lowest line on which a non-virtual placement's own rows end. When the draws are next
+    // built this is set again from the placements and the cell size at that time. It may be lower
+    // than the true minimum after placements are removed, and higher after the cell size changes,
+    // until then. Lines leaving the scrollback invalidate the draws only once they pass it.
+    private var lowestPrunableBottomRow: Int64?
+
+    // kitty refuses a relative placement with more than this many ancestors, and does not draw a
+    // placement whose parents cannot be followed to an absolute placement in this many steps.
+    private static let parentDepthLimit = 8
 
     // The most image data accepted from one transmission: decoded chunks, inflated zlib output, a
     // file or a shared-memory object. It is the image cache budget (kitty's own storage quota is
@@ -300,6 +276,10 @@ class KittyImageController: NSObject {
     // each command.
     private var replySuppressed = false
 
+    // Set when handling a transmission removes placements. executeTransmit clears it before
+    // handling each command and notifies the delegate once afterwards.
+    private var placementsChangedByTransmission = false
+
     // Set by inflate(data:limit:) when it stops because the output would exceed the limit.
     private var inflateExceededLimit = false
 
@@ -321,7 +301,16 @@ class KittyImageController: NSObject {
     // currently resolves to a drawable position (draws() only reports visible ones). Used by tests to
     // observe placements that are present but not currently drawable; read-only, no side effects.
     func hasPlacement(imageID: UInt32, placementID: UInt32) -> Bool {
-        return placements.contains { $0.image.metadata.identifier == imageID && $0.placementId == placementID }
+        return placements.values.contains { $0.image.metadata.identifier == imageID && $0.placementId == placementID }
+    }
+
+    // The number of times draws() built its draw objects from the placements.
+    private(set) var drawsBuildCount = 0
+    // The number of placements examined while resolving the positions of relative placements.
+    private(set) var parentResolutionWork = 0
+    // The number of images in the store.
+    var storedImageCount: Int {
+        return _images.keys.count
     }
 
     @objc(executeCommand:)
@@ -378,19 +367,208 @@ class KittyImageController: NSObject {
     func clear() {
         RLog("clear(): removing all images and \(placements.count) placements")
         _images.removeAll()
+        lastIdlessImageKey = nil
+        unloadedImages = [:]
         accumulator = nil
         let hadPlacements = !placements.isEmpty
-        placements = []
+        removeAllPlacements()
         if hadPlacements {
             delegate?.kittyImageControllerPlacementsDidChange()
         }
+    }
+
+    // Called when lines leave the scrollback. `firstRetainedAbsLine` is the absolute line number
+    // of the oldest line still in the scrollback. Placements above it are removed when the draws
+    // are next built.
+    @objc(scrollbackDidDropLinesWithFirstRetainedAbsLine:)
+    func scrollbackDidDropLines(firstRetainedAbsLine: Int64) {
+        self.firstRetainedAbsLine = firstRetainedAbsLine
+        if let lowestPrunableBottomRow, lowestPrunableBottomRow < firstRetainedAbsLine {
+            cachedDraws = nil
+        }
+    }
+
+    // MARK: - Placement storage
+
+    // These functions are the only ones that add or remove placements, so the per-image counts
+    // and the draw cache stay in step with the placements.
+
+    private func store(_ placement: Placement, cellSize: NSSize) {
+        if let previous = placements[placement.refId] {
+            placementCountByImage[previous.image.uniqueId, default: 1] -= 1
+        }
+        placements[placement.refId] = placement
+        placementCountByImage[placement.image.uniqueId, default: 0] += 1
+        if !placement.virtual {
+            let bottom = Self.ownBottomRow(of: placement, cellSize: cellSize)
+            lowestPrunableBottomRow = min(lowestPrunableBottomRow ?? bottom, bottom)
+        }
+        cachedDraws = nil
+    }
+
+    private func removeAllPlacements() {
+        placements = [:]
+        placementCountByImage = [:]
+        lowestPrunableBottomRow = nil
+        cachedDraws = nil
+    }
+
+    // The last row a placement covers when drawn at the cursor position where it was put. For a
+    // relative placement this is not where it is drawn. kitty removes a placement once this row
+    // leaves the scrollback.
+    private static func ownBottomRow(of placement: Placement, cellSize: NSSize) -> Int64 {
+        let pixelOffset = placement.pixelOffset ?? NSPoint.zero
+        let origin = NSPoint(x: CGFloat(placement.cursorAtPut.x) * cellSize.width + pixelOffset.x,
+                             y: CGFloat(placement.cursorAtPut.y) * cellSize.height + pixelOffset.y)
+        let rect = NSRect(origin: origin, size: placement.pixelSize(forCellSize: cellSize))
+        return absRect(pixelRect: rect, cellSize: cellSize).end.y
+    }
+
+    // The given refIds and, transitively, the refIds of the placements positioned relative to
+    // them. Only stored placements are included.
+    private func refIdsWithDescendants(_ refIds: Set<Int>) -> Set<Int> {
+        var result = refIds.filter { placements[$0] != nil }
+        var frontier = result
+        while !frontier.isEmpty {
+            var children = Set<Int>()
+            for placement in placements.values {
+                if let parentRefId = placement.parentRefId,
+                   frontier.contains(parentRefId),
+                   !result.contains(placement.refId) {
+                    children.insert(placement.refId)
+                }
+            }
+            result.formUnion(children)
+            frontier = children
+        }
+        return result
+    }
+
+    // Removes the placements with the given refIds and, transitively, the placements positioned
+    // relative to them. Returns whether any placement was removed.
+    @discardableResult
+    private func removePlacements(withRefIds refIds: Set<Int>) -> Bool {
+        let removed = refIdsWithDescendants(refIds)
+        for refId in removed {
+            guard let placement = placements.removeValue(forKey: refId) else {
+                continue
+            }
+            DLog("removing placement: imageID=\(placement.image.metadata.identifier) placementID=\(placement.placementId) virtual=\(placement.virtual) refId=\(refId)")
+            let uniqueId = placement.image.uniqueId
+            let remaining = placementCountByImage[uniqueId, default: 1] - 1
+            placementCountByImage[uniqueId] = remaining > 0 ? remaining : nil
+        }
+        if !removed.isEmpty {
+            cachedDraws = nil
+        }
+        return !removed.isEmpty
+    }
+
+    // Removes the placements that pass `test` and, transitively, the placements positioned
+    // relative to them. Returns whether any placement was removed.
+    @discardableResult
+    private func removePlacements(where test: (Placement) -> Bool) -> Bool {
+        return removePlacements(withRefIds: Set(placements.values.filter(test).map(\.refId)))
+    }
+
+    // Removes the placements of the image with the given unique id, and the placements positioned
+    // relative to them. Returns whether any placement was removed.
+    @discardableResult
+    private func removePlacements(ofImageWithUniqueId uniqueId: UUID) -> Bool {
+        guard placementCount(ofImageWithUniqueId: uniqueId) > 0 else {
+            return false
+        }
+        return removePlacements { $0.image.uniqueId == uniqueId }
+    }
+
+    private func placementCount(ofImageWithUniqueId uniqueId: UUID) -> Int {
+        return placementCountByImage[uniqueId] ?? 0
+    }
+
+    // The placements in the order they were created.
+    private var placementsInCreationOrder: [Placement] {
+        return placements.values.sorted { $0.refId < $1.refId }
+    }
+
+    // MARK: - Resolving positions
+
+    private enum ResolvedOrigin {
+        case origin(NSPoint)
+        // The parents could not be followed to an absolute placement within the depth limit.
+        case unresolvable(hasVirtualAncestor: Bool)
+    }
+
+    // The top left of `placement` in pixels. A relative placement is placed at its topmost
+    // ancestor's cell, plus that ancestor's pixel offset, plus the displacements along the chain.
+    // The parents are followed iteratively, at most parentDepthLimit steps.
+    private func resolvedOrigin(of placement: Placement, cellSize: NSSize) -> ResolvedOrigin {
+        var current = placement
+        var columns = CGFloat(0)
+        var rows = CGFloat(0)
+        var steps = 0
+        var hasVirtualAncestor = false
+        while case .relative(let parentRefId, let displacement) = current.origin {
+            guard steps < Self.parentDepthLimit else {
+                return .unresolvable(hasVirtualAncestor: hasVirtualAncestor)
+            }
+            steps += 1
+            parentResolutionWork += 1
+            guard let parent = placements[parentRefId] else {
+                return .unresolvable(hasVirtualAncestor: hasVirtualAncestor)
+            }
+            hasVirtualAncestor = hasVirtualAncestor || parent.virtual
+            columns += CGFloat(displacement.x)
+            rows += CGFloat(displacement.y)
+            current = parent
+        }
+        guard case .absolute(let coord) = current.origin else {
+            it_fatalError("The loop above ends only at an absolute placement")
+        }
+        let pixelOffset = current.pixelOffset ?? NSPoint.zero
+        return .origin(NSPoint(x: (CGFloat(coord.x) + columns) * cellSize.width + pixelOffset.x,
+                               y: (CGFloat(coord.y) + rows) * cellSize.height + pixelOffset.y))
+    }
+
+    // The rectangle `placement` covers in pixels, or nil when its position cannot be resolved.
+    private func pixelRect(of placement: Placement, cellSize: NSSize) -> NSRect? {
+        guard case .origin(let origin) = resolvedOrigin(of: placement, cellSize: cellSize) else {
+            return nil
+        }
+        return NSRect(origin: origin, size: placement.pixelSize(forCellSize: cellSize))
+    }
+
+    // The error kitty gives for a relative placement whose ancestors form a cycle or are too many,
+    // or nil if they are fine. `placement` is not stored yet; when it replaces a stored placement
+    // it has that placement's refId and stands in for it.
+    private func ancestryError(of placement: Placement) -> String? {
+        var current = placement
+        var depth = 0
+        while let parentRefId = current.parentRefId {
+            if depth > 0 && current.refId == placement.refId {
+                return "ECYCLE:This parent reference creates a cycle"
+            }
+            if depth >= Self.parentDepthLimit {
+                return "ETOODEEP:Too many levels of parent references"
+            }
+            depth += 1
+            let parent = parentRefId == placement.refId ? placement : placements[parentRefId]
+            guard let parent else {
+                // Removing a placement removes the placements relative to it, so every parent of
+                // a stored placement is stored, and executeDisplay never gives a new placement a
+                // parent that it is about to remove.
+                DLog("ancestryError: parent placement \(parentRefId) is missing")
+                return "ENOENT:One of the ancestors of this ref not found"
+            }
+            current = parent
+        }
+        return nil
     }
 
     // MARK: - Transmit
 
     private func allocateIdentifier() -> UInt32 {
         for i in 1..<UInt32.max {
-            if _images.peek(UInt64(i)) == nil {
+            if _images.peek(UInt64(i)) == nil && unloadedImages[i] == nil {
                 return i
             }
         }
@@ -438,12 +616,17 @@ class KittyImageController: NSObject {
         finishedChunkedTransmission = nil
         finishedChunkedDisplay = nil
         replySuppressed = false
+        placementsChangedByTransmission = false
         let error = reallyExecuteTransmit(modifiedCommand,
                                           display: display,
                                           payload: payload,
                                           decodedPayload: decodedPayload,
                                           query: query)
         DLog("executeTransmit: reallyExecuteTransmit returned error=\(String(describing: error))")
+        if placementsChangedByTransmission {
+            // One notification however many placements the transmission removed.
+            delegate?.kittyImageControllerPlacementsDidChange()
+        }
         if replySuppressed {
             DLog("executeTransmit END - the command gets no reply")
             return false
@@ -471,9 +654,9 @@ class KittyImageController: NSObject {
             return
         }
         let identifier = (finishedChunkedTransmission ?? transmission).identifier
-        let key = identifier != 0 ? UInt64(identifier) : Self.lastImageKey
-        guard let image = _images[key] else {
-            RLog("displayTransmittedImage: ERROR - no image for key=\(key) after transmission")
+        guard let key = identifier != 0 ? UInt64(identifier) : lastIdlessImageKey,
+              let image = _images[key] else {
+            RLog("displayTransmittedImage: ERROR - no image for identifier=\(identifier) after transmission")
             return
         }
         let displayError = executeDisplay(display, image: image)
@@ -590,6 +773,7 @@ class KittyImageController: NSObject {
             }
         } else if command.more == .expectMore {
             // First chunk of a new multipart transmission: start accumulating.
+            transmissionWillStart(command, query: query)
             let chunkData = decodedPayload
             DLog("reallyExecuteTransmit: no accumulator and more expected, creating new accumulator with id=\(command.identifier) (0x\(String(command.identifier, radix: 16))) decodedBytes=\(chunkData.count)")
             accumulator = Accumulator(transmission: command, decodedData: chunkData, query: query, display: display)
@@ -598,6 +782,11 @@ class KittyImageController: NSObject {
         }
 
         DLog("reallyExecuteTransmit: processing single-chunk transmission via medium=\(command.medium)")
+        if preDecodedData == nil {
+            // A single-chunk transmission starts here. The final chunk of a chunked one, which
+            // comes with preDecodedData, started at its first chunk.
+            transmissionWillStart(command, query: query)
+        }
         let result: String?
         switch command.medium {
         case .direct:
@@ -668,96 +857,97 @@ class KittyImageController: NSObject {
     }
 
     private func transmissionDidFinish(image: Image, query: Bool) {
-        // Coalesce placements-changed notifications: eviction and re-pointing each mutate placements,
-        // but a single transmission should post one notification, not one per step. Each redundant
-        // notification triggers a full draws() rebuild plus a redraw request in the delegate.
-        var changed = false
         if query {
             // A query only checks that the image could be loaded. As in kitty, nothing is stored,
             // so no later command can display the queried image.
             DLog("transmissionDidFinish: not storing the image of a query")
             return
         }
+        var image = image
+        let key: UInt64
         if image.metadata.identifier != 0 {
             DLog("transmissionDidFinish: storing image with identifier=\(image.metadata.identifier) (0x\(String(image.metadata.identifier, radix: 16))) cost=\(image.cost)")
-            let key = UInt64(image.metadata.identifier)
-            var image = image
-            if let previous = _images.peek(key) {
+            key = UInt64(image.metadata.identifier)
+            if let previous = unloadedImages.removeValue(forKey: image.metadata.identifier) {
                 // Sending an image again under an id that is in use replaces its pixels but, as in
                 // kitty, keeps its number and its place among images with the same number. The new
                 // transmission has no number of its own: a command naming both an id and a number
                 // is refused before it gets here, and an id chosen for a command that named only a
                 // number is always one that no image has.
-                image.metadata.imageNumber = previous.metadata.imageNumber
+                image.metadata.imageNumber = previous.imageNumber
                 image.sequence = previous.sequence
             }
-            let evicted = handleEvictions(_images.insert(key: key, value: image, cost: image.cost))
-            let repointed = repointPlacements(toReplacementImage: image)
-            changed = evicted || repointed
         } else {
-            DLog("transmissionDidFinish: storing image with lastImageKey")
-            changed = handleEvictions(_images.insert(key: Self.lastImageKey, value: image, cost: image.cost))
+            key = nextIdlessImageKey
+            nextIdlessImageKey += 1
+            lastIdlessImageKey = key
+            DLog("transmissionDidFinish: storing image with no id under key=0x\(String(key, radix: 16))")
+        }
+        // As in kitty, when the new image takes the store over its budget, every image that has no
+        // placements goes first, even one with an id. The cache then evicts the least recently used
+        // images until the total fits.
+        let projectedCost = _images.totalCost - (_images.cost(forKey: key) ?? 0) + image.cost
+        if projectedCost > _images.maximumSize {
+            removeImages { candidateKey, candidate in
+                candidateKey != key && placementCount(ofImageWithUniqueId: candidate.uniqueId) == 0
+            }
+        }
+        if handleEvictions(_images.insert(key: key, value: image, cost: image.cost)) {
+            placementsChangedByTransmission = true
         }
         DLog("transmissionDidFinish: total images in cache: \(_images.keys.count)")
-        if changed {
-            delegate?.kittyImageControllerPlacementsDidChange()
+    }
+
+    // Called when a transmission starts: a single-chunk transmission, or the first chunk of a
+    // chunked one. As kitty does when it starts loading an image, this frees the images that
+    // can no longer be used: images with no id and no placements, and images whose data was
+    // deleted by an earlier retransmission that did not replace them. Then, unless this is a
+    // query, the image stored under the transmission's id is deleted with all its placements,
+    // direct and virtual, even if the new data later fails to load.
+    private func transmissionWillStart(_ command: KittyImageCommand.ImageTransmission, query: Bool) {
+        removeImages { _, candidate in
+            candidate.metadata.identifier == 0 &&
+            placementCount(ofImageWithUniqueId: candidate.uniqueId) == 0
+        }
+        unloadedImages.removeAll()
+        guard !query, command.identifier != 0 else {
+            return
+        }
+        let key = UInt64(command.identifier)
+        guard let previous = _images.peek(key) else {
+            return
+        }
+        DLog("transmissionWillStart: deleting image \(command.identifier) and its placements")
+        if removePlacements(ofImageWithUniqueId: previous.uniqueId) {
+            placementsChangedByTransmission = true
+        }
+        _images.delete(forKey: key)
+        unloadedImages[command.identifier] = (imageNumber: previous.metadata.imageNumber,
+                                              sequence: previous.sequence)
+    }
+
+    // Deletes the stored images that pass `test`, which gets each image's key and the image.
+    // The caller makes sure they have no placements.
+    private func removeImages(where test: (UInt64, Image) -> Bool) {
+        let keys = _images.compactMap { key, image in test(key, image) ? key : nil }
+        for key in keys {
+            DLog("removeImages: removing image under key=0x\(String(key, radix: 16))")
+            _images.delete(forKey: key)
         }
     }
 
-    // Returns whether any placements were removed.
+    // Removes the placements of evicted images, with the placements positioned relative to them,
+    // as kitty does when it removes an image over its quota. Returns whether any placements were
+    // removed.
     private func handleEvictions(_ kvps: [(UInt64, Image)]) -> Bool {
         var removedAny = false
         for kvp in kvps {
             kvp.1.image.value = nil
-            // Drop the evicted image's OWN placements so they cannot resurrect via repointPlacements
-            // when the id is later reused (their bitmap is gone and they can never draw again). Match
-            // on the evicted Image's unique id, NOT its cache key: several id-less images share the
-            // single lastImageKey slot, so keying on the slot would also remove the still-drawable
-            // placements of earlier id-less images whose bitmaps are still alive. Do NOT use the
-            // relative-child cascade here: eviction is internal memory pressure, not a user delete, so
-            // it must not remove a live placement of a different, still-resident image just because it
-            // was positioned relative to the evicted one (that child simply becomes unanchored until
-            // its parent is displayed again). An explicit a=d delete does cascade.
-            let indexes = placements.indexes { $0.image.uniqueId == kvp.1.uniqueId }
-            if !indexes.isEmpty {
-                placements.remove(at: indexes)
+            if removePlacements(ofImageWithUniqueId: kvp.1.uniqueId) {
                 removedAny = true
             }
         }
         return removedAny
-    }
-
-    // A placement captures the Image value that existed when it was displayed. When a program
-    // retransmits under an image id that is already in use, a VIRTUAL placement (referenced by
-    // Unicode placeholder cells) is a live reference to (imageID, placementID) and must reflect the
-    // new bitmap, so we re-point virtual placements at it. This is the case issue 13028 is about, and
-    // kitty renders it that way (confirmed: tests/kitty-stale-placement.sh).
-    //
-    // NON-virtual placements are deliberately NOT re-pointed: they were drawn at a fixed position as a
-    // snapshot (the cursor advanced past them and later output, including scrollback, was laid out
-    // around them). Re-pointing them would retroactively rewrite scrollback history -- a program that
-    // reuses one id for a sequence of pictures (icat/frame tools hardcoding i=1) would have its whole
-    // scrollback of that id collapse to the newest bitmap. They keep their captured bitmap instead.
-    //
-    // Returns whether any placement was re-pointed. Id-less images (identifier 0) are never
-    // re-pointed because they cannot be retransmitted (there is no id to retransmit under).
-    private func repointPlacements(toReplacementImage image: Image) -> Bool {
-        let identifier = image.metadata.identifier
-        // Only swap the image on virtual placements that have no source crop. A cropped placement's
-        // sourceRect was resolved against the bitmap present at display time; re-pointing it onto a
-        // differently-sized bitmap would leave a stale, possibly out-of-bounds crop, so a cropped
-        // placement keeps its captured bitmap.
-        var changed = false
-        for i in placements.indices where placements[i].virtual
-            && placements[i].sourceRect == nil
-            && placements[i].image.metadata.identifier == identifier {
-            placements[i].image = image
-            changed = true
-        }
-        if changed {
-            DLog("repointPlacements: re-pointed virtual placements of imageID=\(identifier) at the newly transmitted bitmap")
-        }
-        return changed
     }
 
     private func dataByAddingAlphaTo3bppData(_ data: Data, _ alpha: UInt8) -> Data {
@@ -1252,6 +1442,13 @@ class KittyImageController: NSObject {
                                  imageNumber: 0,
                                  placement: command.placement,
                                  q: command.q)
+            } else if unloadedImages[command.identifier] != nil {
+                RLog("executeDisplay: image \(command.identifier) has no data since a retransmission started")
+                respondToDisplay(error: "ENOENT:Put command refers to image with id: \(command.identifier) that could not load its data",
+                                 identifier: command.identifier,
+                                 imageNumber: 0,
+                                 placement: command.placement,
+                                 q: command.q)
             } else {
                 RLog("executeDisplay: NO IMAGE FOUND for identifier=\(command.identifier) (0x\(String(command.identifier, radix: 16))) - available keys: \(_images.keys.map { "0x\(String($0, radix: 16))" })")
                 respondToDisplay(error: notFoundError,
@@ -1313,7 +1510,7 @@ class KittyImageController: NSObject {
     }
 
     private enum ParentLookup {
-        case found(placementId: UInt32)
+        case found(parentRefId: Int)
         case failed(error: String)
     }
 
@@ -1321,22 +1518,21 @@ class KittyImageController: NSObject {
     // have at least one placement, and when Q= is nonzero the parent image must have a placement
     // with that id. With no Q=, or Q=0, the placement is relative to one of the parent image's
     // placements; kitty takes the first in its own unordered table, and this function takes the
-    // newest, which is the one that the pair of image id and placement id resolves to when the
-    // placement is drawn.
+    // newest. When several placements of the parent image have the placement id Q=, the newest is
+    // taken.
     private func parentLookup(parentImage: UInt32, parentPlacement: UInt32) -> ParentLookup {
-        guard _images.peek(UInt64(parentImage)) != nil else {
+        guard _images.peek(UInt64(parentImage)) != nil || unloadedImages[parentImage] != nil else {
             return .failed(error: "ENOPARENT:Put command refers to a parent image with id: \(parentImage) that does not exist")
         }
-        guard let newest = placements.last(where: { $0.image.metadata.identifier == parentImage }) else {
+        let candidates = placements.values.filter { $0.image.metadata.identifier == parentImage }
+        guard !candidates.isEmpty else {
             return .failed(error: "ENOPARENT:Put command refers to a parent image with id: \(parentImage) that has no placements")
         }
-        if parentPlacement == 0 {
-            return .found(placementId: newest.placementId)
-        }
-        guard finder(imageId: parentImage, placementId: parentPlacement) != nil else {
+        let matching = parentPlacement == 0 ? candidates : candidates.filter { $0.placementId == parentPlacement }
+        guard let newest = matching.max(by: { $0.refId < $1.refId }) else {
             return .failed(error: "ENOPARENT:Put command refers to a parent image placement with id: \(parentImage) and placement id: \(parentPlacement) that does not exist")
         }
-        return .found(placementId: parentPlacement)
+        return .found(parentRefId: newest.refId)
     }
 
     private func executeDisplay(_ command: KittyImageCommand.ImageDisplay,
@@ -1352,8 +1548,7 @@ class KittyImageController: NSObject {
             } else {
                 nil
             }
-        // The source crop is resolved against the image present at display time and stored in pixels;
-        // it is not re-resolved on retransmit.
+        // The source crop is resolved against the image present at display time and stored in pixels.
         let sourceRect: NSRect? =
             if command.x > 0 || command.y > 0 || command.w > 0 || command.h > 0 {
                 if let image = image.image.value {
@@ -1375,6 +1570,35 @@ class KittyImageController: NSObject {
             return error
         }
         let cursorCoord = delegate.kittyImageControllerCursorCoord()
+        // The stored placements this put replaces. As in kitty, an image has one placement per
+        // nonzero placement id, virtual or not, and a put with that id replaces it; placement ids
+        // are unique per image, not globally. In addition, a virtual placement with the default
+        // placement id of 0 replaces the virtual placements of the same image with id 0. Without
+        // this, the placeholder finder could return a stale placement instead of the new one
+        // (issue 13028).
+        let replaced: [Placement] =
+            if command.placement != 0 {
+                placements.values.filter {
+                    $0.placementId == command.placement &&
+                    $0.image.metadata.identifier == image.metadata.identifier
+                }
+            } else if virtual {
+                placements.values.filter {
+                    $0.virtual &&
+                    $0.placementId == 0 &&
+                    $0.image.metadata.identifier == image.metadata.identifier
+                }
+            } else {
+                []
+            }
+        // As in kitty, a placement that replaces another keeps its identity, so placements
+        // relative to the replaced one now follow the new one.
+        let reusedRefId = replaced.map(\.refId).max()
+        let refId = reusedRefId ?? nextRefId
+        // Any other replaced placements are removed with the placements relative to them. Normally
+        // there are none, because each put keeps at most one placement per replacement rule.
+        let others = Set(replaced.map(\.refId)).subtracting([refId])
+        let removedWithOthers = refIdsWithDescendants(others)
         // A placement is relative when it names a parent image with a nonzero P=. kitty ignores
         // Q= without P=, and P=0 means no parent.
         let origin: Placement.Origin
@@ -1383,67 +1607,49 @@ class KittyImageController: NSObject {
             case .failed(let error):
                 RLog("executeDisplay(image): ERROR - \(error)")
                 return error
-            case .found(let parentPlacementId):
-                if parentImage == image.metadata.identifier &&
-                    command.placement != 0 &&
-                    parentPlacementId == command.placement {
+            case .found(let parentRefId):
+                if parentRefId == reusedRefId {
                     // The new placement would replace the placement it names as its parent.
                     RLog("executeDisplay(image): ERROR - placement is its own parent")
                     return "EINVAL:Put command refers to itself as its own parent"
                 }
-                origin = .relative(parentPlacementIdentifier: parentPlacementId,
-                                   parentImageIdentifier: parentImage,
+                if removedWithOthers.contains(parentRefId) {
+                    // The parent would be removed along with a placement this put replaces, and
+                    // the placements being replaced stand for the new one, so this is a cycle.
+                    RLog("executeDisplay(image): ERROR - the parent descends from a replaced placement")
+                    return "ECYCLE:This parent reference creates a cycle"
+                }
+                origin = .relative(parentRefId: parentRefId,
                                    displacement: Placement.Displacement(x: command.H, y: command.V))
             }
         } else {
             origin = .absolute(cursorCoord)
         }
-        DLog("executeDisplay(image): origin=\(origin) cursorCoord=(\(cursorCoord.x), \(cursorCoord.y))")
+        DLog("executeDisplay(image): origin=\(origin) cursorCoord=(\(cursorCoord.x), \(cursorCoord.y)) refId=\(refId)")
         let placement = Placement(image: image,
                                   placementId: command.placement,
+                                  refId: refId,
                                   origin: origin,
+                                  cursorAtPut: cursorCoord,
                                   pixelOffset: pixelOffset,
                                   sourceRect: sourceRect,
                                   rows: command.r > 0 ? command.r : nil,
                                   columns: command.c > 0 ? command.c : nil,
                                   zIndex: command.z,
                                   virtual: virtual)
-        if addingFormsCycle(placement: placement) {
-            RLog("executeDisplay(image): ERROR - adding would form cycle")
-            return "ECYCLE:This parent reference creates a cycle"
+        if let error = ancestryError(of: placement) {
+            RLog("executeDisplay(image): ERROR - \(error)")
+            return error
         }
-        if placement.virtual {
-            // Virtual placements are resolved purely by (imageID, placementID) at draw time,
-            // with no screen position, so a new one supersedes any existing virtual placement
-            // with the same pair, even when the placement id is the default of 0. Without this,
-            // retransmitting an image under a reused id and displaying it leaves the old placement
-            // behind, and the placeholder finder returns that stale (oldest) placement instead of
-            // the newly transmitted image. Issue 13028.
-            let removedCount = placements.count
-            placements.removeAll {
-                $0.virtual &&
-                $0.placementId == command.placement &&
-                $0.image.metadata.identifier == placement.image.metadata.identifier
-            }
-            let actuallyRemoved = removedCount - placements.count
-            if actuallyRemoved > 0 {
-                DLog("executeDisplay(image): superseded \(actuallyRemoved) existing virtual placements with imageID=\(placement.image.metadata.identifier) placementId=\(command.placement)")
-            }
-        } else if command.placement != 0 {
-            // Placement ids are unique per image, not globally, so only supersede a prior placement
-            // of the same image; a different image reusing this placement id is a distinct placement.
-            let removedCount = placements.count
-            placements.removeAll {
-                $0.placementId == command.placement &&
-                $0.image.metadata.identifier == placement.image.metadata.identifier
-            }
-            let actuallyRemoved = removedCount - placements.count
-            if actuallyRemoved > 0 {
-                DLog("executeDisplay(image): removed \(actuallyRemoved) existing placements with imageID=\(placement.image.metadata.identifier) placementId=\(command.placement)")
-            }
+        if !others.isEmpty {
+            DLog("executeDisplay(image): removing \(others.count) other replaced placements")
+            removePlacements(withRefIds: others)
         }
-        DLog("executeDisplay(image): appending placement - imageID=\(placement.image.metadata.identifier) (0x\(String(placement.image.metadata.identifier, radix: 16))) placementID=\(placement.placementId) virtual=\(placement.virtual) rows=\(String(describing: placement.rows)) columns=\(String(describing: placement.columns)) zIndex=\(placement.zIndex)")
-        placements.append(placement)
+        if reusedRefId == nil {
+            nextRefId += 1
+        }
+        DLog("executeDisplay(image): storing placement - imageID=\(placement.image.metadata.identifier) (0x\(String(placement.image.metadata.identifier, radix: 16))) placementID=\(placement.placementId) virtual=\(placement.virtual) rows=\(String(describing: placement.rows)) columns=\(String(describing: placement.columns)) zIndex=\(placement.zIndex)")
+        store(placement, cellSize: delegate.kittyImageControllerCellSize())
         DLog("executeDisplay(image): total placements now \(placements.count), calling kittyImageControllerPlacementsDidChange")
         delegate.kittyImageControllerPlacementsDidChange()
         switch command.cursorMovementPolicy {
@@ -1451,8 +1657,8 @@ class KittyImageController: NSObject {
             DLog("executeDisplay(image): cursorMovementPolicy=doNotMoveCursor")
             break
         case .moveCursorToAfterImage:
-            DLog("executeDisplay(image): cursorMovementPolicy=moveCursorToAfterImage parentPlacement=\(String(describing: placement.parentPlacementIdentifier)) virtual=\(placement.virtual)")
-            if placement.parentPlacementIdentifier == nil && !placement.virtual {
+            DLog("executeDisplay(image): cursorMovementPolicy=moveCursorToAfterImage relative=\(placement.parentRefId != nil) virtual=\(placement.virtual)")
+            if placement.parentRefId == nil && !placement.virtual {
                 // Since a relative placement gets its position specified based on another placement,
                 // instead of the cursor, the cursor must not move after a relative position,
                 // regardless of the value of the C key to control cursor movement.
@@ -1460,7 +1666,8 @@ class KittyImageController: NSObject {
                 // It is not written in the spec, but I assume you don't move the cursor for virtual
                 // placements either as that doesn't make any sense.
                 let cellSize = delegate.kittyImageControllerCellSize()
-                if let rect = placement.absRect(cellSize: cellSize, finder: finder) {
+                if let pixelRect = pixelRect(of: placement, cellSize: cellSize) {
+                    let rect = Self.absRect(pixelRect: pixelRect, cellSize: cellSize)
                     DLog("executeDisplay(image): moving cursor by dx=\(rect.width) dy=\(rect.height)")
                     delegate.kittyImageControllerMoveCursor(dx: Int(rect.width),
                                                             dy: Int(rect.height))
@@ -1469,37 +1676,6 @@ class KittyImageController: NSObject {
         }
         DLog("executeDisplay(image) END - success")
         return nil
-    }
-
-    private func addingFormsCycle(placement: Placement) -> Bool {
-        // Parents resolve by (imageId, placementId) with newest-wins (see indexOfPlacement). Once this
-        // placement is appended it becomes the newest of its own pair, so ANY ancestry chain that
-        // reaches its pair will resolve back to it. Therefore, walk the parent chain by pair and
-        // report a cycle if it reaches this placement's own pair. This correctly catches both the
-        // direct self-parent case (P/Q naming this placement's pair) and the indirect case where a
-        // chain loops through the pair this placement is about to become the newest of. Comparing by
-        // resolved index instead would miss these, because the new placement is not in the array yet.
-        let selfImageId = placement.image.metadata.identifier
-        let selfPlacementId = placement.placementId
-        guard var currentImageId = placement.parentImageIdentifier,
-              var currentPlacementId = placement.parentPlacementIdentifier else {
-            return false
-        }
-        // The existing placements are acyclic (this check runs before every insert), so the walk
-        // terminates; bound it by the placement count as defense against a corrupted chain.
-        for _ in 0...placements.count {
-            if currentImageId == selfImageId && currentPlacementId == selfPlacementId {
-                return true
-            }
-            guard let parent = finder(imageId: currentImageId, placementId: currentPlacementId),
-                  let nextImageId = parent.parentImageIdentifier,
-                  let nextPlacementId = parent.parentPlacementIdentifier else {
-                return false
-            }
-            currentImageId = nextImageId
-            currentPlacementId = nextPlacementId
-        }
-        return true
     }
 
     // Replies to a command whose quiet key (q=) was parsed as a number: a put, a delete or an
@@ -1612,22 +1788,6 @@ class KittyImageController: NSObject {
         return true
     }
 
-    // The index of the placement identified by (imageId, placementId). The pair is NOT unique: two
-    // non-virtual placements of one image with the default placement id 0 can coexist (displaying an
-    // image twice with no p= is normal). When ambiguous, prefer the most recently created placement.
-    private func indexOfPlacement(imageId: UInt32, placementId: UInt32) -> Int? {
-        return placements.lastIndex { candidate in
-            candidate.placementId == placementId && candidate.image.metadata.identifier == imageId
-        }
-    }
-
-    private func finder(imageId: UInt32, placementId: UInt32) -> Placement? {
-        guard let index = indexOfPlacement(imageId: imageId, placementId: placementId) else {
-            return nil
-        }
-        return placements[index]
-    }
-
     func executeDeleteImage(_ command: KittyImageCommand.DeleteImage) {
         guard let delegate else {
             return
@@ -1653,7 +1813,9 @@ class KittyImageController: NSObject {
             // I'll make the simplifying assumption that it is all images and placements.
             DLog("executeDeleteImage: case '' - deleting ALL images and placements")
             _images.removeAll()
-            placements = []
+            lastIdlessImageKey = nil
+            unloadedImages = [:]
+            removeAllPlacements()
 
         case "a", "A":
             // Delete all placements visible on screen
@@ -1664,9 +1826,10 @@ class KittyImageController: NSObject {
             // Delete all images with the specified id, specified using the i key. If you specify a
             // p key for the placement id as well, then only the placement with the specified image
             // id and placement id will be deleted.
-            // i=0 addresses id-less images, which live under lastImageKey (their metadata identifier
-            // is 0, not their storage key).
-            let key = command.imageId == 0 ? Self.lastImageKey : UInt64(command.imageId)
+            // i=0 addresses the most recently stored image with no id.
+            guard let key = command.imageId == 0 ? lastIdlessImageKey : UInt64(command.imageId) else {
+                break
+            }
             if command.placementId != 0 {
                 let matcher = matchesImage(underKey: key)
                 removePlacements { command.placementId == $0.placementId && matcher($0) }
@@ -1699,7 +1862,7 @@ class KittyImageController: NSObject {
             let cursorCoord = delegate.kittyImageControllerCursorCoord()
             let cellSize = delegate.kittyImageControllerCellSize()
             removePlacements { placement in
-                placement.intersects(coord: cursorCoord, cellSize: cellSize, finder: self.finder(imageId:placementId:))
+                placementIntersects(placement, column: cursorCoord.x, row: cursorCoord.y, cellSize: cellSize)
             }
 
         case "f", "F":
@@ -1714,7 +1877,7 @@ class KittyImageController: NSObject {
                                           y: Int64(command.y) - 1 + offset)
             let cellSize = delegate.kittyImageControllerCellSize()
             removePlacements { placement in
-                placement.intersects(coord: coord, cellSize: cellSize, finder: self.finder(imageId:placementId:))
+                placementIntersects(placement, column: coord.x, row: coord.y, cellSize: cellSize)
             }
 
         case "q", "Q":
@@ -1727,7 +1890,7 @@ class KittyImageController: NSObject {
             let cellSize = delegate.kittyImageControllerCellSize()
 
             removePlacements { placement in
-                placement.zIndex == command.z && placement.intersects(coord: coord, cellSize: cellSize, finder: self.finder(imageId:placementId:))
+                placement.zIndex == command.z && placementIntersects(placement, column: coord.x, row: coord.y, cellSize: cellSize)
             }
 
         case "r", "R":
@@ -1741,12 +1904,17 @@ class KittyImageController: NSObject {
                 // it should.
                 removeImage(UInt64(id), placements: true, notify: false)
             }
+            // An image whose data was deleted when a retransmission under its id started still has
+            // that id, so a range delete forgets it as well.
+            unloadedImages = unloadedImages.filter { identifier, _ in
+                !(UInt64(identifier) >= command.x && UInt64(identifier) <= command.y)
+            }
 
         case "x", "X":
             // Delete all placements that intersect the specified column, specified using the x key.
             let cellSize = delegate.kittyImageControllerCellSize()
             removePlacements { placement in
-                placement.intersects(column: Int32(clamping: command.x) - 1, cellSize: cellSize, finder: self.finder(imageId:placementId:))
+                placementIntersects(placement, column: Int32(clamping: command.x) - 1, row: nil, cellSize: cellSize)
             }
 
         case "y", "Y":
@@ -1754,7 +1922,7 @@ class KittyImageController: NSObject {
             let offset = delegate.kittyImageControllerScreenAbsLine()
             let cellSize = delegate.kittyImageControllerCellSize()
             removePlacements { placement in
-                placement.intersects(row: Int64(command.y) - 1 + offset, cellSize: cellSize, finder: self.finder(imageId:placementId:))
+                placementIntersects(placement, column: nil, row: Int64(command.y) - 1 + offset, cellSize: cellSize)
             }
 
         case "z", "Z":
@@ -1775,57 +1943,37 @@ class KittyImageController: NSObject {
         }
     }
 
-    private func removePlacements(where test: (Placement) -> Bool) {
-        var closure = placements.indexes(where: test)
-        // Deleting a placement also deletes the relative placements that refer to it, transitively
-        // (kitty spec). Without this, an orphaned child lingers in the array holding its bitmap alive,
-        // and because placements are freely re-created it could resurrect if a new placement later
-        // reused its parent's key. Cascade to a child only when its ACTUAL resolved parent (the one
-        // indexOfPlacement/finder would pick) is being removed, not merely when some placement with
-        // the parent's (imageId, placementId) pair is: that pair is not unique (two non-virtual p=0
-        // placements of one image can coexist), so key-matching would wrongly delete a child that is
-        // positioned relative to the other, still-present placement. Iterate to a fixed point.
-        var frontierChanged = true
-        while frontierChanged {
-            frontierChanged = false
-            for index in placements.indices where !closure.contains(index) {
-                guard let parentImageId = placements[index].parentImageIdentifier,
-                      let parentPlacementId = placements[index].parentPlacementIdentifier,
-                      let parentIndex = indexOfPlacement(imageId: parentImageId, placementId: parentPlacementId) else {
-                    continue
-                }
-                if closure.contains(parentIndex) {
-                    closure.insert(index)
-                    frontierChanged = true
-                }
-            }
+    // Whether `placement` covers the given column and row. A nil column or row matches any.
+    private func placementIntersects(_ placement: Placement,
+                                     column: Int32?,
+                                     row: Int64?,
+                                     cellSize: NSSize) -> Bool {
+        guard let rect = pixelRect(of: placement, cellSize: cellSize) else {
+            return false
         }
-        DLog("removePlacements: removing \(closure.count) placements at indexes \(closure)")
-        for i in closure {
-            let p = placements[i]
-            DLog("  removing: imageID=\(p.image.metadata.identifier) (0x\(String(p.image.metadata.identifier, radix: 16))) placementID=\(p.placementId) virtual=\(p.virtual)")
+        if let column, !Self.pixelRect(rect, intersectsColumn: column, cellSize: cellSize) {
+            return false
         }
-        placements.remove(at: closure)
-        DLog("removePlacements: total placements now \(placements.count)")
+        if let row, !Self.pixelRect(rect, intersectsRow: row, cellSize: cellSize) {
+            return false
+        }
+        return true
     }
 
-    // A predicate matching placements of the image stored under `key`. The shared lastImageKey slot is
-    // occupied by whichever id-less image was transmitted most recently; match that occupant by its
-    // unique id so earlier id-less images' still-live placements are not swept up (mirrors the
-    // eviction path). For a real image id, match by the placement's storage key. Capture this before
-    // deleting the image from the cache, since it reads the current occupant.
+    // A predicate matching placements of the image stored under `key`. Capture it before deleting
+    // the image from the cache, since it reads the image's unique id from the cache.
     private func matchesImage(underKey key: UInt64) -> (Placement) -> Bool {
-        if key == Self.lastImageKey {
-            let uniqueId = _images.peek(key)?.uniqueId
-            return { $0.image.uniqueId == uniqueId }
-        }
-        return { $0.imageKey == key }
+        let uniqueId = _images.peek(key)?.uniqueId
+        return { $0.image.uniqueId == uniqueId }
     }
 
     private func removeImage(_ id: UInt64, placements removePlacements: Bool, notify: Bool) {
         DLog("removeImage: id=\(id) (0x\(String(id, radix: 16))) removePlacements=\(removePlacements) notify=\(notify)")
         let matcher = matchesImage(underKey: id)
         _images.delete(forKey: id)
+        if let identifier = UInt32(exactly: id) {
+            unloadedImages.removeValue(forKey: identifier)
+        }
         if removePlacements {
             self.removePlacements(where: matcher)
             if notify {
@@ -1834,27 +1982,65 @@ class KittyImageController: NSObject {
         }
     }
 
+    // The draw objects for the placements, built when first read after a change and cached until
+    // the next change, so a burst of commands costs one build. Building them also removes, as kitty
+    // does, the placements that can no longer be drawn: non-virtual placements whose rows at the
+    // position where they were put are all above the oldest line in the scrollback, the placements
+    // relative to those, and placements whose parents cannot be followed to an absolute placement
+    // (unless one of the parents is virtual).
     @objc(draws)
     func draws() -> [iTermKittyImageDraw] {
+        if let cachedDraws {
+            return cachedDraws
+        }
         guard let delegate else {
             DLog("draws(): no delegate, returning empty array")
             return []
         }
+        drawsBuildCount += 1
         let cellSize = delegate.kittyImageControllerCellSize()
-        DLog("draws(): cellSize=\(cellSize), placements.count=\(placements.count)")
-        if gDebugLogging.boolValue {
-            for (index, placement) in placements.enumerated() {
-                DLog("draws(): placement[\(index)]: imageID=\(placement.image.metadata.identifier) (0x\(String(placement.image.metadata.identifier, radix: 16))) placementID=\(placement.placementId) virtual=\(placement.virtual) rows=\(String(describing: placement.rows)) columns=\(String(describing: placement.columns))")
+        DLog("draws(): cellSize=\(cellSize), placements.count=\(placements.count) firstRetainedAbsLine=\(firstRetainedAbsLine)")
+        var drawable = [(Placement, NSRect)]()
+        var doomed = Set<Int>()
+        var lowestBottomRow: Int64?
+        for placement in placementsInCreationOrder {
+            if !placement.virtual {
+                // As in kitty, a non-virtual placement goes once the rows it covers at the position
+                // where it was put have left the scrollback, wherever its parents place it.
+                let bottom = Self.ownBottomRow(of: placement, cellSize: cellSize)
+                if bottom < firstRetainedAbsLine {
+                    DLog("draws(): refId=\(placement.refId) has scrolled out of the scrollback")
+                    doomed.insert(placement.refId)
+                    continue
+                }
+                lowestBottomRow = min(lowestBottomRow ?? bottom, bottom)
+            }
+            DLog("draws(): placement refId=\(placement.refId) imageID=\(placement.image.metadata.identifier) placementID=\(placement.placementId) virtual=\(placement.virtual)")
+            switch resolvedOrigin(of: placement, cellSize: cellSize) {
+            case .unresolvable(let hasVirtualAncestor):
+                DLog("draws(): cannot resolve the position of refId=\(placement.refId)")
+                if !hasVirtualAncestor {
+                    doomed.insert(placement.refId)
+                }
+            case .origin(let origin):
+                let rect = NSRect(origin: origin, size: placement.pixelSize(forCellSize: cellSize))
+                drawable.append((placement, rect))
             }
         }
-        let result = placements.filter { candidate in
-            guard candidate.pixelRect(cellSize: cellSize, finder: finder(imageId:placementId:)) != nil else {
-                DLog("draws(): filtering out placement with nil pixelRect: imageID=\(candidate.image.metadata.identifier)")
-                return false
+        // Every placement removed below was included in this minimum. Removing placements can only
+        // raise the true minimum, so the value stays a lower bound.
+        lowestPrunableBottomRow = lowestBottomRow
+        if !doomed.isEmpty {
+            removePlacements(withRefIds: doomed)
+            // As in kitty, an image with no id whose placements are all gone is freed: no command
+            // can display it again.
+            removeImages { _, image in
+                image.metadata.identifier == 0 && placementCount(ofImageWithUniqueId: image.uniqueId) == 0
             }
-            return true
-        }.compactMap { placement in
-            return iTermKittyImageDraw(placement: placement, cellSize: cellSize, finder: finder)
+            drawable.removeAll { placements[$0.0.refId] == nil }
+        }
+        let result = drawable.compactMap { placement, rect in
+            iTermKittyImageDraw(placement: placement, destinationFrame: rect)
         }.sorted { lhs, rhs in
             lhs.zIndex < rhs.zIndex
         }
@@ -1864,6 +2050,7 @@ class KittyImageController: NSObject {
                 DLog("draws(): result[\(index)]: \(draw)")
             }
         }
+        cachedDraws = result
         return result
     }
 }
@@ -1885,11 +2072,7 @@ class iTermKittyImageDraw: NSObject {
     @objc var imageUniqueID: UUID
 
     fileprivate init?(placement: KittyImageController.Placement,
-                      cellSize: NSSize,
-                      finder: KittyImageController.Placement.PlacementFinder) {
-        guard let destinationFrame = placement.pixelRect(cellSize: cellSize, finder: finder) else {
-            return nil
-        }
+                      destinationFrame: NSRect) {
         guard let image = placement.image.image.value else {
             return nil
         }

@@ -835,6 +835,8 @@ static BOOL sOSC7DisabledWarningShown;
     assert(self.cumulativeScrollbackOverflow >= 0);
     assert(overflowCount >= 0);
     self.cumulativeScrollbackOverflow += overflowCount;
+    // Lines left the scrollback, so kitty image placements on them can be removed.
+    [_kittyImageController scrollbackDidDropLinesWithFirstRetainedAbsLine:self.cumulativeScrollbackOverflow];
 }
 
 #pragma mark - Terminal Fundamentals
@@ -9511,6 +9513,10 @@ launchCoprocessWithCommand:(NSString *)command
 
 #pragma mark - iTermKittyImageControllerDelegate
 
+- (iTermKittyImageController *)kittyImageController {
+    return _kittyImageController;
+}
+
 - (void)kittyImageControllerReportWithMessage:(NSString *)string {
     [self willSendReport];
     __weak __typeof(self) weakSelf = self;
@@ -9523,24 +9529,18 @@ launchCoprocessWithCommand:(NSString *)command
 }
 
 - (void)kittyImageControllerPlacementsDidChange {
+    // The controller rebuilds its draws when they are next read, which happens when the main
+    // thread's copy of the state is synchronized, so a burst of commands costs one rebuild.
     DLog(@"kittyImageControllerPlacementsDidChange called");
-    NSArray<iTermKittyImageDraw *> *draws = [_kittyImageController draws];
-    DLog(@"kittyImageControllerPlacementsDidChange: got %lu draws from controller", (unsigned long)draws.count);
-    if (gDebugLogging) {
-        for (NSUInteger i = 0; i < draws.count; i++) {
-            iTermKittyImageDraw *draw = draws[i];
-            DLog(@"  draw[%lu]: imageID=%u (0x%x) placementID=%u virtual=%@ placementSize=%dx%d zIndex=%d destFrame=%@ sourceFrame=%@",
-                 (unsigned long)i, draw.imageID, draw.imageID, draw.placementID,
-                 draw.virtual ? @"YES" : @"NO",
-                 draw.placementSize.width, draw.placementSize.height,
-                 draw.zIndex,
-                 NSStringFromRect(draw.destinationFrame),
-                 NSStringFromRect(draw.sourceFrame));
-        }
-    }
-    self.kittyImageDraws = draws;
-    DLog(@"kittyImageControllerPlacementsDidChange: stored draws, calling setNeedsRedraw");
     [self setNeedsRedraw];
+}
+
+// The controller caches the draws and rebuilds them only after a change. This is read on the
+// mutation queue, or on the main queue while the threads are joined (when the main thread's copy
+// is synchronized, and through the sanitizing adapter), so it never runs while the mutation queue
+// is changing the controller.
+- (NSArray<iTermKittyImageDraw *> *)kittyImageDraws {
+    return [_kittyImageController draws];
 }
 
 - (VT100GridAbsCoord)kittyImageControllerCursorCoord {

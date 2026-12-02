@@ -228,8 +228,9 @@ static iTermKittyPlaceholderDrawInstructions Instructions(NSRect sourceFrame, in
 
 - (void)testDrawIndexMatchesFirstExactOrSizedVirtualPlacement {
     // Images 7 and 8 share placement IDs. Image 7 has a real placement, a sizeless
-    // virtual placement, and two sized virtual placements in draw order.
-    NSArray *draws = [self drawsForCommands:@[ @"a=T,f=24,s=1,v=1,i=7,p=1,z=-2,C=1;/wAA",
+    // virtual placement, and two sized virtual placements in draw order. As in kitty, an
+    // image has one placement per placement id, so the real placement has an id of its own.
+    NSArray *draws = [self drawsForCommands:@[ @"a=T,f=24,s=1,v=1,i=7,p=4,z=-2,C=1;/wAA",
                                                @"a=p,i=7,p=2,U=1,z=-1",
                                                @"a=p,i=7,p=1,U=1,c=4,r=2,z=0",
                                                @"a=p,i=7,p=3,U=1,c=2,r=1,z=1",
@@ -244,6 +245,8 @@ static iTermKittyPlaceholderDrawInstructions Instructions(NSRect sourceFrame, in
     XCTAssertEqual([index drawForImageID:7 placementID:3], draws[3]);
     XCTAssertEqual([index drawForImageID:7 placementID:0], draws[2]);
     XCTAssertEqual([index drawForImageID:7 placementID:99], draws[2]);
+    // The real placement is never used for a placeholder.
+    XCTAssertEqual([index drawForImageID:7 placementID:4], draws[2]);
     XCTAssertEqual([index drawForImageID:8 placementID:1], draws[4]);
     XCTAssertNil([index drawForImageID:9 placementID:1]);
 }

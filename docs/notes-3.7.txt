@@ -524,3 +524,10 @@ Bug Fixes:
   last image sent without an id, and more
   replies to kitty graphics commands match
   kitty’s.
+- A program using kitty graphics could crash
+  iTerm2 with images placed relative to each
+  other, hang it with long chains of them or
+  many placements, and make it use unbounded
+  memory with many images. Sending an image
+  again under the same id now removes its
+  earlier placements, as kitty does.

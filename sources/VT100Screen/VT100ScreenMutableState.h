@@ -15,6 +15,7 @@
 @class iTermEchoProbe;
 @class iTermFramerFlowLedger;
 @class iTermExecutorUpdateTickerClient;
+@class iTermKittyImageController;
 @class iTermMutationQueueJoinState;
 @protocol iTermEchoProbeDelegate;
 @protocol iTermLargeContentProvider;
@@ -137,6 +138,10 @@ NS_ASSUME_NONNULL_BEGIN
 // via skip-sync). Test observability for the issue 13013 coalescing; read on the
 // mutation thread. A burst of OSC 4 color queries should advance this by 1.
 @property (nonatomic, readonly) NSInteger reportSyncCount;
+
+// Exposed so tests can inspect the kitty graphics placements. Use it only on the mutation queue or
+// in a block run with joined threads.
+@property (nonatomic, readonly) iTermKittyImageController *kittyImageController;
 
 // This is how mutation code schedules work to be done on the main thread later. In particular, this
 // is the only way for it to call delegate methods. It will be performed asynchronously at some

@@ -2,13 +2,12 @@
 //  KittyStalePlacementTests.swift
 //  ModernTests
 //
-//  Regression tests for issue 13028: retransmitting a Kitty image under an id
-//  that is already in use must replace the bitmap for every existing placement
-//  of that id, so a placement (virtual or not, any placement id) draws the newest
-//  image instead of the one captured when it was first displayed. Previously a
-//  placement held a strong reference to the old Image, and retransmission never
-//  updated it, so the stale bitmap was drawn forever, including for a placement
-//  left behind by a program that had since exited.
+//  Regression tests for issue 13028 and for how long kitty images and placements
+//  live. Retransmitting a Kitty image under an id that is already in use deletes
+//  the old image and all its placements, virtual or not, as kitty 0.51.1 does, so
+//  no placement is left drawing the old bitmap. A placement's parent is the
+//  placement it was created against, and placements go with their image when the
+//  image is evicted.
 //
 
 import XCTest
@@ -73,10 +72,9 @@ final class KittyStalePlacementTests: XCTestCase {
                           "the surviving virtual placement should reference the newest (green) image")
     }
 
-    // Reuse the id but with different placement ids. Both virtual placements survive (they are
-    // distinct placements), but retransmission must re-point the older one at the new bitmap so no
-    // placement of image 7 still draws red.
-    func testRetransmitSameIdDifferentPlacementIdsRepointsOldPlacement() {
+    // Reuse the id but with a different placement id. As in kitty, the retransmission deletes the
+    // older virtual placement, so only the new one remains and nothing of image 7 draws red.
+    func testRetransmitSameIdDifferentPlacementIdsDeletesOldPlacement() {
         let controller = makeController()
 
         controller.execute(command: transmitAndDisplay(id: 7, pngBase64: redPNGBase64, virtual: true, placementId: 1))
@@ -86,15 +84,14 @@ final class KittyStalePlacementTests: XCTestCase {
 
         controller.execute(command: transmitAndDisplay(id: 7, pngBase64: greenPNGBase64, virtual: true, placementId: 2))
         let afterGreen = controller.draws().filter { $0.virtual && $0.imageID == 7 }
-        XCTAssertEqual(afterGreen.count, 2, "distinct placement ids create distinct placements")
+        XCTAssertEqual(afterGreen.map(\.placementID), [2], "the retransmission deletes the old placement")
         XCTAssertFalse(afterGreen.contains { $0.imageUniqueID == redUniqueID },
                        "no surviving placement of image 7 should still reference the old (red) bitmap")
     }
 
-    // Non-virtual placements are snapshots drawn at a fixed position and must NOT be retroactively
-    // rewritten by a retransmit. A program that reuses one id for a sequence of pictures keeps each
-    // earlier picture instead of collapsing its scrollback to the newest bitmap.
-    func testRetransmitDoesNotRewriteNonVirtualPlacements() {
+    // As in kitty, retransmitting an id deletes its earlier non-virtual placements too, so only the
+    // new display remains.
+    func testRetransmitDeletesNonVirtualPlacements() {
         let controller = makeController()
 
         controller.execute(command: transmitAndDisplay(id: 9, pngBase64: redPNGBase64, virtual: false))
@@ -104,10 +101,9 @@ final class KittyStalePlacementTests: XCTestCase {
 
         controller.execute(command: transmitAndDisplay(id: 9, pngBase64: greenPNGBase64, virtual: false))
         let afterGreen = controller.draws().filter { $0.imageID == 9 }
-        XCTAssertTrue(afterGreen.contains { $0.imageUniqueID == redUniqueID },
-                      "an earlier non-virtual placement must keep its original bitmap after a retransmit")
-        XCTAssertTrue(afterGreen.contains { $0.imageUniqueID != redUniqueID },
-                      "the new display should add a placement with the new bitmap")
+        XCTAssertEqual(afterGreen.count, 1, "the retransmission deletes the earlier placement")
+        XCTAssertFalse(afterGreen.contains { $0.imageUniqueID == redUniqueID },
+                       "no placement keeps the old bitmap after a retransmit")
     }
 
     // Placement ids are unique per image, not globally. A non-virtual placement of image 3 with
@@ -140,10 +136,10 @@ final class KittyStalePlacementTests: XCTestCase {
         XCTAssertTrue(draws.contains { $0.imageID == 7 && $0.placementID == 5 })
     }
 
-    // A relative placement whose parent pair equals its own pair forms a cycle: parents resolve
-    // newest-wins, so once appended it would be its own parent (and pixelOrigin would recurse
-    // forever). It must be rejected, not created.
-    func testRelativePlacementToOwnPairIsRejectedAsCycle() {
+    // A new placement with placement id 0 replaces nothing, so a placement of image 3 relative to
+    // an existing placement of image 3 is not a cycle: its parent is the existing placement it was
+    // created against. kitty creates it.
+    func testRelativePlacementToAnotherPlacementWithItsOwnPairIsCreated() {
         let controller = makeController()
 
         // Two p=0 placements of image 3.
@@ -151,12 +147,12 @@ final class KittyStalePlacementTests: XCTestCase {
         controller.execute(command: KittyImageCommand("a=T,f=100,t=d,i=3,q=2;\(redPNGBase64)")!)
         let before = controller.draws().filter { $0.imageID == 3 && $0.placementID == 0 }.count
 
-        // A placement of image 3, p=0, relative to (3,0) — its own pair. Must be rejected as a cycle.
+        // A placement of image 3, p=0, relative to an existing placement of image 3.
         controller.execute(command: KittyImageCommand("a=p,i=3,p=0,P=3,Q=0,q=2")!)
         let after = controller.draws().filter { $0.imageID == 3 && $0.placementID == 0 }.count
 
-        XCTAssertEqual(after, before,
-                       "a relative placement to its own (imageId, placementId) pair must be rejected as a cycle")
+        XCTAssertEqual(after, before + 1,
+                       "a relative placement whose parent is another placement with the same pair is created")
     }
 
     // A relative placement may legally reuse its parent's placement id under a different image.
@@ -256,9 +252,10 @@ final class KittyStalePlacementTests: XCTestCase {
         XCTAssertTrue(controller.hasPlacement(imageID: 5, placementID: 2))
     }
 
-    // Evicting an image must not delete a relative child of a different, still-resident image.
-    // Eviction is internal memory pressure, not a user delete, so its removal must not cascade.
-    func testEvictionDoesNotDeleteRelativeChildOfResidentImage() {
+    // Evicting an image deletes its placements and, as in kitty, the placements positioned
+    // relative to them, even when they belong to a still-resident image: their parent is gone for
+    // good, so they could never be drawn again.
+    func testEvictionDeletesRelativeChildOfResidentImage() {
         let controller = makeController(imageCacheBudget: 40000)  // holds two 64x64 images, not three
 
         // Parent: image 3, placement 5. Child: image 7, placement 6, relative to (3,5).
@@ -270,28 +267,29 @@ final class KittyStalePlacementTests: XCTestCase {
         controller.execute(command: KittyImageCommand("a=t,f=100,t=d,i=8,q=2;\(greenPNGBase64)")!)
         XCTAssertFalse(controller.hasPlacement(imageID: 3, placementID: 5),
                        "the evicted image's own placement should be removed")
-        // Image 7 is still resident, so its placement must not be cascade-deleted by the eviction.
-        XCTAssertTrue(controller.hasPlacement(imageID: 7, placementID: 6),
-                      "evicting image 3 must not delete a relative child of the still-resident image 7")
+        XCTAssertFalse(controller.hasPlacement(imageID: 7, placementID: 6),
+                       "evicting image 3 deletes the placement relative to its placement")
     }
 
-    // Id-less images (no i, no I) share one internal slot, but each transmission is a distinct image.
-    // Evicting a later id-less image must not remove the still-drawable placement of an earlier one.
-    func testEvictingIdlessImageKeepsOtherIdlessPlacements() {
+    // A guard for the invariant that each id-less image is freed on its own; not a test of a
+    // finding. Each id-less image (no i, no I) is a distinct image. Freeing a later id-less image that has
+    // no placements, as the next transmissions do, must not remove the still-drawable placement of
+    // an earlier one. KittyPlacementLifetimeTests covers evicting an id-less image.
+    func testFreeingIdlessImageKeepsOtherIdlessPlacements() {
         let controller = makeController(imageCacheBudget: 40000)
 
         // Display id-less image A at placement 1.
         controller.execute(command: KittyImageCommand("a=T,f=100,t=d,p=1,q=2;\(redPNGBase64)")!)
         XCTAssertTrue(controller.draws().contains { $0.imageID == 0 && $0.placementID == 1 })
 
-        // Transmit a second id-less image B (replaces the last-image slot; A's bitmap stays alive).
+        // Transmit a second id-less image B, which has no placement.
         controller.execute(command: KittyImageCommand("a=t,f=100,t=d,q=2;\(greenPNGBase64)")!)
-        // Fill the cache so the last-image slot (now B) is evicted.
+        // Transmit more images, which frees B and fills the cache.
         controller.execute(command: KittyImageCommand("a=t,f=100,t=d,i=9,q=2;\(greenPNGBase64)")!)
         controller.execute(command: KittyImageCommand("a=t,f=100,t=d,i=10,q=2;\(greenPNGBase64)")!)
 
         XCTAssertTrue(controller.draws().contains { $0.imageID == 0 && $0.placementID == 1 },
-                      "evicting a later id-less image must not remove an earlier id-less image's live placement")
+                      "freeing a later id-less image must not remove an earlier id-less image's live placement")
     }
 
     // d=i,i=0 addresses id-less images. It must remove their placements (regression guard).
@@ -306,13 +304,13 @@ final class KittyStalePlacementTests: XCTestCase {
                        "d=i,i=0 must remove id-less image placements")
     }
 
-    // d=i,i=0 targets only the current id-less image (the one in the shared slot), not every id-less
-    // image ever displayed. Mirrors the eviction guard.
+    // d=i,i=0 targets only the most recently stored id-less image, not every id-less image ever
+    // displayed.
     func testDeleteByImageIdZeroKeepsOtherIdlessPlacements() {
         let controller = makeController()
 
-        // Display id-less image A at placement 1, then transmit a second id-less image B (which now
-        // occupies the last-image slot; A's placement stays alive).
+        // Display id-less image A at placement 1, then transmit a second id-less image B, which is
+        // now the most recently stored id-less image.
         controller.execute(command: KittyImageCommand("a=T,f=100,t=d,p=1,q=2;\(redPNGBase64)")!)
         controller.execute(command: KittyImageCommand("a=t,f=100,t=d,q=2;\(greenPNGBase64)")!)
 
@@ -322,9 +320,9 @@ final class KittyStalePlacementTests: XCTestCase {
                       "d=i,i=0 must not delete an earlier id-less image's placement")
     }
 
-    // A single transmission that both evicts a placement and re-points another must post exactly one
-    // placements-changed notification, not one per step.
-    func testTransmitCoalescesEvictionAndRepointIntoOneNotification() {
+    // A single transmission that both deletes the placements of the image it replaces and evicts
+    // another image's placement must post exactly one placements-changed notification.
+    func testTransmitCoalescesRetransmitAndEvictionIntoOneNotification() {
         let (controller, delegate) = makeControllerWithDelegate(imageCacheBudget: 20000)
 
         // Two small (32x32) images with placements.
@@ -332,17 +330,17 @@ final class KittyStalePlacementTests: XCTestCase {
         controller.execute(command: KittyImageCommand("a=T,f=100,t=d,i=6,p=2,q=2;\(green32PNGBase64)")!)
         let base = delegate.placementsDidChangeCount
 
-        // Retransmit id 5 as a larger 64x64 bitmap. Re-inserting id 5 pushes the cache over budget and
-        // evicts id 6 (dropping its placement), and it also re-points id 5's placement. One transmit,
+        // Retransmit id 5 as a larger 64x64 bitmap. That deletes id 5's placement, and re-inserting
+        // id 5 pushes the cache over budget and evicts id 6 (dropping its placement). One transmit,
         // one notification.
         controller.execute(command: KittyImageCommand("a=t,f=100,t=d,i=5,q=2;\(redPNGBase64)")!)
         XCTAssertEqual(delegate.placementsDidChangeCount - base, 1,
-                       "eviction and re-point within one transmit must coalesce to a single notification")
+                       "deleting the replaced image's placements and evicting within one transmit must coalesce to a single notification")
     }
 
     // (imageId, placementId) is not unique: two non-virtual placements of one image with the default
-    // placement id 0 coexist. Deleting one must not cascade-delete a relative child that is actually
-    // positioned relative to the other, still-present placement.
+    // placement id 0 coexist. Deleting one must not cascade-delete a relative child that was created
+    // relative to the other, still-present placement.
     func testDeletingOneOfTwoAmbiguousParentsKeepsChild() {
         let controller = makeController()
 
