@@ -53,19 +53,6 @@
 
 #define MEDIAN(min_, mid_, max_) MAX(MIN(mid_, max_), min_)
 
-typedef struct {
-    NSInteger minValue;
-    NSInteger halfOpenUpperBound;
-} iTermSignedRange;
-
-static BOOL iTermSignedRangeContainsValue(iTermSignedRange range, NSInteger value) {
-    return value >= range.minValue && value < range.halfOpenUpperBound;
-}
-
-// Not inclusive of maxValue
-static iTermSignedRange iTermSignedRangeWithBounds(NSInteger minValue, NSInteger halfOpenUpperBound) {
-    return (iTermSignedRange) { .minValue = minValue, .halfOpenUpperBound = halfOpenUpperBound };
-}
 const CGFloat iTermCursorGuideAlphaThreshold = 0.3;
 static const int kBadgeMargin = 4;
 const CGFloat iTermOffscreenCommandLineVerticalPadding = 8.0;
@@ -500,7 +487,7 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
         // non-default background colors
         // Kitty has an insane bug where it treats ansi colors that happen to have the same rgb value
         // as the default background color the same as the default background color.
-        [self drawKittyImagesInRange:iTermSignedRangeWithBounds(NSIntegerMin, -1073741824)
+        [self drawKittyImagesInLayer:iTermKittyImageLayerBelowCellBackgrounds
                        virtualOffset:virtualOffset];
         cursorBackgroundColor = [self drawBackgroundRunArrays:backgroundRunArrays
                                                       cursorY:cursorY
@@ -512,10 +499,10 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
                                                   drawingMode:iTermBackgroundDrawingModeDefault
                                                 virtualOffset:virtualOffset];
     }
-    // Negative z-index values mean that the images will be drawn under the text. This allows
-    // rendering of text on top of images.
-    // NOTE: The spec doesn't match Kitty, where z=0 is also drawn under the text.
-    [self drawKittyImagesInRange:iTermSignedRangeWithBounds(-1073741824, 1)
+    // Images with negative z-index values from -1,073,741,824 up are drawn under the text and over
+    // the cells' background colors. Images with z-index 0, the default, or more are drawn over
+    // the text further below, as in kitty.
+    [self drawKittyImagesInLayer:iTermKittyImageLayerUnderText
                    virtualOffset:virtualOffset];
 
 
@@ -564,7 +551,7 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
     [self drawTopMarginWithVirtualOffset:virtualOffset];
     [self clipOutSuppressedBottomIfNeeded:virtualOffset];
 
-    [self drawKittyImagesInRange:iTermSignedRangeWithBounds(1, NSIntegerMax)
+    [self drawKittyImagesInLayer:iTermKittyImageLayerOverText
                    virtualOffset:virtualOffset];
     [self drawMarksWithBackgroundRunArrays:backgroundRunArrays
                              virtualOffset:virtualOffset];
@@ -3386,39 +3373,36 @@ BOOL iTermDecodeKittyUnicodePlaceholder(const screen_char_t *c,
 
 - (BOOL)haveAnyImagesUnderText {
     return [_kittyImageDraws anyWithBlock:^BOOL(iTermKittyImageDraw *draw) {
-        return draw.zIndex <= 0;
+        if (draw.virtual) {
+            // A virtual placement's image is drawn in its Unicode placeholders during the text
+            // pass, after all of the backgrounds, not in the image layers. One with a z-index of
+            // 0 or less still selects the split background drawing that images under the text
+            // use.
+            return draw.zIndex <= 0;
+        }
+        return [iTermKittyImageLayers layerForZIndex:draw.zIndex] != iTermKittyImageLayerOverText;
     }];
 }
 
-- (void)drawKittyImagesInRange:(iTermSignedRange)zIndexRange virtualOffset:(CGFloat)virtualOffset {
-    DLog(@"drawKittyImagesInRange: zIndexRange=[%ld, %ld) virtualOffset=%f draws.count=%lu",
-         (long)zIndexRange.minValue, (long)zIndexRange.halfOpenUpperBound, virtualOffset, (unsigned long)_kittyImageDraws.count);
-    [_kittyImageDraws enumerateObjectsUsingBlock:^(iTermKittyImageDraw * _Nonnull draw, NSUInteger idx, BOOL * _Nonnull stop) {
-        if (draw.virtual) {
-            // These are drawn in unicode placeholders.
-            DLog(@"  draw[%lu]: skipping virtual draw imageID=%u", (unsigned long)idx, draw.imageID);
-            return;
-        }
-        if (!iTermSignedRangeContainsValue(zIndexRange, draw.zIndex)) {
-            DLog(@"  draw[%lu]: skipping, zIndex=%d not in range", (unsigned long)idx, draw.zIndex);
-            return;
-        }
-        DLog(@"  draw[%lu]: drawing imageID=%u (0x%x) zIndex=%d", (unsigned long)idx, draw.imageID, draw.imageID, draw.zIndex);
+- (void)drawKittyImagesInLayer:(iTermKittyImageLayer)layer virtualOffset:(CGFloat)virtualOffset {
+    // Virtual placements are not included: they are drawn in their Unicode placeholders.
+    NSArray<iTermKittyImageDraw *> *draws = [iTermKittyImageLayers drawsInLayer:layer
+                                                                      fromDraws:_kittyImageDraws ?: @[]];
+    DLog(@"drawKittyImagesInLayer: layer=%ld virtualOffset=%f drawing %lu of %lu draws",
+         (long)layer, virtualOffset, (unsigned long)draws.count, (unsigned long)_kittyImageDraws.count);
+    for (iTermKittyImageDraw *draw in draws) {
+        DLog(@"  drawing imageID=%u (0x%x) zIndex=%d", draw.imageID, draw.imageID, draw.zIndex);
         [self drawKittyImage:draw virtualOffset:virtualOffset];
-    }];
+    }
 }
 
 - (void)drawKittyImage:(iTermKittyImageDraw *)draw virtualOffset:(CGFloat)virtualOffset {
     DLog(@"drawKittyImage: imageID=%u (0x%x) destFrame=%@ sourceFrame=%@",
          draw.imageID, draw.imageID, NSStringFromRect(draw.destinationFrame), NSStringFromRect(draw.sourceFrame));
-    NSRect destination = draw.destinationFrame;
-    if (self.isRetina) {
-        destination.origin.x /= 2;
-        destination.origin.y /= 2;
-        destination.size.width /= 2;
-        destination.size.height /= 2;
-    }
-    destination.origin.y -= self.cellSize.height * self.totalScrollbackOverflow;
+    NSRect destination = [iTermKittyImageDraw legacyDestinationForFrame:draw.destinationFrame
+                                                                  scale:self.isRetina ? 2.0 : 1.0
+                                                             sideMargin:[iTermPreferences sideMargins]
+                                               scrollbackOverflowHeight:self.cellSize.height * self.totalScrollbackOverflow];
     if (!NSIntersectsRect(destination, _scrollViewDocumentVisibleRect)) {
         DLog(@"drawKittyImage: skipping, destination %@ does not intersect visible rect %@",
              NSStringFromRect(destination), NSStringFromRect(_scrollViewDocumentVisibleRect));

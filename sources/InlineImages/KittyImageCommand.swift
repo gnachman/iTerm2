@@ -85,6 +85,16 @@ class KittyImageCommand: NSObject {
         var allocationAllowed = true
 
         init?(_ dict: [String: String]) {
+            // kitty reads s and v as 32-bit numbers and drops the whole command when one is
+            // larger.
+            for key in ["s", "v"] {
+                if let value = dict[key],
+                   !value.isEmpty,
+                   value.utf8.allSatisfy({ $0 >= UInt8(ascii: "0") && $0 <= UInt8(ascii: "9") }),
+                   UInt32(value) == nil {
+                    return nil
+                }
+            }
             width = dict["s"].compactMap { UInt($0) } ?? 0
             height = dict["v"].compactMap { UInt($0) } ?? 0
             size = dict["S"].compactMap { UInt($0) } ?? 0

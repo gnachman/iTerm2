@@ -95,32 +95,55 @@ final class ImageProtocolSizeTests: XCTestCase {
 
     // MARK: - Kitty: cursor movement after a placement
 
-    func testKittyPlacementMovesCursorDownByItsRows() {
+    // As in kitty, the cursor moves down by the rows the image covers less one, so it ends on the
+    // image's last row, and the rows that do not fit on the screen scroll it. The square image
+    // with r=3 is 6 columns wide. With r=20 it is 40 columns wide, wider than the 20-column
+    // screen, so the cursor also wraps to the next row: from row 2 it would reach row
+    // 2 + 19 + 1 = 22, which is 8 rows past the last.
+    func testKittyPlacementMovesCursorDownByItsRowsLessOne() {
         let result = kittyOutcome("i=1,r=3")
-        XCTAssertEqual(result.y, 5)
-        XCTAssertEqual(result.linesScrolledOff, 0)
+        XCTAssertEqual(result, Outcome(x: 6, y: 4, linesScrolledOff: 0))
         let tall = kittyOutcome("i=1,r=20")
-        XCTAssertEqual(tall.y, 14)
-        XCTAssertEqual(tall.linesScrolledOff, 8)
+        XCTAssertEqual(tall, Outcome(x: 0, y: 14, linesScrolledOff: 8))
     }
 
-    func testKittyPlacementWithHugeRowCountIsBounded() {
-        // Each row the cursor moves past the bottom scrolls one line, so before the bound
-        // r=4294967295 meant about 4.3 billion line feeds on the mutation thread.
-        // The cursor starts on the bottom row, so every row of the move scrolls one line. The cap
-        // is 65535 rows; one run at the largest r shows it, since each run of 65535 line feeds
-        // takes a noticeable fraction of a second in a test build.
-        let huge = kittyOutcome("i=1,r=4294967295", small: true)
+    // Each row the cursor moves past the bottom scrolls one line, so without a bound a tall
+    // placement would mean a line feed per row on the mutation thread. kitty scrolls at most one
+    // screenful and then adds at most as many lines to the scrollback as it holds, never more
+    // than 10,000. The small screen has 3 rows and a 10-line scrollback, so 3 + 10 lines scroll;
+    // the 20x15 screen has a 1000-line scrollback, so 15 + 1000 do.
+    func testKittyPlacementWithHugeRowCountIsBoundedAsInKitty() {
+        let huge = kittyOutcome("i=1,r=100000", small: true)
         XCTAssertEqual(huge.y, 2)
-        XCTAssertEqual(huge.linesScrolledOff, 65535)
+        XCTAssertEqual(huge.linesScrolledOff, 13)
+        let hugeOnALargerScreen = kittyOutcome("i=1,r=100000")
+        XCTAssertEqual(hugeOnALargerScreen.y, 14)
+        XCTAssertEqual(hugeOnALargerScreen.linesScrolledOff, 1015)
     }
 
-    func testKittyPlacementWithHugeDeclaredHeightIsBounded() {
-        // With no r key the placement is as tall as the v key says, in pixels. Cells are 14
-        // pixels tall here.
-        XCTAssertEqual(kittyOutcome("i=1,s=1,v=4294967295", small: true).linesScrolledOff, 65535)
-        XCTAssertEqual(kittyOutcome("i=1,s=1,v=\(14 * 20)", small: true).linesScrolledOff, 20)
-        XCTAssertEqual(kittyOutcome("i=1,s=1,v=\(14 * 3)").y, 5)
+    // kitty keeps cell counts and the cursor in 32-bit unsigned integers. From row 2,
+    // r=4294967295 moves kitty's cursor down 4294967294 rows, which wraps to 2 rows up, so nothing
+    // scrolls. iTerm2 does not copy that wraparound: it treats such a placement as very tall, so
+    // the same bound applies as for any tall placement and the cursor ends on the last row. With
+    // c=4294967295 kitty's own result is the same as iTerm2's: its square image is still hundreds
+    // of millions of rows tall, so it scrolls 13 lines and the cursor wraps to the first column of
+    // the last row.
+    func testKittyPlacementWithRowsOrColumnsNearTwoToTheThirtySecondIsBoundedWithoutWrapping() {
+        let hugeRows = kittyOutcome("i=1,r=4294967295", small: true)
+        XCTAssertEqual(hugeRows.y, 2)
+        XCTAssertEqual(hugeRows.linesScrolledOff, 13)
+        let hugeColumns = kittyOutcome("i=1,c=4294967295", small: true)
+        XCTAssertEqual(hugeColumns, Outcome(x: 0, y: 2, linesScrolledOff: 13))
+    }
+
+    // As in kitty, a PNG placed with no r key is as tall as the PNG itself; its s and v keys are
+    // ignored, so a huge v cannot make it tall. The 64x64 PNG covers 10x5 cells of 7x14 pixels,
+    // so from (0, 2) the cursor ends at (10, 6) and nothing scrolls.
+    func testKittyPNGPlacementIgnoresDeclaredHeight() {
+        let expected = Outcome(x: 10, y: 6, linesScrolledOff: 0)
+        XCTAssertEqual(kittyOutcome("i=1,s=1,v=4294967295"), expected)
+        XCTAssertEqual(kittyOutcome("i=1,s=1,v=\(14 * 20)"), expected)
+        XCTAssertEqual(kittyOutcome("i=1,s=1,v=\(14 * 3)"), expected)
     }
 
     // MARK: - Kitty: raw image dimensions
@@ -144,13 +167,16 @@ final class ImageProtocolSizeTests: XCTestCase {
     }
 
     /// Transmits and displays raw RGB data with the given dimensions and returns the number of
-    /// placements that resulted.
+    /// placements that resulted. A command that does not parse, as one whose s or v does not fit
+    /// in 32 bits does not (kitty drops it), results in none.
     private func rawImagePlacementCount(width: String, height: String) -> Int {
         let delegate = RecordingKittyDelegate()
         let controller = KittyImageController()
         controller.delegate = delegate
         // Three bytes: one RGB pixel.
-        let command = KittyImageCommand("a=T,f=24,t=d,i=9,s=\(width),v=\(height);AAAA")!
+        guard let command = KittyImageCommand("a=T,f=24,t=d,i=9,s=\(width),v=\(height);AAAA") else {
+            return 0
+        }
         controller.execute(command: command)
         withExtendedLifetime(delegate) {}
         return controller.draws().count

@@ -9721,17 +9721,53 @@ launchCoprocessWithCommand:(NSString *)command
     return VT100GridAbsCoordFromCoord(self.currentGrid.cursor, self.numberOfScrollbackLines + self.totalScrollbackOverflow);
 }
 
+// Moves the cursor after a put as kitty does: see iTermKittyCursorMove.
 - (void)kittyImageControllerMoveCursorWithDx:(NSInteger)dx dy:(NSInteger)dy {
-    [self.currentGrid moveCursorRight:dx];
-    // A placement's height comes from the program (its r key, or its v key in pixels) and may be
-    // billions of rows, each of which costs a line feed that scrolls. The protocol leaves the
-    // cursor position undefined once it would leave the screen, so cap the rows as REP caps its
-    // count. Every visible line has scrolled off long before the cap.
-    const NSInteger kMaxRows = 65535;
-    const NSInteger rows = MIN(dy, kMaxRows);
-    for (NSInteger i = 0; i < rows; i++) {
-        [self appendLineFeed];
+    VT100Grid *grid = self.currentGrid;
+    // This is kitty's rule for adding lines to the scrollback when it scrolls past an image: no
+    // top margin is set, and the screen keeps a scrollback (an alternate screen keeps one only
+    // when the user asked for it). It is not the condition appendLineFeed uses.
+    const BOOL linesGoToScrollback = (grid.topMargin == 0 &&
+                                      !(grid == self.altGrid && !self.saveToScrollbackInAlternateScreen));
+    iTermKittyCursorMove *move =
+        [iTermKittyCursorMove moveFromCursor:grid.cursor
+                                          dx:dx
+                                          dy:dy
+                                       width:grid.size.width
+                                      height:grid.size.height
+                                   scrollTop:grid.topMargin
+                                scrollBottom:grid.bottomMargin
+                                  originMode:self.terminal.originMode
+                         linesGoToScrollback:linesGoToScrollback
+                          scrollbackCapacity:self.unlimitedScrollback ? NSIntegerMax : self.config.maxScrollbackLines
+                          hasRowScrollRegion:grid.haveRowScrollRegion];
+    if (move.lineFeeds > 0) {
+        // Each line is a line feed at the bottom of the scroll region, so the text, the
+        // scrollback and the placements (including the one just put) move as they do for any
+        // other line feed there.
+        grid.cursor = VT100GridCoordMake(move.x, grid.bottomMargin);
+        for (NSInteger i = 0; i < move.lineFeeds; i++) {
+            [self appendLineFeed];
+        }
     }
+    if (move.imageOnlyLines > 0) {
+        // The rest of the rows move only the placements. With a scrollback, those on the screen
+        // move up into it. Without one, they move as for a scroll of the whole screen, so one
+        // that crosses the screen's top is clipped there and one wholly above it is removed.
+        // Placements wholly in the scrollback are not moved: iTerm2 keeps a placement in history
+        // with its text, where kitty moves every image.
+        iTermKittyImageController *store = self.kittyImageController;
+        const long long screenTop = self.kittyScreenTopAbsLine;
+        if (linesGoToScrollback) {
+            [store shiftPlacementsEndingAtOrBelow:screenTop by:-move.imageOnlyLines];
+        } else {
+            [store scrollRegionTop:screenTop
+                            bottom:screenTop + grid.size.height - 1
+                                by:-move.imageOnlyLines
+                             clips:NO];
+        }
+    }
+    grid.cursor = VT100GridCoordMake(move.x, move.y);
 }
 
 - (NSSize)kittyImageControllerCellSize {

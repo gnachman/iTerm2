@@ -546,3 +546,12 @@ Bug Fixes:
   text after the scrollback is cleared, and
   they are redrawn at once when the font size
   changes.
+- Kitty graphics images are now placed as in
+  kitty: they are no longer drawn a few points
+  left of their cells, a PNG given only a width
+  or a height in cells is shown in proportion,
+  cropping and offsets within a cell work as in
+  kitty, overlapping images stack in kitty’s
+  order, images with the default z-index draw
+  over text, and the cursor ends where kitty
+  puts it after an image.

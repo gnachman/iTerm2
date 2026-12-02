@@ -75,7 +75,7 @@ class KittyImageRun: NSObject {
 class KittyImageRendererTransientState: iTermMetalCellRendererTransientState {
     fileprivate var draws = [iTermKittyImageDraw]()
     fileprivate var textures = ReferenceContainer<[UUID: MTLTexture]>([:])
-    // The renderer draws this transient state once per z-range (three times per frame), all sharing
+    // The renderer draws this transient state once per layer (three times per frame), all sharing
     // the same draws. Prune the shared texture cache only on the first pass of the frame.
     fileprivate var didPruneTextures = false
     fileprivate var cellRenderer: iTermMetalCellRenderer!
@@ -114,20 +114,34 @@ class KittyImageRendererTransientState: iTermMetalCellRendererTransientState {
         var quad: MTLBuffer
     }
 
-    fileprivate func enumerateOperations(zRange: Range<Int>, closure: (Operation) -> ()) {
-        DLog("enumerateOperations: zRange=\(zRange) draws.count=\(draws.count) runs.count=\(runs.count)")
-        let screenOrigin = scaledVisibleRect.origin.addingY(-configuration.extraMargins.top)
-        for (i, draw) in draws.enumerated() {
-            guard zRange.contains(Int(clamping: draw.zIndex)) else {
-                DLog("enumerateOperations: draw[\(i)] imageID=\(draw.imageID) - zIndex \(draw.zIndex) not in range, skipping")
-                continue
-            }
-            if draw.virtual {
-                DLog("enumerateOperations: draw[\(i)] imageID=\(draw.imageID) - virtual, skipping (handled via runs)")
-                continue
-            }
+    // The quad, in the viewport's pixels with the y axis pointing up, where a draw goes.
+    // `destinationFrame` is the draw's frame in pixels from the top left of the grid, including
+    // the scrollback. `scaledVisibleRect` is the visible part of the document in pixels,
+    // `extraTopMargin` the extra space above the first row, `leftMargin` the width in pixels of
+    // the margin left of the first column, and `scrollbackOverflowHeight` the height in pixels of
+    // the lines that have left the scrollback.
+    static func quadFrame(destinationFrame: NSRect,
+                          scaledVisibleRect: NSRect,
+                          extraTopMargin: CGFloat,
+                          leftMargin: CGFloat,
+                          scrollbackOverflowHeight: CGFloat,
+                          viewportHeight: CGFloat) -> NSRect {
+        var frame = destinationFrame
+        frame.shiftY(by: -scrollbackOverflowHeight)
+        // The other cell renderers put column n at the left margin plus n cell widths (they add
+        // the margin in their vertex shaders; this renderer's shader adds nothing), so the frame,
+        // which is measured from the first column, moves right by the margin.
+        frame.origin.x += leftMargin
+        let screenOrigin = scaledVisibleRect.origin.addingY(-extraTopMargin)
+        return frame.translatedToOrigin(screenOrigin).flipped(in: viewportHeight)
+    }
+
+    fileprivate func enumerateOperations(layer: KittyImageLayer, closure: (Operation) -> ()) {
+        DLog("enumerateOperations: layer=\(layer) draws.count=\(draws.count) runs.count=\(runs.count)")
+        let overflowHeight = cellConfiguration.cellSize.height * CGFloat(totalScrollbackOverflow)
+        for (i, draw) in KittyImageLayers.draws(in: layer, from: draws).enumerated() {
             var shiftedDestinationFrame = draw.destinationFrame
-            shiftedDestinationFrame.shiftY(by: cellConfiguration.cellSize.height * CGFloat(-totalScrollbackOverflow))
+            shiftedDestinationFrame.shiftY(by: -overflowHeight)
             guard shiftedDestinationFrame.intersects(scaledVisibleRect) else {
                 DLog("enumerateOperations: draw[\(i)] imageID=\(draw.imageID) - not visible, skipping")
                 continue
@@ -137,9 +151,12 @@ class KittyImageRendererTransientState: iTermMetalCellRendererTransientState {
                 continue
             }
             DLog("enumerateOperations: draw[\(i)] imageID=\(draw.imageID) (0x\(String(draw.imageID, radix: 16))) - rendering")
-            let destinationFrame = shiftedDestinationFrame
-                .translatedToOrigin(screenOrigin)
-                .flipped(in: CGFloat(configuration.viewportSize.y))
+            let destinationFrame = Self.quadFrame(destinationFrame: draw.destinationFrame,
+                                                  scaledVisibleRect: scaledVisibleRect,
+                                                  extraTopMargin: configuration.extraMargins.top,
+                                                  leftMargin: margins.left,
+                                                  scrollbackOverflowHeight: overflowHeight,
+                                                  viewportHeight: CGFloat(configuration.viewportSize.y))
             let quad = cellRenderer.newQuad(
                 withFrame: destinationFrame,
                 textureFrame: textureFrame(draw),
@@ -152,7 +169,7 @@ class KittyImageRendererTransientState: iTermMetalCellRendererTransientState {
 
         // Like kitty, draw the placeholder itself above backgrounds and below the cursor,
         // regardless of the z-index on the virtual placement it uses as its source.
-        guard zRange.contains(-1) else {
+        guard layer == .underText else {
             return
         }
         DLog("enumerateOperations: processing \(runs.count) unicode placeholder runs")
@@ -232,8 +249,8 @@ class KittyImageRenderer: NSObject, iTermMetalCellRendererProtocol {
     @objc var rendererDisabled = false
     private let cellRenderer: iTermMetalCellRenderer
     private var textures = ReferenceContainer([UUID: MTLTexture]())
-    @objc var minZ: Int32 = 0
-    @objc var maxZ: Int32 = 0
+    // The layer that the next draw(with:transientState:) draws.
+    @objc var layer = KittyImageLayer.underText
     @objc(initWithDevice:)
     init?(device: MTLDevice) {
         let maybeCellRenderer = iTermMetalCellRenderer(device: device,
@@ -260,7 +277,7 @@ class KittyImageRenderer: NSObject, iTermMetalCellRendererProtocol {
         // fresh uniqueId, so a program that retransmits under one image id would otherwise add one
         // permanent MTLTexture per transmission. Drop cached textures whose image is not drawn this
         // frame; live ones are kept and reused, so a stable scene never re-creates textures. Do this
-        // once per frame (not per z-range pass), and only rebuild the dictionary when something is
+        // once per frame (not per layer pass), and only rebuild the dictionary when something is
         // actually dead so the steady state is free.
         if !tState.didPruneTextures {
             tState.didPruneTextures = true
@@ -269,8 +286,7 @@ class KittyImageRenderer: NSObject, iTermMetalCellRendererProtocol {
                 textures.value = textures.value.filter { liveUUIDs.contains($0.key) }
             }
         }
-        let zRange = Range(Int(minZ)...Int(maxZ))
-        tState.enumerateOperations(zRange: zRange) { op in
+        tState.enumerateOperations(layer: layer) { op in
             guard let renderEncoder = frameData.renderEncoder else {
                 return
             }

@@ -38,13 +38,14 @@
 
 @interface iTermKittyImageRenderer : NSObject<iTermMetalCellRenderer>
 - (instancetype)initWithDevice:(id<MTLDevice>)device;
-@property (nonatomic) int32_t minZ;
-@property (nonatomic) int32_t maxZ;
+// The layer drawn next: 0 below the cells' backgrounds, 1 under the text, 2 over the text.
+@property (nonatomic) NSInteger layer;
 @end
 
 @interface iTermKittyImageRendererTransientState : iTermMetalCellRendererTransientState
 - (void)addDraw:(iTermKittyImageDraw *)draw;
 - (void)addRuns:(NSArray<iTermKittyImageRun *> *)runs;
+@property (nonatomic) NSRect visibleRect;
 @end
 
 @interface iTermMetalView : NSView
@@ -328,12 +329,74 @@ static iTermKittyPlaceholderDrawInstructions Instructions(NSRect sourceFrame, in
 
     // The image's virtual prototype has z=4. The visible placeholder should still
     // be in the middle pass, not over the cursor or duplicated across passes.
-    const int32_t ranges[][2] = { { INT32_MIN, -1073741825 }, { -1073741824, 0 }, { 1, INT32_MAX } };
     for (int i = 0; i < 3; i++) {
-        renderer.minZ = ranges[i][0];
-        renderer.maxZ = ranges[i][1];
+        renderer.layer = i;
         [renderer drawWithFrameData:frame transientState:state];
         XCTAssertEqual(debug.numberOfRecordedDraws, i == 0 ? 0u : 1u);
+    }
+    [frame.renderEncoder endEncoding];
+    [buffer commit];
+    [buffer waitUntilCompleted];
+    XCTAssertNil(buffer.error);
+}
+
+// The Metal renderer draws each non-virtual placement in exactly one of its three passes, with
+// kitty's boundaries: z below -1073741824 under the cells' backgrounds, -1073741824 to -1 under
+// the text, and 0 (the default) or more over the text.
+- (void)testNonVirtualPlacementsAreDrawnInTheLayerOfTheirZIndex {
+    id<MTLDevice> device = MTLCreateSystemDefaultDevice();
+    if (!device) {
+        XCTSkip(@"No Metal device");
+    }
+    id<MTLCommandQueue> queue = [device newCommandQueue];
+    id<MTLCommandBuffer> buffer = [queue commandBuffer];
+    iTermKittyImageRenderer *renderer = [[iTermKittyImageRenderer alloc] initWithDevice:device];
+    iTermCellRenderConfiguration *config =
+        [[iTermCellRenderConfiguration alloc] initWithViewportSize:(vector_uint2){640, 340}
+                                              legacyScrollbarWidth:0
+                                                             scale:1
+                                                hasBackgroundImage:NO
+                                                      extraMargins:NSEdgeInsetsZero
+                      maximumExtendedDynamicRangeColorComponentValue:1
+                                                        colorSpace:[NSColorSpace sRGBColorSpace]
+                                                  rightExtraPixels:0
+                                            panelReservationPixels:0
+                                                          cellSize:kCellSize
+                                                         glyphSize:kCellSize
+                                            cellSizeWithoutSpacing:kCellSize
+                                                          gridSize:VT100GridSizeMake(80, 20)
+                                             usingIntermediatePass:NO];
+    iTermKittyImageRendererTransientState *state = [renderer createTransientStateForCellConfiguration:config
+                                                                                       commandBuffer:buffer];
+    state.visibleRect = NSMakeRect(0, 0, 640, 340);
+    NSArray<iTermKittyImageDraw *> *draws =
+        [self drawsForCommands:@[ @"a=T,f=24,s=1,v=1,i=1,p=1,c=2,r=1,C=1,q=2,z=-1073741825;/wAA",
+                                  @"a=p,i=1,p=2,c=2,r=1,C=1,q=2,z=-1073741824",
+                                  @"a=p,i=1,p=3,c=2,r=1,C=1,q=2,z=-1",
+                                  @"a=p,i=1,p=4,c=2,r=1,C=1,q=2,z=0" ]];
+    XCTAssertEqual(draws.count, 4u);
+    for (iTermKittyImageDraw *draw in draws) {
+        [state addDraw:draw];
+    }
+
+    iTermMetalView *view = [[iTermMetalView alloc] initWithFrame:NSMakeRect(0, 0, 640, 340) device:device];
+    iTermMetalFrameData *frame = [[iTermMetalFrameData alloc] initWithView:view fullSizeTexturePool:[[iTermTexturePool alloc] init]];
+    MTLTextureDescriptor *target = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:config.framebufferPixelFormat
+                                                                                      width:640 height:340 mipmapped:NO];
+    target.usage = MTLTextureUsageRenderTarget;
+    MTLRenderPassDescriptor *pass = [MTLRenderPassDescriptor renderPassDescriptor];
+    pass.colorAttachments[0].texture = [device newTextureWithDescriptor:target];
+    frame.renderEncoder = [buffer renderCommandEncoderWithDescriptor:pass];
+    iTermMetalDebugInfo *debug = [[iTermMetalDebugInfo alloc] init];
+    state.debugInfo = debug;
+
+    // The debug info counts every draw recorded so far, so these are running totals: one draw
+    // in the first pass, two more in the second and one more in the third.
+    const NSUInteger expectedTotals[] = { 1, 3, 4 };
+    for (int i = 0; i < 3; i++) {
+        renderer.layer = i;
+        [renderer drawWithFrameData:frame transientState:state];
+        XCTAssertEqual(debug.numberOfRecordedDraws, expectedTotals[i], @"after layer %d", i);
     }
     [frame.renderEncoder endEncoding];
     [buffer commit];

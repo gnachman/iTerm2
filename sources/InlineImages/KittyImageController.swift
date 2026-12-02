@@ -15,6 +15,9 @@ protocol KittyImageControllerDelegate: AnyObject {
     func kittyImageControllerReport(message: String)
     func kittyImageControllerPlacementsDidChange()
     func kittyImageControllerCursorCoord() -> VT100GridAbsCoord
+    // Moves the cursor dx columns right and dy rows down after a put, as kitty's screen does: a
+    // column past the right edge wraps to the next row and rows past the bottom of the scroll
+    // region scroll it (see KittyCursorMove).
     func kittyImageControllerMoveCursor(dx: Int, dy: Int)
     // Note this size is in pixels, not points.
     func kittyImageControllerCellSize() -> NSSize
@@ -107,10 +110,14 @@ class KittyImageController: NSObject {
             }
         }
 
-        var pixelOffset: NSPoint?
-        // The source rectangle from the x/y/w/h keys, resolved against the image at display time and
-        // stored in pixels.
-        var sourceRect: NSRect?
+        // The offset in pixels from the top left of the first cell (the X and Y keys), clamped to
+        // the cell size at the time of the put.
+        var pixelOffset: NSPoint
+        // The part of the image shown, in the image's pixels from its top left: the x, y, w and h
+        // keys clipped to the image as kitty clips them when the placement is made. Its origin is
+        // not clipped, so a rectangle that starts past the image's right or bottom edge has zero
+        // width or height and nothing is drawn.
+        var sourceRect: NSRect
 
         // Size in cells. If both are nonnil, stretch to fit. If exactly one is nonnil, pick the other
         // to maintain aspect ratio.
@@ -120,9 +127,8 @@ class KittyImageController: NSObject {
         // Negative values go beneath text.
         // Negative z-index values below INT32_MIN/2 (-1,073,741,824) will be drawn under cells with
         // non-default background colors.
-        // If two images with the same z-index overlap then the image with the lower id is
-        // considered to have the lower z-index. If the images have the same z-index and the same
-        // id, then the behavior is undefined.
+        // Placements with the same z-index are drawn in the order their images were first
+        // transmitted, and placements of one image in the order they were made.
         var zIndex: Int32
 
         // NOTE: Virtual placements can be deleted by a deletion command only when the d key is
@@ -137,6 +143,11 @@ class KittyImageController: NSObject {
         // region's top or bottom; the rows that left the region are never drawn again.
         var visibleRows: Range<Int>? = nil
 
+        // The number of rows at the top of this placement that scrolling inside a scroll region
+        // clipped away. kitty moves a placement's start row down past rows clipped at a region's
+        // top, so placements positioned relative to this one move down with it.
+        var rowsClippedAtRegionTop = 0
+
         // This placement with all of its rows visible.
         var unclipped: Placement {
             var copy = self
@@ -144,46 +155,90 @@ class KittyImageController: NSObject {
             return copy
         }
 
-        // In pixels, not points.
-        func pixelSize(forCellSize cellSize: NSSize) -> NSSize {
-            if let rows, let columns {
-                return NSSize(width: cellSize.width * CGFloat(columns),
-                              height: cellSize.height * CGFloat(rows))
-            }
-            if let rows {
-                let height = cellSize.height * CGFloat(rows)
-                return NSSize(width: pixelWidth(forHeight: height),
-                              height: height)
-            }
+        // The X and Y offsets in pixels, limited, as kitty limits them, to one less than the cell's
+        // width and height, so that the image starts inside its first cell.
+        func cellOffset(cellSize: NSSize) -> NSPoint {
+            return Self.clampedOffset(pixelOffset, cellSize: cellSize)
+        }
+
+        // `offset` limited to one less than the cell's width and height.
+        static func clampedOffset(_ offset: NSPoint, cellSize: NSSize) -> NSPoint {
+            return NSPoint(x: min(offset.x, max(0, cellSize.width - 1)),
+                           y: min(offset.y, max(0, cellSize.height - 1)))
+        }
+
+        // The number of columns and rows the placement covers, counted from its first cell. This
+        // is kitty's effective_num_cols and effective_num_rows (update_dest_rect in graphics.c),
+        // used for moving the cursor, for deleting by position and for scrolling. A given c or r
+        // is used as is, so the offset is not added to it. A missing one comes from the size of
+        // the source rectangle: with neither, the source size plus the offset, rounded up to
+        // whole cells; with only r (or only c), the given rows (or columns) plus the offset,
+        // scaled by the source rectangle's aspect ratio. kitty adds the offset to the given rows
+        // or columns here, where drawing subtracts it, so the two can differ by a cell; both
+        // follow kitty. With only r and a source rectangle of no height, or only c and one of no
+        // width, kitty divides by zero, with a result that depends on the CPU; this uses 0.
+        func coveredCells(cellSize: NSSize) -> (columns: Int64, rows: Int64) {
+            let offset = cellOffset(cellSize: cellSize)
+            let sourceWidth = Double(sourceRect.width)
+            let sourceHeight = Double(sourceRect.height)
+            let cellWidth = Double(cellSize.width)
+            let cellHeight = Double(cellSize.height)
+            let columnCount: Double
             if let columns {
-                let width = cellSize.width * CGFloat(columns)
-                return NSSize(width: width,
-                              height: pixelHeight(forWidth: width))
+                columnCount = Double(columns)
+            } else if let rows {
+                let heightInPixels = cellHeight * Double(rows) + Double(offset.y)
+                columnCount = sourceHeight > 0 ? ceil(heightInPixels * sourceWidth / sourceHeight / cellWidth) : 0
+            } else {
+                columnCount = ceil(floor(sourceWidth + Double(offset.x)) / cellWidth)
             }
-            if image.metadata.width > 0 && image.metadata.height > 0 {
-                return NSSize(width: CGFloat(image.metadata.width),
-                              height: CGFloat(image.metadata.height))
+            let rowCount: Double
+            if let rows {
+                rowCount = Double(rows)
+            } else if let columns {
+                let widthInPixels = cellWidth * Double(columns) + Double(offset.x)
+                rowCount = sourceWidth > 0 ? ceil(widthInPixels * sourceHeight / sourceWidth / cellHeight) : 0
+            } else {
+                rowCount = ceil(floor(sourceHeight + Double(offset.y)) / cellHeight)
             }
-            if let sourceRect {
-                return sourceRect.size
-            }
-            return image.image.value?.size ?? NSSize(width: 1, height: 1)
+            return (Self.cellCount(columnCount), Self.cellCount(rowCount))
         }
 
-        private func pixelWidth(forHeight height: CGFloat) -> CGFloat {
-            if image.metadata.height == 0 || image.metadata.width == 0 {
+        // kitty keeps cell counts in 32-bit unsigned integers.
+        private static func cellCount(_ value: Double) -> Int64 {
+            guard value.isFinite, value > 0 else {
                 return 0
             }
-            let aspectRatio = CGFloat(image.metadata.width) / CGFloat(image.metadata.height)
-            return round(height * aspectRatio)
+            return Int64(min(value, Double(UInt32.max)))
         }
 
-        private func pixelHeight(forWidth width: CGFloat) -> CGFloat {
-            if image.metadata.height == 0 || image.metadata.width == 0 {
-                return 0
+        // The size in pixels at which the placement is drawn, as kitty's grman_update_layers
+        // computes it. The image starts at the offset in its first cell. With r, it ends at the
+        // bottom of the r rows; with c, at the right of the c columns. A missing dimension keeps
+        // the source rectangle's aspect ratio, and with neither the image is drawn at the source
+        // rectangle's own size.
+        func drawnPixelSize(cellSize: NSSize) -> NSSize {
+            let offset = cellOffset(cellSize: cellSize)
+            let sourceWidth = sourceRect.width
+            let sourceHeight = sourceRect.height
+            let width: CGFloat
+            let height: CGFloat
+            if let rows {
+                height = cellSize.height * CGFloat(rows) - offset.y
+                if let columns {
+                    width = cellSize.width * CGFloat(columns) - offset.x
+                } else {
+                    width = sourceHeight > 0 ? height * sourceWidth / sourceHeight : 0
+                }
+            } else {
+                if let columns {
+                    width = cellSize.width * CGFloat(columns) - offset.x
+                } else {
+                    width = sourceWidth
+                }
+                height = sourceWidth > 0 ? width * sourceHeight / sourceWidth : 0
             }
-            let aspectRatio = CGFloat(image.metadata.width) / CGFloat(image.metadata.height)
-            return round(width / aspectRatio);
+            return NSSize(width: max(0, width), height: max(0, height))
         }
     }
 
@@ -678,6 +733,9 @@ class KittyImageController: NSObject {
                 let top = max(newRows.lowerBound, regionTop)
                 let bottom = min(newRows.upperBound, highestBottom)
                 shifted.visibleRows = Int(clamping: top - firstRow)..<Int(clamping: bottom - firstRow + 1)
+                if clips {
+                    shifted.rowsClippedAtRegionTop = Int(clamping: top - firstRow)
+                }
                 if Self.ownPixelRect(of: shifted, cellSize: cellSize).height <= 0 {
                     removed.insert(placement.refId)
                     continue
@@ -773,14 +831,15 @@ class KittyImageController: NSObject {
         return absRect(pixelRect: ownPixelRect(of: placement, cellSize: cellSize), cellSize: cellSize).end.y
     }
 
-    // The rectangle in pixels that a placement covers when drawn at the cursor position where it
-    // was put, less any rows it was clipped to. For a relative placement this is not where it is
-    // drawn.
+    // The cells a placement covers (see Placement.coveredCells) from the cursor position where it
+    // was put, less any rows it was clipped to, as a rectangle in pixels whose edges lie on cell
+    // boundaries. For a relative placement this is not where it is drawn.
     private static func ownPixelRect(of placement: Placement, cellSize: NSSize) -> NSRect {
-        let pixelOffset = placement.pixelOffset ?? NSPoint.zero
-        let origin = NSPoint(x: CGFloat(placement.cursorAtPut.x) * cellSize.width + pixelOffset.x,
-                             y: CGFloat(placement.cursorAtPut.y) * cellSize.height + pixelOffset.y)
-        let rect = NSRect(origin: origin, size: placement.pixelSize(forCellSize: cellSize))
+        let cells = placement.coveredCells(cellSize: cellSize)
+        let rect = NSRect(x: CGFloat(placement.cursorAtPut.x) * cellSize.width,
+                          y: CGFloat(placement.cursorAtPut.y) * cellSize.height,
+                          width: CGFloat(cells.columns) * cellSize.width,
+                          height: CGFloat(cells.rows) * cellSize.height)
         return clipped(rect, to: placement.visibleRows, cellSize: cellSize)
     }
 
@@ -857,9 +916,12 @@ class KittyImageController: NSObject {
         case unresolvable(hasVirtualAncestor: Bool)
     }
 
-    // The top left of `placement` in pixels. A relative placement is placed at its topmost
-    // ancestor's cell, plus that ancestor's pixel offset, plus the displacements along the chain.
-    // The parents are followed iteratively, at most parentDepthLimit steps.
+    // The top left of `placement` in pixels. As in kitty's resolve_parent_offset, a relative
+    // placement is placed at its topmost ancestor's cell, plus the cell displacements along the
+    // chain, plus its own pixel offset; the ancestors' pixel offsets are not used. When the
+    // topmost ancestor lost rows at its top to a scroll region, its cell is that many rows lower,
+    // as kitty moves the start row of a placement it clips there. The parents are followed
+    // iteratively, at most parentDepthLimit steps.
     private func resolvedOrigin(of placement: Placement, cellSize: NSSize) -> ResolvedOrigin {
         var current = placement
         var columns = CGFloat(0)
@@ -883,17 +945,12 @@ class KittyImageController: NSObject {
         guard case .absolute(let coord) = current.origin else {
             it_fatalError("The loop above ends only at an absolute placement")
         }
-        let pixelOffset = current.pixelOffset ?? NSPoint.zero
+        if steps > 0 {
+            rows += CGFloat(current.rowsClippedAtRegionTop)
+        }
+        let pixelOffset = placement.cellOffset(cellSize: cellSize)
         return .origin(NSPoint(x: (CGFloat(coord.x) + columns) * cellSize.width + pixelOffset.x,
                                y: (CGFloat(coord.y) + rows) * cellSize.height + pixelOffset.y))
-    }
-
-    // The rectangle `placement` covers in pixels, or nil when its position cannot be resolved.
-    private func pixelRect(of placement: Placement, cellSize: NSSize) -> NSRect? {
-        guard case .origin(let origin) = resolvedOrigin(of: placement, cellSize: cellSize) else {
-            return nil
-        }
-        return NSRect(origin: origin, size: placement.pixelSize(forCellSize: cellSize))
     }
 
     // The error kitty gives for a relative placement whose ancestors form a cycle or are too many,
@@ -1929,6 +1986,21 @@ class KittyImageController: NSObject {
         return .found(parentRefId: newest.refId)
     }
 
+    // The part of an image of `imageSize` pixels that a put shows, as kitty's handle_put_command
+    // computes it: from x and y, w wide (the whole width when w is 0) and h high (the whole height
+    // when h is 0), limited to what is left of the image right of x and below y. x and y are kept
+    // even when they are past the image, so then the width or height is 0.
+    private static func sourceRect(for command: KittyImageCommand.ImageDisplay, imageSize: NSSize) -> NSRect {
+        let x = CGFloat(command.x)
+        let y = CGFloat(command.y)
+        let requestedWidth = command.w > 0 ? CGFloat(command.w) : imageSize.width
+        let requestedHeight = command.h > 0 ? CGFloat(command.h) : imageSize.height
+        return NSRect(x: x,
+                      y: y,
+                      width: min(requestedWidth, max(0, imageSize.width - x)),
+                      height: min(requestedHeight, max(0, imageSize.height - y)))
+    }
+
     private func executeDisplay(_ command: KittyImageCommand.ImageDisplay,
                                 image: Image) -> String? {
         DLog("executeDisplay(image) BEGIN - imageID=\(image.metadata.identifier) (0x\(String(image.metadata.identifier, radix: 16))) placementID=\(command.placement) virtual=\(command.createUnicodePlaceholder == .createPlaceholder) imageSize=\(image.image.value?.size ?? .zero)")
@@ -1936,27 +2008,11 @@ class KittyImageController: NSObject {
             DLog("executeDisplay(image): ERROR - no delegate")
             return "Client unavailable"
         }
-        let pixelOffset: NSPoint? =
-            if command.X > 0 || command.Y > 0 {
-                NSPoint(x: CGFloat(command.X), y: CGFloat(command.Y))
-            } else {
-                nil
-            }
-        // The source crop is resolved against the image present at display time and stored in pixels.
-        let sourceRect: NSRect? =
-            if command.x > 0 || command.y > 0 || command.w > 0 || command.h > 0 {
-                if let image = image.image.value {
-                    NSRect(x: CGFloat(command.x),
-                           y: CGFloat(command.y),
-                           width: command.w > 0 ? CGFloat(command.w) : (image.size.width - CGFloat(command.x)),
-                           height: command.h > 0 ? CGFloat(command.h) : (image.size.height - CGFloat(command.y)))
-                } else {
-                    NSRect(origin: .init(x: CGFloat(command.x), y: CGFloat(command.y)),
-                           size: .init(width: 1.0, height: 1.0))
-                }
-            } else {
-                nil
-            }
+        let cellSizeAtPut = delegate.kittyImageControllerCellSize()
+        // As in kitty, the offsets are limited to one less than the cell size.
+        let pixelOffset = Placement.clampedOffset(NSPoint(x: CGFloat(command.X), y: CGFloat(command.Y)),
+                                                  cellSize: cellSizeAtPut)
+        let sourceRect = Self.sourceRect(for: command, imageSize: image.image.value?.size ?? .zero)
         let virtual = command.createUnicodePlaceholder == .createPlaceholder
         DLog("executeDisplay(image): virtual=\(virtual) pixelOffset=\(String(describing: pixelOffset)) sourceRect=\(String(describing: sourceRect))")
         if let error = Self.virtualPlacementParentError(command) {
@@ -2048,7 +2104,7 @@ class KittyImageController: NSObject {
             nextRefId += 1
         }
         DLog("executeDisplay(image): storing placement - imageID=\(placement.image.metadata.identifier) (0x\(String(placement.image.metadata.identifier, radix: 16))) placementID=\(placement.placementId) virtual=\(placement.virtual) rows=\(String(describing: placement.rows)) columns=\(String(describing: placement.columns)) zIndex=\(placement.zIndex)")
-        store(placement, cellSize: delegate.kittyImageControllerCellSize())
+        store(placement, cellSize: cellSizeAtPut)
         DLog("executeDisplay(image): total placements now \(placements.count), calling kittyImageControllerPlacementsDidChange")
         delegate.kittyImageControllerPlacementsDidChange()
         switch command.cursorMovementPolicy {
@@ -2058,18 +2114,17 @@ class KittyImageController: NSObject {
         case .moveCursorToAfterImage:
             DLog("executeDisplay(image): cursorMovementPolicy=moveCursorToAfterImage relative=\(placement.parentRefId != nil) virtual=\(placement.virtual)")
             if placement.parentRefId == nil && !placement.virtual {
-                // Since a relative placement gets its position specified based on another placement,
-                // instead of the cursor, the cursor must not move after a relative position,
-                // regardless of the value of the C key to control cursor movement.
-                //
-                // It is not written in the spec, but I assume you don't move the cursor for virtual
-                // placements either as that doesn't make any sense.
-                let cellSize = delegate.kittyImageControllerCellSize()
-                if let pixelRect = pixelRect(of: placement, cellSize: cellSize) {
-                    let rect = Self.absRect(pixelRect: pixelRect, cellSize: cellSize)
-                    DLog("executeDisplay(image): moving cursor by dx=\(rect.width) dy=\(rect.height)")
-                    delegate.kittyImageControllerMoveCursor(dx: Int(rect.width),
-                                                            dy: Int(rect.height))
+                // As in kitty, the cursor moves right by the columns the placement covers and down
+                // by its rows less one, so it ends on the placement's last row. It does not move
+                // after a relative or a virtual placement, whatever the C key says. The delegate
+                // wraps a column past the right edge and scrolls rows past the bottom, as kitty's
+                // screen does.
+                let cells = placement.coveredCells(cellSize: cellSizeAtPut)
+                let dx = Int(cells.columns)
+                let dy = Int(max(0, cells.rows - 1))
+                if dx != 0 || dy != 0 {
+                    DLog("executeDisplay(image): moving cursor by dx=\(dx) dy=\(dy)")
+                    delegate.kittyImageControllerMoveCursor(dx: dx, dy: dy)
                 }
             }
         }
@@ -2489,13 +2544,29 @@ class KittyImageController: NSObject {
                     imagesOfUnresolvable.insert(placement.image.uniqueId)
                 }
             case .origin(let origin):
-                let rect = NSRect(origin: origin, size: placement.pixelSize(forCellSize: cellSize))
+                if !placement.virtual && (placement.sourceRect.width <= 0 || placement.sourceRect.height <= 0) {
+                    // The source rectangle starts past the image's right or bottom edge. kitty
+                    // keeps such a placement but nothing of it can be seen: whatever area it
+                    // covers on the screen, every pixel samples the transparent border outside
+                    // the image's texture.
+                    DLog("draws(): refId=\(placement.refId) shows none of its image")
+                    continue
+                }
+                let rect = NSRect(origin: origin, size: placement.drawnPixelSize(cellSize: cellSize))
                 drawable.append((placement, rect))
             }
         }
         if !unresolvable.isEmpty {
             removePlacements(withRefIds: unresolvable)
             removeImagesWithoutPlacements(imagesOfUnresolvable)
+        }
+        // kitty draws in order of z-index, then of when the image was first transmitted, then of
+        // when the placement was made (the sort at the end of grman_update_layers), so this is the
+        // order from bottom to top.
+        drawable.sort { lhs, rhs in
+            let left = (lhs.0.zIndex, lhs.0.image.sequence, lhs.0.refId)
+            let right = (rhs.0.zIndex, rhs.0.image.sequence, rhs.0.refId)
+            return left < right
         }
         let result = drawable.compactMap { placement, rect -> iTermKittyImageDraw? in
             // A clipped placement draws only its visible rows, counted from the row where it is
@@ -2511,8 +2582,6 @@ class KittyImageController: NSObject {
                                        destinationFrame: visible,
                                        topFraction: (visible.minY - rect.minY) / rect.height,
                                        bottomFraction: (rect.maxY - visible.maxY) / rect.height)
-        }.sorted { lhs, rhs in
-            lhs.zIndex < rhs.zIndex
         }
         DLog("draws(): returning \(result.count) draws")
         if gDebugLogging.boolValue {
@@ -2563,24 +2632,19 @@ class iTermKittyImageDraw: NSObject {
         let pxToPhys = physicalSize.multiplied(by: pixelSize.inverted)
         // The source in pixels, measured from the image's top left, with the parts that are not
         // drawn removed.
-        var croppedSourceRect = placement.sourceRect
+        var sourceRect = placement.sourceRect
         if topFraction > 0 || bottomFraction > 0 {
-            let full = placement.sourceRect ?? NSRect(origin: .zero, size: pixelSize)
-            croppedSourceRect = NSRect(x: full.minX,
-                                       y: full.minY + full.height * topFraction,
-                                       width: full.width,
-                                       height: full.height * max(0, 1 - topFraction - bottomFraction))
+            let full = placement.sourceRect
+            sourceRect = NSRect(x: full.minX,
+                                y: full.minY + full.height * topFraction,
+                                width: full.width,
+                                height: full.height * max(0, 1 - topFraction - bottomFraction))
         }
-        // sourceFrame is in physical units.
-        sourceFrame = if let sourceRect = croppedSourceRect {
-            NSRect(x: sourceRect.origin.x * pxToPhys.width,
-                   y: sourceRect.origin.y * pxToPhys.height,
-                   width: sourceRect.width * pxToPhys.width,
-                   height: sourceRect.height * pxToPhys.height).flipped(in: physicalSize.height)
-        } else {
-            NSRect(origin: .zero,
-                   size: image.scaledSize)
-        }
+        // sourceFrame is in physical units, measured from the image's bottom left.
+        sourceFrame = NSRect(x: sourceRect.origin.x * pxToPhys.width,
+                             y: sourceRect.origin.y * pxToPhys.height,
+                             width: sourceRect.width * pxToPhys.width,
+                             height: sourceRect.height * pxToPhys.height).flipped(in: physicalSize.height)
         self.image = image
         self.index = 0
         self.zIndex = placement.zIndex
@@ -2616,14 +2680,137 @@ class iTermKittyImageDraw: NSObject {
                                   height: sourceFrame.height * (1 - bottomFraction))
         return copy
     }
+}
 
-    @objc
-    func gridRect(cellSize: NSSize) -> VT100GridRect {
-        let origin = VT100GridCoord(x: Int32(clamping: floor(destinationFrame.origin.x / cellSize.width)),
-                                    y: Int32(clamping: floor(destinationFrame.origin.y / cellSize.height)))
-        return VT100GridRect(origin: origin,
-                             size: VT100GridSize(width: Int32(clamping: ceil(destinationFrame.maxX / cellSize.width)),
-                                                 height: Int32(clamping: ceil(destinationFrame.maxY / cellSize.height))))
+extension iTermKittyImageDraw {
+    // Where the legacy renderer draws a placement, in the text view's coordinates (points).
+    // `frame` is the draw's destination frame, in pixels from the top left of the grid, `scale`
+    // the number of pixels per point, `sideMargin` the width in points of the margin left of the
+    // first column, and `scrollbackOverflowHeight` the height in points of the lines that have
+    // left the scrollback, which the view no longer has.
+    @objc(legacyDestinationForFrame:scale:sideMargin:scrollbackOverflowHeight:)
+    static func legacyDestination(for frame: NSRect,
+                                  scale: CGFloat,
+                                  sideMargin: CGFloat,
+                                  scrollbackOverflowHeight: CGFloat) -> NSRect {
+        // The view's x coordinates start at the window's left edge, and the text of column n
+        // starts at the side margin plus n cell widths.
+        return NSRect(x: sideMargin + frame.minX / scale,
+                      y: frame.minY / scale - scrollbackOverflowHeight,
+                      width: frame.width / scale,
+                      height: frame.height / scale)
+    }
+}
+
+// Where the cursor goes after a put moves it, and how the screen scrolls to make room, as
+// kitty's screen_handle_graphics_command, scroll_past_image and screen_ensure_bounds do it.
+@objc(iTermKittyCursorMove)
+class KittyCursorMove: NSObject {
+    // kitty adds at most this many blank lines to the scrollback for one image.
+    static let maximumLinesIntoScrollback = 10000
+
+    // The cursor's final column and row on the screen.
+    @objc let x: Int32
+    @objc let y: Int32
+    // The number of line feeds to send at the bottom of the scroll region before the cursor is
+    // put at (x, y).
+    @objc let lineFeeds: Int
+    // After the line feeds, the number of rows by which the images alone move up, with no text
+    // moving, so that a placement taller than the line feeds allow still ends on the last row.
+    @objc let imageOnlyLines: Int
+
+    private init(x: Int32, y: Int32, lineFeeds: Int, imageOnlyLines: Int) {
+        self.x = x
+        self.y = y
+        self.lineFeeds = lineFeeds
+        self.imageOnlyLines = imageOnlyLines
+    }
+
+    // `cursor` is the position before the put, whose column may be one past the last when a wrap
+    // is pending. The cursor moves `dx` columns right and `dy` rows down. A column at or past
+    // `width` wraps to the first column of the next row; kitty has no left and right margins,
+    // so the screen's width is used whatever margins are set.
+    //
+    // Rows below `scrollBottom` (the last row of the scroll region) must scroll. As kitty does,
+    // at most `height` of them scroll by line feeds, then, when `linesGoToScrollback`, at most
+    // `scrollbackCapacity` more (and never more than 10,000) that add lines to the scrollback,
+    // and the rest move only the images, unless a scroll region is set
+    // (`hasRowScrollRegion`): kitty then moves only images wholly inside the region, and after
+    // a screenful of line feeds there are none.
+    //
+    // Then the row is limited to the screen, or to the scroll region when origin mode is on and
+    // the row after moving (before any wrap) was inside the region. That is kitty's behavior:
+    // without origin mode the cursor can end below the scroll region.
+    @objc(moveFromCursor:dx:dy:width:height:scrollTop:scrollBottom:originMode:linesGoToScrollback:scrollbackCapacity:hasRowScrollRegion:)
+    static func move(from cursor: VT100GridCoord,
+                     dx: Int,
+                     dy: Int,
+                     width: Int32,
+                     height: Int32,
+                     scrollTop: Int32,
+                     scrollBottom: Int32,
+                     originMode: Bool,
+                     linesGoToScrollback: Bool,
+                     scrollbackCapacity: Int,
+                     hasRowScrollRegion: Bool) -> KittyCursorMove {
+        var x = Int(cursor.x).addingReportingOverflow(dx).partialValue
+        var y = Int(cursor.y).addingReportingOverflow(dy).partialValue
+        let clampsToRegion = originMode && Int(scrollTop) <= y && y <= Int(scrollBottom)
+        if x >= Int(width) {
+            x = 0
+            y += 1
+        }
+        let rowsToScroll = y > Int(scrollBottom) ? y - Int(scrollBottom) : 0
+        let screenful = min(rowsToScroll, max(0, Int(height)))
+        let intoScrollback = linesGoToScrollback ? min(rowsToScroll - screenful,
+                                                       max(0, scrollbackCapacity),
+                                                       maximumLinesIntoScrollback) : 0
+        let lineFeeds = screenful + intoScrollback
+        // kitty limits the images' move to INT32_MAX / 2 rows.
+        let imageOnlyLines = hasRowScrollRegion ? 0 : min(rowsToScroll - lineFeeds, Int(Int32.max / 2))
+        let top = clampsToRegion ? Int(scrollTop) : 0
+        let bottom = clampsToRegion ? Int(scrollBottom) : Int(height) - 1
+        x = min(x, Int(width) - 1)
+        y = max(top, min(y, bottom))
+        return KittyCursorMove(x: Int32(clamping: x),
+                               y: Int32(clamping: y),
+                               lineFeeds: lineFeeds,
+                               imageOnlyLines: imageOnlyLines)
+    }
+}
+
+// The layers kitty draws images in, bottom to top, relative to the cells' backgrounds and text.
+@objc(iTermKittyImageLayer)
+enum KittyImageLayer: Int {
+    // Under the cells' non-default background colors, over the default background.
+    case belowCellBackgrounds
+    // Over the cells' background colors and under the text.
+    case underText
+    // Over the text.
+    case overText
+}
+
+@objc(iTermKittyImageLayers)
+class KittyImageLayers: NSObject {
+    // The layer of an image with the given z-index, with kitty's thresholds (grman_update_layers):
+    // below INT32_MIN / 2 under the cells' background colors, then negative values under the
+    // text, and 0, the default, or more over the text.
+    @objc(layerForZIndex:)
+    static func layer(forZIndex zIndex: Int32) -> KittyImageLayer {
+        if zIndex < Int32.min / 2 {
+            return .belowCellBackgrounds
+        }
+        if zIndex < 0 {
+            return .underText
+        }
+        return .overText
+    }
+
+    // The non-virtual draws in `layer`, in the order given. Virtual placements are drawn in their
+    // Unicode placeholders instead.
+    @objc(drawsInLayer:fromDraws:)
+    static func draws(in layer: KittyImageLayer, from draws: [iTermKittyImageDraw]) -> [iTermKittyImageDraw] {
+        return draws.filter { !$0.virtual && Self.layer(forZIndex: $0.zIndex) == layer }
     }
 }
 

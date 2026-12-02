@@ -1183,8 +1183,7 @@ panelReservationPoints:(CGFloat)panelReservationPoints {
                           stat:iTermMetalFrameDataStatPqEnqueueDrawUnderlines];
     }
 
-    _kittyImageRenderer.minZ = 1;
-    _kittyImageRenderer.maxZ = INT32_MAX;
+    _kittyImageRenderer.layer = iTermKittyImageLayerOverText;
     [self drawCellRenderer:_kittyImageRenderer
                  frameData:frameData
                       stat:iTermMetalFrameDataStatPqEnqueueDrawImage];
@@ -2575,8 +2574,7 @@ extraIdentifyingInfoForIcon:button.extraIdentifyingInfoForIcon];
     } else {
         _backgroundColorRenderer.mode = iTermBackgroundColorRendererModeAll;
     }
-    _kittyImageRenderer.minZ = INT32_MIN;
-    _kittyImageRenderer.maxZ = -1073741825;
+    _kittyImageRenderer.layer = iTermKittyImageLayerBelowCellBackgrounds;
     [self drawCellRenderer:_kittyImageRenderer
                  frameData:frameData
                       stat:iTermMetalFrameDataStatPqEnqueueDrawImage];
@@ -2585,8 +2583,7 @@ extraIdentifyingInfoForIcon:button.extraIdentifyingInfoForIcon];
                  frameData:frameData
                       stat:iTermMetalFrameDataStatPqEnqueueDrawBackgroundColor];
 
-    _kittyImageRenderer.minZ = -1073741824;
-    _kittyImageRenderer.maxZ = 0;
+    _kittyImageRenderer.layer = iTermKittyImageLayerUnderText;
     [self drawCellRenderer:_kittyImageRenderer
                  frameData:frameData
                       stat:iTermMetalFrameDataStatPqEnqueueDrawImage];
