@@ -133,12 +133,17 @@ extension PseudoTerminal {
                                       defaultValue: "Close the selected tabs?",
                                       comment: "Confirmation prompt for closing all the selected tabs (selected by Shift-clicking tabs)"),
                   skippingPinned: false,
-                  alwaysConfirm: false)
+                  alwaysConfirm: false,
+                  beforeClosing: nil)
     }
 
     /// Close Other Tabs, from the context menu of one of several selected
     /// tabs: keeps every selected tab. The tab on show closes too if it isn't
-    /// selected, and then the first selected tab is shown.
+    /// selected or pinned. Then the first selected tab is shown, once the user
+    /// has confirmed and before anything closes: closing the tab on show first
+    /// would switch to a neighbor, which could be a collapsed group (selecting
+    /// it expands the group) or a pinned tab that wasn't selected, and a tmux
+    /// tab closes only later, so that couldn't be put right afterwards.
     @objc(closeTabsOutsideSelection:)
     func closeTabsOutsideSelection(_ sender: Any?) {
         if isSearchingTabBar() {
@@ -149,21 +154,26 @@ extension PseudoTerminal {
             return
         }
         let kept = tabs(atWindowIndexes: targets.indexes)
-        let active = currentTab()
-        closeTabs(tabs(atWindowIndexes: targets.otherIndexes),
+        let closing = tabs(atWindowIndexes: targets.otherIndexes)
+        let activeCloses = currentTab().map { active in
+            !active.isPinned && closing.contains { $0 === active }
+        } ?? false
+        let showFirstKeptTab: (() -> Void)? = activeCloses ? { [weak self] in
+            self?.showFirstTab(of: kept)
+        } : nil
+        closeTabs(closing,
                   confirmWith: String(localized: "PseudoTerminal.CloseOtherTabsPrompt",
                                       defaultValue: "Close all other tabs?",
                                       comment: "Confirmation prompt for closing every tab except the one that was clicked, or except the selected tabs when several are selected"),
                   skippingPinned: true,
-                  alwaysConfirm: false)
-        let remaining = self.tabs() ?? []
-        guard let active, !remaining.contains(where: { $0 === active }) else {
-            // The tab on show was selected, pinned, or the closing was cancelled.
-            return
-        }
-        // Closing the tab on show switched to a neighbor, which could be a
-        // pinned tab that wasn't selected.
-        if let first = kept.first(where: { tab in remaining.contains { $0 === tab } }),
+                  alwaysConfirm: false,
+                  beforeClosing: showFirstKeptTab)
+    }
+
+    /// Show the first of `candidates` still in this window.
+    private func showFirstTab(of candidates: [PTYTab]) {
+        let remaining = tabs() ?? []
+        if let first = candidates.first(where: { tab in remaining.contains { $0 === tab } }),
            let item = first.tabViewItem {
             contentView.tabView.selectTabViewItem(item)
         }

@@ -12473,7 +12473,8 @@ deferringExpansion:(BOOL)deferExpansion {
     [self closeTabs:[self tabsInGroup:[sender representedObject]]
         confirmWith:NSLocalizedStringWithDefaultValue(@"PseudoTerminal.CloseTabGroupPrompt", nil, [NSBundle mainBundle], @"Close this tab group?", @"Confirmation prompt for closing a tab group")
       skippingPinned:NO
-       alwaysConfirm:YES];
+       alwaysConfirm:YES
+       beforeClosing:nil];
 }
 
 - (void)closeTabsOutsideGroup:(id)sender {
@@ -12488,7 +12489,7 @@ deferringExpansion:(BOOL)deferExpansion {
             [others addObject:aTab];
         }
     }
-    [self closeTabs:others confirmWith:NSLocalizedStringWithDefaultValue(@"PseudoTerminal.CloseTabsOutsideGroupPrompt", nil, [NSBundle mainBundle], @"Close all tabs outside this group?", @"Confirmation prompt for closing tabs outside a group") skippingPinned:YES alwaysConfirm:YES];
+    [self closeTabs:others confirmWith:NSLocalizedStringWithDefaultValue(@"PseudoTerminal.CloseTabsOutsideGroupPrompt", nil, [NSBundle mainBundle], @"Close all tabs outside this group?", @"Confirmation prompt for closing tabs outside a group") skippingPinned:YES alwaysConfirm:YES beforeClosing:nil];
 }
 
 - (void)closeTabsRightOfGroup:(id)sender {
@@ -12509,17 +12510,20 @@ deferringExpansion:(BOOL)deferExpansion {
     NSArray<PTYTab *> *toRight = [tabs subarrayWithRange:NSMakeRange(lastIndex + 1, tabs.count - lastIndex - 1)];
     NSString *question = [self tabBarIsVertical] ? NSLocalizedStringWithDefaultValue(@"PseudoTerminal.CloseTabsBelowGroupPrompt", nil, [NSBundle mainBundle], @"Close all tabs below this group?", @"Confirmation prompt for closing tabs below a group, shown when the tab bar is vertical")
                                                  : NSLocalizedStringWithDefaultValue(@"PseudoTerminal.CloseTabsRightOfGroupPrompt", nil, [NSBundle mainBundle], @"Close all tabs to the right of this group?", @"Confirmation prompt for closing tabs to the right of a group");
-    [self closeTabs:toRight confirmWith:question skippingPinned:YES alwaysConfirm:YES];
+    [self closeTabs:toRight confirmWith:question skippingPinned:YES alwaysConfirm:YES beforeClosing:nil];
 }
 
 // Close a batch of tabs with a single confirmation. `skipPinned` protects
 // pinned tabs when closing things *around* a group or tab (Close Other / to the
 // Right); Close Group passes NO so it can close its own pinned members.
 // `alwaysConfirm` asks even when no tab would ask if closed on its own.
+// `beforeClosing`, if not nil, runs once the user has confirmed, before the
+// first tab closes.
 - (void)closeTabs:(NSArray<PTYTab *> *)tabsToClose
       confirmWith:(NSString *)question
    skippingPinned:(BOOL)skipPinned
-    alwaysConfirm:(BOOL)alwaysConfirm {
+    alwaysConfirm:(BOOL)alwaysConfirm
+    beforeClosing:(void (^)(void))beforeClosing {
     if (_layoutLocked) {
         RLog(@"Layout is locked, refusing to close tabs");
         return;
@@ -12535,6 +12539,9 @@ deferringExpansion:(BOOL)deferExpansion {
     }
     if (![self confirmCloseTabs:closable question:question alwaysConfirm:alwaysConfirm]) {
         return;
+    }
+    if (beforeClosing) {
+        beforeClosing();
     }
     // -closeTab: won't remove a tmux tab from -tabs immediately, so iterate over our own copy.
     for (PTYTab *aTab in closable) {
@@ -18212,7 +18219,8 @@ typedef NS_ENUM(NSUInteger, iTermBroadcastCommand) {
     [self closeTabs:tabsToRemove
         confirmWith:NSLocalizedStringWithDefaultValue(@"PseudoTerminal.CloseOtherTabsPrompt", nil, [NSBundle mainBundle], @"Close all other tabs?", @"Confirmation prompt for closing every tab except the one that was clicked, or except the selected tabs when several are selected")
      skippingPinned:YES
-      alwaysConfirm:NO];
+      alwaysConfirm:NO
+      beforeClosing:nil];
 }
 
 - (void)closeTabsToTheRight:(id)sender {
@@ -18231,7 +18239,7 @@ typedef NS_ENUM(NSUInteger, iTermBroadcastCommand) {
     NSArray<PTYTab *> *tabsToRemove = [tabs subarrayWithRange:NSMakeRange(index + 1, tabs.count - index - 1)];
     NSString *question = [self tabBarIsVertical] ? NSLocalizedStringWithDefaultValue(@"PseudoTerminal.CloseTabsBelowPrompt", nil, [NSBundle mainBundle], @"Close all tabs below this one?", @"Confirmation prompt for closing tabs below the one that was clicked, shown when the tab bar is vertical")
                                                  : NSLocalizedStringWithDefaultValue(@"PseudoTerminal.CloseTabsToTheRightPrompt", nil, [NSBundle mainBundle], @"Close all tabs to the right of this one?", @"Confirmation prompt for closing tabs to the right of the one that was clicked");
-    [self closeTabs:tabsToRemove confirmWith:question skippingPinned:YES alwaysConfirm:NO];
+    [self closeTabs:tabsToRemove confirmWith:question skippingPinned:YES alwaysConfirm:NO beforeClosing:nil];
 }
 
 - (IBAction)exitWorkgroup:(id)sender {

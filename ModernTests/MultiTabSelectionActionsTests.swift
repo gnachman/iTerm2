@@ -605,6 +605,53 @@ final class MultiTabSelectionActionsTests: XCTestCase, iTermWarningHandler {
         XCTAssertTrue(try terminal().currentTab() === all[2])
     }
 
+    // The first selected tab is shown before the tab on show closes, so
+    // closing it never switches to a neighbor. Switching to a tab in a
+    // collapsed group would expand the group.
+    func testCloseOtherTabsDoesNotExpandACollapsedGroupNextToTheTabOnShow() throws {
+        for moveLeft in [true, false] {
+            fixture?.close()
+            let fixture = TerminalWindowTestFixture()
+            for _ in 0..<3 {
+                fixture.addTab()
+            }
+            self.fixture = fixture
+            try withAdvancedSetting("MoveLeftAfterClosingTab", moveLeft) {
+                let all = try tabs()
+                all[0].isPinned = true
+                try terminal().addTab(all[0],
+                                      toTabGroupWithID: "G",
+                                      name: "G",
+                                      color: .systemBlue,
+                                      collapsed: true,
+                                      parentGroupID: nil,
+                                      parentName: nil,
+                                      parentColor: nil,
+                                      parentCollapsed: false,
+                                      deferringExpansion: false)
+                XCTAssertTrue(all[0].isTabGroupCollapsed("G"), "precondition")
+                try select([2, 3], showing: 1)
+                try choose("closeTabsOutsideSelection:", rightClicking: all[3])
+                XCTAssertTrue(try tabs().elementsEqual([all[0], all[2], all[3]], by: ===), "moveLeft=\(moveLeft)")
+                XCTAssertTrue(try terminal().currentTab() === all[2], "moveLeft=\(moveLeft)")
+                XCTAssertTrue(all[0].isTabGroupCollapsed("G"), "moveLeft=\(moveLeft)")
+                // Showing another tab ends the selection, as any change of the
+                // tab on show does.
+                XCTAssertEqual(try tabBar().multiSelectedTabViewItems.count, 0, "moveLeft=\(moveLeft)")
+            }
+        }
+    }
+
+    func testCloseOtherTabsKeepsTheSelectionWhenTheTabOnShowIsSelected() throws {
+        let all = try tabs()
+        try select([1, 2], showing: 1)
+        try choose("closeTabsOutsideSelection:", rightClicking: all[2])
+        XCTAssertTrue(try tabs().elementsEqual([all[1], all[2]], by: ===))
+        XCTAssertTrue(try terminal().currentTab() === all[1])
+        let selected = try tabBar().multiSelectedTabViewItems
+        XCTAssertTrue(selected.elementsEqual([all[1], all[2]].compactMap(\.tabViewItem), by: ===))
+    }
+
     func testCloseOtherTabsKeepsAPinnedTabOnShow() throws {
         let all = try tabs()
         all[0].isPinned = true

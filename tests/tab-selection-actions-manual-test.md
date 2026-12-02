@@ -103,7 +103,10 @@ selected and T1 is still on show.
 3. Close 2 Tabs: T3 and T5 close; T1 stays on show.
 4. Close Other Tabs: only T3 and T5 are left, and T3 is on show. Pin T1
    first: T1 is kept and stays on show. Pin T1 and show T2 instead: T2
-   closes and T3 (not the pinned T1) is on show.
+   closes and T3 (not the pinned T1) is on show. Also put the pinned T1 in a
+   group, collapse it, and turn on the Advanced setting “Select the tab to the
+   left when closing a tab?”: the group stays collapsed. In a tmux window, do
+   the same with tmux tabs: T3 is on show while they close and after.
 5. Duplicate 2 Tabs: copies of T3 and T5 go after T5; T1 stays on show.
 6. Pin 2 Tabs: T3 and T5 move to the front pinned; T1 stays on show. With
    T1 pinned and on show, right-clicking an unpinned selected tab still

@@ -171,7 +171,8 @@ extern NSString *const TERMINAL_ARRANGEMENT_LAYOUT_LOCKED;
 - (void)closeTabs:(NSArray<PTYTab *> *)tabsToClose
       confirmWith:(NSString *)question
    skippingPinned:(BOOL)skipPinned
-    alwaysConfirm:(BOOL)alwaysConfirm NS_SWIFT_NAME(closeTabs(_:confirmWith:skippingPinned:alwaysConfirm:));
+    alwaysConfirm:(BOOL)alwaysConfirm
+    beforeClosing:(void (^)(void))beforeClosing NS_SWIFT_NAME(closeTabs(_:confirmWith:skippingPinned:alwaysConfirm:beforeClosing:));
 - (NSDictionary *)arrangementWithTabs:(NSArray<PTYTab *> *)tabs
                     includingContents:(BOOL)includeContents
                  representsThisWindow:(BOOL)representsThisWindow;
