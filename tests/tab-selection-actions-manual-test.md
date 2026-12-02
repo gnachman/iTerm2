@@ -16,14 +16,16 @@ tab in your build, Shift-click that tab; otherwise click it first.
    - The old window keeps T1, T5, T6. No tab is highlighted in either window.
 2. Right-click a tab that is not selected while a selection exists: the menu
    shows the usual “Move to New Window” for that tab only.
-3. Select every tab and right-click one: only “Move to New Window” is offered.
-4. Pin T1, select T1 and T2: only “Move to New Window” is offered (pinned tabs
-   do not move, as for one tab).
+3. Select every tab and right-click one: “Move 6 Tabs to New Window” is shown
+   disabled, and there is no “Move to New Window”.
+4. Pin T1, select T1 and T2, and right-click either: “Move 2 Tabs to New
+   Window” is shown disabled (pinned tabs do not move, as for one tab), and
+   there is no “Move to New Window”.
 5. Window > Move Tab > “Move Selected Tabs to New Window” is disabled with no
    selection. Select three tabs: it reads “Move 3 Tabs to New Window” and is
    enabled; choosing it does the same as the context menu.
-6. While the tab bar is filtered by a search, the item is not offered and the
-   Window menu item is disabled.
+6. While the tab bar is filtered by a search, the item is disabled in both
+   menus.
 7. Check a language with more plural forms (`open Build/Development/iTerm2.app
    --args -suite multitab -AppleLanguages '(ru)'`): 2, 3 and 5 tabs read
    correctly.

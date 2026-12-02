@@ -9753,13 +9753,14 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
     BOOL (^addMoveToNewWindow)(void) = ^{
         NSMenuItem *item;
 
-        // Opened on one of several selected tabs: offer to move them all.
-        iTermTabsToNewWindowPlan *plan = nil;
+        // Opened on one of several selected tabs: offer to move them all. When
+        // they can't move together (say a pinned tab is selected, or every
+        // tab is) the item is disabled (see
+        // -validateMoveSelectedTabsToNewWindowMenuItem:) rather than replaced
+        // by moving this tab alone.
         if (selection) {
-            plan = [self planForMovingTabsToNewWindow:[self tabsForTabViewItems:selectedItems]];
-        }
-        if (plan) {
-            item = [[[NSMenuItem alloc] initWithTitle:[self titleForMovingTabsToNewWindow:plan.indexes.count]
+            iTermTabsToNewWindowPlan *plan = [self planForMovingTabsToNewWindow:[self tabsForTabViewItems:selectedItems]];
+            item = [[[NSMenuItem alloc] initWithTitle:[self titleForMovingTabsToNewWindow:plan ? plan.indexes.count : selectedCount]
                                                action:@selector(moveSelectedTabsToNewWindow:)
                                         keyEquivalent:@""] autorelease];
             [item setRepresentedObject:selectedItems];

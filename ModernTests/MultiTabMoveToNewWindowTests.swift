@@ -169,10 +169,18 @@ final class MultiTabMoveToNewWindowTests: XCTestCase {
         let item = windowMenuItem()
         XCTAssertFalse(try validate(item), file: file, line: line)
         XCTAssertEqual(item.title, PseudoTerminal.titleForMovingSelectedTabsToNewWindow(), file: file, line: line)
+        // A selected tab's menu shows the move, disabled, instead of offering
+        // to move that tab alone.
         let all = try tabs()
         for i in selected {
             let menu = try contextMenu(for: all[i])
-            XCTAssertEqual(items(in: menu, action: moveSelected).count, 0, "tab \(i)", file: file, line: line)
+            let moveItems = items(in: menu, action: moveSelected)
+            XCTAssertEqual(moveItems.count, 1, "tab \(i)", file: file, line: line)
+            for moveItem in moveItems {
+                XCTAssertFalse(try validate(moveItem), "tab \(i)", file: file, line: line)
+                XCTAssertTrue(moveItem.title.contains("\(selected.count)"), "tab \(i): \(moveItem.title)", file: file, line: line)
+            }
+            XCTAssertEqual(items(in: menu, action: moveOne).count, 0, "tab \(i)", file: file, line: line)
         }
     }
 
@@ -285,12 +293,10 @@ final class MultiTabMoveToNewWindowTests: XCTestCase {
         try assertCannotMoveSelection([0, 1])
     }
 
-    func testSelectingEveryTabOffersOnlyTheSingleTabMove() throws {
+    func testSelectingEveryTabShowsTheMoveDisabled() throws {
         // Moving every tab would just make a copy of this window.
         try select(0, through: 3)
-        let menu = try contextMenu(for: try tabs()[2])
-        XCTAssertEqual(items(in: menu, action: moveSelected).count, 0)
-        XCTAssertEqual(items(in: menu, action: moveOne).count, 1)
+        try assertCannotMoveSelection([0, 1, 2, 3])
     }
 
     // MARK: - Moving
