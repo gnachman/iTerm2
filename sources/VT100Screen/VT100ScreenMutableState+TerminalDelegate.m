@@ -486,15 +486,16 @@ typedef struct {
 // to the top of the screen and drawing over whatever was already there, destroying content the user
 // can still see (for example, Claude Code does this on launch via CSI H followed by line erases).
 // When such a program moves the cursor above the start of its output, before it has written any
-// output of its own, scroll the visible screen into history first so that content is preserved, as
-// though it had sent CSI 2J.
+// output of its own, scroll the visible screen into history first so that content is preserved,
+// much as though it had sent CSI 2J, except that no kitty image with an id is freed.
 //
-// We gate on appendedTextSinceCommandExecuted (reset at FTCS C, set on any append) rather than
-// inspecting the grid, because the screen may still show leftover content from a previous command
-// that also didn’t clear on exit (e.g. relaunching Claude Code). That leftover content needs to be
-// preserved too, but it would make a grid-contents check wrongly conclude this command had already
-// produced output. The flag reflects only what *this* command has drawn, so it stays correct across
-// relaunches and naturally fires at most once per command (the program’s first draw sets it).
+// We gate on appendedTextSinceCommandExecuted (reset at FTCS C, set when text is appended or a
+// kitty image is shown) rather than inspecting the grid, because the screen may still show
+// leftover content from a previous command that also didn’t clear on exit (e.g. relaunching
+// Claude Code). That leftover content needs to be preserved too, but it would make a grid-contents
+// check wrongly conclude this command had already produced output. The flag reflects only what
+// *this* command has drawn, so it stays correct across relaunches and naturally fires at most once
+// per command (the program’s first draw sets it).
 - (void)saveScreenToScrollbackIfCursorMovedAboveCommandOutput {
     if (![iTermAdvancedSettingsModel saveScrollbackWhenCursorMovesAbovePrompt]) {
         return;
@@ -522,7 +523,7 @@ typedef struct {
         // user’s above it to preserve.
         return;
     }
-    [self eraseInDisplayBeforeCursor:YES afterCursor:YES decProtect:NO];
+    [self eraseScreenKeepingKittyImages];
 }
 
 // Like saveScreenToScrollbackIfCursorMovedAboveCommandOutput, but anchored on folds instead of the
@@ -4566,6 +4567,12 @@ willExecuteToken:(VT100Token *)token
 }
 
 - (void)terminalDidReceiveKittyImageCommand:(iTermKittyImageCommand *)kittyImageCommand {
+    if (kittyImageCommand.displaysImage) {
+        // Showing an image counts as output from the running command, as printing text does, so
+        // a later cursor move above the command's output does not save the screen into the
+        // scrollback.
+        self.appendedTextSinceCommandExecuted = YES;
+    }
     [self.kittyImageController executeCommand:kittyImageCommand];
 }
 

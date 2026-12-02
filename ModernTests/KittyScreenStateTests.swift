@@ -826,4 +826,154 @@ final class KittyScreenStateTests: XCTestCase {
         XCTAssertEqual(frames(screen), [1903: NSRect(x: 112, y: 136, width: 112, height: 136),
                                         1904: NSRect(x: 112, y: 612, width: 56, height: 68)])
     }
+
+    // MARK: - Saving the screen when a command moves the cursor above its output
+
+    // With shell integration, a command whose first move puts the cursor above the start of its
+    // output, before it has drawn anything, has the screen moved into the scrollback first so the
+    // text there is kept. These tests cover how that interacts with kitty images.
+
+    // The shell printed a prompt and the command typed at it, and the command is now running: its
+    // output starts on row 2.
+    private static let promptAndRunningCommand =
+        "\u{1b}]133;A\u{07}user@vm ~ % \u{1b}]133;B\u{07}python3 case.py\r\n\u{1b}]133;C\u{07}"
+
+    // The 1-based screen row of the line that contains `text`, counting rows above the screen as
+    // zero or negative, or nil if no line contains it.
+    private func row(of text: String, in screen: VT100Screen) -> Int64? {
+        let scrollback = screen.numberOfScrollbackLines()
+        for line in 0..<(scrollback + screen.height())
+        where screen.screenCharArray(forLine: line).stringValueIncludingEmbeddedNulls.contains(text) {
+            return Int64(line) - Int64(scrollback) + 1
+        }
+        return nil
+    }
+
+    // An image the command shows is output it has drawn, so when the command then moves the
+    // cursor to the top of the screen the screen stays where it is and the image stays on the
+    // rows where it was put, as in kitty.
+    func testImageShownAsACommandsFirstOutputStaysOnItsRowsWhenTheCursorMovesUp() {
+        let screen = makeScreen()
+        feed(screen, Self.promptAndRunningCommand)
+        feed(screen, put(1301, row: 10, column: 3))
+        feed(screen, "\u{1b}7\u{1b}[1;30H\u{1b}8")
+        XCTAssertEqual(drawn(screen), [image(1301, rows: 10...11, column: 3)])
+        XCTAssertEqual(row(of: "user@vm", in: screen), 1)
+    }
+
+    // Transmitting an image draws nothing, so the screen is still saved when the command then
+    // moves the cursor to the top of the screen, but saving it frees no image: a later put of the
+    // image succeeds, as in kitty, where moving the cursor never frees an image.
+    func testSavingTheScreenKeepsAnImageTransmittedButNotShown() {
+        let screen = makeScreen()
+        feed(screen, Self.promptAndRunningCommand)
+        feed(screen, kitty("a=t,f=32,s=56,v=68,i=1302,q=2", payload: Self.fourByTwo))
+        feed(screen, "\u{1b}[1;1Habc")
+        XCTAssertEqual(row(of: "user@vm", in: screen), 0)
+        XCTAssertEqual(row(of: "abc", in: screen), 1)
+        XCTAssertEqual(putReply(screen, 1302), ok(1302))
+    }
+
+    // An image transmitted by an earlier command is still there when the next command's first
+    // move takes the cursor above its output, so that command can put it.
+    func testSavingTheScreenKeepsAnImageTransmittedByAnEarlierCommand() {
+        let screen = makeScreen()
+        feed(screen, Self.promptAndRunningCommand)
+        feed(screen, kitty("a=t,f=32,s=56,v=68,i=1303,q=2", payload: Self.fourByTwo))
+        feed(screen, "\u{1b}]133;D;0\u{07}" + Self.promptAndRunningCommand)
+        feed(screen, "\u{1b}[1;1H")
+        XCTAssertEqual(putReply(screen, 1303), ok(1303))
+    }
+
+    // An image shown as a command's first output stays on its rows when the command moves the
+    // cursor to the top of the screen, and later line feeds carry it into the scrollback with its
+    // rows, where it is still stored.
+    func testImageShownAsACommandsFirstOutputScrollsIntoTheScrollbackWithLineFeeds() {
+        let screen = makeScreen()
+        feed(screen, Self.promptAndRunningCommand)
+        feed(screen, put(1304, row: 10, column: 3))
+        feed(screen, "\u{1b}7\u{1b}[1;30H\u{1b}8")
+        XCTAssertEqual(drawn(screen), [image(1304, rows: 10...11, column: 3)])
+        feed(screen, "\u{1b}[20;1H" + String(repeating: "\n", count: 50))
+        XCTAssertEqual(drawn(screen), [image(1304, rows: -40...(-39), column: 3)])
+        XCTAssertEqual(putReply(screen, 1304), ok(1304))
+    }
+
+    // An image shown by an earlier command that reaches below the screen's last row cannot move
+    // into the scrollback whole when the next command's first move takes the cursor above its
+    // output, because at most a screen's worth of rows moves. Rather than leave its lower rows on
+    // the erased screen, its placement is deleted, as for an erase of the screen, but the image
+    // stays stored and a later put of it succeeds. The placement put before it, which moves into
+    // the scrollback whole, stays there.
+    func testSavingTheScreenDeletesAPlacementReachingBelowTheScreenButKeepsItsImage() {
+        let screen = makeScreen()
+        feed(screen, Self.promptAndRunningCommand)
+        feed(screen, put(1307, row: 3, column: 3))
+        feed(screen, put(1305, row: 19, column: 3, extraKeys: ",r=8") + "\r\n")
+        feed(screen, "\u{1b}]133;D;0\u{07}" + Self.promptAndRunningCommand)
+        XCTAssertEqual(drawn(screen), [image(1307, rows: 2...3, column: 3),
+                                       image(1305, rows: 18...25, column: 3)])
+        feed(screen, "\u{1b}[1;1H")
+        XCTAssertEqual(drawn(screen), [image(1307, rows: -18...(-17), column: 3)])
+        XCTAssertEqual(putReply(screen, 1305), ok(1305))
+    }
+
+    // A virtual placement draws nothing until its placeholder characters are printed, so making
+    // one is not output: the command's first move above its output still saves the screen. The
+    // virtual placement and its image are kept.
+    func testVirtualPlacementDoesNotCountAsOutputWhenSavingTheScreen() {
+        let screen = makeScreen()
+        feed(screen, Self.promptAndRunningCommand)
+        feed(screen, kitty("a=T,f=32,s=56,v=68,i=1306,U=1,c=4,r=2,q=2", payload: Self.fourByTwo))
+        feed(screen, "\u{1b}[1;1Habc")
+        XCTAssertEqual(row(of: "python3 case.py", in: screen), 0)
+        XCTAssertEqual(row(of: "abc", in: screen), 1)
+        XCTAssertEqual(putReply(screen, 1306), ok(1306))
+    }
+
+    // Command 1 shows an image at row 19 of the 20-row screen with `keys`, and the next prompt and
+    // command go on rows 18 and 19, so nothing scrolls. Command 2 then moves the cursor to the top
+    // of the screen before printing, which saves the whole screen into the scrollback.
+    private func saveScreenAfterImageAtRow19(_ screen: VT100Screen, keys: String) {
+        feed(screen, Self.promptAndRunningCommand)
+        feed(screen, "\u{1b}[19;3H" + kitty(keys, payload: Self.fourByTwo))
+        feed(screen, "\u{1b}[18;1H\u{1b}]133;D;0\u{07}" + Self.promptAndRunningCommand)
+        feed(screen, "\u{1b}[1;1H")
+    }
+
+    // A placement whose last row is the screen's last row moves into the scrollback whole and is
+    // kept there.
+    func testSavingTheScreenKeepsAPlacementEndingOnTheLastRow() {
+        let screen = makeScreen()
+        saveScreenAfterImageAtRow19(screen, keys: "a=T,f=32,s=56,v=68,i=1308,C=1,q=2")
+        XCTAssertEqual(drawn(screen), [image(1308, rows: -1...0, column: 3)])
+        XCTAssertEqual(putReply(screen, 1308), ok(1308))
+    }
+
+    // A placement that reaches one row below the screen cannot move into the scrollback whole, so
+    // it is deleted, and its image, which has an id, stays stored.
+    func testSavingTheScreenDeletesAPlacementReachingOneRowBelowTheScreen() {
+        let screen = makeScreen()
+        saveScreenAfterImageAtRow19(screen, keys: "a=T,f=32,s=56,v=68,i=1309,C=1,q=2,r=3")
+        XCTAssertEqual(drawn(screen), [])
+        XCTAssertEqual(putReply(screen, 1309), ok(1309))
+    }
+
+    // An image sent without an id cannot be named again, so when its only placement is deleted
+    // because it reaches below the screen, the image is freed too, as kitty frees an image with no
+    // id once nothing refers to it.
+    func testSavingTheScreenFreesAnImageWithoutAnIdWhosePlacementIsDeleted() {
+        let screen = makeScreen()
+        feed(screen, Self.promptAndRunningCommand)
+        feed(screen, "\u{1b}[19;3H" + kitty("a=T,f=32,s=56,v=68,C=1,q=2,r=3", payload: Self.fourByTwo))
+        inspect(screen) { mutableState in
+            XCTAssertEqual(mutableState.kittyImageController.storedImageCount, 1)
+        }
+        feed(screen, "\u{1b}[18;1H\u{1b}]133;D;0\u{07}" + Self.promptAndRunningCommand)
+        feed(screen, "\u{1b}[1;1H")
+        XCTAssertEqual(drawn(screen), [])
+        inspect(screen) { mutableState in
+            XCTAssertEqual(mutableState.kittyImageController.storedImageCount, 0)
+        }
+    }
 }

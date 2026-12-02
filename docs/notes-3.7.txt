@@ -578,3 +578,9 @@ Bug Fixes:
   once even when marked as having more data, and
   a named pipe given as a temporary file no
   longer hangs the session.
+- Kitty graphics images shown by a command run
+  with shell integration no longer move into
+  the scrollback when the command then moves
+  the cursor up before printing any text, and
+  images sent but not yet shown are no longer
+  forgotten at that point.

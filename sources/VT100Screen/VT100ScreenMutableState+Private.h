@@ -260,4 +260,8 @@ iTermTriggerScopeProvider> {
 // Adds the image codes in the given range of history lines (0 is the first) to imageCodesInHistory.
 - (void)addImageCodesInHistoryLines:(NSRange)range;
 
+// Erases the whole screen as ED 2 does but frees no kitty image that has an id. Used when iTerm2
+// saves the screen into the scrollback on its own, without the program asking for an erase.
+- (void)eraseScreenKeepingKittyImages;
+
 @end

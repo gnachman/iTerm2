@@ -1960,6 +1960,28 @@ static BOOL sOSC7DisabledWarningShown;
 }
 
 - (void)eraseInDisplayBeforeCursor:(BOOL)before afterCursor:(BOOL)after decProtect:(BOOL)dec {
+    [self eraseInDisplayBeforeCursor:before afterCursor:after decProtect:dec erasingKittyPlacements:YES];
+}
+
+// Erases the whole screen as ED 2 does, but frees no kitty image that has an id. Used when
+// iTerm2 saves the screen into the scrollback on its own, without the program asking for an
+// erase.
+- (void)eraseScreenKeepingKittyImages {
+    [self eraseInDisplayBeforeCursor:YES afterCursor:YES decProtect:NO erasingKittyPlacements:NO];
+}
+
+// With `erasingKittyPlacements` an erase of the whole screen deletes the kitty placements on the
+// screen and frees the images left without placements, as kitty's ED 2 does. Without it the
+// placements move into the scrollback with the text, since moving the text counts every screen
+// row a placement covers (see lastGridLineWithKittyImage), up to a screen's height. A
+// non-virtual placement that still reaches the screen after the move, because it extends below
+// the screen's last row, is deleted as if it had scrolled out of the scrollback, which frees its
+// image only if the image has no id and no other placement. When protected text keeps the screen
+// from moving, no placement is deleted.
+- (void)eraseInDisplayBeforeCursor:(BOOL)before
+                       afterCursor:(BOOL)after
+                        decProtect:(BOOL)dec
+            erasingKittyPlacements:(BOOL)erasingKittyPlacements {
     int x1, yStart, x2, y2;
     BOOL shouldHonorProtected = NO;
     switch (self.protectedMode) {
@@ -1977,11 +1999,16 @@ static BOOL sOSC7DisabledWarningShown;
         [self addSideEffect:^(id<VT100ScreenDelegate>  _Nonnull delegate) {
             [delegate screenRemoveSelection];
         } name:@"erase in display"];
-        [self eraseKittyPlacementsOnScreenAround:^{
-            if (!shouldHonorProtected) {
-                [self scrollScreenIntoHistory];
-            }
-        }];
+        if (erasingKittyPlacements) {
+            [self eraseKittyPlacementsOnScreenAround:^{
+                if (!shouldHonorProtected) {
+                    [self scrollScreenIntoHistory];
+                }
+            }];
+        } else if (!shouldHonorProtected) {
+            [self scrollScreenIntoHistory];
+            [self.kittyImageController removePlacementsEndingAtOrBelow:self.kittyScreenTopAbsLine];
+        }
         x1 = 0;
         yStart = 0;
         x2 = self.currentGrid.size.width - 1;

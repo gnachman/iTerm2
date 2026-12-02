@@ -263,6 +263,20 @@ class KittyImageCommand: NSObject {
     var action: Action  // a
     var payload: String
 
+    // Whether the command asks to draw an image on the screen: a=T or a=p without U=1. A virtual
+    // placement (U=1) draws nothing until its placeholder characters are printed. A placement
+    // relative to a virtual one also counts, since the command alone cannot tell that its parent
+    // is virtual.
+    @objc var displaysImage: Bool {
+        switch category {
+        case .imageDisplay(let display), .transmitAndDisplay(_, let display):
+            return display.createUnicodePlaceholder == .doNotCreate
+        case .imageTransmission, .animationFrameLoading, .animationFrameComposition,
+                .animationControl, .deleteImage:
+            return false
+        }
+    }
+
     struct ImageTransmission {
         enum Format: Equatable {
             case raw24  // f=24

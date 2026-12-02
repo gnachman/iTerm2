@@ -671,7 +671,8 @@ class KittyImageController: NSObject {
 
     // Removes the non-virtual placements whose last row is at or below absolute line `line`, as if
     // they had scrolled out of the scrollback. Used when iTerm2 erases the text from that line to
-    // the end.
+    // the end, and after iTerm2 saves the screen into the scrollback, for placements that still
+    // reach the screen.
     @objc(removePlacementsEndingAtOrBelow:)
     func removePlacements(endingAtOrBelow line: Int64) {
         guard let cellSize = usableCellSize else {
