@@ -14,6 +14,13 @@ class TokenArrayGroup {
     var isEmpty: Bool {
         return arrays.isEmpty
     }
+    // Whether every token of every array in the group has been consumed. This is the queue's
+    // removal rule applied to the whole group: after the group is enumerated,
+    // TwoTierTokenQueue.enumerateTokenArrayGroups removes each of its arrays that has no tokens
+    // left, so a fully consumed group leaves the queue then.
+    var isFullyConsumed: Bool {
+        return arrays.allSatisfy { !$0.hasNext }
+    }
     let coalescable: Bool
     init(_ arrays: [TokenArray], coalescable: Bool, lengthTotal: Int, lengthExcludingInBandSignaling: Int) {
         self.arrays = arrays
