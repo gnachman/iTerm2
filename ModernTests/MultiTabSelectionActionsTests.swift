@@ -722,4 +722,143 @@ final class MultiTabSelectionActionsTests: XCTestCase, iTermWarningHandler {
         XCTAssertEqual(try tabArrangements(arrangement).map { $0["Title Override"] as? String }, ["T1", "T3"])
         XCTAssertEqual(arrangement["Selected Tab Index"] as? Int, 0)
     }
+
+    // MARK: - More of the menu
+
+    func testWithoutASelectionEveryItemActsOnTheClickedTab() throws {
+        let clicked = try tabs()[1]
+        let menu = try contextMenu(for: clicked)
+        for menuItem in menu.items where menuItem.representedObject != nil {
+            XCTAssertFalse(menuItem.representedObject is [NSTabViewItem], "\(menuItem.title) acts on several tabs")
+            if let item = menuItem.representedObject as? NSTabViewItem {
+                XCTAssertTrue(item === clicked.tabViewItem, "\(menuItem.title) acts on another tab")
+            }
+        }
+        for action in ["closeSelectedTabs:", "duplicateSelectedTabs:", "saveSelectedTabsAsWindowArrangement:",
+                       "closeTabsOutsideSelection:", "toggleSelectedTabsPinned:", "moveSelectedTabsToNewWindow:"] {
+            XCTAssertEqual(items(in: menu, action: action).count, 0, action)
+        }
+    }
+
+    // A vertical tab bar, which is the only kind with a search field and a
+    // sort order. Replaces the fixture's window.
+    private func useVerticalTabBar() throws {
+        fixture?.close()
+        let saved = iTermPreferences.int(forKey: kPreferenceKeyTabPosition)
+        iTermPreferences.setInt(2 /* PSMTab_LeftTab */, forKey: kPreferenceKeyTabPosition)
+        addTeardownBlock {
+            iTermPreferences.setInt(saved, forKey: kPreferenceKeyTabPosition)
+        }
+        let fixture = TerminalWindowTestFixture()
+        for _ in 0..<3 {
+            fixture.addTab()
+        }
+        self.fixture = fixture
+    }
+
+    func testPinAndCloseOtherTabsAreDisabledDuringATabBarSearch() throws {
+        try useVerticalTabBar()
+        let all = try tabs()
+        // Select first: clicking a tab can update the labels the search matches.
+        try select([1, 2], showing: 1)
+        // The search matches tab labels. Setting them directly, rather than
+        // through a title that updates them later, keeps this synchronous.
+        for (i, tab) in all.enumerated() {
+            try XCTUnwrap(tab.tabViewItem).label = "alpha \(i)"
+        }
+        // Every tab matches, so the search hides none of them.
+        let accessory = try XCTUnwrap(try tabBar().topAccessoryView)
+        let field = try XCTUnwrap(accessory.subviews.compactMap { $0 as? NSSearchField }.first)
+        field.stringValue = "alpha"
+        field.sendAction(field.action, to: field.target)
+        XCTAssertTrue(try terminal().isSearchingTabBar(), "precondition")
+        XCTAssertEqual(try tabBar().multiSelectedTabViewItems.count, 2, "precondition: the search hid a selected tab")
+        let menu = try contextMenu(for: all[2])
+        for action in ["toggleSelectedTabsPinned:", "closeTabsOutsideSelection:"] {
+            XCTAssertFalse(try validate(try item(in: menu, action: action)), action)
+        }
+    }
+
+    func testPinIsDisabledInASortedBar() throws {
+        try useVerticalTabBar()
+        let all = try tabs()
+        let orderMenu = try XCTUnwrap(try terminal().tabBarSearchController?.orderMenu)
+        let index = orderMenu.indexOfItem(withTag: TabBarOrderMode.workingDirectory.rawValue)
+        XCTAssertNotEqual(index, -1, "precondition")
+        orderMenu.performActionForItem(at: index)
+        XCTAssertTrue(try terminal().tabBarIsSorted(), "precondition")
+        try select([1, 2], showing: 1)
+        let pin = try item(in: try contextMenu(for: all[2]), action: "toggleSelectedTabsPinned:")
+        XCTAssertFalse(try validate(pin))
+        _ = try terminal().perform(NSSelectorFromString("toggleSelectedTabsPinned:"), with: pin)
+        XCTAssertEqual(all.map(\.isPinned), [false, false, false, false])
+    }
+
+    // MARK: - Russian
+
+    // Russian has more plural forms than English: 2 and 3 take one form of
+    // “tab”, 5 another.
+    func testRussianTitlesUseTheRightPluralForms() throws {
+        let path = try XCTUnwrap(Bundle.main.path(forResource: "ru", ofType: "lproj"))
+        let bundle = try XCTUnwrap(Bundle(path: path))
+        let russian = Locale(identifier: "ru")
+        let expected: [(key: String, few: String, many: String)] = [
+            ("PseudoTerminal.MoveTabsToNewWindow", "Переместить %ld вкладки в новое окно", "Переместить %ld вкладок в новое окно"),
+            ("PseudoTerminal.CloseSelectedTabs", "Закрыть %ld вкладки", "Закрыть %ld вкладок"),
+            ("PseudoTerminal.DuplicateSelectedTabs", "Дублировать %ld вкладки", "Дублировать %ld вкладок"),
+            ("PseudoTerminal.PinSelectedTabs", "Закрепить %ld вкладки", "Закрепить %ld вкладок"),
+            ("PseudoTerminal.UnpinSelectedTabs", "Открепить %ld вкладки", "Открепить %ld вкладок"),
+            ("PseudoTerminal.SaveSelectedTabsAsArrangement", "Сохранить %ld вкладки как расположение окон…", "Сохранить %ld вкладок как расположение окон…")]
+        for (key, few, many) in expected {
+            let format = bundle.localizedString(forKey: key, value: "", table: "Localizable")
+            XCTAssertFalse(format.isEmpty || format == key, "\(key) is not translated")
+            for (count, form) in [(2, few), (3, few), (5, many)] {
+                XCTAssertEqual(String(format: format, locale: russian, count),
+                               String(format: form, count),
+                               "\(key) for \(count)")
+            }
+        }
+    }
+
+    // MARK: - Tab Color for one tab
+
+    func testTheColorPickerFromAnUnselectedTabColorsOnlyThatTab() throws {
+        let all = try tabs()
+        try select(1, through: 2)
+        let menuItem = try item(in: try contextMenu(for: all[3]), action: "changeTabColorToMenuAction:")
+        let target = try XCTUnwrap(PseudoTerminal.colorPickerTarget(for: menuItem))
+        XCTAssertEqual(target, .tab(try XCTUnwrap(all[3].tabViewItem)))
+        let terminal = try terminal()
+        terminal.setColorPickerTarget(target)
+        terminal.applyTabColor(.systemRed)
+        XCTAssertEqual(all.map { $0.activeSession?.tabColor != nil }, [false, false, false, true])
+    }
+
+    // MARK: - Restoring a saved arrangement
+
+    // Opens a window from `arrangement` as Window > Restore Window Arrangement does.
+    private func restore(_ arrangement: [AnyHashable: Any]) throws -> PseudoTerminal {
+        let restored: PseudoTerminal? = PseudoTerminal(arrangement: arrangement,
+                                                       named: nil,
+                                                       forceOpeningHotKeyWindow: false)
+        let terminal = try XCTUnwrap(restored)
+        addTeardownBlock { [weak terminal] in
+            terminal?.window?.close()
+        }
+        iTermController.sharedInstance()?.addTerminalWindow(terminal)
+        return terminal
+    }
+
+    func testARestoredArrangementOpensTheSelectedTabsInOrderWithTheActiveTabOnShow() throws {
+        let all = try nameTabs()
+        try group([all[0], all[1]], id: "A")
+        try group([all[2], all[3]], id: "B")
+        try select(keepingActive: 3, through: 1)
+        let restored = try restore(try savedArrangement(rightClicking: all[2]))
+        let tabs = restored.tabs() ?? []
+        XCTAssertEqual(names(tabs), ["T1", "T2", "T3"])
+        XCTAssertEqual(restored.currentTab()?.titleOverride, "T3")
+        // Only part of A was saved, all of B.
+        XCTAssertEqual(tabs.map { $0.tabGroupID ?? "-" }, ["-", "B", "B"])
+    }
 }

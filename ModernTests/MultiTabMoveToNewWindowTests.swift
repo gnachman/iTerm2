@@ -369,4 +369,112 @@ final class MultiTabMoveToNewWindowTests: XCTestCase {
         XCTAssertTrue(try tabs().elementsEqual([all[0], all[2]], by: ===))
         XCTAssertTrue(try terminal().currentTab() === all[0])
     }
+
+    // MARK: - The Window menu
+
+    private func menuItems(in menu: NSMenu, action: Selector) -> [NSMenuItem] {
+        var result: [NSMenuItem] = []
+        for item in menu.items {
+            if item.action == action {
+                result.append(item)
+            }
+            if let submenu = item.submenu {
+                result.append(contentsOf: menuItems(in: submenu, action: action))
+            }
+        }
+        return result
+    }
+
+    func testTheWindowMenuHasTheItemUnderMoveTab() throws {
+        let mainMenu = try XCTUnwrap(NSApp.mainMenu)
+        let item = try XCTUnwrap(menuItems(in: mainMenu, action: moveSelected).first)
+        let moveTabMenu = try XCTUnwrap(item.menu)
+        // Next to Move Tab to New Window.
+        XCTAssertTrue(moveTabMenu.items.contains { $0.action == NSSelectorFromString("moveTabToNewWindow:") })
+        XCTAssertEqual(item.title, PseudoTerminal.titleForMovingSelectedTabsToNewWindow())
+    }
+
+    func testTheWindowMenuItemMovesTheSelection() throws {
+        let all = try tabs()
+        try select(keepingActive: 2, through: 1)
+        let item = windowMenuItem()
+        XCTAssertTrue(try validate(item))
+        _ = try terminal().perform(moveSelected, with: item)
+        let dest = try XCTUnwrap(all[1].realParentWindow() as? PseudoTerminal)
+        XCTAssertFalse(dest === (try terminal()), "The tabs did not move")
+        if !(dest === (try terminal())) {
+            newWindows.append(dest)
+        }
+        XCTAssertTrue((dest.tabs() ?? []).elementsEqual([all[1], all[2]], by: ===))
+        XCTAssertTrue(dest.currentTab() === all[2])
+        XCTAssertTrue(try tabs().elementsEqual([all[0], all[3]], by: ===))
+    }
+
+    // MARK: - More groups
+
+    private func srgb(_ color: NSColor?) -> [CGFloat]? {
+        guard let color = color?.usingColorSpace(.sRGB) else {
+            return nil
+        }
+        return [color.redComponent, color.greenComponent, color.blueComponent].map { ($0 * 255).rounded() }
+    }
+
+    func testAWholeGroupKeepsItsColorInTheNewWindow() throws {
+        let all = try tabs()
+        try group([all[1], all[2]], id: "G")
+        let color = srgb(all[1].tabGroupColor)
+        XCTAssertNotNil(color, "precondition")
+        try select(1, through: 3)
+        let dest = try moveSelection(rightClicking: all[2])
+        let moved = dest.tabs(inGroup: "G") ?? []
+        XCTAssertEqual(moved.count, 2)
+        for tab in moved {
+            XCTAssertEqual(tab.tabGroupName, "G")
+            XCTAssertEqual(srgb(tab.tabGroupColor), color)
+        }
+    }
+
+    func testAWholeParentGroupMovesWithItsSubgroupNested() throws {
+        let all = try tabs()
+        try group([all[0]], id: "P")
+        try group([all[1], all[2]], id: "S", parent: "P")
+        try select(0, through: 2)
+        let dest = try moveSelection(rightClicking: all[0])
+
+        XCTAssertTrue((dest.tabs() ?? []).elementsEqual([all[0], all[1], all[2]], by: ===))
+        XCTAssertEqual(all[0].tabGroupID, "P")
+        XCTAssertEqual(all[1].tabGroupID, "S")
+        XCTAssertEqual(all[2].tabGroupID, "S")
+        XCTAssertEqual(all[1].tabGroupParentID, "P")
+        XCTAssertEqual(all[2].tabGroupParentID, "P")
+        XCTAssertTrue(try tabs().elementsEqual([all[3]], by: ===))
+    }
+
+    func testTabsOfAGroupCollapsedAfterSelectingAreNotMoved() throws {
+        let all = try tabs()
+        try group([all[1]], id: "G")
+        try select(0, through: 2)
+        XCTAssertFalse(try terminal().currentTab() === all[1], "precondition: a collapsing group's tab isn't shown")
+        _ = try terminal().perform(NSSelectorFromString("collapseTabGroup:"), with: "G")
+        XCTAssertTrue(all[1].isTabGroupCollapsed("G"), "precondition")
+        let selected = try tabBar().multiSelectedTabViewItems
+        XCTAssertTrue(selected.elementsEqual([all[0], all[2]].compactMap(\.tabViewItem), by: ===))
+        let dest = try moveSelection(rightClicking: all[0])
+        XCTAssertTrue((dest.tabs() ?? []).elementsEqual([all[0], all[2]], by: ===))
+        XCTAssertTrue(try tabs().elementsEqual([all[1], all[3]], by: ===))
+    }
+
+    // MARK: - Undo
+
+    func testMovingTabsLeavesNothingToUndo() throws {
+        let all = try tabs()
+        let undoManager = try XCTUnwrap(try terminal().window?.undoManager)
+        let couldUndo = undoManager.canUndo
+        let undoName = undoManager.undoActionName
+        try select(1, through: 2)
+        let dest = try moveSelection(rightClicking: all[1])
+        XCTAssertEqual(undoManager.canUndo, couldUndo)
+        XCTAssertEqual(undoManager.undoActionName, undoName)
+        XCTAssertNotEqual(dest.window?.undoManager?.canUndo, true)
+    }
 }
