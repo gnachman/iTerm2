@@ -406,6 +406,9 @@ extern const CGFloat PSMTabBarProgressBarHeight;
 @property(nonatomic, retain, nullable) NSNumber *pressedMouseButtonsForTesting;
 @property(nonatomic, copy, nullable) NSTimeInterval (^pointerClockForTesting)(void);
 @property(nonatomic, copy, nullable) void (^pointerIdleTimerSchedulerForTesting)(NSTimeInterval delay);
+// For tests: the multiple selection. Setting it replaces the selection with
+// `items` without clicking; reading it gives multiSelectedTabViewItems.
+@property(nonatomic, copy) NSArray<NSTabViewItem *> *multiSelectedTabViewItemsForTesting;
 // The pointer entered, moved, clicked, dragged, or scrolled over the bar.
 - (void)pointerDidMove;
 // The idle check. Public for tests.

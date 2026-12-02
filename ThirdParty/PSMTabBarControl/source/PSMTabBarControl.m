@@ -5123,6 +5123,21 @@ static CFAbsoluteTime gDragMoveFirstTime = 0;
     [self setNeedsDisplay:YES];
 }
 
+- (NSArray<NSTabViewItem *> *)multiSelectedTabViewItemsForTesting {
+    return [self multiSelectedTabViewItems];
+}
+
+- (void)setMultiSelectedTabViewItemsForTesting:(NSArray<NSTabViewItem *> *)items {
+    if (!_multiSelection) {
+        _multiSelection = [[NSHashTable weakObjectsHashTable] retain];
+    }
+    [_multiSelection removeAllObjects];
+    for (NSTabViewItem *item in items) {
+        [_multiSelection addObject:item];
+    }
+    [self setNeedsDisplay:YES];
+}
+
 // A real tab the user can see and click: not a group chip, not a drag
 // placeholder, and drawn in the bar.
 - (BOOL)cellIsSelectableTab:(PSMTabBarCell *)cell {
