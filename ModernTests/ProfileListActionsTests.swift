@@ -190,6 +190,46 @@ final class ProfileListActionsTests: XCTestCase, iTermWarningHandler {
         }
     }
 
+    /// Dragging the divider between the tags and the profiles resizes both: making the tags
+    /// smaller makes the profile list taller, filling the space.
+    func testDraggingTheTagsDividerResizesTheList() throws {
+        let list = SettingsProfileListViewController(model: makeModel())
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 240, height: 500),
+                              styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer {
+            window.close()
+        }
+        // As the Settings window holds it: in a column, as tall as the window.
+        let content = try XCTUnwrap(window.contentView)
+        list.view.translatesAutoresizingMaskIntoConstraints = false
+        content.addSubview(list.view)
+        NSLayoutConstraint.activate([
+            list.view.topAnchor.constraint(equalTo: content.topAnchor),
+            list.view.bottomAnchor.constraint(equalTo: content.bottomAnchor),
+            list.view.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+        ])
+        list.view.layoutSubtreeIfNeeded()
+        let listView = try XCTUnwrap(list.listView)
+        listView.setTagsOpen(true, animated: false)
+        list.view.layoutSubtreeIfNeeded()
+        let split = try XCTUnwrap(listView.subviews.compactMap { $0 as? NSSplitView }.first)
+        let tags = split.arrangedSubviews[0]
+        let profiles = split.arrangedSubviews[1]
+        // Down, then back up past where it started.
+        for position in [CGFloat(300), 100, 60] {
+            split.setPosition(position, ofDividerAt: 0)
+            list.view.layoutSubtreeIfNeeded()
+            let frames = "tags=\(tags.frame) profiles=\(profiles.frame)"
+            XCTAssertEqual(tags.frame.height, position, accuracy: 1, frames)
+            XCTAssertEqual(profiles.frame.height, split.bounds.height - position - split.dividerThickness,
+                           accuracy: 1, frames)
+            // The bar under the list stays as tall as its buttons rather than taking up the slack.
+            let bar = try XCTUnwrap(list.bar)
+            XCTAssertEqual(bar.frame.height, bar.fittingSize.height, accuracy: 1)
+        }
+    }
+
     /// Tags reopen at the size they were left at, but never so big the list has no room.
     func testTagsReopenAtTheSizeTheyWereLeftAt() throws {
         let list = SettingsProfileListViewController(model: makeModel())

@@ -108,6 +108,9 @@ final class SettingsProfileListViewController: NSViewController, ProfileListView
         bar.orientation = .horizontal
         bar.spacing = 4
         bar.translatesAutoresizingMaskIntoConstraints = false
+        // As tall as its buttons. Otherwise it stretches to give the profiles' split view what
+        // it prefers, so dragging the tags smaller moves the list up instead of making it taller.
+        bar.setHuggingPriority(.required, for: .vertical)
         self.bar = bar
 
         let view = SettingsKeyEquivalentView()
@@ -131,7 +134,7 @@ final class SettingsProfileListViewController: NSViewController, ProfileListView
             bar.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: Self.inset),
             bar.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -Self.inset),
             // Clear of the window's rounded bottom corners.
-            bar.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -14),
+            bar.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -7),
         ])
         self.view = view
     }

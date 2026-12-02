@@ -54,7 +54,7 @@ final class SettingsProfileColumnTests: XCTestCase {
     }
 
     /// The profile list's search field lines up with the sidebar's, and the bar under the list
-    /// is clear of the window's bottom corners.
+    /// sits 7 points above the window's bottom edge.
     func testSearchFieldsLineUp() throws {
         let controller = makeController(makeModel())
         controller.select(identifierPath: ["profiles", "profiles.general"])
@@ -67,7 +67,7 @@ final class SettingsProfileColumnTests: XCTestCase {
         XCTAssertEqual(areaFrame.midY, sidebarFrame.midY, accuracy: 0.5)
         XCTAssertEqual(areaFrame.height, sidebarFrame.height, accuracy: 0.5)
         let buttons = controller.content.profileList.buttons
-        XCTAssertGreaterThanOrEqual(buttons.convert(buttons.bounds, to: nil).minY, 12)
+        XCTAssertEqual(buttons.convert(buttons.bounds, to: nil).minY, 7, accuracy: 0.5)
     }
 
     /// Choosing another profile of the same type leaves the sidebar alone (rebuilding it would
