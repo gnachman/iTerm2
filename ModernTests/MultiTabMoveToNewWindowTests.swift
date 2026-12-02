@@ -116,20 +116,12 @@ final class MultiTabMoveToNewWindowTests: XCTestCase {
 
     // Make `tabs[selected]` the selection while `tabs[active]` stays on show,
     // whether or not it is one of them. Not every build can click such a
-    // selection, so this fills the tab bar's selection directly, once a
-    // Shift-click has made the bar create it.
+    // selection, so this sets the tab bar's selection directly.
     private func select(_ selected: [Int], showing active: Int) throws {
         let all = try tabs()
-        try click(all[0])
-        try click(all[1], modifiers: .shift)
         try click(all[active])
         let bar = try tabBar()
-        let selection = try XCTUnwrap(bar.value(forKey: "multiSelection") as? NSHashTable<NSTabViewItem>)
-        selection.removeAllObjects()
-        for i in selected {
-            selection.add(try XCTUnwrap(all[i].tabViewItem))
-        }
-        bar.needsDisplay = true
+        bar.multiSelectedTabViewItemsForTesting = try selected.map { try XCTUnwrap(all[$0].tabViewItem) }
         XCTAssertEqual(bar.multiSelectedTabViewItems.count, selected.count, "precondition")
         XCTAssertTrue(try terminal().currentTab() === all[active], "precondition")
     }
