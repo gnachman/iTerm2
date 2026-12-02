@@ -19,6 +19,18 @@ final class AgentHookEmbeddedTests: XCTestCase {
         return message
     }
 
+    private func stringReply(id: Int64, _ value: String) -> ITMServerOriginatedMessage {
+        let message = ITMServerOriginatedMessage()
+        message.id_p = id
+        let invoke = ITMInvokeFunctionResponse()
+        let success = ITMInvokeFunctionResponse_Success()
+        let data = try! JSONSerialization.data(withJSONObject: value, options: .fragmentsAllowed)
+        success.jsonResult = String(data: data, encoding: .utf8)!
+        invoke.success = success
+        message.invokeFunctionResponse = invoke
+        return message
+    }
+
     private func capturing() -> (IT2IO, () -> [String], () -> [String]) {
         var out: [String] = []
         var err: [String] = []
@@ -28,7 +40,9 @@ final class AgentHookEmbeddedTests: XCTestCase {
 
     func testPayloadOnStdinBecomesASetSessionStatusInvocation() throws {
         let channel = FakeChannel()
-        channel.responses = [statusReply(id: 1)]
+        // The second answer is for the workgroup instructions: none. Each of the hook's
+        // sub-commands numbers its requests from 1 on the shared channel.
+        channel.responses = [statusReply(id: 1), stringReply(id: 1, "")]
         let (io, out, err) = capturing()
         let payload = Data(#"{"hook_event_name":"UserPromptSubmit","session_id":"s"}"#.utf8)
 
@@ -40,13 +54,41 @@ final class AgentHookEmbeddedTests: XCTestCase {
                                    environment: ["TERM_SESSION_ID": "w0t0p0:ABC", "IT2_SOCK": "/tmp/x.sock"])
 
         XCTAssertEqual(code, 0)
-        XCTAssertEqual(out(), [], "a hook must print nothing: Codex rejects non-JSON stdout")
+        XCTAssertEqual(out(), [], "a hook with nothing to add must print nothing: Codex rejects non-JSON stdout")
         XCTAssertEqual(err(), [])
         let invocation = try XCTUnwrap(channel.sent.first?.invokeFunctionRequest?.invocation)
         XCTAssertTrue(invocation.hasPrefix("iterm2.set_session_status(session_id: \"ABC\""), invocation)
         XCTAssertTrue(invocation.contains("status: \"working\""), invocation)
         XCTAssertTrue(invocation.contains("expires_on: \"progress-end\""), invocation)
-        XCTAssertEqual(channel.sent.count, 1)
+        XCTAssertEqual(channel.sent.count, 2)
+        XCTAssertEqual(channel.sent.last?.invokeFunctionRequest?.invocation,
+                       "iterm2.agent_instructions(session_id: \"ABC\", remote: true)")
+    }
+
+    // Through the whole command tree: the instructions iTerm2 returns come out on stdout as
+    // Claude Code's added context, one line of JSON. Remote, since this is the embedded path,
+    // so iTerm2 is told to name the wrapper there.
+    func testWorkgroupInstructionsBecomeAddedContext() throws {
+        let channel = FakeChannel()
+        let text = "Show pages in the browser. Run this:\n~/.iterm2/bin/it2 session set-var --peer-name Browser user.browserURL '<URL>'"
+        channel.responses = [statusReply(id: 1), stringReply(id: 1, text)]
+        let (io, out, err) = capturing()
+        let payload = Data(#"{"hook_event_name":"UserPromptSubmit","session_id":"s"}"#.utf8)
+
+        let code = IT2Embedded.run(arguments: ["handle-agent-hook"],
+                                   io: io,
+                                   channel: channel,
+                                   originIdentifier: nil,
+                                   stdin: payload,
+                                   environment: ["TERM_SESSION_ID": "w0t0p0:ABC", "IT2_SOCK": "/tmp/x.sock"])
+
+        XCTAssertEqual(code, 0)
+        XCTAssertEqual(err(), [])
+        XCTAssertEqual(out().count, 1)
+        let object = try JSONSerialization.jsonObject(with: Data(try XCTUnwrap(out().first).utf8)) as? [String: Any]
+        let output = try XCTUnwrap(object?["hookSpecificOutput"] as? [String: Any])
+        XCTAssertEqual(output["hookEventName"] as? String, "UserPromptSubmit")
+        XCTAssertEqual(output["additionalContext"] as? String, text)
     }
 
     // The process's own environment must never be consulted: in-process inside iTerm2 that would
@@ -76,7 +118,7 @@ final class AgentHookEmbeddedTests: XCTestCase {
     // than the hook's, and the call has its own channel and needs no cookie, so it must not look.
     func testEmbeddedHookNeverReadsAllAppsAllowed() throws {
         let channel = FakeChannel()
-        channel.responses = [statusReply(id: 1)]
+        channel.responses = [statusReply(id: 1), stringReply(id: 1, "")]
         let (io, _, err) = capturing()
         let payload = Data(#"{"hook_event_name":"UserPromptSubmit","session_id":"s"}"#.utf8)
 
@@ -94,7 +136,7 @@ final class AgentHookEmbeddedTests: XCTestCase {
 
         XCTAssertEqual(code, 0)
         XCTAssertEqual(err(), [])
-        XCTAssertEqual(channel.sent.count, 1)
+        XCTAssertEqual(channel.sent.count, 2, "the status, then the workgroup instructions")
     }
 
     func testCodexHookAsksForTheProgressRing() throws {

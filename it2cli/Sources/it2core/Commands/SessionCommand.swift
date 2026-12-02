@@ -26,6 +26,7 @@ struct Session: ParsableCommand {
             GetStatus.self,
             GetBackgroundTasks.self,
             SetAgentConversation.self,
+            AgentInstructions.self,
             GetVar.self,
             SetVar.self,
             AddClipping.self,
@@ -1450,6 +1451,62 @@ extension Session {
                                            sessionID: sessionId,
                                            failure: "Get background tasks failed")
             ctx.out(result.isEmpty ? "0" : result)
+        }
+    }
+}
+
+// MARK: - session agent-instructions
+
+extension Session {
+    /// The invocation agent-instructions makes. Internal so tests can pin it.
+    /// `browser` is passed only when false, so the common call is the same as before it existed.
+    static func agentInstructionsInvocation(sessionID: String, remote: Bool, browser: Bool = true) -> String {
+        let browserArg = browser ? "" : ", browser: false"
+        return "iterm2.agent_instructions(session_id: \(jsonString(sessionID)), remote: \(remote)\(browserArg))"
+    }
+
+    struct AgentInstructions: ParsableCommand, IT2Runnable, TmuxAddressableCommand {
+        static let configuration = CommandConfiguration(
+            commandName: "agent-instructions",
+            abstract: "Print what an agent in a session should be told.",
+            discussion: """
+                Prints the instructions iTerm2 has for an AI agent running in the session \
+                (the Claude Code integration\u{2019}s prompts in Settings), or nothing if there \
+                are none. handle-agent-hook adds them to the \
+                agent\u{2019}s context on every prompt and in every sub-agent. \
+                --no-browser leaves out the instructions for showing pages in the \
+                workgroup\u{2019}s browser, for a one-off run such as claude -p.
+                """,
+            // Only agent hooks run this, through handle-agent-hook.
+            shouldDisplay: false
+        )
+
+        @Option(name: .shortAndLong, help: "Target session ID (default: active, or the pane named by --tmux).")
+        var session: String?
+
+        @Flag(name: .customLong("no-browser"), help: "Leave out the instructions for showing pages in the workgroup\u{2019}s browser.")
+        var noBrowser = false
+
+        @OptionGroup var tmuxOptions: TmuxPaneOptions
+
+        func run(_ ctx: IT2Context) throws {
+            let client = try ctx.makeClient()
+            defer { client.disconnect() }
+
+            guard let sessionId = try client.resolveTarget(session,
+                                                           tmuxOptions: tmuxOptions,
+                                                           ctx: ctx) else {
+                return
+            }
+            // The instructions name the it2 the agent should run, which on a host reached
+            // through SSH Integration is the wrapper there.
+            let result = try client.invoke(Session.agentInstructionsInvocation(sessionID: sessionId,
+                                                                               remote: ctx.isRemote,
+                                                                               browser: !noBrowser),
+                                           failure: "Get agent instructions failed")
+            if let text = decodeJSONString(result), !text.isEmpty {
+                ctx.out(text)
+            }
         }
     }
 }

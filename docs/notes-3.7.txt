@@ -23,7 +23,17 @@ New Features:
   pull request it is working on, including when
   Claude runs on a host reached through SSH
   Integration. Resuming the conversation brings
-  the page back.
+  the page back. Change what Claude is told
+  about opening pages in Settings > General >
+  AI > Prompts.
+- With the Claude Code integration installed,
+  you can give Claude Code standing
+  instructions in Settings > General > AI >
+  Prompts > Global Agent & Subagent Prompt for
+  Claude Code Integration. They are added to
+  every prompt and every subagent, so unlike
+  CLAUDE.md they still apply while a skill or
+  slash command runs.
 - With the Claude Code integration installed,
   iTerm2 remembers which Claude Code or Codex
   conversation was running in each session. If
@@ -201,6 +211,10 @@ Bug Fixes:
   different key with Shift held. Apps that
   read raw keys, like Claude Code, dropped
   them. Fixed.
+- After choosing Try It Now for the Claude Code
+  integration, the menu offered to reinstall it
+  even though it was never installed. It now
+  offers Install.
 - With tabs on the left or right, clicking a
   collapsed tab group at the end of the tab bar
   moved the window instead of expanding the

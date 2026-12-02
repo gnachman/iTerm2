@@ -207,6 +207,7 @@ NSString *iTermNamespaceFromSignature(NSString *signature) {
     [iTermGetPolyModalAlertBuiltInFunction registerBuiltInFunction];
     [iTermFocusBuiltInFunction registerBuiltInFunction];
     [iTermWorkgroupMemberBuiltInFunction registerBuiltInFunction];
+    [iTermAgentInstructionsBuiltInFunction registerBuiltInFunction];
     [iTermAgentConversationBuiltInFunction registerBuiltInFunction];
     [iTermSetStatusBarComponentUnreadCountBuiltInFunction registerBuiltInFunction];
     [iTermOpenPanelBuiltInFunction registerBuiltInFunction];

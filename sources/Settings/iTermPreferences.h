@@ -111,7 +111,14 @@ typedef NS_ENUM(NSUInteger, iTermAIPrompt) {
     iTermAIPromptAIChatOrchestration = 7,
     iTermAIPromptCodeReviewSystem = 8,
     iTermAIPromptChatIcon = 9,
+    iTermAIPromptClaudeCodeAgents = 10,
+    iTermAIPromptClaudeCodeBrowser = 11,
 };
+
+// Whether `prompt` is only used by iTerm2’s own AI features, so editing it
+// needs the AI plugin and generative AI to be allowed. The Claude Code
+// integration’s prompts go to Claude Code, which needs neither.
+BOOL iTermAIPromptRequiresGenerativeAI(iTermAIPrompt prompt);
 
 typedef NS_ENUM(NSUInteger, iTermWindowPlacement) {
     iTermWindowPlacementSystem,
@@ -160,12 +167,24 @@ extern NSString *const kPreferenceKeyAIPromptChatIcon;
 // The shipped default for kPreferenceKeyAIPromptChatIcon. Exposed so
 // tests can verify the template independent of the machine's defaults.
 extern NSString *iTermDefaultAIPromptChatIcon;
+extern NSString *const kPreferenceKeyAIPromptClaudeCodeAgents;
+// The global agent and subagent prompt for the Claude Code integration. Empty
+// by default: it is for the user’s own instructions.
+extern NSString *iTermDefaultAIPromptClaudeCodeAgents;
+extern NSString *const kPreferenceKeyAIPromptClaudeCodeBrowser;
+// The shipped default for kPreferenceKeyAIPromptClaudeCodeBrowser, added for
+// Claude Code running in a workgroup with a browser. iTerm2 replaces
+// {{browserCommand}} with the command that shows a page in that browser.
+extern NSString *iTermDefaultAIPromptClaudeCodeBrowser;
 // Names of the variables (in the interpolated-string "ai" scope) that
 // templated prompts must reference. Shared by the feature code that
 // supplies the value and the Settings warning that checks the template
 // references it, so the two cannot drift.
 extern NSString *const iTermAIPromptVariablePrompt;   // Engage AI: the user's query
 extern NSString *const iTermAIPromptVariableSubject;  // Chat List Icon: the chat's title
+// In the Claude Code Browser Instructions prompt, replaced with the command that
+// shows a page in the workgroup's browser. Shared with the Settings warning.
+extern NSString *const iTermAIPromptClaudeCodeBrowserCommandPlaceholder;
 extern NSString *const kPreferenceKeyAIPromptPlaceholder;  // not a real setting, just there to make the prefs UI infra happy
 extern NSString *const kPreferenceKeyAIModel;
 extern NSString *const kPreferenceKeyAITokenLimit;

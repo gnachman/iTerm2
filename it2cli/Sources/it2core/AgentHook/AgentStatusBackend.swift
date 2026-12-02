@@ -49,10 +49,14 @@ enum AgentHookHandler {
     /// - Parameters:
     ///   - payload: the hook's JSON, as the agent wrote it to the hook's stdin.
     ///   - environment: the hook's environment, wherever it ran.
-    ///   - report: the hook's stderr, one line at a time. A hook prints nothing on stdout: Codex
-    ///     rejects non-JSON stdout from some events, and Claude Code feeds it to the model.
+    ///   - report: the hook's stderr, one line at a time. A hook prints nothing on stdout but
+    ///     what `emit` gets: Codex rejects non-JSON stdout from some events, and Claude Code
+    ///     feeds it to the model.
+    ///   - emit: the hook's stdout, or nil to say nothing there. Claude Code's UserPromptSubmit
+    ///     and SubagentStart get the instructions iTerm2 has for the agent, as added
+    ///     context, when there are any (see agentInstructionsOutput).
     ///   - runMode: how the agent that ran the hook was invoked. Asked only at session
-    ///     boundaries, since finding out reads the process table.
+    ///     boundaries and when there are instructions, since finding out reads the process table.
     static func handle(payload: Data,
                        agent: AgentKind,
                        environment: [String: String],
@@ -60,6 +64,7 @@ enum AgentHookHandler {
                        inProcess: Bool = false,
                        backend: AgentStatusBackend,
                        report: @escaping (String) -> Void,
+                       emit: ((String) -> Void)? = nil,
                        runMode: () -> AgentRunMode = { .undetermined }) throws {
         guard let event = readAgentHookEvent(payload) else {
             return
@@ -89,6 +94,27 @@ enum AgentHookHandler {
             statusError = error
         }
 
+        // Every prompt, not only the first: text in the agent's context at the start of a
+        // conversation can lose out to a skill's instructions once one takes over a turn, and the
+        // workgroup may gain or lose its browser mid-conversation. Every sub-agent too: a skill
+        // with `context: fork`, such as /code-review, does its work in one, and a sub-agent never
+        // sees what was added to the main conversation. Best effort, like the conversation
+        // report: an iTerm2 too old to have instructions refuses the call, and the prompt must go
+        // ahead regardless. Codex is left out until it is known to take added context this way.
+        //
+        // A one-off run (claude -p) still gets the global prompt, but not the browser
+        // instructions: it is often started from inside an interactive agent's session, and must
+        // not move the browser away from the page that agent is showing. Finding out reads the
+        // process table, so it is asked only when there is something to say, and only a one-off
+        // run pays for a second round trip.
+        if let emit, agent == .claude, Self.instructionEvents.contains(event.name),
+           let everything = try? runner.agentInstructions() {
+            let text = runMode() == .headless ? try? runner.agentInstructions(browser: false) : everything
+            if let text, let output = agentInstructionsOutput(eventName: event.name, instructions: text) {
+                emit(output)
+            }
+        }
+
         // Best effort (see noteConversation): its failure must neither fail a hook whose status
         // update worked nor hide the status update's own failure. Only session boundaries get
         // here, so this costs one more round trip per conversation, not per tool call. A one-off
@@ -102,6 +128,29 @@ enum AgentHookHandler {
         if let statusError {
             throw statusError
         }
+    }
+
+    /// The Claude Code events whose hooks can add to the model's context and get iTerm2's
+    /// instructions: a prompt in the main conversation, and the start of a sub-agent.
+    static let instructionEvents: Set<String> = ["UserPromptSubmit", "SubagentStart"]
+
+    /// What a Claude Code hook prints on stdout to add `instructions` to the model's context for
+    /// `eventName`, or nil when there is nothing to add.
+    static func agentInstructionsOutput(eventName: String, instructions: String) -> String? {
+        guard !instructions.isEmpty else {
+            return nil
+        }
+        let object: [String: Any] = [
+            "hookSpecificOutput": [
+                "hookEventName": eventName,
+                "additionalContext": instructions
+            ]
+        ]
+        guard let data = try? JSONSerialization.data(withJSONObject: object,
+                                                     options: [.sortedKeys, .withoutEscapingSlashes]) else {
+            return nil
+        }
+        return String(data: data, encoding: .utf8)
     }
 }
 
@@ -252,6 +301,21 @@ final class AgentHookRunner {
         _ = try backend.run(args + ["--", conversationID])
     }
 
+    /// The instructions iTerm2 has for an agent in this session, or nil if there are
+    /// none or they could not be fetched. Without `browser`, the ones for showing pages in
+    /// the workgroup's browser are left out.
+    func agentInstructions(browser: Bool = true) throws -> String? {
+        // Newlines only: the prompt is the user's text, and an indented first line (a list,
+        // say) must keep its indentation.
+        let flags = browser ? [] : ["--no-browser"]
+        guard let text = try quietOutput(["session", "agent-instructions"] + flags + address.args,
+                                         trimming: .newlines),
+              !text.isEmpty else {
+            return nil
+        }
+        return text
+    }
+
     /// Ask iTerm2 for the stored count. 0 when unavailable for any reason (no stored value, session
     /// gone, it2 failed): the safe default, since it just restores the pre-background-awareness
     /// behavior.
@@ -296,12 +360,14 @@ final class AgentHookRunner {
 
     /// Trimmed stdout of an it2 subcommand, or nil if it failed. Always quiet: these reads happen
     /// mid-turn and a failure is not worth a word; each caller has a safe default instead.
-    private func quietOutput(_ arguments: [String], isStatusWrite: Bool = false) throws -> String? {
+    private func quietOutput(_ arguments: [String],
+                             isStatusWrite: Bool = false,
+                             trimming: CharacterSet = .whitespacesAndNewlines) throws -> String? {
         let argv = arguments + ["--quiet-if-unresolved"]
         guard let result = try isStatusWrite ? runStatusWrite(argv) : backend.run(argv), result.status == 0 else {
             return nil
         }
-        return result.stdout.trimmingCharacters(in: .whitespacesAndNewlines)
+        return result.stdout.trimmingCharacters(in: trimming)
     }
 
     /// Runs a set-status, naming the agent whose hook this is so iTerm2 can tell the write from

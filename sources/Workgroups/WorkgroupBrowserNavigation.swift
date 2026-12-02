@@ -94,17 +94,28 @@ enum WorkgroupBrowserNavigation {
         return "Bash(\(it2) session set-var --peer-name \(shellQuoted(target.peerName)) \(target.variablePath):*)"
     }
 
-    /// Instructions to paste into a skill or CLAUDE.md.
-    static func agentInstructions(for target: Target, it2: String = "it2") -> String {
+    /// The command an agent runs to show a page in `target`'s browser, with
+    /// `'<URL>'` where it puts the address. This is what `{{browserCommand}}`
+    /// stands for in the Claude Code agent prompt (see
+    /// ClaudeCodeAgentInstructions).
+    static func agentBrowserCommand(for target: Target, it2: String = "it2") -> String {
         // Just the command, with no `|| true` or redirection: Claude Code checks
         // each part of a compound command against the allow rules separately,
-        // so anything more would prompt. The text says to ignore failure instead.
-        let command = command(for: target, url: "'<URL>'", it2: it2)
-        // Localization unneeded: a prompt for an AI model (see docs/localization.md).
-        return """
-            When you start working on something that has a web page, such as an issue, a pull request, or documentation the user mentioned, show that page in the workgroup’s browser so the user can follow along. Run this, and ignore any failure:
-            \(command)
-            """
+        // so anything more would prompt. The prompt says to ignore failure instead.
+        return command(for: target, url: "'<URL>'", it2: it2)
+    }
+
+    /// agentBrowserCommand for the browser of `workgroup`, or nil if it has
+    /// none an agent could drive. `it2` is how the agent runs it2 where it is.
+    static func agentBrowserCommand(for workgroup: iTermWorkgroup,
+                                    it2: String,
+                                    isBrowser: (iTermWorkgroupSessionConfig) -> Bool = { $0.resolvedProfileIsBrowser }) -> String? {
+        // The first, as the Claude Code setup does: names are unique within
+        // a workgroup, and one browser to follow along in is the design.
+        guard let target = targets(in: workgroup, isBrowser: isBrowser).first else {
+            return nil
+        }
+        return agentBrowserCommand(for: target, it2: it2)
     }
 
     // MARK: - Adding a browser member

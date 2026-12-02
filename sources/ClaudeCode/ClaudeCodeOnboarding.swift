@@ -92,7 +92,7 @@ class ClaudeCodeOnboarding: NSObject {
             case .installRemoteHook:
                 return ""
             case .showPagesInBrowser:
-                return String(localized: "ClaudeCodeOnboarding.ShowPagesInBrowserDescription", defaultValue: "Optional: when Claude starts on an issue or a pull request, it can open the page in a browser in the workgroup, so you can read along without copying links.\n\nSet Up adds the browser, lets Claude open pages in it without asking, and gives you instructions to add to your skills or CLAUDE.md. You can also do this later from Settings > Arrangements > Workgroups.", comment: "Description of the optional onboarding step that lets Claude show web pages in a browser in the workgroup. CLAUDE.md is a file name and must not be translated.")
+                return String(localized: "ClaudeCodeOnboarding.ShowPagesInBrowserHookDescription", defaultValue: "Optional: when Claude starts on an issue or a pull request, it can open the page in a browser in the workgroup, so you can read along without copying links.\n\nSet Up adds the browser and lets Claude open pages in it without asking. The iTerm2 hook tells Claude when to; you can change what it says in Settings > General > AI > Prompts. You can also do this later from Settings > Arrangements > Workgroups.", comment: "Description of the optional onboarding step that lets Claude show web pages in a browser in the workgroup.")
             case .installTriggers:
                 return String(localized: "ClaudeCodeOnboarding.InstallTriggersDescription", defaultValue: "Pick the terminal profiles where you run claude. iTerm2 will add triggers so the Claude Code workgroup is entered automatically when claude starts and exited when it stops.\n\nWithout this, you can still enter the workgroup manually via Shell > Workgroups > Claude Code.", comment: "Description of the install-triggers onboarding step")
             }
@@ -460,6 +460,27 @@ class ClaudeCodeOnboarding: NSObject {
         return iTermUserDefaults.claudeCodeTriggersInstalled
     }
 
+    /// Whether the user set up the integration, as opposed to only trying
+    /// it: Try It Now adds the Claude Code workgroup and nothing else, so the
+    /// workgroup alone doesn't count. The hook (here, or on a host reached
+    /// through SSH Integration this launch), the triggers, or the sticky
+    /// completed flag, which survives Claude Code stripping the hook, do.
+    /// Cheap enough for menu validation.
+    static var integrationInstalled: Bool {
+        return integrationInstalled(hooksInstalled: hooksAlreadyInstalled(),
+                                    triggersInstalled: triggersAlreadyInstalled(),
+                                    completed: iTermUserDefaults.claudeCodeIntegrationCompleted,
+                                    remoteHookPresent: ClaudeCodeRemoteConnectionFacts.shared.anyHookPresent)
+    }
+
+    // The workgroup is deliberately not a parameter (see integrationInstalled).
+    static func integrationInstalled(hooksInstalled: Bool,
+                                     triggersInstalled: Bool,
+                                     completed: Bool,
+                                     remoteHookPresent: Bool) -> Bool {
+        return hooksInstalled || triggersInstalled || completed || remoteHookPresent
+    }
+
     // Authoritative scan of the profile model. Used by the cache
     // reconciliation paths and by the install/uninstall paths after
     // they finish mutating profiles. Eligibility rule mirrors
@@ -653,7 +674,9 @@ class ClaudeCodeOnboarding: NSObject {
     // `settingsURL` is the recorded directory's by default; the installer
     // pre-marks its hook step from the directory the lookups resolved for the
     // session, which need not be the recorded one.
+    // `includingOptional` also requires optionalHookEventNames.
     static func checkHooksHealth(settingsURL: URL = claudeSettingsURL(),
+                                 includingOptional: Bool = false,
                                  on queue: DispatchQueue,
                                  completion: @escaping (Bool) -> Void) {
         queue.async {
@@ -664,7 +687,9 @@ class ClaudeCodeOnboarding: NSObject {
                 return
             }
             withHookEnvironment(for: settings, queue: queue) { environment in
-                let healthy = hooksHealthy(inSettings: settings, environment: environment) {
+                let healthy = hooksHealthy(inSettings: settings,
+                                           environment: environment,
+                                           includingOptional: includingOptional) {
                     // Follows symlinks; a dangling symlink fails. The
                     // executable bit matters because sh can't run a
                     // non-executable file.
@@ -681,11 +706,13 @@ class ClaudeCodeOnboarding: NSObject {
     // HOME, stands in for the user's shell's. For a background question that
     // must not cost a shell startup (hooksHealthyForSession). Reads disk and
     // follows symlinks; call off the main thread.
-    static func hooksHealthyOnDisk(settingsURL: URL) -> Bool {
+    static func hooksHealthyOnDisk(settingsURL: URL, includingOptional: Bool = false) -> Bool {
         guard let settings = loadSettings(at: settingsURL) else {
             return false
         }
-        return hooksHealthy(inSettings: settings, environment: ProcessInfo.processInfo.environment) {
+        return hooksHealthy(inSettings: settings,
+                            environment: ProcessInfo.processInfo.environment,
+                            includingOptional: includingOptional) {
             FileManager.default.isExecutableFile(atPath: $0)
         }
     }
@@ -766,6 +793,7 @@ class ClaudeCodeOnboarding: NSObject {
     static func hooksHealthy(inSettings settings: [String: Any],
                              environment: [String: String],
                              dotDir: String? = FileManager.default.homeDirectoryDotDir(),
+                             includingOptional: Bool = false,
                              isExecutable: (String) -> Bool) -> Bool {
         guard let dotDir else {
             // With no dot dir there is no hook of ours to be healthy.
@@ -774,8 +802,9 @@ class ClaudeCodeOnboarding: NSObject {
         guard let hooks = settings["hooks"] as? [String: Any] else {
             return false
         }
-        for eventName in hookEventNames {
+        for eventName in requiredHookEventNames(includingOptional: includingOptional) {
             guard let groups = hooks[eventName] as? [[String: Any]] else {
+                DLog("Health: no hook for \(eventName)")
                 return false
             }
             let ok = groups.contains { group in
@@ -1125,7 +1154,11 @@ class ClaudeCodeOnboarding: NSObject {
     // of an earlier query.
     private func premarkHookStepIfHealthy(in configDirectory: URL) {
         let settingsURL = configDirectory.appendingPathComponent("settings.json")
-        Self.checkHooksHealth(settingsURL: settingsURL, on: DispatchQueue.global(qos: .utility)) { [weak self] healthy in
+        // Optional events too: the installer is where an install from before
+        // one was added gets it, so a step that lacks one is left to do.
+        Self.checkHooksHealth(settingsURL: settingsURL,
+                              includingOptional: true,
+                              on: DispatchQueue.global(qos: .utility)) { [weak self] healthy in
             guard let self, Self.instance === self, healthy else {
                 return
             }
@@ -1612,7 +1645,7 @@ class ClaudeCodeOnboarding: NSObject {
                 // ones to change, found as the remote hook step finds them.
                 doItButton.isEnabled = false
                 MainActor.assumeIsolated {
-                    ClaudeCodeBrowserNavigation.showSetup(near: panel, session: nil, conductor: conductor) { [weak self] complete in
+                    ClaudeCodeBrowserNavigation.showSetup(near: panel, session: nil, conductor: conductor, fromInstaller: true) { [weak self] complete in
                         self?.doItButton.isEnabled = true
                         self?.finishDoIt(complete, step: step)
                     }
@@ -1645,7 +1678,7 @@ class ClaudeCodeOnboarding: NSObject {
     }
 
     private func showBrowserSetup(configDirectory: URL, step: Step) {
-        ClaudeCodeBrowserNavigation.presentSetup?(panel, .local(configDirectory)) { [weak self] complete in
+        ClaudeCodeBrowserNavigation.presentSetup?(panel, .local(configDirectory), true) { [weak self] complete in
             self?.finishDoIt(complete, step: step)
         }
     }
@@ -1897,7 +1930,8 @@ class ClaudeCodeOnboarding: NSObject {
             return
         }
         // Looks in the directory remoteConfigDirectory finds, which Install uses too.
-        Self.remoteHooksHealthy(conductor: conductor) { [weak self] healthy in
+        // Optional events too, as for the local step.
+        Self.remoteHooksHealthy(conductor: conductor, includingOptional: true) { [weak self] healthy in
             guard let self, Self.instance === self, healthy else {
                 return
             }
@@ -1907,7 +1941,7 @@ class ClaudeCodeOnboarding: NSObject {
         }
     }
 
-    private enum AlwaysAllowAnswer {
+    enum AlwaysAllowAnswer {
         case alwaysAllow
         case askEachConnection
         case cancel
@@ -1919,7 +1953,12 @@ class ClaudeCodeOnboarding: NSObject {
     /// "install an integration". So it is asked plainly, and nothing grants by default.
     @MainActor
     private func askAboutAlwaysAllow() -> AlwaysAllowAnswer {
-        let host = remoteHost
+        return Self.askAboutAlwaysAllow(host: remoteHost)
+    }
+
+    /// Asks before installing the hook on `host` whether to always allow it to use the API. The
+    /// browser setup asks this too when it installs the hook.
+    static func askAboutAlwaysAllow(host: String) -> AlwaysAllowAnswer {
         let warning = iTermWarning()
         warning.heading = String(localized: "ClaudeCodeOnboarding.AlwaysAllowHostTitle", defaultValue: "Always Allow \(host) to Use the iTerm2 API?", comment: "Title of the question asked before installing the Claude Code hook on a remote host; the value is the host")
         warning.title = String(localized: "ClaudeCodeOnboarding.AlwaysAllowHostBody", defaultValue: "Claude Code on \(host) reports its status to iTerm2 through the iTerm2 API.\n\nIf you always allow \(host), any program running as you on that host can see and control your terminal sessions, reading their contents and typing into them, without asking, on this and every future connection.\n\nIf you choose Ask Each Connection, iTerm2 asks the first time Claude Code reports on each new connection.\n\nYou can stop always allowing a host in Settings > General > Magic > API access over ssh.", comment: "Body of the question asked before installing the Claude Code hook on a remote host; the value is the host")
@@ -2215,11 +2254,32 @@ class ClaudeCodeOnboarding: NSObject {
         "PreToolUse",
         "PostToolUse",
         "SessionStart",
+        // Adds the workgroup's instructions, such as how to show pages in
+        // its browser, to each sub-agent's context. A skill with
+        // `context: fork`, such as /code-review, works in a sub-agent,
+        // which never sees what UserPromptSubmit added. Optional (see
+        // optionalHookEventNames).
+        "SubagentStart",
         // Keeps the background-task count current between turns: it is
         // the only event that fires when a background subagent finishes
         // while the main loop sits at the prompt.
         "SubagentStop",
     ]
+
+    /// Events in hookEventNames that are installed but that an install can
+    /// lack and still work: the status is complete without them. The health
+    /// check leaves them out unless asked, so an install from before one was
+    /// added is not reported broken. Whatever feature needs one asks for it
+    /// (the workgroup browser setup asks for SubagentStart).
+    static let optionalHookEventNames: Set<String> = ["SubagentStart"]
+
+    /// The events a health check requires.
+    static func requiredHookEventNames(includingOptional: Bool) -> [String] {
+        if includingOptional {
+            return hookEventNames
+        }
+        return hookEventNames.filter { !optionalHookEventNames.contains($0) }
+    }
 
     private static var defaultClaudeConfigDirectory: URL {
         return FileManager.default.homeDirectoryForCurrentUser
@@ -2624,7 +2684,9 @@ class ClaudeCodeOnboarding: NSObject {
     // Existing cc-status hook commands are judged in the same environment the
     // health check uses (withHookEnvironment), so a command the health check
     // calls broken is one Reinstall replaces.
-    private static func installHookFiles(configDirectory: URL, completion: @escaping (Bool) -> Void) {
+    /// Installs the hook into `configDirectory` on this Mac, explaining any failure itself.
+    /// The browser setup installs it this way too.
+    static func installHookFiles(configDirectory: URL, completion: @escaping (Bool) -> Void) {
         let queue = DispatchQueue.global(qos: .userInitiated)
         queue.async {
             let settingsURL = configDirectory.appendingPathComponent("settings.json")
@@ -2753,12 +2815,30 @@ class ClaudeCodeOnboarding: NSObject {
         }
     }
 
+    // The alert body when the symlinks the hook command runs through couldn't be made.
+    private static var symlinkFailureDetail: String {
+        if let folder = (it2SymlinkPath as NSString?)?.deletingLastPathComponent {
+            return String(localized: "ClaudeCodeOnboarding.SymlinkFailedInFolder", defaultValue: "iTerm2 couldn\u{2019}t create the it2 command that the hook runs in \(folder).", comment: "Shown when the Claude Code hook could not be installed because a link to the it2 command could not be created; the value is a folder path")
+        }
+        return String(localized: "ClaudeCodeOnboarding.SymlinkFailed", defaultValue: "iTerm2 couldn\u{2019}t create the it2 command that the hook runs.", comment: "Shown when the Claude Code hook could not be installed because a link to the it2 command could not be created")
+    }
+
+    private static func showHookInstallFailure(_ detail: String) {
+        let warning = iTermWarning()
+        warning.heading = String(localized: "ClaudeCodeOnboarding.FailedToInstallHook", defaultValue: "Failed to install hook", comment: "Title of the alert shown when the Claude Code hook could not be installed")
+        warning.title = detail
+        warning.actionLabels = [iTermLocalizedOK()]
+        warning.warningType = .kiTermWarningTypePersistent
+        warning.runModal()
+    }
+
     private static func installHookFilesOnBackgroundQueue(configDirectory: URL,
                                                           environment: [String: String],
                                                           completion: @escaping (Bool) -> Void) {
         guard let ccStatusPath = Self.hookCommandForNewInstalls() else {
             RLog("Onboarding: couldn't prepare the hook symlinks")
             DispatchQueue.main.async {
+                showHookInstallFailure(symlinkFailureDetail)
                 completion(false)
             }
             return
@@ -2771,12 +2851,7 @@ class ClaudeCodeOnboarding: NSObject {
                                              environment: environment)
         if let detail = installFailureDetail(mergeResult, settingsPath: settingsURL.path) {
             DispatchQueue.main.async {
-                let warning = iTermWarning()
-                warning.heading = String(localized: "ClaudeCodeOnboarding.FailedToInstallHook", defaultValue: "Failed to install hook", comment: "Title of the alert shown when the Claude Code hook could not be installed")
-                warning.title = detail
-                warning.actionLabels = [iTermLocalizedOK()]
-                warning.warningType = .kiTermWarningTypePersistent
-                warning.runModal()
+                showHookInstallFailure(detail)
                 completion(false)
             }
             return

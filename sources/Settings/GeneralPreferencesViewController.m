@@ -2336,7 +2336,7 @@ static NSString *iTermManualAIModelEditorFetchingTitle(void) {
 
     IBOutlet NSPopUpButton *_promptSelector;
     IBOutlet NSTextView *_aiPrompt;
-    IBOutlet NSImageView *_aiPromptWarning;  // Image shown when prompt lacks \(ai.prompt)
+    IBOutlet NSImageView *_aiPromptWarning;  // Image shown when a prompt lacks its required substring
 
     BOOL _customScriptsFolderDidChange;
 
@@ -2982,6 +2982,11 @@ static NSString *iTermManualAIModelEditorFetchingTitle(void) {
         NSString *key = [weakSelf keyForCurrentlySelectedAIPrompt];
         [iTermPreferences setWithoutSideEffectsObject:newValue forKey:key];
     };
+    // A global agent prompt only reaches Claude Code’s subagents if the hook
+    // has SubagentStart, which installs from before it was added lack.
+    info.controlTextDidEndEditing = ^(NSNotification *notification) {
+        [iTermClaudeCodeSubagentHookOffer promptEditingDidEndWithWindow:weakSelf.view.window];
+    };
 
     info = [self defineControl:_checkTerminalStateButton
                            key:kPreferenceKeyAIPermissionCheckTerminalState
@@ -3128,22 +3133,27 @@ static NSString *iTermManualAIModelEditorFetchingTitle(void) {
     [self updateAIEnabled];
 }
 
+// \(ai.<name>): how a prompt template interpolates a feature-supplied variable.
+static NSString *iTermAIPromptRequiredVariable(NSString *name) {
+    return [NSString stringWithFormat:@"\\(ai.%@)", name];
+}
+
 // The single source of per-prompt metadata: the preference key plus,
-// for prompts whose template must interpolate a feature-supplied
-// variable, that variable's bare name (in the "ai" scope) and a
+// for prompts whose template must contain a substring that a feature
+// replaces (such as a \(ai.<name>) variable), that substring and a
 // sentence explaining what replaces it. The switch is exhaustive so
 // adding a prompt forces this method to be updated; everything else
-// (warning logic, reset, editor binding) derives from it. The
-// \(ai.<name>) wrapper and the shared "must contain" sentence are
-// composed once in updateAIPromptWarning. Out params may be NULL.
-- (NSString *)keyForCurrentlySelectedAIPromptGetting:(NSString **)variableName
-                                  variableExplanation:(NSString **)variableExplanation {
-    NSString *name = nil;
+// (warning logic, reset, editor binding) derives from it. The shared
+// "must contain" sentence is composed once in updateAIPromptWarning.
+// Out params may be NULL.
+- (NSString *)keyForCurrentlySelectedAIPromptGetting:(NSString **)requiredSubstring
+                                 substringExplanation:(NSString **)substringExplanation {
+    NSString *required = nil;
     NSString *explanation = nil;
     NSString *key;
     switch ((iTermAIPrompt)_promptSelector.selectedTag) {
         case iTermAIPromptEngageAI:
-            name = iTermAIPromptVariablePrompt;
+            required = iTermAIPromptRequiredVariable(iTermAIPromptVariablePrompt);
             explanation = NSLocalizedStringWithDefaultValue(@"GeneralPrefs.PromptEngageExplanation", nil, [NSBundle mainBundle], @"The query you enter will replace it when speaking to the AI. For example: “Write a unix command to \\(ai.prompt).”", @"Explanation of the ai.prompt variable in the AI prompt editor");
             key = kPreferenceKeyAIPrompt;
             break;
@@ -3171,23 +3181,31 @@ static NSString *iTermManualAIModelEditorFetchingTitle(void) {
         case iTermAIPromptCodeReviewSystem:
             key = kPreferenceKeyAIPromptCodeReviewSystem;
             break;
+        case iTermAIPromptClaudeCodeAgents:
+            key = kPreferenceKeyAIPromptClaudeCodeAgents;
+            break;
+        case iTermAIPromptClaudeCodeBrowser:
+            required = iTermAIPromptClaudeCodeBrowserCommandPlaceholder;
+            explanation = NSLocalizedStringWithDefaultValue(@"GeneralPrefs.PromptClaudeCodeBrowserExplanation", nil, [NSBundle mainBundle], @"It is replaced with the command that shows a page in the workgroup’s browser. Without it, Claude Code isn’t told how to show pages.", @"Explanation of the {{browserCommand}} placeholder in the Claude Code Browser Instructions prompt editor");
+            key = kPreferenceKeyAIPromptClaudeCodeBrowser;
+            break;
         case iTermAIPromptChatIcon:
-            name = iTermAIPromptVariableSubject;
+            required = iTermAIPromptRequiredVariable(iTermAIPromptVariableSubject);
             explanation = NSLocalizedStringWithDefaultValue(@"GeneralPrefs.PromptChatIconExplanation", nil, [NSBundle mainBundle], @"The chat’s title will replace it when speaking to the AI.", @"Explanation of the ai.subject variable in the chat-icon prompt editor");
             key = kPreferenceKeyAIPromptChatIcon;
             break;
     }
-    if (variableName) {
-        *variableName = name;
+    if (requiredSubstring) {
+        *requiredSubstring = required;
     }
-    if (variableExplanation) {
-        *variableExplanation = explanation;
+    if (substringExplanation) {
+        *substringExplanation = explanation;
     }
     return key;
 }
 
 - (NSString *)keyForCurrentlySelectedAIPrompt {
-    return [self keyForCurrentlySelectedAIPromptGetting:NULL variableExplanation:NULL];
+    return [self keyForCurrentlySelectedAIPromptGetting:NULL substringExplanation:NULL];
 }
 
 - (BOOL)canCustomizeAPI {
@@ -3842,8 +3860,7 @@ static NSString *iTermManualAIModelEditorFetchingTitle(void) {
 
     const BOOL allowed = _pluginOK && [iTermAITermGatekeeper allowed];
     _openAIAPIKey.enabled = allowed;
-    _aiPrompt.editable = allowed;
-    _resetAIPrompt.enabled = allowed;
+    [self updateAIPromptEditable];
     _enableAI.enabled = [iTermAdvancedSettingsModel generativeAIAllowed];
     _aiSafetyCheck.enabled = allowed;
     _automaticallyUpdateAIModels.enabled = allowed;
@@ -4020,16 +4037,14 @@ static NSString *iTermManualAIModelEditorFetchingTitle(void) {
 }
 
 - (void)updateAIPromptWarning {
-    NSString *variableName = nil;
+    NSString *requiredSubstring = nil;
     NSString *explanation = nil;
-    NSString *key = [self keyForCurrentlySelectedAIPromptGetting:&variableName
-                                             variableExplanation:&explanation];
-    NSString *requiredVariable =
-        variableName ? [NSString stringWithFormat:@"\\(ai.%@)", variableName] : nil;
-    if (requiredVariable && ![[self stringForKey:key] containsString:requiredVariable]) {
+    NSString *key = [self keyForCurrentlySelectedAIPromptGetting:&requiredSubstring
+                                            substringExplanation:&explanation];
+    if (requiredSubstring && ![[self stringForKey:key] containsString:requiredSubstring]) {
         _aiPromptWarning.toolTip =
-            [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"GeneralPrefs.PromptMustContain", nil, [NSBundle mainBundle], @"The prompt must contain the substring %1$@. %2$@", @"Tooltip warning that a prompt is missing a required variable; first %@ is the variable, second is an explanation"),
-             requiredVariable, explanation];
+            [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"GeneralPrefs.PromptMustContain", nil, [NSBundle mainBundle], @"The prompt must contain the substring %1$@. %2$@", @"Tooltip warning that a prompt is missing a required substring; first %@ is the substring, such as \\(ai.prompt) or {{browserCommand}}, second is an explanation"),
+             requiredSubstring, explanation];
         _aiPromptWarning.alphaValue = 1.0;
     } else {
         // Clear the tooltip as well as fading: alpha 0 doesn't remove
@@ -4182,7 +4197,18 @@ static NSString *iTermManualAIModelEditorFetchingTitle(void) {
 
 #pragma mark - Actions
 
+// The Claude Code integration’s prompts stay editable without the AI plugin
+// or generative AI: Claude Code reads them, not iTerm2’s AI features.
+- (void)updateAIPromptEditable {
+    const BOOL allowed = _pluginOK && [iTermAITermGatekeeper allowed];
+    const iTermAIPrompt prompt = (iTermAIPrompt)_promptSelector.selectedTag;
+    const BOOL editable = allowed || !iTermAIPromptRequiresGenerativeAI(prompt);
+    _aiPrompt.editable = editable;
+    _resetAIPrompt.enabled = editable;
+}
+
 - (IBAction)selectedPromptDidChange:(id)sender {
+    [self updateAIPromptEditable];
     NSString *string = [self stringForKey:kPreferenceKeyAIPromptPlaceholder];
     [_aiPrompt.textStorage setAttributedString:[NSAttributedString attributedStringWithString:string
                                                                                    attributes:_aiPrompt.typingAttributes]];

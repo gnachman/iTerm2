@@ -386,8 +386,13 @@ final class CCStatusHookCommandTests: XCTestCase {
     /// The instance these tests act as: the one that installed `installed`.
     private var dotDir: String { (installed as NSString).deletingLastPathComponent }
 
-    private func healthy(_ settings: [String: Any], executables: Set<String>) -> Bool {
-        return ClaudeCodeOnboarding.hooksHealthy(inSettings: settings, environment: env, dotDir: dotDir) {
+    private func healthy(_ settings: [String: Any],
+                         executables: Set<String>,
+                         includingOptional: Bool = false) -> Bool {
+        return ClaudeCodeOnboarding.hooksHealthy(inSettings: settings,
+                                                 environment: env,
+                                                 dotDir: dotDir,
+                                                 includingOptional: includingOptional) {
             executables.contains($0)
         }
     }
@@ -406,8 +411,22 @@ final class CCStatusHookCommandTests: XCTestCase {
     }
 
     func testUnhealthyWhenEventMissing() {
-        let events = Array(ClaudeCodeOnboarding.hookEventNames.dropLast())
+        let events = ClaudeCodeOnboarding.hookEventNames.filter { $0 != "Stop" }
         XCTAssertFalse(healthy(settings(command: installed, events: events), executables: [installed]))
+    }
+
+    // SubagentStart only adds a workgroup's instructions to sub-agents, so an install from before
+    // it was added still works, and is not reported broken. The browser setup asks for it.
+    func testOptionalEventIsNeededOnlyWhenAskedFor() {
+        let events = ClaudeCodeOnboarding.hookEventNames.filter { $0 != "SubagentStart" }
+        XCTAssertNotEqual(events, ClaudeCodeOnboarding.hookEventNames)
+        XCTAssertTrue(healthy(settings(command: installed, events: events), executables: [installed]))
+        XCTAssertFalse(healthy(settings(command: installed, events: events),
+                               executables: [installed],
+                               includingOptional: true))
+        XCTAssertTrue(healthy(settings(command: installed),
+                              executables: [installed],
+                              includingOptional: true))
     }
 
     func testHealthyWithBareNameMissingFromPath() {

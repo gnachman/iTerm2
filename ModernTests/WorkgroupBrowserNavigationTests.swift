@@ -49,8 +49,8 @@ final class WorkgroupBrowserNavigationTests: XCTestCase {
         let it2 = "~/.config/iterm2/it2"
         XCTAssertEqual(Nav.claudeAllowRule(for: target, it2: it2),
                        "Bash(~/.config/iterm2/it2 session set-var --peer-name Browser user.browserURL:*)")
-        XCTAssertTrue(Nav.agentInstructions(for: target, it2: it2)
-            .hasSuffix("\n~/.config/iterm2/it2 session set-var --peer-name Browser user.browserURL '<URL>'"))
+        XCTAssertEqual(Nav.agentBrowserCommand(for: target, it2: it2),
+                       "~/.config/iterm2/it2 session set-var --peer-name Browser user.browserURL '<URL>'")
     }
 
     func testClaudeCodeIt2IsWrittenWithATilde() {
@@ -74,11 +74,9 @@ final class WorkgroupBrowserNavigationTests: XCTestCase {
                                                              directory: "/home/u/.claude/"))
         XCTAssertTrue(location.isRemote)
         XCTAssertEqual(location.settingsPath, "/home/u/.claude/settings.json")
-        XCTAssertEqual(location.claudeMDPath, "/home/u/.claude/CLAUDE.md")
-        XCTAssertEqual(location.displayPath(location.claudeMDPath), "~/.claude/CLAUDE.md")
+        XCTAssertEqual(location.displayPath(location.settingsPath), "~/.claude/settings.json")
         XCTAssertEqual(location.displayPath("/etc/claude/CLAUDE.md"), "/etc/claude/CLAUDE.md")
         XCTAssertEqual(location.displayPath("/home/user2/x"), "/home/user2/x")
-        XCTAssertNil(location.localSkillsURL)
         let target = Nav.Target(peerName: "Browser", variablePath: "user.browserURL")
         XCTAssertEqual(Nav.claudeAllowRule(for: target, it2: location.it2),
                        "Bash(~/.iterm2/bin/it2 session set-var --peer-name Browser user.browserURL:*)")
@@ -90,7 +88,6 @@ final class WorkgroupBrowserNavigationTests: XCTestCase {
                                                              home: "/home/u",
                                                              directory: "/"))
         XCTAssertEqual(location.settingsPath, "/settings.json")
-        XCTAssertEqual(location.claudeMDPath, "/CLAUDE.md")
         XCTAssertEqual(ClaudeCodeRemoteConnectionFacts.settingsPath(configDirectory: "/", home: "/home/u"),
                        "/settings.json")
     }
@@ -100,31 +97,29 @@ final class WorkgroupBrowserNavigationTests: XCTestCase {
         let location = ClaudeCodeConfigLocation.local(directory)
         XCTAssertFalse(location.isRemote)
         XCTAssertEqual(location.displayPath(location.settingsPath), "~/.claude/settings.json")
-        XCTAssertEqual(location.localSkillsURL, directory.appendingPathComponent("skills"))
         XCTAssertEqual(location.it2, ClaudeCodeBrowserNavigation.it2)
     }
 
-    // What was appended on a remote host is remembered by host, so a new
-    // connection to it doesn't offer to append again, and not on disk.
-    func testAppendedInstructionsAreRememberedPerHost() {
-        func location(_ host: String) -> ClaudeCodeConfigLocation {
-            return .remote(.init(conductor: nil, host: host, home: "/home/u", directory: "/home/u/.claude"))
-        }
-        let host = "u@\(UUID().uuidString).example.com"
-        let defaults = UserDefaults(suiteName: "WorkgroupBrowserNavigationTests-\(UUID().uuidString)")!
-        XCTAssertFalse(ClaudeCodeBrowserNavigation.instructionsAppended("text", in: location(host), defaults: defaults))
-        ClaudeCodeBrowserNavigation.noteInstructionsAppended("text", in: location(host), defaults: defaults)
-        XCTAssertTrue(ClaudeCodeBrowserNavigation.instructionsAppended("text", in: location(host), defaults: defaults))
-        XCTAssertFalse(ClaudeCodeBrowserNavigation.instructionsAppended("text", in: location("other." + host), defaults: defaults))
-        XCTAssertNil(defaults.dictionary(forKey: ClaudeCodeBrowserNavigation.appendedInstructionsKey))
+    // What {{browserCommand}} stands for in the Claude Code agent prompt: the
+    // command for the workgroup's browser, naming the it2 it is given.
+    func testWorkgroupBrowserCommandNamesItsBrowser() throws {
+        let root = config(id: "root", kind: .root)
+        let browser = config(parentID: "root", kind: .peer, url: "\\(user.browserURL)", name: "Browser")
+        let workgroup = iTermWorkgroup(uniqueIdentifier: "w", name: "W", sessions: [root, browser])
+        XCTAssertEqual(Nav.agentBrowserCommand(for: workgroup,
+                                               it2: "~/.iterm2/bin/it2",
+                                               isBrowser: { $0.uniqueIdentifier != "root" }),
+                       "~/.iterm2/bin/it2 session set-var --peer-name Browser user.browserURL '<URL>'")
     }
 
-    func testInstructionsEndWithJustTheCommand() {
-        let target = Nav.Target(peerName: "Browser", variablePath: "user.browserURL")
-        let text = Nav.agentInstructions(for: target)
-        // A bare command, so the allow rule covers all of it.
-        XCTAssertTrue(text.hasSuffix("\nit2 session set-var --peer-name Browser user.browserURL '<URL>'"))
-        XCTAssertTrue(text.contains("ignore any failure"))
+    func testWorkgroupWithoutBrowserHasNoBrowserCommand() {
+        let root = config(id: "root", kind: .root)
+        let shell = config(parentID: "root", kind: .peer, url: "\\(user.browserURL)", name: "Shell")
+        let workgroup = iTermWorkgroup(uniqueIdentifier: "w", name: "W", sessions: [root, shell])
+        XCTAssertNil(Nav.agentBrowserCommand(for: workgroup, it2: "it2", isBrowser: { _ in false }))
+        XCTAssertNil(Nav.agentBrowserCommand(for: iTermWorkgroup(uniqueIdentifier: "w", name: "W", sessions: [root]),
+                                             it2: "it2",
+                                             isBrowser: { _ in true }))
     }
 
     func testTargetRequiresNameAndVariable() {

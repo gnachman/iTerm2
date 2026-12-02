@@ -13,9 +13,12 @@ import AppKit
 final class WorkgroupBrowserNavigationSheetController: NSWindowController, NSWindowDelegate {
     enum Mode {
         /// The Claude Code workgroup: a checklist that sets everything up.
-        /// `location` is where the Claude that will use it reads its settings
-        /// and CLAUDE.md, on this Mac or a remote host.
-        case claudeCode(location: ClaudeCodeConfigLocation)
+        /// `location` is where the Claude that will use it reads its settings,
+        /// on this Mac or a remote host. `fromInstaller` is set when the
+        /// installer opened it, which installs the hook in a step of its own;
+        /// otherwise the checklist offers the hook if it is missing, since
+        /// the hook is what tells Claude when to open pages.
+        case claudeCode(location: ClaudeCodeConfigLocation, fromInstaller: Bool)
         /// Any other workgroup's browser member: steps to follow by hand.
         /// `useDefaultVariable` sets the member's URL to the default variable.
         case workgroup(config: iTermWorkgroupSessionConfig,
@@ -34,10 +37,12 @@ final class WorkgroupBrowserNavigationSheetController: NSWindowController, NSWin
     /// Set when the user clicks Add Rule here. The step is never checked
     /// without that, even if the settings file already has the rule.
     private var allowRuleApproved = false
-    /// Set when the user copies the instructions, to paste into a skill.
-    private var instructionsCopied = false
-    /// The instructions shown, which the text view displays read-only.
-    private var generatedInstructions: String?
+    /// Whether the hook is installed where Claude runs; nil until looked at,
+    /// or if that couldn't be told. Not looked at when the installer opened
+    /// the sheet.
+    private var hookHealthy: Bool?
+    /// Set when the hook was installed here, so its step stays shown, checked.
+    private var hookInstalledHere = false
     /// Whether the settings file already has the allow rule; nil until
     /// looked at, which for a remote host takes a round trip.
     private var allowRuleFound: Bool?
@@ -51,8 +56,8 @@ final class WorkgroupBrowserNavigationSheetController: NSWindowController, NSWin
     /// Lets the Claude Code integration open this sheet without depending on
     /// it, which would make a cycle, since the sheet uses the integration.
     @objc static func installClaudeCodePresenter() {
-        ClaudeCodeBrowserNavigation.presentSetup = { parent, location, onClose in
-            present(mode: .claudeCode(location: location), parent: parent, onClose: onClose)
+        ClaudeCodeBrowserNavigation.presentSetup = { parent, location, fromInstaller, onClose in
+            present(mode: .claudeCode(location: location, fromInstaller: fromInstaller), parent: parent, onClose: onClose)
         }
     }
 
@@ -115,7 +120,7 @@ final class WorkgroupBrowserNavigationSheetController: NSWindowController, NSWin
         super.init(window: panel)
         panel.delegate = self
         rebuild()
-        refreshAllowRuleFound()
+        refreshSettingsState()
     }
 
     required init?(coder: NSCoder) {
@@ -136,8 +141,8 @@ final class WorkgroupBrowserNavigationSheetController: NSWindowController, NSWin
         }
         instructionsTextView = nil
         switch mode {
-        case .claudeCode(let location):
-            buildClaudeCode(location: location)
+        case .claudeCode(let location, let fromInstaller):
+            buildClaudeCode(location: location, fromInstaller: fromInstaller)
         case .workgroup(let config, let useDefaultVariable):
             buildWorkgroup(config: config, useDefaultVariable: useDefaultVariable)
         }
@@ -163,7 +168,7 @@ final class WorkgroupBrowserNavigationSheetController: NSWindowController, NSWin
         window.setContentSize(content.fittingSize)
     }
 
-    private func buildClaudeCode(location: ClaudeCodeConfigLocation) {
+    private func buildClaudeCode(location: ClaudeCodeConfigLocation, fromInstaller: Bool) {
         addHeading(String(localized: "WorkgroupBrowserNavigation.ClaudeHeading",
                           defaultValue: "Let Claude Show You What It’s Working On",
                           comment: "Heading of the Claude Code browser setup window"))
@@ -218,9 +223,9 @@ final class WorkgroupBrowserNavigationSheetController: NSWindowController, NSWin
                                                         action: #selector(addBrowserPressed(_:)))])])
         }
 
-        // Steps 2 and 3 are laid out in full from the start, so nothing jumps
-        // around when step 1 is done. Until then they show the name the peer
-        // will get, with their controls disabled.
+        // Step 2 is laid out in full from the start, so nothing jumps around
+        // when step 1 is done. Until then it shows the name the peer will get,
+        // with its control disabled.
         let shownTarget = target ?? WorkgroupBrowserNavigation.Target(
             peerName: WorkgroupBrowserNavigation.defaultPeerName,
             variablePath: WorkgroupBrowserNavigation.defaultVariablePath)
@@ -265,57 +270,49 @@ final class WorkgroupBrowserNavigationSheetController: NSWindowController, NSWin
         }
         addStep(number: 2, state: ruleState, title: ruleTitle, detail: ruleDetail, content: [buttonRow([ruleButton])])
 
-        // Step 3: the instructions.
-        let instructionsTitle = String(localized: "WorkgroupBrowserNavigation.InstructionsTitle",
-                                       defaultValue: "Tell Claude when to open pages",
-                                       comment: "Title of a setup step: add instructions to Claude Code skills or CLAUDE.md")
-        let claudeMDPath = location.displayPath(location.claudeMDPath)
-        let generated = WorkgroupBrowserNavigation.agentInstructions(for: shownTarget, it2: it2)
-        generatedInstructions = generated
-        let code = makeCode(generated)
-        instructionsTextView = code.documentView as? NSTextView
-        let appendButton = makeButton(String.localizedStringWithFormat(
-                                          String(localized: "WorkgroupBrowserNavigation.AppendToPath",
-                                                 defaultValue: "Add to %@",
-                                                 comment: "Button that appends the instructions above to the end of a file. %@ is the file’s path, such as ~/.claude/CLAUDE.md."),
-                                          claudeMDPath),
-                                      action: #selector(appendPressed(_:)))
-        let instructionsState: StepState
-        let instructionsDetail: String
-        if target != nil, ClaudeCodeBrowserNavigation.instructionsAppended(generated, in: location) {
-            instructionsState = .done
-            appendButton.title = Self.addedTitle
-            appendButton.isEnabled = false
-            instructionsDetail = String.localizedStringWithFormat(
-                String(localized: "WorkgroupBrowserNavigation.InstructionsAddedDetail",
-                       defaultValue: "Added to %@.",
-                       comment: "Detail of the completed setup step that added instructions for Claude. %@ is the path of the user’s global CLAUDE.md file, such as ~/.claude/CLAUDE.md."),
-                claudeMDPath)
-        } else {
-            instructionsState = laterState
-            instructionsDetail = String.localizedStringWithFormat(
-                String(localized: "WorkgroupBrowserNavigation.InstructionsWhereDetail",
-                       defaultValue: "Add this to a skill, or to %@ to use it in every project.",
-                       comment: "Detail of the setup step that adds instructions for Claude. %@ is the path of the user’s global CLAUDE.md file, such as ~/.claude/CLAUDE.md."),
-                claudeMDPath)
-        }
-        var buttons = [makeButton(Self.copyTitle, action: #selector(copyPressed(_:))), appendButton]
-        // Finder can't show a folder on another host.
-        if location.localSkillsURL != nil {
-            buttons.append(makeButton(String(localized: "WorkgroupBrowserNavigation.ShowSkills",
-                                             defaultValue: "Show Skills Folder",
-                                             comment: "Button that reveals the Claude Code skills folder in Finder"),
-                                      action: #selector(showSkillsPressed(_:))))
-        }
+        // Step 3: the hook, which adds the instructions to each prompt. The
+        // installer has its own step for it, and once it's there there is
+        // nothing to do, so it's shown only when it's missing or was just
+        // installed here.
+        let hookButton = makeButton(String(localized: "WorkgroupBrowserNavigation.InstallHook",
+                                           defaultValue: "Install Hook",
+                                           comment: "Button that installs the iTerm2 hook into Claude Code’s settings"),
+                                    action: #selector(installHookPressed(_:)))
         if busy {
             ruleButton.isEnabled = false
-            appendButton.isEnabled = false
+            hookButton.isEnabled = false
         }
-        addStep(number: 3,
-                state: instructionsState,
-                title: instructionsTitle,
-                detail: instructionsDetail,
-                content: [code, buttonRow(buttons)])
+        if !fromInstaller, hookInstalledHere || hookHealthy == false {
+            let hookState: StepState
+            let hookDetail: String
+            if hookInstalledHere {
+                hookState = .done
+                hookButton.title = Self.installedTitle
+                hookButton.isEnabled = false
+                hookDetail = String.localizedStringWithFormat(
+                    String(localized: "WorkgroupBrowserNavigation.HookInstalledDetail",
+                           defaultValue: "Added to %@.",
+                           comment: "Detail of the completed setup step that installed the iTerm2 hook. %@ is the settings file’s path, such as ~/.claude/settings.json."),
+                    settingsPath)
+            } else {
+                hookState = .todo
+                hookDetail = String.localizedStringWithFormat(
+                    String(localized: "WorkgroupBrowserNavigation.HookDetail",
+                           defaultValue: "The hook tells Claude when to open pages, and shows what Claude is doing in the Session Status tool. It goes in %@.",
+                           comment: "Detail of the setup step that installs the iTerm2 hook for Claude Code. %@ is the settings file’s path, such as ~/.claude/settings.json."),
+                    settingsPath)
+            }
+            addStep(number: 3,
+                    state: hookState,
+                    title: String(localized: "WorkgroupBrowserNavigation.HookTitle",
+                                  defaultValue: "Install the iTerm2 hook",
+                                  comment: "Title of a setup step: install the iTerm2 hook into Claude Code’s settings"),
+                    detail: hookDetail,
+                    content: [buttonRow([hookButton])])
+        }
+        addParagraph(String(localized: "WorkgroupBrowserNavigation.EditInstructions",
+                            defaultValue: "You can change what Claude is told about opening pages in Settings > General > AI > Prompts.",
+                            comment: "Note at the end of the Claude Code browser setup window. The path names a settings pane and its prompt list."))
     }
 
     private static var useDefaultVariableTitle: String {
@@ -333,7 +330,13 @@ final class WorkgroupBrowserNavigationSheetController: NSWindowController, NSWin
     private static var addedTitle: String {
         return String(localized: "WorkgroupBrowserNavigation.Added",
                       defaultValue: "Added",
-                      comment: "Button title after instructions were appended to a file")
+                      comment: "Button title after a permission rule was added to Claude Code’s settings")
+    }
+
+    private static var installedTitle: String {
+        return String(localized: "WorkgroupBrowserNavigation.Installed",
+                      defaultValue: "Installed",
+                      comment: "Button title after the iTerm2 hook was installed")
     }
 
     private func buildWorkgroup(config: iTermWorkgroupSessionConfig,
@@ -768,23 +771,40 @@ final class WorkgroupBrowserNavigationSheetController: NSWindowController, NSWin
     }
 
     private var location: ClaudeCodeConfigLocation? {
-        if case .claudeCode(let location) = mode {
+        if case .claudeCode(let location, _) = mode {
             return location
         }
         return nil
     }
 
-    /// Looks at whether the settings already have the rule, for step 2's text.
-    private func refreshAllowRuleFound() {
-        guard let target = ClaudeCodeBrowserNavigation.target, let location else {
+    private var fromInstaller: Bool {
+        if case .claudeCode(_, let fromInstaller) = mode {
+            return fromInstaller
+        }
+        return false
+    }
+
+    /// Looks at what the settings already have: the rule, for step 2's text,
+    /// and unless the installer opened the sheet, the hook, for step 3.
+    private func refreshSettingsState() {
+        guard let location else {
             return
         }
+        let target = ClaudeCodeBrowserNavigation.target
+        let checksHook = !fromInstaller
         Task { @MainActor [weak self] in
-            let found = await ClaudeCodeBrowserNavigation.allowRuleInstalled(for: target, in: location)
+            var found: Bool?
+            if let target {
+                found = await ClaudeCodeBrowserNavigation.allowRuleInstalled(for: target, in: location)
+            }
+            let healthy = checksHook ? await ClaudeCodeBrowserNavigation.hookHealthy(in: location) : nil
             guard let self, !self.finished else {
                 return
             }
-            self.allowRuleFound = found
+            if let found {
+                self.allowRuleFound = found
+            }
+            self.hookHealthy = healthy
             self.rebuild()
         }
     }
@@ -805,7 +825,7 @@ final class WorkgroupBrowserNavigationSheetController: NSWindowController, NSWin
                 self.showError(ClaudeCodeBrowserNavigation.SetupError.restartFailed(count: failures))
             }
             self.rebuild()
-            self.refreshAllowRuleFound()
+            self.refreshSettingsState()
         }
     }
 
@@ -846,66 +866,18 @@ final class WorkgroupBrowserNavigationSheetController: NSWindowController, NSWin
         guard let text = instructionsTextView?.string else {
             return
         }
-        if let location {
-            // The text runs this it2.
-            ClaudeCodeBrowserNavigation.prepareIt2(for: location)
-        }
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(text, forType: .string)
-        instructionsCopied = true
     }
 
-    @objc private func appendPressed(_ sender: Any?) {
-        guard !busy, let text = generatedInstructions, let location else {
+    @objc private func installHookPressed(_ sender: Any?) {
+        guard !busy, let location else {
             return
         }
-        ClaudeCodeBrowserNavigation.prepareIt2(for: location)
-        let path = location.displayPath(location.claudeMDPath)
-        let title: String
-        if case .remote(let remote) = location {
-            let host = remote.host
-            title = String(localized: "WorkgroupBrowserNavigation.AppendConfirmRemote",
-                           defaultValue: "The instructions go at the end of \(path) on \(host), which Claude reads in every project there. Nothing else in the file changes.",
-                           comment: "Confirmation before appending instructions to the global CLAUDE.md on a remote host. The values are the file’s path, such as ~/.claude/CLAUDE.md, and the host.")
-        } else {
-            title = String.localizedStringWithFormat(
-                String(localized: "WorkgroupBrowserNavigation.AppendConfirmShort",
-                       defaultValue: "The instructions go at the end of %@, which Claude reads in every project. Nothing else in the file changes.",
-                       comment: "Confirmation before appending instructions to the user’s global CLAUDE.md. %@ is the file’s path, such as ~/.claude/CLAUDE.md."),
-                path)
-        }
-        let selection = iTermWarning.show(
-            withTitle: title,
-            actions: [String(localized: "WorkgroupBrowserNavigation.AppendAction",
-                             defaultValue: "Add Instructions",
-                             comment: "Button that confirms appending instructions to CLAUDE.md"),
-                      iTermLocalizedCancel()],
-            accessory: nil,
-            identifier: nil,
-            silenceable: .kiTermWarningTypePersistent,
-            heading: String.localizedStringWithFormat(
-                String(localized: "WorkgroupBrowserNavigation.AppendHeading",
-                       defaultValue: "Add to %@?",
-                       comment: "Heading of the confirmation before appending to a file. %@ is the file name."),
-                (location.claudeMDPath as NSString).lastPathComponent),
-            window: window)
-        guard selection == .kiTermWarningSelection0 else {
-            return
-        }
-        perform {
-            try await ClaudeCodeBrowserNavigation.appendToClaudeMD(text, in: location)
-            ClaudeCodeBrowserNavigation.noteInstructionsAppended(text, in: location)
-        }
-    }
-
-    @objc private func showSkillsPressed(_ sender: Any?) {
-        guard let skills = location?.localSkillsURL else {
-            return
-        }
-        if FileManager.default.fileExists(atPath: skills.path) {
-            NSWorkspace.shared.activateFileViewerSelecting([skills])
-        } else {
-            NSWorkspace.shared.activateFileViewerSelecting([skills.deletingLastPathComponent()])
+        perform { [weak self] in
+            if try await ClaudeCodeBrowserNavigation.installHook(in: location) {
+                self?.hookInstalledHere = true
+            }
         }
     }
 
@@ -944,18 +916,16 @@ final class WorkgroupBrowserNavigationSheetController: NSWindowController, NSWin
     }
 
     /// Whether Claude will show pages: the running workgroups have the
-    /// browser, the allow rule was added here, and the instructions were
-    /// added to CLAUDE.md or copied (to paste into a skill, which iTerm2
-    /// can't see).
+    /// browser, the allow rule was added here, and the hook is there to tell
+    /// Claude when. When the installer opened the sheet, its own step covers
+    /// the hook. A hook that couldn't be checked isn't held against it.
     private var isComplete: Bool {
-        guard let location,
+        guard location != nil,
               ClaudeCodeBrowserNavigation.target != nil,
               ClaudeCodeBrowserNavigation.runningWorkgroupsMissingBrowser.isEmpty,
-              allowRuleApproved,
-              let generatedInstructions else {
+              allowRuleApproved else {
             return false
         }
-        return instructionsCopied ||
-            ClaudeCodeBrowserNavigation.instructionsAppended(generatedInstructions, in: location)
+        return fromInstaller || hookInstalledHere || hookHealthy != false
     }
 }

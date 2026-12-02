@@ -6,8 +6,9 @@
 //  working on (an issue, a pull request) in a browser peer, and offers that
 //  once to people who installed the integration before it existed.
 //
-//  iTerm2 never reads the user's skills or CLAUDE.md. It shows the
-//  instructions to add and, if asked, appends them to CLAUDE.md.
+//  Claude learns when to open pages from the iTerm2 hook, which adds the
+//  global agent and subagent prompt (Settings > General > AI > Prompts) to
+//  each of its prompts and sub-agents. See ClaudeCodeAgentInstructions.
 //
 //  Claude may run on this Mac or on a host reached through SSH Integration
 //  (directly or in a tmux pane whose gateway is). Its settings are changed
@@ -235,6 +236,7 @@ enum ClaudeCodeBrowserNavigation {
     static func showSetup(near parent: NSWindow?,
                           session: PTYSession?,
                           conductor: Conductor? = nil,
+                          fromInstaller: Bool = false,
                           onClose: ((Bool) -> Void)? = nil) {
         var session = session
         if session == nil && conductor == nil {
@@ -247,7 +249,7 @@ enum ClaudeCodeBrowserNavigation {
         resolveLocation(session: session, conductor: conductor) { result in
             switch result {
             case .success(let location):
-                presentSetup?(parent, location, onClose)
+                presentSetup?(parent, location, fromInstaller, onClose)
             case .failure(let error):
                 showError(error, window: parent)
                 onClose?(false)
@@ -493,88 +495,88 @@ enum ClaudeCodeBrowserNavigation {
 
     // MARK: - Instructions
 
-    // CLAUDE.md path on this Mac to the generated instructions last appended
-    // to it. iTerm2 doesn't read CLAUDE.md, so this is how it knows not to
-    // append them twice. Holds paths, so tools/sanitize_iterm2_plist.py
-    // removes it. For a remote host it's kept in memory until iTerm2 quits,
-    // keyed by host so reconnecting doesn't forget it, since iTerm2 writes
-    // nothing about remote hosts to disk.
-    static let appendedInstructionsKey = "NoSyncClaudeCodeBrowserInstructionsAppended"
-    private static var remoteAppendedInstructions = [RemoteFile: String]()
+    // MARK: - The hook
 
-    private struct RemoteFile: Hashable {
-        var host: String
-        var path: String
-    }
-
-    /// Whether `generated` instructions were appended to CLAUDE.md in
-    /// `location`.
-    static func instructionsAppended(_ generated: String,
-                                     in location: ClaudeCodeConfigLocation,
-                                     defaults: UserDefaults = iTermUserDefaults.userDefaults()) -> Bool {
-        switch location {
-        case .local:
-            let appended = defaults.dictionary(forKey: appendedInstructionsKey) as? [String: String]
-            return appended?[location.claudeMDPath] == generated
-        case .remote(let remote):
-            return remoteAppendedInstructions[RemoteFile(host: remote.host, path: location.claudeMDPath)] == generated
-        }
-    }
-
-    static func noteInstructionsAppended(_ generated: String,
-                                         in location: ClaudeCodeConfigLocation,
-                                         defaults: UserDefaults = iTermUserDefaults.userDefaults()) {
-        switch location {
-        case .local:
-            var appended = (defaults.dictionary(forKey: appendedInstructionsKey) as? [String: String]) ?? [:]
-            appended[location.claudeMDPath] = generated
-            defaults.set(appended, forKey: appendedInstructionsKey)
-        case .remote(let remote):
-            remoteAppendedInstructions[RemoteFile(host: remote.host, path: location.claudeMDPath)] = generated
-        }
-    }
-
-    /// Appends `text` to CLAUDE.md, creating it if needed. On a remote host, not
-    /// again if the file already ends with it (see ClaudeCodeRemotePython.append).
+    /// Whether the iTerm2 hook is installed where `location`'s Claude reads its
+    /// settings and would run, or nil if that can't be told. The hook is what
+    /// tells Claude when to open pages, and it needs every event, including
+    /// SubagentStart: skills like /code-review work in a sub-agent.
     @MainActor
-    static func appendToClaudeMD(_ text: String, in location: ClaudeCodeConfigLocation) async throws {
-        let block = Data(("\n\n" + text + "\n").utf8)
+    static func hookHealthy(in location: ClaudeCodeConfigLocation) async -> Bool? {
         switch location {
         case .local:
-            try appendLocally(block, to: URL(fileURLWithPath: location.claudeMDPath))
+            let settingsURL = URL(fileURLWithPath: location.settingsPath)
+            return await withCheckedContinuation { continuation in
+                ClaudeCodeOnboarding.checkHooksHealth(settingsURL: settingsURL,
+                                                      includingOptional: true,
+                                                      on: DispatchQueue.global(qos: .userInitiated)) { healthy in
+                    continuation.resume(returning: healthy)
+                }
+            }
+        case .remote(let remote):
+            guard let conductor = remote.conductor, conductor.framing else {
+                return nil
+            }
+            switch await ClaudeCodeRemoteHooks.status(files: ConductorClaudeCodeRemoteFiles(conductor: conductor),
+                                                      settingsPath: location.settingsPath,
+                                                      home: remote.home,
+                                                      includingOptional: true) {
+            case .healthy:
+                return true
+            case .broken, .notInstalled:
+                return false
+            case .unknown:
+                return nil
+            }
+        }
+    }
+
+    /// Installs the iTerm2 hook where `location`'s Claude runs, as the
+    /// installer's hook step does. Returns false if the user canceled. A
+    /// failure on this Mac is explained by the install itself; one on a remote
+    /// host is thrown.
+    @MainActor
+    static func installHook(in location: ClaudeCodeConfigLocation) async throws -> Bool {
+        switch location {
+        case .local(let directory):
+            return await withCheckedContinuation { continuation in
+                ClaudeCodeOnboarding.installHookFiles(configDirectory: directory) { success in
+                    continuation.resume(returning: success)
+                }
+            }
         case .remote(let remote):
             guard let conductor = remote.conductor, conductor.framing else {
                 throw SetupError.remote(disconnectedMessage(host: remote.host))
             }
-            let path = location.claudeMDPath
-            guard await ConductorClaudeCodeRemoteFiles(conductor: conductor).append(path, block) else {
-                let host = remote.host
-                throw SetupError.remote(String(
-                    localized: "ClaudeCodeBrowserNavigation.RemoteAppendFailed",
-                    defaultValue: "iTerm2 couldn’t add to \(path) on \(host).",
-                    comment: "Error when appending instructions to a file on a remote host failed. The values are a file path and the host."))
+            let grant: Bool
+            if Conductor.hostGrantStore.grant(forHost: remote.host) != nil {
+                // Already allowed. Minting again would only replace it.
+                grant = false
+            } else {
+                switch ClaudeCodeOnboarding.askAboutAlwaysAllow(host: remote.host) {
+                case .alwaysAllow:
+                    grant = true
+                case .askEachConnection:
+                    grant = false
+                case .cancel:
+                    return false
+                }
             }
-            RLog("ClaudeCodeBrowserNavigation: appended instructions on the remote host")
+            let result = await withCheckedContinuation { continuation in
+                ClaudeCodeOnboarding.installHooksRemotely(conductor: conductor,
+                                                          configDirectory: remote.directory,
+                                                          grantAlwaysAllow: grant) { result in
+                    continuation.resume(returning: result)
+                }
+            }
+            if let message = ClaudeCodeOnboarding.remoteInstallFailureMessage(result,
+                                                                              host: remote.host,
+                                                                              configDirectory: remote.directory) {
+                throw SetupError.remote(message)
+            }
+            RLog("ClaudeCodeBrowserNavigation: installed the hook on the remote host")
+            return true
         }
-    }
-
-    private static func appendLocally(_ block: Data, to url: URL) throws {
-        do {
-            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(),
-                                                    withIntermediateDirectories: true)
-            if !FileManager.default.fileExists(atPath: url.path) {
-                try Data().write(to: url)
-            }
-            let handle = try FileHandle(forWritingTo: url)
-            defer {
-                try? handle.close()
-            }
-            try handle.seekToEnd()
-            try handle.write(contentsOf: block)
-        } catch {
-            throw SetupError.write(path: url.path, underlying: error)
-        }
-        RLog("ClaudeCodeBrowserNavigation: appended instructions to \(url.path)")
     }
 
     // MARK: - Setup UI
@@ -585,7 +587,9 @@ enum ClaudeCodeBrowserNavigation {
     /// (WorkgroupBrowserNavigationSheetController.installClaudeCodePresenter),
     /// so this code doesn't depend on it. See also showSetup, which finds the
     /// location first.
-    static var presentSetup: ((NSWindow?, ClaudeCodeConfigLocation, ((Bool) -> Void)?) -> Void)?
+    /// The Bool is whether the installer opened it, which installs the hook
+    /// in a step of its own.
+    static var presentSetup: ((NSWindow?, ClaudeCodeConfigLocation, Bool, ((Bool) -> Void)?) -> Void)?
 
     // MARK: - Offer for existing users
 
@@ -613,6 +617,14 @@ enum ClaudeCodeBrowserNavigation {
     private static func offerIfNeeded(in session: PTYSession) {
         guard !offeredThisLaunch,
               !iTermUserDefaults.claudeCodeBrowserNavigationOffered else {
+            return
+        }
+        guard ClaudeCodeOnboarding.integrationInstalled else {
+            // Only trying it (Try It Now adds just the workgroup). The offer
+            // is for people who installed before the browser existed; the
+            // installer has a step of its own for it. Not marked offered, so
+            // it can come once the integration is installed some other way.
+            DLog("Not offering browser setup: the integration isn't installed")
             return
         }
         guard target == nil else {
@@ -658,8 +670,8 @@ enum ClaudeCodeBrowserNavigation {
 
 
 /// Where the Claude that will follow the browser instructions keeps its
-/// settings and CLAUDE.md: a directory on this Mac, or one on a host reached
-/// through SSH Integration.
+/// settings: a directory on this Mac, or one on a host reached through SSH
+/// Integration.
 enum ClaudeCodeConfigLocation {
     case local(URL)
     case remote(Remote)
@@ -692,18 +704,6 @@ enum ClaudeCodeConfigLocation {
 
     var settingsPath: String {
         return path(of: "settings.json")
-    }
-
-    var claudeMDPath: String {
-        return path(of: "CLAUDE.md")
-    }
-
-    /// The skills folder, which only a folder on this Mac can show.
-    var localSkillsURL: URL? {
-        if case .local(let directory) = self {
-            return directory.appendingPathComponent("skills")
-        }
-        return nil
     }
 
     private func path(of name: String) -> String {

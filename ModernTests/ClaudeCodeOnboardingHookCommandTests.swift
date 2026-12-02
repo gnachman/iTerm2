@@ -128,7 +128,8 @@ final class ClaudeCodeOnboardingHookCommandTests: XCTestCase {
 
     func testMergeAddsEveryEventToAnEmptyFile() {
         let merged = ClaudeCodeOnboarding.mergedHooks([:], command: it2)
-        XCTAssertEqual(merged.count, 10)
+        XCTAssertEqual(Set(merged.keys), Set(ClaudeCodeOnboarding.hookEventNames))
+        XCTAssertTrue(merged.keys.contains("SubagentStart"), "optional events are installed too")
         for event in merged.keys {
             XCTAssertEqual(commands(merged, event), [it2], event)
         }

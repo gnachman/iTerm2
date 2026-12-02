@@ -493,7 +493,9 @@ extension AgentHookRunner {
             // being told, which is the mistake this count exists to avoid.
             endTurn(running: try storedBackgroundTaskCount(), ending: .idle, detail: "")
         case "SubagentStart":
-            // Codex CLI only; Claude Code reports the count in Stop/SubagentStop.
+            // The count is Codex CLI only; Claude Code reports it in Stop/SubagentStop, and
+            // its SubagentStart hook is there to add iTerm2's instructions to the
+            // sub-agent's context (see AgentHookHandler.instructionEvents).
             guard isCodex else {
                 return nil
             }

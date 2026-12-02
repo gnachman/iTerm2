@@ -37,9 +37,6 @@ protocol ClaudeCodeRemoteFiles: AnyObject {
     func read(_ path: String) async -> ClaudeCodeRemoteRead
     /// Atomic, creating missing directories. False on any failure.
     func write(_ path: String, _ data: Data) async -> Bool
-    /// Adds `data` to the end of the file, creating it and missing directories if needed, unless
-    /// the file already ends with it. False on any failure.
-    func append(_ path: String, _ data: Data) async -> Bool
     func isExecutable(_ path: String) async -> Bool
     /// The machine-identity token of the host (see iTermMachineIdentity), or nil if unknown.
     func machineToken() async -> String?
@@ -93,38 +90,6 @@ enum ClaudeCodeRemotePython {
         """
     }
 
-    /// Opens with O_APPEND, so nothing in the file is replaced. Follows a symlink, as write does.
-    /// A new file is 0644, like one an editor would make.
-    ///
-    /// Does nothing if the file already ends with `data`: a request that missed its deadline may
-    /// have appended anyway, and the retry mustn't add a second copy. Only the file's last
-    /// len(data) bytes are compared, on the host; none of the file comes back.
-    static func append(path: String, data: Data) -> String {
-        return """
-        import base64, os
-        p = os.path.realpath(base64.b64decode("\(base64(path))").decode("utf-8"))
-        data = base64.b64decode("\(data.base64EncodedString())")
-        os.makedirs(os.path.dirname(p), exist_ok=True)
-        try:
-            size = os.path.getsize(p)
-            if size >= len(data):
-                with open(p, "rb") as f:
-                    f.seek(size - len(data))
-                    if f.read() == data:
-                        return "ok"
-        except FileNotFoundError:
-            pass
-        fd = os.open(p, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o644)
-        try:
-            view = memoryview(data)
-            while view:
-                view = view[os.write(fd, view):]
-        finally:
-            os.close(fd)
-        return "ok"
-        """
-    }
-
     static func isExecutable(path: String) -> String {
         return """
         import base64, os
@@ -170,10 +135,6 @@ final class ConductorClaudeCodeRemoteFiles: ClaudeCodeRemoteFiles {
 
     func write(_ path: String, _ data: Data) async -> Bool {
         return await run(ClaudeCodeRemotePython.write(path: path, data: data)) == "ok"
-    }
-
-    func append(_ path: String, _ data: Data) async -> Bool {
-        return await run(ClaudeCodeRemotePython.append(path: path, data: data)) == "ok"
     }
 
     func isExecutable(_ path: String) async -> Bool {
@@ -362,10 +323,12 @@ enum ClaudeCodeRemoteHooks {
     }
 
     /// What the host's own settings say. Nothing about remote hosts is kept on this Mac, so this
-    /// is the only answer to "is the hook installed there?"
+    /// is the only answer to "is the hook installed there?" An install lacking an optional event
+    /// is healthy unless `includingOptional`.
     static func status(files: ClaudeCodeRemoteFiles,
                        settingsPath: String,
                        home: String,
+                       includingOptional: Bool = false,
                        descriptor: AgentHookDescriptor = .claudeCode) async -> HookStatus {
         // As in install: this Mac's settings are the local install's, so a connection back to
         // this Mac has no remote hook of its own, and one that can't be told apart from this Mac
@@ -397,6 +360,7 @@ enum ClaudeCodeRemoteHooks {
         }
         guard ClaudeCodeHookSettings.ourCommandsCoveringEveryEvent(settings,
                                                                    descriptor: descriptor,
+                                                                   includingOptional: includingOptional,
                                                                    isOurs: isOurs) != nil,
               await files.isExecutable(wrapperPath(home: home)) else {
             return .broken
@@ -547,6 +511,7 @@ extension ClaudeCodeOnboarding {
     static func remoteHookStatus(conductor: Conductor,
                                  files: ClaudeCodeRemoteFiles? = nil,
                                  facts: ClaudeCodeRemoteConnectionFacts = .shared,
+                                 includingOptional: Bool = false,
                                  completion: @escaping (ClaudeCodeRemoteHooks.HookStatus) -> Void) {
         remoteSettingsPath(conductor: conductor, facts: facts) { [weak conductor] settingsPath in
             guard let conductor, let settingsPath, let home = conductor.homeDirectory else {
@@ -555,7 +520,10 @@ extension ClaudeCodeOnboarding {
             }
             let access = files ?? ConductorClaudeCodeRemoteFiles(conductor: conductor)
             Task { @MainActor in
-                let status = await ClaudeCodeRemoteHooks.status(files: access, settingsPath: settingsPath, home: home)
+                let status = await ClaudeCodeRemoteHooks.status(files: access,
+                                                                settingsPath: settingsPath,
+                                                                home: home,
+                                                                includingOptional: includingOptional)
                 switch status {
                 case .healthy, .broken:
                     facts.setHookPresent(true, for: conductor)
@@ -569,11 +537,13 @@ extension ClaudeCodeOnboarding {
         }
     }
 
-    /// Whether the hook on `conductor`'s host is complete and runnable.
+    /// Whether the hook on `conductor`'s host is complete and runnable. `includingOptional` also
+    /// requires the optional events (see optionalHookEventNames).
     @MainActor
     static func remoteHooksHealthy(conductor: Conductor,
+                                   includingOptional: Bool = false,
                                    completion: @escaping (Bool) -> Void) {
-        remoteHookStatus(conductor: conductor) { status in
+        remoteHookStatus(conductor: conductor, includingOptional: includingOptional) { status in
             completion(status == .healthy)
         }
     }

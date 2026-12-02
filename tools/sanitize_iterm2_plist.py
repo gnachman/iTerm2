@@ -85,7 +85,7 @@ TOP-LEVEL keys
   AitermURL, AiProxy, AiModel, AIEconomyModelName  AI endpoint/model
   AIOllamaRegularModel, AIOllamaEconomyModel  user-chosen Ollama model names
                                            (may be custom/namespaced)
-  AI Prompt* (11 keys), CodeciergeGhostRidingPrompt, CodeciergeRegularPrompt
+  AI Prompt* (13 keys), CodeciergeGhostRidingPrompt, CodeciergeRegularPrompt
                                            user-authored AI prompt templates
   PrefsCustomFolder, CustomScriptsFolder, DownloadsDirectory,
     ScreenshotSaveLocation, PreferredBaseDir, DynamicProfilesPath,
@@ -391,6 +391,8 @@ CONTENT_KEYS = {
     "AI Prompt for Code Review": REDACT_V,
     "AI Prompt for Code Review System": REDACT_V,
     "AI Prompt for Chat Icon": REDACT_V,
+    "AI Prompt for Claude Code Agents": REDACT_V,
+    "AI Prompt for Claude Code Browser": REDACT_V,
     "CodeciergeGhostRidingPrompt": REDACT_V,
     "CodeciergeRegularPrompt": REDACT_V,
     # find-bar search history

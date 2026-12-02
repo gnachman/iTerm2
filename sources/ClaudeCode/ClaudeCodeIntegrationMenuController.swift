@@ -297,48 +297,33 @@ final class ClaudeCodeIntegrationMenuController: NSObject {
 
     // MARK: - Menu Validation
 
-    // The three Claude Code menu items partition by install state:
-    // never set up → only Install is visible; previously set up
-    // → Reinstall and Uninstall are both visible (Install is hidden).
+    // Install or Reinstall, by whether the integration is installed
+    // (ClaudeCodeOnboarding.integrationInstalled). That counts the sticky
+    // claudeCodeIntegrationCompleted flag because the wholesale-strip case,
+    // Claude Code rewriting settings.json and removing our entries, leaves
+    // nothing on disk. A user in that state isn't doing a fresh Install;
+    // they're recovering, so Reinstall is the right label. It does not count
+    // the Claude Code workgroup on its own, which is all Try It Now adds:
+    // calling that a reinstall would claim an install that never happened.
     //
-    // The "previously set up" predicate is OR-of-two-signals:
-    // (a) live artifacts on disk (hooks / workgroup / triggers),
-    // (b) the sticky claudeCodeIntegrationCompleted flag,
-    // (c) an install on any host reached through SSH Integration, which is
-    // only recorded here (its files are on the host).
-    //
-    // (b) matters because the wholesale-strip case — Claude Code
-    // rewriting ~/.claude/settings.json and removing the cc-status
-    // entry — leaves (a) false. A user in that state isn't doing
-    // a fresh Install; they're recovering. Reinstall is the right
-    // label, and Uninstall stays available so the user can clear
-    // the sticky flag and silence the broken-install prompt
-    // permanently if they no longer want the integration.
+    // Uninstall is offered whenever there is anything to remove, the trial
+    // workgroup included, and lets the user clear the sticky flag and
+    // silence the broken-install prompt if they no longer want the
+    // integration.
     @objc func validateInstallMenuItem(_ item: NSMenuItem) -> Bool {
-        item.isHidden = integrationKnownToHaveExisted
+        item.isHidden = ClaudeCodeOnboarding.integrationInstalled
         return true
     }
 
     @objc func validateReinstallMenuItem(_ item: NSMenuItem) -> Bool {
-        item.isHidden = !integrationKnownToHaveExisted
+        item.isHidden = !ClaudeCodeOnboarding.integrationInstalled
         return true
     }
 
     @objc func validateUninstallMenuItem(_ item: NSMenuItem) -> Bool {
-        item.isHidden = !integrationKnownToHaveExisted
+        item.isHidden = !(ClaudeCodeOnboarding.integrationInstalled ||
+                          ClaudeCodeOnboarding.workgroupAlreadyInstalled())
         return !preparingUninstall
-    }
-
-    private var integrationKnownToHaveExisted: Bool {
-        return anyArtifactInstalled
-            || iTermUserDefaults.claudeCodeIntegrationCompleted
-            || ClaudeCodeRemoteConnectionFacts.shared.anyHookPresent
-    }
-
-    private var anyArtifactInstalled: Bool {
-        return ClaudeCodeOnboarding.hooksAlreadyInstalled()
-            || ClaudeCodeOnboarding.workgroupAlreadyInstalled()
-            || ClaudeCodeOnboarding.triggersAlreadyInstalled()
     }
 }
 

@@ -26,6 +26,14 @@ By process of elimination, you can determine which prompt applies to your situat
 
 When a workspace has a member with the Code Review role, this prompt goes in the system message and tells the agent how to update iTerm2 with its findings.
 
+## Global Agent & Subagent Prompt for Claude Code Integration
+
+With the Claude Code integration installed, iTerm2 adds this prompt to every prompt you send Claude Code and to every subagent it starts, including the one a skill such as /code-review runs in. Unlike text in CLAUDE.md, it still applies while a skill or slash command is running. It is empty unless you write something. Codex doesn't get it. Subagents get it through a part of iTerm2's hook that installs from earlier versions lack; when you write a global prompt and the hook needs updating, iTerm2 offers to update it.
+
+## Claude Code Browser Instructions
+
+When Claude Code runs in a workgroup with a browser it can drive, iTerm2 adds these instructions after the global prompt, so Claude shows the issue or pull request it is working on in that browser. `{{browserCommand}}` is replaced with the command that shows a page in the workgroup's browser, with `'<URL>'` where Claude puts the address. Keep it in the prompt: without it, Claude isn't told how to show pages, and Settings shows a warning.
+
 ## Chat List Icon
 
 This prompt asks the AI to draw an SVG icon for a chat just after a title has been chosen for it. The icon is rasterized and shown next to the chat's name in the chat list. The syntax is that of interpolated strings, and `\(ai.subject)` takes the value of the chat's title. The response must contain an SVG document; anything around it is ignored, and if no renderable SVG is found the chat keeps the default icon.

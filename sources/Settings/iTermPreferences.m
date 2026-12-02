@@ -252,9 +252,33 @@ NSString *const kPreferenceKeyAIPromptAIChatOrchestration = @"AI Prompt for AI C
 NSString *const kPreferenceKeyAIPromptCodeReview = @"AI Prompt for Code Review";
 NSString *const kPreferenceKeyAIPromptCodeReviewSystem = @"AI Prompt for Code Review System";
 NSString *const kPreferenceKeyAIPromptChatIcon = @"AI Prompt for Chat Icon";
+NSString *const kPreferenceKeyAIPromptClaudeCodeAgents = @"AI Prompt for Claude Code Agents";
+NSString *const kPreferenceKeyAIPromptClaudeCodeBrowser = @"AI Prompt for Claude Code Browser";
 NSString *const iTermAIPromptVariablePrompt = @"prompt";
 NSString *const iTermAIPromptVariableSubject = @"subject";
+NSString *const iTermAIPromptClaudeCodeBrowserCommandPlaceholder = @"{{browserCommand}}";
 NSString *const kPreferenceKeyAIPromptPlaceholder = @"NoUserDefaultAIPromptPlaceholder";
+
+BOOL iTermAIPromptRequiresGenerativeAI(iTermAIPrompt prompt) {
+    // No default: a new prompt has to say whether iTerm2’s AI features use it.
+    switch (prompt) {
+        case iTermAIPromptEngageAI:
+        case iTermAIPromptAIChat:
+        case iTermAIPromptAIChatReadOnlyTerminal:
+        case iTermAIPromptAIChatReadWriteTerminal:
+        case iTermAIPromptAIChatBrowser:
+        case iTermAIPromptAIChatReadOnlyTerminalBrowser:
+        case iTermAIPromptAIChatReadWriteTerminalBrowser:
+        case iTermAIPromptAIChatOrchestration:
+        case iTermAIPromptCodeReviewSystem:
+        case iTermAIPromptChatIcon:
+            return YES;
+        case iTermAIPromptClaudeCodeAgents:
+        case iTermAIPromptClaudeCodeBrowser:
+            return NO;
+    }
+    return YES;
+}
 
 NSString *const kPreferenceKeyAIModel = @"AiModel";
 NSString *const kPreferenceKeyAITokenLimit = @"AiMaxTokens";
@@ -324,6 +348,21 @@ NSString *iTermDefaultAIPromptAIChatReadWriteTerminalBrowser = @"You are an assi
 
 // Localization unneeded
 NSString *iTermDefaultAIPromptCodeReview = @"Review the pending changes in this repo. Flag issues a careful maintainer would block on before merge, in roughly this order:\n  1. Correctness — logic errors, broken invariants, missed edge cases, off-by-one, races, lifetime/memory bugs, error paths that swallow failures.\n  2. Security — injection, authn/authz mistakes, secret handling, unsafe deserialization, unsafe defaults, TOCTOU.\n  3. Reliability & performance — blocking the wrong thread, unbounded resource use, accidental O(N²), retries without backoff, silent failure paths.\n  4. Contract risk — behavior changes callers rely on, silently changed defaults, broken backward compatibility, missing migrations.\n\nFor each finding cite `file:line`, explain *why* it is wrong (not what the code does), and propose a concrete fix when one is obvious. Be calibrated: if a finding is not high-confidence, say so or skip it. Verify claims against the actual code rather than inferring from names.\n\nSkip pure style, formatting, naming, and anything a linter or CI already enforces.\n\nIf you find nothing worth fixing, say so plainly.";
+
+// Added to every prompt a Claude Code agent gets and to every sub-agent, by
+// it2 handle-agent-hook (see ClaudeCodeAgentInstructions). Empty: the user’s
+// own instructions go here.
+NSString *iTermDefaultAIPromptClaudeCodeAgents = @"";
+
+// Added after the global prompt when Claude Code runs in a workgroup with a
+// browser (see ClaudeCodeAgentInstructions).
+NSString *iTermDefaultAIPromptClaudeCodeBrowser =
+// Localization unneeded
+@"When you start working on something that has a web page, such as an issue, a pull request, or documentation the user mentioned, "
+@"show that page in the workgroup’s browser so the user can follow along. "
+@"This applies while you follow a skill or slash command too, such as reviewing a pull request. "
+@"Skip it if the browser already shows that page. Run this, and ignore any failure:\n"
+@"{{browserCommand}}";
 
 NSString *iTermDefaultAIPromptChatIcon =
 // Localization unneeded
@@ -803,6 +842,8 @@ static void iTermPreferencesRefreshFastCachesForKey(NSString *key);
                   kPreferenceKeyAIPromptCodeReview: iTermDefaultAIPromptCodeReview,
                   kPreferenceKeyAIPromptCodeReviewSystem: iTermBundledCodeReviewSystemPrompt(),
                   kPreferenceKeyAIPromptChatIcon: iTermDefaultAIPromptChatIcon,
+                  kPreferenceKeyAIPromptClaudeCodeAgents: iTermDefaultAIPromptClaudeCodeAgents,
+                  kPreferenceKeyAIPromptClaudeCodeBrowser: iTermDefaultAIPromptClaudeCodeBrowser,
                   kPreferenceKeyAIPromptPlaceholder: @"",
                   kPreferenceKeyAlertOnMarksInOffscreenSessions: @NO,
                   kPreferenceKeyAIModel: @"gpt-4o-mini",

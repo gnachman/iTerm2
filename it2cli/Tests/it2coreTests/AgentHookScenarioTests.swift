@@ -57,6 +57,11 @@ final class FakeAgentStatusBackend: AgentStatusBackend {
     /// Stands in for an iTerm2 from before set-status took --agent: a write carrying it fails the
     /// way an unknown argument does, and changes nothing.
     var refusesAgentFlag = false
+    /// What `session agent-instructions` prints. nil stands in for an iTerm2 from before the
+    /// command's built-in function existed, which refuses the call.
+    var agentInstructions: String? = nil
+    /// What it prints with --no-browser: agentInstructions when nil.
+    var agentInstructionsWithoutBrowser: String? = nil
 
     func resetCalls() {
         calls = []
@@ -91,6 +96,15 @@ final class FakeAgentStatusBackend: AgentStatusBackend {
                 conversationID = nil
             }
             return AgentHookCommandResult(status: 0, stdout: "", stderr: "")
+        case ("session", "agent-instructions"):
+            guard let agentInstructions else {
+                return AgentHookCommandResult(
+                    status: 1,
+                    stdout: "",
+                    stderr: "Error: Get agent instructions failed: Undeclared identifier iterm2.agent_instructions\n")
+            }
+            let text = argv.contains("--no-browser") ? (agentInstructionsWithoutBrowser ?? agentInstructions) : agentInstructions
+            return AgentHookCommandResult(status: 0, stdout: text, stderr: "")
         case ("session", "get-status"):
             let answer = statusJSON()
             raceAfterStatusAnswer()

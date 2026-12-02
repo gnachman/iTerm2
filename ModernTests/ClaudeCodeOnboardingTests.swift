@@ -530,4 +530,24 @@ final class ClaudeCodeOnboardingTests: XCTestCase {
                                                                      newConfigDirectory: configDir))
         XCTAssertEqual(ccStatusCount(inConfigDirectory: configDir), ClaudeCodeOnboarding.hookEventNames.count)
     }
+
+    // Try It Now adds only the workgroup, which is not an install: the menu must not say
+    // Reinstall and the browser offer for earlier installs must not appear. Any real piece of
+    // an install, or the sticky flag a stripped install leaves, counts.
+    func testIntegrationInstalledIgnoresTheTrialWorkgroup() {
+        XCTAssertFalse(ClaudeCodeOnboarding.integrationInstalled(hooksInstalled: false,
+                                                                 triggersInstalled: false,
+                                                                 completed: false,
+                                                                 remoteHookPresent: false))
+        let one: [(Bool, Bool, Bool, Bool)] = [(true, false, false, false),
+                                               (false, true, false, false),
+                                               (false, false, true, false),
+                                               (false, false, false, true)]
+        for (hooks, triggers, completed, remote) in one {
+            XCTAssertTrue(ClaudeCodeOnboarding.integrationInstalled(hooksInstalled: hooks,
+                                                                    triggersInstalled: triggers,
+                                                                    completed: completed,
+                                                                    remoteHookPresent: remote))
+        }
+    }
 }

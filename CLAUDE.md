@@ -15,6 +15,7 @@
 - When renaming a file tracked by git (and almost all of them are) use `git mv` instead of `mv`
 - Always merge pull requests with squash and merge (`gh pr merge <n> --squash`). Merge commits are banned: never use `--merge` or `--rebase`, and never create a merge commit by hand. Keep master history linear, one commit per PR.
 - To make a debug build run `tools/build.sh` (or `tools/build.sh Development`). This saves logs to `tmp/build.log` and shows only errors/warnings on failure.
+- The app bundles the checked-in `it2cli/bin/it2`, so after changing anything in `it2cli/Sources`, rebuild it with `make paranoid-it2cli`. It produces `it2cli/bin/it2`. Don't use the `it2cli` target: `paranoid-it2cli` runs the same build in a sandbox with a minimal PATH, which keeps Homebrew dependencies out.
 - Little scripts or text files that are used for manual testing of features go in tests/
 - The deployment target for iTerm2 is macOS 13. You don't need to perform availability checks for older versions.
 - Don't replace curly quotes with straight quotes. Same for apostrophes and single quotes. If you need help typing a curly quote, just ask. Here are some you can copy and paste: ‘’“”

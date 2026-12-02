@@ -39,15 +39,6 @@ private final class FakeRemoteFiles: ClaudeCodeRemoteFiles {
         return true
     }
 
-    func append(_ path: String, _ data: Data) async -> Bool {
-        writes.append(path)
-        guard !failWrites else {
-            return false
-        }
-        files[path, default: Data()].append(data)
-        return true
-    }
-
     func isExecutable(_ path: String) async -> Bool {
         return executables.contains(path)
     }
@@ -313,6 +304,26 @@ final class ClaudeCodeRemoteHooksTests: XCTestCase {
         XCTAssertEqual(status, .broken)
     }
 
+    // An install from before SubagentStart was added still reports status, so it is healthy, but
+    // not for the browser setup, which needs sub-agents to get the workgroup's instructions.
+    func testMissingOptionalEventIsBrokenOnlyWhenAskedFor() async throws {
+        let files = try makeFiles()
+        _ = await Hooks.install(files: files, settingsPath: settingsPath, home: home)
+        let complete = await Hooks.status(files: files, settingsPath: settingsPath, home: home,
+                                          includingOptional: true)
+        XCTAssertEqual(complete, .healthy)
+        var written = try settings(files)
+        var hooks = try XCTUnwrap(written["hooks"] as? [String: Any])
+        XCTAssertNotNil(hooks.removeValue(forKey: "SubagentStart"))
+        written["hooks"] = hooks
+        files.files[settingsPath] = try ClaudeCodeHookSettings.serialized(written)
+        let forStatus = await Hooks.status(files: files, settingsPath: settingsPath, home: home)
+        XCTAssertEqual(forStatus, .healthy)
+        let forBrowser = await Hooks.status(files: files, settingsPath: settingsPath, home: home,
+                                            includingOptional: true)
+        XCTAssertEqual(forBrowser, .broken)
+    }
+
     // The entries are there but the wrapper they run is gone.
     func testMissingWrapperIsBroken() async throws {
         let files = try makeFiles()
@@ -520,37 +531,6 @@ final class ClaudeCodeRemoteHooksTests: XCTestCase {
         } else {
             XCTFail("an unreadable file must not read as missing")
         }
-    }
-
-    // CLAUDE.md is appended to without being read: what was there stays, a new file and its
-    // folders are made, and a symlinked file stays a symlink.
-    nonisolated func testPythonAppendKeepsWhatWasThere() throws {
-        let dir = try scratchDirectory()
-        defer { try? FileManager.default.removeItem(atPath: dir) }
-        let fresh = dir + "/new/claude/CLAUDE.md"
-        XCTAssertEqual(try runPython(ClaudeCodeRemotePython.append(path: fresh, data: Data("one".utf8))), "ok")
-        XCTAssertEqual(FileManager.default.contents(atPath: fresh), Data("one".utf8))
-
-        let target = dir + "/dotfiles-CLAUDE.md"
-        FileManager.default.createFile(atPath: target, contents: Data("mine\n".utf8))
-        let link = dir + "/CLAUDE.md"
-        try FileManager.default.createSymbolicLink(atPath: link, withDestinationPath: target)
-        XCTAssertEqual(try runPython(ClaudeCodeRemotePython.append(path: link, data: Data("\n\nadded\n".utf8))), "ok")
-        XCTAssertEqual(try FileManager.default.destinationOfSymbolicLink(atPath: link), target)
-        XCTAssertEqual(FileManager.default.contents(atPath: target), Data("mine\n\n\nadded\n".utf8))
-    }
-
-    // A retry after a missed deadline mustn't add a second copy of what the
-    // first request may already have appended.
-    nonisolated func testPythonAppendDoesNotRepeatWhatTheFileEndsWith() throws {
-        let dir = try scratchDirectory()
-        defer { try? FileManager.default.removeItem(atPath: dir) }
-        let path = dir + "/CLAUDE.md"
-        FileManager.default.createFile(atPath: path, contents: Data("mine\n".utf8))
-        let block = Data("\n\nadded\n".utf8)
-        XCTAssertEqual(try runPython(ClaudeCodeRemotePython.append(path: path, data: block)), "ok")
-        XCTAssertEqual(try runPython(ClaudeCodeRemotePython.append(path: path, data: block)), "ok")
-        XCTAssertEqual(FileManager.default.contents(atPath: path), Data("mine\n\n\nadded\n".utf8))
     }
 
     nonisolated func testPythonExecutableCheck() throws {

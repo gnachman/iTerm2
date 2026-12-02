@@ -18,14 +18,18 @@ import Foundation
 /// another value (~/.codex/hooks.json, SubagentStart and Interrupt, a 3 second timeout on
 /// Interrupt and SessionEnd, `--agent codex`), and neither install should need rewriting for it.
 struct AgentHookDescriptor {
-    /// Events that must each have our entry.
+    /// Events that each get our entry.
     let eventNames: [String]
+    /// Events in `eventNames` an install can lack and still work (see
+    /// ClaudeCodeOnboarding.optionalHookEventNames).
+    let optionalEventNames: Set<String>
     /// Per-event timeout in seconds, written into the entry. Absent means the agent's default.
     let timeouts: [String: Int]
     /// Appended to `handle-agent-hook`, already shell-safe.
     let extraArguments: [String]
 
     static let claudeCode = AgentHookDescriptor(eventNames: ClaudeCodeOnboarding.hookEventNames,
+                                                optionalEventNames: ClaudeCodeOnboarding.optionalHookEventNames,
                                                 timeouts: [:],
                                                 extraArguments: [])
 }
@@ -213,16 +217,19 @@ enum ClaudeCodeHookSettings {
         return result
     }
 
-    /// The commands of ours, per event, or nil when some event has none. The caller decides what
-    /// else a healthy install needs (the executable must exist, for one).
+    /// The commands of ours, per event, or nil when some event has none. Optional events count
+    /// only when `includingOptional`. The caller decides what else a healthy install needs (the
+    /// executable must exist, for one).
     static func ourCommandsCoveringEveryEvent(_ settings: [String: Any],
                                               descriptor: AgentHookDescriptor,
+                                              includingOptional: Bool = false,
                                               isOurs: (String) -> Bool) -> [String: [String]]? {
         guard let hooks = settings["hooks"] as? [String: Any] else {
             return nil
         }
         var result = [String: [String]]()
-        for eventName in descriptor.eventNames {
+        for eventName in descriptor.eventNames
+        where includingOptional || !descriptor.optionalEventNames.contains(eventName) {
             let groups = (hooks[eventName] as? [[String: Any]]) ?? []
             let commands = groups.flatMap { group -> [String] in
                 let entries = (group["hooks"] as? [[String: Any]]) ?? []
