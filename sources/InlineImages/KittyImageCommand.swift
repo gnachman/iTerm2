@@ -420,9 +420,9 @@ class KittyImageCommand: NSObject {
     }
 
     struct AnimationFrameLoading {
-        enum AnimationComposition: String {
-            case fullAlphaBlend = "0"
-            case simpleReplacement = "1"
+        enum AnimationComposition: UInt32 {
+            case fullAlphaBlend = 0
+            case simpleReplacement = 1
         }
         // Region of image to replace
         var x: UInt32
@@ -464,7 +464,7 @@ class KittyImageCommand: NSObject {
             c = keys.c
             r = keys.r
             z = keys.z
-            guard let animationComposition = AnimationComposition(rawValue: String(keys.X)) else {
+            guard let animationComposition = AnimationComposition(rawValue: keys.X) else {
                 return nil
             }
             self.animationComposition = animationComposition
@@ -473,9 +473,9 @@ class KittyImageCommand: NSObject {
     }
 
     struct AnimationFrameComposition {
-        enum BlendingMode: String {
-            case fullAlphaBlending = "0"
-            case simplerOverwrite = "1"
+        enum BlendingMode: UInt32 {
+            case fullAlphaBlending = 0
+            case simplerOverwrite = 1
         }
 
         var c: UInt32
@@ -505,7 +505,7 @@ class KittyImageCommand: NSObject {
             h = keys.h
             X = keys.X
             Y = keys.Y
-            guard let blendingMode = BlendingMode(rawValue: String(keys.C)) else {
+            guard let blendingMode = BlendingMode(rawValue: keys.C) else {
                 return nil
             }
             self.blendingMode = blendingMode
@@ -513,11 +513,11 @@ class KittyImageCommand: NSObject {
     }
 
     struct AnimationControl {
-        enum AnimationMode: String {
-            case noMode = "0"
-            case stop = "1"
-            case runAndWait = "2"
-            case runWithoutWaiting = "3"
+        enum AnimationMode: UInt32 {
+            case noMode = 0
+            case stop = 1
+            case runAndWait = 2
+            case runWithoutWaiting = 3
         }
 
         var animationMode: AnimationMode  // s
@@ -534,7 +534,7 @@ class KittyImageCommand: NSObject {
             number = keys.I
             placement = keys.p
             q = keys.q
-            guard let animationMode = AnimationMode(rawValue: String(keys.s)) else {
+            guard let animationMode = AnimationMode(rawValue: keys.s) else {
                 return nil
             }
             self.animationMode = animationMode

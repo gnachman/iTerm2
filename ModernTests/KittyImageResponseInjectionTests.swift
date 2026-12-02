@@ -128,7 +128,23 @@ final class KittyImageResponseInjectionTests: XCTestCase {
         let b64 = Data("x\(injectedCommand)".utf8).base64EncodedString()
         controller.execute(command: KittyImageCommand("a=t,f=100,t=s,i=1;\(b64)")!)
 
-        XCTAssertEqual(delegate.lastMessage, "\u{1B}_Gi=1;EBADF:Failed to read shared memory\u{1B}\\")
+        XCTAssertEqual(delegate.lastMessage, "\u{1B}_Gi=1;EBADF:Failed to read image file\u{1B}\\")
+    }
+
+    // A name holding escape and control bytes and a shell command never reaches the reply, from
+    // any of the three media that name a file or an object: every failure to read gets one fixed
+    // text.
+    func testNoMediumEchoesControlBytesOrTheName() {
+        let hostile = "a\u{1B}]0;x\u{07}b\r\nc\u{7F}\(injectedCommand)"
+        let names = ["f": "/tmp/" + hostile,
+                     "t": "/tmp/tty-graphics-protocol-" + hostile,
+                     "s": hostile]
+        for (medium, name) in names.sorted(by: { $0.key < $1.key }) {
+            let (controller, delegate) = makeControllerWithDelegate()
+            let b64 = Data(name.utf8).base64EncodedString()
+            controller.execute(command: KittyImageCommand("a=t,f=100,t=\(medium),i=1;\(b64)")!)
+            XCTAssertEqual(delegate.lastMessage, "\u{1B}_Gi=1;EBADF:Failed to read image file\u{1B}\\", medium)
+        }
     }
 }
 

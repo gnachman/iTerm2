@@ -520,8 +520,9 @@ final class KittyProtocolRobustnessTests: XCTestCase {
         XCTAssertEqual(ftruncate(fd, off_t(smallBudget * 2)), 0)
         close(fd)
         run(controller, "a=T,f=100,t=s,i=5;" + base64(name))
-        XCTAssertEqual(delegate.reports.count, 1)
-        XCTAssertTrue(delegate.reports[0].contains("ENOSPC"), delegate.reports.description)
+        // As in kitty, the object is read only up to a bound (here the budget) and what was read
+        // is decoded: these zeros are not a PNG.
+        XCTAssertEqual(delegate.reports, ["\u{1B}_Gi=5;EBADPNG:Not a PNG file\u{1B}\\"])
         // The object is unlinked whether or not it was used.
         let reopened = FileManager.default.it_shmOpen(name, oflag: O_RDONLY, mode: 0)
         XCTAssertEqual(reopened, -1)

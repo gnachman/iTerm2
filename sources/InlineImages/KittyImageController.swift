@@ -399,6 +399,16 @@ class KittyImageController: NSObject {
         return actual == placementCountByImage
     }
 
+    // Test-only: called with the path of a file (t=f) or temporary file (t=t) after the path has
+    // passed its checks and just before the file is opened, so a test can change the file system
+    // at that moment. It is nil in production and nothing sets it from a command.
+    var willOpenFileForTesting: ((String) -> Void)?
+
+    // Test-only: called with the same path once the file is open and known to be a regular file,
+    // and for a temporary file after it has been deleted, before the checks made after opening. It is nil in production and nothing sets it from a
+    // command.
+    var didOpenFileForTesting: ((String) -> Void)?
+
     // The number of times draws() built its draw objects from the placements.
     private(set) var drawsBuildCount = 0
     // The number of placements examined while resolving the positions of relative placements.
@@ -1039,10 +1049,16 @@ class KittyImageController: NSObject {
                                  decodedPayload: Data,
                                  query: Bool) -> Bool {
         DLog("executeTransmit BEGIN - id=\(command.identifier) (0x\(String(command.identifier, radix: 16))) imageNumber=\(command.imageNumber) more=\(command.more) allocationAllowed=\(command.allocationAllowed) query=\(query) payloadLength=\(payload.count) hasDisplay=\(display != nil)")
-        var modifiedCommand = command
+        // kitty's reply to a query names only the image id.
+        var replyKeys = command
         if query {
-            // kitty's reply to a query names only the image id.
-            modifiedCommand.placement = 0
+            replyKeys.placement = 0
+        }
+        var modifiedCommand = replyKeys
+        if command.medium != .direct {
+            // kitty reads a file, a temporary file or a shared memory object at once and ignores
+            // m, so such a transmission is complete, is answered, and is displayed for a=T.
+            modifiedCommand.more = .finalChunk
         }
 
         if command.allocationAllowed && command.imageNumber > 0 {
@@ -1097,11 +1113,8 @@ class KittyImageController: NSObject {
         if refusedBeforeData {
             // The reply names the keys the command gave, not an id chosen for an image number,
             // and is sent even for the first chunk of a chunked upload.
-            var refused = command
+            var refused = replyKeys
             refused.more = .finalChunk
-            if query {
-                refused.placement = 0
-            }
             respondToTransmit(refused, error: error)
             return false
         }
@@ -1191,7 +1204,8 @@ class KittyImageController: NSObject {
             return error
         }
         if command.more == .expectMore {
-            // First chunk of a new multipart transmission: start accumulating.
+            // First chunk of a new multipart transmission: start accumulating. Only the direct
+            // medium has chunks: executeTransmit treats any other medium as m=0.
             DLog("reallyExecuteTransmit: creating new accumulator with id=\(command.identifier) (0x\(String(command.identifier, radix: 16))) decodedBytes=\(decodedPayload.count)")
             accumulator = Accumulator(transmission: command, decodedData: decodedPayload, query: query, display: display)
             return nil
@@ -1288,40 +1302,62 @@ class KittyImageController: NSObject {
                                   payload: String,
                                   query: Bool) -> String? {
         DLog("loadTransmission: medium=\(command.medium)")
+        let read: Data?
         switch command.medium {
         case .direct:
-            return executeTransmitDirect(command, decodedData: decodedData, query: query)
+            return processTransmittedData(command, data: decodedData, query: query)
         case .file:
-            return executeTransmitFile(command, payload: payload, query: query)
+            read = readFileMedium(command, payload: payload)
         case .temporaryFile:
-            return executeTransmitTemporaryFile(command, payload: payload, query: query)
+            read = readTemporaryFileMedium(command, payload: payload)
         case .sharedMemory:
-            return executeTransmitSharedMemory(command, payload: payload, query: query)
+            read = readSharedMemoryMedium(command, payload: payload)
         }
+        guard let read else {
+            return Self.fileReadFailedError
+        }
+        let error = processTransmittedData(command, data: read, query: query)
+        if let error, command.medium == .file, Self.fileMediumAnswersEveryFailureAlike {
+            RLog("loadTransmission: ERROR - \(error)")
+            return Self.fileReadFailedError
+        }
+        return error
     }
 
-    // Direct (the data is transmitted within the escape code itself). `decodedData` is the
-    // payload already decoded from base64.
-    private func executeTransmitDirect(_ command: KittyImageCommand.ImageTransmission,
-                                       decodedData: Data,
-                                       query: Bool) -> String? {
-        DLog("executeTransmitDirect BEGIN - id=\(command.identifier) (0x\(String(command.identifier, radix: 16))) format=\(command.format) compression=\(command.compression) decodedDataLength=\(decodedData.count)")
+    // Whether a transmission from a file (t=f) whose data was read but could not be used gets the
+    // same reply as a file that could not be read. A file named by t=f may lie anywhere outside
+    // the deny list. kitty answers data that cannot be decoded with the decoder's error, such as
+    // “EBADPNG:Not a PNG file”, which tells a program, perhaps on a remote host, what kind of
+    // data a file holds. Every failure after the path is accepted therefore gets the read
+    // failure. A transmission that succeeds is still answered OK, as in kitty, so this does not
+    // hide that a readable file exists. Temporary files, which must be in a temporary directory
+    // and have “tty-graphics-protocol” in their path, and shared memory objects get kitty's
+    // replies.
+    private static let fileMediumAnswersEveryFailureAlike = true
+
+    // Inflates the transmission's data when it is compressed and then decodes it, whatever
+    // medium it came from, as kitty's process_image_data does. `data` is the decoded payload of
+    // a direct transmission or the bytes read from a file or shared memory object.
+    private func processTransmittedData(_ command: KittyImageCommand.ImageTransmission,
+                                        data compressedOrRaw: Data,
+                                        query: Bool) -> String? {
+        DLog("processTransmittedData BEGIN - id=\(command.identifier) (0x\(String(command.identifier, radix: 16))) format=\(command.format) compression=\(command.compression) dataLength=\(compressedOrRaw.count)")
         let data: Data
         switch command.compression {
         case .zlib:
-            switch inflatePayload(decodedData, of: command) {
+            switch inflatePayload(compressedOrRaw, of: command) {
             case .inflated(let inflated):
                 data = inflated
             case .failed(let error):
-                DLog("executeTransmitDirect: ERROR - \(error)")
+                DLog("processTransmittedData: ERROR - \(error)")
                 return error
             }
         case .uncompressed:
-            data = decodedData
+            data = compressedOrRaw
         }
-        DLog("executeTransmitDirect: decoded payload to \(data.count) bytes")
+        DLog("processTransmittedData: \(data.count) bytes after inflating")
         let result = handle(command: command, data: data, query: query)
-        DLog("executeTransmitDirect END - handle returned error=\(String(describing: result))")
+        DLog("processTransmittedData END - handle returned error=\(String(describing: result))")
         return result
     }
 
@@ -1355,7 +1391,10 @@ class KittyImageController: NSObject {
     // Inflates a zlib-compressed payload. Raw pixels are inflated as kitty inflates them: in one
     // call into a buffer of exactly the size the image needs, so a stream that holds more
     // fails with Z_BUF_ERROR and one that holds less fails with a size mismatch. A PNG's size is
-    // not known before it is inflated, so it may inflate to anything up to the data limit.
+    // not known before it is inflated, so it may inflate to anything up to the data limit. This
+    // differs from kitty, which inflates a PNG into a buffer of exactly S bytes (102400 when S
+    // is absent), so that in kitty a compressed PNG loads only when S is its inflated size, and
+    // never from a file read with S set to the compressed size.
     private func inflatePayload(_ compressed: Data,
                                 of command: KittyImageCommand.ImageTransmission) -> InflatedPayload {
         let bytesPerPixel: Int
@@ -1810,13 +1849,62 @@ class KittyImageController: NSObject {
         }
     }
 
-    func executeTransmitFile(_ command: KittyImageCommand.ImageTransmission,
-                             payload: String,
-                             query: Bool) -> String? {
-        DLog("executeTransmitFile: id=\(command.identifier) (0x\(String(command.identifier, radix: 16))) payloadLength=\(payload.count)")
-        let fileURL = Self.resolvedFileTransmissionURL(payload.base64Decoded ?? "")
-        DLog("executeTransmitFile: fileURL=\(fileURL.path)")
-        return handle(command: command, fileURL: fileURL, query: query)
+    // Reads the data of a file transmission (t=f) from the path the payload names, or returns
+    // nil when it cannot be read. The path is resolved and refused if it lies in a denied
+    // directory before the file is opened, and checked again once the file is open.
+    private func readFileMedium(_ command: KittyImageCommand.ImageTransmission,
+                                payload: String) -> Data? {
+        guard let name = payload.base64Decoded else {
+            RLog("readFileMedium: ERROR - the name is not base64")
+            return nil
+        }
+        let path = Self.resolvedFileTransmissionURL(name).path
+        DLog("readFileMedium: id=\(command.identifier) path=\(path)")
+        guard !Self.fileTransmissionPathIsDenied(path) else {
+            RLog("readFileMedium: ERROR - the path is in a denied directory")
+            return nil
+        }
+        let budget = maximumDataSize
+        return readRegularFile(command, path: path, opened: { fd, openedFile in
+            // A file named by t=f is refused when it is larger than the data budget, whatever
+            // part of it S and O choose, so that t=f, which can name a file anywhere outside the
+            // deny list, never reads any part of a large file. kitty reads part of any file, as
+            // iTerm2 does for temporary files and shared memory.
+            guard openedFile.st_size <= off_t(budget) else {
+                RLog("readFileMedium: ERROR - the file is \(openedFile.st_size) bytes, more than \(budget)")
+                return false
+            }
+            // Something may have replaced a directory in the path with a symlink after the path
+            // was checked. The path of the file actually opened, as the system reports it for
+            // the descriptor, must not be in a denied directory. This must come before anything
+            // below looks the name up again: for a file with several hard links, F_GETPATH
+            // reports the name looked up most recently, so resolving or stat-ing the name first
+            // would make it report the allowed name.
+            var openedPath = [CChar](repeating: 0, count: Int(MAXPATHLEN))
+            guard fcntl(fd, F_GETPATH, &openedPath) != -1 else {
+                RLog("readFileMedium: ERROR - F_GETPATH failed: \(String(cString: strerror(errno)))")
+                return false
+            }
+            guard !Self.fileTransmissionPathIsDenied(String(cString: openedPath)) else {
+                RLog("readFileMedium: ERROR - the opened file is in a denied directory")
+                return false
+            }
+            // The name must also still resolve to an allowed path that is the file that was
+            // opened.
+            let again = Self.resolvedFileTransmissionURL(name).path
+            guard !Self.fileTransmissionPathIsDenied(again) else {
+                RLog("readFileMedium: ERROR - the path now resolves into a denied directory")
+                return false
+            }
+            var current = stat()
+            guard stat(again, &current) == 0,
+                  current.st_dev == openedFile.st_dev,
+                  current.st_ino == openedFile.st_ino else {
+                RLog("readFileMedium: ERROR - the path no longer names the file that was opened")
+                return false
+            }
+            return true
+        })
     }
 
     // Resolves the path named by a t=f command: symlinks are followed and "." and ".." removed.
@@ -1827,53 +1915,199 @@ class KittyImageController: NSObject {
         return URL(fileURLWithPath: path).resolvingSymlinksInPath().standardizedFileURL.absoluteURL
     }
 
-    func executeTransmitTemporaryFile(_ command: KittyImageCommand.ImageTransmission,
-                                      payload: String,
-                                      query: Bool) -> String? {
-        DLog("executeTransmitTemporaryFile: id=\(command.identifier) (0x\(String(command.identifier, radix: 16))) payloadLength=\(payload.count)")
+    // Reads the data of a temporary file transmission (t=t), or returns nil when it cannot be
+    // read. The file must be in /tmp or the temporary directory and have
+    // “tty-graphics-protocol” in its path. kitty reads a temporary file anywhere and only
+    // deletes it under those conditions. A regular file that is opened is deleted whether or not
+    // its data turns out to be usable.
+    private func readTemporaryFileMedium(_ command: KittyImageCommand.ImageTransmission,
+                                         payload: String) -> Data? {
+        guard let name = payload.base64Decoded else {
+            RLog("readTemporaryFileMedium: ERROR - the name is not base64")
+            return nil
+        }
         let tempPath = FileManager.default.temporaryDirectory.resolvingSymlinksInPath().standardizedFileURL.path
-        let fileURL = URL(fileURLWithPath: payload.base64Decoded ?? "").resolvingSymlinksInPath().standardizedFileURL.absoluteURL
-        DLog("executeTransmitTemporaryFile: fileURL=\(fileURL.path) tempPath=\(tempPath)")
-        if !fileURL.path.hasPrefix("/tmp/") && !fileURL.path.hasPrefix(tempPath) {
-            RLog("executeTransmitTemporaryFile: ERROR - invalid filename (not in /tmp/ or tempPath)")
-            return "EBADF:Invalid filename"
+        let path = URL(fileURLWithPath: name).resolvingSymlinksInPath().standardizedFileURL.absoluteURL.path
+        DLog("readTemporaryFileMedium: id=\(command.identifier) path=\(path) tempPath=\(tempPath)")
+        if !path.hasPrefix("/tmp/") && !path.hasPrefix(tempPath + "/") {
+            RLog("readTemporaryFileMedium: ERROR - the path is not in /tmp/ or the temporary directory")
+            return nil
         }
-        guard fileURL.path.contains("tty-graphics-protocol") else {
-            RLog("executeTransmitTemporaryFile: ERROR - bad filename (missing tty-graphics-protocol)")
-            return "EBADF:Bad filename"
+        guard path.contains("tty-graphics-protocol") else {
+            RLog("readTemporaryFileMedium: ERROR - the path lacks tty-graphics-protocol")
+            return nil
         }
-        // Read through a descriptor opened without following a symlink, check that it is a regular
-        // file, and only then delete it. Deleting by path before checking would remove a
-        // directory with a matching name, recursively.
-        let fd = open(fileURL.path, O_RDONLY | O_NOFOLLOW)
+        return readRegularFile(command, path: path, didOpenRegularFile: {
+            // unlink never removes a directory, and only a regular file gets here.
+            unlink(path)
+        })
+    }
+
+    // Reads part of the regular file at `path`, which has passed its caller's path checks, as
+    // kitty's read_img_file does, or returns nil when it cannot be read. The file is opened once,
+    // without following a symlink in its last component and without blocking (opening a FIFO
+    // would otherwise wait for a writer), and is read only if the descriptor is a regular file.
+    // `didOpenRegularFile` is called once the descriptor is known to be a regular file. Then
+    // `opened`, given the descriptor and its status, decides whether the file may be read.
+    private func readRegularFile(_ command: KittyImageCommand.ImageTransmission,
+                                 path: String,
+                                 didOpenRegularFile: (() -> Void)? = nil,
+                                 opened: ((Int32, stat) -> Bool)? = nil) -> Data? {
+        var pathStatus = stat()
+        // Only a regular file is opened at all, because opening a device can have side effects.
+        guard lstat(path, &pathStatus) == 0, (pathStatus.st_mode & S_IFMT) == S_IFREG else {
+            RLog("readRegularFile: ERROR - not a regular file")
+            return nil
+        }
+        willOpenFileForTesting?(path)
+        let fd = open(path, O_RDONLY | O_NONBLOCK | O_NOFOLLOW | O_CLOEXEC)
         guard fd >= 0 else {
-            RLog("executeTransmitTemporaryFile: ERROR - could not open: \(String(cString: strerror(errno)))")
-            return "EBADF:Could not open file"
+            RLog("readRegularFile: ERROR - could not open: \(String(cString: strerror(errno)))")
+            return nil
         }
         defer {
             close(fd)
         }
-        var st = stat()
-        guard fstat(fd, &st) == 0, (st.st_mode & S_IFMT) == S_IFREG else {
-            RLog("executeTransmitTemporaryFile: ERROR - not a regular file")
-            return "EBADF:Not a file"
+        var status = stat()
+        guard fstat(fd, &status) == 0, (status.st_mode & S_IFMT) == S_IFREG else {
+            RLog("readRegularFile: ERROR - the opened file is not a regular file")
+            return nil
         }
-        // It is a regular file transmitted for us to consume, so it is deleted whatever happens
-        // next. unlink never removes a directory.
-        unlink(fileURL.path)
-        guard Int64(st.st_size) <= Int64(maximumDataSize) else {
-            RLog("executeTransmitTemporaryFile: ERROR - file is \(st.st_size) bytes, more than \(maximumDataSize)")
-            return Self.dataTooLargeError
+        didOpenRegularFile?()
+        didOpenFileForTesting?(path)
+        if let opened, !opened(fd, status) {
+            return nil
         }
-        guard let content = try? FileHandle(fileDescriptor: fd, closeOnDealloc: false).readToEnd() else {
-            RLog("executeTransmitTemporaryFile: ERROR - read failed")
-            return "EBADF:Could not read file"
+        // O_NONBLOCK only kept the open from waiting. It has no effect on reading a regular file,
+        // whose reads never return EAGAIN, but it is cleared so that nothing depends on that.
+        let flags = fcntl(fd, F_GETFL)
+        if flags >= 0 {
+            _ = fcntl(fd, F_SETFL, flags & ~O_NONBLOCK)
         }
-        return handle(command: command, data: content, query: query)
+        let available = Self.bytesAvailable(size: status.st_size, offset: command.offset)
+        let count = bytesToRead(command, available: available)
+        DLog("readRegularFile: size=\(status.st_size) offset=\(command.offset) S=\(command.size) reading \(count) bytes")
+        guard count > 0 else {
+            return Data()
+        }
+        var data = Data(count: count)
+        var used = 0
+        let succeeded = data.withUnsafeMutableBytes { (buffer: UnsafeMutableRawBufferPointer) -> Bool in
+            guard let base = buffer.baseAddress else {
+                return false
+            }
+            while used < count {
+                // The offset is at most UInt32.max and `used` at most the data budget, so the
+                // sum fits in off_t.
+                let n = pread(fd, base + used, count - used, off_t(command.offset) + off_t(used))
+                if n < 0 {
+                    if errno == EINTR {
+                        continue
+                    }
+                    RLog("readRegularFile: ERROR - read failed: \(String(cString: strerror(errno)))")
+                    return false
+                }
+                if n == 0 {
+                    // The file is shorter than its size said, perhaps because it was truncated
+                    // after fstat. The short data is reported as too little data.
+                    break
+                }
+                used += n
+            }
+            return true
+        }
+        guard succeeded else {
+            return nil
+        }
+        data.count = used
+        return data
     }
 
-    private func filenameIsSafe(fileURL: URL) -> Bool {
-        return !Self.fileTransmissionPathIsDenied(fileURL.path)
+    // The number of bytes after `offset` in a file or object of `size` bytes, or 0 when the
+    // offset is at or past the end.
+    private static func bytesAvailable(size: off_t, offset: UInt) -> UInt64 {
+        let size = UInt64(max(size, 0))
+        let offset = UInt64(offset)
+        return offset < size ? size - offset : 0
+    }
+
+    // The number of bytes to read from a file or shared memory object, as kitty computes it: S,
+    // or everything after the offset when S is 0, but no more than the image can use. Raw pixels
+    // that are not compressed can use exactly width x height x bytes per pixel; compressed data
+    // and PNG data can use anything. It is also never more than the limit on one transmission's
+    // data, so the buffer is bounded before it is allocated.
+    private func bytesToRead(_ command: KittyImageCommand.ImageTransmission, available: UInt64) -> Int {
+        let requested = command.size != 0 ? UInt64(command.size) : available
+        var usable = UInt64(maximumDataSize)
+        if command.compression == .uncompressed {
+            let bytesPerPixel: UInt64?
+            switch command.format {
+            case .raw24:
+                bytesPerPixel = 3
+            case .raw32:
+                bytesPerPixel = 4
+            case .png, .unknown:
+                bytesPerPixel = nil
+            }
+            if let bytesPerPixel {
+                let (pixels, pixelsOverflow) = UInt64(command.width).multipliedReportingOverflow(by: UInt64(command.height))
+                let (needed, neededOverflow) = pixels.multipliedReportingOverflow(by: bytesPerPixel)
+                if !pixelsOverflow && !neededOverflow {
+                    usable = min(usable, needed)
+                }
+            }
+        }
+        return Int(min(requested, usable))
+    }
+
+    // Reads the data of a shared memory transmission (t=s), or returns nil when it cannot be
+    // read. The object is unlinked once it has been opened, whatever happens next, and is closed.
+    // On macOS a shared memory object cannot be read with read(), only mapped, and it cannot be
+    // resized once created, so the mapping cannot shrink while it is copied.
+    private func readSharedMemoryMedium(_ command: KittyImageCommand.ImageTransmission,
+                                        payload: String) -> Data? {
+        guard let name = payload.base64Decoded else {
+            RLog("readSharedMemoryMedium: ERROR - the name is not base64")
+            return nil
+        }
+        let fd = FileManager.default.it_shmOpen(name, oflag: O_RDONLY, mode: 0)
+        guard fd >= 0 else {
+            RLog("readSharedMemoryMedium: ERROR - could not open: \(String(cString: strerror(errno)))")
+            return nil
+        }
+        defer {
+            _ = shm_unlink(name)
+            _ = close(fd)
+        }
+        var status = stat()
+        guard fstat(fd, &status) == 0 else {
+            RLog("readSharedMemoryMedium: ERROR - fstat failed: \(String(cString: strerror(errno)))")
+            return nil
+        }
+        // Never more than the object holds after the offset, so the mapping stays inside it. A
+        // smaller object is reported as too little data.
+        let available = Self.bytesAvailable(size: status.st_size, offset: command.offset)
+        let count = min(bytesToRead(command, available: available), Int(available))
+        DLog("readSharedMemoryMedium: size=\(status.st_size) offset=\(command.offset) S=\(command.size) reading \(count) bytes")
+        guard count > 0 else {
+            // mmap of nothing fails, and there is nothing to copy.
+            return Data()
+        }
+        // mmap needs an offset that is a multiple of the page size.
+        let pageSize = UInt64(getpagesize())
+        let offset = UInt64(command.offset)
+        let pageStart = offset - offset % pageSize
+        let delta = Int(offset - pageStart)
+        let mapSize = count + delta
+        guard let pointer = mmap(nil, mapSize, PROT_READ, MAP_SHARED, fd, off_t(pageStart)),
+              pointer != MAP_FAILED else {
+            RLog("readSharedMemoryMedium: ERROR - mmap failed: \(String(cString: strerror(errno)))")
+            return nil
+        }
+        defer {
+            _ = munmap(pointer, mapSize)
+        }
+        return Data(bytes: pointer + delta, count: count)
     }
 
     // Directories that t=f refuses to read from, with everything inside them. Written as
@@ -1915,123 +2149,6 @@ class KittyImageController: NSObject {
     // The real reason goes to the log only.
     private static let fileReadFailedError = "EBADF:Failed to read image file"
 
-    private func handle(command: KittyImageCommand.ImageTransmission,
-                        fileURL: URL,
-                        query: Bool) -> String? {
-        DLog("handle(fileURL) BEGIN - id=\(command.identifier) (0x\(String(command.identifier, radix: 16))) fileURL=\(fileURL.path)")
-        do {
-            let values = try fileURL.resourceValues(forKeys: [.isRegularFileKey])
-            guard values.isRegularFile == true else {
-                DLog("handle(fileURL): ERROR - not a regular file")
-                return Self.fileReadFailedError
-            }
-            guard filenameIsSafe(fileURL: fileURL) else {
-                RLog("handle(fileURL): ERROR - unsafe filename")
-                return Self.fileReadFailedError
-            }
-            if let size = try fileURL.resourceValues(forKeys: [.fileSizeKey]).fileSize,
-               size > maximumDataSize {
-                RLog("handle(fileURL): ERROR - file is \(size) bytes, more than \(maximumDataSize)")
-                return Self.fileReadFailedError
-            }
-            let content = try Data(contentsOf: fileURL)
-            DLog("handle(fileURL): read \(content.count) bytes from file")
-            if let error = handle(command: command, data: content, query: query) {
-                RLog("handle(fileURL): ERROR - \(error)")
-                return Self.fileReadFailedError
-            }
-            return nil
-        } catch {
-            RLog("handle(fileURL): ERROR - \(error.localizedDescription)")
-            return Self.fileReadFailedError
-        }
-    }
-
-    private enum SharedMemoryError: Error {
-        case tooLarge
-    }
-
-    func executeTransmitSharedMemory(_ command: KittyImageCommand.ImageTransmission,
-                                     payload: String,
-                                     query: Bool) -> String? {
-        DLog("executeTransmitSharedMemory: id=\(command.identifier) (0x\(String(command.identifier, radix: 16))) payloadLength=\(payload.count)")
-        do {
-            guard let name = payload.base64Decoded else {
-                RLog("executeTransmitSharedMemory: ERROR - invalid name (base64 decode failed)")
-                return "EBADF:Invalid name"
-            }
-            DLog("executeTransmitSharedMemory: shm name=\(name)")
-            let data = try readPOSIXSharedMemory(named: name)
-            DLog("executeTransmitSharedMemory: read \(data.count) bytes from shared memory")
-            return handle(command: command, data: data, query: query)
-        } catch SharedMemoryError.tooLarge {
-            RLog("executeTransmitSharedMemory: ERROR - object is larger than \(maximumDataSize) bytes")
-            return Self.dataTooLargeError
-        } catch {
-            // The reply is written to the PTY's input, so it must never contain error text,
-            // which can quote attacker-chosen names. The real reason goes to the log only.
-            RLog("executeTransmitSharedMemory: ERROR - \(error.localizedDescription)")
-            return "EBADF:Failed to read shared memory"
-        }
-    }
-
-    /// Reads a POSIX shared memory object and then unlinks and closes it.
-    /// - Parameter name: The shm object name, with or without a leading "/".
-    /// - Returns: The contents as `Data`.
-    /// - Throws: A POSIX error if any step fails.
-    func readPOSIXSharedMemory(named name: String) throws -> Data {
-        let fd = FileManager.default.it_shmOpen(name, oflag: O_RDONLY, mode: 0)
-        if fd == -1 {
-            throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EINVAL)
-        }
-
-        var unlinkDone = false
-        defer {
-            if !unlinkDone {
-                _ = shm_unlink(name)
-            }
-            _ = close(fd)
-        }
-
-        var st = stat()
-        if fstat(fd, &st) == -1 {
-            let err = errno
-            _ = shm_unlink(name)
-            unlinkDone = true
-            throw POSIXError(POSIXErrorCode(rawValue: err) ?? .EINVAL)
-        }
-
-        let size = Int(st.st_size)
-        if size > maximumDataSize {
-            _ = shm_unlink(name)
-            unlinkDone = true
-            throw SharedMemoryError.tooLarge
-        }
-        if size == 0 {
-            _ = shm_unlink(name)
-            unlinkDone = true
-            return Data()
-        }
-
-        let ptr = mmap(nil, size, PROT_READ, MAP_SHARED, fd, 0)
-        if ptr == MAP_FAILED {
-            let err = errno
-            _ = shm_unlink(name)
-            unlinkDone = true
-            throw POSIXError(POSIXErrorCode(rawValue: err) ?? .EINVAL)
-        }
-
-        defer {
-            _ = munmap(ptr, size)
-        }
-
-        let data = Data(bytes: ptr!, count: size)
-
-        _ = shm_unlink(name)
-        unlinkDone = true
-
-        return data
-    }
     // Removes control characters from a free-text status/error message before it
     // is embedded in a Kitty graphics protocol response. The response is written
     // to the PTY's input stream, so any attacker-influenced message (notably
@@ -2557,11 +2674,7 @@ class KittyImageController: NSObject {
                              q: command.q)
             return
         }
-        // kitty's parser drops a delete command whose d key is not one of these letters, so such a
-        // command never abandons a chunked transmission.
-        let knownLetters: Set<String> = ["a", "A", "c", "C", "f", "F", "i", "I", "n", "N", "p", "P",
-                                         "q", "Q", "r", "R", "x", "X", "y", "Y", "z", "Z"]
-        if accumulator != nil && knownLetters.contains(command.d) {
+        if accumulator != nil {
             // As in kitty, a delete command abandons a chunked transmission in progress, so its
             // later chunks begin a new transmission.
             DLog("executeDeleteImage: abandoning the chunked transmission in progress")

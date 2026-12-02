@@ -821,6 +821,20 @@ final class KittyGraphicsParsingTests: XCTestCase {
         XCTAssertGreaterThan(cursorY, 1, "the rest of the payload is printed")
     }
 
+    // The byte that takes an APC past the limit is not lost: it is printed with the bytes after
+    // it, as kitty prints everything after its limit.
+    func testByteCrossingTheLimitIsPrinted() {
+        let session = ReportingSession()
+        self.session = session
+        let screen = makeScreen(session)
+        let head = "Ga=t,i=8,f=24,s=1,v=1;"
+        let apc = head + String(repeating: "A", count: 1_048_576 - head.utf8.count)
+        feed(screen, "\u{1b}_" + apc + "XYZ\u{1b}\\")
+        XCTAssertEqual(session.reports, [])
+        let firstLine = screen.compactLineDump().components(separatedBy: "\n").first ?? ""
+        XCTAssertTrue(firstLine.hasPrefix("XYZ."), firstLine)
+    }
+
     // Guard: an APC of exactly 1 MiB is carried out.
     func testAPCOfExactlyTheLimitIsExecuted() {
         let session = ReportingSession()

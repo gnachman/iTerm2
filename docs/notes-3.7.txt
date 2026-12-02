@@ -572,3 +572,9 @@ Bug Fixes:
   error codes, and an image sent in several
   pieces is no longer cut short by another image
   command arriving in the middle.
+- Kitty graphics images sent as a file, a
+  temporary file or shared memory now honor the
+  size, offset and compression keys and load at
+  once even when marked as having more data, and
+  a named pipe given as a temporary file no
+  longer hangs the session.
