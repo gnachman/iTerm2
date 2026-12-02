@@ -64,14 +64,14 @@ final class KittyPlaceholderAnchors: NSObject {
         return draws.contains { $0.anchorRefId != 0 }
     }
 
-    // Whether a view that redraws only its changed lines must redraw everything, given whether
-    // any line changed. A draw placed by placeholders moves when they do, and its old and new
-    // rows need not be among the changed lines, so while any draw is placed that way every
-    // change redraws everything. Telling whether the placeholders really moved would mean
-    // scanning every visible line on each refresh, which costs about as much as the redraw.
-    @objc(refreshNeedsFullRedrawWithDraws:foundDirtyLine:)
-    static func refreshNeedsFullRedraw(draws: [iTermKittyImageDraw], foundDirtyLine: Bool) -> Bool {
-        return foundDirtyLine && drawsNeedAnchors(draws)
+    // Whether a view that redraws only its changed lines must redraw everything when some line
+    // changed. A draw placed by placeholders moves when they do, and its old and new rows need
+    // not be among the changed lines, so while any draw is placed that way every change redraws
+    // everything. Telling whether the placeholders really moved would mean scanning every
+    // visible line on each refresh, which costs about as much as the redraw.
+    @objc(refreshNeedsFullRedrawWithDraws:)
+    static func refreshNeedsFullRedraw(draws: [iTermKittyImageDraw]) -> Bool {
+        return drawsNeedAnchors(draws)
     }
 
     // `cellSize` is in pixels, the unit of the draws' frames.
@@ -321,7 +321,7 @@ class KittyImageRun: NSObject {
     let destCoord: VT100GridCoord
     private(set) var length: Int32 = 1
     // The number of rows, one below another, that this run covers with the same columns.
-    var rowCount: Int32 = 1
+    fileprivate var rowCount: Int32 = 1
 
     override var description: String {
         return "<KittyImageRun: \(it_addressString) source=\(VT100GridCoordDescription(sourceCoord)) dest=\(VT100GridCoordDescription(destCoord)) draw=\(draw.description)>"
@@ -333,6 +333,16 @@ class KittyImageRun: NSObject {
         self.draw = draw
         self.sourceCoord = sourceCoord
         self.destCoord = destCoord
+    }
+
+    // Builds a run covering `rowCount` rows at once, for tests.
+    static func forTesting(draw: iTermKittyImageDraw,
+                           sourceCoord: VT100GridCoord,
+                           destCoord: VT100GridCoord,
+                           rowCount: Int32) -> KittyImageRun {
+        let run = KittyImageRun(draw: draw, sourceCoord: sourceCoord, destCoord: destCoord)
+        run.rowCount = rowCount
+        return run
     }
 
     @objc(extendWithDraw:sourceCoord:destCoord:)

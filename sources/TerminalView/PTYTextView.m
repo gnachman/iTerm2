@@ -2993,9 +2993,11 @@ static NSString *iTermStringForEventPhase(NSEventPhase eventPhase) {
                 [cleanLines addIndex:y - lineStart];
             }
         }
-        if (foundDirty && !haveScrolled &&
-            [iTermKittyPlaceholderAnchors refreshNeedsFullRedrawWithDraws:[_dataSource kittyImageDraws] ?: @[]
-                                                           foundDirtyLine:foundDirty]) {
+        // suppressDrawing is set while the Metal renderer draws. The Metal renderer redraws whole
+        // frames, so only the legacy renderer, which redraws line by line, needs a full redraw
+        // when placeholders may have moved.
+        if (foundDirty && !haveScrolled && !_suppressDrawing &&
+            [iTermKittyPlaceholderAnchors refreshNeedsFullRedrawWithDraws:[_dataSource kittyImageDraws] ?: @[]]) {
             // A kitty image placed by Unicode placeholders may have moved with them.
             [self requestDelegateRedraw];
         }

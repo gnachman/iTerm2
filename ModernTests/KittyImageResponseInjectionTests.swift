@@ -109,6 +109,20 @@ final class KittyImageResponseInjectionTests: XCTestCase {
         XCTAssertEqual(delegate.lastMessage, "\u{1B}_Gi=1;EBADF:Failed to read image file\u{1B}\\")
     }
 
+    // Some of kitty's error texts end with numbers taken from the command or its data; the
+    // reply holds those digits and nothing else from the request.
+    func testRepliesEchoingNumbersHoldOnlyTheNumbers() {
+        let (controller, delegate) = makeControllerWithDelegate()
+        guard let unknownFormat = KittyImageCommand("a=t,i=1,f=4294967295;AAAA") else {
+            XCTFail("kitty accepts any 32-bit format number")
+            return
+        }
+        controller.execute(command: unknownFormat)
+        XCTAssertEqual(delegate.lastMessage, "\u{1B}_Gi=1;EINVAL:Unknown image format: 4294967295\u{1B}\\")
+        controller.execute(command: KittyImageCommand("a=t,i=2,f=24,s=2,v=1;AAAA")!)
+        XCTAssertEqual(delegate.lastMessage, "\u{1B}_Gi=2;ENODATA:Insufficient image data: 3 < 6\u{1B}\\")
+    }
+
     func testSharedMemoryTransmitErrorDoesNotEchoName() {
         let (controller, delegate) = makeControllerWithDelegate()
         let b64 = Data("x\(injectedCommand)".utf8).base64EncodedString()

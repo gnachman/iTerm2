@@ -137,11 +137,13 @@ final class ImageProtocolSizeTests: XCTestCase {
     }
 
     // As in kitty, a PNG placed with no r key is as tall as the PNG itself; its s and v keys are
-    // ignored, so a huge v cannot make it tall. The 64x64 PNG covers 10x5 cells of 7x14 pixels,
-    // so from (0, 2) the cursor ends at (10, 6) and nothing scrolls.
+    // ignored for sizing, so a large v cannot make it tall. The 64x64 PNG covers 10x5 cells of
+    // 7x14 pixels, so from (0, 2) the cursor ends at (10, 6) and nothing scrolls. kitty refuses
+    // any transmission whose s or v is above 10000 before it looks at the format, so a PNG with
+    // v=4294967295 is not displayed at all and the cursor stays where it was.
     func testKittyPNGPlacementIgnoresDeclaredHeight() {
         let expected = Outcome(x: 10, y: 6, linesScrolledOff: 0)
-        XCTAssertEqual(kittyOutcome("i=1,s=1,v=4294967295"), expected)
+        XCTAssertEqual(kittyOutcome("i=1,s=1,v=4294967295"), Outcome(x: 0, y: 2, linesScrolledOff: 0))
         XCTAssertEqual(kittyOutcome("i=1,s=1,v=\(14 * 20)"), expected)
         XCTAssertEqual(kittyOutcome("i=1,s=1,v=\(14 * 3)"), expected)
     }

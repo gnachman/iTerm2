@@ -459,7 +459,7 @@ final class KittyDeletionTests: XCTestCase {
         let png = KittyDeletionTests.redPNGBase64
         let half = png.count / 2 / 4 * 4
         run(controller, "a=t,i=9,f=100,m=1,q=2;" + String(png.prefix(half)))
-        run(controller, "a=d,d=b")
+        XCTAssertNil(KittyImageCommand("a=d,d=b"), "the parser drops the command, so it never reaches the controller")
         run(controller, "m=0;" + String(png.dropFirst(half)))
         XCTAssertEqual(probe(controller, delegate, id: 9), okReply(9))
     }

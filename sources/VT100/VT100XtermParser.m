@@ -254,7 +254,13 @@ typedef enum {
             if (append && nextState == kXtermParserParsingStringState) {
                 [data appendBytes:&c length:1];
                 const NSUInteger maxLength = 1048576;
-                if (data.length >= maxLength) {
+                if (mode == kAPCMode && data.length > maxLength) {
+                    // An APC longer than the limit is dropped rather than carried out with part of
+                    // its contents, as kitty drops one longer than its limit. The bytes after the
+                    // limit are then parsed as ordinary output.
+                    DLog(@"Drop very long APC");
+                    nextState = kXtermParserFailedState;
+                } else if (mode != kAPCMode && data.length >= maxLength) {
                     DLog(@"Truncate very long OSC");
                     nextState = kXtermParserFinishedState;
                 }

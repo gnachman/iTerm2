@@ -7,14 +7,244 @@
 
 import Foundation
 
-fileprivate func extractEnum<T: RawRepresentable>(from dict: [String: String],
-                                                  key: String,
-                                                  defaultValue: T) -> T? where T.RawValue == String {
-    switch dict[key] {
-    case .none:
-        return defaultValue
-    case .some(let value):
-        return T(rawValue: value) ?? nil
+// The control keys of a kitty graphics command, as kitty's parser reads them. A key that is
+// absent is 0, as in kitty, which does not tell an absent key from one given as 0.
+fileprivate struct KittyGraphicsKeys {
+    // Flag keys: one character each.
+    var a: UInt8 = 0
+    var d: UInt8 = 0
+    var t: UInt8 = 0
+    var o: UInt8 = 0
+    var e: UInt8 = 0
+    // Unsigned keys.
+    var f: UInt32 = 0
+    var m: UInt32 = 0
+    var i: UInt32 = 0
+    var I: UInt32 = 0
+    var p: UInt32 = 0
+    var q: UInt32 = 0
+    var w: UInt32 = 0
+    var h: UInt32 = 0
+    var x: UInt32 = 0
+    var y: UInt32 = 0
+    var v: UInt32 = 0
+    var s: UInt32 = 0
+    var S: UInt32 = 0
+    var O: UInt32 = 0
+    var c: UInt32 = 0
+    var r: UInt32 = 0
+    var X: UInt32 = 0
+    var Y: UInt32 = 0
+    var C: UInt32 = 0
+    var U: UInt32 = 0
+    var P: UInt32 = 0
+    var Q: UInt32 = 0
+    var N: UInt32 = 0
+    // Signed keys.
+    var z: Int32 = 0
+    var H: Int32 = 0
+    var V: Int32 = 0
+
+    private enum Kind {
+        case flag
+        case unsigned
+        case signed
+    }
+
+    private static func kind(of key: UInt8) -> Kind? {
+        switch key {
+        case UInt8(ascii: "a"), UInt8(ascii: "d"), UInt8(ascii: "t"), UInt8(ascii: "o"), UInt8(ascii: "e"):
+            return .flag
+        case UInt8(ascii: "z"), UInt8(ascii: "H"), UInt8(ascii: "V"):
+            return .signed
+        case UInt8(ascii: "f"), UInt8(ascii: "m"), UInt8(ascii: "i"), UInt8(ascii: "I"), UInt8(ascii: "p"),
+             UInt8(ascii: "q"), UInt8(ascii: "w"), UInt8(ascii: "h"), UInt8(ascii: "x"), UInt8(ascii: "y"),
+             UInt8(ascii: "v"), UInt8(ascii: "s"), UInt8(ascii: "S"), UInt8(ascii: "O"), UInt8(ascii: "c"),
+             UInt8(ascii: "r"), UInt8(ascii: "X"), UInt8(ascii: "Y"), UInt8(ascii: "C"), UInt8(ascii: "U"),
+             UInt8(ascii: "P"), UInt8(ascii: "Q"), UInt8(ascii: "N"):
+            return .unsigned
+        default:
+            return nil
+        }
+    }
+
+    private static func isLetter(_ value: UInt8) -> Bool {
+        return (value >= UInt8(ascii: "A") && value <= UInt8(ascii: "Z")) ||
+            (value >= UInt8(ascii: "a") && value <= UInt8(ascii: "z"))
+    }
+
+    // Stores a flag value, or returns false when kitty does not allow it for the key.
+    private mutating func setFlag(_ key: UInt8, _ value: UInt8) -> Bool {
+        switch key {
+        case UInt8(ascii: "a"):
+            guard "Tacdfpqt".utf8.contains(value) else {
+                return false
+            }
+            a = value
+        case UInt8(ascii: "d"):
+            guard "ACFINPQRXYZ".utf8.contains(value) || "acfinpqrxyz".utf8.contains(value) else {
+                return false
+            }
+            d = value
+        case UInt8(ascii: "t"):
+            guard "dfst".utf8.contains(value) else {
+                return false
+            }
+            t = value
+        case UInt8(ascii: "o"):
+            guard value == UInt8(ascii: "z") else {
+                return false
+            }
+            o = value
+        case UInt8(ascii: "e"):
+            guard Self.isLetter(value) else {
+                return false
+            }
+            e = value
+        default:
+            return false
+        }
+        return true
+    }
+
+    private mutating func setUnsigned(_ key: UInt8, _ value: UInt32) {
+        switch key {
+        case UInt8(ascii: "f"): f = value
+        case UInt8(ascii: "m"): m = value
+        case UInt8(ascii: "i"): i = value
+        case UInt8(ascii: "I"): I = value
+        case UInt8(ascii: "p"): p = value
+        case UInt8(ascii: "q"): q = value
+        case UInt8(ascii: "w"): w = value
+        case UInt8(ascii: "h"): h = value
+        case UInt8(ascii: "x"): x = value
+        case UInt8(ascii: "y"): y = value
+        case UInt8(ascii: "v"): v = value
+        case UInt8(ascii: "s"): s = value
+        case UInt8(ascii: "S"): S = value
+        case UInt8(ascii: "O"): O = value
+        case UInt8(ascii: "c"): c = value
+        case UInt8(ascii: "r"): r = value
+        case UInt8(ascii: "X"): X = value
+        case UInt8(ascii: "Y"): Y = value
+        case UInt8(ascii: "C"): C = value
+        case UInt8(ascii: "U"): U = value
+        case UInt8(ascii: "P"): P = value
+        case UInt8(ascii: "Q"): Q = value
+        case UInt8(ascii: "N"): N = value
+        default: break
+        }
+    }
+
+    private mutating func setSigned(_ key: UInt8, _ value: Int32) {
+        switch key {
+        case UInt8(ascii: "z"): z = value
+        case UInt8(ascii: "H"): H = value
+        case UInt8(ascii: "V"): V = value
+        default: break
+        }
+    }
+
+    // Reads the bytes of an APC after its "G" as kitty's parse_graphics_code does. Returns the
+    // keys and the range of the payload, which here runs from after the first ";" to the next
+    // ";" or the end, or nil when kitty would drop the whole command. kitty drops a command when
+    // a key is not one of its one-character keys, a key is not followed by "=", a flag value is
+    // not one the key allows, a number has no digits, more than ten digits or a value above
+    // 4294967295, a value is followed by anything but "," or ";", or the control data ends
+    // after a key, an "=" or a "-". An APC holding only "G" is too short for kitty to look at.
+    static func parse(_ bytes: UnsafeBufferPointer<UInt8>) -> (keys: KittyGraphicsKeys, payload: Range<Int>)? {
+        guard !bytes.isEmpty else {
+            return nil
+        }
+        enum State {
+            case key
+            case equal
+            case value
+            case afterValue
+        }
+        var keys = KittyGraphicsKeys()
+        var state = bytes[0] == UInt8(ascii: ";") ? State.afterValue : State.key
+        var key: UInt8 = 0
+        var kind = Kind.flag
+        var pos = 0
+        while pos < bytes.count {
+            switch state {
+            case .key:
+                key = bytes[pos]
+                pos += 1
+                guard let keyKind = Self.kind(of: key) else {
+                    return nil
+                }
+                kind = keyKind
+                state = .equal
+            case .equal:
+                guard bytes[pos] == UInt8(ascii: "=") else {
+                    return nil
+                }
+                pos += 1
+                state = .value
+            case .value:
+                if kind == .flag {
+                    guard keys.setFlag(key, bytes[pos]) else {
+                        return nil
+                    }
+                    pos += 1
+                } else {
+                    var negative = false
+                    if kind == .signed && bytes[pos] == UInt8(ascii: "-") {
+                        negative = true
+                        pos += 1
+                    }
+                    // kitty reads at most ten digits, so an eleventh digit is left for the
+                    // separator check, which refuses it.
+                    let end = min(bytes.count, pos + 10)
+                    var digitsEnd = pos
+                    var number: UInt64 = 0
+                    while digitsEnd < end {
+                        let digit = bytes[digitsEnd] &- UInt8(ascii: "0")
+                        guard digit <= 9 else {
+                            break
+                        }
+                        number = number * 10 + UInt64(digit)
+                        digitsEnd += 1
+                    }
+                    guard digitsEnd > pos, number <= UInt64(UInt32.max) else {
+                        return nil
+                    }
+                    pos = digitsEnd
+                    let unsigned = UInt32(number)
+                    if kind == .signed {
+                        // kitty keeps the low 32 bits as a signed number and negates it with
+                        // wrap-around, so z=4294967295 is -1 and z=-2147483649 is 2147483647.
+                        let signed = Int32(bitPattern: unsigned)
+                        keys.setSigned(key, negative ? 0 &- signed : signed)
+                    } else {
+                        keys.setUnsigned(key, unsigned)
+                    }
+                }
+                state = .afterValue
+            case .afterValue:
+                let separator = bytes[pos]
+                pos += 1
+                if separator == UInt8(ascii: ";") {
+                    var end = pos
+                    while end < bytes.count && bytes[end] != UInt8(ascii: ";") {
+                        end += 1
+                    }
+                    return (keys, pos..<end)
+                }
+                guard separator == UInt8(ascii: ",") else {
+                    return nil
+                }
+                state = .key
+            }
+        }
+        switch state {
+        case .equal, .value:
+            return nil
+        case .key, .afterValue:
+            return (keys, bytes.count..<bytes.count)
+        }
     }
 }
 
@@ -34,10 +264,13 @@ class KittyImageCommand: NSObject {
     var payload: String
 
     struct ImageTransmission {
-        enum Format: String {
-            case raw24 = "24"
-            case raw32 = "32"
-            case png = "100"
+        enum Format: Equatable {
+            case raw24  // f=24
+            case raw32  // f=32, or f=0 as in kitty
+            case png  // f=100
+            // Any other number, which kitty refuses with an error reply once the transmission
+            // has started.
+            case unknown(UInt32)
         }
         enum Medium: String {
             case direct = "d"
@@ -49,9 +282,9 @@ class KittyImageCommand: NSObject {
             case zlib = "z"
             case uncompressed = ""
         }
-        enum More: String {
-            case expectMore = "1"
-            case finalChunk = "0"
+        enum More {
+            case expectMore  // any nonzero m
+            case finalChunk  // m=0 or no m
         }
         enum Verbosity {
             case normal  // q=0: reply to success and to failure
@@ -84,60 +317,40 @@ class KittyImageCommand: NSObject {
         var verbosity: Verbosity  // q
         var allocationAllowed = true
 
-        init?(_ dict: [String: String]) {
-            // kitty reads s and v as 32-bit numbers and drops the whole command when one is
-            // larger.
-            for key in ["s", "v"] {
-                if let value = dict[key],
-                   !value.isEmpty,
-                   value.utf8.allSatisfy({ $0 >= UInt8(ascii: "0") && $0 <= UInt8(ascii: "9") }),
-                   UInt32(value) == nil {
-                    return nil
-                }
-            }
-            width = dict["s"].compactMap { UInt($0) } ?? 0
-            height = dict["v"].compactMap { UInt($0) } ?? 0
-            size = dict["S"].compactMap { UInt($0) } ?? 0
-            offset = dict["O"].compactMap { UInt($0) } ?? 0
-            identifier = dict["i"].compactMap { UInt32($0) } ?? 0
-            imageNumber = dict["I"].compactMap { UInt32($0) } ?? 0
-            placement = dict["p"].compactMap { UInt32($0) } ?? 0
-
-            // Not documented but inferred from
-            /*
-             So for example, you could send:
-
-             <ESC>_Gi=31,s=1,v=1,a=q,t=d,f=24;AAAA<ESC>\<ESC>[c
-             */
-            if let value = dict["q"] {
-                // A value that is not a number makes the whole command invalid, as in kitty.
-                guard let level = UInt32(value) else {
-                    return nil
-                }
-                verbosity = Verbosity(level: level)
-            } else {
-                verbosity = .normal
-            }
-            if let format = extractEnum(from: dict, key: "f", defaultValue: Format.raw32) {
-                self.format = format
-            } else {
+        fileprivate init?(_ keys: KittyGraphicsKeys) {
+            switch keys.f {
+            case 0, 32:
+                format = .raw32
+            case 24:
+                format = .raw24
+            case 100:
+                format = .png
+            case 8, 16:
+                // The indexed color formats are not supported, and such a command is dropped.
                 return nil
+            default:
+                format = .unknown(keys.f)
             }
-            if let medium = extractEnum(from: dict, key: "t", defaultValue: Medium.direct) {
-                self.medium = medium
-            } else {
-                return nil
+            switch keys.t {
+            case UInt8(ascii: "f"):
+                medium = .file
+            case UInt8(ascii: "t"):
+                medium = .temporaryFile
+            case UInt8(ascii: "s"):
+                medium = .sharedMemory
+            default:
+                medium = .direct
             }
-            if let compression = extractEnum(from: dict, key: "o", defaultValue: Compression.uncompressed) {
-                self.compression = compression
-            } else {
-                return nil
-            }
-            if let more = extractEnum(from: dict, key: "m", defaultValue: More.finalChunk) {
-                self.more = more
-            } else {
-                return nil
-            }
+            width = UInt(keys.s)
+            height = UInt(keys.v)
+            size = UInt(keys.S)
+            offset = UInt(keys.O)
+            identifier = keys.i
+            imageNumber = keys.I
+            placement = keys.p
+            compression = keys.o == UInt8(ascii: "z") ? .zlib : .uncompressed
+            more = keys.m != 0 ? .expectMore : .finalChunk
+            verbosity = Verbosity(level: keys.q)
         }
     }
 
@@ -153,13 +366,13 @@ class KittyImageCommand: NSObject {
     var category: Category
 
     struct ImageDisplay {
-        enum CursorMovementPolicy: String {
-            case moveCursorToAfterImage = "0"
-            case doNotMoveCursor = "1"
+        enum CursorMovementPolicy {
+            case moveCursorToAfterImage  // any C other than 1
+            case doNotMoveCursor  // C=1
         }
-        enum CreateUnicodePlaceholder: String {
-            case doNotCreate = "0"
-            case createPlaceholder = "1"
+        enum CreateUnicodePlaceholder {
+            case doNotCreate  // U=0
+            case createPlaceholder  // any nonzero U
         }
 
         var x: UInt32
@@ -182,34 +395,27 @@ class KittyImageCommand: NSObject {
         var number: UInt32 // I
         var placement: UInt32 // p
 
-        init?(_ dict: [String: String]) {
-            x = dict["x"].compactMap { UInt32($0) } ?? 0
-            y = dict["y"].compactMap { UInt32($0) } ?? 0
-            w = dict["w"].compactMap { UInt32($0) } ?? 0
-            h = dict["h"].compactMap { UInt32($0) } ?? 0
-            X = dict["X"].compactMap { UInt32($0) } ?? 0
-            Y = dict["Y"].compactMap { UInt32($0) } ?? 0
-            c = dict["c"].compactMap { UInt32($0) } ?? 0
-            r = dict["r"].compactMap { UInt32($0) } ?? 0
-            q = dict["q"].compactMap { UInt32($0) } ?? 0
-            identifier = dict["i"].compactMap { UInt32($0) } ?? 0
-            number = dict["I"].compactMap { UInt32($0) } ?? 0
-            placement = dict["p"].compactMap { UInt32($0) } ?? 0
-            if let cursorMovementPolicy = extractEnum(from: dict, key: "C", defaultValue: CursorMovementPolicy.moveCursorToAfterImage) {
-                self.cursorMovementPolicy = cursorMovementPolicy
-            } else {
-                return nil
-            }
-            if let createUnicodePlaceholder = extractEnum(from: dict, key: "U", defaultValue: CreateUnicodePlaceholder.doNotCreate) {
-                self.createUnicodePlaceholder = createUnicodePlaceholder
-            } else {
-                return nil
-            }
-            z = dict["z"].compactMap { Int32($0) } ?? 0
-            parentImageIdentifier = dict["P"].compactMap { UInt32($0) }
-            parentPlacement = dict["Q"].compactMap { UInt32($0) }
-            H = dict["H"].compactMap { Int32($0) } ?? 0
-            V = dict["V"].compactMap { Int32($0) } ?? 0
+        fileprivate init(_ keys: KittyGraphicsKeys) {
+            x = keys.x
+            y = keys.y
+            w = keys.w
+            h = keys.h
+            X = keys.X
+            Y = keys.Y
+            c = keys.c
+            r = keys.r
+            q = keys.q
+            identifier = keys.i
+            number = keys.I
+            placement = keys.p
+            cursorMovementPolicy = keys.C == 1 ? .doNotMoveCursor : .moveCursorToAfterImage
+            createUnicodePlaceholder = keys.U != 0 ? .createPlaceholder : .doNotCreate
+            z = keys.z
+            // kitty treats P=0 and Q=0 as absent.
+            parentImageIdentifier = keys.P != 0 ? keys.P : nil
+            parentPlacement = keys.Q != 0 ? keys.Q : nil
+            H = keys.H
+            V = keys.V
         }
     }
 
@@ -246,24 +452,23 @@ class KittyImageCommand: NSObject {
         var placement: UInt32  // p
         var q: UInt32
 
-        init?(_ dict: [String: String]) {
-            identifier = dict["i"].compactMap { UInt32($0) } ?? 0
-            number = dict["I"].compactMap { UInt32($0) } ?? 0
-            placement = dict["p"].compactMap { UInt32($0) } ?? 0
-            q = dict["q"].compactMap { UInt32($0) } ?? 0
-            x = dict["x"].compactMap { UInt32($0) } ?? 0
-            y = dict["y"].compactMap { UInt32($0) } ?? 0
-            s = dict["s"].compactMap { UInt32($0) } ?? 0
-            v = dict["v"].compactMap { UInt32($0) } ?? 0
-            c = dict["c"].compactMap { UInt32($0) } ?? 0
-            r = dict["r"].compactMap { UInt32($0) } ?? 0
-            z = dict["z"].compactMap { Int32($0) } ?? 0
-            if let animationComposition = extractEnum(from: dict, key: "X", defaultValue: AnimationComposition.fullAlphaBlend) {
-                self.animationComposition = animationComposition
-            } else {
+        fileprivate init?(_ keys: KittyGraphicsKeys) {
+            identifier = keys.i
+            number = keys.I
+            placement = keys.p
+            q = keys.q
+            x = keys.x
+            y = keys.y
+            s = keys.s
+            v = keys.v
+            c = keys.c
+            r = keys.r
+            z = keys.z
+            guard let animationComposition = AnimationComposition(rawValue: String(keys.X)) else {
                 return nil
             }
-            Y = dict["Y"].compactMap { UInt32($0) } ?? 0
+            self.animationComposition = animationComposition
+            Y = keys.Y
         }
     }
 
@@ -287,24 +492,23 @@ class KittyImageCommand: NSObject {
         var placement: UInt32  // p
         var q: UInt32
 
-        init?(_ dict: [String: String]) {
-            identifier = dict["i"].compactMap { UInt32($0) } ?? 0
-            number = dict["I"].compactMap { UInt32($0) } ?? 0
-            placement = dict["p"].compactMap { UInt32($0) } ?? 0
-            q = dict["q"].compactMap { UInt32($0) } ?? 0
-            c = dict["c"].compactMap { UInt32($0) } ?? 0
-            r = dict["r"].compactMap { UInt32($0) } ?? 0
-            x = dict["x"].compactMap { UInt32($0) } ?? 0
-            y = dict["y"].compactMap { UInt32($0) } ?? 0
-            w = dict["w"].compactMap { UInt32($0) } ?? 0
-            h = dict["h"].compactMap { UInt32($0) } ?? 0
-            X = dict["X"].compactMap { UInt32($0) } ?? 0
-            Y = dict["Y"].compactMap { UInt32($0) } ?? 0
-            if let blendingMode = extractEnum(from: dict, key: "C", defaultValue: BlendingMode.fullAlphaBlending) {
-                self.blendingMode = blendingMode
-            } else {
+        fileprivate init?(_ keys: KittyGraphicsKeys) {
+            identifier = keys.i
+            number = keys.I
+            placement = keys.p
+            q = keys.q
+            c = keys.c
+            r = keys.r
+            x = keys.x
+            y = keys.y
+            w = keys.w
+            h = keys.h
+            X = keys.X
+            Y = keys.Y
+            guard let blendingMode = BlendingMode(rawValue: String(keys.C)) else {
                 return nil
             }
+            self.blendingMode = blendingMode
         }
     }
 
@@ -326,27 +530,19 @@ class KittyImageCommand: NSObject {
         var placement: UInt32  // p
         var q: UInt32
 
-        init?(_ dict: [String: String]) {
-            number = dict["I"].compactMap { UInt32($0) } ?? 0
-            placement = dict["p"].compactMap { UInt32($0) } ?? 0
-            q = dict["q"].compactMap { UInt32($0) } ?? 0
-            if let animationMode = extractEnum(from: dict, key: "s", defaultValue: AnimationMode.noMode) {
-                self.animationMode = animationMode
-            } else {
+        fileprivate init?(_ keys: KittyGraphicsKeys) {
+            number = keys.I
+            placement = keys.p
+            q = keys.q
+            guard let animationMode = AnimationMode(rawValue: String(keys.s)) else {
                 return nil
             }
-            r = dict["r"].compactMap { UInt32($0) } ?? 0
-            z = dict["z"].compactMap { Int32($0) } ?? 0
-            c = dict["c"].compactMap { UInt32($0) } ?? 0
-            v = dict["v"].compactMap { UInt32($0) } ?? 0
-
-            // Not documented but inferred from:
-            /*
-             The simplest is client driven animations, where the client transmits the frame data and then also instructs the terminal to make a particular frame the current frame. To change the current frame, use the c key:
-
-             <ESC>_Ga=a,i=3,c=7<ESC>\
-             */
-            identifier = dict["i"].compactMap { UInt32($0) } ?? 0
+            self.animationMode = animationMode
+            r = keys.r
+            z = keys.z
+            c = keys.c
+            v = keys.v
+            identifier = keys.i
         }
     }
 
@@ -360,66 +556,67 @@ class KittyImageCommand: NSObject {
         var z: Int32  // z
         var q: UInt32
 
-        init?(_ dict: [String: String]) {
-            q = dict["q"].compactMap { UInt32($0) } ?? 0
-            d = dict["d"] ?? "a"
-            imageId = dict["i"].compactMap { UInt32($0) } ?? 0
-            placementId = dict["p"].compactMap { UInt32($0) } ?? 0
-            I = dict["I"].compactMap { UInt32($0) } ?? 0
-            x = dict["x"].compactMap { UInt32($0) } ?? 0
-            y = dict["y"].compactMap { UInt32($0) } ?? 0
-            z = dict["z"].compactMap { Int32($0) } ?? 0
+        fileprivate init(_ keys: KittyGraphicsKeys) {
+            q = keys.q
+            // kitty treats a delete with no d key as d=a.
+            d = keys.d != 0 ? String(UnicodeScalar(keys.d)) : "a"
+            imageId = keys.i
+            placementId = keys.p
+            I = keys.I
+            x = keys.x
+            y = keys.y
+            z = keys.z
         }
     }
 
+    // `string` is the APC after its "G". Returns nil for a command kitty's parser drops.
     @objc(initWithAPCString:)
     init?(_ string: String) {
-        let parts = string.components(separatedBy: ";")
-        guard parts.count >= 1 else {
-            return nil
-        }
-        let controls = parts[0].components(separatedBy: ",")
-        let dict = controls.reduce(into: [String: String]()) { partialResult, kvp in
-            guard let (key, value) = kvp.keyValuePair("=") else {
-                return
+        var string = string
+        let parsed = string.withUTF8 { bytes -> (KittyGraphicsKeys, String)? in
+            guard let (keys, range) = KittyGraphicsKeys.parse(bytes) else {
+                return nil
             }
-            partialResult[String(key)] = String(value)
+            return (keys, String(decoding: UnsafeBufferPointer(rebasing: bytes[range]), as: UTF8.self))
         }
-        if let action = extractEnum(from: dict, key: "a", defaultValue: Action.transmit) {
-            self.action = action
-        } else {
+        guard let (keys, payload) = parsed else {
             return nil
         }
+        let action: Action =
+            switch keys.a {
+            case UInt8(ascii: "f"): .animationFrame
+            case UInt8(ascii: "q"): .query
+            case UInt8(ascii: "T"): .transmitAndDisplay
+            case UInt8(ascii: "p"): .put
+            case UInt8(ascii: "d"): .delete
+            case UInt8(ascii: "a"): .controlAnimation
+            case UInt8(ascii: "c"): .compose
+            default: .transmit  // a=t, or no a key
+            }
+        self.action = action
 
         let category: Category? =
             switch action {
-            case .animationFrame:  // transmit data for animation frames
-                AnimationFrameLoading(dict).compactMap { afl in
-                    Category.animationFrameLoading(afl)
-                }
+            case .animationFrame:
+                AnimationFrameLoading(keys).map { Category.animationFrameLoading($0) }
             case .query, .transmit:
-                ImageTransmission(dict).map { Category.imageTransmission($0) }
-            case .transmitAndDisplay:  // transmit data and display image
-                ImageTransmission(dict).compactMap { tx in
-                    ImageDisplay(dict).map { disp in
-                        Category.transmitAndDisplay(tx, disp)
-                    }
-                }
-            case .put:  // put (display) previous transmitted image
-                ImageDisplay(dict).map { Category.imageDisplay($0) }
-            case .delete:  // delete image
-                DeleteImage(dict).map { Category.deleteImage($0) }
-            case .controlAnimation:  // control animation
-                AnimationControl(dict).map { Category.animationControl($0) }
-            case .compose:  // compose animation frames
-                AnimationFrameComposition(dict).map { Category.animationFrameComposition($0) }
+                ImageTransmission(keys).map { Category.imageTransmission($0) }
+            case .transmitAndDisplay:
+                ImageTransmission(keys).map { Category.transmitAndDisplay($0, ImageDisplay(keys)) }
+            case .put:
+                Category.imageDisplay(ImageDisplay(keys))
+            case .delete:
+                Category.deleteImage(DeleteImage(keys))
+            case .controlAnimation:
+                AnimationControl(keys).map { Category.animationControl($0) }
+            case .compose:
+                AnimationFrameComposition(keys).map { Category.animationFrameComposition($0) }
             }
-        if let category {
-            self.category = category
-        } else {
+        guard let category else {
             return nil
         }
-        payload = parts.count > 1 ? parts[1] : ""
+        self.category = category
+        self.payload = payload
     }
 }
 

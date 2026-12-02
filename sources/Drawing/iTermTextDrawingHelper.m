@@ -3426,13 +3426,9 @@ void iTermKittyPlaceholderScannerAddCellsBefore(iTermKittyPlaceholderScanner *sc
 // placeholder cells of the visible lines. All of them are scanned, not just those being drawn,
 // because such a draw can be far from its placeholders. Nothing is scanned when no draw needs it.
 - (void)positionKittyImageDrawsForVisibleLines:(NSRange)visibleLines {
-    if (![iTermKittyPlaceholderAnchors drawsNeedAnchors:_kittyImageDraws ?: @[]]) {
-        _positionedKittyImageDraws = _kittyImageDraws;
-        return;
-    }
     const CGFloat scale = self.isRetina ? 2.0 : 1.0;
     _positionedKittyImageDraws =
-        [iTermKittyPlaceholderAnchors positionedDraws:_kittyImageDraws
+        [iTermKittyPlaceholderAnchors positionedDraws:_kittyImageDraws ?: @[]
                                                 index:_kittyPlaceholderDrawIndex
                                              cellSize:NSMakeSize(_cellSize.width * scale, _cellSize.height * scale)
                                                 lines:visibleLines

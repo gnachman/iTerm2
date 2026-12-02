@@ -141,7 +141,7 @@ final class KittyGraphicsReplyTests: XCTestCase {
     func testFailedTransmitAndDisplayReplyLeavesOutAZeroPlacementId() {
         let (controller, delegate) = makeController()
         run(controller, "a=T,f=100,t=d,i=41;" + notAnImageBase64)
-        XCTAssertEqual(delegate.reports, [reply("i=41;invalid payload")])
+        XCTAssertEqual(delegate.reports, [reply("i=41;EBADPNG:Not a PNG file")])
     }
 
     func testChunkedTransmitAndDisplayReplyNamesANonzeroPlacementId() {
@@ -508,18 +508,18 @@ final class KittyGraphicsReplyTests: XCTestCase {
     }
 
     // A payload with no base64 before its first other character is loaded as no data at all,
-    // which is not an image.
+    // which kitty's PNG reader reports as truncated.
     func testTransmissionWithNoBase64IsAnInvalidImage() {
         let (controller, delegate) = makeController()
         run(controller, "a=t,f=100,t=d,i=5;!!!!")
-        XCTAssertEqual(delegate.reports, [reply("i=5;invalid payload")])
+        XCTAssertEqual(delegate.reports, [reply("i=5;EBADPNG:PNG data is truncated: not enough bytes to satisfy read request")])
     }
 
     func testTransmitAndDisplayWithNoBase64IsAnInvalidImage() {
         let (controller, delegate) = makeController()
         run(controller, "a=T,f=100,t=d,i=5,c=1,r=1;!!!!")
         XCTAssertEqual(controller.draws().count, 0)
-        XCTAssertEqual(delegate.reports, [reply("i=5;invalid payload")])
+        XCTAssertEqual(delegate.reports, [reply("i=5;EBADPNG:PNG data is truncated: not enough bytes to satisfy read request")])
     }
 
     // Guards: a put or a delete ignores its payload, so one that is not base64 changes nothing.

@@ -45,6 +45,12 @@ class KittyImageController: NSObject {
         // Orders images by when they were first transmitted. An image retransmitted under its id
         // keeps the sequence it had, so it keeps its place among images with the same number.
         var sequence = Self.autoincrement.allocate()
+
+        // A sequence number for an image whose transmission is starting, so that it keeps its
+        // place among images with the same number when the transmission succeeds.
+        static func allocateSequence() -> Int {
+            return autoincrement.allocate()
+        }
         var metadata: KittyImageCommand.ImageTransmission
         var rawData: Data?
         var decompressedData: Data?
@@ -334,7 +340,7 @@ class KittyImageController: NSObject {
     // kitty's reply to the chunk of a chunked transmission that would take its data past the limit.
     private static let chunkedDataTooLargeError = "EFBIG:Too much data"
 
-    // Set by reallyExecuteTransmit(_:display:payload:query:preDecodedData:) when the reply to the
+    // Set by continueChunkedTransmission(_:chunk:decodedPayload:query:) when the reply to the
     // chunk it handled describes the transmission's first chunk: when the chunk was the final
     // chunk of a chunked transmission, and when the chunk was refused because the transmission's
     // data grew too large. The first chunk carries the image id, the image number and the
@@ -347,7 +353,7 @@ class KittyImageController: NSObject {
     // (a=T), and nil otherwise.
     private var finishedChunkedDisplay: KittyImageCommand.ImageDisplay?
 
-    // Set by reallyExecuteTransmit(_:display:payload:query:preDecodedData:) when the command it
+    // Set by continueChunkedTransmission(_:chunk:decodedPayload:query:) when the command it
     // handled must get no reply and display nothing. executeTransmit clears it before handling
     // each command.
     private var replySuppressed = false
@@ -356,8 +362,11 @@ class KittyImageController: NSObject {
     // handling each command and notifies the delegate once afterwards.
     private var placementsChangedByTransmission = false
 
-    // Set by inflate(data:limit:) when it stops because the output would exceed the limit.
-    private var inflateExceededLimit = false
+    // Set by reallyExecuteTransmit(_:display:payload:decodedPayload:query:) when it refused the
+    // command before reading its data: the image is too large, its format is unknown or its
+    // size is zero. kitty answers such a command with its own keys, even when it is the first
+    // chunk of a chunked upload. executeTransmit clears it before handling each command.
+    private var refusedBeforeData = false
 
     @objc override init() {
         _images = LRUDictionary<UInt64, Image>(maximumSize: Self.defaultImageCacheBudget)
@@ -1064,6 +1073,7 @@ class KittyImageController: NSObject {
         finishedChunkedTransmission = nil
         finishedChunkedDisplay = nil
         replySuppressed = false
+        refusedBeforeData = false
         placementsChangedByTransmission = false
         let error = reallyExecuteTransmit(modifiedCommand,
                                           display: display,
@@ -1071,12 +1081,28 @@ class KittyImageController: NSObject {
                                           decodedPayload: decodedPayload,
                                           query: query)
         DLog("executeTransmit: reallyExecuteTransmit returned error=\(String(describing: error))")
+        if query {
+            // As in kitty, every query is followed by freeing the images that cannot be used,
+            // which include an upload the query finished or interrupted.
+            freeImagesWithoutData()
+        }
         if placementsChangedByTransmission {
             // One notification however many placements the transmission removed.
             delegate?.kittyImageControllerPlacementsDidChange()
         }
         if replySuppressed {
             DLog("executeTransmit END - the command gets no reply")
+            return false
+        }
+        if refusedBeforeData {
+            // The reply names the keys the command gave, not an id chosen for an image number,
+            // and is sent even for the first chunk of a chunked upload.
+            var refused = command
+            refused.more = .finalChunk
+            if query {
+                refused.placement = 0
+            }
+            respondToTransmit(refused, error: error)
             return false
         }
         if error == nil && modifiedCommand.more == .finalChunk {
@@ -1092,13 +1118,14 @@ class KittyImageController: NSObject {
 
     // Displays the image of a transmission that has just been loaded completely, when the
     // transmission was a transmit-and-display (a=T). For a chunked transmission the display keys
-    // are those of its first chunk when that chunk was a transmit-and-display, so a final chunk
-    // that repeats a=T does not place the image a second time; otherwise they are those of the
-    // command being handled. `transmission` is the command being handled. A failure to place the
-    // image is not reported, because kitty's reply describes only the transmission.
+    // are those of its first chunk when that chunk was a transmit-and-display, and there are none
+    // otherwise, so the action of the final chunk never matters, as in kitty; for any other
+    // transmission they are those of the command being handled. `transmission` is the command
+    // being handled. A failure to place the image is not reported, because kitty's reply
+    // describes only the transmission.
     private func displayTransmittedImage(display: KittyImageCommand.ImageDisplay?,
                                          transmission: KittyImageCommand.ImageTransmission) {
-        guard let display = finishedChunkedDisplay ?? display else {
+        guard let display = finishedChunkedTransmission != nil ? finishedChunkedDisplay : display else {
             return
         }
         let identifier = (finishedChunkedTransmission ?? transmission).identifier
@@ -1130,148 +1157,165 @@ class KittyImageController: NSObject {
     // `decodedPayload` is `payload` decoded as KittyBase64.decodedPrefix decodes it. Chunks and
     // direct transmissions use it. The file, temporary file and shared memory media decode the
     // name in `payload` themselves.
+    //
+    // The checks run in kitty's order (handle_add_command in its graphics.c). While a direct
+    // upload is in progress every direct transmission is one of its chunks, whatever its other
+    // keys. Any other transmission abandons the upload. Then the size is checked, before the
+    // image the transmission replaces is deleted; then the format and, for raw pixels, that the
+    // size is not zero; and only then is the data read.
     private func reallyExecuteTransmit(_ command: KittyImageCommand.ImageTransmission,
                                        display: KittyImageCommand.ImageDisplay?,
                                        payload: String,
                                        decodedPayload: Data,
-                                       query: Bool,
-                                       preDecodedData: Data? = nil) -> String? {
+                                       query: Bool) -> String? {
         DLog("reallyExecuteTransmit BEGIN - id=\(command.identifier) (0x\(String(command.identifier, radix: 16))) more=\(command.more) medium=\(command.medium) format=\(command.format) query=\(query) payloadLength=\(payload.count)")
-        DLog("reallyExecuteTransmit: current accumulator state: \(accumulator == nil ? "nil" : "exists with id=\(accumulator!.transmission.identifier) (0x\(String(accumulator!.transmission.identifier, radix: 16))) decodedDataLength=\(accumulator!.decodedData.count) hasDisplay=\(accumulator!.display != nil)")")
-
-        if let accumulator {
-            // Validate this chunk belongs to the same image transmission.
-            // Only reject if both have non-zero IDs that don't match.
-            let idsMatch: Bool
-            if command.identifier != 0 && accumulator.transmission.identifier != 0 {
-                // Both have IDs - must match exactly
-                idsMatch = command.identifier == accumulator.transmission.identifier
-                DLog("reallyExecuteTransmit: both have non-zero IDs, idsMatch=\(idsMatch) (cmd.id=\(command.identifier) vs accum.id=\(accumulator.transmission.identifier))")
-            } else {
-                // At least one ID is 0 - assume they match (can't verify otherwise)
-                idsMatch = true
-                DLog("reallyExecuteTransmit: at least one ID is 0, assuming match (cmd.id=\(command.identifier), accum.id=\(accumulator.transmission.identifier))")
-            }
-
-            if !idsMatch {
-                // Clear the abandoned accumulator. If the new command is a final chunk,
-                // it's likely a new single-chunk transmission, so process it fresh rather
-                // than returning an error. If it's expecting more chunks, return an error
-                // since we can't know which transmission it belongs to.
-                RLog("reallyExecuteTransmit: IDs don't match - clearing stale accumulator (accum.id=\(accumulator.transmission.identifier) (0x\(String(accumulator.transmission.identifier, radix: 16))), accum.decodedDataLength=\(accumulator.decodedData.count), cmd.id=\(command.identifier) (0x\(String(command.identifier, radix: 16))), cmd.more=\(command.more))")
-                self.accumulator = nil
-                if command.more == .expectMore {
-                    DLog("reallyExecuteTransmit: returning error because new chunk expects more but accumulator was stale")
-                    return "EINVAL:Image ID mismatch in chunked transmission"
-                }
-                DLog("reallyExecuteTransmit: falling through to process as new single-chunk transmission")
-                // Fall through to process as a new single-chunk transmission
-            } else if accumulator.query {
-                // kitty loads nothing for a query sent in chunks. Its first chunk starts a load
-                // with no image id, which kitty discards at once, so the next chunk refers to an
-                // image that no longer exists: kitty drops that chunk and the load without a
-                // reply, and any chunks after it begin a new transmission.
-                DLog("reallyExecuteTransmit: dropping a chunk of a chunked query and the query with it")
-                self.accumulator = nil
-                replySuppressed = true
-                return nil
-            } else {
-                // Each chunk is base64-decoded on its own and appended to the accumulated data,
-                // so senders may encode each chunk independently (with padding in non-final
-                // chunks).
-                let chunkData = decodedPayload
-                if command.more == .finalChunk {
-                    finishedChunkedTransmission = accumulator.transmission
-                }
-
-                if accumulator.decodedData.count + chunkData.count > maximumDataSize {
-                    // As in kitty, the chunk that would take the data past the limit is refused
-                    // at once, with a reply naming the transmission's first chunk, and the
-                    // transmission is forgotten, so any later chunks begin a new one.
-                    RLog("reallyExecuteTransmit: abandoning chunked transmission id=\(accumulator.transmission.identifier): \(accumulator.decodedData.count) + \(chunkData.count) bytes exceeds \(maximumDataSize)")
-                    self.accumulator = nil
-                    finishedChunkedTransmission = accumulator.transmission
-                    return Self.chunkedDataTooLargeError
-                }
-                if command.more == .expectMore {
-                    DLog("reallyExecuteTransmit: appending decoded chunk to accumulator (chunkBytes=\(chunkData.count), new total bytes=\(accumulator.decodedData.count + chunkData.count))")
-                    self.accumulator?.decodedData += chunkData
-                    DLog("reallyExecuteTransmit END - returning nil (accumulating)")
-                    return nil
-                }
-
-                // Processing final chunk of accumulated transmission
-                DLog("reallyExecuteTransmit: processing final chunk of accumulated transmission")
-                let combinedData = accumulator.decodedData + chunkData
-                let accumulatedDataLength = accumulator.decodedData.count
-                self.accumulator = nil
-                finishedChunkedDisplay = accumulator.display
-                var modifiedCommand = accumulator.transmission
-                modifiedCommand.more = .finalChunk
-
-                DLog("reallyExecuteTransmit: recursing with pre-decoded data (accum.bytes=\(accumulatedDataLength) + chunk.bytes=\(chunkData.count) = \(combinedData.count))")
-                let result = reallyExecuteTransmit(modifiedCommand,
-                                                   display: nil,
-                                                   payload: "",
-                                                   decodedPayload: Data(),
-                                                   query: accumulator.query,
-                                                   preDecodedData: combinedData)
-                DLog("reallyExecuteTransmit END - returning result from recursive call: \(String(describing: result))")
-                return result
-            }
-        } else if command.more == .expectMore {
+        if let accumulator, command.medium == .direct {
+            return continueChunkedTransmission(accumulator,
+                                               chunk: command,
+                                               decodedPayload: decodedPayload,
+                                               query: query)
+        }
+        if accumulator != nil {
+            DLog("reallyExecuteTransmit: a transmission that is not direct abandons the chunked transmission in progress")
+            accumulator = nil
+        }
+        if command.width > Self.maximumImageDimension || command.height > Self.maximumImageDimension {
+            RLog("reallyExecuteTransmit: ERROR - image too large (\(command.width)x\(command.height))")
+            refusedBeforeData = true
+            return Self.imageTooLargeError
+        }
+        transmissionWillStart(command, query: query)
+        if let error = Self.formatError(command) {
+            RLog("reallyExecuteTransmit: ERROR - \(error)")
+            refusedBeforeData = true
+            return error
+        }
+        if command.more == .expectMore {
             // First chunk of a new multipart transmission: start accumulating.
-            transmissionWillStart(command, query: query)
-            let chunkData = decodedPayload
-            DLog("reallyExecuteTransmit: no accumulator and more expected, creating new accumulator with id=\(command.identifier) (0x\(String(command.identifier, radix: 16))) decodedBytes=\(chunkData.count)")
-            accumulator = Accumulator(transmission: command, decodedData: chunkData, query: query, display: display)
-            DLog("reallyExecuteTransmit END - returning nil (new accumulator created)")
+            DLog("reallyExecuteTransmit: creating new accumulator with id=\(command.identifier) (0x\(String(command.identifier, radix: 16))) decodedBytes=\(decodedPayload.count)")
+            accumulator = Accumulator(transmission: command, decodedData: decodedPayload, query: query, display: display)
             return nil
         }
+        return loadTransmission(command,
+                                decodedData: decodedPayload,
+                                payload: payload,
+                                query: query)
+    }
 
-        DLog("reallyExecuteTransmit: processing single-chunk transmission via medium=\(command.medium)")
-        if preDecodedData == nil {
-            // A single-chunk transmission starts here. The final chunk of a chunked one, which
-            // comes with preDecodedData, started at its first chunk.
-            transmissionWillStart(command, query: query)
+    // kitty's largest image width or height, in pixels.
+    private static let maximumImageDimension: UInt = 10000
+    private static let imageTooLargeError = "EINVAL:Image too large, width or height greater than 10000"
+
+    // kitty's reply to a transmission whose format it does not know, or whose raw pixels have no
+    // width or no height, or nil when neither applies.
+    private static func formatError(_ command: KittyImageCommand.ImageTransmission) -> String? {
+        switch command.format {
+        case .unknown(let format):
+            return "EINVAL:Unknown image format: \(format)"
+        case .raw24, .raw32:
+            return command.width == 0 || command.height == 0 ? "EINVAL:Zero width/height not allowed" : nil
+        case .png:
+            return nil
         }
-        let result: String?
+    }
+
+    // Handles a direct transmission that arrives while a chunked transmission is in progress. As
+    // in kitty it is the next chunk whatever its id, action, format or other keys: only its m
+    // key, its payload and a nonzero q are used. A query (a=q) here is the upload's last chunk
+    // when it has no m: its reply names the query's id and describes the upload's data with the
+    // query's payload appended, nothing is stored, and the upload is lost.
+    private func continueChunkedTransmission(_ accumulator: Accumulator,
+                                             chunk: KittyImageCommand.ImageTransmission,
+                                             decodedPayload: Data,
+                                             query: Bool) -> String? {
+        if accumulator.query {
+            // kitty frees the image being loaded after any query, so the next chunk refers to an
+            // image that no longer exists: kitty drops that chunk and the load, and any chunks
+            // after it begin a new transmission. kitty answers the dropped chunk with the first
+            // chunk's keys, which name no image when a query began the load; when a query with
+            // m=1 interrupted a load begun by a transmission, kitty answers it with
+            // "EILSEQ:More payload loading refers to non-existent image", and iTerm2 sends no
+            // reply.
+            DLog("continueChunkedTransmission: dropping a chunk of a load whose image a query freed")
+            self.accumulator = nil
+            replySuppressed = true
+            return nil
+        }
+        // Known differences from kitty for a query arriving during an upload: kitty answers a
+        // query that has the e key without touching the upload; when a query supplies the last
+        // of a valid image, kitty marks the image loaded and carries out the first chunk's
+        // action; and kitty remembers a nonzero q from any chunk for the final reply.
+        if chunk.more == .finalChunk && !query {
+            finishedChunkedTransmission = accumulator.transmission
+        }
+        if accumulator.decodedData.count + decodedPayload.count > maximumDataSize {
+            // As in kitty, the chunk that would take the data past the limit is refused at once,
+            // with a reply naming the transmission's first chunk, and the transmission is
+            // forgotten, so any later chunks begin a new one.
+            RLog("continueChunkedTransmission: abandoning chunked transmission id=\(accumulator.transmission.identifier): \(accumulator.decodedData.count) + \(decodedPayload.count) bytes exceeds \(maximumDataSize)")
+            self.accumulator = nil
+            if !query {
+                finishedChunkedTransmission = accumulator.transmission
+            }
+            return Self.chunkedDataTooLargeError
+        }
+        if chunk.more == .expectMore {
+            DLog("continueChunkedTransmission: appending decoded chunk (chunkBytes=\(decodedPayload.count), new total bytes=\(accumulator.decodedData.count + decodedPayload.count))")
+            self.accumulator?.decodedData += decodedPayload
+            if query {
+                // The image being loaded is freed after the query, so the upload cannot finish.
+                self.accumulator?.query = true
+            }
+            return nil
+        }
+        DLog("continueChunkedTransmission: processing final chunk of accumulated transmission")
+        self.accumulator = nil
+        if !query {
+            finishedChunkedDisplay = accumulator.display
+        }
+        var transmission = accumulator.transmission
+        transmission.more = .finalChunk
+        return loadTransmission(transmission,
+                                decodedData: accumulator.decodedData + decodedPayload,
+                                payload: "",
+                                query: query)
+    }
+
+    // Loads the data of a transmission that has passed the checks made when it started.
+    // `decodedData` is the direct medium's data: the payload, or the data of all the chunks.
+    private func loadTransmission(_ command: KittyImageCommand.ImageTransmission,
+                                  decodedData: Data,
+                                  payload: String,
+                                  query: Bool) -> String? {
+        DLog("loadTransmission: medium=\(command.medium)")
         switch command.medium {
         case .direct:
-            result = executeTransmitDirect(command,
-                                           decodedData: preDecodedData ?? decodedPayload,
-                                           wasChunked: preDecodedData != nil,
-                                           query: query)
+            return executeTransmitDirect(command, decodedData: decodedData, query: query)
         case .file:
-            result = executeTransmitFile(command, payload: payload, query: query)
+            return executeTransmitFile(command, payload: payload, query: query)
         case .temporaryFile:
-            result = executeTransmitTemporaryFile(command, payload: payload, query: query)
+            return executeTransmitTemporaryFile(command, payload: payload, query: query)
         case .sharedMemory:
-            result = executeTransmitSharedMemory(command, payload: payload, query: query)
+            return executeTransmitSharedMemory(command, payload: payload, query: query)
         }
-        DLog("reallyExecuteTransmit END - medium handler returned error=\(String(describing: result))")
-        return result
     }
 
     // Direct (the data is transmitted within the escape code itself). `decodedData` is the
-    // payload already decoded from base64: the transmission's own payload, or for a chunked
-    // transmission the data of all its chunks, in which case `wasChunked` is true.
+    // payload already decoded from base64.
     private func executeTransmitDirect(_ command: KittyImageCommand.ImageTransmission,
                                        decodedData: Data,
-                                       wasChunked: Bool,
                                        query: Bool) -> String? {
-        DLog("executeTransmitDirect BEGIN - id=\(command.identifier) (0x\(String(command.identifier, radix: 16))) format=\(command.format) compression=\(command.compression) decodedDataLength=\(decodedData.count) wasChunked=\(wasChunked)")
+        DLog("executeTransmitDirect BEGIN - id=\(command.identifier) (0x\(String(command.identifier, radix: 16))) format=\(command.format) compression=\(command.compression) decodedDataLength=\(decodedData.count)")
         let data: Data
         switch command.compression {
         case .zlib:
-            guard let decompressed = inflate(data: decodedData) else {
-                DLog("executeTransmitDirect: ERROR - could not decompress data (length=\(decodedData.count))")
-                if inflateExceededLimit {
-                    return Self.dataTooLargeError
-                }
-                return wasChunked ? "could not decompress payload" : "could not decode payload"
+            switch inflatePayload(decodedData, of: command) {
+            case .inflated(let inflated):
+                data = inflated
+            case .failed(let error):
+                DLog("executeTransmitDirect: ERROR - \(error)")
+                return error
             }
-            data = decompressed
         case .uncompressed:
             data = decodedData
         }
@@ -1281,27 +1325,217 @@ class KittyImageController: NSObject {
         return result
     }
 
+    private enum InflatedPayload {
+        case inflated(Data)
+        case failed(String)
+    }
+
+    // kitty's name for a zlib result code in its error replies.
+    private static func zlibErrorName(_ code: Int32) -> String {
+        switch code {
+        case Z_STREAM_ERROR:
+            return "Z_STREAM_ERROR"
+        case Z_DATA_ERROR:
+            return "Z_DATA_ERROR"
+        case Z_MEM_ERROR:
+            return "Z_MEM_ERROR"
+        case Z_BUF_ERROR:
+            return "Z_BUF_ERROR"
+        case Z_VERSION_ERROR:
+            return "Z_VERSION_ERROR"
+        default:
+            return "Unknown error: \(code)"
+        }
+    }
+
+    private static func inflateError(_ code: Int32) -> String {
+        return "EINVAL:Failed to inflate image data with error: \(zlibErrorName(code))"
+    }
+
+    // Inflates a zlib-compressed payload. Raw pixels are inflated as kitty inflates them: in one
+    // call into a buffer of exactly the size the image needs, so a stream that holds more
+    // fails with Z_BUF_ERROR and one that holds less fails with a size mismatch. A PNG's size is
+    // not known before it is inflated, so it may inflate to anything up to the data limit.
+    private func inflatePayload(_ compressed: Data,
+                                of command: KittyImageCommand.ImageTransmission) -> InflatedPayload {
+        let bytesPerPixel: Int
+        switch command.format {
+        case .raw24:
+            bytesPerPixel = 3
+        case .raw32:
+            bytesPerPixel = 4
+        case .png, .unknown:
+            switch inflate(data: compressed, limit: maximumDataSize) {
+            case .inflated(let data):
+                return .inflated(data)
+            case .exceededLimit:
+                return .failed(Self.dataTooLargeError)
+            case .failed(let code):
+                return .failed(Self.inflateError(code))
+            }
+        }
+        // The width and height were checked to be at most 10000 when the transmission started.
+        let (pixels, pixelsOverflow) = Int(command.width).multipliedReportingOverflow(by: Int(command.height))
+        let (expectedSize, sizeOverflow) = pixels.multipliedReportingOverflow(by: bytesPerPixel)
+        guard !pixelsOverflow, !sizeOverflow, expectedSize <= maximumDataSize else {
+            // The buffer is never allocated beyond the limit on one transmission's data.
+            RLog("inflatePayload: ERROR - \(command.width)x\(command.height) needs more than \(maximumDataSize) bytes")
+            return .failed(Self.dataTooLargeError)
+        }
+        return Self.inflate(compressed, exactSize: expectedSize)
+    }
+
+    // One inflate call with Z_FINISH into a buffer of `exactSize` bytes, as kitty's inflate_zlib
+    // makes. `exactSize` is positive.
+    private static func inflate(_ compressed: Data, exactSize: Int) -> InflatedPayload {
+        guard exactSize > 0, compressed.count <= Int(uInt.max), exactSize <= Int(uInt.max) else {
+            return .failed(inflateError(Z_BUF_ERROR))
+        }
+        let buffer = UnsafeMutableRawPointer.allocate(byteCount: exactSize, alignment: 1)
+        let outcome = compressed.withUnsafeBytes { (input: UnsafeRawBufferPointer) -> (Int32, Int32, uInt) in
+            var z = z_stream()
+            z.zalloc = nil
+            z.zfree = nil
+            z.opaque = nil
+            // zlib keeps a pointer into the input for the whole call, which happens inside
+            // withUnsafeBytes, where the pointer is valid.
+            z.next_in = UnsafeMutablePointer<Bytef>(mutating: input.bindMemory(to: Bytef.self).baseAddress)
+            z.avail_in = uInt(input.count)
+            z.next_out = buffer.assumingMemoryBound(to: Bytef.self)
+            z.avail_out = uInt(exactSize)
+            let initResult = inflateInit_(&z, ZLIB_VERSION, Int32(MemoryLayout<z_stream>.size))
+            guard initResult == Z_OK else {
+                return (initResult, initResult, z.avail_out)
+            }
+            let result = zlib.inflate(&z, Z_FINISH)
+            let remaining = z.avail_out
+            inflateEnd(&z)
+            return (Z_OK, result, remaining)
+        }
+        let (initResult, result, remaining) = outcome
+        guard initResult == Z_OK else {
+            buffer.deallocate()
+            return .failed("ENOMEM:Failed to initialize inflate with error: \(zlibErrorName(initResult))")
+        }
+        guard result == Z_STREAM_END else {
+            buffer.deallocate()
+            return .failed(inflateError(result))
+        }
+        guard remaining == 0 else {
+            buffer.deallocate()
+            return .failed("EINVAL:Image data size post inflation does not match expected size")
+        }
+        return .inflated(Data(bytesNoCopy: buffer, count: exactSize, deallocator: .custom { pointer, _ in
+            pointer.deallocate()
+        }))
+    }
+
     private func handle(command: KittyImageCommand.ImageTransmission,
                         data: Data,
                         query: Bool) -> String? {
         DLog("handle BEGIN - id=\(command.identifier) (0x\(String(command.identifier, radix: 16))) format=\(command.format) dataLength=\(data.count) width=\(command.width) height=\(command.height)")
-        let image = switch command.format {
-        case .raw24:
-            image(data: data, bpp: 3, width: command.width, height: command.height)
-        case .raw32:
-            image(data: data, bpp: 4, width: command.width, height: command.height)
+        let decoded: iTermImage?
+        switch command.format {
+        case .raw24, .raw32:
+            let bytesPerPixel: UInt = command.format == .raw24 ? 3 : 4
+            let (pixels, pixelsOverflow) = command.width.multipliedReportingOverflow(by: command.height)
+            let (needed, neededOverflow) = pixels.multipliedReportingOverflow(by: bytesPerPixel)
+            guard !pixelsOverflow, !neededOverflow else {
+                return Self.imageTooLargeError
+            }
+            if UInt(data.count) < needed {
+                RLog("handle: ERROR - insufficient image data: \(data.count) < \(needed)")
+                if command.medium != .direct {
+                    // As in kitty, how much a file held is not told to the program, which may not
+                    // be allowed to learn it.
+                    return Self.fileReadFailedError
+                }
+                return "ENODATA:Insufficient image data: \(data.count) < \(needed)"
+            }
+            decoded = image(data: data, bpp: bytesPerPixel, width: command.width, height: command.height)
         case .png:
-            iTermImage.init(compressedData: data)
+            if let error = Self.pngStructureError(data) {
+                RLog("handle: ERROR - \(error)")
+                return error
+            }
+            decoded = iTermImage(compressedData: data)
+        case .unknown(let format):
+            return "EINVAL:Unknown image format: \(format)"
         }
-        guard let image else {
-            RLog("handle: ERROR - invalid payload, could not create image (format=\(command.format), dataLength=\(data.count))")
-            return "invalid payload"
+        guard let image = decoded else {
+            RLog("handle: ERROR - could not create image (format=\(command.format), dataLength=\(data.count))")
+            return Self.undecodableImageError
         }
         DLog("handle: created image with size=\(image.size)")
         transmissionDidFinish(image: Image(metadata: command, image: ReferenceContainer(image)),
                               query: query)
         DLog("handle END - success")
         return nil
+    }
+
+    // kitty's PNG reader is libpng, which reads the signature, then every chunk before the image
+    // data, then the image data chunks, and stops when the image is complete. It fails with a
+    // reply naming truncation when the data ends before what it needs to read.
+    private static let truncatedPNGError = "EBADPNG:PNG data is truncated: not enough bytes to satisfy read request"
+
+    // The reply when image data passes every check above but cannot be decoded. libpng's reply
+    // for such a PNG names the problem it met, which iTerm2 cannot know.
+    private static let undecodableImageError = "EBADPNG:Invalid PNG data"
+
+    // kitty's reply for PNG data that libpng would refuse because the signature is wrong or the
+    // data ends before the end of the first run of image data chunks, or nil. Data that passes
+    // is left to ImageIO. libpng stops reading at the image data chunk in which the compressed
+    // stream ends, so a file truncated in a later chunk of that run loads in kitty and is
+    // refused here.
+    static func pngStructureError(_ data: Data) -> String? {
+        return data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) -> String? in
+            let bytes = raw.bindMemory(to: UInt8.self)
+            guard bytes.count >= 8 else {
+                return truncatedPNGError
+            }
+            let signature: [UInt8] = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
+            // libpng compares the first four bytes to tell data that is not a PNG from a PNG
+            // whose line endings were changed.
+            guard (0..<4).allSatisfy({ bytes[$0] == signature[$0] }) else {
+                return "EBADPNG:Not a PNG file"
+            }
+            guard (4..<8).allSatisfy({ bytes[$0] == signature[$0] }) else {
+                return "EBADPNG:PNG file corrupted by ASCII conversion"
+            }
+            return pngEndsEarly(bytes) ? truncatedPNGError : nil
+        }
+    }
+
+    // Whether PNG data ends before the end of its first run of image data (IDAT) chunks, counting
+    // every chunk before the run and each chunk of the run whole, with its CRC. Each chunk is a
+    // four-byte big-endian length, a four-byte type, the data and a four-byte CRC.
+    private static func pngEndsEarly(_ bytes: UnsafeBufferPointer<UInt8>) -> Bool {
+        var position = 8
+        var seenImageData = false
+        while true {
+            guard bytes.count - position >= 8 else {
+                // After the image data libpng reads no further, so a missing end chunk is fine.
+                return !seenImageData
+            }
+            let length = (Int(bytes[position]) << 24) | (Int(bytes[position + 1]) << 16) |
+                (Int(bytes[position + 2]) << 8) | Int(bytes[position + 3])
+            let isImageData = bytes[position + 4] == UInt8(ascii: "I") &&
+                bytes[position + 5] == UInt8(ascii: "D") &&
+                bytes[position + 6] == UInt8(ascii: "A") &&
+                bytes[position + 7] == UInt8(ascii: "T")
+            if seenImageData && !isImageData {
+                return false
+            }
+            if length > 0x7fffffff {
+                // libpng refuses such a length as corrupt, not as truncated.
+                return false
+            }
+            if bytes.count - position - 8 < length + 4 {
+                return true
+            }
+            seenImageData = seenImageData || isImageData
+            position += 12 + length
+        }
     }
 
     private func transmissionDidFinish(image: Image, query: Bool) {
@@ -1317,11 +1551,12 @@ class KittyImageController: NSObject {
             DLog("transmissionDidFinish: storing image with identifier=\(image.metadata.identifier) (0x\(String(image.metadata.identifier, radix: 16))) cost=\(image.cost)")
             key = UInt64(image.metadata.identifier)
             if let previous = unloadedImages.removeValue(forKey: image.metadata.identifier) {
-                // Sending an image again under an id that is in use replaces its pixels but, as in
-                // kitty, keeps its number and its place among images with the same number. The new
+                // The image was recorded without data when its transmission started. Sending an
+                // image again under an id that is in use replaces its pixels but, as in kitty,
+                // keeps its number and its place among images with the same number. The new
                 // transmission has no number of its own: a command naming both an id and a number
                 // is refused before it gets here, and an id chosen for a command that named only a
-                // number is always one that no image has.
+                // number is always one that no image has, whose entry holds that number.
                 image.metadata.imageNumber = previous.imageNumber
                 image.sequence = previous.sequence
             }
@@ -1346,23 +1581,32 @@ class KittyImageController: NSObject {
         DLog("transmissionDidFinish: total images in cache: \(_images.keys.count)")
     }
 
-    // Called when a transmission starts: a single-chunk transmission, or the first chunk of a
-    // chunked one. As kitty does when it starts loading an image, this frees the images that
-    // can no longer be used: images with no id and no placements, and images whose data was
-    // deleted by an earlier retransmission that did not replace them. Then, unless this is a
-    // query, the image stored under the transmission's id is deleted with all its placements,
-    // direct and virtual, even if the new data later fails to load.
-    private func transmissionWillStart(_ command: KittyImageCommand.ImageTransmission, query: Bool) {
+    // Frees the images that can no longer be used, as kitty does when a transmission starts and
+    // after every query: images with no id and no placements, and images left without data by a
+    // transmission that failed or was abandoned.
+    private func freeImagesWithoutData() {
         removeImages { _, candidate in
             candidate.metadata.identifier == 0 &&
             placementCount(ofImageWithUniqueId: candidate.uniqueId) == 0
         }
         unloadedImages.removeAll()
+    }
+
+    // Called when a transmission starts: a single-chunk transmission, or the first chunk of a
+    // chunked one. As kitty does when it starts loading an image, this frees the images that
+    // can no longer be used. Then, unless this is a query, the image stored under the
+    // transmission's id is deleted with all its placements, direct and virtual, even if the new
+    // data later fails to load; an id no image has is recorded as an image without data, which
+    // it remains until the transmission succeeds.
+    private func transmissionWillStart(_ command: KittyImageCommand.ImageTransmission, query: Bool) {
+        freeImagesWithoutData()
         guard !query, command.identifier != 0 else {
             return
         }
         let key = UInt64(command.identifier)
         guard let previous = _images.peek(key) else {
+            unloadedImages[command.identifier] = (imageNumber: command.imageNumber,
+                                                  sequence: Image.allocateSequence())
             return
         }
         DLog("transmissionWillStart: deleting image \(command.identifier) and its placements")
@@ -1481,22 +1725,37 @@ class KittyImageController: NSObject {
         return iTermImage(nativeImage: nsimage)
     }
 
+    // Returns nil if the data is not a complete zlib stream or its output would exceed the limit
+    // on one transmission's data.
     func inflate(data compressedData: Data) -> Data? {
-        return inflate(data: compressedData, limit: maximumDataSize)
+        if case .inflated(let data) = inflate(data: compressedData, limit: maximumDataSize) {
+            return data
+        }
+        return nil
     }
 
-    // Returns nil if the data is not a complete zlib stream, or if its output would exceed
-    // `limit` bytes (then inflateExceededLimit is set).
-    private func inflate(data compressedData: Data, limit: Int) -> Data? {
+    private enum StreamingInflateResult {
+        case inflated(Data)
+        // The output would exceed the limit.
+        case exceededLimit
+        // zlib failed with this result code. Input that ends before the stream does is
+        // Z_BUF_ERROR, as kitty's single inflate call reports it.
+        case failed(Int32)
+    }
+
+    private func inflate(data compressedData: Data, limit: Int) -> StreamingInflateResult {
         DLog("inflate: compressedDataLength=\(compressedData.count) limit=\(limit)")
-        inflateExceededLimit = false
-        guard !compressedData.isEmpty, compressedData.count <= Int(uInt.max) else {
-            DLog("inflate: FAILED - input length \(compressedData.count) is empty or too long")
-            return nil
+        guard !compressedData.isEmpty else {
+            DLog("inflate: FAILED - input is empty")
+            return .failed(Z_BUF_ERROR)
+        }
+        guard compressedData.count <= Int(uInt.max) else {
+            DLog("inflate: FAILED - input length \(compressedData.count) is too long")
+            return .exceededLimit
         }
         // zlib keeps a pointer into the input for the whole decompression, so all of it happens
         // inside withUnsafeBytes: the pointer is not valid once the closure returns.
-        return compressedData.withUnsafeBytes { (input: UnsafeRawBufferPointer) -> Data? in
+        return compressedData.withUnsafeBytes { (input: UnsafeRawBufferPointer) -> StreamingInflateResult in
             var z = z_stream()
             z.zalloc = nil
             z.zfree = nil
@@ -1507,7 +1766,7 @@ class KittyImageController: NSObject {
             let initResult = inflateInit_(&z, ZLIB_VERSION, Int32(MemoryLayout<z_stream>.size))
             if initResult != Z_OK {
                 DLog("inflate: FAILED inflateInit - result=\(initResult)")
-                return nil
+                return .failed(initResult)
             }
             defer {
                 inflateEnd(&z)
@@ -1529,24 +1788,23 @@ class KittyImageController: NSObject {
                     let bytesDecompressed = bufferSize - Int(z.avail_out)
                     if decompressedData.count + bytesDecompressed > limit {
                         RLog("inflate: FAILED - output exceeds \(limit) bytes")
-                        inflateExceededLimit = true
-                        return nil
+                        return .exceededLimit
                     }
                     decompressedData.append(buffer, count: bytesDecompressed)
                     if result == Z_STREAM_END {
                         DLog("inflate: success - decompressedLength=\(decompressedData.count)")
-                        return decompressedData
+                        return .inflated(decompressedData)
                     }
                 case Z_BUF_ERROR:
                     // No progress was possible. The output buffer is always empty here, so the
                     // input ran out before the stream ended: it was truncated. Calling again
                     // would return Z_BUF_ERROR forever.
                     DLog("inflate: FAILED - stream truncated (avail_in=\(z.avail_in))")
-                    return nil
+                    return .failed(Z_BUF_ERROR)
                 default:
                     // Z_NEED_DICT, Z_STREAM_ERROR, Z_DATA_ERROR, Z_MEM_ERROR: not a usable stream.
                     DLog("inflate: FAILED during decompression - result=\(result)")
-                    return nil
+                    return .failed(result)
                 }
             }
         }
@@ -2313,15 +2571,6 @@ class KittyImageController: NSObject {
         let count = placements.count
         let freeImages = command.d.first?.isUppercase ?? false
         switch command.d {
-        case "":
-            // kitty's parser ignores a delete command whose d key is empty. This deletes every
-            // image and placement instead.
-            DLog("executeDeleteImage: case '' - deleting ALL images and placements")
-            _images.removeAll()
-            lastIdlessImageKey = nil
-            unloadedImages = [:]
-            removeAllPlacements()
-
         case "a", "A":
             // Delete the placements that reach the screen. As in kitty, a placement reaches the
             // screen when the last row it covers at the position where it was put is on the
@@ -2719,12 +2968,12 @@ class iTermKittyImageDraw: NSObject {
     }
 
     // The number of cells of `cellLength` pixels that `length` pixels need, or 0 when the cell
-    // has no size or the length is not finite.
-    private static func cells(_ length: CGFloat, _ cellLength: CGFloat) -> Int64 {
+    // has no size, the length is not finite or the length is not positive.
+    static func cells(_ length: CGFloat, _ cellLength: CGFloat) -> Int64 {
         guard cellLength > 0, length.isFinite else {
             return 0
         }
-        return Int64(min(ceil(length / cellLength), CGFloat(UInt32.max)))
+        return Int64(max(0, min(ceil(length / cellLength), CGFloat(UInt32.max))))
     }
 
     private init(copying other: iTermKittyImageDraw, anchorRefId: Int) {

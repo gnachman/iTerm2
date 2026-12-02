@@ -250,9 +250,9 @@ final class KittyProtocolRobustnessTests: XCTestCase {
         let (controller, delegate) = makeController()
         run(controller, "a=t,f=100,t=d,i=5,m=1;" + base64("not an image"))
         run(controller, "m=0;!!!!")
-        XCTAssertEqual(delegate.reports, ["\u{1B}_Gi=5;invalid payload\u{1B}\\"])
+        XCTAssertEqual(delegate.reports, ["\u{1B}_Gi=5;EBADPNG:Not a PNG file\u{1B}\\"])
         run(controller, "m=0;" + redPNGBase64)
-        XCTAssertEqual(delegate.reports, ["\u{1B}_Gi=5;invalid payload\u{1B}\\"])
+        XCTAssertEqual(delegate.reports, ["\u{1B}_Gi=5;EBADPNG:Not a PNG file\u{1B}\\"])
     }
 
     // Guards for behavior that does not change.
@@ -376,18 +376,15 @@ final class KittyProtocolRobustnessTests: XCTestCase {
         XCTAssertEqual(delegate.reports.count, 1, delegate.reports.description)
     }
 
-    // A guard for existing behavior that this fix leaves unchanged: a chunked transmission whose
-    // first chunk is a plain transmission (a=t) and whose final chunk says a=T is displayed once,
-    // with the final chunk's display keys. This pins what iTerm2 does; it is not a claim about the
-    // protocol: as we read kitty's source, the first chunk's action decides there and the image
-    // would not be displayed.
-    func testExistingBehaviorForChunkedTransmissionEndingWithTransmitAndDisplay() {
+    // As in kitty, the first chunk's action decides: a chunked transmission whose first chunk is
+    // a plain transmission (a=t) is stored and not displayed, even when its final chunk says a=T.
+    func testChunkedTransmissionEndingWithTransmitAndDisplayIsNotDisplayed() {
         let (controller, delegate) = makeController()
         let (first, second) = redPNGChunks
         run(controller, "a=t,f=100,t=d,i=5,m=1;" + first)
         run(controller, "a=T,f=100,t=d,i=5,c=1,r=1,m=0;" + second)
-        XCTAssertEqual(controller.draws().count, 1)
-        XCTAssertEqual(delegate.cursorMoves, 1)
+        XCTAssertEqual(controller.draws().count, 0)
+        XCTAssertEqual(delegate.cursorMoves, 0)
         XCTAssertEqual(delegate.reports, ["\u{1B}_Gi=5;OK\u{1B}\\"])
     }
 
@@ -406,18 +403,18 @@ final class KittyProtocolRobustnessTests: XCTestCase {
         XCTAssertEqual(delegate.reports.last, "\u{1B}_Gi=6;OK\u{1B}\\")
     }
 
-    // When an unfinished chunked transmit-and-display is abandoned because a complete
-    // transmit-and-display of a different image arrives, the new image is displayed with its own
-    // display keys, not the abandoned transmission's.
-    func testTransmitAndDisplayAfterAnAbandonedChunkedOneDisplaysTheNewImage() {
+    // As in kitty, while a chunked transmit-and-display is unfinished a direct transmit-and-display
+    // naming a different image is its last chunk: it completes the first image, which is displayed
+    // with the first chunk's display keys, and the other image is not created.
+    func testTransmitAndDisplayDuringAChunkedOneIsItsLastChunk() {
         let (controller, delegate) = makeController()
-        let (first, _) = redPNGChunks
+        let (first, second) = redPNGChunks
         run(controller, "a=T,f=100,t=d,i=5,c=1,r=1,m=1;" + first)
-        run(controller, "a=T,f=100,t=d,i=6,c=1,r=1;" + redPNGBase64)
-        XCTAssertTrue(controller.hasPlacement(imageID: 6, placementID: 0), "the new image should be placed")
-        XCTAssertFalse(controller.hasPlacement(imageID: 5, placementID: 0))
-        XCTAssertEqual(controller.draws().count, 1)
-        XCTAssertEqual(delegate.reports, ["\u{1B}_Gi=6;OK\u{1B}\\"])
+        run(controller, "a=T,f=100,t=d,i=6,c=2,r=2;" + second)
+        XCTAssertTrue(controller.hasPlacement(imageID: 5, placementID: 0), "the first image should be placed")
+        XCTAssertFalse(controller.hasPlacement(imageID: 6, placementID: 0))
+        XCTAssertEqual(controller.draws().map(\.placementSize.width), [1])
+        XCTAssertEqual(delegate.reports, ["\u{1B}_Gi=5;OK\u{1B}\\"])
     }
 
     // The first chunk of a finished chunked transmission must not shape the reply to a later,

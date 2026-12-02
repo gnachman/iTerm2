@@ -586,9 +586,9 @@ final class KittyPlaceholderTests: XCTestCase {
     // MARK: - Renderers
 
     // The decision whether a view that redraws only its changed lines must redraw everything: a
-    // child of a virtual placement moves when its placeholders do, so the decision asks for a
-    // full redraw when some line changed while a draw is placed by placeholders, and not when no
-    // line changed or no draw is placed that way.
+    // child of a virtual placement moves when its placeholders do, so when some line changed the
+    // decision asks for a full redraw while a draw is placed by placeholders, and not when no
+    // draw is placed that way. The text view asks only when some line changed.
     func testFullRedrawIsNeededOnlyWhileADrawIsPlacedByPlaceholders() {
         let screen = makeScreen()
         makeVirtualParent(screen)
@@ -602,9 +602,8 @@ final class KittyPlaceholderTests: XCTestCase {
         screen.performBlock(joinedThreads: { _, mutableState, _ in
             withChild = mutableState.kittyImageDraws
         })
-        XCTAssertTrue(KittyPlaceholderAnchors.refreshNeedsFullRedraw(draws: withChild, foundDirtyLine: true))
-        XCTAssertFalse(KittyPlaceholderAnchors.refreshNeedsFullRedraw(draws: withChild, foundDirtyLine: false))
-        XCTAssertFalse(KittyPlaceholderAnchors.refreshNeedsFullRedraw(draws: withoutChild, foundDirtyLine: true))
+        XCTAssertTrue(KittyPlaceholderAnchors.refreshNeedsFullRedraw(draws: withChild))
+        XCTAssertFalse(KittyPlaceholderAnchors.refreshNeedsFullRedraw(draws: withoutChild))
     }
 
     // Makes virtual placement 3601 of a 28x28-pixel image in a 2x4-cell box, fit to the box's
@@ -633,13 +632,13 @@ final class KittyPlaceholderTests: XCTestCase {
             XCTFail("no virtual draw")
             return
         }
-        let run = KittyImageRun(draw: virtual,
-                                sourceCoord: VT100GridCoord(x: 0, y: 0),
-                                destCoord: VT100GridCoord(x: 9, y: 5))
+        let run = KittyImageRun.forTesting(draw: virtual,
+                                           sourceCoord: VT100GridCoord(x: 0, y: 0),
+                                           destCoord: VT100GridCoord(x: 9, y: 5),
+                                           rowCount: 2)
         XCTAssertTrue(run.extend(draw: virtual,
                                  sourceCoord: VT100GridCoord(x: 1, y: 0),
                                  destCoord: VT100GridCoord(x: 10, y: 5)))
-        run.rowCount = 2
         let positioned = KittyPlaceholderAnchors.positionedDraws(draws,
                                                                  runs: [run],
                                                                  firstVisibleAbsLine: 1000,

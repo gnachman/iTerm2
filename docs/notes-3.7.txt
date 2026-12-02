@@ -566,3 +566,9 @@ Bug Fixes:
   naming a missing placement show nothing, and
   images placed relative to a virtual placement
   follow its placeholders.
+- Kitty graphics commands are now read as kitty
+  reads them: malformed commands are ignored,
+  failed transmissions are answered with kitty’s
+  error codes, and an image sent in several
+  pieces is no longer cut short by another image
+  command arriving in the middle.
