@@ -294,6 +294,30 @@ final class PSMTabMultiSelectionTests: XCTestCase {
         XCTAssertEqual(tintedLabels, [])
     }
 
+    func testPuttingTheActiveTabBackTintsItAgain() {
+        tabView.selectTabViewItem(items[1])
+        cmdClick(items[3])
+        cmdClick(items[4])
+        cmdClick(items[1])
+        XCTAssertEqual(tintedLabels, ["Tab 3", "Tab 4"])
+        cmdClick(items[1])
+        XCTAssertEqual(tintedLabels, ["Tab 1", "Tab 3", "Tab 4"])
+        XCTAssertTrue(tabView.selectedTabViewItem === items[1])
+    }
+
+    func testTakingOutTheOtherTabsOneByOneEndsTheSelectionAndItsTint() {
+        tabView.selectTabViewItem(items[1])
+        cmdClick(items[3])
+        cmdClick(items[4])
+        cmdClick(items[3])
+        XCTAssertEqual(selectedLabels, ["Tab 1", "Tab 4"])
+        XCTAssertEqual(tintedLabels, ["Tab 1", "Tab 4"])
+        cmdClick(items[4])
+        XCTAssertEqual(selectedLabels, [])
+        XCTAssertEqual(tintedLabels, [])
+        XCTAssertTrue(tabView.selectedTabViewItem === items[1])
+    }
+
     func testTakingOutAllButTheActiveTabEndsTheSelection() {
         tabView.selectTabViewItem(items[1])
         cmdClick(items[3])
@@ -324,6 +348,14 @@ final class PSMTabMultiSelectionTests: XCTestCase {
         // The range replaces the Cmd-clicked tabs.
         XCTAssertEqual(selectedLabels, ["Tab 1", "Tab 2", "Tab 3"])
         XCTAssertTrue(tabView.selectedTabViewItem === items[1])
+    }
+
+    func testShiftClickToTheLeftAfterCmdClickReplacesTheCmdClickedTabs() {
+        tabView.selectTabViewItem(items[2])
+        cmdClick(items[4])
+        shiftClick(items[0])
+        XCTAssertEqual(selectedLabels, ["Tab 0", "Tab 1", "Tab 2"])
+        XCTAssertTrue(tabView.selectedTabViewItem === items[2])
     }
 
     func testCmdShiftClickIsAShiftClick() {
@@ -539,6 +571,24 @@ final class PSMTabMultiSelectionTests: XCTestCase {
         control.updateWithoutAnimation()
         XCTAssertEqual(selectedLabels, ["Tab 0", "Tab 1", "Tab 2", "Tab 4"])
         XCTAssertTrue(tabView.selectedTabViewItem === items[0])
+    }
+
+    func testATabInTheOverflowMenuIsTintedAgainOnceItIsBackInView() {
+        let savedScrollable = iTermPreferences.bool(forKey: kPreferenceKeyScrollableSideTabBar)
+        iTermPreferences.setBool(false, forKey: kPreferenceKeyScrollableSideTabBar)
+        defer { iTermPreferences.setBool(savedScrollable, forKey: kPreferenceKeyScrollableSideTabBar) }
+        control.cellMinWidth = 100
+        tabView.selectTabViewItem(items[0])
+        cmdClick(items[2])
+        cmdClick(items[4])
+        control.frame = NSRect(x: 0, y: 376, width: 400, height: 24)
+        control.updateWithoutAnimation()
+        XCTAssertTrue(cell(for: items[4]).isInOverflowMenu, "precondition")
+        cmdClick(items[1])
+        XCTAssertEqual(tintedLabels, ["Tab 0", "Tab 1", "Tab 2"])
+        control.frame = NSRect(x: 0, y: 376, width: 1000, height: 24)
+        control.updateWithoutAnimation()
+        XCTAssertEqual(tintedLabels, ["Tab 0", "Tab 1", "Tab 2", "Tab 4"])
     }
 
     func testCollapsingAGroupDeselectsItsTabsForGood() {
