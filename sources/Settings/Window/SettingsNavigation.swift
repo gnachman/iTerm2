@@ -74,6 +74,23 @@ enum SettingsNavigation {
         classic("advanced", LocalizedStringResource("Settings.Navigation.Advanced", defaultValue: "Advanced", comment: "Title of the Advanced page in the Settings sidebar"), .pane(.advanced), icon: .wrenchAndScrewdriver),
     ]
 
+    /// Edit Session's places (DECIDED 2026-12-01): Profiles' places at the top level, since it
+    /// edits one session's profile with no list to choose from, with the session's own General
+    /// page (its name, badge, titles and profile) in place of Profiles › General.
+    static let editSessionTree: [SettingsCategory] = {
+        guard let profiles = tree.first(where: { $0.identifier == "profiles" }),
+              case .categories(let places) = profiles.content else {
+            it_fatalError("No Profiles category")
+        }
+        var general = classic("session.general", LocalizedStringResource("Settings.Navigation.Session.General", defaultValue: "General", comment: "Title of General in the Edit Session window's sidebar, for the session's name, badge, titles and profile"), .profilesGeneral)
+        general.isProfileScoped = true
+        return [general] + places.filter { $0.identifier != "profiles.general" }.map { place in
+            var copy = place
+            copy.isProfileScoped = true
+            return copy
+        }
+    }()
+
     /// A place under Profiles is found by a setting every profile type it's for has (so the
     /// classic window doesn't switch to another profile to show it); SettingsSearchTests checks.
     private static func classic(_ identifier: String, _ title: LocalizedStringResource,

@@ -212,6 +212,31 @@ final class ClassicSettingsSearch: SettingsSearching {
     }
 }
 
+/// Search in Edit Session: the results under Profiles, where they are in Edit Session's sidebar
+/// (SettingsNavigation.editSessionTree, Profiles' places at the top level). Profiles › General's
+/// are left out, since most of its settings aren't on the session's General page.
+final class EditSessionSettingsSearch: SettingsSearching {
+    private let base: SettingsSearching
+
+    /// `base` searches SettingsNavigation.tree.
+    init(_ base: SettingsSearching) {
+        self.base = base
+    }
+
+    func results(for query: String) -> [SettingsSearchResult] {
+        base.results(for: query).compactMap { result in
+            guard result.identifierPath.count > 1,
+                  result.identifierPath.first == "profiles",
+                  result.identifierPath[1] != "profiles.general" else {
+                return nil
+            }
+            var copy = result
+            copy.identifierPath.removeFirst()
+            return copy
+        }
+    }
+}
+
 private extension SettingsCategory {
     var children: [SettingsCategory] {
         if case .categories(let children) = content {

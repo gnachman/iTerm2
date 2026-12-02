@@ -14,11 +14,31 @@
 import AppKit
 
 final class SettingsWindowController: NSWindowController {
+    /// Settings, or Edit Session, which edits one session's own profile (DECIDED 2026-12-01).
+    enum Kind {
+        case settings
+        case editSession
+
+        fileprivate var selectionKey: String {
+            switch self {
+            case .settings: "NoSyncSettingsWindowSelection"
+            case .editSession: "NoSyncEditSessionWindowSelection"
+            }
+        }
+
+        fileprivate var frameName: String {
+            switch self {
+            case .settings: "NoSyncNewSettingsWindow"
+            case .editSession: "NoSyncNewEditSessionWindow"
+            }
+        }
+    }
+
     /// The width of a page (not counting the sidebar).
     static let pageWidth: CGFloat = 715
     static let sidebarWidth: CGFloat = 220
-    private static let selectionKey = "NoSyncSettingsWindowSelection"
 
+    let kind: Kind
     private let tree: [SettingsCategory]
     /// Whether the selection and frame are saved (not in tests).
     private let persistent: Bool
@@ -30,17 +50,31 @@ final class SettingsWindowController: NSWindowController {
     /// Asks to open the classic window at a place.
     var openClassic: ((SettingsClassicLocation) -> Void)?
 
-    /// `search` finds settings; by default, in the classic window's index.
-    init(tree: [SettingsCategory], persistent: Bool = true, search: SettingsSearching? = nil,
-         profileModel: ProfileModel = ProfileModel.sharedInstance()) {
+    /// The window is closing. Edit Session's controller is discarded then, as the classic Edit
+    /// Session panel is.
+    var didClose: (() -> Void)?
+
+    /// `search` finds settings; by default, in the classic window's index. Edit Session has no
+    /// profile list: `edit(profileGuid:selectGeneral:)` says which profile it edits.
+    init(tree: [SettingsCategory], kind: Kind = .settings, persistent: Bool = true,
+         search: SettingsSearching? = nil, profileModel: ProfileModel = ProfileModel.sharedInstance()) {
+        self.kind = kind
         self.tree = tree
         self.persistent = persistent
         sidebar = SettingsSidebarViewController(tree: tree)
-        content = SettingsContentViewController(profileModel: profileModel)
+        content = SettingsContentViewController(profileModel: profileModel,
+                                                showsProfileList: kind == .settings)
         profileConditions = SettingsProfileConditionContext(model: profileModel)
         let conditions = profileConditions
         // As in the classic window, search finds settings for the type of profile chosen.
-        sidebar.search = search ?? ClassicSettingsSearch(tree: tree, profileTypes: { conditions.profileType ?? .all })
+        let profileTypes = { conditions.profileType ?? .all }
+        switch kind {
+        case .settings:
+            sidebar.search = search ?? ClassicSettingsSearch(tree: tree, profileTypes: profileTypes)
+        case .editSession:
+            sidebar.search = search ?? EditSessionSettingsSearch(
+                ClassicSettingsSearch(tree: SettingsNavigation.tree, profileTypes: profileTypes))
+        }
         let height: CGFloat = 600
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0,
                                                   width: Self.sidebarWidth + Self.pageWidth,
@@ -50,9 +84,17 @@ final class SettingsWindowController: NSWindowController {
                               defer: true)
         window.titlebarAppearsTransparent = false
         window.isReleasedWhenClosed = false
-        window.title = String(localized: "Settings.Window.Title",
-                              defaultValue: "Settings",
-                              comment: "Title of the new Settings window")
+        switch kind {
+        case .settings:
+            window.title = String(localized: "Settings.Window.Title",
+                                  defaultValue: "Settings",
+                                  comment: "Title of the new Settings window")
+        case .editSession:
+            // The classic Edit Session panel's title, and its translations.
+            window.title = String(localized: "PreferencePanel.EditSessionWindowTitle",
+                                  defaultValue: "Edit Session",
+                                  comment: "Window title when editing the current session's settings")
+        }
         super.init(window: window)
         window.delegate = self
 
@@ -73,11 +115,11 @@ final class SettingsWindowController: NSWindowController {
         window.contentMaxSize = NSSize(width: Self.sidebarWidth + Self.pageWidth, height: .greatestFiniteMagnitude)
         window.center()
         if persistent {
-            window.setFrameAutosaveName("NoSyncNewSettingsWindow")
+            window.setFrameAutosaveName(kind.frameName)
         }
 
         // The profile list's search field lines up with the sidebar's.
-        if let searchArea = content.profileList.searchArea {
+        if kind == .settings, let searchArea = content.profileList.searchArea {
             let aligned = searchArea.centerYAnchor.constraint(equalTo: sidebar.searchField.centerYAnchor)
             aligned.priority = .defaultHigh
             aligned.isActive = true
@@ -115,11 +157,13 @@ final class SettingsWindowController: NSWindowController {
                 self?.profilesDidChange()
             })
         }
-        let savedProfile = persistent ? iTermUserDefaults.userDefaults().string(forKey: Self.profileKey) : nil
-        content.profileList.select(guid: savedProfile)
+        if kind == .settings {
+            let savedProfile = persistent ? iTermUserDefaults.userDefaults().string(forKey: Self.profileKey) : nil
+            content.profileList.select(guid: savedProfile)
+        }
         profileConditions.profileGuid = content.profileGuid
         lastProfileType = profileConditions.profileType
-        let saved = persistent ? iTermUserDefaults.userDefaults().stringArray(forKey: Self.selectionKey) : nil
+        let saved = persistent ? iTermUserDefaults.userDefaults().stringArray(forKey: kind.selectionKey) : nil
         sidebar.select(identifierPath: saved ?? [])
     }
 
@@ -129,6 +173,27 @@ final class SettingsWindowController: NSWindowController {
 
     /// The place being shown.
     var selectedPlace: SettingsCategory? { content.place }
+
+    // MARK: Edit Session
+
+    /// The profile Edit Session edits (a session's own profile), or the one chosen in Settings'
+    /// list.
+    var profileGuid: String? { content.profileGuid }
+
+    /// Edits a session's own profile in Edit Session, at its General page if `selectGeneral`.
+    func edit(profileGuid guid: String, selectGeneral: Bool) {
+        it_assert(kind == .editSession, "Only Edit Session edits a fixed profile")
+        content.edit(profileGuid: guid)
+        if selectGeneral, let general = tree.first {
+            sidebar.select(identifierPath: [general.identifier])
+        }
+    }
+
+    /// The profile changed somewhere the page wouldn't hear of it (a session's own profile
+    /// changes without a notification), so show its values again.
+    func profileDidChangeElsewhere() {
+        content.profileDidChangeElsewhere()
+    }
 
     /// Shows the place with this identifier path (outermost category first).
     func select(identifierPath: [String]) {
@@ -324,7 +389,7 @@ final class SettingsWindowController: NSWindowController {
     /// search results are for its type.
     private func profileDidChange(_ guid: String?) {
         profileConditions.profileGuid = guid
-        if persistent, let guid {
+        if persistent, kind == .settings, let guid {
             iTermUserDefaults.userDefaults().set(guid, forKey: Self.profileKey)
         }
         // Places and search results depend only on the profile's type.
@@ -339,7 +404,7 @@ final class SettingsWindowController: NSWindowController {
         content.show(location.place, profileScoped: location.path.contains { $0.isProfileScoped })
         window?.subtitle = Self.titlePath(location.path)
         if persistent {
-            iTermUserDefaults.userDefaults().set(location.identifierPath, forKey: Self.selectionKey)
+            iTermUserDefaults.userDefaults().set(location.identifierPath, forKey: kind.selectionKey)
         }
     }
 }
@@ -374,6 +439,10 @@ extension SettingsWindowController: NSMenuItemValidation, NSWindowDelegate {
             return canFocusSearchField(for: menuItem)
         }
         return true
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        didClose?()
     }
 }
 
@@ -1411,8 +1480,15 @@ final class SettingsContentViewController: NSViewController {
     /// Whether the place shown is under Profiles.
     private(set) var isProfileScoped = false
 
-    init(profileModel: ProfileModel = ProfileModel.sharedInstance()) {
+    /// Whether pages under Profiles have the list to choose a profile from (Settings), or edit
+    /// one given profile (Edit Session).
+    let showsProfileList: Bool
+    /// The profile edited when there's no list.
+    private var fixedProfileGuid: String?
+
+    init(profileModel: ProfileModel = ProfileModel.sharedInstance(), showsProfileList: Bool = true) {
         profileList = SettingsProfileListViewController(model: profileModel)
+        self.showsProfileList = showsProfileList
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -1421,18 +1497,20 @@ final class SettingsContentViewController: NSViewController {
     }
 
     override func loadView() {
-        addChild(profileList)
-        let separator = NSBox()
-        separator.boxType = .separator
-        separator.translatesAutoresizingMaskIntoConstraints = false
-        separator.widthAnchor.constraint(equalToConstant: 1).isActive = true
         profileColumn.orientation = .horizontal
         profileColumn.spacing = 0
         profileColumn.alignment = .height
-        profileColumn.setViews([profileList.view, separator], in: .leading)
         profileColumn.isHidden = true
-        profileList.didSelect = { [weak self] guid in
-            self?.profileDidChange(guid)
+        if showsProfileList {
+            addChild(profileList)
+            let separator = NSBox()
+            separator.boxType = .separator
+            separator.translatesAutoresizingMaskIntoConstraints = false
+            separator.widthAnchor.constraint(equalToConstant: 1).isActive = true
+            profileColumn.setViews([profileList.view, separator], in: .leading)
+            profileList.didSelect = { [weak self] guid in
+                self?.profileDidChange(guid)
+            }
         }
 
         noProfile.textColor = .secondaryLabelColor
@@ -1468,8 +1546,24 @@ final class SettingsContentViewController: NSViewController {
     private var pageAfterProfiles: NSLayoutConstraint?
     private var pageAtLeadingEdge: NSLayoutConstraint?
 
-    /// The profile chosen in the list.
-    var profileGuid: String? { profileList.selectedGuid }
+    /// The profile chosen in the list, or the one given when there's no list.
+    var profileGuid: String? { showsProfileList ? profileList.selectedGuid : fixedProfileGuid }
+
+    /// Edits this profile, when there's no list to choose one from.
+    func edit(profileGuid guid: String) {
+        it_assert(!showsProfileList, "The profile list chooses the profile")
+        _ = view
+        guard guid != fixedProfileGuid else {
+            return
+        }
+        fixedProfileGuid = guid
+        profileDidChange(guid)
+    }
+
+    /// Shows the edited profile's values again on the page shown. (Others catch up when shown.)
+    func profileDidChangeElsewhere() {
+        (current as? SettingsPageViewController)?.profileDidChangeElsewhere()
+    }
 
     /// Highlights a search result on the page shown (SettingsWindowController.reveal shows it
     /// first). A placeholder's button opens the classic window to the setting instead of the page.
@@ -1523,9 +1617,10 @@ final class SettingsContentViewController: NSViewController {
             return
         }
         isProfileScoped = profileScoped
-        profileColumn.isHidden = !profileScoped
-        pageAtLeadingEdge?.isActive = !profileScoped
-        pageAfterProfiles?.isActive = profileScoped
+        let showsList = profileScoped && showsProfileList
+        profileColumn.isHidden = !showsList
+        pageAtLeadingEdge?.isActive = !showsList
+        pageAfterProfiles?.isActive = showsList
         let next: NSViewController
         switch place.content {
         case .page(let type):

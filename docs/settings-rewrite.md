@@ -884,6 +884,26 @@ exist before the first conversion.
   PTYSession's toggleSettingWithKey still opens the classic panel unseen (phase 6). PTYTextView
   forwarded font panel changes to a PreferencePanel changeFont: that was removed in July 2025
   (525cd615c), which would raise an unrecognized selector; the forward is gone.
+- Edit Session, step 2 (the new window, behind the advanced setting): SettingsWindowController
+  has a Kind (.settings, .editSession). Edit Session's tree is SettingsNavigation.editSessionTree:
+  Profiles' places at the top level, all profile scoped, with session.general (a placeholder at
+  the new SettingsClassicLocation.profilesGeneral, the classic panel's General tab) in place of
+  profiles.general. The content controller has no profile list (showsProfileList false; the
+  list's view is never loaded) and edits the guid given to edit(profileGuid:selectGeneral:).
+  Its own selection and frame defaults; title is the classic panel's (same string key, so its
+  translations). Search is EditSessionSettingsSearch: the classic index's results under
+  Profiles, minus Profiles › General's, with the "profiles" level dropped. The router makes it
+  on the first editSessionProfile with the new window in use, discards it when it closes (as
+  the classic panel's instance is), and opens the classic Edit Session panel from its
+  placeholders and search results (with the session's tmux flag and scope) and closes it then.
+  A classic panel the user is looking at (shown or minimized) keeps following the current
+  session; Edit Session commands (makeKey) open the new window instead, closing any classic
+  panel, even one loaded unseen by toggleSettingWithKey, which would otherwise keep Edit Session
+  following after the new window closes. Bookkeeping answers for whichever is open. Not yet:
+  the session's General page (needs Profiles › General's settings and custom controls for
+  changing the profile and the title lock); page contexts still say isEditingCurrentSession and
+  isEditingTmuxSession are false (no converted page uses them yet, but sharedProfileOnly will);
+  VM QA.
 ## Phase 0b notes (snapshot tool research)
 
 - Panes: PreferencePanel `searchableViewControllers` (PreferencePanel.m:~1432; not in the

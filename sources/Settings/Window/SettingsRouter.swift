@@ -54,6 +54,8 @@ final class SettingsRouter: NSObject {
         switch location {
         case .inProfile(let guid, .setting(let key)):
             sharedPanel.openToProfile(withGuid: guid, key: key)
+        case .inProfile(let guid, .profilesGeneral):
+            sharedPanel.openToProfile(withGuid: guid, selectGeneralTab: true, tmux: false, scope: nil, showWindow: true)
         case .inProfile(let guid, _):
             // The pane, on whichever of its tabs was last shown (as .pane(.profiles) does).
             sharedPanel.openToProfile(withGuid: guid, selectGeneralTab: false, tmux: false, scope: nil, showWindow: true)
@@ -66,6 +68,8 @@ final class SettingsRouter: NSObject {
                 sharedPanel.run()
                 sharedPanel.window?.makeKeyAndOrderFront(nil)
             }
+        case .profilesGeneral:
+            showProfiles()
         case .pane(let pane):
             sharedPanel.run()
             sharedPanel.window?.makeKeyAndOrderFront(nil)
@@ -151,7 +155,9 @@ final class SettingsRouter: NSObject {
     /// Shows a profile's settings and highlights one of them.
     @objc(revealSettingWithKey:inProfileWithGuid:editSession:makeKey:)
     static func revealSetting(key: String, profileGuid: String, editSession: Bool, makeKey: Bool) {
-        if !editSession {
+        if editSession {
+            closeNewEditSession()
+        } else {
             closeNewWindow()
         }
         let panel = profilePanel(editSession: editSession)
@@ -168,7 +174,9 @@ final class SettingsRouter: NSObject {
                                        tmux: Bool,
                                        scope: iTermVariableScope & iTermSessionScope,
                                        editSession: Bool) {
-        if !editSession {
+        if editSession {
+            closeNewEditSession()
+        } else {
             closeNewWindow()
         }
         let panel = profilePanel(editSession: editSession)
@@ -194,14 +202,38 @@ final class SettingsRouter: NSObject {
         return window.firstResponder == panel.hotkeyField()
     }
 
-    /// Shows the Edit Session panel for a session's own (divorced) profile.
+    /// Shows Edit Session for a session's own (divorced) profile. With the new window in use,
+    /// that's the new Edit Session window, except that a classic Edit Session panel the user is
+    /// looking at (opened from a page the new window doesn't have yet) keeps following the
+    /// current session.
     @objc(editSessionProfileWithGuid:selectGeneralTab:tmux:scope:makeKey:)
     static func editSessionProfile(guid: String,
                                    selectGeneralTab: Bool,
                                    tmux: Bool,
                                    scope: (iTermVariableScope & iTermSessionScope)?,
                                    makeKey: Bool) {
-        let panel = PreferencePanel.sessionsInstance()
+        if editSessionUsesNewWindow(usesNewWindow: usesNewWindow, makeKey: makeKey,
+                                    classicShown: classicEditSessionIsShown) {
+            // Even one that isn't shown: toggling a profile setting loads it unseen, and a loaded
+            // panel would keep Edit Session following the current session after the new window
+            // closes.
+            editSessionPanel.windowIfLoaded?.close()
+            editSessionTmux = tmux
+            editSessionScope = scope
+            let controller = newEditSession
+            controller.edit(profileGuid: guid, selectGeneral: selectGeneralTab)
+            // As the classic panel does.
+            NSApp.activate(ignoringOtherApps: true)
+            if controller.window?.isVisible != true {
+                controller.showWindow(nil)
+            }
+            if makeKey {
+                controller.window?.makeKeyAndOrderFront(nil)
+            }
+            return
+        }
+        closeNewEditSession()
+        let panel = editSessionPanel
         panel.openToProfile(withGuid: guid,
                             selectGeneralTab: selectGeneralTab,
                             tmux: tmux,
@@ -212,39 +244,138 @@ final class SettingsRouter: NSObject {
         }
     }
 
-    // MARK: - Edit Session bookkeeping
+    // MARK: - Edit Session
 
     private static var editSessionPanel: PreferencePanel { PreferencePanel.sessionsInstance() }
+    private static var newEditSessionIfMade: SettingsWindowController?
 
-    /// Whether Edit Session has been opened. Once it has, it follows the current session, even
-    /// after its window is closed.
-    @objc
-    static var editSessionIsLoaded: Bool {
-        editSessionPanel.isWindowLoaded
+    /// Whether the classic Edit Session panel is on screen or minimized.
+    private static var classicEditSessionIsShown: Bool {
+        guard let window = editSessionPanel.windowIfLoaded else {
+            return false
+        }
+        return window.isVisible || window.isMiniaturized
+    }
+    /// What the classic Edit Session panel needs to know about the session, for opening it from
+    /// the new window.
+    private static var editSessionTmux = false
+    private static weak var editSessionScope: (iTermVariableScope & iTermSessionScope)?
+
+    /// The new Edit Session window, made the first time it's needed and discarded when closed.
+    static var newEditSession: SettingsWindowController {
+        if let newEditSessionIfMade {
+            return newEditSessionIfMade
+        }
+        let controller = SettingsWindowController(tree: SettingsNavigation.editSessionTree,
+                                                  kind: .editSession,
+                                                  profileModel: ProfileModel.sessionsInstance())
+        controller.openClassic = { location in
+            openClassicEditSession(at: location)
+        }
+        controller.didClose = { [weak controller] in
+            guard let controller, newEditSessionIfMade === controller else {
+                return
+            }
+            newEditSessionIfMade = nil
+            // Not freed while its window is still closing.
+            DispatchQueue.main.async {
+                withExtendedLifetime(controller) {}
+            }
+        }
+        newEditSessionIfMade = controller
+        return controller
     }
 
-    /// Whether Edit Session's window is on screen.
+    private static func closeNewEditSession() {
+        newEditSessionIfMade?.close()
+    }
+
+    /// Opens the classic Edit Session panel at a page the new one doesn't have yet.
+    private static func openClassicEditSession(at location: SettingsClassicLocation) {
+        let panel = editSessionPanel
+        defer {
+            // Only now, so a failure to open the classic panel doesn't leave neither open.
+            if panel.windowIfLoaded?.isVisible == true {
+                closeNewEditSession()
+            }
+        }
+        switch location {
+        case .inProfile(let guid, .setting(let key)):
+            // Not openToProfile(withGuid:key:), which forgets the session's tmux flag and scope.
+            panel.openToProfile(withGuid: guid,
+                                selectGeneralTab: false,
+                                tmux: editSessionTmux,
+                                scope: editSessionScope,
+                                showWindow: true)
+            panel.openToPreference(withKey: key)
+        case .inProfile(let guid, let place):
+            panel.openToProfile(withGuid: guid,
+                                selectGeneralTab: place == .profilesGeneral,
+                                tmux: editSessionTmux,
+                                scope: editSessionScope,
+                                showWindow: true)
+        case .setting, .pane, .profilesGeneral:
+            // Every place in Edit Session edits its profile, so there's always one.
+            DLog("Edit Session has no profile for \(location)")
+            return
+        }
+        panel.window?.makeKeyAndOrderFront(nil)
+    }
+
+    /// Whether Edit Session has been opened (and not closed since). While it is, it follows the
+    /// current session. With the new window in use, a classic panel counts only if it's shown
+    /// (one loaded unseen, to toggle a profile setting, would bring Edit Session back).
+    @objc
+    static var editSessionIsLoaded: Bool {
+        editSessionIsLoaded(newWindowMade: newEditSessionIfMade != nil,
+                            usesNewWindow: usesNewWindow,
+                            classicShown: classicEditSessionIsShown,
+                            classicLoaded: editSessionPanel.isWindowLoaded)
+    }
+
+    /// Whether Edit Session for a session goes to the new window: with it in use, unless this
+    /// only follows the current session (not makeKey) and the classic panel is shown, having
+    /// been opened from a page the new window doesn't have yet.
+    static func editSessionUsesNewWindow(usesNewWindow: Bool, makeKey: Bool, classicShown: Bool) -> Bool {
+        usesNewWindow && (makeKey || !classicShown)
+    }
+
+    /// See editSessionIsLoaded.
+    static func editSessionIsLoaded(newWindowMade: Bool, usesNewWindow: Bool,
+                                    classicShown: Bool, classicLoaded: Bool) -> Bool {
+        if newWindowMade {
+            return true
+        }
+        return usesNewWindow ? classicShown : classicLoaded
+    }
+
+    /// Whether an Edit Session window is on screen.
     @objc
     static var editSessionIsVisible: Bool {
-        editSessionPanel.windowIfLoaded?.isVisible == true
+        newEditSessionIfMade?.window?.isVisible == true || editSessionPanel.windowIfLoaded?.isVisible == true
     }
 
     /// The guid of the session profile Edit Session is editing, if any.
     @objc
     static var editSessionProfileGuid: String? {
-        editSessionPanel.currentProfileGuid
+        if let newEditSessionIfMade {
+            return newEditSessionIfMade.profileGuid
+        }
+        return editSessionPanel.currentProfileGuid
     }
 
     /// Shows the latest values of the session profile Edit Session is editing, after something
     /// other than Edit Session changed it.
     @objc
     static func editSessionProfileDidChange() {
+        newEditSessionIfMade?.profileDidChangeElsewhere()
         editSessionPanel.underlyingProfileDidChange()
     }
 
-    /// Closes Edit Session's window, if it's loaded.
+    /// Closes Edit Session's window, if it's open.
     @objc
     static func closeEditSession() {
+        closeNewEditSession()
         editSessionPanel.windowIfLoaded?.close()
     }
 }

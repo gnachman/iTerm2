@@ -70,6 +70,12 @@ final class SettingsPageViewController: NSViewController {
         }
     }
 
+    /// The profile changed without a notification (as a session's own profile does when the
+    /// session changes it). Pages that aren't shown catch up when they are.
+    func profileDidChangeElsewhere() {
+        profilesDidChange()
+    }
+
     /// Profile settings changed somewhere. Pages that aren't shown catch up when they are.
     private func profilesDidChange() {
         guard view.window != nil else {
