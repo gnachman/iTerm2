@@ -90,6 +90,7 @@
 		13051D7368A0C5A08D531697 /* iTermReplLauncher.swift in Sources */ = {isa = PBXBuildFile; fileRef = A46100CDDF4A8743698351C7 /* iTermReplLauncher.swift */; };
 		13828E04441792A509FD9864 /* ClaudeCodeModeController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B73FCEC5593D29C35827971E /* ClaudeCodeModeController.swift */; };
 		142652DA17A98FE7588B9A3F /* iTermUvProvisioner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D6A29505B48C0808802D549 /* iTermUvProvisioner.swift */; };
+		142867C8CABF2D32F0194E21 /* ProfileColorModes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70449032D41F4A5F666CE5AB /* ProfileColorModes.swift */; };
 		1447BC8FDA55281D980D6411 /* iTermUndoCloseShortcutChangeWarning.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31CBF1015D2B6474294432E1 /* iTermUndoCloseShortcutChangeWarning.swift */; };
 		144DC651FBD55CD3407DB29C /* decdwl_decdhl_normalized.txt in Resources */ = {isa = PBXBuildFile; fileRef = 148411BF36E0AD043E6CA1CD /* decdwl_decdhl_normalized.txt */; };
 		14BB5ADA1C1E2B1B5D2D90A4 /* OrchestratorToolDefinitions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82455946E0412339FF902BFF /* OrchestratorToolDefinitions.swift */; };
@@ -6204,6 +6205,7 @@
 		6FCB0ADBF645EEE6B0A5F457 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = Base; path = Base.lproj/iTermBadgeConfigurationWindowController.xib; sourceTree = "<group>"; };
 		6FDFDAEA7FEC55491C4E62F0 /* ProfileBoolSettingPickerView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ProfileBoolSettingPickerView.swift; sourceTree = "<group>"; };
 		702DF249BB094B4A9F5C180D /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = Base; path = Base.lproj/iTermStatusBarKnobCheckboxViewController.xib; sourceTree = "<group>"; };
+		70449032D41F4A5F666CE5AB /* ProfileColorModes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ProfileColorModes.swift; sourceTree = "<group>"; };
 		704E93B8A70AA0106E558871 /* FramerPaneStrandedFinder.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FramerPaneStrandedFinder.swift; sourceTree = "<group>"; };
 		7057439196C1E9D6AFF58395 /* iTermCursorBlinkFadeCurveIcon.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = iTermCursorBlinkFadeCurveIcon.m; sourceTree = "<group>"; };
 		70F4EF96D82D4382BF2A2A8D /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = Base; path = Base.lproj/iTermPasteSpecialWindow.xib; sourceTree = "<group>"; };
@@ -13467,6 +13469,7 @@
 				8A6AC5D2B486F53196A90CBA /* TitleComponentsMenu.swift */,
 				19732DB97F9B0A0B1B56A768 /* EditSessionProfileActions.swift */,
 				BA08DA5693292A732D8C67C9 /* SubtitleSupport.swift */,
+				70449032D41F4A5F666CE5AB /* ProfileColorModes.swift */,
 			);
 			path = Settings;
 			sourceTree = "<group>";
@@ -21080,6 +21083,7 @@
 				02501A1A87F8A22700E2DC91 /* EditSessionGeneralViews.swift in Sources */,
 				EB75BDEFFA5555B692229DD9 /* SubtitleSupport.swift in Sources */,
 				DF864E41212F3A4C24977570 /* ProfileListCellView.swift in Sources */,
+				142867C8CABF2D32F0194E21 /* ProfileColorModes.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

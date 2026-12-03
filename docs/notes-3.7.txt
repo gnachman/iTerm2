@@ -353,3 +353,8 @@ Bug Fixes:
 - Search fields in the Toolbelt and in Settings >
   Profiles now scroll to keep up with your typing
   when the text is longer than the field.
+- Turning off “Use separate colors for light
+  and dark mode” in Settings > Profiles > Colors
+  now keeps the colors of the mode you were
+  editing, instead of going back to the colors
+  from before you turned it on.
