@@ -4,7 +4,7 @@
 
 **Reference terminal:** the owner now aims for kitty compatibility (“I think we should aim for kitty compatibility”, 2026-11-30), but kitty has no left and right margins, so it is no reference for this bug; the xterm behavior described below remains the only reference.
 
-**Where:** `sources/VT100/VT100Grid.m`, the printing loop in `-appendCharsAtCursor:...` (the test `cursor_.x <= scrollRight + 1`, near line 1716); `-cancelPendingWrapRespectingMargins:` (near line 1751) and `-eraseCharactersAfterCursor:` (near line 2086) in `sources/VT100Screen/VT100ScreenMutableState.m`; and `-terminalInsertEmptyCharsAtCursor:` (near line 1450), `-terminalInsertBlankLinesAfterCursor:` (near line 1489), `-terminalDeleteCharactersAtCursor:` (near line 1520) and `-terminalDeleteLinesAtCursor:` (near line 1533) in `VT100ScreenMutableState+TerminalDelegate.m`.
+**Where:** `sources/VT100/VT100Grid.m`, the printing loop in `-appendCharsAtCursor:...` (the test `cursor_.x <= scrollRight + 1`, near line 1737); `-cancelPendingWrapRespectingMargins:` (near line 1775) and `-eraseCharactersAfterCursor:` (near line 2187) in `sources/VT100Screen/VT100ScreenMutableState.m`; and `-terminalInsertEmptyCharsAtCursor:` (near line 1451), `-terminalInsertBlankLinesAfterCursor:` (near line 1490), `-terminalDeleteCharactersAtCursor:` (near line 1521) and `-terminalDeleteLinesAtCursor:` (near line 1534) in `VT100ScreenMutableState+TerminalDelegate.m`.
 
 **What happens:** with left and right margins set (DECLRMM and DECSLRM) and the right margin left of the last column, two different situations leave the cursor in the column just right of the right margin:
 
@@ -23,4 +23,4 @@ Insert Line and Delete Line are affected too. With a wrap pending at a right mar
 
 **Found:** 2026-11-27, while making Delete Character, Insert Character and Erase Character match xterm when a wrap is pending at the right edge.
 
-**Checked against the tree:** 2026-12-01, by reading `-cursorToX:`, `-cancelPendingWrapRespectingMargins:`, `-eraseCharactersAfterCursor:`, `-eraseLineBeforeCursor:afterCursor:decProtect:`, `-eraseInDisplayBeforeCursor:afterCursor:decProtect:`, the insert and delete handlers, and the printing loop.
+**Checked against the tree:** 2026-12-03, by reading `-cursorToX:`, `-cancelPendingWrapRespectingMargins:`, `-eraseCharactersAfterCursor:`, `-eraseLineBeforeCursor:afterCursor:decProtect:`, `-eraseInDisplayBeforeCursor:afterCursor:decProtect:`, the insert and delete handlers, and the printing loop.

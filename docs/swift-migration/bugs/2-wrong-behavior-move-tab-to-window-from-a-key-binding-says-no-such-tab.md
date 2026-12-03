@@ -8,7 +8,7 @@
 
 **How to see it:** add a global key binding with the action Invoke Script Function and the call `iterm2.move_tab_to_window()`, open a window with two tabs, and press the key. Seen on a test VM on 2026-11-30 in a build of this tree; the code is the same in origin/master.
 
-**Suggested fix:** a session's scope reaches its tab's ID as `tab.id` (`iTermVariableKeySessionTab` is `tab`, which holds the tab's variables), and a tab's scope has no `tab` variable, so `tab.id` resolves only from a session. Add a second default, for example `"session_tab_id": "tab.id"`, and use it in preference to `tab_id` when it is present; or, when no tab has the given ID, look for a session with that ID and use its tab. Consider also declaring `tab_id` as an optional argument so callers can name a tab. Tests can call the function with a session scope and with a tab scope.
+**Suggested fix:** decided by the owner on 2026-12-02: declare `tab_id` as an optional string argument, so that a caller in a session's scope can write `iterm2.move_tab_to_window(tab_id: tab.id)` (“it should expose tab_id as an optional string argument”); the default stays as it is for callers that omit it. He declined making the default follow the caller's scope (“Juice not worth the squeeze”). He was surprised that the explicit argument is rejected today, so the failing test must first show that: a call with `tab_id` from a session's scope is refused as an undeclared identifier before the fix, and moves that session's tab after it. Also test that a call without `tab_id` in a tab's scope still works, and that a `tab_id` naming no tab still says “No such tab”.
 
 **Found:** 2026-11-30, by hands-on QA of built-in functions through key bindings on a test VM.
 

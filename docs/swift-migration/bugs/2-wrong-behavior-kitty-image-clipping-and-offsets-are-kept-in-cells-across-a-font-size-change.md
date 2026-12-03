@@ -1,6 +1,6 @@
 # A clipped kitty image shows a different part of itself after a font size change, and its offsets come back
 
-**Where:** `sources/InlineImages/KittyImageController.swift`: `Placement.visibleRows` and `rowsClippedAtRegionTop` (near line 146), `scroll(regionTop:regionBottom:by:clips:)` (near line 719), `clipped(_:to:cellSize:)` (near line 890), `Placement.cellOffset(cellSize:)` (near line 166) and `cellSizeDidChange()` (near line 802).
+**Where:** `sources/InlineImages/KittyImageController.swift`: `Placement.visibleRows` and `rowsClippedAtRegionTop` (near line 181), `scroll(regionTop:regionBottom:by:clips:)` (near line 796), `clipped(_:to:cellSize:)` (near line 967), `Placement.cellOffset(cellSize:)` (near line 197) and `cellSizeDidChange()` (near line 879).
 
 **What happens:** three small differences from kitty 0.51.1 in how a placement is kept when it is clipped or when the cell size changes (a font size change or a move to a display with another scale):
 - When scrolling inside a scroll region clips a placement at the region's top or bottom, iTerm2 records which of the placement's rows stay visible. kitty instead shrinks the part of the image the placement shows, in the image's own pixels. After a font size change kitty still shows the same part of the image, scaled to the new cells; iTerm2 shows the same number of rows of the redrawn image, which is a different part of it. A placement without `c` or `r`, which keeps its pixel size, clipped by one row at a 17-pixel cell height and redrawn at 34 pixels loses 34 pixels of its image in iTerm2 and 17 in kitty.
@@ -15,4 +15,4 @@
 
 **Found:** 2026-12-01, in the reviews of the kitty graphics screen-state and geometry fixes.
 
-**Checked against the tree:** 2026-12-02: the functions named above and kitty's `scroll_filter_margins_func` and `grman_rescale`.
+**Checked against the tree:** 2026-12-03: the functions named above and kitty's `scroll_filter_margins_func` and `grman_rescale`.

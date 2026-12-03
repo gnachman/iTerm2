@@ -1618,6 +1618,10 @@ Fixed: `-[iTermTip attributedString]`, whose only caller is the tip window's Sha
 - **Meanwhile:** the night's briefs tell authors and reviewers to set
   `RUN_TESTS_STALL_SECONDS=1500` for targeted runs. The watchdog of the
   whole suite was left as it is.
+- **Recurred 2026-12-03:** twice in lane 1 for the night's save panel
+  fix, while the code database capture was building; an
+  `xcodebuild build-for-testing` with run_tests.expect's signing flags
+  first, then the targeted run, avoided it.
 - **Found:** 2026-12-02, by the author of the night's fix for the kitty
   chain depth limit (that fix was later dropped in favor of master's).
 
@@ -1631,6 +1635,9 @@ Fixed: `-[iTermTip attributedString]`, whose only caller is the tip window's Sha
   a test. Removing that `PrecompiledHeaders` directory and building again
   passed, so the products, not the change, were at fault.
 - **Meanwhile:** if it recurs, remove the directory and build again.
+- **Recurred 2026-12-03:** the same message, in the gate of the night's
+  save panel fix (lane 3 last reset at b40b189b0); removing the directory
+  and building again passed.
 - **Found:** 2026-12-02, the gate of the night's fix for the kitty chain
   depth limit (that fix was later dropped in favor of master's).
 
@@ -1664,3 +1671,89 @@ Fixed: `-[iTermTip attributedString]`, whose only caller is the tip window's Sha
 - **Found:** 2026-12-02, in the review of the APC parser fix; corrected the
   same day after master's commit “Read kitty graphics commands and answer
   failures as kitty does” began dropping over-long APC strings.
+
+## `iTermKeystrokeSerializationTests.testCtrlAIsNotAPhysicalMatchForUntrustedCtrlHome` failed once in a parallel run, noted 2026-12-03
+
+- **Where:** `ModernTests/iTermKeystrokeSerializationTests.swift`,
+  `testCtrlAIsNotAPhysicalMatchForUntrustedCtrlHome`; the code under test
+  is `-[iTermKeystroke hasPhysicalKeyMatchInDictionary:]` and
+  `-keyMatchingPhysicalIdentityInDictionary:keyCodelessCharacterMatch:` in
+  `sources/Keyboard/iTermKeystroke.m`.
+- **What:** failed once in a parallel whole-suite run
+  (`tools/run_tests.expect -parallel`) on 2026-12-02 and passed when run
+  alone. The parallel run names the failing test but not the assertion.
+  The test builds a binding dictionary with the three-part key
+  `0xf729-0x40000-0x0` (control-Home written with key code 0) and asserts
+  that control-A (key code 0) has no physical-key match in it. The
+  suspicion was order dependence on the language-agnostic key bindings
+  preference (`kPreferenceKeyLanguageAgnosticKeyBindings`), which other
+  tests in the class set and `tearDown` restores. Reading the code does not
+  support it: `hasPhysicalKeyMatchInDictionary:` does not read that
+  preference (only `-keyInBindingDictionary:` does). The only global state
+  on its path is `iTermKeyCodeZeroCharacters` (its `testingOverride`,
+  which `setUp` sets to empty and `tearDown` sets to nil, and its cache of
+  the enabled keyboard layouts), reached when the three-part key is parsed
+  to decide whether key code 0 is trusted. For `0xf729`, a function key,
+  `characterIsNeverPlausibleForKeyCodeZero:` answers yes before either is
+  consulted, so the key should always parse without a key code and the
+  test should always pass. The cause is unknown.
+- **Reproduce:** not reliably; the test passes alone.
+- **Meanwhile:** not disabled. If it fails again, rerun its class without
+  `-parallel` to see the assertion, and disable it with the
+  `FLAKY-DISABLED` marker under the rule for flaky tests.
+- **Found:** 2026-12-02, in a parallel whole-suite run.
+
+## A nullability report outside the baseline in the combined run of 2026-12-03
+
+- **Where:** the closing checks' combined run of 2026-12-03
+  (`<lanes>/lane-3/tmp/sanitizers/runs/combined-20261203-020036`, log
+  `tmp/closing-combined-20261203.log` in the night clone): tests PASS,
+  nullability FAIL, integer informational (14 reports at 12 locations).
+  The one report: `invalid-null-argument` at
+  `sources/SessionCreation/iTermSessionFactory.m:282:23`, in
+  `-[iTermSessionAttachOrLaunchRequest substitutionsAfterPrompting]`,
+  `[allVars unionSet:pwdVars]` with `pwdVars` nil (a request with no
+  custom working directory), declared nonnull in NSSet.h. No test was
+  named (the stack did not show one); the host, pid 24255, was running
+  RemoteGitStateParityTests among others at the time. Passing nil to
+  `-unionSet:` does nothing. `nameVars` can be nil the same way, and a nil
+  `cmdVars` makes `allVars` nil.
+- **Not the night's change:** the night's only commit (83f691b00, the save
+  panel fix) touches `iTermModernSavePanel.swift`, its test, the release
+  notes and the bug folder. The reported code is unchanged since
+  2026-11-30. The combined run of 2026-12-02 passed with no report, so a
+  test that arrived with the owner's commits of 2026-12-02 (or a change
+  in which host runs which test) probably reaches it now; ModernTests
+  that create attach-or-launch requests include
+  SplitPaneStaleTargetTests and TabBarVisibilityWindowSizeTests.
+- **Meanwhile:** the save panel fix stays landed, closing checks pending.
+  The next session finds the test with a targeted
+  `sanitizer_tests.sh nullability CLASS` run, triages the report by
+  decisions.md (a behavior-keeping guard for the SDK call, likely
+  `sdk-claim`), adds a row to nullability-triage.tsv, and runs the
+  combined check again.
+- **Found:** 2026-12-03, the night's closing checks.
+
+## A thread sanitizer report outside the baseline in the thread run of 2026-12-03
+
+- **Where:** the closing checks' thread run of 2026-12-03
+  (`<lanes>/lane-3/tmp/sanitizers/runs/thread-20261203-022518`, log
+  `tmp/closing-thread-20261203.log` in the night clone): 15,887 tests,
+  0 failed, 707 skipped; one group outside the thread baseline, a data
+  race in one process between `-[iTermSlowOperationGateway ready]` and
+  `-[iTermSlowOperationGateway setReady:]` (heap block of size 48), in
+  `sources/SlowOperationXPC/iTermSlowOperationGateway.m`. `ready` is a
+  nonatomic `BOOL` property set in the XPC connection's callbacks (near
+  lines 78 and 85) and read by every request method (`if (!self.ready)`)
+  on whatever thread calls them. The other three reports were accepted by
+  baseline entries 2.1 and 2.3.
+- **Not the night's change:** the night's only commit (83f691b00) touches
+  only the save panel code, its test, the release notes and the bug
+  folder. The thread run of 2026-12-02 passed with no report outside the
+  baseline, so this race is old code reached by a different interleaving
+  or a newly arrived test.
+- **Meanwhile:** the save panel fix stays landed, closing checks pending.
+  The next session triages the race (thread-baseline.md: a baseline entry
+  with the reason, or a fix commit, for example making `ready` atomic or
+  reading it under the gateway's lock), then runs the thread check again.
+- **Found:** 2026-12-03, the night's closing checks.

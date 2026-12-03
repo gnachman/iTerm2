@@ -186,6 +186,18 @@ Things only the owner can do, noted on 2026-11-20 at his request.
    will be disabled and logged in bugs.md per your rule for flaky tests.
 10. **Review and push.** `git log origin/master..master` lists what is
    local.
+11. **Check by hand: clicking a web page notification when several are
+   stacked** (added 2026-12-03). The fix “Reveal the session and run the
+   page's handler when a web notification is clicked” was checked
+   hands-on with a single banner only. Not checked: clicking one of
+   several notifications stacked in Notification Center, from one page
+   and from pages in different browser sessions, to see that the right
+   session is revealed and the right page's handler runs. Expect
+   surprises from the known bug
+   [bugs/2-wrong-behavior-web-page-notifications-from-different-browser-sessions-replace-each-other.md](bugs/2-wrong-behavior-web-page-notifications-from-different-browser-sessions-replace-each-other.md),
+   by which notifications from different sessions share identifiers and
+   replace each other. Nothing is blocked meanwhile; it needs a test VM
+   of your choosing.
 
 ## Needs a decision
 
@@ -314,7 +326,23 @@ Things only the owner can do, noted on 2026-11-20 at his request.
   information.
 - **Meanwhile:** the bug files for items 6, 7, 8 and 11 stay in `bugs/`;
   items 7 and 8 carry `Waiting on the owner` lines.
-- **Answer:**
+- **Answer:** 2026-12-02, asked one item at a time.
+  1, 2, 3, 5: keep. 4: confirmed. 6 and 11: leave them in the bug
+  folder's order. 7: reply with an error (done, “Refuse kitty graphics
+  animation frames with an error reply”). 8: “Build both” (done, “Answer
+  kitty graphics feature queries” and “Show kitty graphics images in the
+  indexed color formats”; indexed images follow later palette changes, as
+  in kitty). 9: keep points. 10: “You can run kitty locally on this
+  machine”; done that day in a separate kitty window: z order, the order
+  of images with equal z and `c` with `r` stretching all matched. 12: “If
+  we need longer codes to properly support kitty's image protocol we
+  should bump the limit up. Then, APC as kitty, skip OSC”; no bump is
+  needed (kitty's own limit is 256 KiB and a chunk is at most 4096
+  bytes), and skipping an over-long OSC to its terminator stays filed in
+  `bugs/`. 13: remove the note (done). 15: fix it now; it was a real bug,
+  an uncounted batch when token execution paused, fixed in “Count a batch
+  of output that finishes just as token execution pauses”. 18: keep all
+  three. 14, 16 and 17 were information.
 
 ### Q34. Kitty graphics, the reserved Settings code, and a slower decoder (2026-12-01)
 
