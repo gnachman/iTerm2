@@ -167,6 +167,7 @@ private final class SettingsFormGroup {
         for entry in aligned {
             (entry.control as? SettingsFormTextField)?.naturalWidth?.isActive = false
             (entry.control as? SettingsFormSlider)?.naturalWidth?.isActive = false
+            (entry.control as? SettingsFormTokenField)?.naturalWidth?.isActive = false
             // Below the trailing stack's own hugging (just under defaultLow), so a control with an
             // intrinsic width (a pop-up) takes the row's spare room too, as a text field does.
             entry.control.setContentHuggingPriority(.init(200), for: .horizontal)
@@ -563,7 +564,7 @@ private struct Builder {
     /// Whether an item's control stretches to line up with others in its group.
     private static func stretches(_ item: SettingsFormItem) -> Bool {
         switch item.visit.node.kind {
-        case .textField(_, .string, _), .slider:
+        case .textField(_, .string, _), .slider, .tokenField:
             return true
         default:
             break
@@ -659,8 +660,10 @@ private struct Builder {
             item = makeSegmentedControl(visit: nodeVisit, items: items)
         case .popover(let title, let children):
             item = makePopoverButton(visit: nodeVisit, title: title.string, children: children)
+        case .tokenField:
+            item = makeTokenField(visit: nodeVisit, accessibilityLabel: accessibilityLabel)
         case .textField(_, .string, let placeholder):
-            item = makeStringField(visit: nodeVisit, placeholder: placeholder?.string)
+            item = makeStringField(visit: nodeVisit, placeholder: placeholder?.string, expandable: node.expandable)
         case .colorWell(let binding):
             item = makeColorWell(node: node, visit: nodeVisit, binding: binding)
         case .custom(let make):
@@ -840,6 +843,39 @@ private struct Builder {
         return SettingsFormItem(visit: visit, control: button)
     }
 
+    /// A field of tokens, stored as an array of strings (without surrounding spaces) as they
+    /// change. A page can offer completions through onBuild (SettingsFormTokenField.completions).
+    private func makeTokenField(visit: SettingsNodeVisit, accessibilityLabel: String?) -> SettingsFormItem {
+        let field = SettingsFormTokenField()
+        field.translatesAutoresizingMaskIntoConstraints = false
+        field.naturalWidth = field.widthAnchor.constraint(equalToConstant: SettingsFormRenderer.stringFieldWidth)
+        field.naturalWidth?.isActive = true
+        if let accessibilityLabel {
+            field.setAccessibilityLabel(accessibilityLabel)
+        }
+        let item = SettingsFormItem(visit: visit, control: field)
+        item.showValue = { [weak field] value in
+            guard let field else {
+                return
+            }
+            let tokens = (value as? [Any])?.compactMap { $0 as? String } ?? []
+            // Leave what's being typed alone.
+            if field.currentEditor() != nil, field.tokens == tokens {
+                return
+            }
+            if field.tokens != tokens {
+                field.objectValue = tokens
+            }
+        }
+        field.onChange = { [weak context, weak form, weak item, weak field] in
+            guard let context, let item, let field else {
+                return
+            }
+            Self.store(field.tokens, for: item, form: form, context: context)
+        }
+        return item
+    }
+
     /// A field for a decimal number in `range`. What's typed is stored when it's a number in
     /// range; when editing ends, the field shows the number stored.
     private func makeDoubleField(visit: SettingsNodeVisit, range: ClosedRange<Double>,
@@ -953,7 +989,7 @@ private struct Builder {
     }
 
     /// A field for a string, stored as it's typed.
-    private func makeStringField(visit: SettingsNodeVisit, placeholder: String?) -> SettingsFormItem {
+    private func makeStringField(visit: SettingsNodeVisit, placeholder: String?, expandable: Bool) -> SettingsFormItem {
         let field = SettingsFormTextField()
         field.placeholderString = placeholder
         field.lineBreakMode = .byTruncatingTail
@@ -964,7 +1000,8 @@ private struct Builder {
         field.naturalWidth?.isActive = true
         field.widthAnchor.constraint(greaterThanOrEqualToConstant: SettingsFormRenderer.minimumStretchedWidth).isActive = true
         field.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        let fieldItem = SettingsFormItem(visit: visit, control: field)
+        let fieldItem = SettingsFormItem(visit: visit, control: field,
+                                         companions: expandable ? [SettingsFormExpandButton(field: field)] : [])
         fieldItem.showValue = { [weak field] value in
             guard let field else {
                 return
@@ -1290,6 +1327,10 @@ private struct Builder {
             }
         case .popover:
             break
+        case .tokenField(let binding):
+            if case .synthetic = binding {
+                it_fatalError("\(name): synthetic token fields aren't supported in the new Settings window yet")
+            }
         case .textField(_, .double, nil):
             if case .synthetic? = node.binding {
                 it_fatalError("\(name): synthetic number fields aren't supported in the new Settings window yet")
@@ -1324,7 +1365,7 @@ private struct Builder {
             it_fatalError("\(name): only color wells for profile settings are supported in the new Settings window")
         case .colorWell:
             break
-        case .popup, .sheet, .textField, .comboBox, .tokenField:
+        case .popup, .sheet, .textField, .comboBox:
             it_fatalError("\(name): \(node.kind) isn't supported in the new Settings window yet")
         }
         var unsupported = [String]()
@@ -1563,6 +1604,133 @@ final class SettingsFormPopUpButton: NSPopUpButton {
     }
 }
 
+/// A small button beside a text field that makes it ten lines tall (wrapping its text), in
+/// place, and one line again.
+final class SettingsFormExpandButton: NSButton {
+    private weak var field: NSTextField?
+    private var tallHeight: NSLayoutConstraint?
+    private static let rows: CGFloat = 10
+    private(set) var isExpanded = false
+
+    init(field: NSTextField) {
+        self.field = field
+        super.init(frame: .zero)
+        bezelStyle = .accessoryBarAction
+        isBordered = false
+        translatesAutoresizingMaskIntoConstraints = false
+        target = self
+        action = #selector(toggle(_:))
+        setContentHuggingPriority(.required, for: .horizontal)
+        update()
+    }
+
+    required init?(coder: NSCoder) {
+        it_fatalError("init(coder:) has not been implemented")
+    }
+
+    @objc private func toggle(_ sender: Any?) {
+        setExpanded(!isExpanded)
+    }
+
+    func setExpanded(_ expanded: Bool) {
+        guard let field, expanded != isExpanded else {
+            return
+        }
+        isExpanded = expanded
+        DLog("\(expanded ? "Expand" : "Collapse") a text field")
+        let editor = field.currentEditor()
+        let selection = editor?.selectedRange
+        field.usesSingleLineMode = !expanded
+        field.cell?.wraps = expanded
+        field.cell?.isScrollable = !expanded
+        field.lineBreakMode = expanded ? .byWordWrapping : .byTruncatingTail
+        if tallHeight == nil {
+            let font = field.font ?? .systemFont(ofSize: NSFont.systemFontSize)
+            let lineHeight = ceil(font.ascender - font.descender + font.leading)
+            tallHeight = field.heightAnchor.constraint(equalToConstant: lineHeight * Self.rows + 6)
+        }
+        tallHeight?.isActive = expanded
+        if editor != nil, let window = field.window {
+            // The field editor was set up for the old shape: start editing again, where the
+            // user was.
+            window.makeFirstResponder(nil)
+            window.makeFirstResponder(field)
+            if let selection {
+                field.currentEditor()?.selectedRange = selection
+            }
+        }
+        update()
+    }
+
+    private func update() {
+        let symbol: SFSymbol = isExpanded ? .arrowDownRightAndArrowUpLeft : .arrowUpLeftAndArrowDownRight
+        let label = isExpanded
+            ? String(localized: "Settings.Window.CollapseTextField", defaultValue: "Make Field One Line",
+                     comment: "VoiceOver name and tooltip of the button that makes an expanded text field one line tall again")
+            : String(localized: "Settings.Window.ExpandTextField", defaultValue: "Make Field Taller",
+                     comment: "VoiceOver name and tooltip of the button that makes a text field ten lines tall")
+        image = NSImage(systemSymbolName: symbol.rawValue, accessibilityDescription: label)
+        toolTip = label
+    }
+}
+
+/// A token field that calls a closure as its tokens change, and offers completions.
+final class SettingsFormTokenField: NSTokenField, NSTokenFieldDelegate {
+    var onChange: (() -> Void)?
+    /// Words to complete, filtered by what's been typed.
+    var completions: (() -> [String])?
+    fileprivate(set) var naturalWidth: NSLayoutConstraint?
+
+    init() {
+        super.init(frame: .zero)
+        delegate = self
+        isEditable = true
+        isSelectable = true
+        cell?.isScrollable = true
+        // Stored when a token is finished or editing ends, not with each keystroke (a partly
+        // typed tag isn't a tag).
+        target = self
+        action = #selector(tokensDidChange(_:))
+    }
+
+    @objc private func tokensDidChange(_ sender: Any?) {
+        onChange?()
+    }
+
+    required init?(coder: NSCoder) {
+        it_fatalError("init(coder:) has not been implemented")
+    }
+
+    /// The tokens, without surrounding spaces, leaving out empty ones.
+    var tokens: [String] {
+        ((objectValue as? [Any]) ?? []).compactMap { $0 as? String }
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+    }
+
+    override func textDidEndEditing(_ notification: Notification) {
+        super.textDidEndEditing(notification)
+        onChange?()
+    }
+
+    func tokenField(_ tokenField: NSTokenField, completionsForSubstring substring: String,
+                    indexOfToken tokenIndex: Int, indexOfSelectedItem selectedIndex: UnsafeMutablePointer<Int>?) -> [Any]? {
+        (completions?() ?? []).filter { $0.hasPrefix(substring) }
+    }
+
+    func tokenField(_ tokenField: NSTokenField, shouldAdd tokens: [Any], at index: Int) -> [Any] {
+        // A token was just finished: store it.
+        DispatchQueue.main.async { [weak self] in
+            self?.onChange?()
+        }
+        return tokens
+    }
+
+    func tokenField(_ tokenField: NSTokenField, representedObjectForEditing editingString: String) -> Any? {
+        editingString.trimmingCharacters(in: .whitespaces)
+    }
+}
+
 /// A segmented control that calls a closure when a segment is chosen.
 final class SettingsFormSegmentedControl: NSSegmentedControl {
     var onAction: (() -> Void)?
@@ -1641,10 +1809,19 @@ final class SettingsFormPopoverButton: NSButton, NSPopoverDelegate {
     }
 
     func popoverDidClose(_ notification: Notification) {
+        // A popover closed earlier can finish closing after a new one is showing; leave the new
+        // one and its content alone.
+        guard let closed = notification.object as? NSPopover, closed === popover else {
+            DLog("A replaced popover of \(title) closed")
+            return
+        }
         // The form's views stay with the page; only the popover goes.
         content.removeFromSuperview()
         popover = nil
     }
+
+    /// Test hook: whether a popover is showing or still closing.
+    var hasPopover: Bool { popover != nil }
 }
 
 final class SettingsFormButton: NSButton {

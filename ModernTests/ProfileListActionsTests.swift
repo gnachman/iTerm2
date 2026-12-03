@@ -121,6 +121,27 @@ final class ProfileListActionsTests: XCTestCase, iTermWarningHandler {
         XCTAssertEqual(ProfileModel.sharedInstance().numberOfBookmarks(), before)
     }
 
+    /// In the new window, the profile being edited stays listed and selected when an edit (a
+    /// rename) means the filter no longer matches it; a new filter still applies to it.
+    func testEditedProfileStaysListedUnderAFilter() throws {
+        let model = makeModel()
+        let list = SettingsProfileListViewController(model: model)
+        _ = list.view
+        let listView = try XCTUnwrap(list.listView)
+        list.select(guid: "a")
+        let field = try XCTUnwrap(list.searchField)
+        field.stringValue = "Alp"
+        listView.controlTextDidChange(Notification(name: NSControl.textDidChangeNotification, object: field))
+        XCTAssertEqual(listView.selectedGuid, "a")
+        model.setObject("Zed", forKey: KEY_NAME, inBookmark: try XCTUnwrap(model.bookmark(withGuid: "a")))
+        NotificationCenter.default.post(name: .reloadAddressBook, object: nil)
+        XCTAssertEqual(listView.selectedGuid, "a", "Still listed and selected after the rename")
+        // A new filter that doesn't match hides it.
+        field.stringValue = "Bet"
+        listView.controlTextDidChange(Notification(name: NSControl.textDidChangeNotification, object: field))
+        XCTAssertNotEqual(listView.selectedGuid, "a")
+    }
+
     // MARK: - The new window's buttons
 
     /// Shows the new window's list in a window, laid out and drawn.

@@ -36,7 +36,7 @@ enum SettingsNavigation {
             classic("appearance.dimming", LocalizedStringResource("Settings.Navigation.Appearance.Dimming", defaultValue: "Dimming", comment: "Title of Appearance › Dimming in the Settings sidebar"), .setting("DimBackgroundWindows")),
         ]),
         .category("profiles", LocalizedStringResource("Settings.Navigation.Profiles", defaultValue: "Profiles", comment: "Title of the Profiles category in the Settings sidebar"), icon: .personCropCircle, profileScoped: true, [
-            classic("profiles.general", LocalizedStringResource("Settings.Navigation.Profiles.General", defaultValue: "General", comment: "Title of Profiles › General in the Settings sidebar"), .pane(.profiles)),
+            .page(ProfilesGeneralPage.self),
             .page(ProfilesColorsPage.self),
             .page(ProfilesTextPage.self).visible(when: .profileType(.terminal)),
             // Only browser profiles have web settings.

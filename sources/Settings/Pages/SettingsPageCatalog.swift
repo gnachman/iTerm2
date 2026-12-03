@@ -19,6 +19,7 @@ enum SettingsPageCatalog {
     static let newWindowOnly: [SettingsPage.Type] = [
         ProfilesColorsPage.self,
         ProfilesTextPage.self,
+        ProfilesGeneralPage.self,
     ]
 
     static func page(identifier: String) -> SettingsPage.Type? {

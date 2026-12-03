@@ -1025,6 +1025,15 @@ exist before the first conversion.
   Fonts are custom views wrapping BetterFontPicker, each on a row of its own so the options
   button (stylistic sets, contextual alternates) fits; Manage Special Exceptions opens the
   classic sheet. The ambiguous-width confirmation is a willChange.
+- Profiles › General (new window only). Framework additions: token fields (tags, with
+  completions from onBuild), expandable text fields (a button grows a one-line field to ten
+  wrapping lines in place, replacing the classic popup-style expanding field), and rows shown
+  only when they have something to say (the shell integration reason). Custom views: the command
+  field (login shell shown, per-type placeholder and remembered command line, not-found warning,
+  SSH's Configure… sheet), the shortcut menu (taking a key from another profile), the icon
+  chooser, URL schemes, and the browser plugin status. The badge appearance, SSH and advanced
+  directory sheets are the classic ones. The title menu, subtitle rule and tall tab bar request
+  are shared with Edit Session's General page.
 ## Phase 0b notes (snapshot tool research)
 
 - Panes: PreferencePanel `searchableViewControllers` (PreferencePanel.m:~1432; not in the

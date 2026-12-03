@@ -270,6 +270,9 @@ struct SettingsNode {
     var hasStepper = false
     /// A slider whose value shows as a percentage (×100), whatever its range.
     var showsPercentage = false
+    /// A one-line text field with a button that makes it ten lines tall (for long values like
+    /// commands), and back.
+    var expandable = false
     /// The setting has light and dark variants (“Name (Light)”, “Name (Dark)”).
     var appearanceVariants = false
     /// A popup whose stored value may not be among its items (it shows the value anyway).
@@ -717,6 +720,10 @@ extension SettingsNode {
     /// Not copied by Bulk Copy from Selected Profile.
     func excludedFromBulkCopy(_ value: Bool = true) -> Self { with { $0.excludedFromBulkCopy = value } }
 
+    /// A text field with a button beside it that makes it ten lines tall, in place, for a long
+    /// value such as a command, and one line again.
+    func expandable(_ value: Bool = true) -> Self { with { $0.expandable = value } }
+
     /// A slider whose number shows as a percentage of its value (1.25 as 125), as one in 0…1 does.
     func showsPercentage(_ value: Bool = true) -> Self { with { $0.showsPercentage = value } }
 
@@ -1017,6 +1024,12 @@ extension SettingsNode {
                 } else {
                     problems.append("\(name): beside(_:) with something other than a custom view")
                 }
+            }
+        }
+        if expandable {
+            if case .textField(_, .string(secure: false, multiline: false), _) = kind {
+            } else {
+                problems.append("\(name): expandable on something other than a one-line text field")
             }
         }
         if appearanceVariants, setting == nil, additionalEdits.isEmpty {

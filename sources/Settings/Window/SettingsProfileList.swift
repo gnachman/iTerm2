@@ -449,10 +449,24 @@ final class SettingsProfileListViewController: NSViewController, ProfileListView
             }
         }
         updateButtons()
+        // The profile being edited stays listed even if an edit (its name, its tags) means the
+        // filter no longer matches it, until the filter changes.
+        if listView.selectedGuid != nil {
+            listView.lockSelection()
+        }
         didSelect?(listView.selectedGuid)
     }
 
     func profileTableFilterDidChange(_ profileListView: ProfileListView!) {
+        // The new filter applies to the profile being edited too, then it's kept listed while
+        // edits might stop the filter matching it.
+        if let profileListView {
+            profileListView.unlockSelection()
+            profileListView.reloadData()
+            if profileListView.selectedGuid != nil {
+                profileListView.lockSelection()
+            }
+        }
         updateButtons()
     }
 

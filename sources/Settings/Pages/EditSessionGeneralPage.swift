@@ -165,7 +165,8 @@ final class EditSessionGeneralPage: SettingsPage {
     }
 
     /// Tabs show subtitles only with a tall enough tab bar.
-    private static let subtitlesAllowed = SettingsCondition.custom(
+    /// Whether tabs can show a subtitle (Profiles › General shows the same rule).
+    static let subtitlesAllowed = SettingsCondition.custom(
         name: "subtitles allowed",
         // Enable Tall Tab Bar posts refreshTerminal; changing the height in Advanced posts the
         // other.

@@ -163,10 +163,11 @@ final class ProfilesTextPageTests: XCTestCase {
             XCTAssertTrue(button.isShowingPopover)
             XCTAssertNotNil(field.window)
             button.performClick(nil)
-            let closed = expectation(description: "closed")
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { closed.fulfill() }
-            wait(for: [closed], timeout: 5)
-            XCTAssertFalse(button.isShowingPopover)
+            // Closing animates; wait for it to finish (the delegate hears it closed) rather than
+            // for a set time.
+            let closed = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in !button.hasPopover },
+                                                   object: nil)
+            XCTAssertEqual(XCTWaiter.wait(for: [closed], timeout: 10), .completed)
         }
 
         let presets = try XCTUnwrap(try node(controller, "text.blinkPresets") as? CursorBlinkPresetsButton)
