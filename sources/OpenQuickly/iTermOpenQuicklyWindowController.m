@@ -495,7 +495,7 @@
             NSString *guid = [item identifier];
             Profile *profile = [[ProfileModel sharedInstance] bookmarkWithGuid:guid];
             if (profile) {
-                [session setProfile:profile preservingName:YES];
+                [self changeProfileOfSession:session toProfile:profile];
                 // Make sure the OS doesn't pick some random window to make key
                 [term.window makeKeyAndOrderFront:nil];
             }

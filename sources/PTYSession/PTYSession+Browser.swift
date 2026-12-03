@@ -238,17 +238,9 @@ extension PTYSession: iTermBrowserViewControllerDelegate {
             DLog("No shared profile with guid \(guid) to switch to")
             return
         }
-        // A divorced session whose name differs from the shared profile it
-        // came from was renamed for itself alone, and keeps that name. Any
-        // other session takes the new profile's name.
-        let preserveName: Bool
-        if isDivorced,
-           let originalGuid = justProfile[KEY_ORIGINAL_GUID] as? String,
-           let originalProfile = ProfileModel.sharedInstance().bookmark(withGuid: originalGuid) {
-            preserveName = (originalProfile[KEY_NAME] as? String) != (justProfile[KEY_NAME] as? String)
-        } else {
-            preserveName = false
-        }
+        // A session renamed for itself alone keeps that name. Any other
+        // session takes the new profile's name.
+        let preserveName = hasNameOfItsOwn
         DLog("Switch to profile \(guid) preserving name: \(preserveName)")
         // setProfile(_:preservingName:) makes the new profile the one this
         // session follows and ends any divorce, so later edits to the new

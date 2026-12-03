@@ -3864,3 +3864,20 @@ extension PTYSession {
                                  text: text)
     }
 }
+
+// MARK: - Profile switching
+extension PTYSession {
+    /// Whether the session's name was given to this session alone. That is
+    /// the case when the session is divorced from the shared profile it came
+    /// from and its name differs from that profile's name, as it does after
+    /// the user renames the session. A session switching to another shared
+    /// profile keeps such a name and otherwise takes the new profile's name.
+    @objc var hasNameOfItsOwn: Bool {
+        guard isDivorced,
+              let originalGuid = justProfile[KEY_ORIGINAL_GUID] as? String,
+              let originalProfile = ProfileModel.sharedInstance().bookmark(withGuid: originalGuid) else {
+            return false
+        }
+        return (originalProfile[KEY_NAME] as? String) != (justProfile[KEY_NAME] as? String)
+    }
+}

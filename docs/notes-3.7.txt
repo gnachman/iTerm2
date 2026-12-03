@@ -756,3 +756,7 @@ Bug Fixes:
   session preview in Open Quickly and in AI
   Chat’s session picker said “Tab 0” for every
   session. It now names the tab’s position.
+- Changing a session’s profile with Open
+  Quickly kept the old profile’s name as the
+  session’s name. Now only a name you gave the
+  session yourself is kept.
