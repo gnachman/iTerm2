@@ -1029,13 +1029,18 @@ static BOOL sOSC7DisabledWarningShown;
     const screen_char_t *chars = line;
     int len = length;
     screen_char_t compactBuf[len];
+    id<iTermExternalAttributeIndexReading> eaIndex = externalAttributeIndex;
     if (iTermLineAttributeIsDoubleWidth(lineAttribute)) {
+        // The append below adds the spacers back. Compact the attributes along with the cells
+        // or each one lands on the wrong cell when the line is expanded again.
         len = ScreenCharCompactRemovingDWLSpacers(compactBuf, chars, len);
         chars = compactBuf;
+        eaIndex = [iTermExternalAttributeIndex compactedFromDoubleWidth:externalAttributeIndex
+                                                         physicalLength:length];
     }
     [self appendScreenChars:chars
                      length:len
-     externalAttributeIndex:externalAttributeIndex
+     externalAttributeIndex:eaIndex
                continuation:continuation
                    rtlFound:rtlFound
                  imageFound:imageFound];

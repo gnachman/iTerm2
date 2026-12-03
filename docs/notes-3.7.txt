@@ -229,6 +229,9 @@ Bug Fixes:
   English. They are now translated, as are the
   trigger descriptions shown in the Triggers
   menu and when importing triggers.
+- After a line with text was made double width
+  or double height, links and underline colors
+  on it were attached to the wrong characters.
 - Text a program protected with DECSCA was
   erased anyway by selective erase (DECSED,
   DECSEL and DECSERA).

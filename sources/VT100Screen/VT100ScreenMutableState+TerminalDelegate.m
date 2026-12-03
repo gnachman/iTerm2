@@ -807,6 +807,10 @@ typedef struct {
     screen_char_t *line = [self.currentGrid screenCharsAtLineNumber:y];
     const int oldCursorX = self.currentGrid.cursorX;
     int newCursorX;
+    // Cells cleared to the default character get its external attribute (dual-mode colors), as
+    // other clears do. The other external attributes move with their cells.
+    const screen_char_t defaultChar = [self.currentGrid defaultChar];
+    iTermExternalAttribute *fillEA = [self.currentGrid externalAttributeForFillChar:&defaultChar];
 
     if (iTermLineAttributeIsDoubleWidth(attr)) {
         // Expanding: normal → double-width.
@@ -821,12 +825,15 @@ typedef struct {
             }
         }
         // Clear positions beyond where expanded content will go.
-        screen_char_t blank = [self.currentGrid defaultChar];
+        const screen_char_t blank = defaultChar;
         for (int i = contentLen * 2; i < width; i++) {
             line[i] = blank;
         }
         // Expand in-place (works backwards to avoid overwriting source data).
         ScreenCharExpandWithDWLSpacers(line, line, contentLen);
+        [[lineInfo externalAttributesCreatingIfNeeded:fillEA != nil] expandForDoubleWidthWithContentLength:contentLen
+                                                                                                     width:width
+                                                                                                      fill:fillEA];
         // Cursor stays over the same character, which is now twice as wide.
         // If it was in the right half of the line, clamp to the right margin.
         newCursorX = MIN(oldCursorX * 2, width - 1);
@@ -836,10 +843,12 @@ typedef struct {
         const int effectiveWidth = width / 2;
         ScreenCharCompactRemovingDWLSpacers(line, line, width);
         // Fill the rest with blanks.
-        screen_char_t blank = [self.currentGrid defaultChar];
+        const screen_char_t blank = defaultChar;
         for (int i = effectiveWidth; i < width; i++) {
             line[i] = blank;
         }
+        [[lineInfo externalAttributesCreatingIfNeeded:fillEA != nil] compactFromDoubleWidthWithWidth:width
+                                                                                                fill:fillEA];
         newCursorX = oldCursorX / 2;
     }
 
