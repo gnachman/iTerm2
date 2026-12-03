@@ -6290,9 +6290,23 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
 // equal to the shared profile's old value is taken to have come from the
 // shared profile, so it is replaced with the new value; NSNull stands for a
 // key the profile lacks. A baseline that differs is taken to be a color set
-// for this session alone, and is kept.
+// for this session alone, and is kept. The remembered separate light and dark
+// colors setting is treated the same way, comparing effective values because
+// a profile may lack the key and use its default.
 - (void)updateColorBaselinesFromSharedProfile:(NSDictionary *)oldSharedProfile
                               toSharedProfile:(NSDictionary *)newSharedProfile {
+    NSNumber *modeBaseline = [NSNumber castFrom:_preEscapeSequenceColors[KEY_USE_SEPARATE_COLORS_FOR_LIGHT_AND_DARK_MODE]];
+    if (modeBaseline) {
+        const BOOL oldSharedMode = [iTermProfilePreferences boolForKey:KEY_USE_SEPARATE_COLORS_FOR_LIGHT_AND_DARK_MODE
+                                                             inProfile:oldSharedProfile];
+        const BOOL newSharedMode = [iTermProfilePreferences boolForKey:KEY_USE_SEPARATE_COLORS_FOR_LIGHT_AND_DARK_MODE
+                                                             inProfile:newSharedProfile];
+        if (modeBaseline.boolValue == oldSharedMode && oldSharedMode != newSharedMode) {
+            DLog(@"Shared profile changed %@; update its baseline from %@ to %@",
+                 KEY_USE_SEPARATE_COLORS_FOR_LIGHT_AND_DARK_MODE, @(oldSharedMode), @(newSharedMode));
+            _preEscapeSequenceColors[KEY_USE_SEPARATE_COLORS_FOR_LIGHT_AND_DARK_MODE] = @(newSharedMode);
+        }
+    }
     for (NSString *key in [_preEscapeSequenceColors allKeys]) {
         if (![self isColorBaselineKey:key]) {
             continue;

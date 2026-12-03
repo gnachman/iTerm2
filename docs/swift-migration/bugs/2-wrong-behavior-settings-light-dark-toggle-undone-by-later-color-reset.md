@@ -1,19 +1,25 @@
-# Toggling separate light and dark colors in Settings is undone when a program resets a color
+# A color reset after a color preset escape sequence gives colors the profile does not show
 
-**Decided by the owner:** 2026-11-28, “fix both”: fix colors set one at a time, and also make the preset escape sequence (`OSC 1337 ; SetColors=preset=<name>`, `-screenSelectColorPresetNamed:`) remember all three variants of each color it replaces, as the single-color path does, so that a reset gives the profile's colors whichever way the setting was toggled. Not yet done.
+**Waiting on the owner:** what should a reset (OSC 110, 111, 112 and the like) show after the preset escape sequence changed the session's separate light and dark colors setting: the colors the profile shows now, with the profile's setting put back, or something else? The options are listed below.
 
-**Where:** `sources/PTYSession/PTYSession.m`: `-setEscapeSequenceProfileValues:baselineKeys:` near line 19469 (remembers the setting), `-screenResetColorWithColorMapKey:profileKey:dark:` near line 19353 (writes it back near line 19447), and `-updateColorBaselinesFromSharedProfile:toSharedProfile:` near line 6293, called from `-sharedProfileDidChange` (skips the setting).
+**Where:** `-screenSelectColorPresetNamed:` in `sources/PTYSession/PTYSession.m` (near line 19670), which remembers the profile's colors before a preset; `-screenResetColorWithColorMapKey:profileKey:dark:` (near line 19400), which puts them back and, after the last remembered color, puts back the setting; and `-hasRemainingColorBaselines`.
 
-**What happens:** a program sets a color with an escape sequence (for example the cursor color with OSC 12). While that color is in effect, the user turns “Use separate colors for light and dark mode” on or off for the session's profile in Settings. When the program later resets the color (OSC 112), the session goes back to the old setting, and from then on that session ignores the setting in the profile.
+**What happens:** `OSC 1337 ; SetColors=preset=<name>` applies a color preset. A preset can turn separate light and dark colors on or off for the session (“Regular” has them, “Dark Background” does not). The session remembers only the color variants of the format in use before the preset, and remembers the setting. A later reset of one color restores only those variants, and the setting is put back only when no remembered color is left.
 
-**Why:** when the escape sequence runs, the session remembers the profile's light and dark mode setting in `_preEscapeSequenceColors` next to the color it replaces. When the last remembered color is used up by a reset, the reset writes the remembered setting back through `-setSessionSpecificProfileValues:`. That value now differs from the edited profile, so the setting is marked as overridden for the session. A change to the shared profile updates the remembered colors in `-updateColorBaselinesFromSharedProfile:toSharedProfile:` but skips this setting, because `-isColorBaselineKey:` excludes it.
+**Why the setting is never put back:** the preset changes colors no escape sequence can reset one at a time (bold, link, match, cursor text, underline, cursor guide, badge, tab), so their remembered values are never used up, `-hasRemainingColorBaselines` stays YES, and the session keeps the preset's setting for good.
 
-**How to see it:** shown by two failing tests on 2026-11-28 (kept outside the tree by the migration's orchestrator). In a test: set the cursor color through `screenSetColor`, change the setting in the session's shared profile and let the session reload, call `screenResetColor`, and expect the session to have the edited setting.
+**Scenarios** (from the review of an attempted fix, 2026-12-03):
+- A: a profile with separate colors off, base cursor color only. A preset with separate colors (“Regular”) turns them on and writes the Light and Dark cursor colors. OSC 112 restores only the base key, so the session keeps drawing the preset's Light or Dark cursor color.
+- A, mirrored: a profile with separate colors on and a preset without them (“Dark Background”). OSC 112 restores the Light and Dark keys and makes the base key from the Light baseline, so the session, now drawing from the base key, shows the profile's Light color in dark mode as well.
+- B: remembering all three variants (the attempted fix) does not help while the setting stays changed. With separate colors off in the profile and on in the session, the reset puts the profile's Light value where the session reads it; for a profile with only base keys it removes the Light and Dark keys the preset wrote, and the session falls back to iTerm2's stock colors instead of the profile's.
 
-**Suggested fix:** when the shared profile changes, update the remembered setting too, or forget it when the profile's setting changes. The reset compares the remembered setting with the current one to decide how to restore the light and dark variants, so the fix needs care there.
+**Options:**
+1. Put the setting back once the colors the preset changed have all been reset, counting only colors an escape sequence can reset, or put it back on the first reset.
+2. On a reset, write the color the profile displays into the variants the session reads under its current setting.
+3. At least, never remove a Light or Dark key while the session's separate colors setting differs from its remembered one.
 
-**Found:** 2026-11-28, by the author and the reviewer of the fix for a color edited in Settings being undone by a later reset.
+**How to see it:** by reading and by unit tests of the attempted fix (not kept); not run in the app. In a session whose profile has separate colors off, print `\e]1337;SetColors=preset=Regular\a`, then `\e]112\a`: the cursor keeps the preset's color.
 
-**Checked against the tree:** 2026-12-01, by reading the methods named above and `-screenSelectColorPresetNamed:` (near line 19623).
+**Found:** 2026-11-28, by the author and reviewer of an earlier color reset fix; the scenarios on 2026-12-03, by the reviewer of the fix for the Settings toggle route, which is fixed.
 
-**Why one fix does not fit all cases:** the remembered setting does two jobs. The reset uses it to know which variants (base, Light, Dark) the remembered colors were captured in, and it is also the value written back after the last reset. A single-color escape remembers all three variants, so the value to write back can follow the profile. The preset escape (`-screenSelectColorPresetNamed:`) remembers only the variants of the format in use at the time; if the user then toggles the setting, the other variants have no remembered value and no reset can produce the profile's colors. Read from the code; the preset case was not run.
+**Checked against the tree:** 2026-12-03: the three methods above.
