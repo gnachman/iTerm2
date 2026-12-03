@@ -18,9 +18,11 @@ final class TabMultiSelectionWindowTests: XCTestCase {
     private var otherFixture: TerminalWindowTestFixture?
     private var dragDriver: FakeTabDragSessionDriver?
     private var savedDragDriver: PSMTabDragSessionDriver?
+    private var appWasActive = false
 
     override func setUp() {
         super.setUp()
+        appWasActive = NSApp.isActive
         fixture = makeFixture()
     }
 
@@ -38,6 +40,12 @@ final class TabMultiSelectionWindowTests: XCTestCase {
         otherFixture = nil
         fixture?.close()
         fixture = nil
+        // Editing a tab's title activates the app. Not conditional on
+        // NSApp.isActive: an activation a test asked for may not have been
+        // handled yet, and would land during the next test.
+        if !appWasActive {
+            NSApp.deactivate()
+        }
         super.tearDown()
     }
 
