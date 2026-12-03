@@ -373,3 +373,18 @@ def check_supports_browser_scripting(connection: Connection) -> None:
             + "sessions via the Python API. You should upgrade to run this "
             + "script."
         )
+
+
+def supports_profile_guid(connection: Connection) -> bool:
+    """Can you create a tab, window, or split pane with a profile given by
+    GUID (profile_guid)?"""
+    min_ver = (1, 26)
+    return ge(connection.iterm2_protocol_version, min_ver)
+
+
+def check_supports_profile_guid(connection: Connection) -> None:
+    if not supports_profile_guid(connection):
+        raise AppVersionTooOld(
+            "This version of iTerm2 is too old to create sessions with a "
+            + "profile given by GUID. You should upgrade to run this script."
+        )

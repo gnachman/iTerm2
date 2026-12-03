@@ -2590,7 +2590,14 @@ static NSString *const iTermAPIFloatingPanesFirstAwarePythonVersion = @"2.26";
         }
     }
 
+    if (request.hasProfileName && request.hasProfileGuid) {
+        ITMCreateTabResponse *response = [[ITMCreateTabResponse alloc] init];
+        response.status = ITMCreateTabResponse_Status_ConflictingProfileSources;
+        handler(response);
+        return;
+    }
     Profile *profile = [[ProfileModel sharedInstance] defaultBookmark];
+    iTermSameProfileLaunch *sameProfileLaunch = nil;
     if (request.hasProfileName) {
         profile = [[ProfileModel sharedInstance] bookmarkWithName:request.profileName];
         if (!profile) {
@@ -2599,6 +2606,15 @@ static NSString *const iTermAPIFloatingPanesFirstAwarePythonVersion = @"2.26";
             handler(response);
             return;
         }
+    } else if (request.hasProfileGuid) {
+        sameProfileLaunch = [[iTermSameProfileLaunch alloc] initWithGUID:request.profileGuid];
+        if (!sameProfileLaunch) {
+            ITMCreateTabResponse *response = [[ITMCreateTabResponse alloc] init];
+            response.status = ITMCreateTabResponse_Status_InvalidProfileGuid;
+            handler(response);
+            return;
+        }
+        profile = sameProfileLaunch.profile;
     }
 
     // When select_tab is unset or true, preserve the historical behavior of
@@ -2633,6 +2649,9 @@ static NSString *const iTermAPIFloatingPanesFirstAwarePythonVersion = @"2.26";
                          didMakeSession:^(PTYSession *session) {
                              term.automaticallySelectNewTabs = savedSelect;
                              term.automaticallyOrderFrontNewTabs = savedOrderFront;
+                             if (session) {
+                                 [sameProfileLaunch sessionDidLaunch:session];
+                             }
                              didMakeSession(session);
                          }
                              completion:nil];
@@ -2758,7 +2777,14 @@ static NSString *const iTermAPIFloatingPanesFirstAwarePythonVersion = @"2.26";
         }
     }
 
+    if (request.hasProfileName && request.hasProfileGuid) {
+        ITMSplitPaneResponse *response = [[ITMSplitPaneResponse alloc] init];
+        response.status = ITMSplitPaneResponse_Status_ConflictingProfileSources;
+        handler(response);
+        return;
+    }
     Profile *profile = [[ProfileModel sharedInstance] defaultBookmark];
+    iTermSameProfileLaunch *sameProfileLaunch = nil;
     if (request.hasProfileName) {
         profile = [[ProfileModel sharedInstance] bookmarkWithName:request.profileName];
         if (!profile) {
@@ -2767,6 +2793,15 @@ static NSString *const iTermAPIFloatingPanesFirstAwarePythonVersion = @"2.26";
             handler(response);
             return;
         }
+    } else if (request.hasProfileGuid) {
+        sameProfileLaunch = [[iTermSameProfileLaunch alloc] initWithGUID:request.profileGuid];
+        if (!sameProfileLaunch) {
+            ITMSplitPaneResponse *response = [[ITMSplitPaneResponse alloc] init];
+            response.status = ITMSplitPaneResponse_Status_InvalidProfileGuid;
+            handler(response);
+            return;
+        }
+        profile = sameProfileLaunch.profile;
     }
 
     profile = [self profileByCustomizing:profile withProperties:request.customProfilePropertiesArray];
@@ -2790,6 +2825,11 @@ static NSString *const iTermAPIFloatingPanesFirstAwarePythonVersion = @"2.26";
                      targetSession:session
                    completion:^(PTYSession *newSession, BOOL ok) {
             if (newSession && newSession.guid) {  // The test for newSession.guid is just to quiet the analyzer
+                if (!session.isTmuxClient) {
+                    // A tmux pane gets the tmux profile, whatever was asked for, so there is no
+                    // copy to adopt.
+                    [sameProfileLaunch sessionDidLaunch:newSession];
+                }
                 [response.sessionIdArray addObject:newSession.guid];
             } else if (newSession == nil && !session.isTmuxClient) {
                 response.status = ITMSplitPaneResponse_Status_CannotSplit;

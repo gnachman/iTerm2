@@ -5638,6 +5638,7 @@ class CreateTabRequest(_message.Message):
     COMMAND_FIELD_NUMBER: _builtins.int
     CUSTOM_PROFILE_PROPERTIES_FIELD_NUMBER: _builtins.int
     SELECT_TAB_FIELD_NUMBER: _builtins.int
+    PROFILE_GUID_FIELD_NUMBER: _builtins.int
     profile_name: _builtins.str
     """Leave unset to use the default profile."""
     window_id: _builtins.str
@@ -5659,6 +5660,12 @@ class CreateTabRequest(_message.Message):
     bring its window to the front. Unset or true preserves the default
     behavior (select the new tab and order its window front).
     """
+    profile_guid: _builtins.str
+    """The GUID of the profile to use. This may be the GUID of a profile in Settings, or of a
+    session's own modified copy of its profile, which gives the new session that copy, local
+    changes included, like Shell > New Tab with Current Profile. Mutually exclusive with
+    profile_name.
+    """
     @_builtins.property
     def custom_profile_properties(self) -> _containers.RepeatedCompositeFieldContainer[Global___ProfileProperty]:
         """Modifies the profile to customize its behavior just for this session."""
@@ -5672,10 +5679,11 @@ class CreateTabRequest(_message.Message):
         command: _builtins.str | None = ...,
         custom_profile_properties: _abc.Iterable[Global___ProfileProperty] | None = ...,
         select_tab: _builtins.bool | None = ...,
+        profile_guid: _builtins.str | None = ...,
     ) -> None: ...
-    _HasFieldArgType: _TypeAlias = _typing.Literal["command", b"command", "profile_name", b"profile_name", "select_tab", b"select_tab", "tab_index", b"tab_index", "window_id", b"window_id"]  # noqa: Y015
+    _HasFieldArgType: _TypeAlias = _typing.Literal["command", b"command", "profile_guid", b"profile_guid", "profile_name", b"profile_name", "select_tab", b"select_tab", "tab_index", b"tab_index", "window_id", b"window_id"]  # noqa: Y015
     def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["command", b"command", "custom_profile_properties", b"custom_profile_properties", "profile_name", b"profile_name", "select_tab", b"select_tab", "tab_index", b"tab_index", "window_id", b"window_id"]  # noqa: Y015
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["command", b"command", "custom_profile_properties", b"custom_profile_properties", "profile_guid", b"profile_guid", "profile_name", b"profile_name", "select_tab", b"select_tab", "tab_index", b"tab_index", "window_id", b"window_id"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
     def WhichOneof(self, oneof_group: _Never) -> None: ...
 
@@ -5698,6 +5706,10 @@ class CreateTabResponse(_message.Message):
         """The tab is still created, just not with the desired index."""
         MISSING_SUBSTITUTION: CreateTabResponse._Status.ValueType  # 4
         """A $$VAR$$ substitution was not provided by the user."""
+        INVALID_PROFILE_GUID: CreateTabResponse._Status.ValueType  # 5
+        """No profile has the GUID given in profile_guid."""
+        CONFLICTING_PROFILE_SOURCES: CreateTabResponse._Status.ValueType  # 6
+        """Both profile_name and profile_guid were set."""
 
     class Status(_Status, metaclass=_StatusEnumTypeWrapper): ...
     OK: CreateTabResponse.Status.ValueType  # 0
@@ -5707,6 +5719,10 @@ class CreateTabResponse(_message.Message):
     """The tab is still created, just not with the desired index."""
     MISSING_SUBSTITUTION: CreateTabResponse.Status.ValueType  # 4
     """A $$VAR$$ substitution was not provided by the user."""
+    INVALID_PROFILE_GUID: CreateTabResponse.Status.ValueType  # 5
+    """No profile has the GUID given in profile_guid."""
+    CONFLICTING_PROFILE_SOURCES: CreateTabResponse.Status.ValueType  # 6
+    """Both profile_name and profile_guid were set."""
 
     STATUS_FIELD_NUMBER: _builtins.int
     WINDOW_ID_FIELD_NUMBER: _builtins.int
@@ -5754,6 +5770,7 @@ class SplitPaneRequest(_message.Message):
     BEFORE_FIELD_NUMBER: _builtins.int
     PROFILE_NAME_FIELD_NUMBER: _builtins.int
     CUSTOM_PROFILE_PROPERTIES_FIELD_NUMBER: _builtins.int
+    PROFILE_GUID_FIELD_NUMBER: _builtins.int
     session: _builtins.str
     """See documentation on session IDs"""
     split_direction: Global___SplitPaneRequest.SplitDirection.ValueType
@@ -5761,6 +5778,12 @@ class SplitPaneRequest(_message.Message):
     """If true, new session is above/left of the session being split. Otherwise, it goes below/right."""
     profile_name: _builtins.str
     """Leave unset to use the default profile."""
+    profile_guid: _builtins.str
+    """The GUID of the profile to use. This may be the GUID of a profile in Settings, or of a
+    session's own modified copy of its profile (which need not be the session being split).
+    Mutually exclusive with profile_name. Ignored, like profile_name and
+    custom_profile_properties, when splitting a tmux pane, which always gets the tmux profile.
+    """
     @_builtins.property
     def custom_profile_properties(self) -> _containers.RepeatedCompositeFieldContainer[Global___ProfileProperty]:
         """Modifies the profile to customize its behavior just for this session."""
@@ -5773,10 +5796,11 @@ class SplitPaneRequest(_message.Message):
         before: _builtins.bool | None = ...,
         profile_name: _builtins.str | None = ...,
         custom_profile_properties: _abc.Iterable[Global___ProfileProperty] | None = ...,
+        profile_guid: _builtins.str | None = ...,
     ) -> None: ...
-    _HasFieldArgType: _TypeAlias = _typing.Literal["before", b"before", "profile_name", b"profile_name", "session", b"session", "split_direction", b"split_direction"]  # noqa: Y015
+    _HasFieldArgType: _TypeAlias = _typing.Literal["before", b"before", "profile_guid", b"profile_guid", "profile_name", b"profile_name", "session", b"session", "split_direction", b"split_direction"]  # noqa: Y015
     def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["before", b"before", "custom_profile_properties", b"custom_profile_properties", "profile_name", b"profile_name", "session", b"session", "split_direction", b"split_direction"]  # noqa: Y015
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["before", b"before", "custom_profile_properties", b"custom_profile_properties", "profile_guid", b"profile_guid", "profile_name", b"profile_name", "session", b"session", "split_direction", b"split_direction"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
     def WhichOneof(self, oneof_group: _Never) -> None: ...
 
@@ -5802,6 +5826,10 @@ class SplitPaneResponse(_message.Message):
         """
         MALFORMED_CUSTOM_PROFILE_PROPERTY: SplitPaneResponse._Status.ValueType  # 4
         """Couldn't decode JSON"""
+        INVALID_PROFILE_GUID: SplitPaneResponse._Status.ValueType  # 5
+        """No profile has the GUID given in profile_guid."""
+        CONFLICTING_PROFILE_SOURCES: SplitPaneResponse._Status.ValueType  # 6
+        """Both profile_name and profile_guid were set."""
 
     class Status(_Status, metaclass=_StatusEnumTypeWrapper): ...
     OK: SplitPaneResponse.Status.ValueType  # 0
@@ -5814,6 +5842,10 @@ class SplitPaneResponse(_message.Message):
     """
     MALFORMED_CUSTOM_PROFILE_PROPERTY: SplitPaneResponse.Status.ValueType  # 4
     """Couldn't decode JSON"""
+    INVALID_PROFILE_GUID: SplitPaneResponse.Status.ValueType  # 5
+    """No profile has the GUID given in profile_guid."""
+    CONFLICTING_PROFILE_SOURCES: SplitPaneResponse.Status.ValueType  # 6
+    """Both profile_name and profile_guid were set."""
 
     STATUS_FIELD_NUMBER: _builtins.int
     SESSION_ID_FIELD_NUMBER: _builtins.int

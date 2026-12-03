@@ -10,6 +10,7 @@ from . import api_pb2
 from .arrangement import SavedArrangementException
 from .capabilities import (
     check_supports_nested_tab_groups,
+    check_supports_profile_guid,
     check_supports_tab_groups,
 )
 from .profile import LocalWriteOnlyProfile, Profile
@@ -101,15 +102,25 @@ class Window:
         profile: str | None = None,
         command: str | None = None,
         profile_customizations: LocalWriteOnlyProfile | None = None,
+        profile_guid: str | None = None,
     ) -> Window | None:
         """Creates a new window.
 
         :param connection: A :class:`~iterm2.connection.Connection`.
         :param profile: The name of the profile to use for the new window.
+            Mutually exclusive with profile_guid.
         :param command: A command to run in lieu of the shell in the new
             session. Mutually exclusive with profile_customizations.
         :param profile_customizations: LocalWriteOnlyProfile giving changes to
             make in profile. Mutually exclusive with command.
+        :param profile_guid: The GUID of the profile to use. Pass the
+            `guid` of a profile from :meth:`Session.async_get_profile` to use
+            that session's profile, including changes made to it in that
+            session alone (as Shell > New Window with Current Profile does),
+            or its `original_guid` to use the profile in Settings it is based
+            on. Unlike a name, a GUID still works after a profile is renamed.
+            Mutually exclusive with profile. Requires iTerm2 with API
+            protocol 1.26 or later.
 
         :returns: A new :class:`Window` or `None` if the session ended right
             away.
@@ -128,8 +139,14 @@ class Window:
         else:
             custom_dict = None
 
+        if profile_guid is not None:
+            check_supports_profile_guid(connection)
         result = await async_create_tab(
-            connection, profile=profile, window=None, profile_customizations=custom_dict
+            connection,
+            profile=profile,
+            window=None,
+            profile_customizations=custom_dict,
+            profile_guid=profile_guid,
         )
         ctr = result.create_tab_response
         # pylint: disable=no-member
@@ -435,12 +452,13 @@ class Window:
         index: int | None = None,
         profile_customizations: LocalWriteOnlyProfile | None = None,
         select: bool = True,
+        profile_guid: str | None = None,
     ) -> Tab | None:
         """
         Creates a new tab in this window.
 
         :param profile: The profile name to use or None for the default
-            profile.
+            profile. Mutually exclusive with profile_guid.
         :param command: The command to run in the new session, or None for the
             default for the profile. Mutually exclusive with
             profile_customizations.
@@ -451,6 +469,14 @@ class Window:
         :param select: If True (the default), select the new tab and order this
             window to the front. If False, create the tab in the background
             without moving keyboard focus.
+        :param profile_guid: The GUID of the profile to use. Pass the
+            `guid` of a profile from :meth:`Session.async_get_profile` to use
+            that session's profile, including changes made to it in that
+            session alone (as Shell > New Tab with Current Profile does),
+            or its `original_guid` to use the profile in Settings it is based
+            on. Unlike a name, a GUID still works after a profile is renamed.
+            Mutually exclusive with profile. Requires iTerm2 with API
+            protocol 1.26 or later.
 
         :returns: :class:`Tab` or `None` if the session closed right away.
 
@@ -465,6 +491,8 @@ class Window:
             custom_dict = profile_customizations.values
         else:
             custom_dict = None
+        if profile_guid is not None:
+            check_supports_profile_guid(self.connection)
         result = await async_create_tab(
             self.connection,
             profile=profile,
@@ -472,6 +500,7 @@ class Window:
             index=index,
             profile_customizations=custom_dict,
             select=select,
+            profile_guid=profile_guid,
         )
         # pylint: disable=no-member
         if result.create_tab_response.status == api_pb2.CreateTabResponse.Status.Value(

@@ -63,6 +63,16 @@ New Features:
   Right-click one of the selected tabs and choose
   Add Tabs to Group to put them all in a new or
   existing tab group.
+- In the Python API, Window.async_create_tab,
+  Window.async_create and
+  Session.async_split_pane take a new
+  profile_guid argument, which keeps working
+  after a profile is renamed. Pass the GUID of
+  a session’s profile to give the new session
+  that profile with the changes made in that
+  session alone, as New Tab with Current
+  Profile does. Requires version 2.34 of the
+  iterm2 Python module.
 
 Improvements:
 - A program that runs it2 again and again, such

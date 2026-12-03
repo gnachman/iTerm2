@@ -16,6 +16,7 @@ from .capabilities import (
     check_supports_floating_panes,
     check_supports_load_url,
     check_supports_move_session_to_tab_or_window,
+    check_supports_profile_guid,
     check_supports_screenshot,
     check_supports_session_note,
     supports_multiple_set_profile_properties,
@@ -608,18 +609,30 @@ class Session:
         before: bool = False,
         profile: str | None = None,
         profile_customizations: LocalWriteOnlyProfile | None = None,
+        profile_guid: str | None = None,
     ) -> Session:
         """
         Splits the pane, creating a new session.
+
+        When this session is a tmux pane, the new pane always gets the tmux
+        profile: `profile`, `profile_customizations` and `profile_guid` are
+        ignored.
 
         :param vertical: If `True`, the divider is vertical, else horizontal.
         :param before: If `True`, the new session will be to the left of or
             above the session being split. Otherwise, it will be to the right
             of or below it.
         :param profile: The profile name to use. `None` for the default
-            profile.
+            profile. Mutually exclusive with profile_guid.
         :param profile_customizations: Changes to the profile that should
             affect only this session, or `None` to make no changes.
+        :param profile_guid: The GUID of the profile to use. Pass the
+            `guid` of a profile from :meth:`Session.async_get_profile` to use
+            that session's profile, including changes made to it in that
+            session alone, or its `original_guid` to use the profile in
+            Settings it is based on. Unlike a name, a GUID still works after a
+            profile is renamed. Mutually exclusive with profile. Requires
+            iTerm2 with API protocol 1.26 or later.
 
         :returns: A newly created Session.
 
@@ -633,6 +646,8 @@ class Session:
         else:
             custom_dict = profile_customizations.values
 
+        if profile_guid is not None:
+            check_supports_profile_guid(self.connection)
         result = await async_split_pane(
             self.connection,
             self.__session_id,
@@ -640,6 +655,7 @@ class Session:
             before,
             profile,
             profile_customizations=custom_dict,
+            profile_guid=profile_guid,
         )
         # pylint: disable=no-member
         if result.split_pane_response.status == api_pb2.SplitPaneResponse.Status.Value(
