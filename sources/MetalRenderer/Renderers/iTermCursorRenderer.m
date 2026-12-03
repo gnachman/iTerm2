@@ -616,7 +616,9 @@ static CGFloat iTermFrameCursorLineWidth(iTermCellRenderConfiguration *cellConfi
     } else {
         description.color = simd_make_float4(0, 0, 0, 0.5);
     }
-    description.origin.x += [self barCursorWidth] * tState.cellConfiguration.scale;
+    // This class overrides -barCursorWidth to 1, the shadow's own width; [super barCursorWidth]
+    // is the bar's configured width, so the shadow starts just right of the bar.
+    description.origin.x += [super barCursorWidth] * tState.cellConfiguration.scale;
     return description;
 }
 
