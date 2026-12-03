@@ -259,10 +259,6 @@ deferringExpansion:(BOOL)deferExpansion;
 // Is any window toggling or about to toggle lion fullscreen?
 + (BOOL)anyWindowIsEnteringLionFullScreen;
 
-// Where -addTabAtAutomaticallyDeterminedLocation: would put a new tab: at the
-// end, or after the current tab, depending on settings.
-- (int)indexForNewTabAtAutomaticallyDeterminedLocation;
-
 // Will the arrangement open a Lion fullscreen window?
 + (BOOL)arrangementIsLionFullScreen:(NSDictionary *)arrangement;
 

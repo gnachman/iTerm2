@@ -48,6 +48,23 @@ extension PseudoTerminal {
             session.screen.resetTimestamps()
         }
     }
+
+    /// Whether -addTabAtAutomaticallyDeterminedLocation: puts a new tab at the
+    /// end rather than after the current tab.
+    @objc
+    var newTabsOpenAtEnd: Bool {
+        return iTermPreferences.bool(forKey: kPreferenceKeyNewTabsOpenAtEndOfTabBar) || currentTab() == nil
+    }
+
+    /// Where -addTabAtAutomaticallyDeterminedLocation: would put a new tab: at
+    /// the end, or after the current tab, depending on settings.
+    @objc
+    var indexForNewTabAtAutomaticallyDeterminedLocation: Int32 {
+        if newTabsOpenAtEnd {
+            return numberOfTabs()
+        }
+        return Int32(index(of: currentTab())) + 1
+    }
 }
 
 // MARK: - Tab Color Picker (ColorsMenuItemViewDelegate)

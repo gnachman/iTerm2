@@ -217,7 +217,7 @@ extension PseudoTerminal {
         }
         var index = (iTermAdvancedSettingsModel.duplicatedTabsOpenAdjacentToOriginal()
                      ? targets.duplicateInsertionIndex
-                     : Int(indexForNewTabAtAutomaticallyDeterminedLocation()))
+                     : Int(indexForNewTabAtAutomaticallyDeterminedLocation))
         tabBarControl()?.clearTabMultiSelection()
         var copies: [PTYTab] = []
         for source in sources {
@@ -358,6 +358,7 @@ extension PseudoTerminal {
         let activeTab = moving[plan.activePosition]
         RLog("Moving \(moving.count) selected tabs to a new window")
         tabBarControl()?.clearTabMultiSelection()
+        showRemainingTab(insteadOf: moving)
 
         guard let dest = it_moveTab(toNewWindow: first,
                                     ungroup: plan.groupAction(at: 0) == .leaveGroup) else {
@@ -399,6 +400,36 @@ extension PseudoTerminal {
         updateTabColors()
         // Keep each group that lost members in one block.
         tabsDidReorder()
+    }
+
+    /// If the active tab is one of `moving`, show a tab that stays before any
+    /// tab leaves. Otherwise each removal would let the tab view select a
+    /// neighbor, which could be another tab about to move or one in a collapsed
+    /// group, and selecting a tab expands its group and clears its new-output
+    /// mark. The nearest tab that stays is shown, in the direction the tab view
+    /// would go, preferring one that no collapsed group hides.
+    private func showRemainingTab(insteadOf moving: [PTYTab]) {
+        let allTabs = tabs() ?? []
+        guard let active = currentTab(),
+              let activeIndex = allTabs.firstIndex(where: { $0 === active }),
+              moving.contains(where: { $0 === active }) else {
+            return
+        }
+        let stays = allTabs.map { tab in !moving.contains { $0 === tab } }
+        let preferLeft = iTermAdvancedSettingsModel.moveLeftAfterClosingTab()
+        func nearest(_ eligible: [Bool]) -> Int? {
+            let index = TabBarSearch.replacementIndex(visible: eligible,
+                                                      closingIndex: activeIndex,
+                                                      preferLeft: preferLeft)
+            return index == NSNotFound ? nil : index
+        }
+        let shown = zip(allTabs, stays).map { tab, stays in stays && !tab.tabGroupHidden }
+        guard let index = nearest(shown) ?? nearest(stays),
+              let item = allTabs[index].tabViewItem else {
+            return
+        }
+        DLog("Show \(allTabs[index]) before moving the active tab \(active) away")
+        contentView.tabView.selectTabViewItem(item)
     }
 
     /// The Window menu's item names how many tabs it would move, and says

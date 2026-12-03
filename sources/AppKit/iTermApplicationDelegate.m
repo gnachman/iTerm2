@@ -1953,12 +1953,6 @@ void TurnOnDebugLoggingAutomatically(void) {
 #endif
 }
 
-// Only so this validates the Window menu's Move Selected Tabs to New Window item
-// when no terminal window is in the responder chain (see -validateMenuItem:).
-// It is never enabled here, so this never runs.
-- (IBAction)moveSelectedTabsToNewWindow:(id)sender {
-}
-
 #if ITERM_DEBUG
 - (IBAction)debugCheckSettingsControlTruncation:(id)sender {
     [[PreferencePanel sharedInstance] debugCheckControlTruncation];

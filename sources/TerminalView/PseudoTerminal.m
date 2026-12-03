@@ -15371,22 +15371,11 @@ typedef struct {
     [self addTabAtAutomaticallyDeterminedLocation:tab openInBackground:NO];
 }
 
-- (BOOL)newTabsOpenAtEnd {
-    return [iTermPreferences boolForKey:kPreferenceKeyNewTabsOpenAtEndOfTabBar] || ![self currentTab];
-}
-
-- (int)indexForNewTabAtAutomaticallyDeterminedLocation {
-    if ([self newTabsOpenAtEnd]) {
-        return self.numberOfTabs;
-    }
-    return [self indexOfTab:self.currentTab] + 1;
-}
-
 - (void)addTabAtAutomaticallyDeterminedLocation:(PTYTab *)tab
                                openInBackground:(BOOL)openInBackground {
-    const BOOL atEnd = [self newTabsOpenAtEnd];
+    const BOOL atEnd = self.newTabsOpenAtEnd;
     [self insertTab:tab
-            atIndex:[self indexForNewTabAtAutomaticallyDeterminedLocation]
+            atIndex:self.indexForNewTabAtAutomaticallyDeterminedLocation
    openInBackground:openInBackground];
     if (!atEnd && tab.isTmuxTab) {
         [self tabsDidReorder];

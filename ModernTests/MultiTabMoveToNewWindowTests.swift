@@ -506,6 +506,42 @@ final class MultiTabMoveToNewWindowTests: XCTestCase {
         XCTAssertTrue(try tabs().elementsEqual([all[1], all[3]], by: ===))
     }
 
+    // When the active tab moves, this window shows a tab that stays, chosen
+    // before anything moves. Letting each removal pick a neighbor would select
+    // the tab in collapsed G, the right-hand neighbor, and expand G.
+    func testMovingTheActiveTabDoesNotExpandACollapsedGroupLeftBehind() throws {
+        let all = try tabs()
+        try group([all[3]], id: "G")
+        try select(keepingActive: 2, through: 1)
+        _ = try terminal().perform(NSSelectorFromString("collapseTabGroup:"), with: "G")
+        XCTAssertTrue(all[3].isTabGroupCollapsed("G"), "precondition")
+        XCTAssertEqual(try tabBar().multiSelectedTabViewItems.count, 2, "precondition")
+
+        let dest = try moveSelection(rightClicking: all[1])
+
+        XCTAssertTrue((dest.tabs() ?? []).elementsEqual([all[1], all[2]], by: ===))
+        XCTAssertTrue(dest.currentTab() === all[2])
+        XCTAssertTrue(try tabs().elementsEqual([all[0], all[3]], by: ===))
+        XCTAssertTrue(try terminal().currentTab() === all[0])
+        XCTAssertTrue(all[3].isTabGroupCollapsed("G"))
+    }
+
+    // With nothing else left to show, the tab in a collapsed group is shown,
+    // which expands its group, as when the active tab moves away alone.
+    func testMovingTheActiveTabShowsACollapsedTabWhenNothingElseIsLeft() throws {
+        let all = try tabs()
+        try group([all[3]], id: "G")
+        try select(keepingActive: 2, through: 0)
+        _ = try terminal().perform(NSSelectorFromString("collapseTabGroup:"), with: "G")
+        XCTAssertTrue(all[3].isTabGroupCollapsed("G"), "precondition")
+
+        _ = try moveSelection(rightClicking: all[0])
+
+        XCTAssertTrue(try tabs().elementsEqual([all[3]], by: ===))
+        XCTAssertTrue(try terminal().currentTab() === all[3])
+        XCTAssertFalse(all[3].isTabGroupCollapsed("G"))
+    }
+
     // MARK: - Undo
 
     func testMovingTabsLeavesNothingToUndo() throws {
