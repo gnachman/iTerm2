@@ -121,11 +121,19 @@ final class iTermMinimumSubsequenceMatcherTests: XCTestCase {
         XCTAssertEqual(offsets("ab", "ab_ab"), [0, 1])
     }
 
-    func testTheSearchStopsAtAWindowOneLongerThanTheQuery() {
-        // The search stops early when the distance from the first matched
-        // offset to the last equals the query's length, which is a window
-        // with one gap, so the tighter "ab" at offsets 4 and 5 is not found.
-        XCTAssertEqual(offsets("ab", "xa_bab"), [1, 3])
+    func testAContiguousMatchAfterAMatchWithOneGapIsFound() {
+        // "a_b" at offsets 1 to 3 has one gap; the contiguous "ab" at
+        // offsets 4 and 5 is shorter and wins.
+        XCTAssertEqual(offsets("ab", "xa_bab"), [4, 5])
+        XCTAssertEqual(offsets("abc", "ab_cabc"), [4, 5, 6])
+    }
+
+    func testTheEarliestContiguousMatchIsReturned() {
+        XCTAssertEqual(offsets("ab", "a_babab"), [3, 4])
+    }
+
+    func testTheShortestMatchWinsWhenNoneIsContiguous() {
+        XCTAssertEqual(offsets("ab", "a__ba_b"), [4, 6])
     }
 
     func testRepeatedQueryLettersShareTheirOccurrences() {

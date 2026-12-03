@@ -760,3 +760,7 @@ Bug Fixes:
   Quickly kept the old profile’s name as the
   session’s name. Now only a name you gave the
   session yourself is kept.
+- Open Quickly could rank a result too low,
+  and highlight letters spread across its
+  name, when the text you typed also appeared
+  intact later in that name.

@@ -7,10 +7,9 @@
 
 import Foundation
 
-/// Finds the letters of a query, in order, in a document, preferring a short
-/// stretch of the document that holds them (the search can stop at a match
-/// with one gap before reaching a shorter one). The query is lowercased and
-/// the document is not. Offsets are in UTF-16 code units.
+/// Finds the letters of a query, in order, in a document, preferring the
+/// shortest stretch of the document that holds them. The query is lowercased
+/// and the document is not. Offsets are in UTF-16 code units.
 @objc(iTermMinimumSubsequenceMatcher)
 class iTermMinimumSubsequenceMatcher: NSObject {
     /// The query as it was given, before lowercasing.
@@ -144,12 +143,10 @@ private extension iTermMinimumSubsequenceMatcher {
                 bestSpan = span
                 best = indexes
             }
-            // The search stops once the span equals the number of letters in
-            // the query, which is a match with one gap. A contiguous match
-            // later in the document is therefore never found;
-            // docs/swift-migration/bugs/2-wrong-behavior-open-quickly-subsequence-match-stops-at-a-one-gap-window.md
-            // records this.
-            if span == queryChars.count {
+            // A contiguous match has a span of one less than the number of
+            // letters in the query. No match is shorter, and the earliest of
+            // equal spans is kept, so the search can stop at the first one.
+            if span == queryChars.count - 1 {
                 break
             }
             if !advanceIndexes() {
