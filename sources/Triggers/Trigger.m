@@ -71,12 +71,12 @@ NSString * const kTriggerVariableValueRegexKey = @"variableValueRegex";
 + (nullable Trigger *)triggerFromUntrustedDict:(NSDictionary *)dict {
     NSString *className = [NSString castFrom:[dict objectForKey:kTriggerActionKey]];
     if (!className) {
-        RLog(@"Bad class name in %@", dict);
+        RLog(@"Bad class name in %@", RLogRedact(dict, [NSString stringWithFormat:@"%@ keys", @(dict.count)]));
         return nil;
     }
     Class class = NSClassFromString(className);
     if (![class isSubclassOfClass:[Trigger class]] || class == [Trigger class]) {
-        RLog(@"Bad class for valid name in %@", dict);
+        RLog(@"Bad class for valid name in %@", RLogRedact(dict, [NSString stringWithFormat:@"%@ keys", @(dict.count)]));
         return nil;
     }
     Trigger *trigger = [[class alloc] init];

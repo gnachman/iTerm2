@@ -46,7 +46,7 @@ class SetDirectoryTrigger: Trigger {
                                         scope: scopeProvider,
                                         useInterpolation: useInterpolation).then { currentDirectory in
             let currentDirectory = currentDirectory as String
-            RLog("SetDirectoryTrigger completed substitution with \(currentDirectory)")
+            RLog("SetDirectoryTrigger completed substitution with \(redacted: currentDirectory)")
             if !currentDirectory.isEmpty {
                 scheduler.scheduleTriggerCallback {
                     session.triggerSession(self, setCurrentDirectory: currentDirectory)
