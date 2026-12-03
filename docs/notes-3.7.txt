@@ -752,3 +752,7 @@ Bug Fixes:
   and a command that was running no longer
   pushes the screen into the scrollback when it
   moves the cursor up.
+- With tab numbers hidden in the tab bar, the
+  session preview in Open Quickly and in AI
+  Chat’s session picker said “Tab 0” for every
+  session. It now names the tab’s position.
