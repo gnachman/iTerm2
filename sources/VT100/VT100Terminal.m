@@ -45,6 +45,7 @@ NSString *const kGraphicRenditionBackgroundBlueKey = @"BG Blue";
 NSString *const kGraphicRenditionBackgroundModeKey = @"BG Mode";
 
 NSString *const kGraphicRenditionHasUnderlineColorKey = @"Has underline color";
+NSString *const kGraphicRenditionOverlineKey = @"Overline";
 NSString *const kGraphicRenditionUnderlineColorCodeKey = @"Underline Color/Red";
 NSString *const kGraphicRenditionUnderlineGreenKey = @"Underline Green";
 NSString *const kGraphicRenditionUnderlineBlueKey = @"Underline Blue";
@@ -796,6 +797,7 @@ static const int kMaxScreenRows = 4096;
 
 - (void)updateExternalAttributes {
     if (!graphicRendition_.hasUnderlineColor &&
+        !graphicRendition_.overline &&
         !graphicRendition_.hasDualModeFg &&
         !graphicRendition_.hasDualModeBg &&
         _currentURL == nil &&
@@ -806,6 +808,7 @@ static const int kMaxScreenRows = 4096;
     }
     _externalAttributes = [iTermExternalAttribute attributeHavingUnderlineColor:graphicRendition_.hasUnderlineColor
                                                                  underlineColor:graphicRendition_.underlineColor
+                                                                       overline:graphicRendition_.overline
                                                                             url:_currentURL
                                                                     blockIDList:self.currentBlockIDList
                                                                     controlCode:_currentLiteral
@@ -4124,6 +4127,9 @@ static BOOL VT100TokenIsTmux(VT100Token *token) {
     if (graphicRendition.strikethrough) {
         [result addObject:@"9"];
     }
+    if (graphicRendition.overline) {
+        [result addObject:@"53"];
+    }
     if (graphicRendition.hasUnderlineColor) {
         const VT100TerminalColorValue uc = graphicRendition.underlineColor;
         switch (uc.mode) {
@@ -6237,6 +6243,10 @@ static iTermPromise<NSNumber *> *VT100TerminalPromiseOfDECRPMSettingFromBoolean(
         dict[kGraphicRenditionBgDarkBlueKey] = @(graphicRendition.bgDarkBlue);
         dict[kGraphicRenditionBgDarkModeKey] = @(graphicRendition.bgDarkColorMode);
     }
+    // Written only when set, so other renditions keep the shape older versions wrote.
+    if (graphicRendition.overline) {
+        dict[kGraphicRenditionOverlineKey] = @YES;
+    }
     if (graphicRendition.hasUnderlineColor && graphicRendition.underlineColor.hasDarkVariant) {
         dict[kGraphicRenditionHasDarkUnderlineKey] = @YES;
         dict[kGraphicRenditionUnderlineDarkRedKey] = @(graphicRendition.underlineColor.redDark);
@@ -6273,6 +6283,7 @@ static iTermPromise<NSNumber *> *VT100TerminalPromiseOfDECRPMSettingFromBoolean(
     graphicRendition.underlineColor.green = [dict[kGraphicRenditionUnderlineGreenKey] intValue];
     graphicRendition.underlineColor.blue = [dict[kGraphicRenditionUnderlineBlueKey] intValue];
     graphicRendition.underlineColor.mode = [dict[kGraphicRenditionUnderlineModeKey] intValue];
+    graphicRendition.overline = [dict[kGraphicRenditionOverlineKey] boolValue];
 
     // Dual-mode fields. Missing keys (older state files) default to NO/0
     // via boolValue/intValue on nil, so a single-color rendition is fully

@@ -1519,6 +1519,7 @@ makeCursorLineSoft:(BOOL)makeCursorLineSoft {
             case VT100GraphicRenditionSideEffectUpdateExternalAttributes:
                 updatedAttr = [iTermExternalAttribute attributeHavingUnderlineColor:rendition.hasUnderlineColor
                                                                      underlineColor:rendition.underlineColor
+                                                                           overline:rendition.overline
                                                                                 url:updatedAttr.url
                                                                         blockIDList:updatedAttr.blockIDList
                                                                         controlCode:updatedAttr.controlCodeNumber
@@ -1528,6 +1529,7 @@ makeCursorLineSoft:(BOOL)makeCursorLineSoft {
             case VT100GraphicRenditionSideEffectSkip2AndUpdateExternalAttributes:
                 updatedAttr = [iTermExternalAttribute attributeHavingUnderlineColor:rendition.hasUnderlineColor
                                                                      underlineColor:rendition.underlineColor
+                                                                           overline:rendition.overline
                                                                                 url:updatedAttr.url
                                                                         blockIDList:updatedAttr.blockIDList
                                                                         controlCode:updatedAttr.controlCodeNumber
@@ -1538,6 +1540,7 @@ makeCursorLineSoft:(BOOL)makeCursorLineSoft {
             case VT100GraphicRenditionSideEffectSkip4AndUpdateExternalAttributes:
                 updatedAttr = [iTermExternalAttribute attributeHavingUnderlineColor:rendition.hasUnderlineColor
                                                                      underlineColor:rendition.underlineColor
+                                                                           overline:rendition.overline
                                                                                 url:updatedAttr.url
                                                                         blockIDList:updatedAttr.blockIDList
                                                                         controlCode:updatedAttr.controlCodeNumber
@@ -1592,6 +1595,7 @@ makeCursorLineSoft:(BOOL)makeCursorLineSoft {
         [eaIndex mutateAttributesFrom:from.x to:to.x block:^iTermExternalAttribute * _Nullable(iTermExternalAttribute * _Nullable old) {
             return [iTermExternalAttribute attributeHavingUnderlineColor:old.hasUnderlineColor
                                                           underlineColor:old.underlineColor
+                                                                overline:old.overline
                                                                      url:url
                                                              blockIDList:old.blockIDList
                                                              controlCode:old.controlCodeNumber
@@ -1612,6 +1616,7 @@ makeCursorLineSoft:(BOOL)makeCursorLineSoft {
                             block:^iTermExternalAttribute * _Nullable(iTermExternalAttribute * _Nullable old) {
         return [iTermExternalAttribute attributeHavingUnderlineColor:old.hasUnderlineColor
                                                       underlineColor:old.underlineColor
+                                                            overline:old.overline
                                                                  url:old.url
                                                          blockIDList:blockIDList
                                                          controlCode:old.controlCodeNumber

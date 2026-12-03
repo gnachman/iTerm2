@@ -20445,7 +20445,7 @@ static NSString *PTYSessionDECRQCRANoLabel(void) {
                                 YES,                                // bracketedPaste
                                 YES,                                // focusReporting
                                 YES,                                // strikethrough
-                                NO,                                 // overline
+                                YES,                                // overline
                                 YES,                                // sync
                                 YES,                                // hyperlinks
                                 YES,                                // notifications

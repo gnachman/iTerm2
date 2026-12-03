@@ -444,6 +444,7 @@ static NSString *const iTermExternalAttributeKeyURL = @"u";
 static NSString *const iTermExternalAttributeKeyLineAttribute = @"la";
 static NSString *const iTermExternalAttributeKeyDualModeForeground = @"dmf";
 static NSString *const iTermExternalAttributeKeyDualModeBackground = @"dmb";
+static NSString *const iTermExternalAttributeKeyOverline = @"ol";
 
 // Field-by-field comparison; avoids depending on the padding bytes inside
 // VT100TerminalColorValue (BOOL hasDarkVariant followed by int redDark)
@@ -475,6 +476,7 @@ static BOOL iTermDualModeColorEquals(const iTermDualModeColor *a,
 @interface iTermExternalAttribute()
 @property (atomic, readwrite) BOOL hasUnderlineColor;
 @property (atomic, readwrite) VT100TerminalColorValue underlineColor;
+@property (atomic, readwrite) BOOL overline;
 @property (atomic, copy, readwrite) NSString *blockIDList;
 @property (atomic, readwrite) iTermControlCodeAttribute controlCode;
 @property (atomic, readwrite) iTermDualModeColor dualModeForeground;
@@ -501,7 +503,25 @@ static BOOL iTermControlCodeAttributeEqualsNumber(const iTermControlCodeAttribut
                                               controlCode:(NSNumber *)code
                                        dualModeForeground:(iTermDualModeColor)dualFg
                                        dualModeBackground:(iTermDualModeColor)dualBg {
-    if (!hasUnderlineColor && !url && blockIDList == nil && !code &&
+    return [self attributeHavingUnderlineColor:hasUnderlineColor
+                                underlineColor:underlineColor
+                                      overline:NO
+                                           url:url
+                                   blockIDList:blockIDList
+                                   controlCode:code
+                            dualModeForeground:dualFg
+                            dualModeBackground:dualBg];
+}
+
++ (iTermExternalAttribute *)attributeHavingUnderlineColor:(BOOL)hasUnderlineColor
+                                           underlineColor:(VT100TerminalColorValue)underlineColor
+                                                 overline:(BOOL)overline
+                                                      url:(iTermURL * _Nullable)url
+                                              blockIDList:(NSString *)blockIDList
+                                              controlCode:(NSNumber *)code
+                                       dualModeForeground:(iTermDualModeColor)dualFg
+                                       dualModeBackground:(iTermDualModeColor)dualBg {
+    if (!hasUnderlineColor && !overline && !url && blockIDList == nil && !code &&
         !dualFg.valid && !dualBg.valid) {
         return nil;
     }
@@ -514,6 +534,7 @@ static BOOL iTermControlCodeAttributeEqualsNumber(const iTermControlCodeAttribut
     if (cached &&
         cached.hasUnderlineColor == hasUnderlineColor &&
         iTermTerminalColorValueEquals(&cached->_underlineColor, &underlineColor) &&
+        cached.overline == overline &&
         [NSObject object:cached.url isEqualToObject:url] &&
         [NSObject object:cached.blockIDList isEqualToObject:blockIDList] &&
         iTermControlCodeAttributeEqualsNumber(&cached->_controlCode, code) &&
@@ -533,6 +554,7 @@ static BOOL iTermControlCodeAttributeEqualsNumber(const iTermControlCodeAttribut
     }
     result.dualModeForeground = dualFg;
     result.dualModeBackground = dualBg;
+    result.overline = overline;
     // `replaced` keeps the old object until it goes out of scope after unlocking, so its dealloc
     // never runs under the lock.
     os_unfair_lock_lock(&lastLock);
@@ -674,8 +696,12 @@ static BOOL iTermDecodeDarkVariantTrailer(iTermTLVDecoder *decoder, VT100Termina
         }
     }
 
+    // V6 (optional, append-at-end): overline.
+    BOOL overline = NO;
+    [decoder decodeBool:&overline];
+
     if (!hasUnderlineColor && !blockIDList && !url && lineAttr == 0 &&
-        !dualFg.valid && !dualBg.valid) {
+        !dualFg.valid && !dualBg.valid && !overline) {
         return nil;
     }
 
@@ -694,6 +720,7 @@ static BOOL iTermDecodeDarkVariantTrailer(iTermTLVDecoder *decoder, VT100Termina
     result->_lineAttribute = lineAttr;
     result->_dualModeForeground = dualFg;
     result->_dualModeBackground = dualBg;
+    result->_overline = overline;
     return result;
 }
 
@@ -763,6 +790,9 @@ static BOOL iTermDecodeDarkVariantTrailer(iTermTLVDecoder *decoder, VT100Termina
         [parts addObject:[NSString stringWithFormat:@"underline=%@",
                           VT100TerminalColorValueDescription(_underlineColor, YES)]];
     }
+    if (_overline) {
+        [parts addObject:@"overline"];
+    }
     if (_url) {
         [parts addObject:@"URL"];
     }
@@ -789,6 +819,9 @@ static BOOL iTermDecodeDarkVariantTrailer(iTermTLVDecoder *decoder, VT100Termina
     if (_hasUnderlineColor) {
         [parts addObject:[NSString stringWithFormat:@"ulc=%@",
                           VT100TerminalColorValueDescription(_underlineColor, YES)]];
+    }
+    if (_overline) {
+        [parts addObject:@"overline"];
     }
     if (_url) {
         [parts addObject:[NSString stringWithFormat:@"url=%@", _url]];
@@ -832,24 +865,22 @@ static BOOL iTermDecodeDarkVariantTrailer(iTermTLVDecoder *decoder, VT100Termina
         [encoder encodeInt:-1];
     }
     const BOOL hasDualUnderline = _hasUnderlineColor && _underlineColor.hasDarkVariant;
-    const BOOL hasTrailingFields = _url ||
-                                   _lineAttribute != iTermLineAttributeSingleWidth ||
-                                   _dualModeForeground.valid ||
-                                   _dualModeBackground.valid ||
-                                   hasDualUnderline;
+    // Each optional section is written only if it or a later one has something to say, so data
+    // without the newer fields is byte-identical to what older versions wrote.
+    const BOOL needsV6 = _overline;
+    const BOOL needsV5 = hasDualUnderline || needsV6;
+    const BOOL needsV4 = _dualModeForeground.valid || _dualModeBackground.valid || needsV5;
+    const BOOL hasFurtherTrailing = _lineAttribute != iTermLineAttributeSingleWidth || needsV4;
+    const BOOL hasTrailingFields = _url || hasFurtherTrailing;
     if (!hasTrailingFields) {
         return encoder.data;
     }
     [encoder encodeData:_url.data ?: [NSData data]];
-    const BOOL hasFurtherTrailing = _lineAttribute != iTermLineAttributeSingleWidth ||
-                                    _dualModeForeground.valid ||
-                                    _dualModeBackground.valid ||
-                                    hasDualUnderline;
     if (!hasFurtherTrailing) {
         return encoder.data;
     }
     [encoder encodeInt:_lineAttribute];
-    if (!_dualModeForeground.valid && !_dualModeBackground.valid && !hasDualUnderline) {
+    if (!needsV4) {
         return encoder.data;
     }
     [encoder encodeBool:_dualModeForeground.valid];
@@ -874,15 +905,22 @@ static BOOL iTermDecodeDarkVariantTrailer(iTermTLVDecoder *decoder, VT100Termina
         [encoder encodeInt:_dualModeBackground.dark.blue];
         [encoder encodeInt:_dualModeBackground.dark.mode];
     }
-    if (!hasDualUnderline) {
+    if (!needsV5) {
         return encoder.data;
     }
     // V5: dual-mode underline dark variant. Three ints; light variant and
     // mode are already in the v1 underline block.
-    [encoder encodeBool:YES];
-    [encoder encodeInt:_underlineColor.redDark];
-    [encoder encodeInt:_underlineColor.greenDark];
-    [encoder encodeInt:_underlineColor.blueDark];
+    [encoder encodeBool:hasDualUnderline];
+    if (hasDualUnderline) {
+        [encoder encodeInt:_underlineColor.redDark];
+        [encoder encodeInt:_underlineColor.greenDark];
+        [encoder encodeInt:_underlineColor.blueDark];
+    }
+    if (!needsV6) {
+        return encoder.data;
+    }
+    // V6: overline.
+    [encoder encodeBool:_overline];
     return encoder.data;
 }
 
@@ -979,9 +1017,10 @@ static BOOL iTermDecodeDualModeColorArray(NSArray<NSNumber *> *values,
                 _dualModeBackground = dualBg;
             }
         }
+        _overline = [[NSNumber castFrom:dict[iTermExternalAttributeKeyOverline]] boolValue];
         if (!_hasUnderlineColor && !_url && !self.blockIDList && !_controlCode.valid &&
             _lineAttribute == iTermLineAttributeSingleWidth &&
-            !_dualModeForeground.valid && !_dualModeBackground.valid) {
+            !_dualModeForeground.valid && !_dualModeBackground.valid && !_overline) {
             return nil;
         }
     }
@@ -1012,7 +1051,8 @@ static NSArray<NSNumber *> *iTermUnderlineColorAsArray(const VT100TerminalColorV
         iTermExternalAttributeKeyControlCode: _controlCode.valid ? @(_controlCode.code) : [NSNull null],
         iTermExternalAttributeKeyLineAttribute: _lineAttribute != iTermLineAttributeSingleWidth ? @(_lineAttribute) : [NSNull null],
         iTermExternalAttributeKeyDualModeForeground: _dualModeForeground.valid ? iTermDualModeColorAsArray(&_dualModeForeground) : [NSNull null],
-        iTermExternalAttributeKeyDualModeBackground: _dualModeBackground.valid ? iTermDualModeColorAsArray(&_dualModeBackground) : [NSNull null]
+        iTermExternalAttributeKeyDualModeBackground: _dualModeBackground.valid ? iTermDualModeColorAsArray(&_dualModeBackground) : [NSNull null],
+        iTermExternalAttributeKeyOverline: _overline ? @YES : [NSNull null]
     } dictionaryByRemovingNullValues];
 }
 
@@ -1027,6 +1067,7 @@ static NSArray<NSNumber *> *iTermUnderlineColorAsArray(const VT100TerminalColorV
     iTermExternalAttribute *result = [[iTermExternalAttribute alloc] init];
     result->_hasUnderlineColor = _hasUnderlineColor;
     result->_underlineColor = _underlineColor;
+    result->_overline = _overline;
     result->_url = _url;
     result->_blockIDList = [_blockIDList copy];
     result->_controlCode = _controlCode;
@@ -1052,6 +1093,9 @@ static NSArray<NSNumber *> *iTermUnderlineColorAsArray(const VT100TerminalColorV
     if (_hasUnderlineColor && !iTermTerminalColorValueEquals(&_underlineColor, &rhs->_underlineColor)) {
         return NO;
     }
+    if (_overline != rhs.overline) {
+        return NO;
+    }
     if (_controlCode.valid != rhs.controlCode.valid) {
         return NO;
     }
@@ -1071,7 +1115,7 @@ static NSArray<NSNumber *> *iTermUnderlineColorAsArray(const VT100TerminalColorV
 }
 
 - (BOOL)isDefault {
-    return !self.hasUnderlineColor && self.blockIDList == nil && self.controlCodeNumber == nil && self.url == nil && _lineAttribute == iTermLineAttributeSingleWidth && !_dualModeForeground.valid && !_dualModeBackground.valid;
+    return !self.hasUnderlineColor && !_overline && self.blockIDList == nil && self.controlCodeNumber == nil && self.url == nil && _lineAttribute == iTermLineAttributeSingleWidth && !_dualModeForeground.valid && !_dualModeBackground.valid;
 }
 
 + (iTermExternalAttribute *)attributeWithLineAttribute:(iTermLineAttribute)attr {
@@ -1312,6 +1356,7 @@ static NSArray<NSNumber *> *iTermUnderlineColorAsArray(const VT100TerminalColorV
             iTermURL *url = [iTermURL urlWithData:nil code:dest[i].urlCode];
             iTermExternalAttribute *ea = [iTermExternalAttribute attributeHavingUnderlineColor:NO
                                                                                 underlineColor:(VT100TerminalColorValue){}
+                                                                                      overline:NO
                                                                                            url:url
                                                                                    blockIDList:nil
                                                                                    controlCode:nil

@@ -146,4 +146,109 @@ final class TerminfoDevProbeTests: XCTestCase {
         feed(screen, "\u{1b}P+Q\u{1b}\\\u{1b}[c")
         XCTAssertFalse(reports(screen).contains("+R"))
     }
+
+    // MARK: - Overline
+
+    private var truecolor: VT100TerminalColorValue {
+        var c = VT100TerminalColorValue()
+        c.red = 1
+        c.green = 2
+        c.blue = 3
+        c.mode = ColorMode24bit
+        return c
+    }
+
+    private func ea(_ screen: VT100Screen, x: Int32, y: Int32 = 0) -> iTermExternalAttribute? {
+        return screen.screenCharArray(atScreenIndex: y).eaIndex?.attribute(at: x)
+    }
+
+    // terminfo.dev sgr.overline: SGR 53 turns overline on and SGR 55 turns it off.
+    func testSGR53And55() {
+        let screen = makeScreen()
+        feed(screen, "a\u{1b}[53mbc\u{1b}[55md\u{1b}[53me\u{1b}[0mf")
+        XCTAssertEqual(firstLine(screen), "abcdef....")
+        let expected = [false, true, true, false, true, false]
+        for (x, want) in expected.enumerated() {
+            XCTAssertEqual(ea(screen, x: Int32(x))?.overline ?? false, want, "column \(x)")
+        }
+    }
+
+    // Overline and underline color coexist in one external attribute.
+    func testOverlineWithUnderlineColor() {
+        let screen = makeScreen()
+        feed(screen, "\u{1b}[53;58:5:3mX\u{1b}[55mY")
+        let x = ea(screen, x: 0)
+        XCTAssertEqual(x?.overline, true)
+        XCTAssertEqual(x?.hasUnderlineColor, true)
+        let y = ea(screen, x: 1)
+        XCTAssertEqual(y?.overline ?? false, false)
+        XCTAssertEqual(y?.hasUnderlineColor, true)
+    }
+
+    // On a double-width line each character is followed by a spacer cell. The spacer must carry
+    // the character's external attribute, or the GPU renderer draws the overline dashed.
+    func testOverlineCoversDoubleWidthSpacers() {
+        let screen = makeScreen()
+        feed(screen, "\u{1b}#6\u{1b}[53mab\u{1b}[55mc")
+        let expected = [true, true, true, true, false, false]
+        for (x, want) in expected.enumerated() {
+            XCTAssertEqual(ea(screen, x: Int32(x))?.overline ?? false, want, "column \(x)")
+        }
+    }
+
+    // DECRQSS for SGR reports overline.
+    func testDECRQSSReportsOverline() {
+        let screen = makeScreen()
+        feed(screen, "\u{1b}[1;53m\u{1b}P$qm\u{1b}\\")
+        XCTAssertEqual(reports(screen), "\u{1b}P1$r0;1;53m\u{1b}\\")
+    }
+
+    func testOverlineSurvivesBinaryRoundTrip() {
+        let original = iTermExternalAttribute(havingUnderlineColor: false,
+                                              underlineColor: VT100TerminalColorValue(),
+                                              overline: true,
+                                              url: nil,
+                                              blockIDList: nil,
+                                              controlCode: nil,
+                                              dualModeForeground: iTermDualModeColor(),
+                                              dualModeBackground: iTermDualModeColor())!
+        let decoded = iTermExternalAttribute.fromData(original.data())
+        XCTAssertEqual(decoded?.overline, true)
+        XCTAssertTrue(decoded?.isEqual(to: original) ?? false)
+    }
+
+    func testOverlineSurvivesDictionaryRoundTrip() {
+        let original = iTermExternalAttribute(havingUnderlineColor: true,
+                                              underlineColor: truecolor,
+                                              overline: true,
+                                              url: nil,
+                                              blockIDList: nil,
+                                              controlCode: nil,
+                                              dualModeForeground: iTermDualModeColor(),
+                                              dualModeBackground: iTermDualModeColor())!
+        let decoded = iTermExternalAttribute(dictionary: original.dictionaryValue)
+        XCTAssertEqual(decoded?.overline, true)
+        XCTAssertTrue(decoded?.isEqual(to: original) ?? false)
+    }
+
+    // An attribute without overline encodes without the V6 field, so older versions can read it.
+    func testNonOverlineEncodingIsUnchanged() {
+        let ea = iTermExternalAttribute(havingUnderlineColor: true,
+                                        underlineColor: truecolor,
+                                        url: nil,
+                                        blockIDList: nil,
+                                        controlCode: nil,
+                                        dualModeForeground: iTermDualModeColor(),
+                                        dualModeBackground: iTermDualModeColor())!
+        let withOverline = iTermExternalAttribute(havingUnderlineColor: true,
+                                                  underlineColor: truecolor,
+                                                  overline: true,
+                                                  url: nil,
+                                                  blockIDList: nil,
+                                                  controlCode: nil,
+                                                  dualModeForeground: iTermDualModeColor(),
+                                                  dualModeBackground: iTermDualModeColor())!
+        XCTAssertLessThan(ea.data().count, withOverline.data().count)
+        XCTAssertEqual(iTermExternalAttribute.fromData(ea.data())?.overline, false)
+    }
 }

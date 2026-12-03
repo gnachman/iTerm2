@@ -2368,6 +2368,10 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
                                        at:p
                             virtualOffset:virtualOffset];
         }
+        [self drawOverlineForFastPathString:cheapString
+                                    atPoint:point
+                                  positions:positions
+                              virtualOffset:virtualOffset];
         return cheapString.length;
     }
     int result = [self drawFastPathStringWithoutUnderlineOrStrikethrough:cheapString
@@ -2394,7 +2398,28 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
                                               positions:positions
                                         backgroundColor:backgroundColor
                                           virtualOffset:virtualOffset];
+    [self drawOverlineForFastPathString:cheapString
+                                atPoint:point
+                              positions:positions
+                          virtualOffset:virtualOffset];
     return result;
+}
+
+// point is where text is drawn: the top of the cell shifted up by half the vertical spacing.
+- (void)drawOverlineForFastPathString:(iTermCheapAttributedString *)cheapString
+                              atPoint:(NSPoint)point
+                            positions:(CGFloat *)positions
+                        virtualOffset:(CGFloat)virtualOffset {
+    if (![cheapString.attributes[iTermOverlineAttribute] boolValue]) {
+        return;
+    }
+    const NSRange range = NSMakeRange(0, cheapString.length);
+    const CGFloat minX = iTermLeftmostStringPosition(positions, range);
+    [self drawOverlineForAttributes:cheapString.attributes
+                                 x:point.x + minX
+                                 y:point.y
+                             width:[cheapString.attributes[iTermUnderlineLengthAttribute] intValue] * _cellSize.width
+                     virtualOffset:virtualOffset];
 }
 
 - (int)drawFastPathStringWithoutUnderlineOrStrikethrough:(iTermCheapAttributedString *)cheapString
@@ -2696,6 +2721,10 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
                                        at:p
                             virtualOffset:virtualOffset];
         }];
+        [self drawOverlinesForAttributedString:attributedString
+                                       atPoint:offsetPoint
+                                     positions:positions
+                                 virtualOffset:virtualOffset];
         return attributedString.length;
     } else if (attributedString.length > 0) {
         [self drawTextOnlyAttributedString:attributedString
@@ -2955,6 +2984,72 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
                                                  positions:stringPositions
                                              wantUnderline:NO
                                              virtualOffset:virtualOffset];
+    [self drawOverlinesForAttributedString:attributedString
+                                   atPoint:origin
+                                 positions:stringPositions
+                             virtualOffset:virtualOffset];
+}
+
+// origin is where text is drawn: the top of the cell shifted up by half the vertical spacing.
+- (void)drawOverlinesForAttributedString:(NSAttributedString *)attributedString
+                                 atPoint:(NSPoint)origin
+                               positions:(CGFloat *)stringPositions
+                           virtualOffset:(CGFloat)virtualOffset {
+    [attributedString enumerateAttribute:iTermOverlineAttribute
+                                 inRange:NSMakeRange(0, attributedString.length)
+                                 options:0
+                              usingBlock:^(NSNumber * _Nullable value, NSRange range, BOOL * _Nonnull stop) {
+        if (!value.boolValue) {
+            return;
+        }
+        NSDictionary *const attributes = [attributedString attributesAtIndex:range.location
+                                                              effectiveRange:nil];
+        const CGFloat minX = iTermLeftmostStringPosition(stringPositions, range);
+        NSNumber *length = attributes[iTermUnderlineLengthAttribute];
+        [self drawOverlineForAttributes:attributes
+                                     x:origin.x + minX
+                                     y:origin.y
+                                 width:(length ? length.intValue : (int)range.length) * self->_cellSize.width
+                         virtualOffset:virtualOffset];
+    }];
+}
+
+// Draws SGR 53's line along the top of the text area of the cells starting at x. y is the point
+// text is drawn at, which is the top of the cell shifted up by half the vertical spacing.
+// Overlines are never masked by descenders, so this draws directly.
+- (void)drawOverlineForAttributes:(NSDictionary *)attributes
+                                x:(CGFloat)x
+                                y:(CGFloat)y
+                            width:(CGFloat)width
+                    virtualOffset:(CGFloat)virtualOffset {
+    // On a DECDHL bottom-half line the overline belongs on the top half, above the text.
+    if (_currentLineAttribute == iTermLineAttributeDoubleHeightBottom || width <= 0) {
+        return;
+    }
+    NSFont *font = attributes[NSFontAttributeName];
+    CGContextRef ctx = (CGContextRef)[[NSGraphicsContext currentContext] CGContext];
+    const CGFloat lineWidth = [self underlineThicknessForFont:font];
+    // Text occupies the bottom cellSizeWithoutSpacing.height of the cell-sized box at y. With line
+    // spacing below 100% the text is taller than the box, so clamp to the box's top, as the GPU
+    // renderer does.
+    const CGFloat topOfText = MAX(0, _cellSize.height - _cellSizeWithoutSpacing.height);
+    // The GPU renderer's overline lands one device pixel below the top of the text (see
+    // VerticalCoverage in Underline.metal), so match it.
+    const CGFloat onePixel = 1.0 / (self.isRetina ? 2.0 : 1.0);
+    const NSRect rect = NSRectSubtractingVirtualOffset(NSMakeRect(x, y, width, _cellSize.height),
+                                                       virtualOffset);
+    const CGFloat lineY = rect.origin.y + topOfText + onePixel + lineWidth / 2.0;
+    void (^draw)(CGColorRef) = ^(CGColorRef color) {
+        iTermShapeBuilder *shapeBuilder = [[iTermShapeBuilder alloc] init];
+        shapeBuilder.enableEndcap = NO;
+        [shapeBuilder moveTo:NSMakePoint(rect.origin.x, lineY)];
+        [shapeBuilder lineTo:NSMakePoint(NSMaxX(rect), lineY)];
+        [shapeBuilder setLineWidth:lineWidth];
+        [shapeBuilder strokeInContext:ctx color:color];
+    };
+    CGColorRef cgColor = [self underlineColorForAttributes:attributes].CGColor;
+    draw(cgColor);
+    [self drawHDRTextBoostForColor:cgColor inContext:ctx groupBounds:CGRectNull draw:draw];
 }
 
 - (void)drawUnderlineAndStrikethroughForAttributedString:(NSAttributedString *)attributedString

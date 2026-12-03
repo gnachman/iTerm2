@@ -66,6 +66,7 @@ extern NSString *const iTermImageDisplayColumnAttribute;
 extern NSString *const iTermIsBoxDrawingAttribute;
 extern NSString *const iTermUnderlineLengthAttribute;
 extern NSString *const iTermHasUnderlineColorAttribute;
+extern NSString *const iTermOverlineAttribute;  // NSNumber bool. SGR 53.
 extern NSString *const iTermUnderlineColorAttribute;
 extern NSString *const iTermKittyImageRowAttribute;
 extern NSString *const iTermKittyImageColumnAttribute;

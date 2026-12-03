@@ -1,0 +1,31 @@
+Overline test. View with: cat tests/overline.txt
+Try with Metal on and off, and with line spacing above and below 100%.
+
+1. Plain overline, for reference:
+   [53mHello, overline[55m normal [53m      [55m<- overlined spaces
+
+2. Overline + underline + strikethrough, and colored (SGR 58):
+   [53;4mover+under[0m [53;9mover+strike[0m [53;58:2::255:0:0mred overline[0m
+
+3. Box-drawing characters with overline:
+   [53m┌──┬──┐[55m  [53m╔══╦══╗[55m  [53m▀▄█░▒▓[55m
+   [53m│ab│cd│[55m  [53m║ab║cd║[55m  [53m━━━┃━━━[55m
+   [53m└──┴──┘[55m  [53m╚══╩══╝[55m  [53m├┼┤ ╭╮╰╯[55m
+   Mixed run: [53mtext─│─text┼end[55m
+
+4. Double-height (DECDHL). Overline should appear on the top half only:
+#3   [53mDouble Height ─┼─[55m plain
+#4   [53mDouble Height ─┼─[55m plain
+
+5. Double-height with overline on top half text only (bottom half has none):
+#3   [53mTopOnly[55m
+#4   TopOnly
+
+6. Double-width (DECDWL):
+#6 [53mWide ┌─┐[55m plain
+
+7. Wide (CJK) and emoji characters:
+   [53m日本語テキスト 🎉🎉[55m
+
+8. Reset checks (none of these should be overlined):
+   [53mon[0m after SGR 0, [53mon[m after SGR (no args), [53mon[55m after SGR 55

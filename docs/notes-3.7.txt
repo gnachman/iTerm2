@@ -92,6 +92,8 @@ New Features:
 - XTGETXRES (DCS + Q) now gets xterm’s “not
   found” reply, so programs that query X
   resources no longer wait for an answer.
+- Overline (SGR 53, turned off with SGR 55) is
+  drawn as a line above the text.
 
 Improvements:
 - A program that runs it2 again and again, such

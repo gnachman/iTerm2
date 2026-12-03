@@ -1439,12 +1439,14 @@ static BOOL sOSC7DisabledWarningShown;
             expandedData = [NSMutableData dataWithLength:(len * 2) * sizeof(screen_char_t)];
             screen_char_t *expanded = (screen_char_t *)expandedData.mutableBytes;
             actualLen = ScreenCharExpandWithDWLSpacers(expanded, buffer, len);
-            // Expand external attributes to match new positions.
+            // Expand external attributes to match new positions. The spacer gets its character's
+            // attribute too, as it gets its SGR bits, so lines drawn across both cells (overline,
+            // colored underline) stay continuous.
             expandedEA = [[iTermExternalAttributeIndex alloc] init];
             for (int i = 0; i < len; i++) {
                 iTermExternalAttribute *ea = [externalAttributes attributeAtIndex:i];
                 if (ea) {
-                    [expandedEA setAttributes:ea at:i * 2 count:1];
+                    [expandedEA setAttributes:ea at:i * 2 count:2];
                 }
             }
             actualBuffer = expanded;
@@ -2288,6 +2290,7 @@ void VT100ScreenEraseCell(screen_char_t *sct,
     if ((*eaOut).url) {
         *eaOut = [iTermExternalAttribute attributeHavingUnderlineColor:(*eaOut).hasUnderlineColor
                                                         underlineColor:(*eaOut).underlineColor
+                                                              overline:(*eaOut).overline
                                                                    url:nil
                                                            blockIDList:nil
                                                            controlCode:nil

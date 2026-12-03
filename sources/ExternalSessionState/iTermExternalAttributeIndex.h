@@ -27,6 +27,8 @@ typedef struct {
 @interface iTermExternalAttribute: NSObject<NSCopying, NSMutableCopying>
 @property (atomic, readonly) BOOL hasUnderlineColor;
 @property (atomic, readonly) VT100TerminalColorValue underlineColor;
+// SGR 53 (set) / SGR 55 (reset).
+@property (atomic, readonly) BOOL overline;
 @property (atomic, copy, readonly, nullable) NSString *blockIDList;  // comma delimited
 @property (nonatomic, readonly) NSString *humanReadableDescription;
 @property (atomic, readonly) iTermControlCodeAttribute controlCode;
@@ -46,6 +48,16 @@ typedef struct {
 
 @property(nonatomic, readonly) NSDictionary *dictionaryValue;
 
++ (iTermExternalAttribute * _Nullable)attributeHavingUnderlineColor:(BOOL)hasUnderlineColor
+                                                     underlineColor:(VT100TerminalColorValue)underlineColor
+                                                           overline:(BOOL)overline
+                                                                url:(iTermURL * _Nullable)url
+                                                        blockIDList:(NSString * _Nullable)blockIDList
+                                                        controlCode:(NSNumber * _Nullable)code
+                                                 dualModeForeground:(iTermDualModeColor)dualFg
+                                                 dualModeBackground:(iTermDualModeColor)dualBg;
+
+// Same as above with overline:NO.
 + (iTermExternalAttribute * _Nullable)attributeHavingUnderlineColor:(BOOL)hasUnderlineColor
                                                      underlineColor:(VT100TerminalColorValue)underlineColor
                                                                 url:(iTermURL * _Nullable)url

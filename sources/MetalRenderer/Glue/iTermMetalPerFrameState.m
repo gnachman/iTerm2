@@ -1680,6 +1680,7 @@ static BOOL iTermMetalSetUnderline(iTermMetalPerFrameState *self,
         // This right here is why strikethrough and underline is mutually exclusive
         attributes[visualX].underlineStyle |= iTermMetalGlyphAttributesUnderlineStrikethroughFlag;
     }
+    attributes[visualX].overline = ea.overline ? 1 : 0;
     if (ea) {
         attributes[visualX].hasUnderlineColor = ea.hasUnderlineColor;
         if (attributes[visualX].hasUnderlineColor) {
@@ -1697,7 +1698,8 @@ static BOOL iTermMetalSetUnderline(iTermMetalPerFrameState *self,
     } else {
         attributes[visualX].hasUnderlineColor = NO;
     }
-    return attributes[visualX].underlineStyle != iTermMetalGlyphAttributesUnderlineNone;
+    return (attributes[visualX].underlineStyle != iTermMetalGlyphAttributesUnderlineNone ||
+            attributes[visualX].overline);
 }
 
 static int iTermEmitGlyphsAndSetAttributes(iTermMetalPerFrameState *self,
