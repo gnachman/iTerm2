@@ -6497,13 +6497,22 @@ typedef struct {
                                                               windowPane:session.tmuxPane];
 }
 
+// A node with a single link is not a split: a single session link is that
+// pane alone, and a single node link is the nested node's layout. tmux is
+// never sent a split with one child.
 - (iTermTmuxLayoutBuilderNode *)layoutBuilderNodeForSplitTreeNode:(ITMSplitTreeNode *)node {
-    if (node.linksArray.count == 1 &&
-        node.linksArray[0].childOneOfCase == ITMSplitTreeNode_SplitTreeLink_Child_OneOfCase_Node) {
+    if (node.linksArray.count == 1) {
         ITMSplitTreeNode_SplitTreeLink *link = node.linksArray[0];
-        return [self layoutBuilderLeafNodeForLink:link];
+        switch (link.childOneOfCase) {
+            case ITMSplitTreeNode_SplitTreeLink_Child_OneOfCase_Session:
+                return [self layoutBuilderLeafNodeForLink:link];
+            case ITMSplitTreeNode_SplitTreeLink_Child_OneOfCase_Node:
+                return [self layoutBuilderNodeForSplitTreeNode:link.node];
+            case ITMSplitTreeNode_SplitTreeLink_Child_OneOfCase_GPBUnsetOneOfCase:
+                return nil;
+        }
     }
-    
+
     iTermTmuxLayoutBuilderInteriorNode *result = [[iTermTmuxLayoutBuilderInteriorNode alloc] initWithVerticalDividers:node.vertical];
     for (ITMSplitTreeNode_SplitTreeLink *link in node.linksArray) {
         switch (link.childOneOfCase) {

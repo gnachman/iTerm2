@@ -118,4 +118,35 @@ final class PTYTabTmuxSplitTreeLayoutTests: XCTestCase {
         XCTAssertTrue(selectLayoutCommands.first?.contains("71x20,0,0{30x20,0,0,0,40x20,31,0,1}") ?? false,
                       "\(selectLayoutCommands)")
     }
+
+    // A tab with one pane has a tree whose root holds a single session link.
+    // tmux is sent that pane as the whole layout, not as a split with one
+    // child.
+    func testOnePaneTabIsSentAsALeaf() {
+        let (tab, tabSessions) = makeTab(panes: [5])
+        let requested = tree(vertical: false,
+                             links: [sessionLink(guid: tabSessions[0].guid, width: 80, height: 24)])
+
+        XCTAssertTrue(tab.setSizesFrom(requested))
+        XCTAssertEqual(selectLayoutCommands.count, 1, "\(tmux.written)")
+        XCTAssertTrue(selectLayoutCommands.first?.contains(",80x24,0,0,5\"") ?? false,
+                      "\(selectLayoutCommands)")
+    }
+
+    // A root holding a single link to a nested node is the nested node's
+    // layout.
+    func testRootWithOneNestedNodeIsTheNestedNodesLayout() {
+        let (tab, tabSessions) = makeTab(panes: [0, 1])
+        let inner = tree(vertical: true,
+                         links: [sessionLink(guid: tabSessions[0].guid, width: 30, height: 20),
+                                 sessionLink(guid: tabSessions[1].guid, width: 40, height: 20)])
+        let nodeLink = ITMSplitTreeNode_SplitTreeLink()
+        nodeLink.node = inner
+        let requested = tree(vertical: false, links: [nodeLink])
+
+        XCTAssertTrue(tab.setSizesFrom(requested))
+        XCTAssertEqual(selectLayoutCommands.count, 1, "\(tmux.written)")
+        XCTAssertTrue(selectLayoutCommands.first?.contains(",71x20,0,0{30x20,0,0,0,40x20,31,0,1}\"") ?? false,
+                      "\(selectLayoutCommands)")
+    }
 }
