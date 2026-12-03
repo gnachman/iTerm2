@@ -11,6 +11,7 @@
 #import "NSSavePanel+iTerm.h"
 #import "NSTextView+iTermUndoSafety.h"
 #import "ObjCExceptions.h"
+#import "iTermAdjustFontSizeHelper.h"
 #import "iTermAdvancedSettingsModel.h"
 #import "iTermApplication.h"
 #import "iTermSplitViewAnimation.h"
