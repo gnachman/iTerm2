@@ -1142,6 +1142,7 @@ static const int kMaxScreenRows = 4096;
         return;
     }
     _protectedMode = protectedMode;
+    [self updateDefaultChar];
     [self.delegate terminalProtectedModeDidChangeTo:_protectedMode];
 }
 
@@ -1291,6 +1292,8 @@ static int VT100TerminalSaturatingAdd(int a, int b) {
     ScreenCharSetUnderlineStyle(&c, VT100UnderlineStyleSingle);
     c.image = 0;
     c.virtualPlaceholder = NO;
+    // Erased cells are never protected, even while DECSCA or SPA is in effect.
+    c.guarded = NO;
     _defaultChar = c;
     _defaultExternalAttribute = VT100GraphicRenditionEraseExternalAttribute(&graphicRendition_);
 
@@ -2339,6 +2342,7 @@ static BOOL VT100TokenIsTmux(VT100Token *token) {
             // protected characters on-screen.
             self.dirty = YES;
             _protectedMode = VT100TerminalProtectedModeNone;
+            [self updateDefaultChar];
             break;
 
         case VT100CSI_DECSERA:
@@ -2373,6 +2377,9 @@ static BOOL VT100TokenIsTmux(VT100Token *token) {
                     _protectedMode = VT100TerminalProtectedModeDEC;
                     break;
             }
+            // Characters appended at the cursor take their attributes, including the protected
+            // bit, from the processed default char, so it must follow the protected mode.
+            [self updateDefaultChar];
             [delegate terminalProtectedModeDidChangeTo:VT100TerminalProtectedModeDEC];
             break;
 

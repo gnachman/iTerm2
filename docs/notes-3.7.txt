@@ -221,6 +221,9 @@ Bug Fixes:
   English. They are now translated, as are the
   trigger descriptions shown in the Triggers
   menu and when importing triggers.
+- Text a program protected with DECSCA was
+  erased anyway by selective erase (DECSED,
+  DECSEL and DECSERA).
 - In the Python API, changing a profile setting
   that takes a named value, such as the cursor
   type, with an async_set method raised an

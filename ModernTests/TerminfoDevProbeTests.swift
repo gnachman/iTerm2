@@ -1,0 +1,86 @@
+//
+//  TerminfoDevProbeTests.swift
+//  iTerm2
+//
+//  Replays the byte sequences that terminfo.dev's iTerm2 probes send and
+//  checks the result on a real VT100Screen.
+//
+
+import XCTest
+@testable import iTerm2SharedARC
+
+private class TerminfoDevProbeSession: FakeSession {
+    var sentReports = [Data]()
+
+    override func screenSendReport(_ data: Data) {
+        sentReports.append(data)
+    }
+}
+
+final class TerminfoDevProbeTests: XCTestCase {
+    private var session = TerminfoDevProbeSession()
+
+    override func setUp() {
+        super.setUp()
+        session = TerminfoDevProbeSession()
+    }
+
+    private func makeScreen(width: Int32 = 10, height: Int32 = 4) -> VT100Screen {
+        session.configuration.unicodeVersion = 9
+        session.configuration.maxScrollbackLines = 1000
+        session.configuration.isDirty = true
+        let screen = VT100Screen()
+        session.screen = screen
+        screen.delegate = session
+        screen.performBlock(joinedThreads: { _, mutableState, _ in
+            mutableState.terminalEnabled = true
+            mutableState.terminal?.termType = "xterm"
+            screen.destructivelySetScreenWidth(width, height: height, mutableState: mutableState)
+        })
+        return screen
+    }
+
+    private func feed(_ screen: VT100Screen, _ string: String) {
+        screen.inject(Data(string.utf8))
+        screen.waitForQueuedTokensForTesting()
+    }
+
+    private func firstLine(_ screen: VT100Screen) -> String {
+        return String(screen.compactLineDump().split(separator: "\n").first ?? "")
+    }
+
+    private func reports(_ screen: VT100Screen) -> String {
+        let deadline = Date().addingTimeInterval(5)
+        while Date() < deadline && session.sentReports.isEmpty {
+            screen.waitForQueuedTokensForTesting()
+            RunLoop.current.run(until: Date().addingTimeInterval(0.01))
+        }
+        return session.sentReports.map { String(decoding: $0, as: UTF8.self) }.joined()
+    }
+
+    // MARK: - Selective erase
+
+    // terminfo.dev erase.selective: DECSCA-protected "P" must survive DECSED 2.
+    func testDECSEDPreservesDECSCAProtectedASCII() {
+        let screen = makeScreen()
+        feed(screen, "\u{1b}[1\"qP\u{1b}[0\"qABCDE\u{1b}[1;1H\u{1b}[?2J")
+        // Selective erase writes spaces, as xterm does.
+        XCTAssertEqual(firstLine(screen), "P         ")
+    }
+
+    // terminfo.dev editing.decsera: DECSERA over columns 1-5 keeps the protected "P" and the
+    // "Z" outside the rectangle.
+    func testDECSERAPreservesDECSCAProtectedASCII() {
+        let screen = makeScreen()
+        feed(screen, "\u{1b}[1\"qP\u{1b}[0\"qABCDZ\u{1b}[2;1H\u{1b}[1;1;1;5${")
+        XCTAssertEqual(firstLine(screen), "P    Z....")
+    }
+
+    // Cells erased while DECSCA is on must not become protected, so a later DECSED clears
+    // whatever is written into them.
+    func testCellsErasedDuringDECSCAAreNotProtected() {
+        let screen = makeScreen()
+        feed(screen, "\u{1b}[1\"q\u{1b}[2J\u{1b}[0\"q\u{1b}[1;3HX\u{1b}[?2J")
+        XCTAssertEqual(firstLine(screen), "          ")
+    }
+}
