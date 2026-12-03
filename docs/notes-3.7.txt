@@ -782,3 +782,8 @@ Bug Fixes:
 - Fixed a crash when a script changed the
   layout of a tmux tab using a session that is
   not in the tab. The script now gets an error.
+- With the GPU renderer off, the part of a wide
+  or italic letter that reaches into the empty
+  cell under a block cursor was hidden by the
+  cursor. It is now drawn over the cursor, as
+  with the GPU renderer on.

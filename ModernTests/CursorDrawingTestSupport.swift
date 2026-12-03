@@ -283,6 +283,8 @@ class LegacyCursorDrawingTestCase: XCTestCase {
         var bidi = false
         // The cursor blinks without Smooth Blink.
         var blinking = false
+        // Blinking text allowed and in the phase where it is hidden.
+        var blinkedOut = false
         // The cursor's column, or nil for cursorCoord's.
         var cursorColumn: Int32?
         // The cursor's color, or nil for cursorColor (darkCursorColor with darkCursor).
@@ -408,6 +410,10 @@ class LegacyCursorDrawingTestCase: XCTestCase {
             helper.isInKeyWindow = true
             helper.textViewIsActiveSession = true
             (helper as? FadingHelper)?.headroom = Self.hdrHeadroom
+        }
+        if options.blinkedOut {
+            helper.blinkAllowed = true
+            helper.blinkingItemsVisible = false
         }
         if options.blinking {
             helper.cursorBlinking = true

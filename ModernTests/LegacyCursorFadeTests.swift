@@ -507,8 +507,8 @@ class LegacyCursorFadeTests: LegacyCursorDrawingTestCase {
     }
 
     // A glyph wider than its cell reaches into the empty cell after it, where the cursor waits
-    // after typed text. The cursor draws no character in an empty cell, so the text pass keeps
-    // drawing the overhang there, under the fading fill.
+    // after typed text. The overhang is drawn over the fill, so it neither disappears with the
+    // fill nor jumps at either end of the fade.
     func testOverhangIntoAnEmptyCursorCell() {
         let screen = makeScreen()
         feed(screen, goto(Int(Self.cursorCoord.y) + 1, 1) + "WW")
@@ -529,6 +529,62 @@ class LegacyCursorFadeTests: LegacyCursorDrawingTestCase {
         assertCellsMatch(render(screen, cursor: .block, options: Options(fadeAlpha: 0.999, font: font)),
                          render(screen, cursor: .block, options: Options(fadeAlpha: 1, font: font)),
                          "alpha 0.999 against the steady cursor")
+    }
+
+    // The GPU renderer draws every glyph pixel inside a filled block cursor's cell in the cursor's
+    // text color, whichever cell the glyph belongs to, so the part of a W that reaches into an
+    // empty cursor cell is drawn over the cursor. On a steady cursor it is blue over the green
+    // fill; at fade alpha 0.5 its solid pixels are white mixed halfway toward blue. Font smoothing
+    // is off, because it thickens a glyph by an amount that depends on its color.
+    func testOverhangIntoAnEmptyCursorCellIsDrawnOverTheCursor() {
+        let screen = makeScreen()
+        feed(screen, goto(Int(Self.cursorCoord.y) + 1, 1) + "WW")
+        feed(screen, gotoCursor)
+        let font = NSFont.userFixedPitchFont(ofSize: 20)!
+        let none = render(screen, cursor: .block, options: withoutSmoothing(Options(cursorVisible: false, font: font)))
+        let solid = cellPixels(column: Self.cursorCoord.x).filter { Self.components(none, $0).r > 0.95 }
+        XCTAssertFalse(solid.isEmpty, "the glyph does not cover any pixel of the next cell fully")
+
+        let steady = render(screen, cursor: .block, options: withoutSmoothing(Options(font: font)))
+        for pixel in solid {
+            let color = Self.components(steady, pixel)
+            XCTAssertTrue(Self.close(color, (0, 0, 1), 0.05),
+                          "\(pixel) on the steady cursor is \(color), not the cursor's text color")
+        }
+        let half = render(screen, cursor: .block, options: withoutSmoothing(Options(fadeAlpha: 0.5, font: font)))
+        let expected = Self.mix((1, 1, 1), (0, 0, 1), 0.5)
+        for pixel in solid {
+            let color = Self.components(half, pixel)
+            XCTAssertTrue(Self.close(color, expected, 0.05), "\(pixel) at alpha 0.5 is \(color), not \(expected)")
+        }
+    }
+
+    // The same for a cursor cell that holds a space, a concealed (SGR 8) letter, or a blinking
+    // letter in the phase where it is hidden. The text pass draws no glyph in any of them, but the
+    // GPU renderer still mixes the cell's own text color toward the cursor's text color by the
+    // fade alpha for the overhang, so at alpha 0.5 its solid pixels are white mixed halfway toward
+    // blue, and do not stay the cursor's text color.
+    func testOverhangIntoAnInvisibleCursorCharacter() {
+        let font = NSFont.userFixedPitchFont(ofSize: 20)!
+        for (label, cell, blinkedOut) in [("space", " ", false),
+                                          ("concealed letter", "\u{1b}[8mx\u{1b}[m", false),
+                                          ("blinked-out letter", "\u{1b}[5mx\u{1b}[m", true)] {
+            let screen = makeScreen()
+            feed(screen, goto(Int(Self.cursorCoord.y) + 1, 1) + "WW" + cell)
+            feed(screen, gotoCursor)
+            var hidden = withoutSmoothing(Options(cursorVisible: false, font: font))
+            hidden.blinkedOut = blinkedOut
+            let none = render(screen, cursor: .block, options: hidden)
+            let solid = cellPixels(column: Self.cursorCoord.x).filter { Self.components(none, $0).r > 0.95 }
+            XCTAssertFalse(solid.isEmpty, "\(label): the glyph does not cover any pixel of the next cell fully")
+            var options = withoutSmoothing(Options(fadeAlpha: 0.5, font: font))
+            options.blinkedOut = blinkedOut
+            let half = render(screen, cursor: .block, options: options)
+            let expected = Self.mix((1, 1, 1), (0, 0, 1), 0.5)
+            let wrong = solid.filter { !Self.close(Self.components(half, $0), expected, 0.05) }
+            XCTAssertTrue(wrong.isEmpty,
+                          "\(label): \(wrong.count) of \(solid.count) pixels are not \(expected), such as \(wrong.first.map { "\($0) \(Self.components(half, $0))" } ?? "")")
+        }
     }
 
     // Every thin strokes setting, at 1x and 2x, with a light cursor over a dark cell and a dark

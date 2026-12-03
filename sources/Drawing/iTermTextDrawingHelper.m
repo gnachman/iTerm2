@@ -4541,8 +4541,8 @@ typedef struct {
         _frameCursorDrawn = [self shouldDrawCursor];
     }
     // iTermBoxCursor fills the cell only in a focused view, and the password key image replaces
-    // the cursor. The cursor draws no character in an empty cell, so then the text pass draws
-    // what reaches into the cell from its neighbors, under the translucent fill.
+    // the cursor. The cursor draws its cell's line again over the fill, an empty cell included,
+    // so the text pass leaves the cell out and what reaches into it is drawn once.
     _cursorCellLeftOutForFade = NO;
     if (_frameCursorDrawn &&
         _frameCursorFadeAlpha < 1.0 &&
@@ -4550,17 +4550,15 @@ typedef struct {
         [self isFocused] &&
         !_passwordInput) {
         // The cursor is drawn on a screen cell, which on a line with right-to-left text shows a
-        // character from another logical column. That character decides whether the cell is
-        // empty and what color it fades from.
+        // character from another logical column. That character decides what color it fades
+        // from.
         const VT100GridCoord coord = [self coordinateByTransformingScreenCoordinateForRTL:_cursorCoord];
         const iTermCursorInfo info = [self cursorInfoWithoutUpdatingFindCursorForCoord:coord];
         const int row = coord.y + _numberOfScrollbackLines;
         iTermBidiDisplayInfo *bidiInfo = [self.delegate drawingHelperBidiInfoForLine:row];
         _leftOutCursorCellLogicalColumn = [iTermBidiDisplayInfo logicalColumnForVisualColumn:coord.x info:bidiInfo];
-        const screen_char_t *line = [self lineAtIndex:row isFirst:nil];
         _cursorCellLeftOutForFade = (_leftOutCursorCellLogicalColumn >= 0 &&
-                                     _leftOutCursorCellLogicalColumn < _gridSize.width &&
-                                     line[_leftOutCursorCellLogicalColumn].code != 0);
+                                     _leftOutCursorCellLogicalColumn < _gridSize.width);
         const int width = info.isDoubleWidth ? 2 : 1;
         _leftOutCursorCellRect = [self rectForCoordRange:VT100GridCoordRangeMake(coord.x, row, coord.x + width, row + 1)];
     }
@@ -5456,11 +5454,44 @@ static CGRect iTermHDRTextGlyphBounds(CTFontRef font,
         return nil;
     }
     const int row = _cursorCoord.y + _numberOfScrollbackLines;
-    const long long absoluteRow = row + _totalScrollbackOverflow;
-    const screen_char_t *line = [self lineAtIndex:row isFirst:nil];
+    BOOL isFirst = NO;
+    const screen_char_t *line = [self lineAtIndex:row isFirst:&isFirst];
+    // The offscreen command line's buffer holds exactly its own length, which can be shorter than
+    // the grid, so it is padded to cover every cell read here: the cursor's cell and the one after
+    // it, which the builder reads.
+    NS_VALID_UNTIL_END_OF_SCOPE ScreenCharArray *padded = nil;
+    if (isFirst) {
+        padded = [_offscreenCommandLine.characters paddedToAtLeastLength:_gridSize.width + 1];
+        line = padded.line;
+    }
     if (x > 0 && ScreenCharIsDWC_RIGHT(line[x])) {
         x -= 1;
     }
+    NSColor *color = [self textColorFromBuilderForCell:x inLine:line row:row];
+    if (color) {
+        return color;
+    }
+    // The attributed string builder gives no text color to an empty cell or to a plain space,
+    // because it draws nothing there, nor to a concealed letter or a blinking one in the phase
+    // where it is hidden. The part of a neighbor's glyph that reaches into such a cell is still
+    // drawn in its text color, as the GPU renderer draws it, so ask for the color of a visible
+    // ordinary letter with the cell's other attributes in its place.
+    const int copiedCells = x + 2;
+    screen_char_t lineWithLetter[copiedCells];
+    memcpy(lineWithLetter, line, sizeof(screen_char_t) * copiedCells);
+    lineWithLetter[x].code = 'x';
+    lineWithLetter[x].complexChar = NO;
+    lineWithLetter[x].invisible = NO;
+    lineWithLetter[x].blink = NO;
+    return [self textColorFromBuilderForCell:x inLine:lineWithLetter row:row];
+}
+
+// The text color the attributed string builder gives the cell at `x` of `line`, which is the line
+// at `row`, or nil when it gives the cell none. It reads the cells up to the one after `x`.
+- (NSColor *)textColorFromBuilderForCell:(int)x
+                                  inLine:(const screen_char_t *)line
+                                     row:(int)row {
+    const long long absoluteRow = row + _totalScrollbackOverflow;
     iTermImmutableMetadata metadata = [self.delegate drawingHelperMetadataOnLine:row];
     // Selection indexes are logical columns, like the column of the character shown.
     NSIndexSet *selectedIndexes = _selection.hasSelection ? [_selection selectedIndexesIncludingTabFillersInAbsoluteLine:absoluteRow] : nil;

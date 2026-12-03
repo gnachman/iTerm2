@@ -369,27 +369,28 @@ static NSCompositingOperation iTermCursorCompositingOperation(void) {
                                                     fillColor:backgroundColor
                                                 virtualOffset:virtualOffset];
 
-    if (screenChar.code) {
-        // Draw the character over the cursor. When the cursor is boosted to HDR
-        // the delegate draws this character bold so it stays legible over the
-        // much-brighter-than-white block (see iTermTextDrawingHelper).
-        CGContextRef ctx = (CGContextRef)[[NSGraphicsContext currentContext] CGContext];
-        if (smart && focused) {
-            [self drawSmartCursorCharacter:screenChar
-                               doubleWidth:doubleWidth
-                           backgroundColor:backgroundColor
-                                       ctx:ctx
-                                     coord:coord
-                             virtualOffset:virtualOffset];
-        } else {
-            // Non-smart
-            [self.delegate cursorDrawCharacterAt:coord
-                                     doubleWidth:doubleWidth
-                                   overrideColor:foregroundColor
-                                         context:ctx
-                                 backgroundColor:backgroundColor
-                                   virtualOffset:virtualOffset];
-        }
+    // Draw the character over the cursor. When the cursor is boosted to HDR
+    // the delegate draws this character bold so it stays legible over the
+    // much-brighter-than-white block (see iTermTextDrawingHelper). This is done
+    // for an empty cell too, because the delegate draws the whole line clipped to
+    // the cell, so the part of a neighbor's glyph that reaches into the cell is
+    // drawn over the fill in the cursor's text color.
+    CGContextRef ctx = (CGContextRef)[[NSGraphicsContext currentContext] CGContext];
+    if (smart && focused) {
+        [self drawSmartCursorCharacter:screenChar
+                           doubleWidth:doubleWidth
+                       backgroundColor:backgroundColor
+                                   ctx:ctx
+                                 coord:coord
+                         virtualOffset:virtualOffset];
+    } else {
+        // Non-smart
+        [self.delegate cursorDrawCharacterAt:coord
+                                 doubleWidth:doubleWidth
+                               overrideColor:foregroundColor
+                                     context:ctx
+                             backgroundColor:backgroundColor
+                               virtualOffset:virtualOffset];
     }
     [self.delegate cursorDrawContentOverCursorInRect:rect virtualOffset:virtualOffset];
 }
