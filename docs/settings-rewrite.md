@@ -1056,6 +1056,15 @@ exist before the first conversion.
   SettingsFormFirstLineView) puts its title beside the first line, as System Settings does, and
   an expand button stays beside the first line; a note about the row above has no divider
   between them (attachedToPreviousRow). Expanding a field animates.
+- Profiles › Terminal (new window only). Framework additions: combo boxes in the new window
+  (terminal type). Custom views: the bell sound menu (installed sounds, a file the profile names,
+  Other…, played when chosen), the locale summary with Change…, the paired phone's alert status,
+  and the shell integration note. Filter Alerts is a popover from Notification Center alerts
+  rather than the classic sheet. Edit Session can't change the terminal type or locale, which are
+  set when a session starts. Scrollback lines are stored when editing ends (updatesWhenEditingEnds
+  on number fields, now supported), since open sessions follow it (issue 6606). Popovers refresh
+  their contents as they open. In a section with stretching controls, pop-ups on titled rows
+  line up with them.
 ## Phase 0b notes (snapshot tool research)
 
 - Panes: PreferencePanel `searchableViewControllers` (PreferencePanel.m:~1432; not in the

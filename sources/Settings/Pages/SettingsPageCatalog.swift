@@ -21,6 +21,7 @@ enum SettingsPageCatalog {
         ProfilesTextPage.self,
         ProfilesGeneralPage.self,
         ProfilesWindowPage.self,
+        ProfilesTerminalPage.self,
     ]
 
     static func page(identifier: String) -> SettingsPage.Type? {
