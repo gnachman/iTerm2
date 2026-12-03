@@ -2047,6 +2047,11 @@ static int iTermEmitGlyphsAndSetAttributes(iTermMetalPerFrameState *self,
             *drawableGlyphsPtr = hitDrawableGlyphs;
             *hasUnderlineOrStrikethroughPtr = hitUnderline;
             [self applyBoxCursorTextColorTweakForRow:row width:width attributes:attributes];
+            [self applyBoxCursorThinStrokesToGlyphKeys:(iTermMetalGlyphKey *)glyphKeysData.mutableBytes
+                                                 count:hitGlyphKeyCount
+                                                   row:row
+                                                 width:width
+                                            attributes:attributes];
             return;
         }
         _rowCacheMisses++;
@@ -2190,6 +2195,11 @@ static int iTermEmitGlyphsAndSetAttributes(iTermMetalPerFrameState *self,
     }
 
     [self applyBoxCursorTextColorTweakForRow:row width:width attributes:attributes];
+    [self applyBoxCursorThinStrokesToGlyphKeys:(iTermMetalGlyphKey *)glyphKeysData.mutableBytes
+                                         count:*glyphKeyCountPtr
+                                           row:row
+                                         width:width
+                                    attributes:attributes];
     CTVectorDestroy(&positions);
     if (hdrBoldLine) {
         free(hdrBoldLine);
@@ -2262,29 +2272,59 @@ static int iTermEmitGlyphsAndSetAttributes(iTermMetalPerFrameState *self,
 }
 
 - (BOOL)useThinStrokesWithAttributes:(iTermMetalGlyphAttributes *)attributes {
-    switch (_configuration->_renderInputs.thinStrokes) {
-        case iTermThinStrokesSettingAlways:
-            return YES;
+    return [iTermBoxCursorThinStrokes useThinStrokesWithSetting:_configuration->_renderInputs.thinStrokes
+                                                       isRetina:_configuration->_renderInputs.isRetina
+                                                     background:attributes->backgroundColor
+                                                     foreground:attributes->foregroundColor];
+}
 
-        case iTermThinStrokesSettingDarkBackgroundsOnly:
-            break;
-
-        case iTermThinStrokesSettingNever:
-            return NO;
-
-        case iTermThinStrokesSettingRetinaDarkBackgroundsOnly:
-            if (!_configuration->_renderInputs.isRetina) {
-                return NO;
-            }
-            break;
-
-        case iTermThinStrokesSettingRetinaOnly:
-            return _configuration->_renderInputs.isRetina;
+// The glyph keys of the cursor's row were built with thin strokes decided from the cells' own
+// colors. A filled block cursor changes the colors of the cells it covers afterwards (the text
+// color above, the background in the driver), so the thin strokes of the glyphs in those cells
+// are decided again from the colors the cursor gives them: the text color crossfaded above and
+// the cell's background crossfaded toward the cursor's color, as the driver crossfades it. The
+// legacy renderer draws the character on its cursor against the same colors; the thin strokes
+// rule applied to them is this renderer's own.
+- (void)applyBoxCursorThinStrokesToGlyphKeys:(iTermMetalGlyphKey *)glyphKeys
+                                       count:(NSUInteger)count
+                                         row:(int)row
+                                       width:(int)width
+                                  attributes:(const iTermMetalGlyphAttributes *)attributes {
+    if (!(row == _cursorInfo.coord.y &&
+          _cursorInfo.type == CURSOR_BOX &&
+          _cursorInfo.cursorVisible &&
+          !_cursorInfo.frameOnly)) {
+        return;
     }
-
-    const float backgroundBrightness = SIMDPerceivedBrightness(attributes->backgroundColor);
-    const float foregroundBrightness = SIMDPerceivedBrightness(attributes->foregroundColor);
-    return backgroundBrightness < foregroundBrightness;
+    int columns[iTermBoxCursorMaxColumns];
+    float coverages[iTermBoxCursorMaxColumns];
+    int *columnsPointer = columns;
+    float *coveragesPointer = coverages;
+    __block int columnCount = 0;
+    [_cursorInfo enumerateBoxCoverageInRowOfWidth:width block:^(int x, CGFloat coverage) {
+        if (columnCount >= iTermBoxCursorMaxColumns) {
+            return;
+        }
+        columnsPointer[columnCount] = x;
+        coveragesPointer[columnCount] = coverage;
+        columnCount += 1;
+    }];
+    NSColor *cursorColor = _cursorInfo.cursorColor;
+    [iTermBoxCursorThinStrokes applyToGlyphKeys:glyphKeys
+                                          count:count
+                                        columns:columns
+                                      coverages:coverages
+                                    columnCount:columnCount
+                                           fade:_cursorInfo.fadeAlpha
+                                    cursorColor:simd_make_float4(cursorColor.redComponent,
+                                                                 cursorColor.greenComponent,
+                                                                 cursorColor.blueComponent,
+                                                                 1)
+                                   cursorColumn:_cursorInfo.coord.x
+                           cursorCellBackground:_cursorInfo.backgroundColor
+                                     attributes:attributes
+                                        setting:_configuration->_renderInputs.thinStrokes
+                                       isRetina:_configuration->_renderInputs.isRetina];
 }
 
 - (vector_float4)selectionColorForCurrentFocus {

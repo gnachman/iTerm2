@@ -787,3 +787,8 @@ Bug Fixes:
   cell under a block cursor was hidden by the
   cursor. It is now drawn over the cursor, as
   with the GPU renderer on.
+- With the GPU renderer on and Thin Strokes
+  set for dark backgrounds only, the character
+  under a light block cursor was drawn with thin
+  strokes. It now gets normal strokes, as with
+  the GPU renderer off.
