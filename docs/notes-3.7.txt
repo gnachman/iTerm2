@@ -775,3 +775,6 @@ Bug Fixes:
   session, and so did the Control-Tab Switcher
   for a tab with a browser pane. They now show
   the web page.
+- View > Show Annotations stayed checked after
+  it hid the annotations. It is now checked
+  only while an annotation is shown.

@@ -512,7 +512,7 @@ const CGFloat PTYTextViewMarginClickGraceWidth = 2.0;
         return NO;
     }
     if ([item action] == @selector(showHideNotes:)) {
-        item.state = [self hasAnyAnnotations] ? NSControlStateValueOn : NSControlStateValueOff;
+        item.state = [self anyAnnotationsAreVisible] ? NSControlStateValueOn : NSControlStateValueOff;
         return YES;
     }
     if ([item action] == @selector(toggleShowTimestamps:)) {
@@ -4729,15 +4729,6 @@ static NSString *iTermStringForEventPhase(NSEventPhase eventPhase) {
                                         (1 + coordRange.end.y) * _lineHeight)];
         }
     }
-}
-
-- (BOOL)hasAnyAnnotations {
-    for (NSView *view in [self subviews]) {
-        if ([view isKindOfClass:[PTYNoteView class]]) {
-            return YES;
-        }
-    }
-    return NO;
 }
 
 - (BOOL)anyAnnotationsAreVisible {
