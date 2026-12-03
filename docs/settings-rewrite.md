@@ -1065,6 +1065,14 @@ exist before the first conversion.
   on number fields, now supported), since open sessions follow it (issue 6606). Popovers refresh
   their contents as they open. In a section with stretching controls, pop-ups on titled rows
   line up with them.
+- Profiles › Session (new window only). Framework additions: number fields with ranges read from
+  other settings (the progress bar height, no taller than the top margin, with onClamp's
+  message). Custom views: the jobs that don't need a prompt before closing (an editable list),
+  folder choosers that show whether the folder can be written to (logs, archives), how many
+  sessions are keeping the Mac awake, and the status bar editor (the classic sheet, its colors
+  computed as the classic pane does; iTermTheme's tab color argument is now nullable, as callers
+  already passed nil). The classic help buttons are tooltips. Edit Session can't change logging,
+  archiving, locked panes or buffered input; tmux sessions can't change the status bar.
 ## Phase 0b notes (snapshot tool research)
 
 - Panes: PreferencePanel `searchableViewControllers` (PreferencePanel.m:~1432; not in the

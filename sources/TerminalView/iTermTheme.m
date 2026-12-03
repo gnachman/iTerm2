@@ -176,7 +176,7 @@
     }
 }
 
-- (nullable NSColor *)statusBarContainerBackgroundColorForTabColor:(NSColor *)tabColor
+- (nullable NSColor *)statusBarContainerBackgroundColorForTabColor:(nullable NSColor *)tabColor
                                                effectiveAppearance:(NSAppearance *)effectiveAppearance
                                                           tabStyle:(id<PSMTabStyle>)tabStyle
                                             sessionBackgroundColor:(NSColor *)sessionBackgroundColor

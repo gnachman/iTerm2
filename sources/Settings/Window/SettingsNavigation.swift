@@ -43,7 +43,7 @@ enum SettingsNavigation {
             .page(ProfilesWebPage.self).visible(when: .profileType(.browser)),
             .page(ProfilesWindowPage.self),
             .page(ProfilesTerminalPage.self).visible(when: .profileType(.terminal)),
-            classic("profiles.session", LocalizedStringResource("Settings.Navigation.Profiles.Session", defaultValue: "Session", comment: "Title of Profiles › Session in the Settings sidebar"), .setting("Show Status Bar")),
+            .page(ProfilesSessionPage.self),
             .category("profiles.keys", LocalizedStringResource("Settings.Navigation.Profiles.Keys", defaultValue: "Keys", comment: "Title of Profiles › Keys in the Settings sidebar"), [
                 classic("profiles.keys.general", LocalizedStringResource("Settings.Navigation.Profiles.Keys.General", defaultValue: "General", comment: "Title of Profiles › Keys › General in the Settings sidebar"), .setting("Has Hotkey")),
                 classic("profiles.keys.keyBindings", LocalizedStringResource("Settings.Navigation.Profiles.Keys.KeyBindings", defaultValue: "Key Bindings", comment: "Title of Profiles › Keys › Key Bindings in the Settings sidebar"), .pane(.profiles)),
