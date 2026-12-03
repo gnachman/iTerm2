@@ -148,12 +148,13 @@ class KittyImageController: NSObject {
         }
 
         // The offset in pixels from the top left of the first cell (the X and Y keys), clamped to
-        // the cell size at the time of the put.
+        // the cell size at the time of the put and again each time the cell size changes.
         var pixelOffset: NSPoint
         // The part of the image shown, in the image's pixels from its top left: the x, y, w and h
-        // keys clipped to the image as kitty clips them when the placement is made. Its origin is
-        // not clipped, so a rectangle that starts past the image's right or bottom edge has zero
-        // width or height and nothing is drawn.
+        // keys clipped to the image as kitty clips them when the placement is made, and then
+        // reduced by any clip from scrolling inside a scroll region. Its origin is not clipped,
+        // so a rectangle that starts past the image's right or bottom edge has zero width or
+        // height and nothing is drawn.
         var sourceRect: NSRect
 
         // Size in cells. If both are nonnil, stretch to fit. If exactly one is nonnil, pick the other
@@ -174,23 +175,12 @@ class KittyImageController: NSObject {
         // on the screen
         var virtual: Bool
 
-        // The rows of the placement that may be drawn, counted from the first row it covers when
-        // drawn at the position where it was put (0 is that row), or nil when all of them may be.
-        // As in kitty, scrolling inside a scroll region clips a placement that crosses the
-        // region's top or bottom; the rows that left the region are never drawn again.
-        var visibleRows: Range<Int>? = nil
-
-        // The number of rows at the top of this placement that scrolling inside a scroll region
-        // clipped away. kitty moves a placement's start row down past rows clipped at a region's
-        // top, so placements positioned relative to this one move down with it.
-        var rowsClippedAtRegionTop = 0
-
-        // This placement with all of its rows visible.
-        var unclipped: Placement {
-            var copy = self
-            copy.visibleRows = nil
-            return copy
-        }
+        // The number of rows at the top of this placement that were clipped away when it moved
+        // up across the top of the screen while the whole screen scrolled. The clip moved its
+        // start row down by that many rows, but placements positioned relative to it are placed
+        // as if it had not moved. A clip at a scroll region's top is not counted: there, as in
+        // kitty, the relative placements move down with the start row.
+        var rowsClippedAtScreenTop: Int64 = 0
 
         // The X and Y offsets in pixels, limited, as kitty limits them, to one less than the cell's
         // width and height, so that the image starts inside its first cell.
@@ -794,9 +784,9 @@ class KittyImageController: NSObject {
     // `regionTop` is removed, as kitty removes it once it is above the top of an alternate screen
     // with no scrollback. kitty does not clip one that ends up crossing the screen's top, since
     // it has nothing above the alternate screen; iTerm2 shows the scrollback there, so it is
-    // clipped at the screen's top as kitty clips at a region's top. The rows clipped this way
-    // stay clipped if a later downward scroll brings the placement back down, where kitty shows
-    // the whole image again.
+    // clipped at the screen's top as kitty clips at a region's top, except that placements
+    // relative to it stay where they were. The rows clipped this way stay clipped if a later
+    // downward scroll brings the placement back down, where kitty shows the whole image again.
     @objc(scrollRegionTop:bottom:by:clips:)
     func scroll(regionTop: Int64, regionBottom: Int64, by amount: Int64, clips: Bool) {
         guard amount != 0, let cellSize = usableCellSize else {
@@ -831,16 +821,13 @@ class KittyImageController: NSObject {
                 continue
             }
             if newRows.lowerBound < regionTop || newRows.upperBound > highestBottom {
-                // The placement's first row when not clipped, which visibleRows counts from.
-                let unclipped = Self.ownPixelRect(of: shifted.unclipped, cellSize: cellSize)
-                let firstRow = Int64(clamping: floor(unclipped.minY / cellSize.height))
-                let top = max(newRows.lowerBound, regionTop)
-                let bottom = min(newRows.upperBound, highestBottom)
-                shifted.visibleRows = Int(clamping: top - firstRow)..<Int(clamping: bottom - firstRow + 1)
-                if clips {
-                    shifted.rowsClippedAtRegionTop = Int(clamping: top - firstRow)
-                }
-                if Self.ownPixelRect(of: shifted, cellSize: cellSize).height <= 0 {
+                guard Self.clip(&shifted,
+                                startRow: newRows.lowerBound,
+                                rowCount: newRows.upperBound - newRows.lowerBound + 1,
+                                top: regionTop,
+                                bottom: highestBottom,
+                                atScreenTop: !clips,
+                                cellSize: cellSize) else {
                     removed.insert(placement.refId)
                     continue
                 }
@@ -878,15 +865,93 @@ class KittyImageController: NSObject {
         }
     }
 
+    // Clips a placement that scrolling moved across `top` or `bottom`, as kitty's
+    // scroll_filter_margins_func does. `startRow` is the first row the placement covers, where it
+    // was put, and `rowCount` the number of rows it covers. The clip is made in the image's own
+    // pixels, so that the same part of the image is shown at any cell size. At the top, the part
+    // of the source that the clipped rows showed is removed, the start row moves down past them
+    // and the Y offset becomes 0. At the bottom, the source is cut to what the remaining rows
+    // show. A given r loses the clipped rows. Returns false when nothing of the image is left,
+    // in which case kitty removes the placement. With `atScreenTop`, placements relative to this
+    // one are not moved by the clip.
+    private static func clip(_ placement: inout Placement,
+                             startRow: Int64,
+                             rowCount: Int64,
+                             top: Int64,
+                             bottom: Int64,
+                             atScreenTop: Bool,
+                             cellSize: NSSize) -> Bool {
+        let scale = sourcePixelsPerScreenPixel(placement, cellSize: cellSize)
+        let offsetY = placement.cellOffset(cellSize: cellSize).y
+        if startRow < top {
+            let clippedRows = top - startRow
+            let clipAmount = scale * (cellSize.height * CGFloat(clippedRows) - offsetY)
+            if placement.sourceRect.height <= clipAmount {
+                return false
+            }
+            placement.sourceRect.origin.y += clipAmount
+            placement.sourceRect.size.height -= clipAmount
+            if let rows = placement.rows {
+                placement.rows = UInt32(clamping: Int64(rows) - clippedRows)
+            }
+            placement.pixelOffset.y = 0
+            shift(&placement, by: clippedRows)
+            if atScreenTop {
+                placement.rowsClippedAtScreenTop += clippedRows
+            }
+        } else if startRow + rowCount - 1 > bottom {
+            let clippedRows = startRow + rowCount - 1 - bottom
+            // The last row may be only partly covered by the image, so the source that stays is
+            // found from the height left visible.
+            let visibleHeight = cellSize.height * CGFloat(rowCount - clippedRows) - offsetY
+            let newSourceHeight = scale * visibleHeight
+            if newSourceHeight <= 0 {
+                return false
+            }
+            placement.sourceRect.size.height = min(placement.sourceRect.height, newSourceHeight)
+            if let rows = placement.rows {
+                placement.rows = UInt32(clamping: Int64(rows) - clippedRows)
+            }
+        }
+        return true
+    }
+
+    // The number of the image's pixels, vertically, drawn in one pixel of the screen, as kitty's
+    // src_pixels_per_screen_pixel computes it to match how the placement is drawn.
+    private static func sourcePixelsPerScreenPixel(_ placement: Placement, cellSize: NSSize) -> CGFloat {
+        let offset = placement.cellOffset(cellSize: cellSize)
+        let source = placement.sourceRect
+        let destinationHeight: CGFloat
+        if let rows = placement.rows {
+            destinationHeight = CGFloat(rows) * cellSize.height - offset.y
+        } else if let columns = placement.columns, source.width > 0 {
+            destinationHeight = (CGFloat(columns) * cellSize.width - offset.x) * source.height / source.width
+        } else {
+            // Drawn at the image's own size.
+            return 1
+        }
+        return destinationHeight > 0 ? source.height / destinationHeight : 1
+    }
+
     // Called when the cell size in pixels changes, because of the font or the display's scale.
-    // As kitty does, the placements keep their cells and are drawn again at the new size.
+    // As kitty does, the placements keep their cells and are drawn again at the new size, and
+    // their X and Y offsets are limited to the new cell size and kept that way.
     @objc
     func cellSizeDidChange() {
         cachedDraws = nil
         lowestPrunableBottomRow = nil
+        guard let cellSize = usableCellSize else {
+            return
+        }
+        for (refId, placement) in placements where !placement.virtual {
+            let clamped = Placement.clampedOffset(placement.pixelOffset, cellSize: cellSize)
+            if clamped != placement.pixelOffset {
+                placements[refId]?.pixelOffset = clamped
+            }
+        }
     }
 
-    // The absolute lines a placement covers at the position where it was put, less clipped rows.
+    // The absolute lines a placement covers at the position where it was put.
     private static func ownRows(of placement: Placement, cellSize: NSSize) -> ClosedRange<Int64> {
         let range = absRect(pixelRect: ownPixelRect(of: placement, cellSize: cellSize), cellSize: cellSize)
         return range.start.y...max(range.start.y, range.end.y)
@@ -955,30 +1020,14 @@ class KittyImageController: NSObject {
     }
 
     // The cells a placement covers (see Placement.coveredCells) from the cursor position where it
-    // was put, less any rows it was clipped to, as a rectangle in pixels whose edges lie on cell
-    // boundaries. For a relative placement this is not where it is drawn.
+    // was put, as a rectangle in pixels whose edges lie on cell boundaries. For a relative
+    // placement this is not where it is drawn.
     private static func ownPixelRect(of placement: Placement, cellSize: NSSize) -> NSRect {
         let cells = placement.coveredCells(cellSize: cellSize)
-        let rect = NSRect(x: CGFloat(placement.cursorAtPut.x) * cellSize.width,
-                          y: CGFloat(placement.cursorAtPut.y) * cellSize.height,
-                          width: CGFloat(cells.columns) * cellSize.width,
-                          height: CGFloat(cells.rows) * cellSize.height)
-        return clipped(rect, to: placement.visibleRows, cellSize: cellSize)
-    }
-
-    // `rect` limited vertically to `visibleRows`, which count rows from the row that holds the
-    // rectangle's top edge. With nil rows the rectangle is returned unchanged. When nothing is
-    // left the result has zero height.
-    private static func clipped(_ rect: NSRect, to visibleRows: Range<Int>?, cellSize: NSSize) -> NSRect {
-        guard let visibleRows else {
-            return rect
-        }
-        let topRow = floor(rect.minY / cellSize.height)
-        let bandMinY = (topRow + CGFloat(visibleRows.lowerBound)) * cellSize.height
-        let bandMaxY = (topRow + CGFloat(visibleRows.upperBound)) * cellSize.height
-        let minY = max(rect.minY, bandMinY)
-        let maxY = min(rect.maxY, bandMaxY)
-        return NSRect(x: rect.minX, y: minY, width: rect.width, height: max(0, maxY - minY))
+        return NSRect(x: CGFloat(placement.cursorAtPut.x) * cellSize.width,
+                      y: CGFloat(placement.cursorAtPut.y) * cellSize.height,
+                      width: CGFloat(cells.columns) * cellSize.width,
+                      height: CGFloat(cells.rows) * cellSize.height)
     }
 
     // Removes the placements with the given refIds. As in kitty, the placements positioned
@@ -1048,7 +1097,8 @@ class KittyImageController: NSObject {
     // placement is placed at its topmost ancestor's cell, plus the cell displacements along the
     // chain, plus its own pixel offset; the ancestors' pixel offsets are not used. When the
     // topmost ancestor lost rows at its top to a scroll region, its cell is that many rows lower,
-    // as kitty moves the start row of a placement it clips there. When the topmost ancestor is a
+    // as kitty moves the start row of a placement it clips there; rows it lost at the top of the
+    // screen do not move it (see Placement.rowsClippedAtScreenTop). When the topmost ancestor is a
     // virtual placement, which has no cell of its own (it cannot have a parent, so it can only be
     // the topmost), its cell is where its placeholders are. The parents are followed iteratively,
     // at most parentDepthLimit steps.
@@ -1080,7 +1130,7 @@ class KittyImageController: NSObject {
                                              y: rows * cellSize.height + pixelOffset.y))
         }
         if steps > 0 {
-            rows += CGFloat(current.rowsClippedAtRegionTop)
+            rows -= CGFloat(current.rowsClippedAtScreenTop)
         }
         return .origin(NSPoint(x: (CGFloat(coord.x) + columns) * cellSize.width + pixelOffset.x,
                                y: (CGFloat(coord.y) + rows) * cellSize.height + pixelOffset.y))
@@ -3644,23 +3694,9 @@ class KittyImageController: NSObject {
             return left < right
         }
         let result = drawable.compactMap { placement, rect, anchorRefId -> iTermKittyImageDraw? in
-            // A clipped placement draws only its visible rows, counted from the row where it is
-            // drawn, and the matching part of its source.
-            guard placement.visibleRows != nil, rect.height > 0 else {
-                return iTermKittyImageDraw(placement: placement,
-                                           destinationFrame: rect,
-                                           cellSize: cellSize,
-                                           anchorRefId: anchorRefId)
-            }
-            let visible = Self.clipped(rect, to: placement.visibleRows, cellSize: cellSize)
-            guard visible.height > 0 else {
-                return nil
-            }
             return iTermKittyImageDraw(placement: placement,
-                                       destinationFrame: visible,
+                                       destinationFrame: rect,
                                        cellSize: cellSize,
-                                       topFraction: (visible.minY - rect.minY) / rect.height,
-                                       bottomFraction: (rect.maxY - visible.maxY) / rect.height,
                                        anchorRefId: anchorRefId)
         }
         DLog("draws(): returning \(result.count) draws")
@@ -3788,14 +3824,10 @@ class iTermKittyImageDraw: NSObject {
     // screen.
     @objc let anchorRefId: Int
 
-    // `topFraction` and `bottomFraction` are the parts of the placement's height, from the top
-    // and from the bottom, that are not drawn. The same parts of the source are left out.
     // `cellSize` is in pixels. `anchorRefId` is as for the property.
     fileprivate init?(placement: KittyImageController.Placement,
                       destinationFrame: NSRect,
                       cellSize: NSSize,
-                      topFraction: CGFloat = 0,
-                      bottomFraction: CGFloat = 0,
                       anchorRefId: Int) {
         guard let image = placement.image.image.value else {
             return nil
@@ -3814,17 +3846,10 @@ class iTermKittyImageDraw: NSObject {
         let physicalSize = image.scaledSize
         // Multiply by this to convert pixels to physical size.
         let pxToPhys = physicalSize.multiplied(by: pixelSize.inverted)
-        // The source in pixels, measured from the image's top left, with the parts that are not
-        // drawn removed. As in kitty's grman_put_cell_image, a virtual placement's placeholders
-        // show the whole image whatever its x, y, w and h keys.
-        var sourceRect = placement.virtual ? NSRect(origin: .zero, size: pixelSize) : placement.sourceRect
-        if topFraction > 0 || bottomFraction > 0 {
-            let full = placement.sourceRect
-            sourceRect = NSRect(x: full.minX,
-                                y: full.minY + full.height * topFraction,
-                                width: full.width,
-                                height: full.height * max(0, 1 - topFraction - bottomFraction))
-        }
+        // The source in pixels, measured from the image's top left. As in kitty's
+        // grman_put_cell_image, a virtual placement's placeholders show the whole image whatever
+        // its x, y, w and h keys.
+        let sourceRect = placement.virtual ? NSRect(origin: .zero, size: pixelSize) : placement.sourceRect
         // sourceFrame is in physical units, measured from the image's bottom left.
         sourceFrame = NSRect(x: sourceRect.origin.x * pxToPhys.width,
                              y: sourceRect.origin.y * pxToPhys.height,
