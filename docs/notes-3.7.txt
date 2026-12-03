@@ -178,6 +178,9 @@ Improvements:
   module.
 
 Bug Fixes:
+- “it2 window new --command” ignored the
+  command and opened the profile’s usual shell.
+  Fixed.
 - In the Python API, changing a profile setting
   that takes a named value, such as the cursor
   type, with an async_set method raised an

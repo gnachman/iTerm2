@@ -36,6 +36,13 @@ extension Window {
         @Option(name: .shortAndLong, help: "Command to run.")
         var command: String?
 
+        func validate() throws {
+            if let command = command,
+               command.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                throw ValidationError("--command must not be empty.")
+            }
+        }
+
         func run(_ ctx: IT2Context) throws {
             let client = try ctx.makeClient()
             defer { client.disconnect() }
@@ -52,7 +59,9 @@ extension Window {
 
                 let launchCommand = ITMProfileProperty()
                 launchCommand.key = "Command"
-                launchCommand.jsonValue = jsonString(command)
+                // iTerm2 evaluates this field as an interpolated string, so escape it
+                // to run exactly what was typed.
+                launchCommand.jsonValue = jsonString(interpolatedStringEscaping(command))
                 createTab.customProfilePropertiesArray.add(launchCommand)
             }
             // No window_id = create in new window

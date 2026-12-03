@@ -25,7 +25,8 @@ final class WindowNewTests: XCTestCase {
     }
 
     func testCommandUsesProfileOverrides() throws {
-        let command = #"/bin/echo "a b" \path"#
+        let command = #"/bin/echo "a b" \path \(date) \n end\"#
+        let escaped = #"/bin/echo "a b" \\path \\(date) \\n end\\"#
         for profile in [nil, "Custom"] as [String?] {
             let arguments = (profile.map { ["--profile", $0] } ?? []) + ["--command", command]
             let request = try runWindowNew(arguments)
@@ -38,7 +39,13 @@ final class WindowNewTests: XCTestCase {
             let customCommand = try XCTUnwrap(properties.first { $0.key == "Custom Command" }?.jsonValue)
             let launchCommand = try XCTUnwrap(properties.first { $0.key == "Command" }?.jsonValue)
             XCTAssertEqual(try JSONDecoder().decode(String.self, from: Data(customCommand.utf8)), "Yes")
-            XCTAssertEqual(try JSONDecoder().decode(String.self, from: Data(launchCommand.utf8)), command)
+            XCTAssertEqual(try JSONDecoder().decode(String.self, from: Data(launchCommand.utf8)), escaped)
+        }
+    }
+
+    func testEmptyCommandIsRejected() {
+        for command in ["", "  ", "\n"] {
+            XCTAssertThrowsError(try Window.New.parse(["--command", command]))
         }
     }
 
