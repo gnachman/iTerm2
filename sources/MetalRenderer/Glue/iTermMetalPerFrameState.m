@@ -450,11 +450,13 @@ typedef struct {
     } else {
         cursorPassesBlinkGate = [self shouldDrawCursor];
     }
-    if (cursorPassesBlinkGate &&
-        (!drawingHelper.hideCursorWhenUnfocused || focused) &&
-        _cursorVisible &&
-        _visibleRange.start.y <= lineWithCursor &&
-        lineWithCursor < _visibleRange.end.y) {
+    const BOOL cursorVisibleOutsideCopyMode = (cursorPassesBlinkGate &&
+                                               (!drawingHelper.hideCursorWhenUnfocused || focused) &&
+                                               _cursorVisible &&
+                                               _visibleRange.start.y <= lineWithCursor &&
+                                               lineWithCursor < _visibleRange.end.y);
+    if ([iTermRegularCursorVisibility regularCursorIsVisible:cursorVisibleOutsideCopyMode
+                                                  inCopyMode:drawingHelper.copyMode]) {
 
         _cursorInfo.cursorVisible = YES;
         _cursorInfo.fadeAlpha = fadeAlpha;

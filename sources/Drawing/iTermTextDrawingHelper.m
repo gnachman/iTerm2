@@ -5005,14 +5005,14 @@ static CGRect iTermHDRTextGlyphBounds(CTFontRef font,
     // Draw the regular cursor only if there's not an IME open as it draws its
     // own cursor. Also, it must be not blinked-out, and it must be within the expected bounds of
     // the screen (which is just a sanity check, really).
-    BOOL result = (![self hasMarkedText] &&
-                   _isCursorVisible &&
-                   shouldShowCursor &&
-                   column <= width &&
-                   column >= 0 &&
-                   row >= 0 &&
-                   row < height &&
-                   !copyMode);
+    BOOL result = [iTermRegularCursorVisibility regularCursorIsVisible:(![self hasMarkedText] &&
+                                                                        _isCursorVisible &&
+                                                                        shouldShowCursor &&
+                                                                        column <= width &&
+                                                                        column >= 0 &&
+                                                                        row >= 0 &&
+                                                                        row < height)
+                                                            inCopyMode:copyMode];
     DLog(@"shouldDrawCursor: hasMarkedText=%d, isCursorVisible=%d, showCursor=%d, column=%d, row=%d"
          @"width=%d, height=%d, copyMode=%@. Result=%@",
          (int)[self hasMarkedText], (int)_isCursorVisible, (int)shouldShowCursor, column, row,

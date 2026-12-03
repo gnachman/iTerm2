@@ -4313,8 +4313,7 @@ class KittyCursorLayering: NSObject {
     // Which part of the cursor the GPU renderer draws after the text and the images over the
     // text, and so may have to move before those images: the hollow box of an unfocused window
     // or the shadow of an underline or bar cursor. None for a hidden cursor, the password key,
-    // or copy mode. (In copy mode the GPU renderer still draws the shadow and the hollow box
-    // after the text, though the legacy renderer draws neither; this leaves that alone.)
+    // or copy mode.
     @objc(partDrawnAfterTextForCursorType:frameOnly:shadow:visible:password:copyMode:)
     static func partDrawnAfterText(cursorType: ITermCursorType,
                                    frameOnly: Bool,

@@ -792,3 +792,9 @@ Bug Fixes:
   under a light block cursor was drawn with thin
   strokes. It now gets normal strokes, as with
   the GPU renderer off.
+- In copy mode with the GPU renderer on, parts
+  of the regular cursor stayed visible: its
+  shadow, the hollow box of an inactive window,
+  the key at a password prompt, or the colors of
+  the character under it. Only the copy mode
+  cursor is drawn now.
