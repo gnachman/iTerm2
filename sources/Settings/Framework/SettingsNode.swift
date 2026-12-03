@@ -75,6 +75,10 @@ protocol SettingsNodeContext: AnyObject, SettingsConditionContext {
     /// Stores a setting's value: a global setting, or the profile being edited's. Nil removes it.
     func set(_ value: Any?, for setting: SettingReference)
 
+    /// Stores several profile settings at once, so the profile is saved (and everything
+    /// following it updated) once, never half changed. A nil value removes the setting.
+    func setProfileSettings(_ values: [SettingReference: Any?])
+
     /// The setting as stored: for a setting with light and dark variants (appearanceVariants)
     /// in a profile with separate light and dark colors, the variant being edited (“Foreground
     /// Color (Dark)”); otherwise the setting itself. value(of:) and set(_:for:) take the setting
@@ -84,6 +88,13 @@ protocol SettingsNodeContext: AnyObject, SettingsConditionContext {
 
 extension SettingsNodeContext {
     func storedSetting(_ setting: SettingReference) -> SettingReference { setting }
+
+    /// For contexts with nowhere to save several settings at once (tests' fakes).
+    func setProfileSettings(_ values: [SettingReference: Any?]) {
+        for (setting, value) in values {
+            set(value, for: setting)
+        }
+    }
 }
 
 /// Which of a setting's light and dark variants a page edits.
@@ -270,6 +281,10 @@ struct SettingsNode {
     var hasStepper = false
     /// A slider whose value shows as a percentage (×100), whatever its range.
     var showsPercentage = false
+    /// A note that belongs to the row above: no divider between them.
+    var attachedToPreviousRow = false
+    /// What a slider's ends mean, shown under them (“Opaque” and “Transparent”).
+    var sliderLabels: (minimum: LocalizedStringResource, maximum: LocalizedStringResource)?
     /// A one-line text field with a button that makes it ten lines tall (for long values like
     /// commands), and back.
     var expandable = false
@@ -727,6 +742,15 @@ extension SettingsNode {
     /// A slider whose number shows as a percentage of its value (1.25 as 125), as one in 0…1 does.
     func showsPercentage(_ value: Bool = true) -> Self { with { $0.showsPercentage = value } }
 
+    /// No divider between this note and the row above it, which it's about.
+    func attachedToPreviousRow(_ value: Bool = true) -> Self { with { $0.attachedToPreviousRow = value } }
+
+    /// Says what a slider's ends mean, under them. Most sliders want this, unless their meaning
+    /// is obvious from the title.
+    func sliderLabels(_ minimum: LocalizedStringResource, _ maximum: LocalizedStringResource) -> Self {
+        with { $0.sliderLabels = (minimum, maximum) }
+    }
+
     /// A numeric text field with a stepper beside it.
     func stepper(_ value: Bool = true) -> Self { with { $0.hasStepper = value } }
 
@@ -1030,6 +1054,20 @@ extension SettingsNode {
             if case .textField(_, .string(secure: false, multiline: false), _) = kind {
             } else {
                 problems.append("\(name): expandable on something other than a one-line text field")
+            }
+        }
+        if attachedToPreviousRow {
+            switch kind {
+            case .label, .custom:
+                break
+            default:
+                problems.append("\(name): attachedToPreviousRow on something other than a label or custom view")
+            }
+        }
+        if sliderLabels != nil {
+            if case .slider = kind {
+            } else {
+                problems.append("\(name): sliderLabels on something other than a slider")
             }
         }
         if appearanceVariants, setting == nil, additionalEdits.isEmpty {

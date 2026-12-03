@@ -356,6 +356,10 @@ final class FakeSettingsConditionContext: PageContext {
         values[setting]
     }
 
+    func storedValue(of setting: SettingReference) -> Any? {
+        values[setting]
+    }
+
     func isTrue(_ state: SettingsStateID) -> Bool {
         states.contains(state)
     }

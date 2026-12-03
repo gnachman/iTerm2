@@ -47,6 +47,8 @@ final class SettingsForm {
             }
             // What a custom view shows.
             result.settings.formUnion(item.visit.node.additionalEdits)
+            // What a number field's range is read from.
+            result.formUnion(item.visit.node.rangeDependencies)
         }
         return result
     }
@@ -97,6 +99,9 @@ final class SettingsFormItem {
     /// Views that go with the control, after it (a text field's stepper): enabled, hidden and
     /// placed with it.
     fileprivate(set) var companions = [NSView]()
+    /// Secondary text that goes with the control (a slider's end labels), dimmed when it's
+    /// disabled.
+    fileprivate var secondaryLabels = [NSTextField]()
     private(set) var isVisible = true
     private(set) var isEnabled = true
 
@@ -129,6 +134,9 @@ final class SettingsFormItem {
             custom.refresh(in: context, enabled: isEnabled)
         }
         title?.textColor = isEnabled ? enabledTitleColor : .disabledControlTextColor
+        for label in secondaryLabels {
+            label.textColor = isEnabled ? .secondaryLabelColor : .disabledControlTextColor
+        }
         isVisible = visit.visibleCondition?.evaluate(in: context) ?? true
         // Hidden views take no clicks or focus. A row that keeps its space hides its contents,
         // not itself, so it stays the same height (SettingsFormRow).
@@ -150,6 +158,12 @@ private final class SettingsFormGroup {
     /// Controls that stretch (text fields for strings and the like) in rows with a title: they
     /// start at the same place, after the widest of those titles.
     var aligned = [(control: NSView, title: NSTextField, rowView: NSView, indent: CGFloat)]()
+    /// Controls at the end of their rows (pop-ups, buttons on rows of their own): they're made
+    /// as wide as the widest, so their leading edges line up too.
+    var widthMatched = [NSView]()
+    /// Pop-ups on titled rows of their own. In a group with stretching controls they line up with
+    /// those instead (starting after the widest title), so the group's controls share a leading edge.
+    var popupRows = [(control: NSView, title: NSTextField, rowView: NSView, indent: CGFloat)]()
 
     init(container: NSView) {
         self.container = container
@@ -161,6 +175,9 @@ private final class SettingsFormGroup {
         guard !aligned.isEmpty else {
             return
         }
+        aligned += popupRows
+        let lined = Set(popupRows.map { ObjectIdentifier($0.control) })
+        widthMatched.removeAll { lined.contains(ObjectIdentifier($0)) }
         let titleGap: CGFloat = 12
         let widest = aligned.map { $0.indent + ceil($0.title.cell?.cellSize.width ?? $0.title.fittingSize.width) }.max() ?? 0
         let offset = 10 + widest + titleGap
@@ -168,6 +185,7 @@ private final class SettingsFormGroup {
             (entry.control as? SettingsFormTextField)?.naturalWidth?.isActive = false
             (entry.control as? SettingsFormSlider)?.naturalWidth?.isActive = false
             (entry.control as? SettingsFormTokenField)?.naturalWidth?.isActive = false
+            (entry.control as? SettingsFormComboBox)?.naturalWidth?.isActive = false
             // Below the trailing stack's own hugging (just under defaultLow), so a control with an
             // intrinsic width (a pop-up) takes the row's spare room too, as a text field does.
             entry.control.setContentHuggingPriority(.init(200), for: .horizontal)
@@ -178,12 +196,23 @@ private final class SettingsFormGroup {
         }
     }
 
+    /// Makes the controls at the ends of rows as wide as the widest of them.
+    func matchWidths() {
+        guard let first = widthMatched.first, widthMatched.count > 1 else {
+            return
+        }
+        for control in widthMatched.dropFirst() {
+            control.widthAnchor.constraint(equalTo: first.widthAnchor).isActive = true
+        }
+    }
+
     func update() {
         var anyShown = false
         for (index, row) in rows.enumerated() {
             row.update()
-            // A separator above every row that takes space, but the first.
-            separators[index].isHidden = row.view.isHidden || !anyShown
+            // A separator above every row that takes space, but the first and notes about the
+            // row above.
+            separators[index].isHidden = row.view.isHidden || !anyShown || row.attachedToPrevious
             anyShown = anyShown || !row.view.isHidden
         }
         container.isHidden = !rows.contains { $0.hasVisibleItems }
@@ -196,6 +225,8 @@ private final class SettingsFormRow {
     var items = [SettingsFormItem]()
     /// A title shared by several controls. It dims with the first one that edits something.
     var sharedTitle: NSTextField?
+    /// A note about the row above: no divider between them.
+    var attachedToPrevious = false
 
     init(view: SettingsFormRowView) {
         self.view = view
@@ -267,7 +298,10 @@ struct SettingsFormRenderer {
         nodes.walk { visits.append($0) }
         var builder = Builder(context: context, form: form, visits: visits)
         builder.build(nodes, into: stack)
-        form.groups.forEach { $0.alignStretchingControls() }
+        form.groups.forEach {
+            $0.alignStretchingControls()
+            $0.matchWidths()
+        }
         // Every node must have been built; one left over would be silently missing.
         it_assert(builder.nextVisit == visits.count,
                   "Built \(builder.nextVisit) of \(visits.count) nodes; the rest aren't supported in the new Settings window yet")
@@ -463,6 +497,20 @@ private struct Builder {
             if let stretching = built.first(where: { Self.stretches($0) }) {
                 group.aligned.append((control: stretching.control, title: title, rowView: row.view, indent: indent))
             }
+            for item in built {
+                if let labels = item.visit.node.sliderLabels {
+                    addSliderLabels(labels, to: item, in: row, title: title)
+                }
+            }
+            alignTitle(title, withFirstLineOf: built[leader ?? 0].control, in: row)
+            if built.count == 1, !Self.stretches(built[0]) {
+                if built[0].control is SettingsFormPopUpButton {
+                    group.widthMatched.append(built[0].control)
+                    group.popupRows.append((control: built[0].control, title: title, rowView: row.view, indent: indent))
+                } else if let matching = built[0].control as? SettingsFormWidthMatchingView {
+                    group.widthMatched += matching.widthMatchedControls
+                }
+            }
         case .checkbox(let title, _, _):
             let item = makeItem(for: node, accessibilityLabel: title.string)
             // The box leads and its title follows, as in any Mac checkbox. Clicking the title
@@ -495,6 +543,7 @@ private struct Builder {
             label.textColor = .secondaryLabelColor
             label.toolTip = node.toolTip?.string
             let row = addRow(to: group, title: label, indent: indent)
+            row.attachedToPrevious = node.attachedToPreviousRow
             let item = SettingsFormItem(visit: nodeVisit, control: label)
             item.title = label
             item.enabledTitleColor = .secondaryLabelColor
@@ -504,15 +553,88 @@ private struct Builder {
         default:
             let item = makeItem(for: node, accessibilityLabel: nil)
             let row = addRow(to: group, title: nil, indent: indent)
+            row.attachedToPrevious = node.attachedToPreviousRow
             row.items.append(item)
             addTrailing(item, to: row)
-            if case .custom = node.kind, let trailing = row.view.trailing {
-                // A custom view on a row of its own takes the row's width.
-                trailing.leadingAnchor.constraint(equalTo: row.view.leadingAnchor, constant: 10 + indent).isActive = true
+            if let trailing = row.view.trailing {
+                if case .custom = node.kind {
+                    // A custom view on a row of its own takes the row's width.
+                    trailing.leadingAnchor.constraint(equalTo: row.view.leadingAnchor, constant: 10 + indent).isActive = true
+                } else if Self.stretches(item) {
+                    // So does a text field with no title (one a checkbox turns on), starting at
+                    // its indent like a dependent checkbox.
+                    (item.control as? SettingsFormTextField)?.naturalWidth?.isActive = false
+                    (item.control as? SettingsFormTokenField)?.naturalWidth?.isActive = false
+                    (item.control as? SettingsFormSlider)?.naturalWidth?.isActive = false
+                    trailing.leadingAnchor.constraint(equalTo: row.view.leadingAnchor, constant: 10 + indent).isActive = true
+                } else if case .button = node.kind {
+                    group.widthMatched.append(item.control)
+                }
             }
             item.hideable = row.view.subviews
             addRefinements(of: node, to: group, indent: indent)
         }
+    }
+
+    /// Keeps a row's title beside its control's first line, at the top of a row the control makes
+    /// tall (an expanded text field, a custom view of several lines), as System Settings does.
+    /// In a row of the usual height this is where centering puts it anyway.
+    private func alignTitle(_ title: NSTextField, withFirstLineOf control: NSView, in row: SettingsFormRow) {
+        let constraint: NSLayoutConstraint
+        if control is SettingsFormTextField || control is SettingsFormTokenField {
+            constraint = title.firstBaselineAnchor.constraint(equalTo: control.firstBaselineAnchor)
+        } else if let lines = control as? SettingsFormFirstLineView {
+            constraint = title.centerYAnchor.constraint(equalTo: lines.firstLineView.centerYAnchor)
+        } else {
+            return
+        }
+        placeTitle(with: constraint, in: row)
+    }
+
+    /// Places a row's title with `constraint` instead of centering it in the row, which would
+    /// otherwise make the row grow to keep both.
+    private func placeTitle(with constraint: NSLayoutConstraint, in row: SettingsFormRow) {
+        row.view.titleCentered?.isActive = false
+        constraint.priority = .defaultHigh
+        constraint.isActive = true
+    }
+
+    /// Says what a slider's ends mean, in small text under them. The row's title stays beside the
+    /// slider.
+    private func addSliderLabels(_ labels: (minimum: LocalizedStringResource, maximum: LocalizedStringResource),
+                                 to item: SettingsFormItem, in row: SettingsFormRow, title: NSTextField) {
+        guard let trailing = row.view.trailing else {
+            it_fatalError("Not a form row")
+        }
+        let slider = item.control
+        let views = [labels.minimum, labels.maximum].map { text in
+            let label = NSTextField(labelWithString: String(localized: text))
+            label.font = .systemFont(ofSize: NSFont.systemFontSize(for: .mini))
+            label.textColor = .secondaryLabelColor
+            label.translatesAutoresizingMaskIntoConstraints = false
+            label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+            row.view.addSubview(label)
+            return label
+        }
+        let (minimum, maximum) = (views[0], views[1])
+        let height = ceil(minimum.fittingSize.height)
+        // Room under the controls for the labels.
+        trailing.edgeInsets = NSEdgeInsets(top: 0, left: 0, bottom: height, right: 0)
+        // Near the row's top rather than centered with the labels, so they add little height.
+        row.view.trailingCentered?.isActive = false
+        row.view.trailingTop?.isActive = false
+        trailing.topAnchor.constraint(equalTo: row.view.topAnchor, constant: 6).isActive = true
+        placeTitle(with: title.centerYAnchor.constraint(equalTo: slider.centerYAnchor), in: row)
+        NSLayoutConstraint.activate([
+            minimum.leadingAnchor.constraint(equalTo: slider.leadingAnchor),
+            maximum.trailingAnchor.constraint(equalTo: slider.trailingAnchor),
+            maximum.leadingAnchor.constraint(greaterThanOrEqualTo: minimum.trailingAnchor, constant: 8),
+            minimum.topAnchor.constraint(equalTo: slider.bottomAnchor),
+            maximum.topAnchor.constraint(equalTo: slider.bottomAnchor),
+            row.view.bottomAnchor.constraint(greaterThanOrEqualTo: minimum.bottomAnchor, constant: 3),
+        ])
+        item.secondaryLabels += views
+        item.hideable += views
     }
 
     /// Puts a control just after a checkbox's title, in the checkbox's row.
@@ -564,7 +686,7 @@ private struct Builder {
     /// Whether an item's control stretches to line up with others in its group.
     private static func stretches(_ item: SettingsFormItem) -> Bool {
         switch item.visit.node.kind {
-        case .textField(_, .string, _), .slider, .tokenField:
+        case .textField(_, .string, _), .slider, .tokenField, .comboBox:
             return true
         default:
             break
@@ -605,27 +727,28 @@ private struct Builder {
                 Self.store(toggle.state == .on ? !inverted : inverted, for: checkboxItem, form: form, context: context)
             }
             item = checkboxItem
-        case .popup(_, .fixed(let items), let storesTags, .menu):
+        case .popup(_, let items, let storesTags, .menu):
             let popup = SettingsFormPopUpButton()
             popup.controlSize = .regular
-            for entry in items {
-                switch entry.kind {
-                case .value(let title, let value):
-                    popup.addItem(withTitle: title.string)
-                    let menuItem = popup.lastItem!
-                    switch value {
-                    case .tag(let tag):
-                        menuItem.tag = tag
-                    case .string(let string):
-                        menuItem.representedObject = string
-                    }
-                case .separator:
-                    popup.menu?.addItem(.separator())
-                case .action:
-                    it_fatalError("Action items in popups aren't supported in the new Settings window yet")
-                }
+            switch items {
+            case .fixed(let items):
+                popup.setItems(items)
+            case .lazy(_, let build):
+                popup.setItems(build(context))
             }
             let popupItem = SettingsFormItem(visit: nodeVisit, control: popup)
+            if case .lazy(let names, let build) = items {
+                // Built again when what it lists changes (such as the displays), keeping the
+                // selection.
+                popup.rebuild(on: names) { [weak context, weak popupItem, weak popup] in
+                    guard let context, let popupItem, let popup else {
+                        return
+                    }
+                    DLog("Rebuild the items of \(Self.name(of: popupItem.visit.node))")
+                    popup.setItems(build(context))
+                    popupItem.refresh(in: context)
+                }
+            }
             popupItem.showValue = { [weak popup] value in
                 guard let popup else {
                     return
@@ -664,6 +787,8 @@ private struct Builder {
             item = makeTokenField(visit: nodeVisit, accessibilityLabel: accessibilityLabel)
         case .textField(_, .string, let placeholder):
             item = makeStringField(visit: nodeVisit, placeholder: placeholder?.string, expandable: node.expandable)
+        case .comboBox(_, let suggestions):
+            item = makeComboBox(visit: nodeVisit, suggestions: suggestions, accessibilityLabel: accessibilityLabel)
         case .colorWell(let binding):
             item = makeColorWell(node: node, visit: nodeVisit, binding: binding)
         case .custom(let make):
@@ -840,6 +965,13 @@ private struct Builder {
         openGroup = enclosingGroup
         let button = SettingsFormPopoverButton(title: title, content: content)
         button.bezelStyle = .rounded
+        // What it shows may have changed with nothing to say so (a paired phone's status).
+        button.willShow = { [weak context, weak form] in
+            guard let context else {
+                return
+            }
+            form?.refresh(in: context)
+        }
         return SettingsFormItem(visit: visit, control: button)
     }
 
@@ -948,8 +1080,32 @@ private struct Builder {
             companions.append(made)
         }
         let fieldItem = SettingsFormItem(visit: visit, control: field, companions: companions)
+        // A range that depends on other settings is read again each time it's needed.
+        let dynamicRange = node.dynamicIntegerRange
+        let currentRange: () -> ClosedRange<Int> = { [weak context] in
+            guard let dynamicRange, let context else {
+                return range
+            }
+            return dynamicRange(context)
+        }
+        let onClamp = node.onClamp
+        // Stored when editing ends, not as it's typed (scrollback lines: typing 5000 mustn't
+        // pass through 5, which would drop open sessions' history).
+        let storesWhenEditingEnds = node.updatesWhenEditingEnds
         fieldItem.showValue = { [weak field, weak stepper] value in
             guard let field else {
+                return
+            }
+            if storesWhenEditingEnds, field.isBeingEdited, !field.isEndingEditing {
+                // What's typed isn't stored yet; leave it.
+                return
+            }
+            let range = currentRange()
+            stepper?.minValue = Double(range.lowerBound)
+            stepper?.maxValue = Double(range.upperBound)
+            if let text = value as? String, text.isEmpty {
+                // Nothing to show (whenDisabled(showValue: ""), as for unlimited scrollback).
+                field.stringValue = ""
                 return
             }
             let number = SettingsValueConversion.convert(value, to: Int.self) ?? range.lowerBound
@@ -965,17 +1121,35 @@ private struct Builder {
             guard let context, let fieldItem, let field else {
                 return
             }
+            let range = currentRange()
+            let typed = Int(String(field.stringValue.filter(\.isNumber)))
             let parsed = SettingsFormRenderer.integer(in: field.stringValue, range: range)
             if parsed.rewrite {
                 field.stringValue = String(parsed.value)
+                // Over the range: say why it was lowered (onClamp).
+                if let typed, typed > range.upperBound {
+                    onClamp?(typed, context)
+                }
+            }
+            if storesWhenEditingEnds {
+                return
             }
             Self.store(parsed.value, for: fieldItem, form: form, context: context)
         }
-        field.onEndEditing = { [weak context, weak fieldItem] in
+        field.onEndEditing = { [weak context, weak form, weak fieldItem, weak field] in
             // The field shows the number stored, written plainly (an empty field, “007”, or a
             // number under the range typed on the way to another).
             guard let context, let fieldItem else {
                 return
+            }
+            if storesWhenEditingEnds, let field {
+                let value = SettingsFormRenderer.integer(in: field.stringValue, range: currentRange()).value
+                let stored = fieldItem.visit.node.setting.flatMap {
+                    SettingsValueConversion.convert(context.value(of: $0), to: Int.self)
+                }
+                if value != stored {
+                    Self.store(value, for: fieldItem, form: form, context: context)
+                }
             }
             fieldItem.refresh(in: context)
         }
@@ -986,6 +1160,54 @@ private struct Builder {
             Self.store(stepper.integerValue, for: fieldItem, form: form, context: context)
         }
         return fieldItem
+    }
+
+    /// A text field with suggestions to choose from (a terminal type). What's typed is stored as
+    /// it's typed, as in a text field.
+    private func makeComboBox(visit: SettingsNodeVisit, suggestions: SettingsPopupItems,
+                              accessibilityLabel: String?) -> SettingsFormItem {
+        let box = SettingsFormComboBox()
+        box.translatesAutoresizingMaskIntoConstraints = false
+        box.completes = false
+        box.usesDataSource = false
+        let items: [SettingsPopupItem]
+        switch suggestions {
+        case .fixed(let fixed):
+            items = fixed
+        case .lazy(_, let build):
+            items = build(context)
+        }
+        for item in items {
+            switch item.kind {
+            case .value(_, .string(let string)):
+                box.addItem(withObjectValue: string)
+            case .value(let title, .tag):
+                box.addItem(withObjectValue: title.string)
+            case .separator, .action:
+                break
+            }
+        }
+        box.numberOfVisibleItems = min(max(items.count, 1), 10)
+        if let accessibilityLabel {
+            box.setAccessibilityLabel(accessibilityLabel)
+        }
+        box.naturalWidth = box.widthAnchor.constraint(equalToConstant: SettingsFormRenderer.stringFieldWidth)
+        box.naturalWidth?.isActive = true
+        box.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        let item = SettingsFormItem(visit: visit, control: box)
+        item.showValue = { [weak box] value in
+            guard let box, box.currentEditor() == nil else {
+                return
+            }
+            box.stringValue = SettingsValueConversion.convert(value, to: String.self) ?? ""
+        }
+        box.onChange = { [weak context, weak form, weak item, weak box] in
+            guard let context, let item, let box else {
+                return
+            }
+            Self.store(box.stringValue, for: item, form: form, context: context)
+        }
+        return item
     }
 
     /// A field for a string, stored as it's typed.
@@ -1000,8 +1222,12 @@ private struct Builder {
         field.naturalWidth?.isActive = true
         field.widthAnchor.constraint(greaterThanOrEqualToConstant: SettingsFormRenderer.minimumStretchedWidth).isActive = true
         field.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        let fieldItem = SettingsFormItem(visit: visit, control: field,
-                                         companions: expandable ? [SettingsFormExpandButton(field: field)] : [])
+        // The expand button stays beside the first line as the field grows.
+        let companions: [NSView] = expandable
+            ? [SettingsFormFirstLineHolder(SettingsFormExpandButton(field: field),
+                                           lineHeight: field.intrinsicContentSize.height)]
+            : []
+        let fieldItem = SettingsFormItem(visit: visit, control: field, companions: companions)
         fieldItem.showValue = { [weak field] value in
             guard let field else {
                 return
@@ -1219,10 +1445,14 @@ private struct Builder {
         trailing.setContentCompressionResistancePriority(.required, for: .horizontal)
         rowView.addSubview(trailing)
         rowView.trailing = trailing
+        let trailingTop = trailing.topAnchor.constraint(greaterThanOrEqualTo: rowView.topAnchor, constant: 7)
+        rowView.trailingTop = trailingTop
+        let trailingCentered = trailing.centerYAnchor.constraint(equalTo: rowView.centerYAnchor)
+        rowView.trailingCentered = trailingCentered
         var constraints = [
             trailing.trailingAnchor.constraint(equalTo: rowView.trailingAnchor, constant: -10),
-            trailing.centerYAnchor.constraint(equalTo: rowView.centerYAnchor),
-            trailing.topAnchor.constraint(greaterThanOrEqualTo: rowView.topAnchor, constant: 7),
+            trailingCentered,
+            trailingTop,
             rowView.heightAnchor.constraint(greaterThanOrEqualToConstant: 32),
         ]
         // As short as its contents allow.
@@ -1237,6 +1467,7 @@ private struct Builder {
             // Centered beside the controls, unless it wraps to more lines than they're tall.
             let centered = title.centerYAnchor.constraint(equalTo: rowView.centerYAnchor)
             centered.priority = .defaultHigh
+            rowView.titleCentered = centered
             if let leading {
                 leading.translatesAutoresizingMaskIntoConstraints = false
                 leading.setContentHuggingPriority(.required, for: .horizontal)
@@ -1288,6 +1519,11 @@ private struct Builder {
         if item.visit.node.keepsSpaceWhenHidden {
             // Hidden, it still takes its place among the row's controls.
             trailing.detachesHiddenViews = false
+        }
+        if item.visit.node.expandable {
+            // An expanded field grows down from the row's top, with its button beside the first
+            // line (SettingsFormFirstLineHolder).
+            trailing.alignment = .top
         }
         for view in [item.control] + item.companions {
             trailing.addArrangedSubview(view)
@@ -1341,12 +1577,19 @@ private struct Builder {
                     it_fatalError("\(name): action items in popups aren't supported in the new Settings window yet")
                 }
             }
+        case .popup(_, .lazy, _, .menu):
+            // Action items are caught when the items are built.
+            break
+        case .comboBox(let binding, _):
+            if case .synthetic = binding {
+                it_fatalError("\(name): synthetic combo boxes aren't supported in the new Settings window yet")
+            }
         case .textField(_, .integer(let range, unsigned: false), nil):
             if range.lowerBound < 0 {
                 it_fatalError("\(name): negative ranges aren't supported in the new Settings window yet")
             }
-            if node.updatesWhenEditingEnds || node.onClamp != nil || node.dynamicIntegerRange != nil {
-                it_fatalError("\(name): updatesWhenEditingEnds, onClamp and dynamic ranges aren't supported in the new Settings window yet")
+            if node.updatesWhenEditingEnds, node.setting == nil {
+                it_fatalError("\(name): updatesWhenEditingEnds needs a stored setting in the new Settings window")
             }
             if case .synthetic? = node.binding {
                 it_fatalError("\(name): synthetic number fields aren't supported in the new Settings window yet")
@@ -1365,7 +1608,7 @@ private struct Builder {
             it_fatalError("\(name): only color wells for profile settings are supported in the new Settings window")
         case .colorWell:
             break
-        case .popup, .sheet, .textField, .comboBox:
+        case .popup, .sheet, .textField:
             it_fatalError("\(name): \(node.kind) isn't supported in the new Settings window yet")
         }
         var unsupported = [String]()
@@ -1408,6 +1651,12 @@ private extension SettingsNode {
 /// A row in a group's box.
 final class SettingsFormRowView: NSView {
     fileprivate var trailing: NSStackView?
+    /// The least space above the trailing controls.
+    fileprivate var trailingTop: NSLayoutConstraint?
+    /// The trailing controls centered in the row.
+    fileprivate var trailingCentered: NSLayoutConstraint?
+    /// The title centered in the row, until it's placed beside part of its control instead.
+    fileprivate var titleCentered: NSLayoutConstraint?
 }
 
 /// Controls that call a closure, so the form needn't be an Objective-C target.
@@ -1478,6 +1727,47 @@ final class SettingsFormCheckboxTitle: NSTextField {
 /// up with the group's other such controls and is as wide as the row allows.
 protocol SettingsFormStretchingView: NSView {}
 
+/// A custom view of several lines: its row's title goes beside the first.
+protocol SettingsFormFirstLineView: NSView {
+    var firstLineView: NSView { get }
+}
+
+/// Holds a small control (an expand button) centered in a box one line of its text field tall,
+/// so it stays beside the field's first line as the field grows. Enabling it enables the control.
+final class SettingsFormFirstLineHolder: NSControl {
+    let control: NSControl
+
+    init(_ control: NSControl, lineHeight: CGFloat) {
+        self.control = control
+        super.init(frame: .zero)
+        translatesAutoresizingMaskIntoConstraints = false
+        control.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(control)
+        setContentHuggingPriority(.required, for: .horizontal)
+        NSLayoutConstraint.activate([
+            heightAnchor.constraint(equalToConstant: lineHeight),
+            control.leadingAnchor.constraint(equalTo: leadingAnchor),
+            control.trailingAnchor.constraint(equalTo: trailingAnchor),
+            control.centerYAnchor.constraint(equalTo: centerYAnchor),
+        ])
+    }
+
+    required init?(coder: NSCoder) {
+        it_fatalError("init(coder:) has not been implemented")
+    }
+
+    override var isEnabled: Bool {
+        get { control.isEnabled }
+        set { control.isEnabled = newValue }
+    }
+}
+
+/// A custom view whose controls at its trailing end are made as wide as the pop-ups at the ends
+/// of the other rows in its group, so they line up.
+protocol SettingsFormWidthMatchingView: NSView {
+    var widthMatchedControls: [NSView] { get }
+}
+
 /// A custom view (SettingsNode.custom) that shows settings: the form asks it to show their values
 /// whenever it refreshes.
 protocol SettingsFormCustomView: NSView {
@@ -1518,6 +1808,47 @@ final class SettingsFormTextField: NSTextField, NSTextFieldDelegate {
         }
         willEndEditing?()
         onEndEditing?()
+    }
+}
+
+/// A combo box that calls a closure when its text changes, by typing or choosing a suggestion.
+final class SettingsFormComboBox: NSComboBox, NSComboBoxDelegate {
+    var onChange: (() -> Void)?
+    /// Its width until it stretches to line up with the others in its group.
+    fileprivate(set) var naturalWidth: NSLayoutConstraint?
+
+    init() {
+        super.init(frame: .zero)
+        delegate = self
+        // Sent when editing ends.
+        target = self
+        action = #selector(chose(_:))
+    }
+
+    /// A suggestion is stored when it's chosen (Return or a click), as the list closes, not as
+    /// the list is browsed with the arrow keys. Escape chooses nothing.
+    func comboBoxWillDismiss(_ notification: Notification) {
+        let event = NSApp.currentEvent
+        if event?.type == .keyDown, event?.keyCode == 53 {
+            return
+        }
+        guard indexOfSelectedItem >= 0, let chosen = objectValueOfSelectedItem as? String else {
+            return
+        }
+        stringValue = chosen
+        onChange?()
+    }
+
+    required init?(coder: NSCoder) {
+        it_fatalError("init(coder:) has not been implemented")
+    }
+
+    func controlTextDidChange(_ obj: Notification) {
+        onChange?()
+    }
+
+    @objc private func chose(_ sender: Any?) {
+        onChange?()
     }
 }
 
@@ -1588,6 +1919,7 @@ final class SettingsFormStepper: NSStepper {
 
 final class SettingsFormPopUpButton: NSPopUpButton {
     var onAction: (() -> Void)?
+    private var rebuildObservers = [NSObjectProtocol]()
 
     init() {
         super.init(frame: .zero, pullsDown: false)
@@ -1599,6 +1931,47 @@ final class SettingsFormPopUpButton: NSPopUpButton {
         it_fatalError("init(coder:) has not been implemented")
     }
 
+    deinit {
+        for observer in rebuildObservers {
+            NotificationCenter.default.removeObserver(observer)
+        }
+    }
+
+    /// Replaces the menu's items.
+    func setItems(_ items: [SettingsPopupItem]) {
+        removeAllItems()
+        for entry in items {
+            switch entry.kind {
+            case .value(let title, let value):
+                addItem(withTitle: title.string)
+                let menuItem = lastItem!
+                switch value {
+                case .tag(let tag):
+                    menuItem.tag = tag
+                case .string(let string):
+                    menuItem.representedObject = string
+                }
+            case .separator:
+                let separator = NSMenuItem.separator()
+                // Not tag 0, which may be a value's tag.
+                separator.tag = Int.min
+                menu?.addItem(separator)
+            case .action:
+                it_fatalError("Action items in popups aren't supported in the new Settings window yet")
+            }
+        }
+    }
+
+    /// Calls `rebuild` whenever one of `names` is posted.
+    func rebuild(on names: [Notification.Name], _ rebuild: @escaping () -> Void) {
+        for name in names {
+            rebuildObservers.append(NotificationCenter.default.addObserver(forName: name, object: nil,
+                                                                           queue: .main) { _ in
+                rebuild()
+            })
+        }
+    }
+
     @objc private func performOnAction(_ sender: Any?) {
         onAction?()
     }
@@ -1608,19 +1981,30 @@ final class SettingsFormPopUpButton: NSPopUpButton {
 /// place, and one line again.
 final class SettingsFormExpandButton: NSButton {
     private weak var field: NSTextField?
-    private var tallHeight: NSLayoutConstraint?
+    /// The field's height while it's expanded or animating; inactive when it's one line.
+    private var height: NSLayoutConstraint?
     private static let rows: CGFloat = 10
+    private static let duration: TimeInterval = 0.2
+    private var oneLineHeight: CGFloat = 22
     private(set) var isExpanded = false
 
     init(field: NSTextField) {
         self.field = field
         super.init(frame: .zero)
-        bezelStyle = .accessoryBarAction
+        // Borderless and image only, so the symbol is drawn centered in the frame (an
+        // accessory bar bezel puts it above center).
+        bezelStyle = .regularSquare
         isBordered = false
+        imagePosition = .imageOnly
+        imageScaling = .scaleProportionallyDown
         translatesAutoresizingMaskIntoConstraints = false
         target = self
         action = #selector(toggle(_:))
         setContentHuggingPriority(.required, for: .horizontal)
+        NSLayoutConstraint.activate([
+            widthAnchor.constraint(equalToConstant: 20),
+            heightAnchor.constraint(equalToConstant: 20),
+        ])
         update()
     }
 
@@ -1640,16 +2024,45 @@ final class SettingsFormExpandButton: NSButton {
         DLog("\(expanded ? "Expand" : "Collapse") a text field")
         let editor = field.currentEditor()
         let selection = editor?.selectedRange
-        field.usesSingleLineMode = !expanded
-        field.cell?.wraps = expanded
-        field.cell?.isScrollable = !expanded
-        field.lineBreakMode = expanded ? .byWordWrapping : .byTruncatingTail
-        if tallHeight == nil {
-            let font = field.font ?? .systemFont(ofSize: NSFont.systemFontSize)
-            let lineHeight = ceil(font.ascender - font.descender + font.leading)
-            tallHeight = field.heightAnchor.constraint(equalToConstant: lineHeight * Self.rows + 6)
+        let font = field.font ?? .systemFont(ofSize: NSFont.systemFontSize)
+        let lineHeight = ceil(font.ascender - font.descender + font.leading)
+        let tall = lineHeight * Self.rows + 6
+        if expanded {
+            // Measured while it's one line, to animate back to.
+            let measured = field.frame.height > 0 ? field.frame.height : field.intrinsicContentSize.height
+            oneLineHeight = measured
         }
-        tallHeight?.isActive = expanded
+        let constraint = height ?? field.heightAnchor.constraint(equalToConstant: oneLineHeight)
+        height = constraint
+        if expanded {
+            // Wrapping from the start, so the text reflows as it grows.
+            setWraps(true, field: field)
+            constraint.constant = oneLineHeight
+            constraint.isActive = true
+        }
+        field.superview?.layoutSubtreeIfNeeded()
+        let target = expanded ? tall : oneLineHeight
+        let finish = { [weak self, weak field] in
+            guard let self, let field, !self.isExpanded else {
+                return
+            }
+            // One line again: the field sizes itself.
+            self.setWraps(false, field: field)
+            constraint.isActive = false
+        }
+        if let contentView = window?.contentView, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+            NSAnimationContext.runAnimationGroup { animation in
+                animation.duration = Self.duration
+                animation.allowsImplicitAnimation = true
+                constraint.animator().constant = target
+                contentView.layoutSubtreeIfNeeded()
+            } completionHandler: {
+                finish()
+            }
+        } else {
+            constraint.constant = target
+            finish()
+        }
         if editor != nil, let window = field.window {
             // The field editor was set up for the old shape: start editing again, where the
             // user was.
@@ -1660,6 +2073,13 @@ final class SettingsFormExpandButton: NSButton {
             }
         }
         update()
+    }
+
+    private func setWraps(_ wraps: Bool, field: NSTextField) {
+        field.usesSingleLineMode = !wraps
+        field.cell?.wraps = wraps
+        field.cell?.isScrollable = !wraps
+        field.lineBreakMode = wraps ? .byWordWrapping : .byTruncatingTail
     }
 
     private func update() {
@@ -1770,6 +2190,9 @@ final class SettingsFormPopoverButton: NSButton, NSPopoverDelegate {
         it_fatalError("init(coder:) has not been implemented")
     }
 
+    /// Called just before the popover shows, to bring its contents up to date.
+    var willShow: (() -> Void)?
+
     /// Test hook: whether the popover is showing.
     var isShowingPopover: Bool { popover?.isShown ?? false }
 
@@ -1789,6 +2212,7 @@ final class SettingsFormPopoverButton: NSButton, NSPopoverDelegate {
         if let popover, popover.isShown {
             return
         }
+        willShow?()
         let container = NSView()
         container.addSubview(content)
         NSLayoutConstraint.activate([

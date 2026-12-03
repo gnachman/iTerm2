@@ -41,7 +41,7 @@ enum SettingsNavigation {
             .page(ProfilesTextPage.self).visible(when: .profileType(.terminal)),
             // Only browser profiles have web settings.
             .page(ProfilesWebPage.self).visible(when: .profileType(.browser)),
-            classic("profiles.window", LocalizedStringResource("Settings.Navigation.Profiles.Window", defaultValue: "Window", comment: "Title of Profiles › Window in the Settings sidebar"), .setting("Custom Tab Title")),
+            .page(ProfilesWindowPage.self),
             classic("profiles.terminal", LocalizedStringResource("Settings.Navigation.Profiles.Terminal", defaultValue: "Terminal", comment: "Title of Profiles › Terminal in the Settings sidebar"), .setting("Allow Alternate Mouse Scroll"))
                 .visible(when: .profileType(.terminal)),
             classic("profiles.session", LocalizedStringResource("Settings.Navigation.Profiles.Session", defaultValue: "Session", comment: "Title of Profiles › Session in the Settings sidebar"), .setting("Show Status Bar")),

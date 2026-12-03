@@ -115,7 +115,13 @@ final class ProfileCommandField: NSView, SettingsFormCustomView, NSTextFieldDele
         configure.action = #selector(configureSSH(_:))
         let expand = SettingsFormExpandButton(field: field)
         self.expand = expand
-        let stack = NSStackView(views: [field, expand, warning, configure])
+        // Beside the field's first line, as it grows when expanded.
+        let accessories = NSStackView(views: [expand, warning, configure])
+        accessories.orientation = .horizontal
+        accessories.alignment = .centerY
+        accessories.spacing = 6
+        accessories.heightAnchor.constraint(equalToConstant: field.intrinsicContentSize.height).isActive = true
+        let stack = NSStackView(views: [field, accessories])
         stack.orientation = .horizontal
         stack.alignment = .top
         stack.spacing = 6

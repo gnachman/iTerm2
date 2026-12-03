@@ -89,6 +89,10 @@ final class SettingsPageViewController: NSViewController {
         guard isViewLoaded else {
             return
         }
+        // A field that stores when editing ends (scrollback lines) stores now.
+        if let window = view.window, isEditingHere(window.firstResponder) {
+            window.makeFirstResponder(nil)
+        }
         page.commitPendingEdits(context: self)
     }
 
@@ -314,6 +318,16 @@ extension SettingsPageViewController: PageContext {
         }
     }
 
+    func storedValue(of unresolved: SettingReference) -> Any? {
+        let setting = storedSetting(unresolved)
+        switch setting.scope {
+        case .global:
+            return iTermUserDefaults.userDefaults().object(forKey: setting.name)
+        case .profile:
+            return profile?[setting.name]
+        }
+    }
+
     func set(_ value: Any?, for unresolved: SettingReference) {
         let setting = storedSetting(unresolved)
         if setting.scope == .profile {
@@ -343,6 +357,28 @@ extension SettingsPageViewController: PageContext {
         NotificationCenter.default.post(name: NSNotification.Name(kPreferenceDidChangeFromOtherPanel),
                                         object: nil,
                                         userInfo: [kPreferenceDidChangeFromOtherPanelKeyUserInfoKey: setting.name])
+    }
+
+    func setProfileSettings(_ values: [SettingReference: Any?]) {
+        guard let profile else {
+            DLog("No profile to store \(values.keys) in")
+            return
+        }
+        var changes = [String: Any]()
+        var removals = [String]()
+        for (unresolved, value) in values {
+            let setting = storedSetting(unresolved)
+            it_assert(setting.scope == .profile, "\(setting) isn't a profile setting")
+            it_assert(setting.name != KEY_USE_SEPARATE_COLORS_FOR_LIGHT_AND_DARK_MODE,
+                      "Separate light and dark colors are set on their own")
+            if let value {
+                changes[setting.name] = value
+            } else {
+                removals.append(setting.name)
+            }
+        }
+        warnIfDynamicSoon()
+        iTermProfilePreferences.setObjectsFrom(changes, removingKeys: removals, inProfile: profile, model: profileModel)
     }
 
     func isTrue(_ state: SettingsStateID) -> Bool {

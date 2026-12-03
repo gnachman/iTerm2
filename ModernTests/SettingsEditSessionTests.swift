@@ -150,14 +150,14 @@ final class SettingsEditSessionTests: XCTestCase, iTermObject {
         var opened = [SettingsClassicLocation]()
         controller.openClassic = { opened.append($0) }
         controller.edit(profileGuid: terminalGuid, selectGeneral: true)
-        for path in [["profiles.window"], ["profiles.session"]] {
+        for path in [["profiles.advanced"], ["profiles.keys", "profiles.keys.general"]] {
             controller.select(identifierPath: path)
             let placeholder = try XCTUnwrap(controller.content.shown as? SettingsPlaceholderViewController)
             _ = placeholder.view
             placeholder.button?.performClick(nil)
         }
-        XCTAssertEqual(opened, [.inProfile(terminalGuid, .setting("Custom Tab Title")),
-                                .inProfile(terminalGuid, .setting("Show Status Bar"))])
+        XCTAssertEqual(opened, [.inProfile(terminalGuid, .setting("Snippets Filter")),
+                                .inProfile(terminalGuid, .setting("Has Hotkey"))])
     }
 
     /// Edit Session commands open the new window. Following the current session updates a
@@ -214,7 +214,7 @@ final class SettingsEditSessionTests: XCTestCase, iTermObject {
     func testPlaceholderSaysEditSession() throws {
         let controller = makeController(makeModel())
         controller.edit(profileGuid: terminalGuid, selectGeneral: false)
-        controller.select(identifierPath: ["profiles.session"])
+        controller.select(identifierPath: ["profiles.advanced"])
         let placeholder = try XCTUnwrap(controller.content.shown as? SettingsPlaceholderViewController)
         _ = placeholder.view
         let settings = SettingsPlaceholderViewController(place: placeholder.place)

@@ -194,12 +194,13 @@ final class ProfilesGeneralPage: SettingsPage {
     // MARK: - Command
 
     private var command: SettingsNode {
-        .section(LocalizedStringResource("Settings.Profiles.General.CommandSection",
-                                         defaultValue: "Command",
-                                         comment: "Header of settings about what a profile's sessions run"), [
-            .row(LocalizedStringResource("Settings.Profiles.General.Command",
-                                         defaultValue: "Command:",
-                                         comment: "Label for what a profile's sessions run: the login shell, a command, a custom shell, or ssh"),
+        // Not “Command” for the header and the row: “Command” is one of the choices too.
+        .section(LocalizedStringResource("Settings.Profiles.General.StartupSection",
+                                         defaultValue: "Startup",
+                                         comment: "Header of settings about what a profile's sessions run when they start"), [
+            .row(LocalizedStringResource("Settings.Profiles.General.Run",
+                                         defaultValue: "Run:",
+                                         comment: "Label for what a profile's sessions run: the login shell, a command, a custom shell, or ssh. Reads as “Run: Login Shell”."),
                  .popup(.customCommand, [
                     .init(kind: .value(title: .localized(LocalizedStringResource("Settings.Profiles.General.LoginShell",
                                                                                  defaultValue: "Login Shell",
@@ -229,7 +230,9 @@ final class ProfilesGeneralPage: SettingsPage {
             .custom(id: "general.commandLine",
                     edits: [SettingReference(ProfileKey<String>.command), SettingReference(ProfileKey<[String: Any]>.ssh)]) { context in
                 ProfileCommandField(context: context)
-            },
+            }
+            // The login shell isn't chosen here, so there's nothing to edit.
+            .visible(when: !.setting(.customCommand, .equals(ProfileCommandType.loginShell.rawValue))),
             .checkbox(LocalizedStringResource("Settings.Profiles.General.LoadShellIntegration",
                                               defaultValue: "Load shell integration automatically",
                                               comment: "Checkbox: whether shell integration is loaded into the shell automatically"),

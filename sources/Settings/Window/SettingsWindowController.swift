@@ -101,6 +101,9 @@ final class SettingsWindowController: NSWindowController {
                               defer: true)
         window.titlebarAppearsTransparent = false
         window.isReleasedWhenClosed = false
+        // Tab moves between controls in reading order. Pages are built in code with no key view
+        // loop of their own, and they change as rows show and hide.
+        window.autorecalculatesKeyViewLoop = true
         switch kind {
         case .settings:
             window.title = String(localized: "Settings.Window.Title",
@@ -1864,6 +1867,8 @@ final class SettingsContentViewController: NSViewController {
             pageAtLeadingEdge?.isActive = true
             pageAfterProfiles?.isActive = false
             if let current {
+                // Store what's being typed before the page goes.
+                (current as? SettingsPageViewController)?.commitPendingEdits()
                 current.view.removeFromSuperview()
                 current.removeFromParent()
             }
@@ -1908,6 +1913,8 @@ final class SettingsContentViewController: NSViewController {
             return
         }
         if let current {
+            // Store what's being typed before the page goes.
+            (current as? SettingsPageViewController)?.commitPendingEdits()
             current.view.removeFromSuperview()
             current.removeFromParent()
         }

@@ -498,6 +498,15 @@ final class SettingsProfileConditionContext: SettingsConditionContext {
         }
     }
 
+    func storedValue(of setting: SettingReference) -> Any? {
+        switch setting.scope {
+        case .global:
+            return iTermUserDefaults.userDefaults().object(forKey: setting.name)
+        case .profile:
+            return profile?[setting.name]
+        }
+    }
+
     func isTrue(_ state: SettingsStateID) -> Bool {
         SettingsStateRegistry.shared.isTrue(state)
     }

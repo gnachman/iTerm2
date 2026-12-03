@@ -415,6 +415,7 @@ final class ProfilesTextPage: SettingsPage {
                                               defaultValue: "⚠️ This may reduce performance",
                                               comment: "Shown when ligatures are on, which makes drawing text slower"))
             .visible(when: condition)
+            .attachedToPreviousRow()
     }
 
     private func antialiasingRecommendation(font fontSetting: SettingReference) -> SettingsNode {
@@ -424,6 +425,7 @@ final class ProfilesTextPage: SettingsPage {
             .visible(when: .custom(name: "\(fontSetting.name) wants anti-aliasing", reads: [fontSetting]) { context in
                 Self.font(fontSetting, in: context)?.futureShouldAntialias() ?? false
             })
+            .attachedToPreviousRow()
     }
 
     /// Opens the list of fonts for particular ranges of characters, and stores it if the user

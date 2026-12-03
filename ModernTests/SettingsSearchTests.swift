@@ -109,6 +109,7 @@ final class SettingsSearchTests: XCTestCase {
 
     private struct BrowserProfile: SettingsConditionContext {
         func value(of setting: SettingReference) -> Any? { nil }
+        func storedValue(of setting: SettingReference) -> Any? { nil }
         func isTrue(_ state: SettingsStateID) -> Bool { false }
         var profileType: ProfileType? { .browser }
         var isEditingCurrentSession: Bool { false }

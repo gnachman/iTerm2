@@ -286,6 +286,15 @@ extension SettingsLegacyPageHost: PageContext {
         }
     }
 
+    func storedValue(of setting: SettingReference) -> Any? {
+        switch setting.scope {
+        case .global:
+            return iTermUserDefaults.userDefaults().object(forKey: setting.name)
+        case .profile:
+            return profilePane?.delegate?.profilePreferencesCurrentProfile()?[setting.name]
+        }
+    }
+
     func set(_ value: Any?, for setting: SettingReference) {
         switch setting.scope {
         case .global:

@@ -31,6 +31,7 @@
 		1CFBC8DDC0F47C682E8BA689 /* it2.py in Resources */ = {isa = PBXBuildFile; fileRef = 7FEACD97BE4694F8EA0745A9 /* it2.py */; };
 		640AE7AAB1BDCC09B531A3AC /* it2.py in Resources */ = {isa = PBXBuildFile; fileRef = 7FEACD97BE4694F8EA0745A9 /* it2.py */; };
 		DAB9BA82D680E9AB6B3043D7 /* iTermFloatingPaneView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7F500F98D6607037DCEB270 /* iTermFloatingPaneView.swift */; };
+		DAC7736217FCC18060E2D321 /* ProfilesWindowPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 677D8188440AF899F3D39C2B /* ProfilesWindowPage.swift */; };
 		016EA28EFFD974B8FFD140E3 /* KittyDnDMessage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84F2877106D3AD27A8ED6583 /* KittyDnDMessage.swift */; };
 		01A01787661B9E1F5177DAB7 /* iTermJobTerminationMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 677BAE3BF6167A6719904C54 /* iTermJobTerminationMonitor.swift */; };
 		01AC5FBF7C937F7B8F89264E /* NumberStepperField.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B8ED75A753E9C8D3256E41B /* NumberStepperField.swift */; };
@@ -777,6 +778,7 @@
 		379BC6FDE40ED00F0D1B4CFD /* VT100PromptKind.h in Sources */ = {isa = PBXBuildFile; fileRef = 6D70E7DE7E81B39DC29CC27B /* VT100PromptKind.h */; };
 		37CEE9E2B72C0F67F03A9587 /* iTermTmuxControlModeKeyName.m in Sources */ = {isa = PBXBuildFile; fileRef = 5E02D44A9E1C1B28D6C40090 /* iTermTmuxControlModeKeyName.m */; };
 		37D3E8FE913A7CC577369973 /* ProfileReloadScope.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B9767569FB8B582F87229A3 /* ProfileReloadScope.swift */; };
+		38692FAE489CCD8527E28AFC /* ProfilesWindowViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30B0876159B6A4A9665E7576 /* ProfilesWindowViews.swift */; };
 		38C1ECCA9DCF67E64C50E1BC /* iTermRenderingComparer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80A64098B399CE71B981E2C7 /* iTermRenderingComparer.swift */; };
 		398447BD6E0F4CA316672068 /* CompanionPairingWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8D4F38B871E9DA9C0AA5E10 /* CompanionPairingWindowController.swift */; };
 		398470CE1079109ED34ADAEF /* iTermBrowserScriptingPermissions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95E77802FCB4FB3C71C39122 /* iTermBrowserScriptingPermissions.swift */; };
@@ -6193,6 +6195,7 @@
 		655BC676F48B084B2CCFF71C /* KittyDnDDragHost.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KittyDnDDragHost.swift; sourceTree = "<group>"; };
 		67233FA25C3C82AA22B62E01 /* WorkgroupAnimalNames.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WorkgroupAnimalNames.swift; sourceTree = "<group>"; };
 		677BAE3BF6167A6719904C54 /* iTermJobTerminationMonitor.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = iTermJobTerminationMonitor.swift; sourceTree = "<group>"; };
+		677D8188440AF899F3D39C2B /* ProfilesWindowPage.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ProfilesWindowPage.swift; sourceTree = "<group>"; };
 		6801658F1A21CDF6CB88F5C3 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = Base; path = Base.lproj/SpecialExceptionsWindowController.xib; sourceTree = "<group>"; };
 		6834C48BEEB505536385AE57 /* TmuxPaneLocator.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TmuxPaneLocator.swift; sourceTree = "<group>"; };
 		68BF1DCEF74D6DEC0A2552F2 /* MonitorCommand.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = MonitorCommand.swift; path = it2cli/Sources/it2core/Commands/MonitorCommand.swift; sourceTree = "<group>"; };
@@ -9246,6 +9249,7 @@
 		60937413161C28938B5FC0DC /* repl_banner-pt-PT.txt */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text; name = "repl_banner-pt-PT.txt"; path = "sources/repl_banner-pt-PT.txt"; sourceTree = "<group>"; };
 		1855826888D25CE7E76E7072 /* repl_banner-zh-HK.txt */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text; name = "repl_banner-zh-HK.txt"; path = "sources/repl_banner-zh-HK.txt"; sourceTree = "<group>"; };
 		30552B692A76FB5B53F89205 /* repl_banner-es-419.txt */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text; name = "repl_banner-es-419.txt"; path = "sources/repl_banner-es-419.txt"; sourceTree = "<group>"; };
+		30B0876159B6A4A9665E7576 /* ProfilesWindowViews.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ProfilesWindowViews.swift; sourceTree = "<group>"; };
 		A9549F67C83F6A0B87911EDD /* repl_banner-fr-CA.txt */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text; name = "repl_banner-fr-CA.txt"; path = "sources/repl_banner-fr-CA.txt"; sourceTree = "<group>"; };
 		9F126231B0DA0BB11C07FD69 /* repl_banner-yue-Hans.txt */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text; name = "repl_banner-yue-Hans.txt"; path = "sources/repl_banner-yue-Hans.txt"; sourceTree = "<group>"; };
 		1CD710558183DACF49C94D06 /* repl_banner-ca.txt */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text; name = "repl_banner-ca.txt"; path = "sources/repl_banner-ca.txt"; sourceTree = "<group>"; };
@@ -13501,6 +13505,8 @@
 				10AF82D573D781EF86BA03E1 /* ProfilesTextViews.swift */,
 				58F9E65359B53A1CE35C1848 /* ProfilesGeneralPage.swift */,
 				25DB8156FB36144B15A01F5C /* ProfilesGeneralViews.swift */,
+				677D8188440AF899F3D39C2B /* ProfilesWindowPage.swift */,
+				30B0876159B6A4A9665E7576 /* ProfilesWindowViews.swift */,
 			);
 			path = Pages;
 			sourceTree = "<group>";
@@ -21108,6 +21114,8 @@
 				2D215BA74F9977E2B57649DE /* ProfilesTextViews.swift in Sources */,
 				2BA2AC692FC5AB23617E750D /* ProfilesGeneralPage.swift in Sources */,
 				CE3AEF383DC80AB7D6F50C83 /* ProfilesGeneralViews.swift in Sources */,
+				DAC7736217FCC18060E2D321 /* ProfilesWindowPage.swift in Sources */,
+				38692FAE489CCD8527E28AFC /* ProfilesWindowViews.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

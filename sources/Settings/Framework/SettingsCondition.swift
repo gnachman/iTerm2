@@ -95,6 +95,10 @@ protocol SettingsConditionContext {
     /// the value in the profile being shown.
     func value(of setting: SettingReference) -> Any?
 
+    /// The value stored for the setting, or nil when its default applies (for settings whose
+    /// meaning depends on whether they were ever set, such as a window's size as a percentage).
+    func storedValue(of setting: SettingReference) -> Any?
+
     /// Whether a named state is true now.
     func isTrue(_ state: SettingsStateID) -> Bool
 

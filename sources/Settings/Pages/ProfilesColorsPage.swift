@@ -140,6 +140,8 @@ final class ProfilesColorsPage: SettingsPage {
                                                  defaultValue: "Brightness:",
                                                  comment: "Label for a slider choosing how bright HDR text or the HDR cursor is"),
                          .slider(.hdrTextBrightness, range: 1.5...16)
+                            .sliderLabels(LocalizedStringResource("Settings.Profiles.Colors.SliderDimmer", defaultValue: "Dimmer", comment: "Left end of an HDR brightness slider"),
+                                          LocalizedStringResource("Settings.Profiles.Colors.SliderBrighter", defaultValue: "Brighter", comment: "Right end of an HDR brightness slider"))
                             .appearanceVariants()
                             .displayName(LocalizedStringResource("Settings.Profiles.Colors.HDRTextBrightness",
                                                                  defaultValue: "HDR text brightness",
@@ -178,6 +180,8 @@ final class ProfilesColorsPage: SettingsPage {
                                          defaultValue: "Cursor Boost:",
                                          comment: "Label for a slider that dims every color except the cursor's"),
                  .slider(.cursorBoost, range: 0...0.8)
+                    .sliderLabels(LocalizedStringResource("Settings.Profiles.Colors.SliderNone", defaultValue: "None", comment: "Left end of a slider whose least value has no effect (cursor boost, minimum contrast)"),
+                                  LocalizedStringResource("Settings.Profiles.Colors.SliderMaximum", defaultValue: "Maximum", comment: "Right end of a slider at its strongest effect (cursor boost, minimum contrast)"))
                     .appearanceVariants()
                     .toolTip(LocalizedStringResource("Settings.Profiles.Colors.CursorBoostToolTip",
                                                      defaultValue: "This dims all colors except that of the cursor. A pure white cursor with Smart Cursor Color off is recommended when using cursor boost.",
@@ -195,6 +199,8 @@ final class ProfilesColorsPage: SettingsPage {
                                                  defaultValue: "Brightness:",
                                                  comment: "Label for a slider choosing how bright HDR text or the HDR cursor is"),
                          .slider(.hdrCursorBrightness, range: 2...16)
+                            .sliderLabels(LocalizedStringResource("Settings.Profiles.Colors.SliderDimmer", defaultValue: "Dimmer", comment: "Left end of an HDR brightness slider"),
+                                          LocalizedStringResource("Settings.Profiles.Colors.SliderBrighter", defaultValue: "Brighter", comment: "Right end of an HDR brightness slider"))
                             .appearanceVariants()
                             .displayName(LocalizedStringResource("Settings.Profiles.Colors.HDRCursorBrightness",
                                                                  defaultValue: "HDR cursor brightness",
@@ -261,6 +267,8 @@ final class ProfilesColorsPage: SettingsPage {
                                          defaultValue: "Faint text:",
                                          comment: "Label for a slider choosing how faint (dim) text is"),
                  .slider(.faintTextAlpha, range: 0.1...1)
+                    .sliderLabels(LocalizedStringResource("Settings.Profiles.Colors.SliderTransparent", defaultValue: "Transparent", comment: "Left end of the faint text slider: faint text is nearly invisible"),
+                                  LocalizedStringResource("Settings.Profiles.Colors.SliderOpaque", defaultValue: "Opaque", comment: "Right end of the faint text slider: faint text is as opaque as normal text"))
                     .appearanceVariants()
                     .toolTip(LocalizedStringResource("Settings.Profiles.Colors.FaintTextToolTip",
                                                      defaultValue: "Controls the opacity of faint (dim) text produced by SGR 2. Lower values make faint text fade further toward the background; at 1, it has no effect.",
@@ -269,6 +277,8 @@ final class ProfilesColorsPage: SettingsPage {
                                          defaultValue: "Minimum Contrast:",
                                          comment: "Label for a slider that moves text colors toward black or white when they're too close to the background"),
                  .slider(.minimumContrast, range: 0...1)
+                    .sliderLabels(LocalizedStringResource("Settings.Profiles.Colors.SliderNone", defaultValue: "None", comment: "Left end of a slider whose least value has no effect (cursor boost, minimum contrast)"),
+                                  LocalizedStringResource("Settings.Profiles.Colors.SliderMaximum", defaultValue: "Maximum", comment: "Right end of a slider at its strongest effect (cursor boost, minimum contrast)"))
                     .appearanceVariants()
                     .toolTip(LocalizedStringResource("Settings.Profiles.Colors.MinimumContrastToolTip",
                                                      defaultValue: "This boosts the contrast of text when its color is close to that of the background color by moving the text color towards black or white.",

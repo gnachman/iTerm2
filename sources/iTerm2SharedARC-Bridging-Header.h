@@ -299,6 +299,7 @@
 #import "iTermDynamicProfileManager.h"
 #import "iTermColorPresets.h"
 #import "ProfilesColorsPreferencesViewController.h"
+#import "ProfilesWindowPreferencesViewController.h"
 #import "FutureMethods.h"
 #import "iTermCursorBlinkFadeCurveIcon.h"
 #import "iTermCursorBlinkFadePreset.h"

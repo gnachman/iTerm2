@@ -48,16 +48,15 @@ final class ProfilesGeneralPageTests: XCTestCase {
         _ = popup.target?.perform(popup.action, with: popup)
     }
 
-    /// The login shell is shown and can't be edited; other types say what to enter, and only SSH
-    /// has Configure….
+    /// The login shell has no command to edit, so no field; other types say what to enter, and
+    /// only SSH has Configure….
     func testCommandField() throws {
         let model = makeModel()
         let controller = show(model)
         let field = try XCTUnwrap(try node(controller, "general.commandLine") as? ProfileCommandField)
-        XCTAssertFalse(field.isEditable)
-        XCTAssertEqual(field.text, ProfileCommandType.loginShellPath)
-        XCTAssertFalse(field.showsConfigureButton)
+        XCTAssertTrue(field.isHiddenOrHasHiddenAncestor)
         try choose(ProfileCommandType.ssh.rawValue, in: controller)
+        XCTAssertFalse(field.isHiddenOrHasHiddenAncestor)
         XCTAssertEqual(try profile(model)[KEY_CUSTOM_COMMAND] as? String, "SSH")
         XCTAssertTrue(field.isEditable)
         XCTAssertTrue(field.showsConfigureButton)
@@ -109,7 +108,8 @@ final class ProfilesGeneralPageTests: XCTestCase {
     func testExpandableField() throws {
         let controller = show(makeModel())
         let field = try XCTUnwrap(try control(controller, ProfileKey<String>.initialText) as? NSTextField)
-        let button = try XCTUnwrap(field.superview?.subviews.compactMap { $0 as? SettingsFormExpandButton }.first)
+        let button = try XCTUnwrap(field.superview?.subviews
+            .compactMap { ($0 as? SettingsFormFirstLineHolder)?.control as? SettingsFormExpandButton }.first)
         controller.view.frame = NSRect(x: 0, y: 0, width: 600, height: 2000)
         controller.view.layoutSubtreeIfNeeded()
         let oneLine = field.frame.height

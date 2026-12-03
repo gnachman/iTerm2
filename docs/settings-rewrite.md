@@ -1034,6 +1034,28 @@ exist before the first conversion.
   chooser, URL schemes, and the browser plugin status. The badge appearance, SSH and advanced
   directory sheets are the classic ones. The title menu, subtitle rule and tall tab bar request
   are shared with Edit Session's General page.
+- Profiles › Window (new window only). Framework additions: lazy menu pop-ups in the new
+  window (the screen list, rebuilt when displays change), and storedValue(of:) on the condition
+  context, for settings whose meaning depends on whether they were ever stored (a window's
+  width or height is a percentage only when a non-negative percentage is stored). Custom views:
+  the size control (cells or a percentage of the screen, each with its units, or fixed columns
+  and rows for maximized and full screen styles) and the background image preview (click to
+  choose, drop an image or folder). Edge styles show once in the style menu; the units decide
+  whether the cells or percentage variant is stored. Browser profiles get width and height in
+  points as two rows. The settings for new windows and tabs are left out of Edit Session. Rich
+  tab content's Configure… opens the classic editor sheet, applying edits as they're made and
+  reverting on Cancel. Not ported: completion of interpolated strings in the title and path
+  fields (iTermFunctionCallTextFieldDelegate) and its context-mistake warnings.
+- Layout rules added while polishing Window (DECIDED 2026-12-03, from the author's review):
+  pop-ups at the ends of rows and buttons on rows of their own are as wide as the widest in their
+  section, so their leading edges line up (custom views opt in with
+  SettingsFormWidthMatchingView); a text field with no title (one a checkbox turns on) starts at
+  the dependent-control indent and stretches; sliders say what their ends mean
+  (sliderLabels(_:_:), small text under the ends, the row barely taller), except where a
+  percentage makes it obvious; a tall row (an expanded field, a custom view of several lines,
+  SettingsFormFirstLineView) puts its title beside the first line, as System Settings does, and
+  an expand button stays beside the first line; a note about the row above has no divider
+  between them (attachedToPreviousRow). Expanding a field animates.
 ## Phase 0b notes (snapshot tool research)
 
 - Panes: PreferencePanel `searchableViewControllers` (PreferencePanel.m:~1432; not in the
