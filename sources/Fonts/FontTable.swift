@@ -440,7 +440,10 @@ class FontTable: NSObject, FontProviderProtocol {
             nonAsciiFont: defaultNonASCIIFont.map {
                 PTYFontInfo(font: $0.font.it_fontByAdding(toPointSize: delta))
             },
-            config: config.map { ($0.stringValue, $0.byAddingPointSize(delta)) },
+            config: config.map {
+                let grown = $0.byAddingPointSize(delta)
+                return (grown.stringValue, grown)
+            },
             browserZoom: min(5, max(0.05, browserZoom + delta * 0.05)))
     }
 
