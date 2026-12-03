@@ -2880,4 +2880,42 @@ final class iTermLineAttributeTests: XCTestCase {
                        "blank cells should be null, not DWL_SPACERs")
     }
 
+    // MARK: - iTermExternalAttribute.copyWithLineAttribute
+
+    // copyWithLineAttribute must not change the receiver. Attributes are immutable and shared,
+    // including the factory's cached last result, so changing one in place leaked the line
+    // attribute into every cell that shared it.
+    func testCopyWithLineAttributeLeavesOriginalUnchanged() throws {
+        var color = VT100TerminalColorValue()
+        color.red = 5
+        color.mode = ColorModeNormal
+        let original = iTermExternalAttribute(havingUnderlineColor: true,
+                                              underlineColor: color,
+                                              url: nil,
+                                              blockIDList: "block",
+                                              controlCode: nil,
+                                              dualModeForeground: iTermDualModeColor(),
+                                              dualModeBackground: iTermDualModeColor())!
+        let copy = try XCTUnwrap(original.copy(with: .doubleWidth))
+        XCTAssertFalse(copy === original)
+        XCTAssertEqual(copy.lineAttribute, .doubleWidth)
+        XCTAssertEqual(original.lineAttribute, .singleWidth)
+        XCTAssertTrue(copy.hasUnderlineColor)
+        XCTAssertEqual(copy.underlineColor.red, 5)
+        XCTAssertEqual(copy.blockIDList, "block")
+
+        // The factory's cache must still hand out a single-width attribute.
+        let again = iTermExternalAttribute(havingUnderlineColor: true,
+                                           underlineColor: color,
+                                           url: nil,
+                                           blockIDList: "block",
+                                           controlCode: nil,
+                                           dualModeForeground: iTermDualModeColor(),
+                                           dualModeBackground: iTermDualModeColor())!
+        XCTAssertEqual(again.lineAttribute, .singleWidth)
+
+        // A copy that ends up with only default fields is nil.
+        let lineAttributeOnly = iTermExternalAttribute(lineAttribute: .doubleWidth)!
+        XCTAssertNil(lineAttributeOnly.copy(with: .singleWidth))
+    }
 }

@@ -24,7 +24,7 @@ typedef struct {
 } iTermControlCodeAttribute;
 
 // Immutable
-@interface iTermExternalAttribute: NSObject<NSCopying>
+@interface iTermExternalAttribute: NSObject<NSCopying, NSMutableCopying>
 @property (atomic, readonly) BOOL hasUnderlineColor;
 @property (atomic, readonly) VT100TerminalColorValue underlineColor;
 @property (atomic, copy, readonly, nullable) NSString *blockIDList;  // comma delimited
@@ -65,9 +65,9 @@ isEqualToExternalAttribute:(iTermExternalAttribute * _Nullable)rhs;
 - (instancetype _Nullable)initWithDictionary:(NSDictionary *)dict;
 - (BOOL)isEqualToExternalAttribute:(iTermExternalAttribute * _Nullable)rhs;
 - (NSData *)data;
-// Returns a copy with lineAttribute set. If the receiver is nil and attr is
-// non-singleWidth, creates a new minimal attribute.
-- (iTermExternalAttribute *)copyWithLineAttribute:(iTermLineAttribute)attr;
+// Returns a new attribute like the receiver but with lineAttribute set, or nil if that attribute
+// would be the default. Use +attributeWithLineAttribute: when there is no receiver.
+- (iTermExternalAttribute * _Nullable)copyWithLineAttribute:(iTermLineAttribute)attr;
 + (iTermExternalAttribute * _Nullable)attributeWithLineAttribute:(iTermLineAttribute)attr;
 @end
 

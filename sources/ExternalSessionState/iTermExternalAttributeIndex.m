@@ -1020,6 +1020,22 @@ static NSArray<NSNumber *> *iTermUnderlineColorAsArray(const VT100TerminalColorV
     return self;
 }
 
+// Unlike -copy, returns a new instance, which the caller may modify before sharing it. Instances
+// are shared between cells (and the factory hands out its cached last result), so never modify
+// one you did not just create.
+- (id)mutableCopyWithZone:(NSZone *)zone {
+    iTermExternalAttribute *result = [[iTermExternalAttribute alloc] init];
+    result->_hasUnderlineColor = _hasUnderlineColor;
+    result->_underlineColor = _underlineColor;
+    result->_url = _url;
+    result->_blockIDList = [_blockIDList copy];
+    result->_controlCode = _controlCode;
+    result->_dualModeForeground = _dualModeForeground;
+    result->_dualModeBackground = _dualModeBackground;
+    result->_lineAttribute = _lineAttribute;
+    return result;
+}
+
 - (BOOL)isEqualToExternalAttribute:(iTermExternalAttribute *)rhs {
     if (!rhs) {
         return NO;
@@ -1067,8 +1083,8 @@ static NSArray<NSNumber *> *iTermUnderlineColorAsArray(const VT100TerminalColorV
     return result;
 }
 
-- (iTermExternalAttribute *)copyWithLineAttribute:(iTermLineAttribute)attr {
-    iTermExternalAttribute *result = [self copy];
+- (iTermExternalAttribute * _Nullable)copyWithLineAttribute:(iTermLineAttribute)attr {
+    iTermExternalAttribute *result = [self mutableCopy];
     result->_lineAttribute = attr;
     if (result.isDefault) {
         return nil;
