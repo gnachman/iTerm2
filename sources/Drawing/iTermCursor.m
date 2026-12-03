@@ -15,6 +15,13 @@
 
 const CGFloat iTermHDRCursorMaximumBrightness = 16.0;
 
+// NSRectFill and NSFrameRect always use the copy operation, so the cursor's fills pass the
+// context's operation explicitly. The drawing helper sets it to copy, and to source-over while a
+// cursor fades with Smooth Blink.
+static NSCompositingOperation iTermCursorCompositingOperation(void) {
+    return [[NSGraphicsContext currentContext] compositingOperation];
+}
+
 @interface iTermUnderlineCursor : iTermCursor
 @end
 
@@ -175,7 +182,7 @@ const CGFloat iTermHDRCursorMaximumBrightness = 16.0;
                   virtualOffset:virtualOffset];
     } else {
         [backgroundColor set];
-        iTermRectFill(cursorRect, virtualOffset);
+        iTermRectFillUsingOperation(cursorRect, iTermCursorCompositingOperation(), virtualOffset);
         [self applyHDRBoostToRect:cursorRect virtualOffset:virtualOffset];
         [self setShadowOverDarkBackground:backgroundColor.isDark
                                      rect:[self shadowRectForCursorRect:rect]
@@ -215,7 +222,7 @@ const CGFloat iTermHDRCursorMaximumBrightness = 16.0;
         [self drawOutlineOfRect:cursorRect withColor:backgroundColor virtualOffset:virtualOffset];
     } else {
         [backgroundColor set];
-        iTermRectFill(cursorRect, virtualOffset);
+        iTermRectFillUsingOperation(cursorRect, iTermCursorCompositingOperation(), virtualOffset);
         [self applyHDRBoostToRect:cursorRect virtualOffset:virtualOffset];
         [self setShadowOverDarkBackground:backgroundColor.isDark
                                      rect:[self shadowRectForCursorRect:rect]
@@ -346,10 +353,10 @@ const CGFloat iTermHDRCursorMaximumBrightness = 16.0;
     [backgroundColor set];
     const BOOL frameOnly = !focused;
     if (frameOnly) {
-        iTermFrameRect(rect, virtualOffset);
+        iTermFrameRectWithWidthUsingOperation(rect, 1, iTermCursorCompositingOperation(), virtualOffset);
         return;
     } else {
-        iTermRectFill(rect, virtualOffset);
+        iTermRectFillUsingOperation(rect, iTermCursorCompositingOperation(), virtualOffset);
         [self applyHDRBoostToRect:rect virtualOffset:virtualOffset];
     }
     if ([self.delegate cursorRefillRect:rect fillColor:backgroundColor virtualOffset:virtualOffset]) {

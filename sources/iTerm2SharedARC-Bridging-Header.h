@@ -93,6 +93,7 @@
 #import "iTermMetalBufferPool.h"
 #import "iTermMetalCellRenderer.h"
 #import "iTermCursorRenderer.h"
+#import "iTermCursorGuideRenderer.h"
 #import "iTermMigrationHelper.h"
 #import "iTermMouseCursor.h"
 #import "iTermNaggingController.h"

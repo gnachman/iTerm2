@@ -592,6 +592,13 @@ extern const CGFloat iTermCursorGuideAlphaThreshold;
 
 @end
 
+// Exposed for tests: the legacy renderer asks for this color, the one the text pass draws the
+// character under the cursor in, only while a block cursor fades with Smooth Blink, so a test can
+// tell whether a frame takes that path.
+@interface iTermTextDrawingHelper (Testing)
+- (NSColor *)displayedTextColorOfCursorCell;
+@end
+
 NS_INLINE BOOL iTermTextDrawingHelperIsCharacterDrawable(const screen_char_t *const c,
                                                          const screen_char_t *const predecessor,
                                                          BOOL isStringifiable,

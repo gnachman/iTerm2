@@ -139,6 +139,18 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
     NSArray<iTermKittyImageDraw *> *_positionedKittyImageDraws;
     // The alpha the cursor being drawn fades with, or 1 when no cursor is being drawn.
     CGFloat _cursorFadeAlpha;
+    // The smooth blink's alpha for the frame being drawn and whether the cursor is drawn in it,
+    // decided once at the start of the frame so that the text pass and the cursor agree.
+    CGFloat _frameCursorFadeAlpha;
+    BOOL _frameCursorDrawn;
+    // Whether the frame being drawn leaves the cursor's cell out of the text pass because a block
+    // cursor fades in it with Smooth Blink and draws the character there itself, and the cell's
+    // rect, which covers both cells of a double-width character.
+    BOOL _cursorCellLeftOutForFade;
+    NSRect _leftOutCursorCellRect;
+    // The logical column of the character shown in that cell, which differs from the cursor's
+    // own column on a line with right-to-left text.
+    int _leftOutCursorCellLogicalColumn;
     // Set while a fading block cursor's character is to be drawn over a copy of that character
     // in its own colors, so that it is composited over it instead of replacing it.
     BOOL _cursorCharacterOverOpaqueText;
@@ -161,8 +173,8 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
     // Last position of blinking cursor
     VT100GridCoord _oldCursorPosition;
 
-    // Used by drawCursor: to remember the last time the cursor moved to avoid drawing a blinked-out
-    // cursor while it's moving.
+    // Used by -prepareCursorForFrame to remember the last time the cursor moved to avoid drawing a
+    // blinked-out cursor while it's moving.
     NSTimeInterval _lastTimeCursorMoved;
 
     BOOL _blinkingFound;
@@ -425,6 +437,7 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
     _blinkingFound = NO;
     _cursorCellUnprocessedBackgroundColor = nil;
     _cursorCellProcessedBackgroundColorForText = nil;
+    [self prepareCursorForFrame];
 
     NSMutableArray<iTermBackgroundColorRunsInLine *> *backgroundRunArrays = [NSMutableArray array];
     [self positionKittyImageDrawsForVisibleLines:visibleLines];
@@ -657,6 +670,9 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
                                       virtualOffset:virtualOffset];
     }
     [self drawButtons:virtualOffset];
+    // Text drawn after this method returns, such as the offscreen command line, must not have the
+    // cursor's cell clipped out.
+    _cursorCellLeftOutForFade = NO;
 }
 
 - (void)clipOutSuppressedBottomIfNeeded:(CGFloat)virtualOffset {
@@ -717,7 +733,7 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
             NSColor *color = [self unprocessedColorForBackgroundRun:cursorRun
                                                      enableBlending:NO];
             cursorBackgroundColor = [_colorMap processedBackgroundColorForBackgroundColor:color];
-            if ([self mayRedrawCursorCharacterForFade]) {
+            if ([self needsCursorCellBackgroundColors]) {
                 _cursorCellUnprocessedBackgroundColor = [self unprocessedColorForBackgroundRun:cursorRun
                                                                                 enableBlending:[self blendManually]];
                 _cursorCellProcessedBackgroundColorForText =
@@ -2075,6 +2091,16 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
             selectedIndexes = [NSIndexSet indexSet];
         }
     }
+    // A block cursor fading with Smooth Blink draws the character in its cell itself, so that
+    // each glyph there is drawn once.
+    const BOOL leaveOutCursorCell = (_cursorCellLeftOutForFade &&
+                                     displayLine == _cursorCoord.y + _numberOfScrollbackLines);
+    if (leaveOutCursorCell) {
+        CGContextSaveGState(ctx);
+        CGContextAddRect(ctx, CGContextGetClipBoundingBox(ctx));
+        CGContextAddRect(ctx, NSRectSubtractingVirtualOffset(_leftOutCursorCellRect, virtualOffset));
+        CGContextEOClip(ctx);
+    }
     for (iTermBoxedBackgroundColorRun *box in backgroundRuns) {
         iTermBackgroundColorRun *run = box.valuePointer;
         NSPoint textOrigin = NSMakePoint([iTermPreferences sideMargins],
@@ -2096,6 +2122,9 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
                                   context:ctx
                             virtualOffset:virtualOffset
                             lineAttribute:metadata.lineAttribute];
+    }
+    if (leaveOutCursorCell) {
+        CGContextRestoreGState(ctx);
     }
 }
 
@@ -3535,16 +3564,38 @@ void iTermKittyPlaceholderScannerAddCellsBefore(iTermKittyPlaceholderScanner *sc
     return result.count ? result : nil;
 }
 
+// `from` moved toward `to` by `fraction`, component by component in extended sRGB. The extended
+// space keeps a color outside sRGB, such as a saturated Display P3 color, from being clamped.
+// The ends of the fade match the GPU renderer exactly; it mixes in the screen's color space, so
+// on a Display P3 screen the colors between them may differ slightly.
+static NSColor *iTermColorMovedTowardColor(NSColor *from, NSColor *to, CGFloat fraction) {
+    NSColorSpace *space = [NSColorSpace extendedSRGBColorSpace];
+    NSColor *a = [from colorUsingColorSpace:space];
+    NSColor *b = [to colorUsingColorSpace:space];
+    if (!a || !b) {
+        return to;
+    }
+    CGFloat ca[4];
+    CGFloat cb[4];
+    [a getComponents:ca];
+    [b getComponents:cb];
+    CGFloat mixed[4];
+    for (int i = 0; i < 4; i++) {
+        mixed[i] = ca[i] + (cb[i] - ca[i]) * fraction;
+    }
+    return [NSColor colorWithColorSpace:space components:mixed count:4];
+}
+
 // Draws what comes next at full opacity, even while a fading cursor has lowered the current
 // context's alpha. Callers save and restore the graphics state around it.
 static void iTermSetFullOpacityInCurrentContext(void) {
     CGContextSetAlpha([[NSGraphicsContext currentContext] CGContext], 1.0);
 }
 
-// Whether the cursor's character may be drawn again in its own colors under a fading cursor,
-// which needs the background colors of the cursor's cell as the text pass gets them.
-- (BOOL)mayRedrawCursorCharacterForFade {
-    return _cursorSmoothBlink && _kittyImageDraws.count > 0;
+// Whether the cursor's character may be drawn in the cursor's cell with the colors the text pass
+// uses there, which happens whenever the cursor fades.
+- (BOOL)needsCursorCellBackgroundColors {
+    return _cursorSmoothBlink;
 }
 
 // Draws `draws` again, only inside `rect`, over what a cursor painted there. The images are
@@ -4302,27 +4353,12 @@ typedef struct {
               virtualOffset:(CGFloat)virtualOffset {
     DLog(@"drawCursor:%@", @(outline));
 
-    // Update the last time the cursor moved. A move makes
-    // cursorBlinkConditionActive return NO for the next half second, which
-    // resets the fade cycle so the cursor is solid immediately rather than
-    // fading in at the new location.
-    NSTimeInterval now = [NSDate timeIntervalSinceReferenceDate];
-    if (!VT100GridCoordEquals(_cursorCoord, _oldCursorPosition)) {
-        _lastTimeCursorMoved = now;
-    }
-
-    // For smooth blink we draw the cursor even when it is blinked out (using a
-    // reduced alpha) and skip drawing only once it has fully faded away. The
-    // alpha covers the whole cursor (box fill plus inverted glyph) via
-    // CGContextSetAlpha, and the shadow via cursor.fadeAlpha.
-    CGFloat alpha = 1.0;
-    BOOL draw;
-    if (_cursorSmoothBlink) {
-        alpha = [self cursorBlinkFadeAlphaForBlinking:[self cursorBlinkConditionActive]];
-        draw = (alpha > 0.001) && [self shouldDrawCursorConsideringBlink:NO];
-    } else {
-        draw = [self shouldDrawCursor];
-    }
+    // With smooth blink the cursor is drawn at the fade alpha via CGContextSetAlpha, and the
+    // shadow via cursor.fadeAlpha. A block cursor's character is drawn at full opacity in a color
+    // between its displayed color and the cursor's text color by the fade alpha (see
+    // -drawFadingCursorCharacterAt:doubleWidth:cursorTextColor:fillColor:virtualOffset:).
+    const CGFloat alpha = _frameCursorFadeAlpha;
+    const BOOL draw = _frameCursorDrawn;
 
     iTermCursor *cursor = nil;
     if (draw) {
@@ -4337,6 +4373,10 @@ typedef struct {
             ctx = [[NSGraphicsContext currentContext] CGContext];
             CGContextSaveGState(ctx);
             CGContextSetAlpha(ctx, alpha);
+            // A fading cursor is mixed with what is already drawn under it (the cell's
+            // background, a cursor guide, a badge, a background image), as in the GPU renderer.
+            // With the copy operation it would replace those pixels with see-through ones.
+            [[NSGraphicsContext currentContext] setCompositingOperation:NSCompositingOperationSourceOver];
         }
         NSRect rect = [self reallyDrawCursor:cursor
                              backgroundColor:cursorBackgroundColor
@@ -4375,8 +4415,55 @@ typedef struct {
         _cursorFadeRedone = NO;
     }
 
-    _oldCursorPosition = _cursorCoord;
     return cursor;
+}
+
+// Decides once for the frame whether the cursor is drawn, with which smooth blink alpha, and
+// whether its cell is left out of the text pass. All three depend on the time, so deciding again
+// later in the frame could give the cursor a different answer from the one the text pass was
+// drawn for.
+- (void)prepareCursorForFrame {
+    // A move makes cursorBlinkConditionActive return NO for the next half second, which resets
+    // the fade cycle so the cursor is solid immediately rather than fading in at the new
+    // location.
+    if (!VT100GridCoordEquals(_cursorCoord, _oldCursorPosition)) {
+        _lastTimeCursorMoved = [NSDate timeIntervalSinceReferenceDate];
+    }
+    _oldCursorPosition = _cursorCoord;
+
+    if (_cursorSmoothBlink) {
+        // For smooth blink the cursor is drawn even when it is blinked out (using a reduced
+        // alpha) and is skipped only once it has fully faded away.
+        _frameCursorFadeAlpha = [self cursorBlinkFadeAlphaForBlinking:[self cursorBlinkConditionActive]];
+        _frameCursorDrawn = (_frameCursorFadeAlpha > 0.001) && [self shouldDrawCursorConsideringBlink:NO];
+    } else {
+        _frameCursorFadeAlpha = 1.0;
+        _frameCursorDrawn = [self shouldDrawCursor];
+    }
+    // iTermBoxCursor fills the cell only in a focused view, and the password key image replaces
+    // the cursor. The cursor draws no character in an empty cell, so then the text pass draws
+    // what reaches into the cell from its neighbors, under the translucent fill.
+    _cursorCellLeftOutForFade = NO;
+    if (_frameCursorDrawn &&
+        _frameCursorFadeAlpha < 1.0 &&
+        _cursorType == CURSOR_BOX &&
+        [self isFocused] &&
+        !_passwordInput) {
+        // The cursor is drawn on a screen cell, which on a line with right-to-left text shows a
+        // character from another logical column. That character decides whether the cell is
+        // empty and what color it fades from.
+        const VT100GridCoord coord = [self coordinateByTransformingScreenCoordinateForRTL:_cursorCoord];
+        const iTermCursorInfo info = [self cursorInfoWithoutUpdatingFindCursorForCoord:coord];
+        const int row = coord.y + _numberOfScrollbackLines;
+        iTermBidiDisplayInfo *bidiInfo = [self.delegate drawingHelperBidiInfoForLine:row];
+        _leftOutCursorCellLogicalColumn = [iTermBidiDisplayInfo logicalColumnForVisualColumn:coord.x info:bidiInfo];
+        const screen_char_t *line = [self lineAtIndex:row isFirst:nil];
+        _cursorCellLeftOutForFade = (_leftOutCursorCellLogicalColumn >= 0 &&
+                                     _leftOutCursorCellLogicalColumn < _gridSize.width &&
+                                     line[_leftOutCursorCellLogicalColumn].code != 0);
+        const int width = info.isDoubleWidth ? 2 : 1;
+        _leftOutCursorCellRect = [self rectForCoordRange:VT100GridCoordRangeMake(coord.x, row, coord.x + width, row + 1)];
+    }
 }
 
 - (NSColor *)blockCursorFillColorRespectingSmartSelection {
@@ -5195,6 +5282,14 @@ static CGRect iTermHDRTextGlyphBounds(CTFontRef font,
         // character is blank. Drawing it again would draw a translucent image twice.
         return;
     }
+    if ([self cursorCharacterFadesInPlace]) {
+        [self drawFadingCursorCharacterAt:coord
+                              doubleWidth:doubleWidth
+                          cursorTextColor:overrideColor
+                                fillColor:backgroundColor
+                            virtualOffset:virtualOffset];
+        return;
+    }
     [self drawCharacterAt:coord
               doubleWidth:doubleWidth
             overrideColor:overrideColor
@@ -5205,6 +5300,94 @@ static CGRect iTermHDRTextGlyphBounds(CTFontRef font,
                   matches:nil
               cursorStyle:YES
             virtualOffset:virtualOffset];
+}
+
+// Whether the character on the block cursor being drawn is the one the text pass left out of
+// its cell for a fade (see -prepareCursorForFrame), which the cursor then draws once.
+- (BOOL)cursorCharacterFadesInPlace {
+    return _cursorCellLeftOutForFade && _cursorFadeAlpha < 1.0 && !_cursorCharacterOverOpaqueText;
+}
+
+// While a block cursor fades with Smooth Blink, the GPU renderer draws the character in its cell
+// once, in a color between the character's displayed color and the cursor's text color by the
+// fade alpha, over the cell's background mixed toward the cursor's color. The text pass left
+// the cell out, and the fill is drawn at the fade alpha, so here the character is drawn once,
+// at full opacity, in that color, as the character on a cursor that does not fade is drawn.
+// At alpha 1 that is the character on a steady cursor, and as the alpha nears 0 it becomes the
+// character as the text pass draws it, against the same background.
+- (void)drawFadingCursorCharacterAt:(VT100GridCoord)coord
+                        doubleWidth:(BOOL)doubleWidth
+                    cursorTextColor:(NSColor *)cursorTextColor
+                          fillColor:(NSColor *)fillColor
+                      virtualOffset:(CGFloat)virtualOffset {
+    NSColor *displayedColor = [self displayedTextColorOfCursorCell] ?: cursorTextColor;
+    // Thin strokes and the HDR text check are decided against what is under the glyph: the cell's
+    // background mixed toward the fill by the fade alpha. At alpha 1 that is what the character on
+    // a cursor that does not fade is decided against (the fill, or nothing for a smart cursor,
+    // which counts as black), and near alpha 0 the cell's background, as in the text pass.
+    NSColor *fill = fillColor ?: [NSColor colorWithSRGBRed:0 green:0 blue:0 alpha:1];
+    NSColor *under = (_cursorCellProcessedBackgroundColorForText ?
+                      iTermColorMovedTowardColor(_cursorCellProcessedBackgroundColorForText, fill, _cursorFadeAlpha) :
+                      fill);
+    [NSGraphicsContext saveGraphicsState];
+    iTermSetFullOpacityInCurrentContext();
+    [self drawCharacterAt:coord
+              doubleWidth:doubleWidth
+            overrideColor:iTermColorMovedTowardColor(displayedColor, cursorTextColor, _cursorFadeAlpha)
+          backgroundColor:under
+ processedBackgroundColor:under
+               bgselected:NO
+          selectedIndexes:nil
+                  matches:nil
+              cursorStyle:YES
+            virtualOffset:virtualOffset];
+    [NSGraphicsContext restoreGraphicsState];
+}
+
+// The color the text pass draws the character at the cursor in: its own color, or the
+// selection's or a find match's text color, processed for minimum contrast, faint text and
+// dimming against its cell's background, as the attributed string builder chooses it. Nil when
+// the builder gives the cell no text color.
+- (NSColor *)displayedTextColorOfCursorCell {
+    int x = _leftOutCursorCellLogicalColumn;
+    if (x < 0 || x >= _gridSize.width) {
+        return nil;
+    }
+    const int row = _cursorCoord.y + _numberOfScrollbackLines;
+    const long long absoluteRow = row + _totalScrollbackOverflow;
+    const screen_char_t *line = [self lineAtIndex:row isFirst:nil];
+    if (x > 0 && ScreenCharIsDWC_RIGHT(line[x])) {
+        x -= 1;
+    }
+    iTermImmutableMetadata metadata = [self.delegate drawingHelperMetadataOnLine:row];
+    // Selection indexes are logical columns, like the column of the character shown.
+    NSIndexSet *selectedIndexes = _selection.hasSelection ? [_selection selectedIndexesIncludingTabFillersInAbsoluteLine:absoluteRow] : nil;
+    CTVector(CGFloat) positions;
+    CTVectorCreate(&positions, 2);
+    NSArray<id<iTermAttributedString>> *strings =
+        [_attributedStringBuilder attributedStringsForLine:line
+                                                  bidiInfo:nil
+                                        externalAttributes:iTermImmutableMetadataGetExternalAttributesIndex(metadata)
+                                                     range:NSMakeRange(x, 1)
+                                           hasSelectedText:[selectedIndexes containsIndex:x]
+                                           selectedIndexes:selectedIndexes
+                                           backgroundColor:_cursorCellUnprocessedBackgroundColor
+                                            forceTextColor:nil
+                                                  colorRun:nil
+                                               findMatches:[_delegate drawingHelperMatchesOnLine:row]
+                                           underlinedRange:[self underlinedRangeOnLine:absoluteRow]
+                                                 positions:&positions];
+    CTVectorDestroy(&positions);
+    id<iTermAttributedString> string = strings.firstObject;
+    NSDictionary *attributes = nil;
+    if ([string isKindOfClass:[NSAttributedString class]]) {
+        NSAttributedString *attributedString = (NSAttributedString *)string;
+        attributes = attributedString.length > 0 ? [attributedString attributesAtIndex:0 effectiveRange:nil] : nil;
+    } else if ([string isKindOfClass:[iTermCheapAttributedString class]]) {
+        attributes = ((iTermCheapAttributedString *)string).attributes;
+    }
+    CGColorRef color = (__bridge CGColorRef)attributes[(__bridge NSString *)kCTForegroundColorAttributeName];
+    return color ? [NSColor colorWithCGColor:color] : nil;
 }
 
 // Draws the character at `coord` clipped to its cell. With `cursorStyle` it is the character on
@@ -5233,7 +5416,9 @@ processedBackgroundColor:(NSColor *)processedBackgroundColor
     // HDR text, as in the GPU renderer.
     const CGFloat savedHDRTextGain = _hdrTextGain;
     if (cursorStyle) {
-        _hdrTextGain = 1;
+        // A fading cursor's character gets the text's boost back as the cursor fades out, so
+        // that it joins the text pass's character at alpha 0.
+        _hdrTextGain = [self cursorCharacterFadesInPlace] ? 1 + (savedHDRTextGain - 1) * (1 - _cursorFadeAlpha) : 1;
     }
 
     int row = coord.y + _numberOfScrollbackLines;

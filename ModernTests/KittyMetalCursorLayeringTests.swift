@@ -120,8 +120,8 @@ final class KittyMetalCursorLayeringTests: MetalCursorDrawingTestCase {
         let type: ITermCursorType
         switch cursor {
         case .block, .hollow: type = ITermCursorType(rawValue: 2)!
-        case .underlineShadow: type = ITermCursorType(rawValue: 0)!
-        case .barShadow: type = ITermCursorType(rawValue: 1)!
+        case .underlineShadow, .underline: type = ITermCursorType(rawValue: 0)!
+        case .barShadow, .bar: type = ITermCursorType(rawValue: 1)!
         }
         return KittyCursorLayering.partDrawnAfterText(cursorType: type,
                                                       frameOnly: cursor == .hollow,

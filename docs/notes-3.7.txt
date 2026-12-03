@@ -664,3 +664,9 @@ Bug Fixes:
   those placed under background colors, and an
   underline or bar cursor is no longer hidden
   by an image shown with Unicode placeholders.
+- With the GPU renderer off and Smooth Blink
+  on, the character under a block cursor now
+  fades smoothly between the cursor’s text
+  color and its own color, and a cell’s color,
+  cursor guide, badge or background image
+  shows through a fading cursor of any shape.
