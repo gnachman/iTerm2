@@ -649,3 +649,7 @@ Bug Fixes:
   tmux passthrough sequence could show some of
   the text twice, lose some of it, or crash
   iTerm2.
+- With the GPU renderer, the hollow cursor of
+  an unfocused window no longer has side lines
+  twice as thick as its top and bottom on a
+  double-width character.

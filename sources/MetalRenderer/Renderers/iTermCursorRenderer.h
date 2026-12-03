@@ -67,6 +67,9 @@ CGRect iTermBlockCursorFrame(iTermCellRenderConfiguration *cellConfiguration,
 @end
 
 @interface iTermFrameCursorRenderer : iTermCursorRenderer
+// How many textures of the hollow box this renderer has made, for tests. It keeps one per size
+// and scale it has drawn, a few at most, for the current color.
+@property (nonatomic, readonly) NSInteger numberOfTexturesMade;
 @end
 
 @interface iTermKeyCursorRenderer : iTermCursorRenderer

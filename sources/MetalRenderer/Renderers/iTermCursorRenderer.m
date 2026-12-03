@@ -17,10 +17,16 @@ NS_ASSUME_NONNULL_BEGIN
 @end
 
 @interface iTermFrameCursorRenderer()
-@property (nonatomic, strong) id<MTLTexture> cachedTexture;
-@property (nonatomic) CGSize cachedTextureSize;
+// Textures by size and scale for cachedColor in colorSpace. The size is the quad's, in pixels,
+// and the scale sets the width of the lines. A cursor moving between single- and double-width
+// cells uses two sizes; the cache is emptied when it would hold more than
+// iTermFrameCursorTextureCacheLimit.
+@property (nonatomic, strong) NSMutableDictionary<NSArray<NSNumber *> *, id<MTLTexture>> *cachedTextures;
 @property (nonatomic) NSColor *cachedColor;
+@property (nonatomic, readwrite) NSInteger numberOfTexturesMade;
 @end
+
+static const NSUInteger iTermFrameCursorTextureCacheLimit = 4;
 
 @interface iTermCopyModeCursorRenderer()
 @property (nonatomic, strong) id<MTLTexture> cachedTexture;
@@ -113,7 +119,14 @@ CGRect iTermBlockCursorFrame(iTermCellRenderConfiguration *cellConfiguration,
 @interface iTermFrameCursorRendererTransientState : iTermCursorRendererTransientState
 @property (nonatomic, weak) iTermFrameCursorRenderer *renderer;
 @property (nonatomic, strong) id<MTLTexture> texture;
+- (void)updateTexture;
 @end
+
+// The width of the hollow frame cursor's lines, in pixels: one point, as the legacy renderer's
+// frame.
+static CGFloat iTermFrameCursorLineWidth(iTermCellRenderConfiguration *cellConfiguration) {
+    return cellConfiguration.scale;
+}
 
 @interface iTermKeyCursorRendererTransientState : iTermCursorRendererTransientState
 @property (nonatomic, strong) id<MTLTexture> texture;
@@ -196,17 +209,22 @@ CGRect iTermBlockCursorFrame(iTermCellRenderConfiguration *cellConfiguration,
 
 @implementation iTermFrameCursorRendererTransientState
 
-- (iTermImageWrapper *)newImage {
-    NSImage *image = [[NSImage alloc] initWithSize:self.cellConfiguration.cellSize];
+// The size of the frame, in pixels: the quad it is drawn in, which covers both cells of a
+// double-width character and is narrower or shorter than the cell when the cell spacing is
+// above 100%.
+- (CGSize)frameSize {
+    return iTermBlockCursorFrame(self.cellConfiguration, self.coord, self.doubleWidth, self.pixelOffset).size;
+}
+
+- (iTermImageWrapper *)newImageOfSize:(CGSize)size {
+    NSImage *image = [[NSImage alloc] initWithSize:size];
 
     [image lockFocus];
-    NSRect rect = NSMakeRect(0,
-                             0,
-                             self.cellConfiguration.cellSize.width,
-                             self.cellConfiguration.cellSize.height);
-    rect = NSInsetRect(rect, self.cellConfiguration.scale / 2, self.cellConfiguration.scale / 2);
+    const CGFloat lineWidth = iTermFrameCursorLineWidth(self.cellConfiguration);
+    NSRect rect = NSMakeRect(0, 0, size.width, size.height);
+    rect = NSInsetRect(rect, lineWidth / 2, lineWidth / 2);
     NSBezierPath *path = [NSBezierPath bezierPathWithRect:rect];
-    [path setLineWidth:self.cellConfiguration.scale];
+    [path setLineWidth:lineWidth];
 
     [[NSColor clearColor] setFill];
     [path fill];
@@ -219,20 +237,32 @@ CGRect iTermBlockCursorFrame(iTermCellRenderConfiguration *cellConfiguration,
     return [iTermImageWrapper withImage:[image it_verticallyFlippedImage]];
 }
 
-- (void)setColor:(NSColor *)color {
-    [super setColor:color];
-    if (_renderer.cachedTexture == nil ||
-        ![color isEqual:_renderer.cachedColor] ||
-        !CGSizeEqualToSize(_renderer.cachedTextureSize, self.cellConfiguration.cellSize) ||
+// Makes the texture for the frame's current color and size, unless the cached one fits. The
+// texture is drawn at the size of the quad, so its lines are as wide on every side.
+- (void)updateTexture {
+    const CGSize size = [self frameSize];
+    if (!_renderer.cachedTextures ||
+        ![self.color isEqual:_renderer.cachedColor] ||
         ![NSObject object:_renderer.colorSpace isEqualToObject:self.configuration.colorSpace]) {
-        _renderer.cachedTexture = [_renderer.cellRenderer textureFromImage:[self newImage]
-                                                                   context:self.poolContext
-                                                                colorSpace:self.configuration.colorSpace];
+        _renderer.cachedTextures = [NSMutableDictionary dictionary];
         _renderer.colorSpace = self.configuration.colorSpace;
-        _renderer.cachedTextureSize = self.cellConfiguration.cellSize;
-        _renderer.cachedColor = color;
+        _renderer.cachedColor = self.color;
     }
-    _texture = _renderer.cachedTexture;
+    NSArray<NSNumber *> *key = @[ @(size.width), @(size.height), @(self.cellConfiguration.scale) ];
+    id<MTLTexture> texture = _renderer.cachedTextures[key];
+    if (!texture) {
+        if (_renderer.cachedTextures.count >= iTermFrameCursorTextureCacheLimit) {
+            [_renderer.cachedTextures removeAllObjects];
+        }
+        texture = [_renderer.cellRenderer textureFromImage:[self newImageOfSize:size]
+                                                   context:self.poolContext
+                                                colorSpace:self.configuration.colorSpace];
+        _renderer.numberOfTexturesMade += 1;
+        if (texture) {
+            _renderer.cachedTextures[key] = texture;
+        }
+    }
+    _texture = texture;
 }
 
 @end
@@ -615,6 +645,7 @@ static id<MTLBuffer> iTermNewVertexBufferWithBlockCursorQuad(iTermCursorRenderer
 - (void)drawWithFrameData:(iTermMetalFrameData *)frameData
            transientState:(__kindof iTermMetalCellRendererTransientState *)transientState {
     iTermFrameCursorRendererTransientState *tState = transientState;
+    [tState updateTexture];
     tState.vertexBuffer = iTermNewVertexBufferWithBlockCursorQuad(tState, _cellRenderer);
     iTermCursorDescription description = [self cursorDescriptionWithTransientState:tState];
     [self applyFadeAlpha:tState.fadeAlpha toDescription:&description];
