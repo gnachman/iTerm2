@@ -136,6 +136,17 @@ extension iTermModernSavePanel {
     var directoryURL: URL? {
         return _directoryURL
     }
+
+    // Gives the system save panel the directory this panel should open in.
+    // The system save panel shows only the local file system. When the panel
+    // prefers a remote host, its directory is a path on that host, so it is
+    // not applied. When no host is preferred, the directory comes from a local
+    // caller and is applied.
+    func applyDirectory(toSystemPanel savePanel: iTermDirectoryURLSetting) {
+        if preferredSSHIdentity == nil || preferredSSHIdentity == .localhost {
+            savePanel.setDirectoryURL(directoryURL)
+        }
+    }
 }
 
 @objc
@@ -282,9 +293,7 @@ private extension iTermModernSavePanel {
         Self.panels.append(self)
         let savePanel = NSSavePanel()
         savePanel.nameFieldStringValue = defaultFilename ?? ""
-        if preferredSSHIdentity == .localhost {
-            savePanel.directoryURL = directoryURL
-        }
+        applyDirectory(toSystemPanel: savePanel)
         savePanel.isExtensionHidden = isExtensionHidden
         savePanel.allowedContentTypes = allowedContentTypes
         savePanel.nameFieldStringValue = nameFieldStringValue
@@ -528,6 +537,6 @@ extension iTermModernSavePanel: NSOpenSavePanelDelegate {
 @objc
 extension iTermModernSavePanel: iTermDirectoryURLSetting {
     func setDirectoryURL(_ url: URL!) {
-        _directoryURL = directoryURL
+        _directoryURL = url
     }
 }

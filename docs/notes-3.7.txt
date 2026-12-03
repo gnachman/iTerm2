@@ -670,3 +670,12 @@ Bug Fixes:
   color and its own color, and a cell’s color,
   cursor guide, badge or background image
   shows through a fading cursor of any shape.
+- Save panels ignored the folder iTerm2
+  suggests (such as Documents or Downloads)
+  and, for Save Contents, Log to File, and
+  exporting profiles, window arrangements and
+  recordings, the folder you saved to last
+  time. They now open in the right folder.
+  This also affects Save Selected Text, Save
+  Image As, Save Command & Output, and Save As
+  in the screenshot panel.
