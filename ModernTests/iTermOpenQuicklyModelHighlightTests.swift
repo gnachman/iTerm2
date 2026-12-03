@@ -186,6 +186,65 @@ final class iTermOpenQuicklyModelHighlightTests: XCTestCase {
         XCTAssertEqual(result.highlight, IndexSet(integer: 3))
     }
 
+    // A match that covers the whole document but has a gap is not an exact
+    // match. A match that starts the document and has gaps scores
+    // 0.5 / (gaps + 0.5): 1/3 for one gap.
+    func testScatteredMatchCoveringTheDocumentIsNotExact() throws {
+        let result = try score(query: "ab", documents: ["axb"])
+        XCTAssertEqual(result.highlight, IndexSet([0, 2]))
+        XCTAssertEqual(result.score, 1.0 / 3.0, accuracy: 1e-12)
+    }
+
+    // A match that starts the document but has a gap is not a prefix.
+    func testScatteredMatchStartingTheDocumentIsNotAPrefix() throws {
+        let result = try score(query: "ab", documents: ["a_bxyz"])
+        XCTAssertEqual(result.highlight, IndexSet([0, 2]))
+        XCTAssertEqual(result.score, 1.0 / 3.0, accuracy: 1e-12)
+        XCTAssertEqual(try score(query: "abc", documents: ["a_b_cxyz"]).score, 0.2, accuracy: 1e-12)
+    }
+
+    // A substring ranks above a scattered match that starts the document.
+    func testSubstringScoresAboveScatteredMatchAtTheStart() throws {
+        XCTAssertGreaterThan(try score(query: "ab", documents: ["xxabxx"]).score,
+                             try score(query: "ab", documents: ["a_bxyz"]).score)
+        XCTAssertGreaterThan(try score(query: "ws", documents: ["News"]).score,
+                             try score(query: "ws", documents: ["Work Server"]).score)
+    }
+
+    // Typing the initials of a name's words scores below a substring and
+    // above the same letters with as many gaps that do not start a name.
+    func testInitialsScores() throws {
+        XCTAssertEqual(try score(query: "ws", documents: ["Work Server"]).score, 1.0 / 3.0, accuracy: 1e-12)
+        XCTAssertEqual(try score(query: "ws", documents: ["Downloads Sync"]).score, 0.25, accuracy: 1e-12)
+        XCTAssertEqual(try score(query: "sv", documents: ["Split Vertically"]).score, 1.0 / 3.0, accuracy: 1e-12)
+        XCTAssertEqual(try score(query: "tfs", documents: ["Toggle Full Screen"]).score, 0.2, accuracy: 1e-12)
+        XCTAssertEqual(try score(query: "tfs", documents: ["xToggle Full Screen"]).score, 0.5 / 3, accuracy: 1e-12)
+    }
+
+    func testInitialsAtTheStartRankAboveTheSameLettersScatteredMidName() throws {
+        XCTAssertGreaterThan(try score(query: "ws", documents: ["Work Server"]).score,
+                             try score(query: "ws", documents: ["Downloads Sync"]).score)
+        XCTAssertGreaterThan(try score(query: "tfs", documents: ["Toggle Full Screen"]).score,
+                             try score(query: "tfs", documents: ["xToggle Full Screen"]).score)
+    }
+
+    // Contiguous matches keep their scores: 1 for the whole document and 0.9
+    // for a prefix.
+    func testContiguousExactAndPrefixMatchesKeepTheirScores() throws {
+        XCTAssertEqual(try score(query: "ab", documents: ["ab"]).score, 1)
+        XCTAssertEqual(try score(query: "ab", documents: ["abxyz"]).score, 0.9)
+        XCTAssertEqual(try score(query: "ab", documents: ["xab"]).score, 0.5)
+    }
+
+    // The query “İx” lowercases to an i, a combining dot above and an x,
+    // matching all of “İx”; the query “ix” matches the i and the x but not
+    // the dot between them. That dot is part of the one character İ in the
+    // document as shown, so the match has no gap there and is exact.
+    func testGapInsideOneCharacterOfTheDocumentIsNotAGap() throws {
+        XCTAssertEqual(try score(query: "ix", documents: ["İx"]).score, 1)
+        XCTAssertEqual(try score(query: "ix", documents: ["İxyz"]).score, 0.9)
+    }
+
     // A document with no match gets no display string.
     func testNoMatchAddsNoDisplayString() throws {
         let result = try score(query: "q", documents: ["İx"])

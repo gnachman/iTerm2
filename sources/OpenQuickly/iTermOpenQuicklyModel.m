@@ -1442,6 +1442,7 @@ static const double kProfileNameMultiplierForWindowItem = 0.08;
         NSString *lowercaseDocument = [document lowercaseString];
         double value = [self qualityOfMatchWithMatcher:matcher
                                               document:lowercaseDocument
+                                      originalDocument:document
                                               indexSet:indexSet];
 
         // Discount older documents (which appear at the beginning of the list)
@@ -1476,17 +1477,20 @@ static const double kProfileNameMultiplierForWindowItem = 0.08;
 }
 
 // Returns a value between 0 and 1 for how well a query matches a document.
-// The passed-in indexSet will be populated with indices into documentString
-// that were found to match query.
+// documentString is [originalDocument lowercaseString]. The passed-in
+// indexSet will be populated with indices into documentString that were
+// found to match query.
 // The current implementation returns:
 //   1.0 if query equals document.
 //   0.9 if query is a prefix of document.
 //   0.5 if query is a substring of document
 //   0 < score < 0.5 if query is a subsequence of a document. Each gap of non-matching characters
-//       increases the penalty.
+//       increases the penalty. A subsequence that starts the document, such as the initials
+//       of its words, scores above one with as many gaps that starts later.
 //   0.0 otherwise
 - (double)qualityOfMatchWithMatcher:(iTermMinimumSubsequenceMatcher *)matcher
                            document:(NSString *)documentString
+                   originalDocument:(NSString *)originalDocument
                            indexSet:(NSMutableIndexSet *)indexSet {
     // The matcher returns nil when the query's letters do not all occur, in order, in the
     // document. Nothing is added to the set then. The only caller empties the set before
@@ -1500,12 +1504,14 @@ static const double kProfileNameMultiplierForWindowItem = 0.08;
     if (!indexSet.count) {
         // No match
         score = 0;
-    } else if (indexSet.firstIndex == 0 && indexSet.lastIndex == documentString.length - 1) {
-        // Exact equality
-        score = 1;
     } else if (indexSet.firstIndex == 0) {
-        // Is a prefix
-        score = 0.9;
+        // Equal to the document, a prefix of it, or letters that start the
+        // document with gaps between them, such as the initials of its words.
+        const NSInteger gaps = [self numberOfGapsInDocument:originalDocument
+                                          lowercaseDocument:documentString
+                                                    indexes:indexSet];
+        score = [iTermOpenQuicklyMatchScore scoreForMatchStartingNameWithGaps:gaps
+                                                                   reachesEnd:indexSet.lastIndex == documentString.length - 1];
     } else {
         score = 0.5 / ([self numberOfGapsInIndexSet:indexSet] + 1);
     }
@@ -1550,6 +1556,26 @@ static const double kProfileNameMultiplierForWindowItem = 0.08;
         return [NSIndexSet indexSet];
     }
     return result;
+}
+
+// Returns the number of gaps between the characters of |document| that
+// |lowercaseIndexes|, offsets in |lowercaseDocument|, which is
+// [document lowercaseString], cover. The gaps are counted in |document| as it
+// is shown, because lowercasing can turn one character into several code
+// units: “ix” matches the i and the x of “i̇x”, the lowercase form of “İx”,
+// but not the combining dot between them, which is part of the İ, so that
+// match has no gap. When the offsets cannot be converted, the gaps are
+// counted in |lowercaseDocument|.
+- (NSInteger)numberOfGapsInDocument:(NSString *)document
+                  lowercaseDocument:(NSString *)lowercaseDocument
+                            indexes:(NSIndexSet *)lowercaseIndexes {
+    NSIndexSet *indexes = [self indexesInDocument:document
+                    forIndexesInLowercaseDocument:lowercaseDocument
+                                          indexes:lowercaseIndexes];
+    if (indexes.count == 0) {
+        indexes = lowercaseIndexes;
+    }
+    return [self numberOfGapsInIndexSet:indexes];
 }
 
 - (NSInteger)numberOfGapsInIndexSet:(NSIndexSet *)indexSet {

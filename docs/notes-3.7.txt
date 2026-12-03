@@ -764,3 +764,9 @@ Bug Fixes:
   and highlight letters spread across its
   name, when the text you typed also appeared
   intact later in that name.
+- In Open Quickly, a name whose words begin
+  with the letters you typed, such as “ws”
+  for “Work Server”, ranked as highly as a
+  name that begins with those letters
+  together. It now ranks below names that
+  contain the letters together anywhere.
