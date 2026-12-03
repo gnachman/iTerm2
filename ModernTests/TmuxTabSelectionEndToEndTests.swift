@@ -54,7 +54,9 @@ final class TmuxTabSelectionEndToEndTests: XCTestCase, iTermWarningHandler {
             closeWarnings += 1
             return .alertFirstButtonReturn
         case "ClosingTmuxTabKillsTmuxWindows":
-            if let index = alert.buttons.firstIndex(where: { $0.title == "Kill" }) {
+            // The title -[PseudoTerminal killOrHideTmuxTab:] gives the button.
+            let kill = Bundle.main.localizedString(forKey: "PseudoTerminal.Kill", value: "Kill", table: nil)
+            if let index = alert.buttons.firstIndex(where: { $0.title == kill }) {
                 return NSApplication.ModalResponse(rawValue: NSApplication.ModalResponse.alertFirstButtonReturn.rawValue + index)
             }
             unexpectedWarnings.append("no Kill button: \(alert.buttons.map(\.title))")
