@@ -119,16 +119,22 @@ static BOOL CPKColorHasValidColorSpace(NSColor *color) {
     self.open = NO;
 }
 
+// A click opens the popover, but not the second click of a double-click. A click count of 0
+// is a click posted by software (such as automation) that didn't set one.
+static BOOL CPKIsSingleClick(NSEvent *event) {
+    return event.clickCount <= 1;
+}
+
 // Use mouseDown so this will work in a NSTableView.
 - (void)mouseDown:(NSEvent *)theEvent {
     _mouseDownLocation = [self convertPoint:theEvent.locationInWindow fromView:nil];
-    if (!self.delegate.isContinuous && theEvent.clickCount == 1) {
+    if (!self.delegate.isContinuous && CPKIsSingleClick(theEvent)) {
         [self openPopOver];
     }
 }
 
 - (void)mouseUp:(NSEvent *)theEvent {
-    if (self.delegate.isContinuous && theEvent.clickCount == 1) {
+    if (self.delegate.isContinuous && CPKIsSingleClick(theEvent)) {
         [self openPopOver];
     }
 }
