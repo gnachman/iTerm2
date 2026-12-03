@@ -15,7 +15,6 @@
 
 @implementation iTermFindPasteboard {
     NSString *_localValue;
-    // Non-nil only while notifying observers.
     NSString *_valueForObservers;
 }
 
@@ -86,16 +85,16 @@
 }
 
 - (void)updateObservers:(id _Nullable)sender internallyGenerated:(BOOL)internallyGenerated {
-    // Every session observes this and getting the value communicates with the pasteboard server, so
-    // get it once for all of them.
-    NSString *saved = _valueForObservers;
+    // Share one read across all sessions. If an observer posts a nested update,
+    // restore the outer query before notifying the remaining observers.
+    NSString *outerValue = _valueForObservers;
     _valueForObservers = self.stringValue;
     [[iTermSearchQueryDidChangeNotification notificationWithSender:sender
                                                internallyGenerated:internallyGenerated] post];
-    _valueForObservers = saved;
+    _valueForObservers = outerValue;
 }
 
-- (void)addObserver:(id)observer block:(void (^)(id sender, NSString *newValue, BOOL internallyGenerated))block {
+- (void)addObserver:(id)observer block:(void (^)(id _Nullable sender, NSString *newValue, BOOL internallyGenerated))block {
     __weak __typeof(self) weakSelf = self;
     [iTermSearchQueryDidChangeNotification subscribe:observer block:^(id sender, BOOL internallyGenerated) {
         __strong __typeof(self) strongSelf = weakSelf;
