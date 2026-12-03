@@ -992,6 +992,31 @@ exist before the first conversion.
   other lists keep it before the name. Defaults come from the list's own model.
 - The title bar path names the chosen profile after Profiles (“Profiles › Default › General”),
   in Settings only, and follows a change of profile or a rename.
+- Profiles › Colors (new window only, by the user's choice; the classic pane keeps its own code).
+  Framework additions it needed:
+  - Color wells: SettingsFormColorWell (the classic expression-bindable well) for profile colors,
+    storing continuously with the color's color space; bindings are read and written under the
+    color's stored name, and choosing a color drops a palette-owned binding of it.
+  - Light and dark variants: SettingsNodeContext.storedSetting(_:) maps a setting marked
+    appearanceVariants (on a control, or a custom view with edits) to “Name (Light)”/“Name
+    (Dark)” while the profile uses separate colors. SettingsPageViewController collects those
+    settings, resolves them in value(of:) and set(_:for:) (so conditions follow the edited mode
+    too), keeps PageContext.editedAppearance (the Editing menu; it follows the app's appearance),
+    and turns separate colors on or off through ProfileColorModes.
+  - PageContext.profileModel, for code that writes a profile in bulk (presets).
+  - A row of color wells leads with its wells and puts its title after them, like a checkbox
+    (the user's call: no wide gap); disabled wells draw at half opacity.
+  - inlineRefinement(_:): a control just after a checkbox's title, in its row, enabled while the
+    checkbox is on (“[✓] Use custom tab color [■]”).
+  - beside(_:): a custom view at the right of a section's box, beside its rows (the hue and
+    chroma chart, with a caption, next to the ANSI colors).
+  - Sliders stretch like string fields, lining up after the widest title in their group.
+  - Expression bindings for any bindable control (the form's checkbox is now the classic
+    SettingsCheckbox), wired in one place (bindExpression), per variant.
+  Layout differs from the classic pane by design: one color per row, checkbox-gated colors
+  inline after their checkbox (the cursor guide color now needs the guide on), the theme warnings as text rather
+  than a ⚠️ popover button, ANSI colors as rows of two wells under a Normal/Bright header. Presets
+  are ported to Swift (ColorPresetsButton) with iTermWarning for Save As and Delete.
 ## Phase 0b notes (snapshot tool research)
 
 - Panes: PreferencePanel `searchableViewControllers` (PreferencePanel.m:~1432; not in the

@@ -16,7 +16,7 @@ final class SettingsWindowTests: XCTestCase {
         let tree = SettingsNavigation.tree
         XCTAssertEqual(SettingsPageValidation.problems(in: tree, context: FakeSettingsConditionContext()), [])
         let pagesInTree = Set(tree.flatMap(\.pages).map { $0.page.identifier })
-        XCTAssertEqual(pagesInTree, Set(SettingsPageCatalog.all.map { $0.identifier }),
+        XCTAssertEqual(pagesInTree, Set((SettingsPageCatalog.all + SettingsPageCatalog.newWindowOnly).map { $0.identifier }),
                        "Every converted page should be in the new window, and only those")
     }
 

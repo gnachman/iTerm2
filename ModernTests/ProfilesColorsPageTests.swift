@@ -127,8 +127,10 @@ final class ProfilesColorsPageTests: XCTestCase {
         let controller = show(model)
         let tab = try well(controller, .tabColor)
         XCTAssertFalse(tab.isEnabled)
+        XCTAssertEqual(tab.alphaValue, 0.5, "A disabled well looks disabled")
         controller.editedAppearance = .dark
         XCTAssertTrue(tab.isEnabled)
+        XCTAssertEqual(tab.alphaValue, 1)
         XCTAssertEqual(try checkbox(controller, .useTabColor).state, .on)
     }
 
@@ -183,7 +185,7 @@ final class ProfilesColorsPageTests: XCTestCase {
         let menu = try XCTUnwrap(presets.menu)
         let index = try XCTUnwrap(menu.items.firstIndex { $0.identifier?.rawValue == name })
         menu.performActionForItem(at: index)
-        let preset = try XCTUnwrap(iTermColorPresets.presetWithName(name))
+        let preset = try XCTUnwrap(iTermColorPresets.preset(withName: name))
         let presetForeground = try XCTUnwrap(preset[KEY_FOREGROUND_COLOR])
         XCTAssertTrue(same(try profile(model)[KEY_FOREGROUND_COLOR], presetForeground))
 
@@ -193,5 +195,153 @@ final class ProfilesColorsPageTests: XCTestCase {
         iTermProfilePreferences.setObject(red, forKey: KEY_FOREGROUND_COLOR, inProfile: try profile(model), model: model)
         presets.menuDidClose(menu)
         XCTAssertTrue(same(try profile(model)[KEY_FOREGROUND_COLOR], presetForeground))
+    }
+
+    /// Checkboxes can be bound to expressions too, per mode.
+    func testCheckboxExpressionBindings() throws {
+        let model = makeModel([KEY_USE_SEPARATE_COLORS_FOR_LIGHT_AND_DARK_MODE: true])
+        let controller = show(model)
+        controller.editedAppearance = .dark
+        let useTab = try XCTUnwrap(try checkbox(controller, .useTabColor) as? SettingsFormCheckbox)
+        useTab.bindingDidChange?("user.tab")
+        let bindings = try XCTUnwrap(try profile(model)[KEY_BINDINGS] as? [String: Any])
+        XCTAssertEqual(bindings[KEY_USE_TAB_COLOR + COLORS_DARK_MODE_SUFFIX] as? String, "user.tab")
+        XCTAssertEqual(useTab.expression, "user.tab")
+        controller.editedAppearance = .light
+        XCTAssertNil(useTab.expression)
+    }
+
+    /// A preset with light and dark colors, chosen for a profile without separate colors, turns
+    /// them on, and each mode keeps the profile's other settings (such as minimum contrast).
+    func testPresetWithModesTurnsSeparateColorsOn() throws {
+        let model = makeModel([KEY_MINIMUM_CONTRAST: 0.5])
+        let controller = show(model)
+        let presets = try XCTUnwrap(controller.form?.control(forNodeIdentifier: "colors.presets") as? ColorPresetsButton)
+        let name = try XCTUnwrap(presets.presetNames.first { model.presetHasMultipleModes($0) })
+        let menu = try XCTUnwrap(presets.menu)
+        menu.performActionForItem(at: try XCTUnwrap(menu.items.firstIndex { $0.identifier?.rawValue == name }))
+        let stored = try profile(model)
+        XCTAssertEqual(stored[KEY_USE_SEPARATE_COLORS_FOR_LIGHT_AND_DARK_MODE] as? Bool, true)
+        XCTAssertEqual((stored[KEY_MINIMUM_CONTRAST + COLORS_DARK_MODE_SUFFIX] as? NSNumber)?.doubleValue, 0.5)
+        let preset = try XCTUnwrap(iTermColorPresets.preset(withName: name))
+        XCTAssertTrue(same(stored[KEY_FOREGROUND_COLOR + COLORS_DARK_MODE_SUFFIX],
+                           try XCTUnwrap(preset[KEY_FOREGROUND_COLOR + COLORS_DARK_MODE_SUFFIX])))
+    }
+
+    /// Closing the presets menu without choosing removes a color a preview added.
+    func testClosingThePresetsMenuRemovesPreviewedColors() throws {
+        let model = makeModel()
+        let controller = show(model)
+        let presets = try XCTUnwrap(controller.form?.control(forNodeIdentifier: "colors.presets") as? ColorPresetsButton)
+        let menu = try XCTUnwrap(presets.menu)
+        XCTAssertNil(try profile(model)[KEY_TAB_COLOR])
+        presets.menuWillOpen(menu)
+        iTermProfilePreferences.setObject(red, forKey: KEY_TAB_COLOR, inProfile: try profile(model), model: model)
+        presets.menuDidClose(menu)
+        XCTAssertNil(try profile(model)[KEY_TAB_COLOR])
+    }
+
+    /// A color well leads its row, with its title just after it (like a checkbox), and the ANSI
+    /// rows' two wells lead together.
+    func testWellsLeadTheirTitles() throws {
+        let controller = show(makeModel())
+        controller.view.frame = NSRect(x: 0, y: 0, width: 600, height: 2000)
+        controller.view.layoutSubtreeIfNeeded()
+        func title(beside view: NSView, _ text: String) throws -> NSTextField {
+            var row: NSView? = view
+            while let candidate = row, !(candidate is SettingsFormRowView) {
+                row = candidate.superview
+            }
+            let found = row?.subviews.compactMap { $0 as? NSTextField }.first { $0.stringValue == text }
+            return try XCTUnwrap(found, "No title \(text)")
+        }
+        let foreground = try well(controller, .foregroundColor)
+        let label = try title(beside: foreground, "Foreground")
+        let wellFrame = foreground.convert(foreground.bounds, to: nil)
+        let labelFrame = label.convert(label.bounds, to: nil)
+        XCTAssertLessThan(wellFrame.maxX, labelFrame.minX)
+        XCTAssertLessThan(labelFrame.minX - wellFrame.maxX, 12, "The title is just after the well")
+        XCTAssertEqual(wellFrame.midY, labelFrame.midY, accuracy: 1, "Centered beside its title")
+
+        let black = try well(controller, .ansi0Color).convert(NSRect(x: 0, y: 0, width: 44, height: 22), to: nil)
+        let brightBlack = try well(controller, .ansi8Color).convert(NSRect(x: 0, y: 0, width: 44, height: 22), to: nil)
+        XCTAssertEqual(brightBlack.minX - black.maxX, SettingsFormRenderer.colorWellSpacing, accuracy: 1)
+        XCTAssertEqual(black.minX, wellFrame.minX, accuracy: 1)
+    }
+
+    /// Sliders stretch to start a fixed margin after the widest title in their group, as string
+    /// fields do, and the ones in a group line up.
+    func testSlidersStretch() throws {
+        let controller = show(makeModel())
+        controller.view.frame = NSRect(x: 0, y: 0, width: 600, height: 2000)
+        controller.view.layoutSubtreeIfNeeded()
+        func frame(_ key: ProfileKey<Double>) throws -> NSRect {
+            let slider = try XCTUnwrap(controller.form?.control(for: SettingReference(key)))
+            return slider.convert(slider.bounds, to: nil)
+        }
+        let faint = try frame(.faintTextAlpha)
+        let contrast = try frame(.minimumContrast)
+        XCTAssertEqual(faint.minX, contrast.minX, accuracy: 1)
+        XCTAssertEqual(faint.width, contrast.width, accuracy: 1)
+        XCTAssertGreaterThan(faint.width, 200, "Wider than a slider's natural width")
+    }
+
+    /// A color a checkbox turns on is in the checkbox's row, just after its title, and the hue
+    /// chart is beside the ANSI colors.
+    func testInlineWellsAndTheHueChart() throws {
+        let controller = show(makeModel())
+        controller.view.frame = NSRect(x: 0, y: 0, width: 600, height: 2000)
+        controller.view.layoutSubtreeIfNeeded()
+        let box = try checkbox(controller, .useTabColor)
+        let tab = try well(controller, .tabColor)
+        XCTAssertTrue(tab.superview === box.superview, "Same row")
+        let title = try XCTUnwrap(box.superview?.subviews.compactMap { $0 as? SettingsFormCheckboxTitle }.first)
+        let titleFrame = title.convert(title.bounds, to: nil)
+        let tabFrame = tab.convert(tab.bounds, to: nil)
+        XCTAssertGreaterThan(tabFrame.minX, titleFrame.maxX)
+        XCTAssertLessThan(tabFrame.minX - titleFrame.maxX, 16)
+
+        let hue = try XCTUnwrap(controller.form?.control(forNodeIdentifier: "colors.hueVisualization"))
+        let hueFrame = hue.convert(hue.bounds, to: nil)
+        let bright = try well(controller, .ansi8Color)
+        let brightFrame = bright.convert(bright.bounds, to: nil)
+        XCTAssertGreaterThan(hueFrame.minX, brightFrame.maxX + 50, "At the right of the grid")
+        XCTAssertFalse(hue.isHiddenOrHasHiddenAncestor)
+    }
+
+    /// A click opens a well's picker, including a click posted by software with no click count
+    /// (as VoiceOver-free automation and VM testing post), but not a double-click's second click.
+    func testClicksOpenTheColorPicker() throws {
+        let window = NSWindow(contentRect: NSRect(x: -10000, y: -10000, width: 200, height: 100),
+                              styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        let well = SettingsFormColorWell(frame: NSRect(x: 20, y: 20, width: 44, height: 22),
+                                         colorSpace: NSColorSpace.sRGB)
+        well.isContinuous = true
+        window.contentView?.addSubview(well)
+        window.orderFront(nil)
+        defer {
+            window.orderOut(nil)
+        }
+        var opened = 0
+        well.willOpenPopover = { opened += 1 }
+        let target = try XCTUnwrap(well.hitTest(well.convert(NSPoint(x: 22, y: 11), to: well.superview)))
+        func click(count: Int) {
+            let location = well.convert(NSPoint(x: 22, y: 11), to: nil)
+            for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                let event = NSEvent.mouseEvent(with: type, location: location, modifierFlags: [],
+                                               timestamp: 0, windowNumber: window.windowNumber, context: nil,
+                                               eventNumber: 0, clickCount: count, pressure: 1)!
+                if type == .leftMouseDown {
+                    target.mouseDown(with: event)
+                } else {
+                    target.mouseUp(with: event)
+                }
+            }
+        }
+        click(count: 2)
+        XCTAssertEqual(opened, 0, "A double-click's second click doesn't open it")
+        click(count: 0)
+        XCTAssertEqual(opened, 1)
     }
 }

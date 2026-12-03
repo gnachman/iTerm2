@@ -266,6 +266,12 @@ extension SettingsLegacyPageHost: PageContext {
     var isEditingCurrentSession: Bool { false }
     var isEditingTmuxSession: Bool { false }
     var editedSession: SettingsEditedSession? { nil }
+    var profileModel: ProfileModel { profilePane?.profileModel() ?? ProfileModel.sharedInstance() }
+    // Light and dark variants aren't supported here (see checkSupported).
+    var editedAppearance: SettingsAppearanceVariant {
+        get { .current }
+        set { DLog("Light and dark variants aren't supported in the classic window") }
+    }
 
     func value(of setting: SettingReference) -> Any? {
         switch setting.scope {

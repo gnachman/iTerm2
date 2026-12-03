@@ -297,6 +297,8 @@
 #import "CapturedOutput.h"
 #import "TriggerController.h"
 #import "iTermDynamicProfileManager.h"
+#import "iTermColorPresets.h"
+#import "ProfilesColorsPreferencesViewController.h"
 #import "ITAddressBookMgr.h"
 #import "ProfileModelWrapper.h"
 #import "VT100Terminal+Testing.h"

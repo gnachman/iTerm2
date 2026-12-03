@@ -20,6 +20,7 @@
 //
 
 import AppKit
+import ColorPicker
 
 /// The views made for a page, and what keeps them up to date.
 final class SettingsForm {
@@ -130,6 +131,8 @@ private final class SettingsFormGroup {
     let container: NSView
     /// The stack of rows in the group's box.
     var rowsStack: NSStackView?
+    /// The rows' trailing edge at the box's, until a view beside them takes the end of the box.
+    var rowsTrailing: NSLayoutConstraint?
     var rows = [SettingsFormRow]()
     var separators = [NSView]()
     /// Controls that stretch (text fields for strings and the like) in rows with a title: they
@@ -151,6 +154,7 @@ private final class SettingsFormGroup {
         let offset = 10 + widest + titleGap
         for entry in aligned {
             (entry.control as? SettingsFormTextField)?.naturalWidth?.isActive = false
+            (entry.control as? SettingsFormSlider)?.naturalWidth?.isActive = false
             // Below the trailing stack's own hugging (just under defaultLow), so a control with an
             // intrinsic width (a pop-up) takes the row's spare room too, as a text field does.
             entry.control.setContentHuggingPriority(.init(200), for: .horizontal)
@@ -201,6 +205,9 @@ private final class SettingsFormRow {
 
 /// Builds a SettingsForm from a page's nodes.
 struct SettingsFormRenderer {
+    /// Between the color wells of a row of them.
+    static let colorWellSpacing: CGFloat = 8
+
     /// How far refinements are inset from what they refine.
     static let refinementIndent: CGFloat = 20
     /// A text field for a string.
@@ -346,6 +353,9 @@ private struct Builder {
             for child in children {
                 addRows(for: child, to: group)
             }
+            for view in node.beside {
+                addBeside(view, to: group)
+            }
             openGroup = nil
         case .group(let children):
             _ = visit(for: node)
@@ -377,6 +387,38 @@ private struct Builder {
             _ = visit(for: node)
             for child in children {
                 addRows(for: child, to: group, indent: indent)
+            }
+        case .row(let label, let controls) where !controls.isEmpty && controls.allSatisfy(\.isColorWellControl):
+            // Like a checkbox: the wells lead and the title follows, rather than the title at one
+            // end of the row and the wells across a wide gap at the other.
+            let rowVisit = visit(for: node)
+            let titleString = SettingsFormRenderer.withoutColon(label.string)
+            let title = makeTitle(titleString, toolTip: rowVisit.node.toolTip?.string)
+            var built = [SettingsFormItem]()
+            for (index, control) in controls.enumerated() {
+                checkSupported(control)
+                built.append(makeItem(for: control, accessibilityLabel: index == 0 ? titleString : nil))
+            }
+            let wells: NSView
+            if built.count == 1 {
+                wells = built[0].control
+            } else {
+                let stack = NSStackView(views: built.map(\.control))
+                stack.orientation = .horizontal
+                stack.spacing = SettingsFormRenderer.colorWellSpacing
+                stack.translatesAutoresizingMaskIntoConstraints = false
+                wells = stack
+            }
+            let row = addRow(to: group, title: title, leading: wells, centersLeading: true, indent: indent)
+            row.items += built
+            if built.count == 1 {
+                built[0].title = title
+                built[0].hideable = row.view.subviews
+            } else {
+                row.sharedTitle = title
+            }
+            for control in controls {
+                addRefinements(of: control, to: group, indent: indent)
             }
         case .row(let label, let controls):
             let rowVisit = visit(for: node)
@@ -421,8 +463,18 @@ private struct Builder {
             item.title = label
             let row = addRow(to: group, title: label, leading: item.control, indent: indent)
             row.items.append(item)
+            for refinement in node.refinements {
+                if refinement.inline {
+                    for child in refinement.children {
+                        addInline(child, after: label, in: row, accessibilityLabel: title.string)
+                    }
+                } else {
+                    for child in refinement.children {
+                        addRows(for: child, to: group, indent: indent + SettingsFormRenderer.refinementIndent)
+                    }
+                }
+            }
             item.hideable = row.view.subviews
-            addRefinements(of: node, to: group, indent: indent)
         case .label(let text):
             let nodeVisit = visit(for: node)
             let label = NSTextField(wrappingLabelWithString: text.string)
@@ -450,10 +502,59 @@ private struct Builder {
         }
     }
 
+    /// Puts a control just after a checkbox's title, in the checkbox's row.
+    private mutating func addInline(_ node: SettingsNode, after title: NSTextField, in row: SettingsFormRow,
+                                    accessibilityLabel: String) {
+        checkSupported(node)
+        let item = makeItem(for: node, accessibilityLabel: accessibilityLabel)
+        let control = item.control
+        control.translatesAutoresizingMaskIntoConstraints = false
+        row.view.addSubview(control)
+        // The title is as wide as its text, so the control follows it closely.
+        title.setContentHuggingPriority(.required, for: .horizontal)
+        var constraints = [
+            control.leadingAnchor.constraint(equalTo: title.trailingAnchor, constant: 8),
+            control.centerYAnchor.constraint(equalTo: title.centerYAnchor),
+            control.topAnchor.constraint(greaterThanOrEqualTo: row.view.topAnchor, constant: 5),
+            control.bottomAnchor.constraint(lessThanOrEqualTo: row.view.bottomAnchor, constant: -5),
+        ]
+        if let trailing = row.view.trailing {
+            constraints.append(control.trailingAnchor.constraint(lessThanOrEqualTo: trailing.leadingAnchor, constant: -12))
+        }
+        NSLayoutConstraint.activate(constraints)
+        row.items.append(item)
+        item.hideable = [control]
+    }
+
+    /// Puts a custom view at the right of a group's box, beside its rows, which then end before it.
+    private mutating func addBeside(_ node: SettingsNode, to group: SettingsFormGroup) {
+        checkSupported(node)
+        let item = makeItem(for: node, accessibilityLabel: nil)
+        guard let rows = group.rowsStack, let content = rows.superview else {
+            it_fatalError("\(Self.name(of: node)): a group has no box")
+        }
+        let view = item.control
+        view.translatesAutoresizingMaskIntoConstraints = false
+        content.addSubview(view)
+        group.rowsTrailing?.isActive = false
+        NSLayoutConstraint.activate([
+            rows.trailingAnchor.constraint(equalTo: view.leadingAnchor, constant: -4),
+            view.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -14),
+            // Centered beside the rows, or setting the box's height if it's taller.
+            view.centerYAnchor.constraint(equalTo: content.centerYAnchor),
+            view.topAnchor.constraint(greaterThanOrEqualTo: content.topAnchor, constant: 10),
+            view.bottomAnchor.constraint(lessThanOrEqualTo: content.bottomAnchor, constant: -10),
+        ])
+        item.hideable = [view]
+    }
+
     /// Whether an item's control stretches to line up with others in its group.
     private static func stretches(_ item: SettingsFormItem) -> Bool {
-        if case .textField(_, .string, _) = item.visit.node.kind {
+        switch item.visit.node.kind {
+        case .textField(_, .string, _), .slider:
             return true
+        default:
+            break
         }
         return item.control is SettingsFormStretchingView
     }
@@ -541,6 +642,8 @@ private struct Builder {
                                     accessibilityLabel: accessibilityLabel)
         case .textField(_, .string, let placeholder):
             item = makeStringField(visit: nodeVisit, placeholder: placeholder?.string)
+        case .colorWell(let binding):
+            item = makeColorWell(node: node, visit: nodeVisit, binding: binding)
         case .custom(let make):
             let view = make(context)
             let customItem = SettingsFormItem(visit: nodeVisit, control: view)
@@ -560,6 +663,10 @@ private struct Builder {
         default:
             it_fatalError("\(Self.name(of: node)): \(node.kind) isn't supported in the new Settings window yet")
         }
+        if let bindable = item.control as? (NSView & ExpressionBindableView),
+           case .setting(let setting)? = node.binding, setting.scope == .profile {
+            bindExpression(of: bindable, to: setting, item: item)
+        }
         item.control.toolTip = node.toolTip?.string
         if let accessibilityLabel {
             item.control.setAccessibilityLabel(accessibilityLabel)
@@ -569,6 +676,98 @@ private struct Builder {
         node.onBuild?(item.control, context)
         form.items.append(item)
         return item
+    }
+
+    /// A color well for a profile color. It stores as the user drags in its picker, keeps the
+    /// color's color space, and shows and edits the color's expression binding (in the profile's
+    /// bindings, under the color's stored name, so a light or dark variant has its own).
+    private func makeColorWell(node: SettingsNode, visit: SettingsNodeVisit, binding: SettingsBinding) -> SettingsFormItem {
+        guard case .setting(let setting) = binding else {
+            it_fatalError("\(Self.name(of: node)): only color wells for stored settings are supported")
+        }
+        let well = SettingsFormColorWell(frame: NSRect(x: 0, y: 0, width: 44, height: 22),
+                                         colorSpace: NSColorSpace.it_default())
+        well.alphaAllowed = node.alphaAllowed
+        well.isContinuous = true
+        well.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            well.widthAnchor.constraint(equalToConstant: 44),
+            well.heightAnchor.constraint(equalToConstant: 22),
+        ])
+        // As in the classic window: the popover closing could otherwise leave a search field
+        // remembering a first responder that's gone.
+        well.willClosePopover = { [weak well] in
+            well?.window?.makeFirstResponder(nil)
+        }
+        let item = SettingsFormItem(visit: visit, control: well)
+        let bindingsSetting = SettingReference(scope: .profile, name: KEY_BINDINGS)
+        item.showValue = { [weak well] value in
+            // Empty when the color has no value (as an optional color, such as the tab color, in
+            // a mode that doesn't set it).
+            well?.color = (value as? NSDictionary)?.colorValue()
+        }
+        well.onAction = { [weak context, weak form, weak item, weak well] in
+            guard let context, let item, let well, let color = well.color else {
+                return
+            }
+            Self.store(color.dictionaryValuePreservingColorSpace, for: item, form: form, context: context)
+            Self.clearPaletteBinding(of: setting, bindings: bindingsSetting, context: context)
+        }
+        return item
+    }
+
+    /// Shows and edits the expression a profile setting is bound to (in the profile's bindings,
+    /// under the setting's stored name, so a light or dark variant has its own), for a control
+    /// that can show one.
+    private func bindExpression(of view: NSView & ExpressionBindableView, to setting: SettingReference,
+                                item: SettingsFormItem) {
+        view.typeHelp = iTermProfilePreferences.typeHelp(forKey: setting.name)
+        let bindingsSetting = SettingReference(scope: .profile, name: KEY_BINDINGS)
+        let showValue = item.showValue
+        item.showValue = { [weak view, weak context] value in
+            showValue?(value)
+            guard let view, let context else {
+                return
+            }
+            let bindings = context.value(of: bindingsSetting) as? NSDictionary
+            view.expression = iTermProfilePreferences.expression(forBindingValue: bindings?[context.storedSetting(setting).name])
+        }
+        view.bindingDidChange = { [weak context, weak form, weak item] expression in
+            guard let context else {
+                return
+            }
+            var bindings = (context.value(of: bindingsSetting) as? [AnyHashable: Any]) ?? [:]
+            // A palette binding covers the color and its light and dark variants; a binding the
+            // user writes for one of them replaces it, rather than leaving the others behind.
+            let stored = context.storedSetting(setting).name
+            if iTermProfilePreferences.keyIsColor(stored) {
+                bindings = iTermProfilePreferences.bindings(bindings,
+                                                            byRemovingPaletteBindingsForBaseKey: iTermProfilePreferences.baseColorKey(forKey: stored))
+            }
+            bindings[stored] = expression
+            DLog("Bind \(stored) to \(expression ?? "nothing")")
+            context.set(bindings, for: bindingsSetting)
+            if let form {
+                form.refresh(in: context)
+            } else {
+                item?.refresh(in: context)
+            }
+        }
+    }
+
+    /// A color chosen in a well replaces a palette's binding of it (which would otherwise
+    /// change it back). A binding the user wrote is left alone.
+    private static func clearPaletteBinding(of setting: SettingReference, bindings bindingsSetting: SettingReference,
+                                            context: SettingsNodeContext) {
+        guard let bindings = context.value(of: bindingsSetting) as? [AnyHashable: Any], !bindings.isEmpty else {
+            return
+        }
+        let base = iTermProfilePreferences.baseColorKey(forKey: context.storedSetting(setting).name)
+        let updated = iTermProfilePreferences.bindings(bindings, byRemovingPaletteBindingsForBaseKey: base)
+        if !(updated as NSDictionary).isEqual(to: bindings) {
+            DLog("Clear the palette binding of \(base)")
+            context.set(updated, for: bindingsSetting)
+        }
     }
 
     /// A field for a whole number, with a stepper if the node has one. What's typed is stored as
@@ -689,7 +888,9 @@ private struct Builder {
         slider.maxValue = range.upperBound
         slider.isContinuous = true
         slider.translatesAutoresizingMaskIntoConstraints = false
-        slider.widthAnchor.constraint(equalToConstant: 160).isActive = true
+        // Until it lines up with the others in its group (alignStretchingControls).
+        slider.naturalWidth = slider.widthAnchor.constraint(equalToConstant: 160)
+        slider.naturalWidth?.isActive = true
         let field = SettingsFormTextField()
         field.alignment = .right
         field.translatesAutoresizingMaskIntoConstraints = false
@@ -811,18 +1012,24 @@ private struct Builder {
         rows.translatesAutoresizingMaskIntoConstraints = false
         box.contentView = NSView()
         box.contentView!.addSubview(rows)
+        let rowsTrailing = rows.trailingAnchor.constraint(equalTo: box.contentView!.trailingAnchor)
         NSLayoutConstraint.activate([
             rows.leadingAnchor.constraint(equalTo: box.contentView!.leadingAnchor),
-            rows.trailingAnchor.constraint(equalTo: box.contentView!.trailingAnchor),
+            rowsTrailing,
             rows.topAnchor.constraint(equalTo: box.contentView!.topAnchor),
-            rows.bottomAnchor.constraint(equalTo: box.contentView!.bottomAnchor),
+            // The box is as tall as its rows, or as a view beside them that's taller.
+            rows.bottomAnchor.constraint(lessThanOrEqualTo: box.contentView!.bottomAnchor),
         ])
+        let hug = rows.bottomAnchor.constraint(equalTo: box.contentView!.bottomAnchor)
+        hug.priority = .init(749)
+        hug.isActive = true
         container.addArrangedSubview(box)
         box.widthAnchor.constraint(equalTo: container.widthAnchor).isActive = true
         stack.addArrangedSubview(container)
         container.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
         let group = SettingsFormGroup(container: container)
         group.rowsStack = rows
+        group.rowsTrailing = rowsTrailing
         form.groups.append(group)
         return group
     }
@@ -830,8 +1037,10 @@ private struct Builder {
     /// Adds a row to a group's box. `title` (if any) goes on the leading side; controls are added
     /// to its trailing side with addTrailing.
     /// `leading` (a checkbox) goes before the title.
+    /// `leading` is a checkbox lined up with the title's first line, or with `centersLeading`, a
+    /// view with no text of its own (color wells) centered beside the title.
     private func addRow(to group: SettingsFormGroup, title: NSView?, leading: NSView? = nil,
-                        indent: CGFloat) -> SettingsFormRow {
+                        centersLeading: Bool = false, indent: CGFloat) -> SettingsFormRow {
         guard let rows = group.rowsStack else {
             it_fatalError("Group has no box")
         }
@@ -878,14 +1087,23 @@ private struct Builder {
                 leading.setContentHuggingPriority(.required, for: .horizontal)
                 leading.setContentCompressionResistancePriority(.required, for: .horizontal)
                 rowView.addSubview(leading)
-                constraints += [
-                    leading.leadingAnchor.constraint(equalTo: rowView.leadingAnchor, constant: 10 + indent),
-                    // Beside the title's first line, even when it wraps.
-                    leading.firstBaselineAnchor.constraint(equalTo: title.firstBaselineAnchor),
-                    leading.topAnchor.constraint(greaterThanOrEqualTo: rowView.topAnchor, constant: 8),
-                    // The label's text inset makes up the rest of a native checkbox's gap.
-                    title.leadingAnchor.constraint(equalTo: leading.trailingAnchor, constant: 3),
-                ]
+                constraints.append(leading.leadingAnchor.constraint(equalTo: rowView.leadingAnchor, constant: 10 + indent))
+                if centersLeading {
+                    constraints += [
+                        leading.centerYAnchor.constraint(equalTo: rowView.centerYAnchor),
+                        leading.topAnchor.constraint(greaterThanOrEqualTo: rowView.topAnchor, constant: 5),
+                        leading.bottomAnchor.constraint(lessThanOrEqualTo: rowView.bottomAnchor, constant: -5),
+                        title.leadingAnchor.constraint(equalTo: leading.trailingAnchor, constant: 8),
+                    ]
+                } else {
+                    constraints += [
+                        // Beside the title's first line, even when it wraps.
+                        leading.firstBaselineAnchor.constraint(equalTo: title.firstBaselineAnchor),
+                        leading.topAnchor.constraint(greaterThanOrEqualTo: rowView.topAnchor, constant: 8),
+                        // The label's text inset makes up the rest of a native checkbox's gap.
+                        title.leadingAnchor.constraint(equalTo: leading.trailingAnchor, constant: 3),
+                    ]
+                }
             } else {
                 constraints.append(title.leadingAnchor.constraint(equalTo: rowView.leadingAnchor,
                                                                   constant: 10 + indent))
@@ -971,13 +1189,16 @@ private struct Builder {
             }
         case .custom:
             break
-        case .popup, .popover, .sheet, .textField, .comboBox, .tokenField, .colorWell:
+        case .colorWell(let binding) where binding.reference?.scope != .profile:
+            it_fatalError("\(name): only color wells for profile settings are supported in the new Settings window")
+        case .colorWell:
+            break
+        case .popup, .popover, .sheet, .textField, .comboBox, .tokenField:
             it_fatalError("\(name): \(node.kind) isn't supported in the new Settings window yet")
         }
         var unsupported = [String]()
         if node.help != nil { unsupported.append("help") }
         if node.disabledValue != nil { unsupported.append("whenDisabled") }
-        if node.appearanceVariants { unsupported.append("appearanceVariants") }
         if node.allowsUnlistedValue { unsupported.append("allowsUnlistedValue") }
         if node.hasDefaultValue != nil { unsupported.append("hasDefaultValue") }
         if node.binding == nil, node.onChange != nil { unsupported.append("onChange on a node that edits nothing") }
@@ -1002,6 +1223,13 @@ private extension SettingsNode {
         }
         return false
     }
+
+    var isColorWellControl: Bool {
+        if case .colorWell = kind {
+            return true
+        }
+        return false
+    }
 }
 
 // MARK: - Views
@@ -1012,7 +1240,9 @@ final class SettingsFormRowView: NSView {
 }
 
 /// Controls that call a closure, so the form needn't be an Objective-C target.
-final class SettingsFormCheckbox: NSButton {
+/// A checkbox (the classic window's, which can be bound to an expression) that calls a closure
+/// when clicked.
+final class SettingsFormCheckbox: SettingsCheckbox {
     var onAction: (() -> Void)?
 
     init() {
@@ -1120,8 +1350,37 @@ final class SettingsFormTextField: NSTextField, NSTextFieldDelegate {
     }
 }
 
+/// A color well (the classic window's, which can be bound to an expression) that calls a closure
+/// when its color changes.
+final class SettingsFormColorWell: SettingsColorWell {
+    var onAction: (() -> Void)?
+
+    override init(frame frameRect: NSRect, colorSpace: NSColorSpace) {
+        super.init(frame: frameRect, colorSpace: colorSpace)
+        target = self
+        action = #selector(performOnAction(_:))
+    }
+
+    required init?(coder: NSCoder) {
+        it_fatalError("init(coder:) has not been implemented")
+    }
+
+    /// Faded while disabled, as other disabled controls look (the well itself doesn't change).
+    override var isEnabled: Bool {
+        didSet {
+            alphaValue = isEnabled ? 1 : 0.5
+        }
+    }
+
+    @objc private func performOnAction(_ sender: Any?) {
+        onAction?()
+    }
+}
+
 final class SettingsFormSlider: NSSlider {
     var onAction: (() -> Void)?
+    /// Its width until it stretches to line up with the others in its group.
+    fileprivate(set) var naturalWidth: NSLayoutConstraint?
 
     init() {
         super.init(frame: .zero)

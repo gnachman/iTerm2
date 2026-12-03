@@ -221,6 +221,14 @@ final class EditSessionGeneralPageTests: XCTestCase, iTermObject {
     }
 
     /// Recording a hotkey stores it and tells a tmux session.
+    /// The profile list has one column, so no header.
+    func testProfileListHasNoHeader() throws {
+        let (page, form) = render(context())
+        defer { withExtendedLifetime((page, form)) {} }
+        let chooser = try XCTUnwrap(form.control(forNodeIdentifier: "session.profile") as? EditSessionProfileChooser)
+        XCTAssertNil(chooser.list.tableView().headerView)
+    }
+
     func testHotkey() throws {
         let context = context()
         let (page, form) = render(context)

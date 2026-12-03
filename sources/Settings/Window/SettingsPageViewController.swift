@@ -28,6 +28,18 @@ final class SettingsPageViewController: NSViewController {
     /// The session Edit Session edits (see select(profileGuid:session:)).
     private(set) var editedSession: SettingsEditedSession?
     private var profileObservers = [NSObjectProtocol]()
+    /// The settings with light and dark variants on this page (appearanceVariants), by name.
+    private(set) var appearanceVariantSettings = Set<String>()
+    /// The variant edited when the profile has separate light and dark colors.
+    var editedAppearance = SettingsAppearanceVariant.current {
+        didSet {
+            if editedAppearance != oldValue {
+                DLog("Edit \(editedAppearance) colors")
+                form?.refresh(in: self)
+            }
+        }
+    }
+    private var appearanceObservation: NSKeyValueObservation?
 
     init(page: SettingsPage, profileModel: ProfileModel = ProfileModel.sharedInstance()) {
         self.page = page
@@ -132,6 +144,12 @@ final class SettingsPageViewController: NSViewController {
         let nodes = page.define()
         let problems = nodes.validate()
         it_assert(problems.isEmpty, "\(type(of: page).identifier): \(problems.joined(separator: "; "))")
+        nodes.walk { visit in
+            if visit.node.appearanceVariants {
+                let settings = (visit.node.setting.map { [$0] } ?? []) + visit.node.additionalEdits
+                appearanceVariantSettings.formUnion(settings.filter { $0.scope == .profile }.map(\.name))
+            }
+        }
         let form = SettingsFormRenderer(context: self).render(nodes)
         self.form = form
 
@@ -164,8 +182,47 @@ final class SettingsPageViewController: NSViewController {
         form.refresh(in: self)
     }
 
+    /// Whether the profile edited has separate light and dark colors.
+    private var usesSeparateColors: Bool {
+        guard let profile else {
+            return false
+        }
+        return iTermProfilePreferences.bool(forKey: KEY_USE_SEPARATE_COLORS_FOR_LIGHT_AND_DARK_MODE, inProfile: profile)
+    }
+
+    /// Turns separate light and dark colors on or off. Turning them on gives each mode the
+    /// shared colors (keeping any it already has); turning them off keeps the mode being edited.
+    private func setUsesSeparateColors(_ on: Bool, profile: [AnyHashable: Any]) {
+        let keys = Array(appearanceVariantSettings)
+        DLog("Separate light and dark colors: \(on)")
+        let dark = editedAppearance == .dark
+        let model = profileModel
+        iTermDynamicProfileManager.sharedInstance().performAtomically {
+            // Before the setting changes, or the copies would be made from defaults.
+            let values = on
+                ? ProfileColorModes.valuesForTurningModesOn(in: profile, keys: keys)
+                : ProfileColorModes.valuesForTurningModesOff(in: profile, keys: keys, dark: dark)
+            if !values.isEmpty {
+                iTermProfilePreferences.setObjectsFrom(values, removingKeys: [], inProfile: profile, model: model)
+            }
+            if let updated = self.profile {
+                iTermProfilePreferences.setObject(on, forKey: KEY_USE_SEPARATE_COLORS_FOR_LIGHT_AND_DARK_MODE,
+                                                  inProfile: updated, model: model)
+            }
+        }
+    }
+
     override func viewWillAppear() {
         super.viewWillAppear()
+        if !appearanceVariantSettings.isEmpty, appearanceObservation == nil {
+            // Shows the colors for the mode the app is in, now and as it changes.
+            editedAppearance = .current
+            appearanceObservation = NSApp.observe(\.effectiveAppearance) { [weak self] _, _ in
+                DispatchQueue.main.async {
+                    self?.editedAppearance = .current
+                }
+            }
+        }
         form?.refresh(in: self)
         page.pageWillAppear(context: self)
     }
@@ -235,7 +292,16 @@ extension SettingsPageViewController: PageContext {
     var isEditingCurrentSession: Bool { editedSession != nil }
     var isEditingTmuxSession: Bool { editedSession?.isTmux ?? false }
 
-    func value(of setting: SettingReference) -> Any? {
+    func storedSetting(_ setting: SettingReference) -> SettingReference {
+        guard setting.scope == .profile, appearanceVariantSettings.contains(setting.name), usesSeparateColors else {
+            return setting
+        }
+        return SettingReference(scope: .profile,
+                                name: ProfileColorModes.key(setting.name, dark: editedAppearance == .dark))
+    }
+
+    func value(of unresolved: SettingReference) -> Any? {
+        let setting = storedSetting(unresolved)
         switch setting.scope {
         case .global:
             return iTermPreferences.object(forKey: setting.name)
@@ -248,11 +314,17 @@ extension SettingsPageViewController: PageContext {
         }
     }
 
-    func set(_ value: Any?, for setting: SettingReference) {
+    func set(_ value: Any?, for unresolved: SettingReference) {
+        let setting = storedSetting(unresolved)
         if setting.scope == .profile {
             it_assert(isProfilePage, "\(setting): a profile setting on a page of global settings")
             guard let profile else {
                 DLog("No profile to store \(setting) in")
+                return
+            }
+            if setting.name == KEY_USE_SEPARATE_COLORS_FOR_LIGHT_AND_DARK_MODE, !appearanceVariantSettings.isEmpty {
+                warnIfDynamicSoon()
+                setUsesSeparateColors((value as? Bool) ?? false, profile: profile)
                 return
             }
             // Saves the model and posts kReloadAllProfiles, which updates sessions and the

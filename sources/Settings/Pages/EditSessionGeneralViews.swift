@@ -255,6 +255,8 @@ final class EditSessionProfileChooser: NSView, SettingsFormCustomView, ProfileLi
         list.delegate = self
         list.translatesAutoresizingMaskIntoConstraints = false
         list.setAccessibilityIdentifier("session.profiles")
+        // One column, so no header.
+        list.tableView().headerView = nil
         for button in [useButton, copyButton] {
             button.bezelStyle = .rounded
             button.isEnabled = false

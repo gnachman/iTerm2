@@ -75,6 +75,24 @@ protocol SettingsNodeContext: AnyObject, SettingsConditionContext {
     /// Stores a setting's value: a global setting, or the profile being edited's. Nil removes it.
     func set(_ value: Any?, for setting: SettingReference)
 
+    /// The setting as stored: for a setting with light and dark variants (appearanceVariants)
+    /// in a profile with separate light and dark colors, the variant being edited (“Foreground
+    /// Color (Dark)”); otherwise the setting itself. value(of:) and set(_:for:) take the setting
+    /// itself and resolve it.
+    func storedSetting(_ setting: SettingReference) -> SettingReference
+}
+
+extension SettingsNodeContext {
+    func storedSetting(_ setting: SettingReference) -> SettingReference { setting }
+}
+
+/// Which of a setting's light and dark variants a page edits.
+enum SettingsAppearanceVariant {
+    case light
+    case dark
+
+    /// The variant for the app's current appearance.
+    static var current: Self { NSApp.effectiveAppearance.it_isDark ? .dark : .light }
 }
 
 /// Help for a setting or section, shown in a popover.
@@ -229,6 +247,9 @@ struct SettingsNode {
         /// The type of value the condition tests, to check it against the refined setting.
         var conditionValueType: Any.Type?
         var children: [SettingsNode]
+        /// Shown just after the refined checkbox's title, in its row, rather than in rows of
+        /// their own below it.
+        var inline = false
     }
 
     var kind: Kind
@@ -236,6 +257,8 @@ struct SettingsNode {
     var enabledConditions = [SettingsEnabledCondition]()
     var visibleCondition: SettingsCondition?
     var refinements = [Refinement]()
+    /// Shown beside a section's rows, at the right of its box (see beside(_:)).
+    var beside = [SettingsNode]()
     /// Not disabled along with the control it refines (nor are the nodes inside it): neither the
     /// refined checkbox being off nor the refined control's own conditions disable it.
     var independent = false
@@ -308,16 +331,15 @@ struct SettingsNode {
     /// Every stored setting this node edits itself (not counting nodes inside it): its setting
     /// and its light and dark variants, or what a custom view says it edits.
     var editedSettings: [SettingReference] {
-        var result = [SettingReference]()
-        if let setting {
-            result.append(setting)
-            if appearanceVariants {
-                result += [COLORS_LIGHT_MODE_SUFFIX, COLORS_DARK_MODE_SUFFIX].map {
-                    SettingReference(scope: setting.scope, name: setting.name + $0)
-                }
+        let own = (setting.map { [$0] } ?? []) + additionalEdits
+        guard appearanceVariants else {
+            return own
+        }
+        return own.flatMap { setting in
+            [setting] + [COLORS_LIGHT_MODE_SUFFIX, COLORS_DARK_MODE_SUFFIX].map {
+                SettingReference(scope: setting.scope, name: setting.name + $0)
             }
         }
-        return result + additionalEdits
     }
 
     /// What the node is called: its display name, a checkbox's or button's title, a section's
@@ -645,6 +667,12 @@ extension SettingsNode {
         with { $0.refinements.append(Refinement(condition: condition, conditionValueType: nil, children: children)) }
     }
 
+    /// A control just after this checkbox's title, in its row, enabled only while the checkbox is
+    /// on (such as the color a “Use custom color” checkbox turns on).
+    func inlineRefinement(_ control: SettingsNode) -> Self {
+        with { $0.refinements.append(Refinement(condition: nil, conditionValueType: nil, children: [control], inline: true)) }
+    }
+
     /// Settings that refine this checkbox, enabled only when it's on.
     func refinedBy(_ children: [SettingsNode]) -> Self {
         with { $0.refinements.append(Refinement(condition: nil, conditionValueType: nil, children: children)) }
@@ -673,6 +701,10 @@ extension SettingsNode {
 
     /// Not offered by actions and triggers that toggle settings.
     func hiddenFromActions(_ value: Bool = true) -> Self { with { $0.hiddenFromActions = value } }
+
+    /// A custom view shown beside a section's rows, at the right of its box, as tall as it needs
+    /// (the rows take the rest of the width).
+    func beside(_ view: SettingsNode) -> Self { with { $0.beside.append(view) } }
 
     /// A color well that lets the user choose an alpha value.
     func alphaAllowed(_ value: Bool = true) -> Self { with { $0.alphaAllowed = value } }
@@ -878,6 +910,9 @@ extension SettingsNode {
         for child in node.children {
             walk(child, state: childState, visit)
         }
+        for view in node.beside {
+            walk(view, state: childState, visit)
+        }
 
         // Refinements are under the refined setting in the path, and enabled only when it allows:
         // when the refined control is enabled and, for a checkbox, checked.
@@ -951,7 +986,30 @@ extension SettingsNode {
         if updatesWhenEditingEnds, !isTextField {
             problems.append("\(name): updatesWhenEditingEnds on something other than a text field")
         }
-        if appearanceVariants, setting == nil {
+        if refinements.contains(where: \.inline) {
+            if case .checkbox = kind {
+            } else {
+                problems.append("\(name): an inline refinement on something other than a checkbox")
+            }
+            for refinement in refinements where refinement.inline {
+                for child in refinement.children where child.binding == nil {
+                    problems.append("\(name): an inline refinement that isn't a control")
+                }
+            }
+        }
+        if !beside.isEmpty {
+            if case .section = kind {
+            } else {
+                problems.append("\(name): beside(_:) on something other than a section")
+            }
+            for view in beside {
+                if case .custom = view.kind {
+                } else {
+                    problems.append("\(name): beside(_:) with something other than a custom view")
+                }
+            }
+        }
+        if appearanceVariants, setting == nil, additionalEdits.isEmpty {
             problems.append("\(name): appearanceVariants on something with no stored setting")
         }
         if case .popup(_, .fixed(let items), let storesTags, _) = kind {
@@ -972,7 +1030,7 @@ extension SettingsNode {
             let editsSettings = !additionalEdits.isEmpty
             var controlOnly = [String]()
             if hiddenFromActions { controlOnly.append("hiddenFromActions") }
-            if appearanceVariants { controlOnly.append("appearanceVariants") }
+            if appearanceVariants, !editsSettings { controlOnly.append("appearanceVariants") }
             if disabledValue != nil { controlOnly.append("whenDisabled") }
             if willChange != nil { controlOnly.append("willChange") }
             if onChange != nil, !editsSettings { controlOnly.append("onChange") }

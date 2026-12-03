@@ -42,35 +42,22 @@ final class ProfilesColorsPage: SettingsPage {
             text.visible(when: terminal),
             selection.visible(when: terminal),
             ansi.visible(when: terminal),
-            .section([
-                .row(LocalizedStringResource("Settings.Profiles.Colors.Badge",
-                                             defaultValue: "Badge:",
-                                             comment: "Label for the color of the badge, text drawn large in the corner of a session"),
-                     well(.badgeColor).alphaAllowed()),
-            ]).visible(when: terminal),
-            .section([
+            harmonize.visible(when: terminal),
+            .section(LocalizedStringResource("Settings.Profiles.Colors.Interface",
+                                             defaultValue: "Interface",
+                                             comment: "Header of the colors of parts of the window around the terminal: a session's tab and the border of the focused pane"), [
                 .checkbox(LocalizedStringResource("Settings.Profiles.Colors.UseTabColor",
                                                   defaultValue: "Use custom tab color",
                                                   comment: "Checkbox: whether a profile's sessions color their tabs"),
                           .useTabColor)
                     .appearanceVariants()
-                    .refinedBy([
-                        .row(LocalizedStringResource("Settings.Profiles.Colors.Tab",
-                                                     defaultValue: "Tab:",
-                                                     comment: "Label for the color of a session's tab"),
-                             well(.tabColor)),
-                    ]),
+                    .inlineRefinement(well(.tabColor)),
                 .checkbox(LocalizedStringResource("Settings.Profiles.Colors.UseActivePaneBorder",
                                                   defaultValue: "Border around active pane",
                                                   comment: "Checkbox: whether the focused split pane has a colored border"),
                           .useActivePaneBorder)
                     .appearanceVariants()
-                    .refinedBy([
-                        .row(LocalizedStringResource("Settings.Profiles.Colors.Pane",
-                                                     defaultValue: "Pane:",
-                                                     comment: "Label for the color of the border around the focused split pane"),
-                             well(.activePaneBorderColor)),
-                    ]),
+                    .inlineRefinement(well(.activePaneBorderColor)),
             ]),
         ]
     }
@@ -117,11 +104,11 @@ final class ProfilesColorsPage: SettingsPage {
                      (context as? PageContext)?.editedAppearance = tag == 1 ? .dark : .light
                  }))
                 .enabled(when: usesSeparateColors),
-            .label(LocalizedStringResource("ProfilesColors.ThemeForcesLightMode",
+            .label(LocalizedStringResource("Settings.Profiles.Colors.ThemeForcesLightMode",
                                            defaultValue: "Your theme always uses light mode, so the dark mode colors won’t be used unless you change the theme. You can change it in Settings > Appearance > General > Theme.",
                                            comment: "Warning shown in profile color settings when the app theme is set to a light theme, which overrides the system appearance"))
                 .visible(when: usesSeparateColors && Self.themeForces(dark: false)),
-            .label(LocalizedStringResource("ProfilesColors.ThemeForcesDarkMode",
+            .label(LocalizedStringResource("Settings.Profiles.Colors.ThemeForcesDarkMode",
                                            defaultValue: "Your theme always uses dark mode, so the light mode colors won’t be used unless you change the theme. You can change it in Settings > Appearance > General > Theme.",
                                            comment: "Warning shown in profile color settings when the app theme is set to a dark theme, which overrides the system appearance"))
                 .visible(when: usesSeparateColors && Self.themeForces(dark: true)),
@@ -171,15 +158,16 @@ final class ProfilesColorsPage: SettingsPage {
         return .section(LocalizedStringResource("Settings.Profiles.Colors.Cursor",
                                                 defaultValue: "Cursor",
                                                 comment: "Header of a profile's cursor colors"), [
-            .row(LocalizedStringResource("Settings.Profiles.Colors.Background",
-                                         defaultValue: "Background",
-                                         comment: "Label for a background color"),
-                 well(.cursorColor))
-                .enabled(when: colorsChosen),
+            // Foreground first, as in Defaults.
             .row(LocalizedStringResource("Settings.Profiles.Colors.Foreground",
                                          defaultValue: "Foreground",
                                          comment: "Label for a foreground (text) color"),
                  well(.cursorTextColor))
+                .enabled(when: colorsChosen),
+            .row(LocalizedStringResource("Settings.Profiles.Colors.Background",
+                                         defaultValue: "Background",
+                                         comment: "Label for a background color"),
+                 well(.cursorColor))
                 .enabled(when: colorsChosen),
             .checkbox(LocalizedStringResource("Settings.Profiles.Colors.SmartCursorColor",
                                               defaultValue: "Context-aware cursor color (affects box cursor only)",
@@ -220,12 +208,7 @@ final class ProfilesColorsPage: SettingsPage {
                                               comment: "Checkbox: whether a translucent bar highlights the cursor's line"),
                       .useCursorGuide)
                 .appearanceVariants()
-                .refinedBy([
-                    .row(LocalizedStringResource("Settings.Profiles.Colors.CursorGuide",
-                                                 defaultValue: "Cursor Guide:",
-                                                 comment: "Label for the color of the bar highlighting the cursor's line"),
-                         well(.cursorGuideColor).alphaAllowed()),
-                ]),
+                .inlineRefinement(well(.cursorGuideColor).alphaAllowed()),
             .row(LocalizedStringResource("Settings.Profiles.Colors.IMECursor",
                                          defaultValue: "Input Method Editor:",
                                          comment: "Label for the cursor color while typing with an input method (such as for Chinese or Japanese)"),
@@ -256,23 +239,13 @@ final class ProfilesColorsPage: SettingsPage {
                 .toolTip(LocalizedStringResource("Settings.Profiles.Colors.UseBoldColorToolTip",
                                                  defaultValue: "Enables the specified color for bold text. Also has the side-effect of using the bright version of ANSI colors for bold text in a “normal” ANSI color.",
                                                  comment: "Tooltip of the checkbox for a custom bold text color"))
-                .refinedBy([
-                    .row(LocalizedStringResource("Settings.Profiles.Colors.Bold",
-                                                 defaultValue: "Bold:",
-                                                 comment: "Label for the color of bold text"),
-                         well(.boldColor)),
-                ]),
+                .inlineRefinement(well(.boldColor)),
             .checkbox(LocalizedStringResource("Settings.Profiles.Colors.UseUnderlineColor",
                                               defaultValue: "Use custom underline color",
                                               comment: "Checkbox: whether underlines have a color of their own"),
                       .useUnderlineColor)
                 .appearanceVariants()
-                .refinedBy([
-                    .row(LocalizedStringResource("Settings.Profiles.Colors.Underlines",
-                                                 defaultValue: "Underlines:",
-                                                 comment: "Label for the color of underlines"),
-                         well(.underlineColor)),
-                ]),
+                .inlineRefinement(well(.underlineColor)),
             .row(LocalizedStringResource("Settings.Profiles.Colors.Links",
                                          defaultValue: "Links:",
                                          comment: "Label for the color of links (URLs)"),
@@ -304,6 +277,10 @@ final class ProfilesColorsPage: SettingsPage {
                                            defaultValue: "⚠️ Black & White Text Only",
                                            comment: "Shown when the minimum contrast slider is near its maximum, where text can only be black or white"))
                 .visible(when: .setting(.minimumContrast, .greaterThan(0.97 - 0.000_1))),
+            .row(LocalizedStringResource("Settings.Profiles.Colors.Badge",
+                                         defaultValue: "Badge:",
+                                         comment: "Label for the color of the badge, text drawn large in the corner of a session"),
+                 well(.badgeColor).alphaAllowed()),
         ])
     }
 
@@ -320,12 +297,7 @@ final class ProfilesColorsPage: SettingsPage {
                                               comment: "Checkbox: whether selected text has a color of its own"),
                       .useSelectedTextColor)
                 .appearanceVariants()
-                .refinedBy([
-                    .row(LocalizedStringResource("Settings.Profiles.Colors.Foreground",
-                                                 defaultValue: "Foreground",
-                                                 comment: "Label for a foreground (text) color"),
-                         well(.selectedTextColor)),
-                ]),
+                .inlineRefinement(well(.selectedTextColor)),
             .row(LocalizedStringResource("Settings.Profiles.Colors.SearchResults",
                                          defaultValue: "Search results:",
                                          comment: "Label for the background color of text found by Find"),
@@ -362,12 +334,19 @@ final class ProfilesColorsPage: SettingsPage {
                                                 comment: "Header of the 16 ANSI colors"),
             [.custom(id: "colors.ansiHeader") { _ in
                 AnsiColumnHeader(titles: [String(localized: normal), String(localized: bright)])
-            }] + rows + [
-                .custom(id: "colors.hueVisualization", edits: ansiSettings) { context in
-                    HueVisualizationRow(context: context, keys: ansiSettings)
-                }
-                .appearanceVariants(),
-                .checkbox(LocalizedStringResource("Settings.Profiles.Colors.Harmonize256",
+            }] + rows)
+            // The hue and chroma chart, at the right of the grid.
+            .beside(.custom(id: "colors.hueVisualization", edits: ansiSettings) { context in
+                HueVisualizationRow(context: context, keys: ansiSettings)
+            }
+            .appearanceVariants())
+    }
+
+    /// After the ANSI colors, in a box of its own so it has the box's width (the hue chart takes
+    /// the end of the colors' box).
+    private var harmonize: SettingsNode {
+        .section([
+            .checkbox(LocalizedStringResource("Settings.Profiles.Colors.Harmonize256",
                                                   defaultValue: "Select 8-bit colors to match ANSI colors",
                                                   comment: "Checkbox: whether the 256-color palette is chosen to go with the profile's ANSI colors"),
                           .harmonize256Colors)
@@ -375,7 +354,7 @@ final class ProfilesColorsPage: SettingsPage {
                     .toolTip(LocalizedStringResource("Settings.Profiles.Colors.Harmonize256ToolTip",
                                                      defaultValue: "When enabled the 256-color mode colors (aside from the 16 ANSI colors) will be selected to visually match well with the 8 “normal” ANSI colors. Otherwise, the standard RGB cube is used. Changes to this setting take effect when new sessions are created or existing sessions are reset.",
                                                      comment: "Tooltip of the checkbox that harmonizes the 256-color palette")),
-            ])
+        ])
     }
 
     // MARK: - Lifecycle
@@ -383,10 +362,10 @@ final class ProfilesColorsPage: SettingsPage {
     /// Sessions stop dimming inactive panes while the colors are being edited, so they can be
     /// seen as they are.
     func pageWillAppear(context: PageContext) {
-        NotificationCenter.default.post(name: NSNotification.Name("iTermColorPreferencesDidAppear"), object: nil)
+        NotificationCenter.default.post(name: NSNotification.Name(iTermColorPreferencesDidAppear), object: nil)
     }
 
     func pageWillDisappear(context: PageContext) {
-        NotificationCenter.default.post(name: NSNotification.Name("iTermColorPreferencesDidDisappear"), object: nil)
+        NotificationCenter.default.post(name: NSNotification.Name(iTermColorPreferencesDidDisappear), object: nil)
     }
 }

@@ -7,6 +7,7 @@
 //
 
 import AppKit
+import UniformTypeIdentifiers
 
 // MARK: - Color presets
 
@@ -29,7 +30,7 @@ final class ColorPresetsButton: NSPopUpButton, SettingsFormCustomView, NSMenuDel
         menu?.delegate = self
         rebuildMenu()
         rebuildObserver = NotificationCenter.default.addObserver(
-            forName: NSNotification.Name(kRebuildColorPresetsMenuNotification), object: nil, queue: .main) { [weak self] _ in
+            forName: .rebuildColorPresetsMenu, object: nil, queue: .main) { [weak self] _ in
                 self?.rebuildMenu()
             }
     }
@@ -65,8 +66,8 @@ final class ColorPresetsButton: NSPopUpButton, SettingsFormCustomView, NSMenuDel
         guard let menu else {
             return
         }
-        add(presets: iTermColorPresets.builtInColorPresets(), to: menu)
-        let custom = iTermColorPresets.customColorPresets()
+        add(presets: iTermColorPresets.builtInColorPresets() ?? [:], to: menu)
+        let custom = iTermColorPresets.customColorPresets() ?? [:]
         if !custom.isEmpty {
             menu.addItem(.separator())
             add(presets: custom, to: menu)
@@ -132,7 +133,7 @@ final class ColorPresetsButton: NSPopUpButton, SettingsFormCustomView, NSMenuDel
 
     /// Every color a preset can change, with and without light and dark suffixes.
     private static var presetKeys: [String] {
-        (ProfileModel.colorKeys(withModes: false) + ProfileModel.colorKeys(withModes: true)) ?? []
+        ProfileModel.colorKeys(withModes: false) + ProfileModel.colorKeys(withModes: true)
     }
 
     private func snapshotColors() -> [String: Any] {
@@ -157,7 +158,7 @@ final class ColorPresetsButton: NSPopUpButton, SettingsFormCustomView, NSMenuDel
                 if current != nil {
                     removed.append(key)
                 }
-            } else if !NSObject.object(saved as AnyObject, isEqualTo: current as AnyObject) {
+            } else if !NSObject.object(saved as? NSObject, isEqualTo: current as? NSObject) {
                 changed[key] = saved
             }
         }
@@ -200,25 +201,25 @@ final class ColorPresetsButton: NSPopUpButton, SettingsFormCustomView, NSMenuDel
     ]
 
     /// Whether the profile's colors are the preset's: both modes, or with `dark`, just one.
-    private func colorsEqual(preset: [String: Any], dark: Bool?) -> Bool {
+    private func colorsEqual(preset: [String: [String: Any]], dark: Bool?) -> Bool {
         guard let profile else {
             return false
         }
-        let presetHasModes = iTermColorPresetHasModes(preset as? iTermColorPreset)
+        let presetHasModes = iTermColorPresetHasModes(preset)
         let separate = usesSeparateColors
         func amended(_ key: String, _ modes: Bool, _ dark: Bool) -> String {
             modes ? ProfileColorModes.key(key, dark: dark) : key
         }
         let pairs: [(presetKey: String, profileKey: String)]
         if let dark {
-            pairs = (ProfileModel.colorKeys(withModes: false) ?? []).map {
+            pairs = ProfileModel.colorKeys(withModes: false).map {
                 (amended($0, presetHasModes, dark), amended($0, separate, dark))
             }
         } else {
             guard presetHasModes == separate else {
                 return false
             }
-            pairs = (ProfileModel.colorKeys(withModes: presetHasModes) ?? []).map { ($0, $0) }
+            pairs = ProfileModel.colorKeys(withModes: presetHasModes).map { ($0, $0) }
         }
         for (presetKey, profileKey) in pairs {
             let presetColor = (preset as NSDictionary).iterm_presetColor(withName: presetKey) as NSDictionary?
@@ -234,11 +235,11 @@ final class ColorPresetsButton: NSPopUpButton, SettingsFormCustomView, NSMenuDel
 
     func menuWillOpen(_ menu: NSMenu) {
         savedColors = snapshotColors()
-        let all = iTermColorPresets.allColorPresets()
+        let all = iTermColorPresets.allColorPresets() ?? [:]
         var found = false
         let presetItems = menu.items.filter { $0.action == #selector(loadPreset(_:)) }
         for item in presetItems {
-            guard let name = item.identifier?.rawValue, let preset = all[name] as? [String: Any] else {
+            guard let name = item.identifier?.rawValue, let preset = all[name] else {
                 item.state = .off
                 continue
             }
@@ -252,7 +253,7 @@ final class ColorPresetsButton: NSPopUpButton, SettingsFormCustomView, NSMenuDel
         if !found, usesSeparateColors {
             // Presets without modes that match the light or dark colors.
             for item in presetItems {
-                if let name = item.identifier?.rawValue, let preset = all[name] as? [String: Any],
+                if let name = item.identifier?.rawValue, let preset = all[name],
                    colorsEqual(preset: preset, dark: true) || colorsEqual(preset: preset, dark: false) {
                     item.state = .mixed
                 }
@@ -306,13 +307,16 @@ final class ColorPresetsButton: NSPopUpButton, SettingsFormCustomView, NSMenuDel
         let dark = editsDark
         DLog("Load color preset \(name), prompt=\(prompt)")
         if prompt, updatesBothModes(presetNamed: name, model: model) {
-            model.addColorPresetNamed(name, toProfile: profile, from: .light, to: .light)
-            if let updated = model.bookmark(withGuid: guid) {
-                model.addColorPresetNamed(name, toProfile: updated, from: .dark, to: .dark)
+            if !separate {
+                // As turning separate colors on does: each mode gets the shared values of the
+                // settings the preset doesn't change (such as minimum contrast).
+                context.set(true, for: SettingReference(ProfileKey<Bool>.useSeparateColorsForLightAndDarkMode))
             }
             if let updated = model.bookmark(withGuid: guid) {
-                iTermProfilePreferences.setObject(true, forKey: KEY_USE_SEPARATE_COLORS_FOR_LIGHT_AND_DARK_MODE,
-                                                  inProfile: updated, model: model)
+                model.addColorPresetNamed(name, toProfile: updated, from: .light, to: .light)
+            }
+            if let updated = model.bookmark(withGuid: guid) {
+                model.addColorPresetNamed(name, toProfile: updated, from: .dark, to: .dark)
             }
             return
         }
@@ -413,13 +417,15 @@ final class ColorPresetsButton: NSPopUpButton, SettingsFormCustomView, NSMenuDel
     /// Asks for a name, suggesting the custom preset most like the colors, and saves the colors
     /// under it (replacing a custom preset of that name).
     @objc private func savePreset(_ sender: Any?) {
-        let custom = iTermColorPresets.customColorPresets()
+        let custom = iTermColorPresets.customColorPresets() ?? [:]
         let field = NSComboBox(frame: NSRect(x: 0, y: 0, width: 300, height: 25))
         field.addItems(withObjectValues: custom.keys.sorted())
         let current = presetForCurrentColors()
         let similar = custom.keys
-            .map { name in (name, iTermColorPresets.difference(betweenPreset: current, andPreset: custom[name] as? [AnyHashable: Any] ?? [:],
-                                                              usingKeys: (custom[name] as? [String: Any]).map { Array($0.keys) } ?? [])) }
+            .map { name in
+                let preset = custom[name] ?? [:]
+                return (name, iTermColorPresets.differenceBetweenPreset(current, andPreset: preset, usingKeys: Array(preset.keys)))
+            }
             .min { $0.1 < $1.1 }
         field.stringValue = similar.flatMap { $0.1 <= 5 ? $0.0 : nil } ?? ""
 
@@ -453,7 +459,7 @@ final class ColorPresetsButton: NSPopUpButton, SettingsFormCustomView, NSMenuDel
 
     /// Asks which custom preset to delete. (The built-in ones can't be.)
     @objc private func deletePreset(_ sender: Any?) {
-        let custom = iTermColorPresets.customColorPresets()
+        let custom = iTermColorPresets.customColorPresets() ?? [:]
         guard !custom.isEmpty else {
             iTermWarning.show(withTitle: String(localized: "ProfilesColors.NoDeletablePresetsDetail",
                                                 defaultValue: "You cannot erase the built-in presets and no custom presets have been imported.",
@@ -500,15 +506,15 @@ final class ColorPresetsButton: NSPopUpButton, SettingsFormCustomView, NSMenuDel
 
 // MARK: - ANSI colors
 
-/// “Normal” and “Bright” over the two columns of ANSI color wells (each 44 points wide, 8 apart,
-/// at the end of the row).
+/// “Normal” and “Bright” over the two columns of ANSI color wells, which lead their rows (each
+/// well 44 points wide, SettingsFormRenderer.colorWellSpacing apart).
 final class AnsiColumnHeader: NSView, SettingsFormCustomView {
     init(titles: [String]) {
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
-        var trailing = trailingAnchor
+        var leading = leadingAnchor
         var constraints = [NSLayoutConstraint]()
-        for title in titles.reversed() {
+        for title in titles {
             let label = NSTextField(labelWithString: title)
             label.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
             label.textColor = .secondaryLabelColor
@@ -518,22 +524,19 @@ final class AnsiColumnHeader: NSView, SettingsFormCustomView {
             let column = NSLayoutGuide()
             addLayoutGuide(column)
             constraints += [
-                column.trailingAnchor.constraint(equalTo: trailing),
+                column.leadingAnchor.constraint(equalTo: leading),
                 column.widthAnchor.constraint(equalToConstant: 44),
                 label.centerXAnchor.constraint(equalTo: column.centerXAnchor),
                 label.topAnchor.constraint(equalTo: topAnchor),
                 label.bottomAnchor.constraint(equalTo: bottomAnchor),
-                label.leadingAnchor.constraint(greaterThanOrEqualTo: leadingAnchor),
             ]
-            trailing = column.leadingAnchor
-            // The next column's guide ends 8 points before this one.
             let gap = NSLayoutGuide()
             addLayoutGuide(gap)
             constraints += [
-                gap.trailingAnchor.constraint(equalTo: column.leadingAnchor),
-                gap.widthAnchor.constraint(equalToConstant: 8),
+                gap.leadingAnchor.constraint(equalTo: column.trailingAnchor),
+                gap.widthAnchor.constraint(equalToConstant: SettingsFormRenderer.colorWellSpacing),
             ]
-            trailing = gap.leadingAnchor
+            leading = gap.trailingAnchor
         }
         NSLayoutConstraint.activate(constraints)
         setAccessibilityElement(false)
@@ -547,7 +550,7 @@ final class AnsiColumnHeader: NSView, SettingsFormCustomView {
 }
 
 /// The hue and chroma of the ANSI colors (except black and white), which can be dragged to change
-/// them.
+/// them, with a caption.
 final class HueVisualizationRow: NSView, SettingsFormCustomView, HueVisualizationViewDelegate {
     private static let size: CGFloat = 203
     private let visualization = HueVisualizationView(frame: NSRect(x: 0, y: 0, width: size, height: size))
@@ -568,12 +571,24 @@ final class HueVisualizationRow: NSView, SettingsFormCustomView, HueVisualizatio
                                        comment: "Tooltip of a chart of the ANSI colors' hues and chromas")
         visualization.delegate = self
         addSubview(visualization)
+        let caption = NSTextField(labelWithString: String(localized: "Settings.Profiles.Colors.HueAndChroma",
+                                                          defaultValue: "Hue and Chroma",
+                                                          comment: "Caption under a chart of the ANSI colors' hues (the angle) and chromas (the distance from the center); dragging a dot changes its color"))
+        caption.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        caption.textColor = .secondaryLabelColor
+        caption.alignment = .center
+        caption.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(caption)
         NSLayoutConstraint.activate([
             visualization.widthAnchor.constraint(equalToConstant: Self.size),
             visualization.heightAnchor.constraint(equalToConstant: Self.size),
-            visualization.centerXAnchor.constraint(equalTo: centerXAnchor),
-            visualization.topAnchor.constraint(equalTo: topAnchor, constant: 4),
-            visualization.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -4),
+            visualization.leadingAnchor.constraint(equalTo: leadingAnchor),
+            visualization.trailingAnchor.constraint(equalTo: trailingAnchor),
+            visualization.topAnchor.constraint(equalTo: topAnchor),
+            caption.topAnchor.constraint(equalTo: visualization.bottomAnchor, constant: 4),
+            caption.centerXAnchor.constraint(equalTo: visualization.centerXAnchor),
+            caption.widthAnchor.constraint(lessThanOrEqualTo: visualization.widthAnchor),
+            caption.bottomAnchor.constraint(equalTo: bottomAnchor),
         ])
     }
 

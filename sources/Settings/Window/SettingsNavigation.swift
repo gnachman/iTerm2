@@ -37,7 +37,7 @@ enum SettingsNavigation {
         ]),
         .category("profiles", LocalizedStringResource("Settings.Navigation.Profiles", defaultValue: "Profiles", comment: "Title of the Profiles category in the Settings sidebar"), icon: .personCropCircle, profileScoped: true, [
             classic("profiles.general", LocalizedStringResource("Settings.Navigation.Profiles.General", defaultValue: "General", comment: "Title of Profiles › General in the Settings sidebar"), .pane(.profiles)),
-            classic("profiles.colors", LocalizedStringResource("Settings.Navigation.Profiles.Colors", defaultValue: "Colors", comment: "Title of Profiles › Colors in the Settings sidebar"), .setting("Use Tab Color")),
+            .page(ProfilesColorsPage.self),
             classic("profiles.text", LocalizedStringResource("Settings.Navigation.Profiles.Text", defaultValue: "Text", comment: "Title of Profiles › Text in the Settings sidebar"), .setting("ASCII Anti Aliased"))
                 .visible(when: .profileType(.terminal)),
             // Only browser profiles have web settings.

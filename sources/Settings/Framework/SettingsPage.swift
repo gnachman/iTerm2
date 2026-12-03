@@ -26,6 +26,14 @@ protocol PageContext: SettingsNodeContext {
     /// The session being edited, in Edit Session; nil elsewhere.
     var editedSession: SettingsEditedSession? { get }
 
+    /// Which variant of settings with light and dark variants (appearanceVariants) the page
+    /// edits when the profile has separate light and dark colors. Changing it shows that
+    /// variant's values.
+    var editedAppearance: SettingsAppearanceVariant { get set }
+
+    /// Where the profile being edited is (the shared model, or Edit Session's sessions' model).
+    var profileModel: ProfileModel { get }
+
     /// Shows the control for a setting, wherever it is.
     func reveal(_ setting: SettingReference)
 
