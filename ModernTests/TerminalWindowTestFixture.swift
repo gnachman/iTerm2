@@ -120,13 +120,6 @@ final class TerminalWindowTestFixture {
         closedWindows.append(ClosedWindow(window: window, testsFinishedBefore: testsFinished))
     }
 
-    /// Makes the next fixture wait for `window`, which a test closed itself
-    /// (a window a test opened through the app rather than a fixture), to be
-    /// freed, like the windows fixtures close.
-    static func noteClosedWindow(_ window: NSWindow) {
-        closedWindows.append(WeakWindow(window: window))
-    }
-
     /// A closed window is freed only once the run loop has run, and only if
     /// no newer window has been made first: once one has, the closed window
     /// (with all its views) lives until the test run ends, and every window
