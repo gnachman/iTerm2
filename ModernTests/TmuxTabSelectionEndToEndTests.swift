@@ -66,17 +66,9 @@ final class TmuxTabSelectionEndToEndTests: XCTestCase, iTermWarningHandler {
     }
 
     override func tearDown() {
-        for session in gatewaySessions {
-            session.tmuxController?.detach()
-        }
-        server?.kill()
-        for session in gatewaySessions {
-            // Find the window first: a terminated session no longer knows it.
-            let window = session.delegate?.realParentWindow()?.window
-            session.terminate()
-            window?.close()
-        }
+        let empty = TmuxWorkgroupEndToEndHarness.endGateways(gatewaySessions, server: server)
         gatewaySessions = []
+        XCTAssertEqual(empty, [], "windows left without a session")
         if let savedOpenTmuxWindowsIn {
             iTermPreferences.setInt(savedOpenTmuxWindowsIn, forKey: kPreferenceKeyOpenTmuxWindowsIn)
             self.savedOpenTmuxWindowsIn = nil
