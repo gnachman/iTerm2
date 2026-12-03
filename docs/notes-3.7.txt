@@ -622,3 +622,8 @@ Bug Fixes:
   closed it. It kept its web page process
   running and could use hundreds of megabytes of
   memory. Issue 13264.
+- A toolbelt tool that a script added stayed
+  blank after the script restarted, until you
+  hid the tool and showed it again. It now
+  keeps trying to load until the script is
+  ready.
