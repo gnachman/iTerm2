@@ -24,7 +24,10 @@ final class MultiTabMoveToNewWindowTests: XCTestCase {
 
     override func tearDown() {
         for terminal in newWindows {
-            terminal.window?.close()
+            if let window = terminal.window {
+                TerminalWindowTestFixture.noteClosedWindow(window)
+                window.close()
+            }
         }
         newWindows = []
         fixture?.close()
