@@ -7,34 +7,366 @@
 
 import Foundation
 
+@objc(iTermKittyPlaceholderDrawIndex)
+class KittyPlaceholderDrawIndex: NSObject {
+    private struct Key: Hashable {
+        let imageID: UInt32
+        let placementID: UInt32
+    }
+
+    private var draws = [Key: iTermKittyImageDraw]()
+
+    // Finds the virtual placement that Unicode placeholder cells show, as kitty's
+    // grman_put_cell_image does. Placeholders that name a placement id show the image's virtual
+    // placement with that id, or nothing when it has none. Placeholders with placement id 0 show
+    // one of the image's virtual placements: kitty takes the first in its own unordered table,
+    // and this takes the first in the order of `draws`.
+    @objc(initWithDraws:)
+    init(draws: [iTermKittyImageDraw]) {
+        for draw in draws.reversed() where draw.virtual {
+            if draw.placementID != 0 {
+                self.draws[Key(imageID: draw.imageID, placementID: draw.placementID)] = draw
+            }
+            self.draws[Key(imageID: draw.imageID, placementID: 0)] = draw
+        }
+    }
+
+    @objc(drawForImageID:placementID:)
+    func draw(imageID: UInt32, placementID: UInt32) -> iTermKittyImageDraw? {
+        return draws[Key(imageID: imageID, placementID: placementID)]
+    }
+}
+
+// Positions, for one frame, the placements that are relative to a virtual placement. As in
+// kitty (resolve_cell_ref in graphics.c), such a placement is relative to the topmost row and,
+// independently, the leftmost column of the cells where the virtual placement's image is shown by
+// Unicode placeholders, and it is not drawn when no such cell is shown.
+//
+// Only the lines of the frame are scanned. kitty also remembers placeholder cells that have
+// scrolled out of view into the scrollback, so when the top of a block of placeholders scrolls
+// above the visible area kitty keeps the placement where it was, while here it moves down to the
+// topmost placeholder row still visible.
+@objc(iTermKittyPlaceholderAnchors)
+final class KittyPlaceholderAnchors: NSObject {
+    // Used by addRuns(inLine:width:externalAttributes:absLine:) to find the virtual placement
+    // that a run shows.
+    private let index: KittyPlaceholderDrawIndex?
+    // In pixels.
+    private let cellSize: NSSize
+    // Virtual placement refId -> the topmost absolute line and leftmost column where its image
+    // is shown.
+    private var anchors = [Int: (line: Int64, column: Int64)]()
+
+    // Whether any of `draws` needs placeholder positions. Renderers scan for placeholders only
+    // when this is true.
+    @objc(drawsNeedAnchors:)
+    static func drawsNeedAnchors(_ draws: [iTermKittyImageDraw]) -> Bool {
+        return draws.contains { $0.anchorRefId != 0 }
+    }
+
+    // Whether a view that redraws only its changed lines must redraw everything when some line
+    // changed. A draw placed by placeholders moves when they do, and its old and new rows need
+    // not be among the changed lines, so while any draw is placed that way every change redraws
+    // everything. Telling whether the placeholders really moved would mean scanning every
+    // visible line on each refresh, which costs about as much as the redraw.
+    @objc(refreshNeedsFullRedrawWithDraws:)
+    static func refreshNeedsFullRedraw(draws: [iTermKittyImageDraw]) -> Bool {
+        return drawsNeedAnchors(draws)
+    }
+
+    // `cellSize` is in pixels, the unit of the draws' frames.
+    @objc(initWithIndex:cellSize:)
+    init(index: KittyPlaceholderDrawIndex?, cellSize: NSSize) {
+        self.index = index
+        self.cellSize = cellSize
+    }
+
+    // Records a run of placeholder cells on absolute line `line`, starting at `column`, that shows
+    // `length` columns of row `imageRow` of `draw`'s image box from column `imageColumn`.
+    @objc(addRunWithDraw:line:column:imageColumn:imageRow:length:)
+    func addRun(draw: iTermKittyImageDraw,
+                line: Int64,
+                column: Int32,
+                imageColumn: Int32,
+                imageRow: Int32,
+                length: Int32) {
+        guard let start = Self.firstCellShowingImage(draw: draw,
+                                                     cellSize: cellSize,
+                                                     column: Int64(column),
+                                                     imageColumn: Int64(imageColumn),
+                                                     imageRow: Int64(imageRow),
+                                                     length: Int64(length)) else {
+            return
+        }
+        let cell = (line: line + start.rows, column: start.column)
+        if let existing = anchors[draw.refId] {
+            anchors[draw.refId] = (line: min(existing.line, cell.line), column: min(existing.column, cell.column))
+        } else {
+            anchors[draw.refId] = cell
+        }
+    }
+
+    // Calls `body` with each run of placeholder cells in the first `width` cells of `line`, from
+    // left to right, as iTermKittyPlaceholderScannerAddCell finds them.
+    static func enumerateRuns(inLine line: UnsafePointer<screen_char_t>,
+                              width: Int32,
+                              externalAttributes: iTermExternalAttributeIndexReading?,
+                              _ body: (iTermKittyPlaceholderRun) -> Void) {
+        var scanner = iTermKittyPlaceholderScanner()
+        iTermKittyPlaceholderScannerInit(&scanner)
+        var current: iTermKittyPlaceholderRun?
+        for i in 0..<Int(max(0, width)) {
+            guard line[i].image != 0 && line[i].virtualPlaceholder != 0 else {
+                continue
+            }
+            var cell = iTermKittyPlaceholderCell()
+            guard iTermKittyPlaceholderScannerAddCell(&scanner, line + i, externalAttributes?[i], Int32(i), &cell) else {
+                continue
+            }
+            if !cell.startsRun.boolValue, var run = current {
+                run.length += 1
+                current = run
+                continue
+            }
+            if let current {
+                body(current)
+            }
+            current = iTermKittyPlaceholderRun(screenColumn: Int32(i),
+                                               length: 1,
+                                               imageColumn: cell.imageColumn,
+                                               imageRow: cell.imageRow,
+                                               imageID: cell.imageID,
+                                               placementID: cell.placementID)
+        }
+        if let current {
+            body(current)
+        }
+    }
+
+    // Finds the placeholder runs in a line of `width` cells on absolute line `absLine` and records
+    // those that show a virtual placement.
+    @objc(addRunsInLine:width:externalAttributes:absLine:)
+    func addRuns(inLine line: UnsafePointer<screen_char_t>,
+                 width: Int32,
+                 externalAttributes: iTermExternalAttributeIndexReading?,
+                 absLine: Int64) {
+        Self.enumerateRuns(inLine: line, width: width, externalAttributes: externalAttributes) { run in
+            guard let draw = index?.draw(imageID: run.imageID, placementID: run.placementID) else {
+                return
+            }
+            addRun(draw: draw,
+                   line: absLine,
+                   column: run.screenColumn,
+                   imageColumn: run.imageColumn,
+                   imageRow: run.imageRow,
+                   length: run.length)
+        }
+    }
+
+    // `draws` with each draw relative to a virtual placement replaced by a copy at its place on
+    // the screen, or left out when no placeholder cell of that virtual placement was recorded.
+    @objc(positionedDraws:)
+    func positionedDraws(_ draws: [iTermKittyImageDraw]) -> [iTermKittyImageDraw] {
+        return draws.compactMap { draw in
+            guard draw.anchorRefId != 0 else {
+                return draw
+            }
+            guard let anchor = anchors[draw.anchorRefId] else {
+                return nil
+            }
+            return draw.positioned(by: NSPoint(x: CGFloat(anchor.column) * cellSize.width,
+                                               y: CGFloat(anchor.line) * cellSize.height))
+        }
+    }
+
+    // The Metal renderer's positioning: `runs` are the frame's placeholder runs, whose rows count
+    // from the frame's first row, absolute line `firstVisibleAbsLine`. A run may cover several
+    // rows (see KittyImageRun.rowCount); each row is recorded on its own line.
+    static func positionedDraws(_ draws: [iTermKittyImageDraw],
+                                runs: [KittyImageRun],
+                                firstVisibleAbsLine: Int64,
+                                cellSize: NSSize) -> [iTermKittyImageDraw] {
+        guard drawsNeedAnchors(draws) else {
+            return draws
+        }
+        let anchors = KittyPlaceholderAnchors(index: nil, cellSize: cellSize)
+        for run in runs {
+            for row in 0..<run.rowCount {
+                anchors.addRun(draw: run.draw,
+                               line: firstVisibleAbsLine + Int64(run.destCoord.y) + Int64(row),
+                               column: run.destCoord.x,
+                               imageColumn: run.sourceCoord.x,
+                               imageRow: run.sourceCoord.y + row,
+                               length: run.length)
+            }
+        }
+        return anchors.positionedDraws(draws)
+    }
+
+    // The legacy renderer's positioning: scans the lines in `lines`, which count from the first
+    // line still in the scrollback, so line n is absolute line n + `totalScrollbackOverflow`.
+    // `line` gives a line's cells (or nil) and `externalAttributes` its external attributes.
+    @objc(positionedDraws:index:cellSize:lines:totalScrollbackOverflow:width:line:externalAttributes:)
+    static func positionedDraws(_ draws: [iTermKittyImageDraw],
+                                index: KittyPlaceholderDrawIndex?,
+                                cellSize: NSSize,
+                                lines: NSRange,
+                                totalScrollbackOverflow: Int64,
+                                width: Int32,
+                                line: (Int32) -> UnsafePointer<screen_char_t>?,
+                                externalAttributes: (Int32) -> iTermExternalAttributeIndexReading?) -> [iTermKittyImageDraw] {
+        guard drawsNeedAnchors(draws), lines.location != NSNotFound else {
+            return draws
+        }
+        let anchors = KittyPlaceholderAnchors(index: index, cellSize: cellSize)
+        for i in lines.location..<NSMaxRange(lines) {
+            let lineNumber = Int32(clamping: i)
+            guard let cells = line(lineNumber) else {
+                continue
+            }
+            anchors.addRuns(inLine: cells,
+                            width: width,
+                            externalAttributes: externalAttributes(lineNumber),
+                            absLine: Int64(i) + totalScrollbackOverflow)
+        }
+        return anchors.positionedDraws(draws)
+    }
+
+    // The first cell of a run of placeholder cells that shows part of the image, as an offset in
+    // columns from the run's first cell and in rows (0 or 1) from its line, or nil when the whole
+    // run is in the empty space around the image. This is kitty's grman_put_cell_image: the image
+    // is fit, keeping its aspect ratio, in a box of the placement's columns and rows and centered
+    // there, and kitty makes no cell image for a run wholly outside the image and starts one that
+    // begins in the space left of or above the image at its first cell that reaches the image.
+    private static func firstCellShowingImage(draw: iTermKittyImageDraw,
+                                              cellSize: NSSize,
+                                              column: Int64,
+                                              imageColumn: Int64,
+                                              imageRow: Int64,
+                                              length: Int64) -> (column: Int64, rows: Int64)? {
+        let imageWidth = Double(draw.image.size.width)
+        let imageHeight = Double(draw.image.size.height)
+        let cellWidth = Double(cellSize.width)
+        let cellHeight = Double(cellSize.height)
+        let boxColumns = Double(draw.placementSize.width)
+        let boxRows = Double(draw.placementSize.height)
+        guard imageWidth > 0, imageHeight > 0, cellWidth > 0, cellHeight > 0, length > 0 else {
+            return nil
+        }
+        let scale: Double
+        var xOffset = 0.0
+        var yOffset = 0.0
+        if imageWidth * boxRows * cellHeight > imageHeight * boxColumns * cellWidth {
+            scale = boxColumns * cellWidth / imageWidth
+            yOffset = (boxRows * cellHeight - imageHeight * scale) / 2
+        } else {
+            scale = boxRows * cellHeight / imageHeight
+            xOffset = (boxColumns * cellWidth - imageWidth * scale) / 2
+        }
+        guard scale > 0 else {
+            return nil
+        }
+        // kitty computes these values in 32-bit floats and this code computes them in 64-bit
+        // doubles, so where an edge falls exactly on a cell boundary the two can pick different
+        // cells.
+        var sourceX = (Double(imageColumn) * cellWidth - xOffset) / scale
+        var sourceY = (Double(imageRow) * cellHeight - yOffset) / scale
+        var sourceWidth = Double(length) * cellWidth / scale
+        var sourceHeight = cellHeight / scale
+        var columns = length
+        var rows = Int64(1)
+        var startColumn = column
+        var startRow = Int64(0)
+        if sourceX < 0 {
+            sourceWidth += sourceX
+            let skipped = Int64(floor(-sourceX * scale / cellWidth))
+            if columns <= skipped {
+                return nil
+            }
+            startColumn += skipped
+            columns -= skipped
+            sourceX = 0
+        }
+        if sourceY < 0 {
+            sourceHeight += sourceY
+            let skipped = Int64(floor(-sourceY * scale / cellHeight))
+            if rows <= skipped {
+                return nil
+            }
+            startRow += skipped
+            rows -= skipped
+            sourceY = 0
+        }
+        if sourceX + sourceWidth > imageWidth {
+            let redundant = Int64(floor((sourceX + sourceWidth - imageWidth) * scale / cellWidth))
+            if columns <= redundant {
+                return nil
+            }
+        }
+        if sourceY + sourceHeight > imageHeight {
+            let redundant = Int64(floor((sourceY + sourceHeight - imageHeight) * scale / cellHeight))
+            if rows <= redundant {
+                return nil
+            }
+        }
+        return (startColumn, startRow)
+    }
+}
+
 // A sequence of draws to perform based on adjacent unicode placeholders.
 @objc(iTermKittyImageRun)
 class KittyImageRun: NSObject {
     let draw: iTermKittyImageDraw
     let sourceCoord: VT100GridCoord
     let destCoord: VT100GridCoord
-    @objc var length: UInt
+    private(set) var length: Int32 = 1
+    // The number of rows, one below another, that this run covers with the same columns.
+    fileprivate var rowCount: Int32 = 1
 
     override var description: String {
         return "<KittyImageRun: \(it_addressString) source=\(VT100GridCoordDescription(sourceCoord)) dest=\(VT100GridCoordDescription(destCoord)) draw=\(draw.description)>"
     }
-    @objc(initWithDraw:sourceCoord:destCoord:length:)
+    @objc(initWithDraw:sourceCoord:destCoord:)
     init(draw: iTermKittyImageDraw,
          sourceCoord: VT100GridCoord,
-         destCoord: VT100GridCoord,
-         length: UInt) {
+         destCoord: VT100GridCoord) {
         self.draw = draw
         self.sourceCoord = sourceCoord
         self.destCoord = destCoord
-        self.length = length
+    }
+
+    // Builds a run covering `rowCount` rows at once, for tests.
+    static func forTesting(draw: iTermKittyImageDraw,
+                           sourceCoord: VT100GridCoord,
+                           destCoord: VT100GridCoord,
+                           rowCount: Int32) -> KittyImageRun {
+        let run = KittyImageRun(draw: draw, sourceCoord: sourceCoord, destCoord: destCoord)
+        run.rowCount = rowCount
+        return run
+    }
+
+    @objc(extendWithDraw:sourceCoord:destCoord:)
+    func extend(draw: iTermKittyImageDraw, sourceCoord: VT100GridCoord, destCoord: VT100GridCoord) -> Bool {
+        guard self.draw === draw,
+              self.sourceCoord.y == sourceCoord.y, self.sourceCoord.x + length == sourceCoord.x,
+              self.destCoord.y == destCoord.y, self.destCoord.x + length == destCoord.x else {
+            return false
+        }
+        length += 1
+        return true
     }
 }
 
 @objc(iTermKittyImageRendererTransientState)
 class KittyImageRendererTransientState: iTermMetalCellRendererTransientState {
     fileprivate var draws = [iTermKittyImageDraw]()
+    // The draws with those relative to a virtual placement put in their place for this frame,
+    // from the placeholder runs. Set on the first pass of the frame.
+    fileprivate var positionedDraws: [iTermKittyImageDraw]?
+    // The absolute line number of the frame's first row, which runs count rows from.
+    @objc var firstVisibleAbsLine = Int64(0)
     fileprivate var textures = ReferenceContainer<[UUID: MTLTexture]>([:])
-    // The renderer draws this transient state once per z-range (three times per frame), all sharing
+    // The renderer draws this transient state once per layer (three times per frame), all sharing
     // the same draws. Prune the shared texture cache only on the first pass of the frame.
     fileprivate var didPruneTextures = false
     fileprivate var cellRenderer: iTermMetalCellRenderer!
@@ -55,10 +387,15 @@ class KittyImageRendererTransientState: iTermMetalCellRendererTransientState {
     @objc(addRuns:)
     func add(runs: [KittyImageRun]) {
         DLog("KittyImageRendererTransientState.add(runs:): adding \(runs.count) runs")
-        for (i, run) in runs.enumerated() {
-            DLog("  run[\(i)]: imageID=\(run.draw.imageID) (0x\(String(run.draw.imageID, radix: 16))) sourceCoord=\(VT100GridCoordDescription(run.sourceCoord)) destCoord=\(VT100GridCoordDescription(run.destCoord)) length=\(run.length)")
+        for run in runs {
+            if let last = self.runs.last, last.draw === run.draw, last.length == run.length,
+               last.sourceCoord.x == run.sourceCoord.x, last.sourceCoord.y + last.rowCount == run.sourceCoord.y,
+               last.destCoord.x == run.destCoord.x, last.destCoord.y + last.rowCount == run.destCoord.y {
+                last.rowCount += 1
+            } else {
+                self.runs.append(run)
+            }
         }
-        self.runs.append(contentsOf: runs)
     }
 
     struct Operation {
@@ -68,33 +405,63 @@ class KittyImageRendererTransientState: iTermMetalCellRendererTransientState {
         var quad: MTLBuffer
     }
 
-    fileprivate func enumerateOperations(zRange: Range<Int>, closure: (Operation) -> ()) {
-        DLog("enumerateOperations: zRange=\(zRange) draws.count=\(draws.count) runs.count=\(runs.count)")
-        let screenOrigin = scaledVisibleRect.origin.addingY(-configuration.extraMargins.top)
-        for (i, draw) in draws.enumerated() {
-            let texture = texture(for: draw)
-            guard let texture else {
-                DLog("enumerateOperations: draw[\(i)] imageID=\(draw.imageID) - no texture, skipping")
-                continue
-            }
-            guard zRange.contains(Int(clamping: draw.zIndex)) else {
-                DLog("enumerateOperations: draw[\(i)] imageID=\(draw.imageID) - zIndex \(draw.zIndex) not in range, skipping")
-                continue
-            }
-            if draw.virtual {
-                DLog("enumerateOperations: draw[\(i)] imageID=\(draw.imageID) - virtual, skipping (handled via runs)")
-                continue
-            }
+    // The quad, in the viewport's pixels with the y axis pointing up, where a draw goes.
+    // `destinationFrame` is the draw's frame in pixels from the top left of the grid, including
+    // the scrollback. `scaledVisibleRect` is the visible part of the document in pixels,
+    // `extraTopMargin` the extra space above the first row, `leftMargin` the width in pixels of
+    // the margin left of the first column, and `scrollbackOverflowHeight` the height in pixels of
+    // the lines that have left the scrollback.
+    static func quadFrame(destinationFrame: NSRect,
+                          scaledVisibleRect: NSRect,
+                          extraTopMargin: CGFloat,
+                          leftMargin: CGFloat,
+                          scrollbackOverflowHeight: CGFloat,
+                          viewportHeight: CGFloat) -> NSRect {
+        var frame = destinationFrame
+        frame.shiftY(by: -scrollbackOverflowHeight)
+        // The other cell renderers put column n at the left margin plus n cell widths (they add
+        // the margin in their vertex shaders; this renderer's shader adds nothing), so the frame,
+        // which is measured from the first column, moves right by the margin.
+        frame.origin.x += leftMargin
+        let screenOrigin = scaledVisibleRect.origin.addingY(-extraTopMargin)
+        return frame.translatedToOrigin(screenOrigin).flipped(in: viewportHeight)
+    }
+
+    // The draws with those relative to a virtual placement given their place from this frame's
+    // placeholder runs. The runs are read only when some draw needs them.
+    private func drawsPositionedByRuns() -> [iTermKittyImageDraw] {
+        if let positionedDraws {
+            return positionedDraws
+        }
+        let result = KittyPlaceholderAnchors.positionedDraws(draws,
+                                                             runs: runs,
+                                                             firstVisibleAbsLine: firstVisibleAbsLine,
+                                                             cellSize: cellConfiguration.cellSize)
+        positionedDraws = result
+        return result
+    }
+
+    fileprivate func enumerateOperations(layer: KittyImageLayer, closure: (Operation) -> ()) {
+        DLog("enumerateOperations: layer=\(layer) draws.count=\(draws.count) runs.count=\(runs.count)")
+        let overflowHeight = cellConfiguration.cellSize.height * CGFloat(totalScrollbackOverflow)
+        for (i, draw) in KittyImageLayers.draws(in: layer, from: drawsPositionedByRuns()).enumerated() {
             var shiftedDestinationFrame = draw.destinationFrame
-            shiftedDestinationFrame.shiftY(by: cellConfiguration.cellSize.height * CGFloat(-totalScrollbackOverflow))
+            shiftedDestinationFrame.shiftY(by: -overflowHeight)
             guard shiftedDestinationFrame.intersects(scaledVisibleRect) else {
                 DLog("enumerateOperations: draw[\(i)] imageID=\(draw.imageID) - not visible, skipping")
                 continue
             }
+            guard let texture = texture(for: draw) else {
+                DLog("enumerateOperations: draw[\(i)] imageID=\(draw.imageID) - no texture, skipping")
+                continue
+            }
             DLog("enumerateOperations: draw[\(i)] imageID=\(draw.imageID) (0x\(String(draw.imageID, radix: 16))) - rendering")
-            let destinationFrame = shiftedDestinationFrame
-                .translatedToOrigin(screenOrigin)
-                .flipped(in: CGFloat(configuration.viewportSize.y))
+            let destinationFrame = Self.quadFrame(destinationFrame: draw.destinationFrame,
+                                                  scaledVisibleRect: scaledVisibleRect,
+                                                  extraTopMargin: configuration.extraMargins.top,
+                                                  leftMargin: margins.left,
+                                                  scrollbackOverflowHeight: overflowHeight,
+                                                  viewportHeight: CGFloat(configuration.viewportSize.y))
             let quad = cellRenderer.newQuad(
                 withFrame: destinationFrame,
                 textureFrame: textureFrame(draw),
@@ -105,37 +472,35 @@ class KittyImageRendererTransientState: iTermMetalCellRendererTransientState {
                               quad: quad))
         }
 
-        // Now do unicode placeholders.
+        // Like kitty, draw the placeholder itself above backgrounds and below the cursor,
+        // regardless of the z-index on the virtual placement it uses as its source.
+        guard layer == .underText else {
+            return
+        }
         DLog("enumerateOperations: processing \(runs.count) unicode placeholder runs")
         let cellSizePoints = cellConfiguration.cellSize / configuration.scale
         for (i, run) in runs.enumerated() {
-            guard let draw = draw(for: run) else {
-                DLog("enumerateOperations: run[\(i)] - NO DRAW FOUND for imageID=\(run.draw.imageID) placementID=\(run.draw.placementID)")
-                continue
-            }
+            let draw = run.draw
             let texture = texture(for: draw)
             guard let texture else {
                 DLog("enumerateOperations: run[\(i)] imageID=\(draw.imageID) - no texture, skipping")
                 continue
             }
             DLog("enumerateOperations: run[\(i)] imageID=\(draw.imageID) (0x\(String(draw.imageID, radix: 16))) sourceCoord=\(VT100GridCoordDescription(run.sourceCoord)) destCoord=\(VT100GridCoordDescription(run.destCoord)) - rendering")
-            let instructions =
-            iTermKittyPlaceholderDrawInstructionsCreate(
-                draw,
-                cellConfiguration.cellSize / configuration.scale,
+            let instructions = iTermKittyPlaceholderDrawInstructionsForSpan(
+                draw.sourceFrame,
+                draw.placementSize,
+                cellSizePoints,
                 run.sourceCoord,
-                run.destCoord,
+                VT100GridSize(width: run.length, height: run.rowCount),
                 NSPoint(x: cellSizePoints.width * CGFloat(run.destCoord.x) + self.margins.left / configuration.scale,
                         y: cellSizePoints.height * CGFloat(run.destCoord.y)),
-                draw.imageID,
-                draw.placementID,
                 0)
             guard instructions.valid.boolValue else {
                 continue
             }
             let quadTextureFrame = instructions.sourceRect.flipped(in: draw.image.scaledSize.height) / draw.image.scaledSize
-            // destRect's origin is at the bottom of the cell, while dest's y grows downward from
-            // the top of the view, and translation.y is the bottom of the cell.
+            // destRect is relative to the bottom of the span; dest's y grows down from the top.
             var dest = NSRect(x: instructions.translation.x + instructions.destRect.minX,
                               y: instructions.translation.y - instructions.destRect.maxY,
                               width: instructions.destRect.width,
@@ -151,12 +516,6 @@ class KittyImageRendererTransientState: iTermMetalCellRendererTransientState {
                               destination: instructions.destRect,
                               quad: quad))
         }
-    }
-
-    private func draw(for run: KittyImageRun) -> iTermKittyImageDraw? {
-        return iTermFindKittyImageDrawForVirtualPlaceholder(draws,
-                                                            run.draw.placementID,
-                                                            run.draw.imageID)
     }
 
     private func textureFrame(_ draw: iTermKittyImageDraw) -> NSRect {
@@ -195,8 +554,8 @@ class KittyImageRenderer: NSObject, iTermMetalCellRendererProtocol {
     @objc var rendererDisabled = false
     private let cellRenderer: iTermMetalCellRenderer
     private var textures = ReferenceContainer([UUID: MTLTexture]())
-    @objc var minZ: Int32 = 0
-    @objc var maxZ: Int32 = 0
+    // The layer that the next draw(with:transientState:) draws.
+    @objc var layer = KittyImageLayer.underText
     @objc(initWithDevice:)
     init?(device: MTLDevice) {
         let maybeCellRenderer = iTermMetalCellRenderer(device: device,
@@ -220,12 +579,11 @@ class KittyImageRenderer: NSObject, iTermMetalCellRendererProtocol {
             return
         }
         // Bound the texture cache to the working set. Every transmission mints a fresh Image with a
-        // fresh uniqueId, and re-pointing live placements on retransmission means an animation that
-        // repeatedly retransmits under one image id would otherwise add one permanent MTLTexture per
-        // frame. Drop cached textures whose image is not drawn this frame; live ones are kept and
-        // reused, so a stable scene never re-creates textures. Do this once per frame (not per
-        // z-range pass), and only rebuild the dictionary when something is actually dead so the
-        // steady state is free.
+        // fresh uniqueId, so a program that retransmits under one image id would otherwise add one
+        // permanent MTLTexture per transmission. Drop cached textures whose image is not drawn this
+        // frame; live ones are kept and reused, so a stable scene never re-creates textures. Do this
+        // once per frame (not per layer pass), and only rebuild the dictionary when something is
+        // actually dead so the steady state is free.
         if !tState.didPruneTextures {
             tState.didPruneTextures = true
             let liveUUIDs = Set(tState.draws.map { $0.imageUniqueID })
@@ -233,8 +591,7 @@ class KittyImageRenderer: NSObject, iTermMetalCellRendererProtocol {
                 textures.value = textures.value.filter { liveUUIDs.contains($0.key) }
             }
         }
-        let zRange = Range(Int(minZ)...Int(maxZ))
-        tState.enumerateOperations(zRange: zRange) { op in
+        tState.enumerateOperations(layer: layer) { op in
             guard let renderEncoder = frameData.renderEncoder else {
                 return
             }

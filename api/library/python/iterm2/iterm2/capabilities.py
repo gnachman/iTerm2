@@ -191,6 +191,20 @@ def check_supports_move_session(connection: Connection) -> None:
         )
 
 
+def supports_move_session_beside(connection: Connection) -> bool:
+    """Can you use move_session_beside()?"""
+    min_ver = (1, 25)
+    return ge(connection.iterm2_protocol_version, min_ver)
+
+
+def check_supports_move_session_beside(connection: Connection) -> None:
+    if not supports_move_session_beside(connection):
+        raise AppVersionTooOld(
+            "This version of iTerm2 is too old to move sessions beside other "
+            + "sessions. You should upgrade to run this script."
+        )
+
+
 def supports_load_url(connection: Connection) -> bool:
     """Can you use load_url() in browser sessions?"""
     min_ver = (1, 12)

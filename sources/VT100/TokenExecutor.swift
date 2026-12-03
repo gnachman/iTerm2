@@ -1110,17 +1110,27 @@ private class TokenExecutorImpl {
                 return false
             }
         }
+        let paused = isPaused
+        // A group that stops early because execution paused (a join from the main thread can
+        // pause it at any moment) or because injected tokens arrived may already have consumed
+        // its last token. It then leaves the queue as soon as this returns (see
+        // TwoTierTokenQueue.enumerateTokenArrayGroups), so this is the only chance to count its
+        // bytes, which flow control for a framer pane and the session's new-output bookkeeping
+        // depend on.
+        let stoppedEarly = quitVectorEarly || paused
+        if !stoppedEarly || group.isFullyConsumed {
+            accumulatedLength.total += group.lengthTotal
+            accumulatedLength.excludingInBandSignaling += group.lengthExcludingInBandSignaling
+        }
         if quitVectorEarly {
             if gDebugLogging.boolValue { DLog("quitVectorEarly") }
             return true
         }
-        if isPaused {
+        if paused {
             if gDebugLogging.boolValue { DLog("paused") }
             return false
         }
         if gDebugLogging.boolValue { DLog("normal termination") }
-        accumulatedLength.total += group.lengthTotal
-        accumulatedLength.excludingInBandSignaling += group.lengthExcludingInBandSignaling
         return true
     }
 

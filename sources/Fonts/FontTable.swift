@@ -122,6 +122,19 @@ class FontTable: NSObject, FontProviderProtocol {
     @objc
     let browserZoom: CGFloat
 
+    /// Two browser zooms closer than this are the same zoom. The same zoom
+    /// can arrive with slightly different bits, because zooming in or out
+    /// adds 0.05 per step, and because the profile stores the zoom
+    /// multiplied by 100 and a table built from the profile divides it by
+    /// 100. Neither operation is exact in floating point. Zooming in or out
+    /// changes the zoom by 0.05 at a time, and the settings slider, which
+    /// spans 0.05 to 5 across a few hundred points, moves it by about 0.01
+    /// per point, so this tolerance is far below any change made that way.
+    /// A script can store any value, but a change smaller than this is not
+    /// worth applying: iTermBrowserManager, which also watches the
+    /// profile's zoom, ignores changes smaller than 0.001.
+    static let browserZoomTolerance: CGFloat = 0.0005
+
     @objc
     var fontForCharacterSizeCalculations: NSFont {
         return asciiFont.font
@@ -403,12 +416,16 @@ class FontTable: NSObject, FontProviderProtocol {
         if other.config != config {
             return false
         }
+        // A session applies a new zoom only when its font table changes, so
+        // tables whose zooms differ must not compare equal. Zooms closer
+        // than browserZoomTolerance count as the same zoom; the comment on
+        // browserZoomTolerance explains why.
+        if abs(other.browserZoom - browserZoom) >= FontTable.browserZoomTolerance {
+            return false
+        }
         guard let otherNonASCII = other.defaultNonASCIIFont,
               let nonASCII = defaultNonASCIIFont else {
             return (other.defaultNonASCIIFont == nil) && (defaultNonASCIIFont == nil)
-        }
-        if round(other.browserZoom) != round(browserZoom) {
-            return false
         }
         return otherNonASCII == nonASCII
     }

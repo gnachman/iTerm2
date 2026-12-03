@@ -1,0 +1,4 @@
+# decfra-out-of-range-character
+description: DECFRA with character 65601 over rows 1-2, columns 1-5.
+send: \e[1;1Habcdefghijklmnopqrst
+send: \e[65601;1;1;2;5$x

@@ -8,7 +8,7 @@
 @objc(iTermSetNamedMarkTrigger)
 class SetNamedMarkTrigger: Trigger {
     override var description: String {
-        return "Set Named Mark to \(self.param ?? "")"
+        return String(localized: "Trigger.SetNamedMark.Description", defaultValue: "Set Named Mark to “\(String(describing: self.param ?? ""))”", comment: "Description of a Set Named Mark trigger. The placeholder is the mark name.")
     }
 
     override static var title: String {
@@ -26,7 +26,7 @@ class SetNamedMarkTrigger: Trigger {
     }
 
     override func triggerOptionalParameterPlaceholder(withInterpolation interpolation: Bool) -> String? {
-        return "Name for this mark"
+        return String(localized: "Trigger.SetNamedMark.Placeholder", defaultValue: "Name for this mark", comment: "Placeholder for the parameter field of a Set Named Mark trigger")
     }
 
     override func performAction(withCapturedStrings strings: [String],

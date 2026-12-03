@@ -33,7 +33,7 @@
 }
 
 - (NSString *)description {
-    return [NSString stringWithFormat:@"Run Command “%@”", self.param];
+    return [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"Trigger.Script.Description", nil, [NSBundle mainBundle], @"Run Command “%@”", @"Description of a Run Command trigger. The placeholder is the command."), self.param];
 }
 
 - (BOOL)takesParameter
@@ -42,7 +42,7 @@
 }
 
 - (NSString *)triggerOptionalParameterPlaceholderWithInterpolation:(BOOL)interpolation {
-    return @"Enter command to run";
+    return NSLocalizedStringWithDefaultValue(@"Trigger.Script.Placeholder", nil, [NSBundle mainBundle], @"Enter command to run", @"Placeholder for the parameter field of a Run Command trigger");
 }
 
 - (NSSet<NSNumber *> *)allowedMatchTypes {

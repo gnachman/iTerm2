@@ -49,7 +49,6 @@
 #import "PTYMouseHandler.h"
 #import "PTYNoteViewController.h"
 #import "PTYTextView+Private.h"
-#import "SCPPath.h"
 #import "SearchResult.h"
 #import "ToastWindowController.h"
 #import "URLAction.h"

@@ -404,6 +404,18 @@
     [self setSessionSpecificProfileValues:@{ [self amendedColorKey:KEY_UNDERLINE_COLOR]: [color dictionaryValue] }];
 }
 
+// Whether underlines are drawn in the underline color rather than the text color. Both accessors
+// use the light or dark mode variant of the profile key that the session uses when it loads its
+// colors, and setting the value reloads the session's colors.
+- (BOOL)useUnderlineColor {
+    return [iTermProfilePreferences boolForKey:[self amendedColorKey:KEY_USE_UNDERLINE_COLOR]
+                                     inProfile:self.profile];
+}
+
+- (void)setUseUnderlineColor:(BOOL)useUnderlineColor {
+    [self setSessionSpecificProfileValues:@{ [self amendedColorKey:KEY_USE_UNDERLINE_COLOR]: @(useUnderlineColor) }];
+}
+
 - (NSColor *)selectedTextColor {
     return [self.screen.colorMap colorForKey:kColorMapSelectedText];
 }

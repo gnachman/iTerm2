@@ -197,7 +197,10 @@ final class TokenExecutorPermitTests: XCTestCase {
             waitUntil("b waits") { permits.waitingCountForTesting == 1 }
         }
         waitUntil("b is freed") { weakExecutor == nil }
-        XCTAssertEqual(permits.waitingCountForTesting, 0)
+        // The weak reference reads nil as soon as b's executor starts to deinitialize, which may
+        // happen on b's queue if that queue held the last reference. b leaves the line during
+        // that deinitialization, so wait for it rather than checking at once.
+        waitUntil("b leaves the line") { permits.waitingCountForTesting == 0 }
 
         release.signal()
         waitUntil("a ran") { a.delegate.tokensSeen == 10 }
@@ -219,7 +222,10 @@ final class TokenExecutorPermitTests: XCTestCase {
             waitUntil("a's permit is idle") { permits.idleHolderCountForTesting == 1 }
         }
         waitUntil("a is freed") { weakExecutor == nil }
-        XCTAssertEqual(permits.inUseForTesting, 0)
+        // The weak reference reads nil as soon as a's executor starts to deinitialize, which may
+        // happen on a's queue if that queue held the last reference. a gives up its permit during
+        // that deinitialization, so wait for it rather than checking at once.
+        waitUntil("a gives up its permit") { permits.inUseForTesting == 0 }
 
         let b = makeSession(permits: permits)
         addTokens(10, to: b)
@@ -244,7 +250,10 @@ final class TokenExecutorPermitTests: XCTestCase {
         waitUntil("a runs after the join") { a.delegate.tokensSeen == 10 }
     }
 
-    // With one permit, a second session waits in line, holding no thread, until the first is done.
+    // With one permit, a second session waits in line, holding no thread, until the first gives
+    // the permit up. The first session can spend longer than a time slice in its first token, and
+    // then it gives the permit to the waiting session before finishing its own tokens (see
+    // testSessionYieldsAtTheEndOfItsSliceToAWaiter), so the two may finish in either order.
     func testSessionWaitsForAPermitAndRunsWhenOneFrees() {
         let permits = ExecutionPermits(capacity: 1, visibleWeight: 4)
         let a = makeSession(permits: permits)
@@ -270,9 +279,8 @@ final class TokenExecutorPermitTests: XCTestCase {
 
         released.set()
         release.signal()
-        waitUntil("b ran") { b.delegate.tokensSeen == 10 }
+        waitUntil("both ran") { a.delegate.tokensSeen == 10 && b.delegate.tokensSeen == 10 }
         XCTAssertFalse(bRanBeforeRelease.value, "b ran while a held the only permit")
-        XCTAssertEqual(a.delegate.tokensSeen, 10)
         waitUntil("nobody runs") { permits.runningCountForTesting == 0 }
     }
 
@@ -319,17 +327,31 @@ final class TokenExecutorPermitTests: XCTestCase {
         }
         addTokens(10, to: a)
         XCTAssertEqual(started.wait(timeout: .now() + 30), .success, "The first token never ran")
-        addTokens(10, to: b)
 
+        // b gets in line only during the join, because a waiter already in line when a's first
+        // token ends is owed the permit if that token outlasted a time slice (see
+        // testSessionYieldsAtTheEndOfItsSliceEvenIfAJoinPausesIt). The case of a waiter already
+        // in line when the join pauses a is covered with a controlled clock by
+        // testHolderPausedForAJoinKeepsItsPermitWithAWaiterInLine.
         var inUseDuringJoin = -1
+        var waitingDuringJoin = -1
         var aTokensDuringJoin = -1
+        var bTokensDuringJoin = -1
         a.executor.whilePaused {
+            self.addTokens(10, to: b)
+            // If a had given up its permit, b would take it instead of waiting, and run.
+            Self.spin("b waits or runs") {
+                permits.waitingCountForTesting == 1 || b.delegate.tokensSeen > 0
+            }
             inUseDuringJoin = permits.inUseForTesting
+            waitingDuringJoin = permits.waitingCountForTesting
             aTokensDuringJoin = a.delegate.tokensSeen
+            bTokensDuringJoin = b.delegate.tokensSeen
         }
         XCTAssertEqual(inUseDuringJoin, 1)
+        XCTAssertEqual(waitingDuringJoin, 1)
         XCTAssertEqual(aTokensDuringJoin, 1)
-        XCTAssertEqual(b.delegate.tokensSeen, 0)
+        XCTAssertEqual(bTokensDuringJoin, 0)
 
         waitUntil("both ran") { a.delegate.tokensSeen == 10 && b.delegate.tokensSeen == 10 }
     }
@@ -442,7 +464,7 @@ final class TokenExecutorPermitTests: XCTestCase {
         a.delegate.onToken = { [executor = a.executor] count in
             if count == 1 {
                 // Wait for b to get in line, then pause as a paused side effect would.
-                while permits.waitingCountForTesting != 1 {}
+                Self.spin("b waits") { permits.waitingCountForTesting == 1 }
                 unpauser = executor.pause()
             } else if !unpaused.value {
                 aRanWhilePaused.set()
@@ -776,5 +798,41 @@ final class TokenExecutorPermitTests: XCTestCase {
             settle(b)
             XCTAssertEqual(decide(a), .execute, "turn \(turn)")
         }
+    }
+
+    // A holder that a join pauses before its slice is over keeps its permit even with a waiter
+    // already in line, so the join doesn't hand the permit to the waiter, and the holder carries
+    // on with it after the join. The clock never moves, so the slice can't end.
+    func testHolderPausedForAJoinKeepsItsPermitWithAWaiterInLine() {
+        let permits = ExecutionPermits(capacity: 1, visibleWeight: 4)
+        let queue = DispatchQueue(label: "test")
+        func makeHolder() -> ExecutionPermitHolder {
+            return ExecutionPermitHolder(permits: permits,
+                                         queue: queue,
+                                         isPaused: { false },
+                                         execute: {},
+                                         now: { 1 })
+        }
+        let a = makeHolder()
+        let b = makeHolder()
+        func decide(_ holder: ExecutionPermitHolder) -> ExecutionPermitHolder.Decision {
+            return holder.decide(hasTokens: true, willQueueTokens: false, isPaused: false, isPausedOnlyForJoins: false)
+        }
+
+        XCTAssertEqual(decide(a), .execute)
+        XCTAssertEqual(decide(b), .waitForPermit)
+        // A precondition rather than the behavior under test: the clock is fixed, so a's slice
+        // can't be over.
+        XCTAssertFalse(a.sliceIsOverAndShouldYield())
+
+        // a stops between tokens because a join paused it, with tokens left.
+        a.settle(isPaused: true, isPausedOnlyForJoins: true, hasTokensToExecute: { true })
+        XCTAssertTrue(a.isHolding)
+        XCTAssertEqual(permits.inUseForTesting, 1)
+        XCTAssertEqual(permits.waitingCountForTesting, 1)
+
+        // After the join, a executes with the permit it kept, and b is still in line.
+        XCTAssertEqual(decide(a), .execute)
+        XCTAssertEqual(permits.waitingCountForTesting, 1)
     }
 }

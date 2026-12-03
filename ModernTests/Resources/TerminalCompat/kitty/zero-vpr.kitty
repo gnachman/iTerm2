@@ -1,0 +1,12 @@
+# kitty 0.51.1
+# Recorded by tests/terminal-compat/record_kitty.py from cases/zero-vpr.case. Do not edit by hand.
+# case-sha256: 6e57b25479fc2154ed331d58b2724b2a01c4b7fe62dacc5e06d904882a90df1c
+# VPR 0 (CSI 0 e) with the cursor on row 2, column 5.
+size 20x6
+|abcdefghijklmnopqrst|
+|ABCDEFGHIJKLMNOPQRST|
+|0123X567890123456789|
+|uvwxyzuvwxyzuvwxyzuv|
+|                    |
+|                    |
+cursor row 3 col 6

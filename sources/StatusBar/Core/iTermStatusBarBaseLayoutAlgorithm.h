@@ -17,6 +17,10 @@ NS_ASSUME_NONNULL_BEGIN
     NSArray<iTermStatusBarContainerView *> *_containerViews;
 }
 
+// The width given to the initializer, read from the ivar _statusBarWidth, which
+// Swift cannot see.
+@property (nonatomic, readonly) CGFloat statusBarWidth;
+
 - (NSArray<iTermStatusBarContainerView *> *)unhiddenContainerViews;
 - (NSArray<iTermStatusBarContainerView *> *)fittingSubsetOfContainerViewsFrom:(NSArray<iTermStatusBarContainerView *> *)views;
 - (void)updateMargins:(NSArray<iTermStatusBarContainerView *> *)views;

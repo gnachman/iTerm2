@@ -15,6 +15,9 @@ protocol KittyImageControllerDelegate: AnyObject {
     func kittyImageControllerReport(message: String)
     func kittyImageControllerPlacementsDidChange()
     func kittyImageControllerCursorCoord() -> VT100GridAbsCoord
+    // Moves the cursor dx columns right and dy rows down after a put, as kitty's screen does: a
+    // column past the right edge wraps to the next row and rows past the bottom of the scroll
+    // region scroll it (see KittyCursorMove).
     func kittyImageControllerMoveCursor(dx: Int, dy: Int)
     // Note this size is in pixels, not points.
     func kittyImageControllerCellSize() -> NSSize
@@ -39,7 +42,15 @@ class KittyImageController: NSObject {
     fileprivate struct Image {
         private static let autoincrement = AutoincrementingNumber()
         let uniqueId = UUID()
-        let sequence = Self.autoincrement.allocate()
+        // Orders images by when they were first transmitted. An image retransmitted under its id
+        // keeps the sequence it had, so it keeps its place among images with the same number.
+        var sequence = Self.autoincrement.allocate()
+
+        // A sequence number for an image whose transmission is starting, so that it keeps its
+        // place among images with the same number when the transmission succeeds.
+        static func allocateSequence() -> Int {
+            return autoincrement.allocate()
+        }
         var metadata: KittyImageCommand.ImageTransmission
         var rawData: Data?
         var decompressedData: Data?
@@ -56,23 +67,24 @@ class KittyImageController: NSObject {
         var image: Image
         var placementId: UInt32
 
-        // The key under which this placement's image lives in _images. An image with no id (i=0) is
-        // addressed only by its image number and is stored under lastImageKey with metadata.identifier
-        // == 0, so its key is not simply its identifier. The delete paths work in _images keys, so
-        // they compare against this rather than metadata.identifier.
-        var imageKey: UInt64 {
-            image.metadata.identifier == 0 ? KittyImageController.lastImageKey : UInt64(image.metadata.identifier)
+        // The placement id that commands address this placement by. As in kitty, a placement of
+        // an image with no id has none: a p= key naming it is ignored, so it never replaces
+        // another placement and a delete naming a placement id never matches it.
+        var effectivePlacementId: UInt32 {
+            return image.metadata.identifier != 0 ? placementId : 0
         }
+
+        // Identifies this placement for as long as it exists. Values are never reused and grow in
+        // the order placements are created, so they also give the creation order. A put that
+        // replaces an existing placement keeps that placement's refId, so placements relative to
+        // it stay attached to it.
+        var refId: Int
 
         struct Displacement {
             var x: Int32
             var y: Int32
         }
         enum Origin {
-            // The relative placement can be offset from the parent’s location by a specified number of
-            // cells, using the H and V keys for horizontal and vertical displacement. Positive values
-            // move right and down. Negative values move left and up. The origin is the top left cell of
-            // the parent placement.
             case absolute(VT100GridAbsCoord)
             // To specify that a placement should be relative to another, use the
             // P=<image_id>,Q=<placement_id> keys, when creating the relative placement. For example:
@@ -85,33 +97,33 @@ class KittyImageController: NSObject {
             // specified number of cells, using the H and V keys for horizontal and vertical
             // displacement. Positive values move right and down. Negative values move left and up.
             // The origin is the top left cell of the parent placement.
-            case relative(parentPlacementIdentifier: UInt32,
-                          parentImageIdentifier: UInt32,
-                          displacement: Displacement)
+            //
+            // The parent is the placement that P and Q named when this placement was created,
+            // identified by its refId. Later placements with the same image id and placement id do
+            // not become the parent, as in kitty.
+            case relative(parentRefId: Int, displacement: Displacement)
         }
         var origin: Origin
-        var parentPlacementIdentifier: UInt32? {
+        // The cursor position when this placement was put. For an absolute placement it is also
+        // the origin.
+        var cursorAtPut: VT100GridAbsCoord
+        var parentRefId: Int? {
             switch origin {
             case .absolute:
                 nil
-            case .relative(parentPlacementIdentifier: let ppid, parentImageIdentifier: _, displacement: _):
-                ppid
+            case .relative(parentRefId: let parentRefId, displacement: _):
+                parentRefId
             }
         }
 
-        var parentImageIdentifier: UInt32? {
-            switch origin {
-            case .absolute:
-                nil
-            case .relative(parentPlacementIdentifier: _, parentImageIdentifier: let piid, displacement: _):
-                piid
-            }
-        }
-
-        var pixelOffset: NSPoint?
-        // The source rectangle from the x/y/w/h keys, resolved against the image at display time and
-        // stored in pixels. It is not re-resolved on retransmit.
-        var sourceRect: NSRect?
+        // The offset in pixels from the top left of the first cell (the X and Y keys), clamped to
+        // the cell size at the time of the put.
+        var pixelOffset: NSPoint
+        // The part of the image shown, in the image's pixels from its top left: the x, y, w and h
+        // keys clipped to the image as kitty clips them when the placement is made. Its origin is
+        // not clipped, so a rectangle that starts past the image's right or bottom edge has zero
+        // width or height and nothing is drawn.
+        var sourceRect: NSRect
 
         // Size in cells. If both are nonnil, stretch to fit. If exactly one is nonnil, pick the other
         // to maintain aspect ratio.
@@ -121,9 +133,8 @@ class KittyImageController: NSObject {
         // Negative values go beneath text.
         // Negative z-index values below INT32_MIN/2 (-1,073,741,824) will be drawn under cells with
         // non-default background colors.
-        // If two images with the same z-index overlap then the image with the lower id is
-        // considered to have the lower z-index. If the images have the same z-index and the same
-        // id, then the behavior is undefined.
+        // Placements with the same z-index are drawn in the order their images were first
+        // transmitted, and placements of one image in the order they were made.
         var zIndex: Int32
 
         // NOTE: Virtual placements can be deleted by a deletion command only when the d key is
@@ -132,124 +143,131 @@ class KittyImageController: NSObject {
         // on the screen
         var virtual: Bool
 
-        // Placement ids are unique per image, not globally, so a placement is identified by the
-        // pair (imageId, placementId). The finder takes both.
-        typealias PlacementFinder = ((_ imageId: UInt32, _ placementId: UInt32) -> Placement?)
+        // The rows of the placement that may be drawn, counted from the first row it covers when
+        // drawn at the position where it was put (0 is that row), or nil when all of them may be.
+        // As in kitty, scrolling inside a scroll region clips a placement that crosses the
+        // region's top or bottom; the rows that left the region are never drawn again.
+        var visibleRows: Range<Int>? = nil
 
-        func parent(finder: PlacementFinder) -> Placement? {
-            guard let pid = parentPlacementIdentifier, let iid = parentImageIdentifier else {
-                return nil
-            }
-            return finder(iid, pid)
+        // The number of rows at the top of this placement that scrolling inside a scroll region
+        // clipped away. kitty moves a placement's start row down past rows clipped at a region's
+        // top, so placements positioned relative to this one move down with it.
+        var rowsClippedAtRegionTop = 0
+
+        // This placement with all of its rows visible.
+        var unclipped: Placement {
+            var copy = self
+            copy.visibleRows = nil
+            return copy
         }
 
-
-        func intersects(coord: VT100GridAbsCoord, cellSize: NSSize, finder: PlacementFinder) -> Bool {
-            return (intersects(column: coord.x, cellSize: cellSize, finder: finder) &&
-                    intersects(row: coord.y, cellSize: cellSize, finder: finder))
+        // The X and Y offsets in pixels, limited, as kitty limits them, to one less than the cell's
+        // width and height, so that the image starts inside its first cell.
+        func cellOffset(cellSize: NSSize) -> NSPoint {
+            return Self.clampedOffset(pixelOffset, cellSize: cellSize)
         }
 
-        func intersects(column: Int32, cellSize: NSSize, finder: PlacementFinder) -> Bool {
-            guard let rect = pixelRect(cellSize: cellSize, finder: finder) else {
-                return false
-            }
-            let myRange: Range<CGFloat> = rect.xRange
-            let queryMin: CGFloat = CGFloat(column) * cellSize.width
-            // Add in CGFloat: column + 1 traps for Int32.max, which a delete command can supply.
-            let queryMax: CGFloat = (CGFloat(column) + 1) * cellSize.width
-            let queryRange = queryMin..<queryMax
-            return myRange.overlaps(queryRange)
+        // `offset` limited to one less than the cell's width and height.
+        static func clampedOffset(_ offset: NSPoint, cellSize: NSSize) -> NSPoint {
+            return NSPoint(x: min(offset.x, max(0, cellSize.width - 1)),
+                           y: min(offset.y, max(0, cellSize.height - 1)))
         }
 
-        func intersects(row: Int64, cellSize: NSSize, finder: PlacementFinder) -> Bool {
-            guard let rect = pixelRect(cellSize: cellSize, finder: finder) else {
-                return false
-            }
-            let myRange = rect.yRange
-            let queryMin: CGFloat = CGFloat(row) * cellSize.height
-            let queryMax: CGFloat = (CGFloat(row) + 1) * cellSize.height
-            let queryRange = queryMin..<queryMax
-            return myRange.overlaps(queryRange)
-        }
-
-        private func pixelOrigin(cellSize: NSSize, finder: PlacementFinder) -> NSPoint? {
-            let pixelOffset = self.pixelOffset ?? NSPoint.zero
-            switch origin {
-            case .absolute(let coord):
-                return NSPoint(x: CGFloat(coord.x) * cellSize.width + pixelOffset.x,
-                               y: CGFloat(coord.y) * cellSize.height + pixelOffset.y)
-            case .relative(let parentPlacementIdentifier, let parentImageIdentifier, let displacement):
-                guard let parent = finder(parentImageIdentifier, parentPlacementIdentifier) else {
-                    return nil
-                }
-                guard let parentOrigin = parent.pixelOrigin(cellSize: cellSize, finder: finder) else {
-                    return nil
-                }
-                return NSPoint(x: parentOrigin.x + CGFloat(displacement.x) * cellSize.width,
-                               y: parentOrigin.y + CGFloat(displacement.y) * cellSize.height)
-            }
-        }
-
-        // In pixels, not points.
-        func pixelSize(forCellSize cellSize: NSSize) -> NSSize {
-            if let rows, let columns {
-                return NSSize(width: cellSize.width * CGFloat(columns),
-                              height: cellSize.height * CGFloat(rows))
-            }
-            if let rows {
-                let height = cellSize.height * CGFloat(rows)
-                return NSSize(width: pixelWidth(forHeight: height),
-                              height: height)
-            }
+        // The number of columns and rows the placement covers, counted from its first cell. This
+        // is kitty's effective_num_cols and effective_num_rows (update_dest_rect in graphics.c),
+        // used for moving the cursor, for deleting by position and for scrolling. A given c or r
+        // is used as is, so the offset is not added to it. A missing one comes from the size of
+        // the source rectangle: with neither, the source size plus the offset, rounded up to
+        // whole cells; with only r (or only c), the given rows (or columns) plus the offset,
+        // scaled by the source rectangle's aspect ratio. kitty adds the offset to the given rows
+        // or columns here, where drawing subtracts it, so the two can differ by a cell; both
+        // follow kitty. With only r and a source rectangle of no height, or only c and one of no
+        // width, kitty divides by zero, with a result that depends on the CPU; this uses 0.
+        func coveredCells(cellSize: NSSize) -> (columns: Int64, rows: Int64) {
+            let offset = cellOffset(cellSize: cellSize)
+            let sourceWidth = Double(sourceRect.width)
+            let sourceHeight = Double(sourceRect.height)
+            let cellWidth = Double(cellSize.width)
+            let cellHeight = Double(cellSize.height)
+            let columnCount: Double
             if let columns {
-                let width = cellSize.width * CGFloat(columns)
-                return NSSize(width: width,
-                              height: pixelHeight(forWidth: width))
+                columnCount = Double(columns)
+            } else if let rows {
+                let heightInPixels = cellHeight * Double(rows) + Double(offset.y)
+                columnCount = sourceHeight > 0 ? ceil(heightInPixels * sourceWidth / sourceHeight / cellWidth) : 0
+            } else {
+                columnCount = ceil(floor(sourceWidth + Double(offset.x)) / cellWidth)
             }
-            if image.metadata.width > 0 && image.metadata.height > 0 {
-                return NSSize(width: CGFloat(image.metadata.width),
-                              height: CGFloat(image.metadata.height))
+            let rowCount: Double
+            if let rows {
+                rowCount = Double(rows)
+            } else if let columns {
+                let widthInPixels = cellWidth * Double(columns) + Double(offset.x)
+                rowCount = sourceWidth > 0 ? ceil(widthInPixels * sourceHeight / sourceWidth / cellHeight) : 0
+            } else {
+                rowCount = ceil(floor(sourceHeight + Double(offset.y)) / cellHeight)
             }
-            if let sourceRect {
-                return sourceRect.size
-            }
-            return image.image.value?.size ?? NSSize(width: 1, height: 1)
+            return (Self.cellCount(columnCount), Self.cellCount(rowCount))
         }
 
-        private func pixelWidth(forHeight height: CGFloat) -> CGFloat {
-            if image.metadata.height == 0 || image.metadata.width == 0 {
+        // kitty keeps cell counts in 32-bit unsigned integers.
+        private static func cellCount(_ value: Double) -> Int64 {
+            guard value.isFinite, value > 0 else {
                 return 0
             }
-            let aspectRatio = CGFloat(image.metadata.width) / CGFloat(image.metadata.height)
-            return round(height * aspectRatio)
+            return Int64(min(value, Double(UInt32.max)))
         }
 
-        private func pixelHeight(forWidth width: CGFloat) -> CGFloat {
-            if image.metadata.height == 0 || image.metadata.width == 0 {
-                return 0
+        // The size in pixels at which the placement is drawn, as kitty's grman_update_layers
+        // computes it. The image starts at the offset in its first cell. With r, it ends at the
+        // bottom of the r rows; with c, at the right of the c columns. A missing dimension keeps
+        // the source rectangle's aspect ratio, and with neither the image is drawn at the source
+        // rectangle's own size.
+        func drawnPixelSize(cellSize: NSSize) -> NSSize {
+            let offset = cellOffset(cellSize: cellSize)
+            let sourceWidth = sourceRect.width
+            let sourceHeight = sourceRect.height
+            let width: CGFloat
+            let height: CGFloat
+            if let rows {
+                height = cellSize.height * CGFloat(rows) - offset.y
+                if let columns {
+                    width = cellSize.width * CGFloat(columns) - offset.x
+                } else {
+                    width = sourceHeight > 0 ? height * sourceWidth / sourceHeight : 0
+                }
+            } else {
+                if let columns {
+                    width = cellSize.width * CGFloat(columns) - offset.x
+                } else {
+                    width = sourceWidth
+                }
+                height = sourceWidth > 0 ? width * sourceHeight / sourceWidth : 0
             }
-            let aspectRatio = CGFloat(image.metadata.width) / CGFloat(image.metadata.height)
-            return round(width / aspectRatio);
+            return NSSize(width: max(0, width), height: max(0, height))
         }
+    }
 
-        func pixelRect(cellSize: NSSize, finder: PlacementFinder) -> NSRect? {
-            guard let pxStart = pixelOrigin(cellSize: cellSize, finder: finder) else {
-                return nil
-            }
-            let pxSize = pixelSize(forCellSize: cellSize)
-            return NSRect(origin: pxStart, size: pxSize)
-        }
+    // The cells that a rectangle in pixels covers, inclusive.
+    private static func absRect(pixelRect: NSRect, cellSize: NSSize) -> VT100GridAbsCoordRange {
+        return VT100GridAbsCoordRange(
+            start: VT100GridAbsCoord(x: Int32(clamping: floor(pixelRect.minX / cellSize.width)),
+                                     y: Int64(clamping: floor(pixelRect.minY / cellSize.height))),
+            end: VT100GridAbsCoord(x: Int32(clamping: ceil(pixelRect.maxX / cellSize.width)),
+                                   y: Int64(clamping: ceil(pixelRect.maxY / cellSize.height)) - 1))
+    }
 
-        func absRect(cellSize: NSSize, finder: PlacementFinder) -> VT100GridAbsCoordRange? {
-            guard let pixelRect = self.pixelRect(cellSize: cellSize, finder: finder) else {
-                return nil
-            }
-            return VT100GridAbsCoordRange(
-                start: VT100GridAbsCoord(x: Int32(clamping: floor(pixelRect.minX / cellSize.width)),
-                                         y: Int64(clamping: floor(pixelRect.minY / cellSize.height))),
-                end: VT100GridAbsCoord(x: Int32(clamping: ceil(pixelRect.maxX / cellSize.width)),
-                                       y: Int64(clamping: ceil(pixelRect.maxY / cellSize.height)) - 1))
-        }
+    private static func pixelRect(_ rect: NSRect, intersectsColumn column: Int32, cellSize: NSSize) -> Bool {
+        let queryMin: CGFloat = CGFloat(column) * cellSize.width
+        // Add in CGFloat: column + 1 traps for Int32.max, which a delete command can supply.
+        let queryMax: CGFloat = (CGFloat(column) + 1) * cellSize.width
+        return rect.xRange.overlaps(queryMin..<queryMax)
+    }
+
+    private static func pixelRect(_ rect: NSRect, intersectsRow row: Int64, cellSize: NSSize) -> Bool {
+        let queryMin: CGFloat = CGFloat(row) * cellSize.height
+        let queryMax: CGFloat = (CGFloat(row) + 1) * cellSize.height
+        return rect.yRange.overlaps(queryMin..<queryMax)
     }
 
     // Stores state for multipart transmissions.
@@ -265,16 +283,55 @@ class KittyImageController: NSObject {
 
     static let defaultImageCacheBudget = 320 * 1024 * 1024
 
-    // Identifier -> Image. Looking an image up to display it counts as a use, so when the budget
-    // fills the images evicted are those not displayed for longest. Scans over the whole cache
-    // (allocating an identifier, finding an image by number) use peek so they don't count.
+    // Key -> Image. An image with an id is stored under its id. An image with no id gets a key of
+    // its own above UInt32.max, so every stored bitmap is counted against the budget. Looking an
+    // image up to display it counts as a use, so when the budget fills the images evicted are
+    // those not displayed for longest. Scans over the whole cache (allocating an identifier,
+    // finding an image by number) use peek so they don't count.
+    //
+    // Every placement belongs to a stored image: whenever an image leaves the store (a retransmit
+    // under its id, eviction, a delete command, clear()), its placements are removed too. As in
+    // kitty, a placement positioned relative to a removed placement stays stored, though it cannot
+    // be drawn, until draws() next builds the draw objects and removes it.
     private var _images: LRUDictionary<UInt64, Image>
-    // Key under which an image transmitted without an id (i=0, addressed only by its image number I)
-    // is stored. Its metadata.identifier is 0, so it cannot be its own key. Static so Placement can
-    // derive its own _images key (see Placement.imageKey).
-    fileprivate static let lastImageKey = UInt64(UInt32.max) + 1
+    // The key the next image with no id is stored under.
+    private var nextIdlessImageKey = UInt64(UInt32.max) + 1
+    // The key of the most recently stored image with no id, which a=T displays. The image may
+    // since have left the store.
+    private var lastIdlessImageKey: UInt64?
+    // Image id -> the number and sequence of an image whose data and placements were deleted when
+    // a new transmission under its id started, and which has not been replaced yet. As in kitty,
+    // a put naming it is told the image could not load its data, and the next transmission to
+    // start forgets it. A transmission under its id that succeeds keeps its number and sequence.
+    private var unloadedImages = [UInt32: (imageNumber: UInt32, sequence: Int)]()
     private var accumulator: Accumulator?
-    private var placements = [Placement]()
+    // An animation frame for an image that exists, sent in chunks (a=f with m=1), whose later
+    // chunks have not all arrived. Animation is not supported, so the chunks are discarded, and
+    // the frame is refused when its last chunk arrives, which is when kitty replies to a frame.
+    private var refusedFrameLoad: RefusedFrameLoad?
+    // refId -> Placement.
+    private var placements = [Int: Placement]()
+    // The refId the next new placement gets.
+    private var nextRefId = 1
+    // Image unique id -> the number of placements of that image.
+    private var placementCountByImage = [UUID: Int]()
+    // The draw objects built from the placements, or nil when a placement has changed since they
+    // were built. draws() builds them when they are next read, which is about once per frame.
+    private var cachedDraws: [iTermKittyImageDraw]?
+    // The absolute line number of the oldest line still in the scrollback. A non-virtual placement
+    // whose own rows (on the line where it was put) are all above it can never be seen again and
+    // is removed when the draws are next built. Until then its image stays in the store and is
+    // counted against the budget.
+    private var firstRetainedAbsLine: Int64 = 0
+    // The lowest line on which a non-virtual placement's own rows end. When the draws are next
+    // built this is set again from the placements and the cell size at that time. It may be lower
+    // than the true minimum after placements are removed, and higher after the cell size changes,
+    // until then. Lines leaving the scrollback invalidate the draws only once they pass it.
+    private var lowestPrunableBottomRow: Int64?
+
+    // kitty refuses a relative placement with more than this many ancestors, and does not draw a
+    // placement whose parents cannot be followed to an absolute placement in this many steps.
+    private static let parentDepthLimit = 8
 
     // The most image data accepted from one transmission: decoded chunks, inflated zlib output, a
     // file or a shared-memory object. It is the image cache budget (kitty's own storage quota is
@@ -284,12 +341,36 @@ class KittyImageController: NSObject {
     private let maximumDataSize: Int
     private static let dataTooLargeError = "ENOSPC:Image data exceeds the storage quota"
 
-    // Set when a chunked transmission was abandoned for exceeding maximumDataSize. Its remaining
-    // chunks are dropped, and its final chunk gets the error response.
-    private var discardedTransmissionIdentifier: UInt32?
+    // kitty's reply to the chunk of a chunked transmission that would take its data past the limit.
+    private static let chunkedDataTooLargeError = "EFBIG:Too much data"
 
-    // Set by inflate(data:limit:) when it stops because the output would exceed the limit.
-    private var inflateExceededLimit = false
+    // Set by continueChunkedTransmission(_:chunk:decodedPayload:query:) when the reply to the
+    // chunk it handled describes the transmission's first chunk: when the chunk was the final
+    // chunk of a chunked transmission, and when the chunk was refused because the transmission's
+    // data grew too large. The first chunk carries the image id, the image number and the
+    // verbosity: the protocol requires later chunks to carry only m= and, optionally, q=.
+    // executeTransmit clears it before handling each command.
+    private var finishedChunkedTransmission: KittyImageCommand.ImageTransmission?
+
+    // Set with finishedChunkedTransmission when a chunked transmission is complete. It holds the
+    // display keys of the transmission's first chunk when that chunk was a transmit-and-display
+    // (a=T), and nil otherwise.
+    private var finishedChunkedDisplay: KittyImageCommand.ImageDisplay?
+
+    // Set by continueChunkedTransmission(_:chunk:decodedPayload:query:) when the command it
+    // handled must get no reply and display nothing. executeTransmit clears it before handling
+    // each command.
+    private var replySuppressed = false
+
+    // Set when handling a transmission removes placements. executeTransmit clears it before
+    // handling each command and notifies the delegate once afterwards.
+    private var placementsChangedByTransmission = false
+
+    // Set by reallyExecuteTransmit(_:display:payload:decodedPayload:query:) when it refused the
+    // command before reading its data: the image is too large, its format is unknown or its
+    // size is zero. kitty answers such a command with its own keys, even when it is the first
+    // chunk of a chunked upload. executeTransmit clears it before handling each command.
+    private var refusedBeforeData = false
 
     @objc override init() {
         _images = LRUDictionary<UInt64, Image>(maximumSize: Self.defaultImageCacheBudget)
@@ -309,18 +390,61 @@ class KittyImageController: NSObject {
     // currently resolves to a drawable position (draws() only reports visible ones). Used by tests to
     // observe placements that are present but not currently drawable; read-only, no side effects.
     func hasPlacement(imageID: UInt32, placementID: UInt32) -> Bool {
-        return placements.contains { $0.image.metadata.identifier == imageID && $0.placementId == placementID }
+        return placements.values.contains { $0.image.metadata.identifier == imageID && $0.placementId == placementID }
+    }
+
+    // Whether the per-image placement counts hold exactly the number of stored placements of each
+    // image, with no entry for an image that has none. Used by tests; read-only.
+    var placementCountsAreExact: Bool {
+        var actual = [UUID: Int]()
+        for placement in placements.values {
+            actual[placement.image.uniqueId, default: 0] += 1
+        }
+        return actual == placementCountByImage
+    }
+
+    // Test-only: called with the path of a file (t=f) or temporary file (t=t) after the path has
+    // passed its checks and just before the file is opened, so a test can change the file system
+    // at that moment. It is nil in production and nothing sets it from a command.
+    var willOpenFileForTesting: ((String) -> Void)?
+
+    // Test-only: called with the same path once the file is open and known to be a regular file,
+    // and for a temporary file after it has been deleted, before the checks made after opening. It is nil in production and nothing sets it from a
+    // command.
+    var didOpenFileForTesting: ((String) -> Void)?
+
+    // The number of times draws() built its draw objects from the placements.
+    private(set) var drawsBuildCount = 0
+    // The number of placements examined while resolving the positions of relative placements.
+    private(set) var parentResolutionWork = 0
+    // The number of images in the store.
+    var storedImageCount: Int {
+        return _images.keys.count
     }
 
     @objc(executeCommand:)
     func execute(command: KittyImageCommand) {
         DLog("execute(command:) BEGIN - category=\(command.category) action=\(command.action) payloadLength=\(command.payload.count)")
+        // The payload is decoded here, once, as kitty decodes it: up to the first character that is
+        // not part of base64. Transmissions use these bytes, and other commands ignore them.
+        let decodedPayload = KittyBase64.decodedPrefix(command.payload)
+        if continueRefusedFrameLoad(command) {
+            DLog("execute(command:) END - the command was a chunk of a refused animation frame")
+            return
+        }
         switch command.category {
         case .imageTransmission(let imageTransmission):
             DLog("execute: .imageTransmission - id=\(imageTransmission.identifier) (0x\(String(imageTransmission.identifier, radix: 16))) imageNumber=\(imageTransmission.imageNumber) more=\(imageTransmission.more) medium=\(imageTransmission.medium) format=\(imageTransmission.format) compression=\(imageTransmission.compression) width=\(imageTransmission.width) height=\(imageTransmission.height) verbosity=\(imageTransmission.verbosity)")
+            if command.action == .query && imageTransmission.identifier == 0 {
+                // kitty ignores a query that names no image id, even one that names an image
+                // number: it neither replies nor stores anything.
+                DLog("execute: ignoring a query with no image id")
+                break
+            }
             let result = executeTransmit(imageTransmission,
                                 display: nil,
                                 payload: command.payload,
+                                decodedPayload: decodedPayload,
                                 query: command.action == .query)
             DLog("execute: .imageTransmission completed - result=\(result)")
         case .imageDisplay(let imageDisplay):
@@ -329,33 +453,13 @@ class KittyImageController: NSObject {
         case .transmitAndDisplay(let imageTransmission, let imageDisplay):
             DLog("execute: .transmitAndDisplay - transmit.id=\(imageTransmission.identifier) (0x\(String(imageTransmission.identifier, radix: 16))) transmit.imageNumber=\(imageTransmission.imageNumber) transmit.more=\(imageTransmission.more) transmit.medium=\(imageTransmission.medium) transmit.format=\(imageTransmission.format) transmit.compression=\(imageTransmission.compression) transmit.verbosity=\(imageTransmission.verbosity)")
             DLog("execute: .transmitAndDisplay - display.id=\(imageDisplay.identifier) (0x\(String(imageDisplay.identifier, radix: 16))) display.placement=\(imageDisplay.placement) display.createUnicodePlaceholder=\(imageDisplay.createUnicodePlaceholder) display.rows=\(imageDisplay.r) display.cols=\(imageDisplay.c) display.q=\(imageDisplay.q)")
-            let hadAccumulator = (accumulator != nil)
-            let savedDisplay = accumulator?.display
-            DLog("execute: .transmitAndDisplay - hadAccumulator=\(hadAccumulator) savedDisplay=\(String(describing: savedDisplay))")
-            let transmitResult = executeTransmit(imageTransmission, display: imageDisplay, payload: command.payload, query: false)
+            DLog("execute: .transmitAndDisplay - hadAccumulator=\(accumulator != nil) savedDisplay=\(String(describing: accumulator?.display))")
+            let transmitResult = executeTransmit(imageTransmission,
+                                                 display: imageDisplay,
+                                                 payload: command.payload,
+                                                 decodedPayload: decodedPayload,
+                                                 query: false)
             DLog("execute: .transmitAndDisplay - executeTransmit returned \(transmitResult)")
-            if transmitResult {
-                if (imageTransmission.more == .finalChunk) {
-                    if let savedDisplay {
-                        // If transmission was split up into multiple parts use the display commands
-                        // from the first part.
-                        DLog("execute: .transmitAndDisplay - calling executeDisplay with savedDisplay")
-                        executeDisplay(savedDisplay)
-                    } else {
-                        DLog("execute: .transmitAndDisplay - calling executeDisplay with imageDisplay")
-                        executeDisplay(imageDisplay)
-                    }
-                } else if !hadAccumulator, let accumulator, accumulator.display == nil {
-                    // This is the first part of a multipart transmitAndDisplay. Save the display
-                    // params in the accumulator.
-                    DLog("execute: .transmitAndDisplay - saving display params to accumulator for multipart transmission")
-                    self.accumulator?.display = imageDisplay
-                } else {
-                    DLog("execute: .transmitAndDisplay - not calling executeDisplay (more=\(imageTransmission.more), hadAccumulator=\(hadAccumulator))")
-                }
-            } else {
-                DLog("execute: .transmitAndDisplay - executeTransmit failed, not calling executeDisplay")
-            }
         case .animationFrameLoading(let animationFrameLoading):
             DLog("execute: .animationFrameLoading")
             executeLoadAnimationFrame(animationFrameLoading)
@@ -376,38 +480,607 @@ class KittyImageController: NSObject {
     func clear() {
         RLog("clear(): removing all images and \(placements.count) placements")
         _images.removeAll()
+        lastIdlessImageKey = nil
+        unloadedImages = [:]
         accumulator = nil
+        refusedFrameLoad = nil
         let hadPlacements = !placements.isEmpty
-        placements = []
+        removeAllPlacements()
         if hadPlacements {
             delegate?.kittyImageControllerPlacementsDidChange()
         }
+    }
+
+    // Called when lines leave the scrollback. `firstRetainedAbsLine` is the absolute line number
+    // of the oldest line still in the scrollback. Placements above it are removed when the draws
+    // are next built.
+    @objc(scrollbackDidDropLinesWithFirstRetainedAbsLine:)
+    func scrollbackDidDropLines(firstRetainedAbsLine: Int64) {
+        self.firstRetainedAbsLine = firstRetainedAbsLine
+        if let lowestPrunableBottomRow, lowestPrunableBottomRow < firstRetainedAbsLine {
+            cachedDraws = nil
+        }
+    }
+
+    // MARK: - Screen operations
+
+    // The two switches below choose between behaviors where kitty and iTerm2 handle the text
+    // differently.
+
+    // ED 2 and RIS on the main screen. kitty discards the screen's text and deletes the
+    // placements that reach the screen. iTerm2 moves the text into the scrollback instead. When
+    // this is true the placements are deleted after the text has moved, so placements that moved
+    // into the scrollback with their text stay there; when it is false they are deleted before,
+    // as in kitty. In the alternate screen they are always deleted before.
+    @objc static let placementsFollowErasedTextIntoHistory = true
+
+    // ED 3 (CSI 3 J). kitty also erases the screen's text and deletes every placement. iTerm2
+    // erases only the scrollback, so when this is true the placements on the screen stay on
+    // their text, as they do for Edit > Clear Scrollback Buffer; when it is false ED 3 deletes
+    // every placement first, as in kitty.
+    @objc static let clearingScrollbackKeepsOnScreenPlacements = true
+
+    // The number of times a scroll was applied to the placements. Used by tests to show that
+    // scrolling costs nothing when no placement can move.
+    private(set) var scrollCallCount = 0
+
+    // The cell size in pixels, or nil when there is no delegate or the size is empty, in which
+    // case no placement covers any row and positions cannot be compared.
+    private var usableCellSize: NSSize? {
+        guard let cellSize = delegate?.kittyImageControllerCellSize(),
+              cellSize.width > 0, cellSize.height > 0 else {
+            return nil
+        }
+        return cellSize
+    }
+
+    // The number of stored placements that are not virtual. Kept by store(_:cellSize:),
+    // removeAllPlacements() and removePlacements(withRefIds:).
+    private var nonVirtualPlacementCount = 0
+
+    // Whether any placement could be moved by scrolling. Virtual placements never move.
+    @objc var hasNonVirtualPlacements: Bool {
+        return nonVirtualPlacementCount > 0
+    }
+
+    // Whether any placement is stored.
+    @objc var hasPlacements: Bool {
+        return !placements.isEmpty
+    }
+
+    // While this store's screen is not shown: the absolute line of the screen's first row when it
+    // was hidden. Lines that enter the scrollback while the other screen is shown move the hidden
+    // screen's rows down, though its text stays in place on that screen, so its placements must
+    // move with them. That happens lazily, in catchUp(screenTop:).
+    private var hiddenScreenTop: Int64?
+
+    // Called when this store's screen stops being shown. `screenTop` is the absolute line of the
+    // screen's first row.
+    @objc(screenWasHiddenWithScreenTop:)
+    func screenWasHidden(screenTop: Int64) {
+        hiddenScreenTop = screenTop
+    }
+
+    // Called when this store's screen is shown again.
+    @objc(screenWasShownWithScreenTop:)
+    func screenWasShown(screenTop: Int64) {
+        catchUp(screenTop: screenTop)
+        hiddenScreenTop = nil
+    }
+
+    // While this store's screen is hidden, moves the placements on that screen (those ending at
+    // or below the screen's top when it was hidden) down by the number of lines the screen's top
+    // has moved since, so they are where the screen's text is. Placements that were already in
+    // the scrollback stay with their text there. Call it before using a hidden store's positions.
+    @objc(catchUpWithScreenTop:)
+    func catchUp(screenTop: Int64) {
+        guard let hiddenScreenTop, screenTop != hiddenScreenTop, usableCellSize != nil else {
+            // Without a cell size the placements' rows are unknown, so the shift waits until the
+            // next call, which applies the whole change since the recorded top. If the screen is
+            // shown again before a cell size is usable, the shift is lost.
+            return
+        }
+        self.hiddenScreenTop = screenTop
+        shiftPlacements(endingAtOrBelow: hiddenScreenTop, by: screenTop - hiddenScreenTop)
+    }
+
+    // The draw objects of the non-virtual placements above absolute line `line`, that is, in the
+    // scrollback when `line` is the screen's top. A placement that crosses the line is cut there
+    // and only its part above is drawn. Used to draw the main screen's images in the scrollback
+    // while the alternate screen is shown.
+    @objc(drawsAbove:)
+    func draws(above line: Int64) -> [iTermKittyImageDraw] {
+        guard let cellSize = usableCellSize else {
+            return []
+        }
+        let limit = CGFloat(line) * cellSize.height
+        return draws().compactMap { draw in
+            // A placement relative to a virtual placement is placed by the placeholder cells on
+            // the shown screen, which belong to the other store, so it is left out.
+            if draw.virtual || draw.anchorRefId != 0 || draw.destinationFrame.minY >= limit {
+                return nil
+            }
+            if draw.destinationFrame.maxY <= limit {
+                return draw
+            }
+            return draw.cut(atMaxY: limit)
+        }
+    }
+
+    // Deletes placements as kitty's grman_clear does: every non-virtual placement, or with
+    // `onScreenOnly` only those whose last row is at or below `screenTop` (the absolute line of
+    // the screen's first row). Then every image left with no placements is freed, including
+    // images that were never placed.
+    @objc(clearPlacementsOnScreenOnly:screenTop:)
+    func clearPlacements(onScreenOnly: Bool, screenTop: Int64) {
+        let cellSize = usableCellSize ?? NSSize(width: 1, height: 1)
+        DLog("clearPlacements(onScreenOnly: \(onScreenOnly), screenTop: \(screenTop))")
+        let removed = removePlacements { placement in
+            !placement.virtual &&
+            (!onScreenOnly || Self.ownBottomRow(of: placement, cellSize: cellSize) >= screenTop)
+        }
+        removeImages { _, image in
+            placementCount(ofImageWithUniqueId: image.uniqueId) == 0
+        }
+        lastIdlessImageKey = nil
+        unloadedImages = [:]
+        if removed {
+            delegate?.kittyImageControllerPlacementsDidChange()
+        }
+    }
+
+    // Moves the non-virtual placements whose last row is at or below `line` down by `delta` lines
+    // (up when negative). Used when lines enter the scrollback while these placements keep their
+    // place on the screen.
+    @objc(shiftPlacementsEndingAtOrBelow:by:)
+    func shiftPlacements(endingAtOrBelow line: Int64, by delta: Int64) {
+        guard delta != 0, let cellSize = usableCellSize else {
+            return
+        }
+        scrollCallCount += 1
+        let refIds = placements.values.filter { placement in
+            !placement.virtual && Self.ownBottomRow(of: placement, cellSize: cellSize) >= line
+        }.map(\.refId)
+        shift(refIds, by: delta)
+    }
+
+    // Called after the scrollback was erased. `screenTop` is the absolute line of the screen's
+    // first row before, and `lineCount` the number of lines that were in the scrollback. The
+    // placements wholly in the scrollback are removed, as if they had scrolled out of it, and the
+    // others move up with the screen's text.
+    @objc(scrollbackWasClearedWithScreenTop:lineCount:)
+    func scrollbackWasCleared(screenTop: Int64, lineCount: Int64) {
+        linesWereRemoved(from: screenTop - lineCount, to: screenTop)
+    }
+
+    // Called after the lines from absolute line `start` up to but not including `end` were
+    // removed and the lines after them moved up to `start`. Placements whose last row was among
+    // the removed lines are removed as if they had scrolled out of the scrollback, and those
+    // ending at `end` or later move up with their text.
+    @objc(linesWereRemovedFrom:to:)
+    func linesWereRemoved(from start: Int64, to end: Int64) {
+        guard end > start, let cellSize = usableCellSize else {
+            return
+        }
+        let removed = removePlacementsAsIfScrolledOut { placement in
+            (start..<end).contains(Self.ownBottomRow(of: placement, cellSize: cellSize))
+        }
+        shiftPlacements(endingAtOrBelow: end, by: start - end)
+        if let hiddenScreenTop, hiddenScreenTop >= end {
+            // The hidden screen's rows moved up with the lines after the removed ones, and its
+            // placements were shifted with them above. Without a cell size (the guard above)
+            // neither happens. The next catch-up then moves the hidden screen's placements by the
+            // whole change, but placements in the scrollback are neither removed nor moved.
+            self.hiddenScreenTop = hiddenScreenTop - (end - start)
+        }
+        if removed {
+            delegate?.kittyImageControllerPlacementsDidChange()
+        }
+    }
+
+    // Removes the non-virtual placements whose last row is at or below absolute line `line`, as if
+    // they had scrolled out of the scrollback. Used when iTerm2 erases the text from that line to
+    // the end, and after iTerm2 saves the screen into the scrollback, for placements that still
+    // reach the screen.
+    @objc(removePlacementsEndingAtOrBelow:)
+    func removePlacements(endingAtOrBelow line: Int64) {
+        guard let cellSize = usableCellSize else {
+            return
+        }
+        if removePlacementsAsIfScrolledOut({ Self.ownBottomRow(of: $0, cellSize: cellSize) >= line }) {
+            delegate?.kittyImageControllerPlacementsDidChange()
+        }
+    }
+
+    // Removes the non-virtual placements that pass `test` and, as when placements scroll out of
+    // the scrollback, frees the images with no id left with no placements. Returns whether any
+    // placement was removed.
+    private func removePlacementsAsIfScrolledOut(_ test: (Placement) -> Bool) -> Bool {
+        let removed = removePlacements { !$0.virtual && test($0) }
+        if removed {
+            removeImages { _, image in
+                image.metadata.identifier == 0 && placementCount(ofImageWithUniqueId: image.uniqueId) == 0
+            }
+        }
+        return removed
+    }
+
+    // Applies a scroll that adds no line to the scrollback to the placements, as kitty's
+    // grman_scroll_images does. `regionTop` and `regionBottom` are the absolute lines of the
+    // first and last rows that scroll and `amount` is how far their contents move (negative is
+    // up).
+    //
+    // With `clips`, which kitty uses when scroll margins are set, only placements wholly inside
+    // the region move; one that ends up wholly outside it is removed and one that ends up
+    // crossing its top or bottom is clipped to it.
+    //
+    // Without `clips`, which kitty uses when no margins are set (the region is the whole
+    // screen), every placement moves except those wholly above `regionTop`, including one below
+    // the screen, so a placement pushed below the screen comes back when the screen scrolls up
+    // again. Moving down, nothing is clipped. Moving up, one that ends up wholly above
+    // `regionTop` is removed, as kitty removes it once it is above the top of an alternate screen
+    // with no scrollback. kitty does not clip one that ends up crossing the screen's top, since
+    // it has nothing above the alternate screen; iTerm2 shows the scrollback there, so it is
+    // clipped at the screen's top as kitty clips at a region's top. The rows clipped this way
+    // stay clipped if a later downward scroll brings the placement back down, where kitty shows
+    // the whole image again.
+    @objc(scrollRegionTop:bottom:by:clips:)
+    func scroll(regionTop: Int64, regionBottom: Int64, by amount: Int64, clips: Bool) {
+        guard amount != 0, let cellSize = usableCellSize else {
+            return
+        }
+        scrollCallCount += 1
+        var moved = [Int]()
+        var removed = Set<Int>()
+        for placement in placements.values where !placement.virtual {
+            let rows = Self.ownRows(of: placement, cellSize: cellSize)
+            if !clips && (amount > 0 || rows.lowerBound + amount >= regionTop) {
+                if rows.upperBound >= regionTop {
+                    moved.append(placement.refId)
+                }
+                continue
+            }
+            if !clips && rows.upperBound < regionTop {
+                continue
+            }
+            // Bounds within which the placement must lie before it moves. Without `clips` (moving
+            // up across the screen's top) it need not lie within the screen.
+            let lowestTop = clips ? regionTop : Int64.min
+            let highestBottom = clips ? regionBottom : Int64.max
+            guard rows.lowerBound >= lowestTop && rows.upperBound <= highestBottom else {
+                continue
+            }
+            var shifted = placement
+            Self.shift(&shifted, by: amount)
+            let newRows = rows.lowerBound + amount...rows.upperBound + amount
+            if newRows.upperBound < regionTop || newRows.lowerBound > highestBottom {
+                removed.insert(placement.refId)
+                continue
+            }
+            if newRows.lowerBound < regionTop || newRows.upperBound > highestBottom {
+                // The placement's first row when not clipped, which visibleRows counts from.
+                let unclipped = Self.ownPixelRect(of: shifted.unclipped, cellSize: cellSize)
+                let firstRow = Int64(clamping: floor(unclipped.minY / cellSize.height))
+                let top = max(newRows.lowerBound, regionTop)
+                let bottom = min(newRows.upperBound, highestBottom)
+                shifted.visibleRows = Int(clamping: top - firstRow)..<Int(clamping: bottom - firstRow + 1)
+                if clips {
+                    shifted.rowsClippedAtRegionTop = Int(clamping: top - firstRow)
+                }
+                if Self.ownPixelRect(of: shifted, cellSize: cellSize).height <= 0 {
+                    removed.insert(placement.refId)
+                    continue
+                }
+            }
+            placements[placement.refId] = shifted
+            cachedDraws = nil
+        }
+        shift(moved, by: amount)
+        if !removed.isEmpty {
+            removePlacements(withRefIds: removed)
+            // As in kitty, an image with no id is freed when scrolling removes its last placement.
+            removeImages { _, image in
+                image.metadata.identifier == 0 && placementCount(ofImageWithUniqueId: image.uniqueId) == 0
+            }
+            delegate?.kittyImageControllerPlacementsDidChange()
+        }
+    }
+
+    // Moves the images up by `amount` rows with no text moving, for the rows a put must scroll
+    // beyond those that line feeds scroll (see KittyCursorMove.imageOnlyLines). `screenTop` is the
+    // absolute line of the screen's first row and `height` the screen's height. When
+    // `linesGoToScrollback`, the placements ending on the screen move up into the scrollback and
+    // those wholly in the scrollback stay with their text there, where kitty moves every image.
+    // Otherwise they move as for a scroll of the whole screen, so one that crosses the screen's
+    // top is clipped there and one wholly above it is removed.
+    @objc(moveImagesOnlyWithLinesGoToScrollback:screenTop:height:amount:)
+    func moveImagesOnly(linesGoToScrollback: Bool, screenTop: Int64, height: Int64, amount: Int64) {
+        guard amount > 0 else {
+            return
+        }
+        if linesGoToScrollback {
+            shiftPlacements(endingAtOrBelow: screenTop, by: -amount)
+        } else {
+            scroll(regionTop: screenTop, regionBottom: screenTop + height - 1, by: -amount, clips: false)
+        }
+    }
+
+    // Called when the cell size in pixels changes, because of the font or the display's scale.
+    // As kitty does, the placements keep their cells and are drawn again at the new size.
+    @objc
+    func cellSizeDidChange() {
+        cachedDraws = nil
+        lowestPrunableBottomRow = nil
+    }
+
+    // The absolute lines a placement covers at the position where it was put, less clipped rows.
+    private static func ownRows(of placement: Placement, cellSize: NSSize) -> ClosedRange<Int64> {
+        let range = absRect(pixelRect: ownPixelRect(of: placement, cellSize: cellSize), cellSize: cellSize)
+        return range.start.y...max(range.start.y, range.end.y)
+    }
+
+    private static func shift(_ placement: inout Placement, by delta: Int64) {
+        placement.cursorAtPut.y += delta
+        if case .absolute(var coord) = placement.origin {
+            coord.y += delta
+            placement.origin = .absolute(coord)
+        }
+    }
+
+    private func shift(_ refIds: [Int], by delta: Int64) {
+        guard !refIds.isEmpty else {
+            return
+        }
+        for refId in refIds {
+            guard var placement = placements[refId] else {
+                continue
+            }
+            Self.shift(&placement, by: delta)
+            placements[refId] = placement
+        }
+        cachedDraws = nil
+    }
+
+    // MARK: - Placement storage
+
+    // These functions are the only ones that add or remove placements, so the per-image counts
+    // and the draw cache stay in step with the placements.
+
+    private func store(_ placement: Placement, cellSize: NSSize) {
+        if let previous = placements[placement.refId] {
+            let remaining = placementCountByImage[previous.image.uniqueId, default: 1] - 1
+            placementCountByImage[previous.image.uniqueId] = remaining > 0 ? remaining : nil
+            if !previous.virtual {
+                nonVirtualPlacementCount -= 1
+            }
+        }
+        placements[placement.refId] = placement
+        placementCountByImage[placement.image.uniqueId, default: 0] += 1
+        if !placement.virtual {
+            nonVirtualPlacementCount += 1
+        }
+        if !placement.virtual {
+            let bottom = Self.ownBottomRow(of: placement, cellSize: cellSize)
+            lowestPrunableBottomRow = min(lowestPrunableBottomRow ?? bottom, bottom)
+        }
+        cachedDraws = nil
+    }
+
+    private func removeAllPlacements() {
+        placements = [:]
+        placementCountByImage = [:]
+        nonVirtualPlacementCount = 0
+        lowestPrunableBottomRow = nil
+        cachedDraws = nil
+    }
+
+    // The last row a placement covers when drawn at the cursor position where it was put. For a
+    // relative placement this is not where it is drawn. kitty removes a placement once this row
+    // leaves the scrollback.
+    private static func ownBottomRow(of placement: Placement, cellSize: NSSize) -> Int64 {
+        return absRect(pixelRect: ownPixelRect(of: placement, cellSize: cellSize), cellSize: cellSize).end.y
+    }
+
+    // The cells a placement covers (see Placement.coveredCells) from the cursor position where it
+    // was put, less any rows it was clipped to, as a rectangle in pixels whose edges lie on cell
+    // boundaries. For a relative placement this is not where it is drawn.
+    private static func ownPixelRect(of placement: Placement, cellSize: NSSize) -> NSRect {
+        let cells = placement.coveredCells(cellSize: cellSize)
+        let rect = NSRect(x: CGFloat(placement.cursorAtPut.x) * cellSize.width,
+                          y: CGFloat(placement.cursorAtPut.y) * cellSize.height,
+                          width: CGFloat(cells.columns) * cellSize.width,
+                          height: CGFloat(cells.rows) * cellSize.height)
+        return clipped(rect, to: placement.visibleRows, cellSize: cellSize)
+    }
+
+    // `rect` limited vertically to `visibleRows`, which count rows from the row that holds the
+    // rectangle's top edge. With nil rows the rectangle is returned unchanged. When nothing is
+    // left the result has zero height.
+    private static func clipped(_ rect: NSRect, to visibleRows: Range<Int>?, cellSize: NSSize) -> NSRect {
+        guard let visibleRows else {
+            return rect
+        }
+        let topRow = floor(rect.minY / cellSize.height)
+        let bandMinY = (topRow + CGFloat(visibleRows.lowerBound)) * cellSize.height
+        let bandMaxY = (topRow + CGFloat(visibleRows.upperBound)) * cellSize.height
+        let minY = max(rect.minY, bandMinY)
+        let maxY = min(rect.maxY, bandMaxY)
+        return NSRect(x: rect.minX, y: minY, width: rect.width, height: max(0, maxY - minY))
+    }
+
+    // Removes the placements with the given refIds. As in kitty, the placements positioned
+    // relative to them stay stored; they can no longer be drawn, and draws() removes them when it
+    // next builds the draw objects. Returns whether any placement was removed.
+    @discardableResult
+    private func removePlacements(withRefIds refIds: Set<Int>) -> Bool {
+        var removedAny = false
+        for refId in refIds {
+            guard let placement = placements.removeValue(forKey: refId) else {
+                continue
+            }
+            removedAny = true
+            DLog("removing placement: imageID=\(placement.image.metadata.identifier) placementID=\(placement.placementId) virtual=\(placement.virtual) refId=\(refId)")
+            let uniqueId = placement.image.uniqueId
+            let remaining = placementCountByImage[uniqueId, default: 1] - 1
+            placementCountByImage[uniqueId] = remaining > 0 ? remaining : nil
+            if !placement.virtual {
+                nonVirtualPlacementCount -= 1
+            }
+        }
+        if removedAny {
+            cachedDraws = nil
+        }
+        return removedAny
+    }
+
+    // Removes the placements that pass `test`. Returns whether any placement was removed.
+    @discardableResult
+    private func removePlacements(where test: (Placement) -> Bool) -> Bool {
+        return removePlacements(withRefIds: Set(placements.values.filter(test).map(\.refId)))
+    }
+
+    // Removes the placements of the image with the given unique id. Returns whether any placement
+    // was removed.
+    @discardableResult
+    private func removePlacements(ofImageWithUniqueId uniqueId: UUID) -> Bool {
+        guard placementCount(ofImageWithUniqueId: uniqueId) > 0 else {
+            return false
+        }
+        return removePlacements { $0.image.uniqueId == uniqueId }
+    }
+
+    private func placementCount(ofImageWithUniqueId uniqueId: UUID) -> Int {
+        return placementCountByImage[uniqueId] ?? 0
+    }
+
+    // The placements in the order they were created.
+    private var placementsInCreationOrder: [Placement] {
+        return placements.values.sorted { $0.refId < $1.refId }
+    }
+
+    // MARK: - Resolving positions
+
+    private enum ResolvedOrigin {
+        case origin(NSPoint)
+        // The topmost ancestor is a virtual placement. The placement's top left is `offset`
+        // pixels from the cell in the topmost row and leftmost column of all cells where Unicode
+        // placeholders show that virtual placement. Only a renderer knows where that is.
+        case anchored(virtualRefId: Int, offset: NSPoint)
+        // The parents could not be followed to an absolute or a virtual placement within the
+        // depth limit.
+        case unresolvable
+    }
+
+    // The top left of `placement` in pixels. As in kitty's resolve_parent_offset, a relative
+    // placement is placed at its topmost ancestor's cell, plus the cell displacements along the
+    // chain, plus its own pixel offset; the ancestors' pixel offsets are not used. When the
+    // topmost ancestor lost rows at its top to a scroll region, its cell is that many rows lower,
+    // as kitty moves the start row of a placement it clips there. When the topmost ancestor is a
+    // virtual placement, which has no cell of its own (it cannot have a parent, so it can only be
+    // the topmost), its cell is where its placeholders are. The parents are followed iteratively,
+    // at most parentDepthLimit steps.
+    private func resolvedOrigin(of placement: Placement, cellSize: NSSize) -> ResolvedOrigin {
+        var current = placement
+        var columns = CGFloat(0)
+        var rows = CGFloat(0)
+        var steps = 0
+        while case .relative(let parentRefId, let displacement) = current.origin {
+            guard steps < Self.parentDepthLimit else {
+                return .unresolvable
+            }
+            steps += 1
+            parentResolutionWork += 1
+            guard let parent = placements[parentRefId] else {
+                return .unresolvable
+            }
+            columns += CGFloat(displacement.x)
+            rows += CGFloat(displacement.y)
+            current = parent
+        }
+        guard case .absolute(let coord) = current.origin else {
+            it_fatalError("The loop above ends only at an absolute placement")
+        }
+        let pixelOffset = placement.cellOffset(cellSize: cellSize)
+        if steps > 0 && current.virtual {
+            return .anchored(virtualRefId: current.refId,
+                             offset: NSPoint(x: columns * cellSize.width + pixelOffset.x,
+                                             y: rows * cellSize.height + pixelOffset.y))
+        }
+        if steps > 0 {
+            rows += CGFloat(current.rowsClippedAtRegionTop)
+        }
+        return .origin(NSPoint(x: (CGFloat(coord.x) + columns) * cellSize.width + pixelOffset.x,
+                               y: (CGFloat(coord.y) + rows) * cellSize.height + pixelOffset.y))
+    }
+
+    // The error kitty gives for a relative placement whose ancestors form a cycle or are too many,
+    // or nil if they are fine. `placement` is not stored yet; when it replaces a stored placement
+    // it has that placement's refId and stands in for it.
+    private func ancestryError(of placement: Placement) -> String? {
+        var current = placement
+        var depth = 0
+        while let parentRefId = current.parentRefId {
+            if depth > 0 && current.refId == placement.refId {
+                return "ECYCLE:This parent reference creates a cycle"
+            }
+            if depth >= Self.parentDepthLimit {
+                return "ETOODEEP:Too many levels of parent references"
+            }
+            depth += 1
+            let parent = parentRefId == placement.refId ? placement : placements[parentRefId]
+            guard let parent else {
+                // As in kitty, a placement whose parent was removed stays stored until draws()
+                // next builds the draw objects, and until then it can be named as a parent. kitty
+                // refuses a placement with such an ancestor with this error, which in kitty goes
+                // on to name its internal image and placement numbers.
+                DLog("ancestryError: parent placement \(parentRefId) is missing")
+                return "ENOENT:One of the ancestors of this ref not found"
+            }
+            current = parent
+        }
+        return nil
     }
 
     // MARK: - Transmit
 
     private func allocateIdentifier() -> UInt32 {
         for i in 1..<UInt32.max {
-            if _images.peek(UInt64(i)) == nil {
+            if _images.peek(UInt64(i)) == nil && unloadedImages[i] == nil {
                 return i
             }
         }
         return 0
     }
 
+    // `decodedPayload` is `payload` decoded as KittyBase64.decodedPrefix decodes it.
     private func executeTransmit(_ command: KittyImageCommand.ImageTransmission,
                                  display: KittyImageCommand.ImageDisplay?,
                                  payload: String,
+                                 decodedPayload: Data,
                                  query: Bool) -> Bool {
         DLog("executeTransmit BEGIN - id=\(command.identifier) (0x\(String(command.identifier, radix: 16))) imageNumber=\(command.imageNumber) more=\(command.more) allocationAllowed=\(command.allocationAllowed) query=\(query) payloadLength=\(payload.count) hasDisplay=\(display != nil)")
-        var modifiedCommand = command
+        // kitty's reply to a query names only the image id.
+        var replyKeys = command
+        if query {
+            replyKeys.placement = 0
+        }
+        var modifiedCommand = replyKeys
+        if command.medium != .direct {
+            // kitty reads a file, a temporary file or a shared memory object at once and ignores
+            // m, so such a transmission is complete, is answered, and is displayed for a=T.
+            modifiedCommand.more = .finalChunk
+        }
 
         if command.allocationAllowed && command.imageNumber > 0 {
             // Have not yet recursed after allocating an image ID.
             DLog("executeTransmit: allocationAllowed && imageNumber > 0, checking identifier")
             if command.identifier > 0 {
                 RLog("executeTransmit: ERROR - both i and I specified")
-                respondToTransmit(command, display: display, error: "EINVAL:Can't give both i and I")
+                // kitty refuses the command before it looks at m=, so even the first chunk of a
+                // chunked transmission gets this reply.
+                var refused = command
+                refused.more = .finalChunk
+                respondToTransmit(refused, error: Self.bothIdAndNumberError)
                 return false
             }
 
@@ -416,218 +1089,431 @@ class KittyImageController: NSObject {
             DLog("executeTransmit: allocated identifier=\(modifiedCommand.identifier)")
             if modifiedCommand.identifier == 0 {
                 RLog("executeTransmit: ERROR - out of identifiers")
-                respondToTransmit(command, display: display, error: "ENOSPC:Out of identifiers")
+                respondToTransmit(command, error: "ENOSPC:Out of identifiers")
                 return false
             }
             modifiedCommand.allocationAllowed = false
         }
 
         DLog("executeTransmit: calling reallyExecuteTransmit with id=\(modifiedCommand.identifier) (0x\(String(modifiedCommand.identifier, radix: 16)))")
-        let error = reallyExecuteTransmit(modifiedCommand, payload: payload, query: query)
+        finishedChunkedTransmission = nil
+        finishedChunkedDisplay = nil
+        replySuppressed = false
+        refusedBeforeData = false
+        placementsChangedByTransmission = false
+        let error = reallyExecuteTransmit(modifiedCommand,
+                                          display: display,
+                                          payload: payload,
+                                          decodedPayload: decodedPayload,
+                                          query: query)
         DLog("executeTransmit: reallyExecuteTransmit returned error=\(String(describing: error))")
-        if error != nil || display == nil {
-            DLog("executeTransmit: calling respondToTransmit (error=\(String(describing: error)), display=\(display == nil ? "nil" : "present"))")
-            respondToTransmit(modifiedCommand, display: display, error: error)
+        if query {
+            // As in kitty, every query is followed by freeing the images that cannot be used,
+            // which include an upload the query finished or interrupted.
+            freeImagesWithoutData()
         }
+        if placementsChangedByTransmission {
+            // One notification however many placements the transmission removed.
+            delegate?.kittyImageControllerPlacementsDidChange()
+        }
+        if replySuppressed {
+            DLog("executeTransmit END - the command gets no reply")
+            return false
+        }
+        if refusedBeforeData {
+            // The reply names the keys the command gave, not an id chosen for an image number,
+            // and is sent even for the first chunk of a chunked upload.
+            var refused = replyKeys
+            refused.more = .finalChunk
+            respondToTransmit(refused, error: error)
+            return false
+        }
+        if error == nil && modifiedCommand.more == .finalChunk {
+            displayTransmittedImage(display: display, transmission: modifiedCommand)
+        }
+        // As in kitty, the reply to a transmit-and-display (a=T) describes the transmission alone:
+        // when the image was loaded but could not be placed, the reply is still OK.
+        respondToTransmit(responseTransmission(for: modifiedCommand), error: error)
         let result = error == nil
         DLog("executeTransmit END - returning \(result)")
         return result
     }
 
-    private func reallyExecuteTransmit(_ command: KittyImageCommand.ImageTransmission,
-                                       payload: String,
-                                       query: Bool,
-                                       preDecodedData: Data? = nil) -> String? {
-        DLog("reallyExecuteTransmit BEGIN - id=\(command.identifier) (0x\(String(command.identifier, radix: 16))) more=\(command.more) medium=\(command.medium) format=\(command.format) query=\(query) payloadLength=\(payload.count)")
-        DLog("reallyExecuteTransmit: current accumulator state: \(accumulator == nil ? "nil" : "exists with id=\(accumulator!.transmission.identifier) (0x\(String(accumulator!.transmission.identifier, radix: 16))) decodedDataLength=\(accumulator!.decodedData.count) hasDisplay=\(accumulator!.display != nil)")")
-
-        if let discarded = discardedTransmissionIdentifier {
-            if discarded == 0 || command.identifier == 0 || command.identifier == discarded {
-                if command.more == .expectMore {
-                    DLog("reallyExecuteTransmit: dropping a chunk of a transmission abandoned for its size")
-                    return nil
-                }
-                discardedTransmissionIdentifier = nil
-                RLog("reallyExecuteTransmit: final chunk of a transmission abandoned for its size")
-                return Self.dataTooLargeError
-            }
-            // A different image: the abandoned transmission was never finished.
-            discardedTransmissionIdentifier = nil
+    // Displays the image of a transmission that has just been loaded completely, when the
+    // transmission was a transmit-and-display (a=T). For a chunked transmission the display keys
+    // are those of its first chunk when that chunk was a transmit-and-display, and there are none
+    // otherwise, so the action of the final chunk never matters, as in kitty; for any other
+    // transmission they are those of the command being handled. `transmission` is the command
+    // being handled. A failure to place the image is not reported, because kitty's reply
+    // describes only the transmission.
+    private func displayTransmittedImage(display: KittyImageCommand.ImageDisplay?,
+                                         transmission: KittyImageCommand.ImageTransmission) {
+        guard let display = finishedChunkedTransmission != nil ? finishedChunkedDisplay : display else {
+            return
         }
+        let identifier = (finishedChunkedTransmission ?? transmission).identifier
+        guard let key = identifier != 0 ? UInt64(identifier) : lastIdlessImageKey,
+              let image = _images[key] else {
+            RLog("displayTransmittedImage: ERROR - no image for identifier=\(identifier) after transmission")
+            return
+        }
+        let displayError = executeDisplay(display, image: image)
+        DLog("displayTransmittedImage: executeDisplay returned error=\(String(describing: displayError))")
+    }
 
-        if let accumulator {
-            // Validate this chunk belongs to the same image transmission.
-            // Only reject if both have non-zero IDs that don't match.
-            let idsMatch: Bool
-            if command.identifier != 0 && accumulator.transmission.identifier != 0 {
-                // Both have IDs - must match exactly
-                idsMatch = command.identifier == accumulator.transmission.identifier
-                DLog("reallyExecuteTransmit: both have non-zero IDs, idsMatch=\(idsMatch) (cmd.id=\(command.identifier) vs accum.id=\(accumulator.transmission.identifier))")
-            } else {
-                // At least one ID is 0 - assume they match (can't verify otherwise)
-                idsMatch = true
-                DLog("reallyExecuteTransmit: at least one ID is 0, assuming match (cmd.id=\(command.identifier), accum.id=\(accumulator.transmission.identifier))")
-            }
+    // Returns the transmission that the reply to `command` should describe. When the command
+    // finished a chunked transmission, or was a chunk refused because the transmission's data grew
+    // too large, this is the transmission's first chunk, because only the first chunk carries the
+    // image id, the image number and the verbosity; a nonzero q= on the command replaces the first
+    // chunk's verbosity. For any other command it is the command itself.
+    private func responseTransmission(for command: KittyImageCommand.ImageTransmission) -> KittyImageCommand.ImageTransmission {
+        guard var first = finishedChunkedTransmission else {
+            return command
+        }
+        first.more = .finalChunk
+        if command.verbosity != .normal {
+            first.verbosity = command.verbosity
+        }
+        return first
+    }
 
-            if !idsMatch {
-                // Clear the abandoned accumulator. If the new command is a final chunk,
-                // it's likely a new single-chunk transmission, so process it fresh rather
-                // than returning an error. If it's expecting more chunks, return an error
-                // since we can't know which transmission it belongs to.
-                RLog("reallyExecuteTransmit: IDs don't match - clearing stale accumulator (accum.id=\(accumulator.transmission.identifier) (0x\(String(accumulator.transmission.identifier, radix: 16))), accum.decodedDataLength=\(accumulator.decodedData.count), cmd.id=\(command.identifier) (0x\(String(command.identifier, radix: 16))), cmd.more=\(command.more))")
-                self.accumulator = nil
-                if command.more == .expectMore {
-                    DLog("reallyExecuteTransmit: returning error because new chunk expects more but accumulator was stale")
-                    return "EINVAL:Image ID mismatch in chunked transmission"
-                }
-                DLog("reallyExecuteTransmit: falling through to process as new single-chunk transmission")
-                // Fall through to process as a new single-chunk transmission
-            } else {
-                // Decode this chunk's base64 and append to accumulated data.
-                // This allows senders to base64-encode each chunk independently
-                // (which may include padding in non-final chunks).
-                guard let chunkData = payload.base64DecodedData else {
-                    DLog("reallyExecuteTransmit: ERROR - could not decode chunk payload (length=\(payload.count))")
-                    self.accumulator = nil
-                    return "EINVAL:could not decode payload chunk"
-                }
-
-                if accumulator.decodedData.count + chunkData.count > maximumDataSize {
-                    RLog("reallyExecuteTransmit: abandoning chunked transmission id=\(accumulator.transmission.identifier): \(accumulator.decodedData.count) + \(chunkData.count) bytes exceeds \(maximumDataSize)")
-                    self.accumulator = nil
-                    if command.more == .expectMore {
-                        discardedTransmissionIdentifier = accumulator.transmission.identifier
-                    }
-                    return Self.dataTooLargeError
-                }
-                if command.more == .expectMore {
-                    DLog("reallyExecuteTransmit: appending decoded chunk to accumulator (chunkBytes=\(chunkData.count), new total bytes=\(accumulator.decodedData.count + chunkData.count))")
-                    self.accumulator?.decodedData += chunkData
-                    DLog("reallyExecuteTransmit END - returning nil (accumulating)")
-                    return nil
-                }
-
-                // Processing final chunk of accumulated transmission
-                DLog("reallyExecuteTransmit: processing final chunk of accumulated transmission")
-                let combinedData = accumulator.decodedData + chunkData
-                let display = accumulator.display
-                let accumulatedDataLength = accumulator.decodedData.count
-                self.accumulator = nil
-                var modifiedCommand = accumulator.transmission
-                modifiedCommand.more = .finalChunk
-
-                DLog("reallyExecuteTransmit: recursing with pre-decoded data (accum.bytes=\(accumulatedDataLength) + chunk.bytes=\(chunkData.count) = \(combinedData.count))")
-                let result = reallyExecuteTransmit(modifiedCommand,
-                                                   payload: "",
-                                                   query: accumulator.query,
-                                                   preDecodedData: combinedData)
-                DLog("reallyExecuteTransmit: recursive call returned error=\(String(describing: result))")
-
-                // If transmission succeeded and we have saved display parameters, execute display
-                if result == nil, let display {
-                    DLog("reallyExecuteTransmit: transmission succeeded, executing saved display params")
-                    // Use lastImageKey when identifier is 0, matching storage behavior in transmissionDidFinish
-                    let imageKey = modifiedCommand.identifier != 0 ? UInt64(modifiedCommand.identifier) : Self.lastImageKey
-                    if let image = _images[imageKey] {
-                        DLog("reallyExecuteTransmit: found image for key=\(imageKey) (id=\(modifiedCommand.identifier)), calling executeDisplay")
-                        let displayError = executeDisplay(display, image: image)
-                        if displayError != nil {
-                            // Return display error as the overall error
-                            DLog("reallyExecuteTransmit: executeDisplay returned error=\(String(describing: displayError))")
-                            respondToTransmit(modifiedCommand, display: display, error: displayError)
-                            return displayError
-                        }
-                        // Send the combined response for successful transmit+display
-                        DLog("reallyExecuteTransmit: executeDisplay succeeded, sending response")
-                        respondToTransmit(modifiedCommand, display: display, error: nil)
-                    } else {
-                        let error = "ENOENT:Image not found after transmission"
-                        RLog("reallyExecuteTransmit: ERROR - image not found for key=\(imageKey) (id=\(modifiedCommand.identifier)) after transmission")
-                        respondToTransmit(modifiedCommand, display: display, error: error)
-                        return error
-                    }
-                }
-
-                DLog("reallyExecuteTransmit END - returning result from recursive call: \(String(describing: result))")
-                return result
-            }
-        } else if command.more == .expectMore {
-            // First chunk of a new multipart transmission - decode and start accumulating
-            guard let chunkData = payload.base64DecodedData else {
-                DLog("reallyExecuteTransmit: ERROR - could not decode first chunk payload (length=\(payload.count))")
-                return "EINVAL:could not decode payload chunk"
-            }
-            DLog("reallyExecuteTransmit: no accumulator and more expected, creating new accumulator with id=\(command.identifier) (0x\(String(command.identifier, radix: 16))) decodedBytes=\(chunkData.count)")
-            accumulator = Accumulator(transmission: command, decodedData: chunkData, query: query)
-            DLog("reallyExecuteTransmit END - returning nil (new accumulator created)")
+    // `decodedPayload` is `payload` decoded as KittyBase64.decodedPrefix decodes it. Chunks and
+    // direct transmissions use it. The file, temporary file and shared memory media decode the
+    // name in `payload` themselves.
+    //
+    // The checks run in kitty's order (handle_add_command in its graphics.c). While a direct
+    // upload is in progress every direct transmission is one of its chunks, whatever its other
+    // keys. Any other transmission abandons the upload. Then the size is checked, before the
+    // image the transmission replaces is deleted; then the format and, for raw pixels, that the
+    // size is not zero; and only then is the data read.
+    private func reallyExecuteTransmit(_ command: KittyImageCommand.ImageTransmission,
+                                       display: KittyImageCommand.ImageDisplay?,
+                                       payload: String,
+                                       decodedPayload: Data,
+                                       query: Bool) -> String? {
+        DLog("reallyExecuteTransmit BEGIN - id=\(command.identifier) (0x\(String(command.identifier, radix: 16))) more=\(command.more) medium=\(command.medium) format=\(command.format) query=\(query) payloadLength=\(payload.count)")
+        if let accumulator, command.medium == .direct {
+            return continueChunkedTransmission(accumulator,
+                                               chunk: command,
+                                               decodedPayload: decodedPayload,
+                                               query: query)
+        }
+        if accumulator != nil {
+            DLog("reallyExecuteTransmit: a transmission that is not direct abandons the chunked transmission in progress")
+            accumulator = nil
+        }
+        if command.width > Self.maximumImageDimension || command.height > Self.maximumImageDimension {
+            RLog("reallyExecuteTransmit: ERROR - image too large (\(command.width)x\(command.height))")
+            refusedBeforeData = true
+            return Self.imageTooLargeError
+        }
+        transmissionWillStart(command, query: query)
+        if let error = Self.formatError(command) {
+            RLog("reallyExecuteTransmit: ERROR - \(error)")
+            refusedBeforeData = true
+            return error
+        }
+        if command.more == .expectMore {
+            // First chunk of a new multipart transmission: start accumulating. Only the direct
+            // medium has chunks: executeTransmit treats any other medium as m=0.
+            DLog("reallyExecuteTransmit: creating new accumulator with id=\(command.identifier) (0x\(String(command.identifier, radix: 16))) decodedBytes=\(decodedPayload.count)")
+            accumulator = Accumulator(transmission: command, decodedData: decodedPayload, query: query, display: display)
             return nil
         }
+        return loadTransmission(command,
+                                decodedData: decodedPayload,
+                                payload: payload,
+                                query: query)
+    }
 
-        DLog("reallyExecuteTransmit: processing single-chunk transmission via medium=\(command.medium)")
-        let result: String?
+    // kitty's largest image width or height, in pixels.
+    private static let maximumImageDimension: UInt = 10000
+    private static let imageTooLargeError = "EINVAL:Image too large, width or height greater than 10000"
+
+    // kitty's reply to a transmission whose format it does not know, or whose raw pixels have no
+    // width or no height, or nil when neither applies.
+    private static func formatError(_ command: KittyImageCommand.ImageTransmission) -> String? {
+        switch command.format {
+        case .unknown(let format):
+            return "EINVAL:Unknown image format: \(format)"
+        case .raw24, .raw32:
+            return command.width == 0 || command.height == 0 ? "EINVAL:Zero width/height not allowed" : nil
+        case .png:
+            return nil
+        }
+    }
+
+    // Handles a direct transmission that arrives while a chunked transmission is in progress. As
+    // in kitty it is the next chunk whatever its id, action, format or other keys: only its m
+    // key, its payload and a nonzero q are used. A query (a=q) here is the upload's last chunk
+    // when it has no m: its reply names the query's id and describes the upload's data with the
+    // query's payload appended, nothing is stored, and the upload is lost.
+    private func continueChunkedTransmission(_ accumulator: Accumulator,
+                                             chunk: KittyImageCommand.ImageTransmission,
+                                             decodedPayload: Data,
+                                             query: Bool) -> String? {
+        if accumulator.query {
+            // kitty frees the image being loaded after any query, so the next chunk refers to an
+            // image that no longer exists: kitty drops that chunk and the load, and any chunks
+            // after it begin a new transmission. kitty answers the dropped chunk with the first
+            // chunk's keys, which name no image when a query began the load; when a query with
+            // m=1 interrupted a load begun by a transmission, kitty answers it with
+            // "EILSEQ:More payload loading refers to non-existent image", and iTerm2 sends no
+            // reply.
+            DLog("continueChunkedTransmission: dropping a chunk of a load whose image a query freed")
+            self.accumulator = nil
+            replySuppressed = true
+            return nil
+        }
+        // Known differences from kitty for a query arriving during an upload: kitty answers a
+        // query that has the e key without touching the upload; when a query supplies the last
+        // of a valid image, kitty marks the image loaded and carries out the first chunk's
+        // action; and kitty remembers a nonzero q from any chunk for the final reply.
+        if chunk.more == .finalChunk && !query {
+            finishedChunkedTransmission = accumulator.transmission
+        }
+        if accumulator.decodedData.count + decodedPayload.count > maximumDataSize {
+            // As in kitty, the chunk that would take the data past the limit is refused at once,
+            // with a reply naming the transmission's first chunk, and the transmission is
+            // forgotten, so any later chunks begin a new one.
+            RLog("continueChunkedTransmission: abandoning chunked transmission id=\(accumulator.transmission.identifier): \(accumulator.decodedData.count) + \(decodedPayload.count) bytes exceeds \(maximumDataSize)")
+            self.accumulator = nil
+            if !query {
+                finishedChunkedTransmission = accumulator.transmission
+            }
+            return Self.chunkedDataTooLargeError
+        }
+        if chunk.more == .expectMore {
+            DLog("continueChunkedTransmission: appending decoded chunk (chunkBytes=\(decodedPayload.count), new total bytes=\(accumulator.decodedData.count + decodedPayload.count))")
+            self.accumulator?.decodedData += decodedPayload
+            if query {
+                // The image being loaded is freed after the query, so the upload cannot finish.
+                self.accumulator?.query = true
+            }
+            return nil
+        }
+        DLog("continueChunkedTransmission: processing final chunk of accumulated transmission")
+        self.accumulator = nil
+        if !query {
+            finishedChunkedDisplay = accumulator.display
+        }
+        var transmission = accumulator.transmission
+        transmission.more = .finalChunk
+        return loadTransmission(transmission,
+                                decodedData: accumulator.decodedData + decodedPayload,
+                                payload: "",
+                                query: query)
+    }
+
+    // Loads the data of a transmission that has passed the checks made when it started.
+    // `decodedData` is the direct medium's data: the payload, or the data of all the chunks.
+    private func loadTransmission(_ command: KittyImageCommand.ImageTransmission,
+                                  decodedData: Data,
+                                  payload: String,
+                                  query: Bool) -> String? {
+        DLog("loadTransmission: medium=\(command.medium)")
+        let read: Data?
         switch command.medium {
         case .direct:
-            result = executeTransmitDirect(command, payload: payload, query: query, preDecodedData: preDecodedData)
+            return processTransmittedData(command, data: decodedData, query: query)
         case .file:
-            result = executeTransmitFile(command, payload: payload, query: query)
+            read = readFileMedium(command, payload: payload)
         case .temporaryFile:
-            result = executeTransmitTemporaryFile(command, payload: payload, query: query)
+            read = readTemporaryFileMedium(command, payload: payload)
         case .sharedMemory:
-            result = executeTransmitSharedMemory(command, payload: payload, query: query)
+            read = readSharedMemoryMedium(command, payload: payload)
         }
-        DLog("reallyExecuteTransmit END - medium handler returned error=\(String(describing: result))")
+        guard let read else {
+            return Self.fileReadFailedError
+        }
+        let error = processTransmittedData(command, data: read, query: query)
+        if let error, command.medium == .file, Self.fileMediumAnswersEveryFailureAlike {
+            RLog("loadTransmission: ERROR - \(error)")
+            return Self.fileReadFailedError
+        }
+        return error
+    }
+
+    // Whether a transmission from a file (t=f) whose data was read but could not be used gets the
+    // same reply as a file that could not be read. A file named by t=f may lie anywhere outside
+    // the deny list. kitty answers data that cannot be decoded with the decoder's error, such as
+    // “EBADPNG:Not a PNG file”, which tells a program, perhaps on a remote host, what kind of
+    // data a file holds. Every failure after the path is accepted therefore gets the read
+    // failure. A transmission that succeeds is still answered OK, as in kitty, so this does not
+    // hide that a readable file exists. Temporary files, which must be in a temporary directory
+    // and have “tty-graphics-protocol” in their path, and shared memory objects get kitty's
+    // replies.
+    private static let fileMediumAnswersEveryFailureAlike = true
+
+    // Inflates the transmission's data when it is compressed and then decodes it, whatever
+    // medium it came from, as kitty's process_image_data does. `data` is the decoded payload of
+    // a direct transmission or the bytes read from a file or shared memory object.
+    private func processTransmittedData(_ command: KittyImageCommand.ImageTransmission,
+                                        data compressedOrRaw: Data,
+                                        query: Bool) -> String? {
+        DLog("processTransmittedData BEGIN - id=\(command.identifier) (0x\(String(command.identifier, radix: 16))) format=\(command.format) compression=\(command.compression) dataLength=\(compressedOrRaw.count)")
+        let data: Data
+        switch command.compression {
+        case .zlib:
+            switch inflatePayload(compressedOrRaw, of: command) {
+            case .inflated(let inflated):
+                data = inflated
+            case .failed(let error):
+                DLog("processTransmittedData: ERROR - \(error)")
+                return error
+            }
+        case .uncompressed:
+            data = compressedOrRaw
+        }
+        DLog("processTransmittedData: \(data.count) bytes after inflating")
+        let result = handle(command: command, data: data, query: query)
+        DLog("processTransmittedData END - handle returned error=\(String(describing: result))")
         return result
     }
 
-    // Direct (the data is transmitted within the escape code itself)
-    // preDecodedData is used for multipart transmissions where chunks were already base64-decoded during accumulation.
-    private func executeTransmitDirect(_ command: KittyImageCommand.ImageTransmission,
-                                       payload: String,
-                                       query: Bool,
-                                       preDecodedData: Data? = nil) -> String? {
-        DLog("executeTransmitDirect BEGIN - id=\(command.identifier) (0x\(String(command.identifier, radix: 16))) format=\(command.format) compression=\(command.compression) payloadLength=\(payload.count) preDecodedDataLength=\(preDecodedData?.count ?? 0)")
-        let data: Data
-        if let preDecodedData {
-            // Multipart transmission: data was already base64-decoded during chunk accumulation
-            if command.compression == .zlib {
-                guard let decompressed = inflate(data: preDecodedData) else {
-                    DLog("executeTransmitDirect: ERROR - could not decompress pre-decoded data (length=\(preDecodedData.count))")
-                    return inflateExceededLimit ? Self.dataTooLargeError : "could not decompress payload"
-                }
-                data = decompressed
-            } else {
-                data = preDecodedData
-            }
-        } else {
-            // Single-chunk transmission: decode base64 (and decompress if needed)
-            inflateExceededLimit = false
-            guard let decoded = decodeDirectTransmission(command, payload: payload) else {
-                DLog("executeTransmitDirect: ERROR - could not decode payload (payloadLength=\(payload.count), compression=\(command.compression))")
-                return inflateExceededLimit ? Self.dataTooLargeError : "could not decode payload"
-            }
-            data = decoded
+    private enum InflatedPayload {
+        case inflated(Data)
+        case failed(String)
+    }
+
+    // kitty's name for a zlib result code in its error replies.
+    private static func zlibErrorName(_ code: Int32) -> String {
+        switch code {
+        case Z_STREAM_ERROR:
+            return "Z_STREAM_ERROR"
+        case Z_DATA_ERROR:
+            return "Z_DATA_ERROR"
+        case Z_MEM_ERROR:
+            return "Z_MEM_ERROR"
+        case Z_BUF_ERROR:
+            return "Z_BUF_ERROR"
+        case Z_VERSION_ERROR:
+            return "Z_VERSION_ERROR"
+        default:
+            return "Unknown error: \(code)"
         }
-        DLog("executeTransmitDirect: decoded payload to \(data.count) bytes")
-        let result = handle(command: command, data: data, query: query)
-        DLog("executeTransmitDirect END - handle returned error=\(String(describing: result))")
-        return result
+    }
+
+    private static func inflateError(_ code: Int32) -> String {
+        return "EINVAL:Failed to inflate image data with error: \(zlibErrorName(code))"
+    }
+
+    // Inflates a zlib-compressed payload. Raw pixels are inflated as kitty inflates them: in one
+    // call into a buffer of exactly the size the image needs, so a stream that holds more
+    // fails with Z_BUF_ERROR and one that holds less fails with a size mismatch. A PNG's size is
+    // not known before it is inflated, so it may inflate to anything up to the data limit. This
+    // differs from kitty, which inflates a PNG into a buffer of exactly S bytes (102400 when S
+    // is absent), so that in kitty a compressed PNG loads only when S is its inflated size, and
+    // never from a file read with S set to the compressed size.
+    private func inflatePayload(_ compressed: Data,
+                                of command: KittyImageCommand.ImageTransmission) -> InflatedPayload {
+        let bytesPerPixel: Int
+        switch command.format {
+        case .raw24:
+            bytesPerPixel = 3
+        case .raw32:
+            bytesPerPixel = 4
+        case .png, .unknown:
+            switch inflate(data: compressed, limit: maximumDataSize) {
+            case .inflated(let data):
+                return .inflated(data)
+            case .exceededLimit:
+                return .failed(Self.dataTooLargeError)
+            case .failed(let code):
+                return .failed(Self.inflateError(code))
+            }
+        }
+        // The width and height were checked to be at most 10000 when the transmission started.
+        let (pixels, pixelsOverflow) = Int(command.width).multipliedReportingOverflow(by: Int(command.height))
+        let (expectedSize, sizeOverflow) = pixels.multipliedReportingOverflow(by: bytesPerPixel)
+        guard !pixelsOverflow, !sizeOverflow, expectedSize <= maximumDataSize else {
+            // The buffer is never allocated beyond the limit on one transmission's data.
+            RLog("inflatePayload: ERROR - \(command.width)x\(command.height) needs more than \(maximumDataSize) bytes")
+            return .failed(Self.dataTooLargeError)
+        }
+        return Self.inflate(compressed, exactSize: expectedSize)
+    }
+
+    // One inflate call with Z_FINISH into a buffer of `exactSize` bytes, as kitty's inflate_zlib
+    // makes. `exactSize` is positive.
+    private static func inflate(_ compressed: Data, exactSize: Int) -> InflatedPayload {
+        guard exactSize > 0, compressed.count <= Int(uInt.max), exactSize <= Int(uInt.max) else {
+            return .failed(inflateError(Z_BUF_ERROR))
+        }
+        let buffer = UnsafeMutableRawPointer.allocate(byteCount: exactSize, alignment: 1)
+        let outcome = compressed.withUnsafeBytes { (input: UnsafeRawBufferPointer) -> (Int32, Int32, uInt) in
+            var z = z_stream()
+            z.zalloc = nil
+            z.zfree = nil
+            z.opaque = nil
+            // zlib keeps a pointer into the input for the whole call, which happens inside
+            // withUnsafeBytes, where the pointer is valid.
+            z.next_in = UnsafeMutablePointer<Bytef>(mutating: input.bindMemory(to: Bytef.self).baseAddress)
+            z.avail_in = uInt(input.count)
+            z.next_out = buffer.assumingMemoryBound(to: Bytef.self)
+            z.avail_out = uInt(exactSize)
+            let initResult = inflateInit_(&z, ZLIB_VERSION, Int32(MemoryLayout<z_stream>.size))
+            guard initResult == Z_OK else {
+                return (initResult, initResult, z.avail_out)
+            }
+            let result = zlib.inflate(&z, Z_FINISH)
+            let remaining = z.avail_out
+            inflateEnd(&z)
+            return (Z_OK, result, remaining)
+        }
+        let (initResult, result, remaining) = outcome
+        guard initResult == Z_OK else {
+            buffer.deallocate()
+            return .failed("ENOMEM:Failed to initialize inflate with error: \(zlibErrorName(initResult))")
+        }
+        guard result == Z_STREAM_END else {
+            buffer.deallocate()
+            return .failed(inflateError(result))
+        }
+        guard remaining == 0 else {
+            buffer.deallocate()
+            return .failed("EINVAL:Image data size post inflation does not match expected size")
+        }
+        return .inflated(Data(bytesNoCopy: buffer, count: exactSize, deallocator: .custom { pointer, _ in
+            pointer.deallocate()
+        }))
     }
 
     private func handle(command: KittyImageCommand.ImageTransmission,
                         data: Data,
                         query: Bool) -> String? {
         DLog("handle BEGIN - id=\(command.identifier) (0x\(String(command.identifier, radix: 16))) format=\(command.format) dataLength=\(data.count) width=\(command.width) height=\(command.height)")
-        let image = switch command.format {
-        case .raw24:
-            image(data: data, bpp: 3, width: command.width, height: command.height)
-        case .raw32:
-            image(data: data, bpp: 4, width: command.width, height: command.height)
+        let decoded: iTermImage?
+        switch command.format {
+        case .raw24, .raw32:
+            let bytesPerPixel: UInt = command.format == .raw24 ? 3 : 4
+            let (pixels, pixelsOverflow) = command.width.multipliedReportingOverflow(by: command.height)
+            let (needed, neededOverflow) = pixels.multipliedReportingOverflow(by: bytesPerPixel)
+            guard !pixelsOverflow, !neededOverflow else {
+                return Self.imageTooLargeError
+            }
+            if UInt(data.count) < needed {
+                RLog("handle: ERROR - insufficient image data: \(data.count) < \(needed)")
+                if command.medium != .direct {
+                    // As in kitty, how much a file held is not told to the program, which may not
+                    // be allowed to learn it.
+                    return Self.fileReadFailedError
+                }
+                return "ENODATA:Insufficient image data: \(data.count) < \(needed)"
+            }
+            decoded = image(data: data, bpp: bytesPerPixel, width: command.width, height: command.height)
         case .png:
-            iTermImage.init(compressedData: data)
+            if let error = Self.pngStructureError(data) {
+                RLog("handle: ERROR - \(error)")
+                return error
+            }
+            decoded = iTermImage(compressedData: data)
+        case .unknown(let format):
+            return "EINVAL:Unknown image format: \(format)"
         }
-        guard let image else {
-            RLog("handle: ERROR - invalid payload, could not create image (format=\(command.format), dataLength=\(data.count))")
-            return "invalid payload"
+        guard let image = decoded else {
+            RLog("handle: ERROR - could not create image (format=\(command.format), dataLength=\(data.count))")
+            return Self.undecodableImageError
         }
         DLog("handle: created image with size=\(image.size)")
         transmissionDidFinish(image: Image(metadata: command, image: ReferenceContainer(image)),
@@ -636,80 +1522,182 @@ class KittyImageController: NSObject {
         return nil
     }
 
-    private func transmissionDidFinish(image: Image, query: Bool) {
-        // Coalesce placements-changed notifications: eviction and re-pointing each mutate placements,
-        // but a single transmission should post one notification, not one per step. Each redundant
-        // notification triggers a full draws() rebuild plus a redraw request in the delegate.
-        var changed = false
-        if !query && image.metadata.identifier != 0 {
-            DLog("transmissionDidFinish: storing image with identifier=\(image.metadata.identifier) (0x\(String(image.metadata.identifier, radix: 16))) cost=\(image.cost)")
-            let evicted = handleEvictions(_images.insert(key: UInt64(image.metadata.identifier), value: image, cost: image.cost))
-            let repointed = repointPlacements(toReplacementImage: image)
-            changed = evicted || repointed
-        } else {
-            DLog("transmissionDidFinish: storing image with lastImageKey (query=\(query), identifier=\(image.metadata.identifier))")
-            changed = handleEvictions(_images.insert(key: Self.lastImageKey, value: image, cost: image.cost))
-        }
-        DLog("transmissionDidFinish: total images in cache: \(_images.keys.count)")
-        if changed {
-            delegate?.kittyImageControllerPlacementsDidChange()
+    // kitty's PNG reader is libpng, which reads the signature, then every chunk before the image
+    // data, then the image data chunks, and stops when the image is complete. It fails with a
+    // reply naming truncation when the data ends before what it needs to read.
+    private static let truncatedPNGError = "EBADPNG:PNG data is truncated: not enough bytes to satisfy read request"
+
+    // The reply when image data passes every check above but cannot be decoded. libpng's reply
+    // for such a PNG names the problem it met, which iTerm2 cannot know.
+    private static let undecodableImageError = "EBADPNG:Invalid PNG data"
+
+    // kitty's reply for PNG data that libpng would refuse because the signature is wrong or the
+    // data ends before the end of the first run of image data chunks, or nil. Data that passes
+    // is left to ImageIO. libpng stops reading at the image data chunk in which the compressed
+    // stream ends, so a file truncated in a later chunk of that run loads in kitty and is
+    // refused here.
+    static func pngStructureError(_ data: Data) -> String? {
+        return data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) -> String? in
+            let bytes = raw.bindMemory(to: UInt8.self)
+            guard bytes.count >= 8 else {
+                return truncatedPNGError
+            }
+            let signature: [UInt8] = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
+            // libpng compares the first four bytes to tell data that is not a PNG from a PNG
+            // whose line endings were changed.
+            guard (0..<4).allSatisfy({ bytes[$0] == signature[$0] }) else {
+                return "EBADPNG:Not a PNG file"
+            }
+            guard (4..<8).allSatisfy({ bytes[$0] == signature[$0] }) else {
+                return "EBADPNG:PNG file corrupted by ASCII conversion"
+            }
+            return pngEndsEarly(bytes) ? truncatedPNGError : nil
         }
     }
 
-    // Returns whether any placements were removed.
+    // Whether PNG data ends before the end of its first run of image data (IDAT) chunks, counting
+    // every chunk before the run and each chunk of the run whole, with its CRC. Each chunk is a
+    // four-byte big-endian length, a four-byte type, the data and a four-byte CRC.
+    private static func pngEndsEarly(_ bytes: UnsafeBufferPointer<UInt8>) -> Bool {
+        var position = 8
+        var seenImageData = false
+        while true {
+            guard bytes.count - position >= 8 else {
+                // After the image data libpng reads no further, so a missing end chunk is fine.
+                return !seenImageData
+            }
+            let length = (Int(bytes[position]) << 24) | (Int(bytes[position + 1]) << 16) |
+                (Int(bytes[position + 2]) << 8) | Int(bytes[position + 3])
+            let isImageData = bytes[position + 4] == UInt8(ascii: "I") &&
+                bytes[position + 5] == UInt8(ascii: "D") &&
+                bytes[position + 6] == UInt8(ascii: "A") &&
+                bytes[position + 7] == UInt8(ascii: "T")
+            if seenImageData && !isImageData {
+                return false
+            }
+            if length > 0x7fffffff {
+                // libpng refuses such a length as corrupt, not as truncated.
+                return false
+            }
+            if bytes.count - position - 8 < length + 4 {
+                return true
+            }
+            seenImageData = seenImageData || isImageData
+            position += 12 + length
+        }
+    }
+
+    private func transmissionDidFinish(image: Image, query: Bool) {
+        if query {
+            // A query only checks that the image could be loaded. As in kitty, nothing is stored,
+            // so no later command can display the queried image.
+            DLog("transmissionDidFinish: not storing the image of a query")
+            return
+        }
+        var image = image
+        let key: UInt64
+        if image.metadata.identifier != 0 {
+            DLog("transmissionDidFinish: storing image with identifier=\(image.metadata.identifier) (0x\(String(image.metadata.identifier, radix: 16))) cost=\(image.cost)")
+            key = UInt64(image.metadata.identifier)
+            if let previous = unloadedImages.removeValue(forKey: image.metadata.identifier) {
+                // The image was recorded without data when its transmission started. Sending an
+                // image again under an id that is in use replaces its pixels but, as in kitty,
+                // keeps its number and its place among images with the same number. The new
+                // transmission has no number of its own: a command naming both an id and a number
+                // is refused before it gets here, and an id chosen for a command that named only a
+                // number is always one that no image has, whose entry holds that number.
+                image.metadata.imageNumber = previous.imageNumber
+                image.sequence = previous.sequence
+            }
+        } else {
+            key = nextIdlessImageKey
+            nextIdlessImageKey += 1
+            lastIdlessImageKey = key
+            DLog("transmissionDidFinish: storing image with no id under key=0x\(String(key, radix: 16))")
+        }
+        // As in kitty, when the new image takes the store over its budget, every image that has no
+        // placements goes first, even one with an id. The cache then evicts the least recently used
+        // images until the total fits.
+        let projectedCost = _images.totalCost - (_images.cost(forKey: key) ?? 0) + image.cost
+        if projectedCost > _images.maximumSize {
+            removeImages { candidateKey, candidate in
+                candidateKey != key && placementCount(ofImageWithUniqueId: candidate.uniqueId) == 0
+            }
+        }
+        if handleEvictions(_images.insert(key: key, value: image, cost: image.cost)) {
+            placementsChangedByTransmission = true
+        }
+        DLog("transmissionDidFinish: total images in cache: \(_images.keys.count)")
+    }
+
+    // Frees the images that can no longer be used, as kitty does when a transmission starts and
+    // after every query: images with no id and no placements, and images left without data by a
+    // transmission that failed or was abandoned.
+    private func freeImagesWithoutData() {
+        removeImages { _, candidate in
+            candidate.metadata.identifier == 0 &&
+            placementCount(ofImageWithUniqueId: candidate.uniqueId) == 0
+        }
+        unloadedImages.removeAll()
+    }
+
+    // Called when a transmission starts: a single-chunk transmission, or the first chunk of a
+    // chunked one. As kitty does when it starts loading an image, this frees the images that
+    // can no longer be used. Then, unless this is a query, the image stored under the
+    // transmission's id is deleted with all its placements, direct and virtual, even if the new
+    // data later fails to load; an id no image has is recorded as an image without data, which
+    // it remains until the transmission succeeds.
+    private func transmissionWillStart(_ command: KittyImageCommand.ImageTransmission, query: Bool) {
+        freeImagesWithoutData()
+        guard !query, command.identifier != 0 else {
+            return
+        }
+        let key = UInt64(command.identifier)
+        guard let previous = _images.peek(key) else {
+            unloadedImages[command.identifier] = (imageNumber: command.imageNumber,
+                                                  sequence: Image.allocateSequence())
+            return
+        }
+        DLog("transmissionWillStart: deleting image \(command.identifier) and its placements")
+        if removePlacements(ofImageWithUniqueId: previous.uniqueId) {
+            placementsChangedByTransmission = true
+        }
+        _images.delete(forKey: key)
+        unloadedImages[command.identifier] = (imageNumber: previous.metadata.imageNumber,
+                                              sequence: previous.sequence)
+    }
+
+    // Deletes the stored images that pass `test`, which gets each image's key and the image.
+    // The caller makes sure they have no placements.
+    private func removeImages(where test: (UInt64, Image) -> Bool) {
+        let keys = _images.compactMap { key, image in test(key, image) ? key : nil }
+        for key in keys {
+            DLog("removeImages: removing image under key=0x\(String(key, radix: 16))")
+            _images.delete(forKey: key)
+        }
+    }
+
+    // Deletes each stored image whose unique id is in `uniqueIds` and that has no placements.
+    private func removeImagesWithoutPlacements(_ uniqueIds: Set<UUID>) {
+        guard !uniqueIds.isEmpty else {
+            return
+        }
+        removeImages { _, image in
+            uniqueIds.contains(image.uniqueId) && placementCount(ofImageWithUniqueId: image.uniqueId) == 0
+        }
+    }
+
+    // Removes the placements of evicted images, as kitty does when it removes an image over its
+    // quota. Returns whether any placements were removed.
     private func handleEvictions(_ kvps: [(UInt64, Image)]) -> Bool {
         var removedAny = false
         for kvp in kvps {
             kvp.1.image.value = nil
-            // Drop the evicted image's OWN placements so they cannot resurrect via repointPlacements
-            // when the id is later reused (their bitmap is gone and they can never draw again). Match
-            // on the evicted Image's unique id, NOT its cache key: several id-less images share the
-            // single lastImageKey slot, so keying on the slot would also remove the still-drawable
-            // placements of earlier id-less images whose bitmaps are still alive. Do NOT use the
-            // relative-child cascade here: eviction is internal memory pressure, not a user delete, so
-            // it must not remove a live placement of a different, still-resident image just because it
-            // was positioned relative to the evicted one (that child simply becomes unanchored until
-            // its parent is displayed again). An explicit a=d delete does cascade.
-            let indexes = placements.indexes { $0.image.uniqueId == kvp.1.uniqueId }
-            if !indexes.isEmpty {
-                placements.remove(at: indexes)
+            if removePlacements(ofImageWithUniqueId: kvp.1.uniqueId) {
                 removedAny = true
             }
         }
         return removedAny
-    }
-
-    // A placement captures the Image value that existed when it was displayed. When a program
-    // retransmits under an image id that is already in use, a VIRTUAL placement (referenced by
-    // Unicode placeholder cells) is a live reference to (imageID, placementID) and must reflect the
-    // new bitmap, so we re-point virtual placements at it. This is the case issue 13028 is about, and
-    // kitty renders it that way (confirmed: tests/kitty-stale-placement.sh).
-    //
-    // NON-virtual placements are deliberately NOT re-pointed: they were drawn at a fixed position as a
-    // snapshot (the cursor advanced past them and later output, including scrollback, was laid out
-    // around them). Re-pointing them would retroactively rewrite scrollback history -- a program that
-    // reuses one id for a sequence of pictures (icat/frame tools hardcoding i=1) would have its whole
-    // scrollback of that id collapse to the newest bitmap. They keep their captured bitmap instead.
-    //
-    // Returns whether any placement was re-pointed. Id-less images (identifier 0) are never
-    // re-pointed because they cannot be retransmitted (there is no id to retransmit under).
-    private func repointPlacements(toReplacementImage image: Image) -> Bool {
-        let identifier = image.metadata.identifier
-        // Only swap the image on virtual placements that have no source crop. A cropped placement's
-        // sourceRect was resolved against the bitmap present at display time; re-pointing it onto a
-        // differently-sized bitmap would leave a stale, possibly out-of-bounds crop, so a cropped
-        // placement keeps its captured bitmap.
-        var changed = false
-        for i in placements.indices where placements[i].virtual
-            && placements[i].sourceRect == nil
-            && placements[i].image.metadata.identifier == identifier {
-            placements[i].image = image
-            changed = true
-        }
-        if changed {
-            DLog("repointPlacements: re-pointed virtual placements of imageID=\(identifier) at the newly transmitted bitmap")
-        }
-        return changed
     }
 
     private func dataByAddingAlphaTo3bppData(_ data: Data, _ alpha: UInt8) -> Data {
@@ -786,39 +1774,37 @@ class KittyImageController: NSObject {
         return iTermImage(nativeImage: nsimage)
     }
 
-    private func decodeDirectTransmission(_ command: KittyImageCommand.ImageTransmission, payload: String) -> Data? {
-        DLog("decodeDirectTransmission: compression=\(command.compression) payloadLength=\(payload.count)")
-        let result: Data?
-        switch command.compression {
-        case .zlib:
-            result = decompressAndDecode(payload)
-        case .uncompressed:
-            result = decode(payload)
-        }
-        if let result {
-            DLog("decodeDirectTransmission: success - decodedLength=\(result.count)")
-        } else {
-            DLog("decodeDirectTransmission: FAILED to decode payload")
-        }
-        return result
-    }
-
+    // Returns nil if the data is not a complete zlib stream or its output would exceed the limit
+    // on one transmission's data.
     func inflate(data compressedData: Data) -> Data? {
-        return inflate(data: compressedData, limit: maximumDataSize)
+        if case .inflated(let data) = inflate(data: compressedData, limit: maximumDataSize) {
+            return data
+        }
+        return nil
     }
 
-    // Returns nil if the data is not a complete zlib stream, or if its output would exceed
-    // `limit` bytes (then inflateExceededLimit is set).
-    private func inflate(data compressedData: Data, limit: Int) -> Data? {
+    private enum StreamingInflateResult {
+        case inflated(Data)
+        // The output would exceed the limit.
+        case exceededLimit
+        // zlib failed with this result code. Input that ends before the stream does is
+        // Z_BUF_ERROR, as kitty's single inflate call reports it.
+        case failed(Int32)
+    }
+
+    private func inflate(data compressedData: Data, limit: Int) -> StreamingInflateResult {
         DLog("inflate: compressedDataLength=\(compressedData.count) limit=\(limit)")
-        inflateExceededLimit = false
-        guard !compressedData.isEmpty, compressedData.count <= Int(uInt.max) else {
-            DLog("inflate: FAILED - input length \(compressedData.count) is empty or too long")
-            return nil
+        guard !compressedData.isEmpty else {
+            DLog("inflate: FAILED - input is empty")
+            return .failed(Z_BUF_ERROR)
+        }
+        guard compressedData.count <= Int(uInt.max) else {
+            DLog("inflate: FAILED - input length \(compressedData.count) is too long")
+            return .exceededLimit
         }
         // zlib keeps a pointer into the input for the whole decompression, so all of it happens
         // inside withUnsafeBytes: the pointer is not valid once the closure returns.
-        return compressedData.withUnsafeBytes { (input: UnsafeRawBufferPointer) -> Data? in
+        return compressedData.withUnsafeBytes { (input: UnsafeRawBufferPointer) -> StreamingInflateResult in
             var z = z_stream()
             z.zalloc = nil
             z.zfree = nil
@@ -829,7 +1815,7 @@ class KittyImageController: NSObject {
             let initResult = inflateInit_(&z, ZLIB_VERSION, Int32(MemoryLayout<z_stream>.size))
             if initResult != Z_OK {
                 DLog("inflate: FAILED inflateInit - result=\(initResult)")
-                return nil
+                return .failed(initResult)
             }
             defer {
                 inflateEnd(&z)
@@ -851,64 +1837,84 @@ class KittyImageController: NSObject {
                     let bytesDecompressed = bufferSize - Int(z.avail_out)
                     if decompressedData.count + bytesDecompressed > limit {
                         RLog("inflate: FAILED - output exceeds \(limit) bytes")
-                        inflateExceededLimit = true
-                        return nil
+                        return .exceededLimit
                     }
                     decompressedData.append(buffer, count: bytesDecompressed)
                     if result == Z_STREAM_END {
                         DLog("inflate: success - decompressedLength=\(decompressedData.count)")
-                        return decompressedData
+                        return .inflated(decompressedData)
                     }
                 case Z_BUF_ERROR:
                     // No progress was possible. The output buffer is always empty here, so the
                     // input ran out before the stream ended: it was truncated. Calling again
                     // would return Z_BUF_ERROR forever.
                     DLog("inflate: FAILED - stream truncated (avail_in=\(z.avail_in))")
-                    return nil
+                    return .failed(Z_BUF_ERROR)
                 default:
                     // Z_NEED_DICT, Z_STREAM_ERROR, Z_DATA_ERROR, Z_MEM_ERROR: not a usable stream.
                     DLog("inflate: FAILED during decompression - result=\(result)")
-                    return nil
+                    return .failed(result)
                 }
             }
         }
     }
 
-    private func decompressAndDecode(_ payload: String) -> Data? {
-        DLog("decompressAndDecode: payloadLength=\(payload.count)")
-        guard let compressed = payload.base64DecodedData else {
-            let prefix = String(payload.prefix(20))
-            let suffix = String(payload.suffix(20))
-            let paddingNeeded = (4 - (payload.count % 4)) % 4
-            DLog("decompressAndDecode: FAILED base64 decode - length=\(payload.count) mod4=\(payload.count % 4) paddingNeeded=\(paddingNeeded) prefix=\(prefix) suffix=\(suffix)")
+    // Reads the data of a file transmission (t=f) from the path the payload names, or returns
+    // nil when it cannot be read. The path is resolved and refused if it lies in a denied
+    // directory before the file is opened, and checked again once the file is open.
+    private func readFileMedium(_ command: KittyImageCommand.ImageTransmission,
+                                payload: String) -> Data? {
+        guard let name = payload.base64Decoded else {
+            RLog("readFileMedium: ERROR - the name is not base64")
             return nil
         }
-        DLog("decompressAndDecode: base64 decoded to \(compressed.count) bytes, calling inflate")
-        let result = inflate(data: compressed)
-        if result == nil {
-            DLog("decompressAndDecode: inflate returned nil")
+        let path = Self.resolvedFileTransmissionURL(name).path
+        DLog("readFileMedium: id=\(command.identifier) path=\(path)")
+        guard !Self.fileTransmissionPathIsDenied(path) else {
+            RLog("readFileMedium: ERROR - the path is in a denied directory")
+            return nil
         }
-        return result
-    }
-
-    private func decode(_ payload: String) -> Data? {
-        let result = payload.base64DecodedData
-        if result == nil {
-            let prefix = String(payload.prefix(20))
-            let suffix = String(payload.suffix(20))
-            let paddingNeeded = (4 - (payload.count % 4)) % 4
-            DLog("decode: FAILED - length=\(payload.count) mod4=\(payload.count % 4) paddingNeeded=\(paddingNeeded) prefix=\(prefix) suffix=\(suffix)")
-        }
-        return result
-    }
-
-    func executeTransmitFile(_ command: KittyImageCommand.ImageTransmission,
-                             payload: String,
-                             query: Bool) -> String? {
-        DLog("executeTransmitFile: id=\(command.identifier) (0x\(String(command.identifier, radix: 16))) payloadLength=\(payload.count)")
-        let fileURL = Self.resolvedFileTransmissionURL(payload.base64Decoded ?? "")
-        DLog("executeTransmitFile: fileURL=\(fileURL.path)")
-        return handle(command: command, fileURL: fileURL, query: query)
+        let budget = maximumDataSize
+        return readRegularFile(command, path: path, opened: { fd, openedFile in
+            // A file named by t=f is refused when it is larger than the data budget, whatever
+            // part of it S and O choose, so that t=f, which can name a file anywhere outside the
+            // deny list, never reads any part of a large file. kitty reads part of any file, as
+            // iTerm2 does for temporary files and shared memory.
+            guard openedFile.st_size <= off_t(budget) else {
+                RLog("readFileMedium: ERROR - the file is \(openedFile.st_size) bytes, more than \(budget)")
+                return false
+            }
+            // Something may have replaced a directory in the path with a symlink after the path
+            // was checked. The path of the file actually opened, as the system reports it for
+            // the descriptor, must not be in a denied directory. This must come before anything
+            // below looks the name up again: for a file with several hard links, F_GETPATH
+            // reports the name looked up most recently, so resolving or stat-ing the name first
+            // would make it report the allowed name.
+            var openedPath = [CChar](repeating: 0, count: Int(MAXPATHLEN))
+            guard fcntl(fd, F_GETPATH, &openedPath) != -1 else {
+                RLog("readFileMedium: ERROR - F_GETPATH failed: \(String(cString: strerror(errno)))")
+                return false
+            }
+            guard !Self.fileTransmissionPathIsDenied(String(cString: openedPath)) else {
+                RLog("readFileMedium: ERROR - the opened file is in a denied directory")
+                return false
+            }
+            // The name must also still resolve to an allowed path that is the file that was
+            // opened.
+            let again = Self.resolvedFileTransmissionURL(name).path
+            guard !Self.fileTransmissionPathIsDenied(again) else {
+                RLog("readFileMedium: ERROR - the path now resolves into a denied directory")
+                return false
+            }
+            var current = stat()
+            guard stat(again, &current) == 0,
+                  current.st_dev == openedFile.st_dev,
+                  current.st_ino == openedFile.st_ino else {
+                RLog("readFileMedium: ERROR - the path no longer names the file that was opened")
+                return false
+            }
+            return true
+        })
     }
 
     // Resolves the path named by a t=f command: symlinks are followed and "." and ".." removed.
@@ -919,53 +1925,199 @@ class KittyImageController: NSObject {
         return URL(fileURLWithPath: path).resolvingSymlinksInPath().standardizedFileURL.absoluteURL
     }
 
-    func executeTransmitTemporaryFile(_ command: KittyImageCommand.ImageTransmission,
-                                      payload: String,
-                                      query: Bool) -> String? {
-        DLog("executeTransmitTemporaryFile: id=\(command.identifier) (0x\(String(command.identifier, radix: 16))) payloadLength=\(payload.count)")
+    // Reads the data of a temporary file transmission (t=t), or returns nil when it cannot be
+    // read. The file must be in /tmp or the temporary directory and have
+    // “tty-graphics-protocol” in its path. kitty reads a temporary file anywhere and only
+    // deletes it under those conditions. A regular file that is opened is deleted whether or not
+    // its data turns out to be usable.
+    private func readTemporaryFileMedium(_ command: KittyImageCommand.ImageTransmission,
+                                         payload: String) -> Data? {
+        guard let name = payload.base64Decoded else {
+            RLog("readTemporaryFileMedium: ERROR - the name is not base64")
+            return nil
+        }
         let tempPath = FileManager.default.temporaryDirectory.resolvingSymlinksInPath().standardizedFileURL.path
-        let fileURL = URL(fileURLWithPath: payload.base64Decoded ?? "").resolvingSymlinksInPath().standardizedFileURL.absoluteURL
-        DLog("executeTransmitTemporaryFile: fileURL=\(fileURL.path) tempPath=\(tempPath)")
-        if !fileURL.path.hasPrefix("/tmp/") && !fileURL.path.hasPrefix(tempPath) {
-            RLog("executeTransmitTemporaryFile: ERROR - invalid filename (not in /tmp/ or tempPath)")
-            return "EBADF:Invalid filename"
+        let path = URL(fileURLWithPath: name).resolvingSymlinksInPath().standardizedFileURL.absoluteURL.path
+        DLog("readTemporaryFileMedium: id=\(command.identifier) path=\(path) tempPath=\(tempPath)")
+        if !path.hasPrefix("/tmp/") && !path.hasPrefix(tempPath + "/") {
+            RLog("readTemporaryFileMedium: ERROR - the path is not in /tmp/ or the temporary directory")
+            return nil
         }
-        guard fileURL.path.contains("tty-graphics-protocol") else {
-            RLog("executeTransmitTemporaryFile: ERROR - bad filename (missing tty-graphics-protocol)")
-            return "EBADF:Bad filename"
+        guard path.contains("tty-graphics-protocol") else {
+            RLog("readTemporaryFileMedium: ERROR - the path lacks tty-graphics-protocol")
+            return nil
         }
-        // Read through a descriptor opened without following a symlink, check that it is a regular
-        // file, and only then delete it. Deleting by path before checking would remove a
-        // directory with a matching name, recursively.
-        let fd = open(fileURL.path, O_RDONLY | O_NOFOLLOW)
+        return readRegularFile(command, path: path, didOpenRegularFile: {
+            // unlink never removes a directory, and only a regular file gets here.
+            unlink(path)
+        })
+    }
+
+    // Reads part of the regular file at `path`, which has passed its caller's path checks, as
+    // kitty's read_img_file does, or returns nil when it cannot be read. The file is opened once,
+    // without following a symlink in its last component and without blocking (opening a FIFO
+    // would otherwise wait for a writer), and is read only if the descriptor is a regular file.
+    // `didOpenRegularFile` is called once the descriptor is known to be a regular file. Then
+    // `opened`, given the descriptor and its status, decides whether the file may be read.
+    private func readRegularFile(_ command: KittyImageCommand.ImageTransmission,
+                                 path: String,
+                                 didOpenRegularFile: (() -> Void)? = nil,
+                                 opened: ((Int32, stat) -> Bool)? = nil) -> Data? {
+        var pathStatus = stat()
+        // Only a regular file is opened at all, because opening a device can have side effects.
+        guard lstat(path, &pathStatus) == 0, (pathStatus.st_mode & S_IFMT) == S_IFREG else {
+            RLog("readRegularFile: ERROR - not a regular file")
+            return nil
+        }
+        willOpenFileForTesting?(path)
+        let fd = open(path, O_RDONLY | O_NONBLOCK | O_NOFOLLOW | O_CLOEXEC)
         guard fd >= 0 else {
-            RLog("executeTransmitTemporaryFile: ERROR - could not open: \(String(cString: strerror(errno)))")
-            return "EBADF:Could not open file"
+            RLog("readRegularFile: ERROR - could not open: \(String(cString: strerror(errno)))")
+            return nil
         }
         defer {
             close(fd)
         }
-        var st = stat()
-        guard fstat(fd, &st) == 0, (st.st_mode & S_IFMT) == S_IFREG else {
-            RLog("executeTransmitTemporaryFile: ERROR - not a regular file")
-            return "EBADF:Not a file"
+        var status = stat()
+        guard fstat(fd, &status) == 0, (status.st_mode & S_IFMT) == S_IFREG else {
+            RLog("readRegularFile: ERROR - the opened file is not a regular file")
+            return nil
         }
-        // It is a regular file transmitted for us to consume, so it is deleted whatever happens
-        // next. unlink never removes a directory.
-        unlink(fileURL.path)
-        guard Int64(st.st_size) <= Int64(maximumDataSize) else {
-            RLog("executeTransmitTemporaryFile: ERROR - file is \(st.st_size) bytes, more than \(maximumDataSize)")
-            return Self.dataTooLargeError
+        didOpenRegularFile?()
+        didOpenFileForTesting?(path)
+        if let opened, !opened(fd, status) {
+            return nil
         }
-        guard let content = try? FileHandle(fileDescriptor: fd, closeOnDealloc: false).readToEnd() else {
-            RLog("executeTransmitTemporaryFile: ERROR - read failed")
-            return "EBADF:Could not read file"
+        // O_NONBLOCK only kept the open from waiting. It has no effect on reading a regular file,
+        // whose reads never return EAGAIN, but it is cleared so that nothing depends on that.
+        let flags = fcntl(fd, F_GETFL)
+        if flags >= 0 {
+            _ = fcntl(fd, F_SETFL, flags & ~O_NONBLOCK)
         }
-        return handle(command: command, data: content, query: query)
+        let available = Self.bytesAvailable(size: status.st_size, offset: command.offset)
+        let count = bytesToRead(command, available: available)
+        DLog("readRegularFile: size=\(status.st_size) offset=\(command.offset) S=\(command.size) reading \(count) bytes")
+        guard count > 0 else {
+            return Data()
+        }
+        var data = Data(count: count)
+        var used = 0
+        let succeeded = data.withUnsafeMutableBytes { (buffer: UnsafeMutableRawBufferPointer) -> Bool in
+            guard let base = buffer.baseAddress else {
+                return false
+            }
+            while used < count {
+                // The offset is at most UInt32.max and `used` at most the data budget, so the
+                // sum fits in off_t.
+                let n = pread(fd, base + used, count - used, off_t(command.offset) + off_t(used))
+                if n < 0 {
+                    if errno == EINTR {
+                        continue
+                    }
+                    RLog("readRegularFile: ERROR - read failed: \(String(cString: strerror(errno)))")
+                    return false
+                }
+                if n == 0 {
+                    // The file is shorter than its size said, perhaps because it was truncated
+                    // after fstat. The short data is reported as too little data.
+                    break
+                }
+                used += n
+            }
+            return true
+        }
+        guard succeeded else {
+            return nil
+        }
+        data.count = used
+        return data
     }
 
-    private func filenameIsSafe(fileURL: URL) -> Bool {
-        return !Self.fileTransmissionPathIsDenied(fileURL.path)
+    // The number of bytes after `offset` in a file or object of `size` bytes, or 0 when the
+    // offset is at or past the end.
+    private static func bytesAvailable(size: off_t, offset: UInt) -> UInt64 {
+        let size = UInt64(max(size, 0))
+        let offset = UInt64(offset)
+        return offset < size ? size - offset : 0
+    }
+
+    // The number of bytes to read from a file or shared memory object, as kitty computes it: S,
+    // or everything after the offset when S is 0, but no more than the image can use. Raw pixels
+    // that are not compressed can use exactly width x height x bytes per pixel; compressed data
+    // and PNG data can use anything. It is also never more than the limit on one transmission's
+    // data, so the buffer is bounded before it is allocated.
+    private func bytesToRead(_ command: KittyImageCommand.ImageTransmission, available: UInt64) -> Int {
+        let requested = command.size != 0 ? UInt64(command.size) : available
+        var usable = UInt64(maximumDataSize)
+        if command.compression == .uncompressed {
+            let bytesPerPixel: UInt64?
+            switch command.format {
+            case .raw24:
+                bytesPerPixel = 3
+            case .raw32:
+                bytesPerPixel = 4
+            case .png, .unknown:
+                bytesPerPixel = nil
+            }
+            if let bytesPerPixel {
+                let (pixels, pixelsOverflow) = UInt64(command.width).multipliedReportingOverflow(by: UInt64(command.height))
+                let (needed, neededOverflow) = pixels.multipliedReportingOverflow(by: bytesPerPixel)
+                if !pixelsOverflow && !neededOverflow {
+                    usable = min(usable, needed)
+                }
+            }
+        }
+        return Int(min(requested, usable))
+    }
+
+    // Reads the data of a shared memory transmission (t=s), or returns nil when it cannot be
+    // read. The object is unlinked once it has been opened, whatever happens next, and is closed.
+    // On macOS a shared memory object cannot be read with read(), only mapped, and it cannot be
+    // resized once created, so the mapping cannot shrink while it is copied.
+    private func readSharedMemoryMedium(_ command: KittyImageCommand.ImageTransmission,
+                                        payload: String) -> Data? {
+        guard let name = payload.base64Decoded else {
+            RLog("readSharedMemoryMedium: ERROR - the name is not base64")
+            return nil
+        }
+        let fd = FileManager.default.it_shmOpen(name, oflag: O_RDONLY, mode: 0)
+        guard fd >= 0 else {
+            RLog("readSharedMemoryMedium: ERROR - could not open: \(String(cString: strerror(errno)))")
+            return nil
+        }
+        defer {
+            _ = shm_unlink(name)
+            _ = close(fd)
+        }
+        var status = stat()
+        guard fstat(fd, &status) == 0 else {
+            RLog("readSharedMemoryMedium: ERROR - fstat failed: \(String(cString: strerror(errno)))")
+            return nil
+        }
+        // Never more than the object holds after the offset, so the mapping stays inside it. A
+        // smaller object is reported as too little data.
+        let available = Self.bytesAvailable(size: status.st_size, offset: command.offset)
+        let count = min(bytesToRead(command, available: available), Int(available))
+        DLog("readSharedMemoryMedium: size=\(status.st_size) offset=\(command.offset) S=\(command.size) reading \(count) bytes")
+        guard count > 0 else {
+            // mmap of nothing fails, and there is nothing to copy.
+            return Data()
+        }
+        // mmap needs an offset that is a multiple of the page size.
+        let pageSize = UInt64(getpagesize())
+        let offset = UInt64(command.offset)
+        let pageStart = offset - offset % pageSize
+        let delta = Int(offset - pageStart)
+        let mapSize = count + delta
+        guard let pointer = mmap(nil, mapSize, PROT_READ, MAP_SHARED, fd, off_t(pageStart)),
+              pointer != MAP_FAILED else {
+            RLog("readSharedMemoryMedium: ERROR - mmap failed: \(String(cString: strerror(errno)))")
+            return nil
+        }
+        defer {
+            _ = munmap(pointer, mapSize)
+        }
+        return Data(bytes: pointer + delta, count: count)
     }
 
     // Directories that t=f refuses to read from, with everything inside them. Written as
@@ -1007,123 +2159,6 @@ class KittyImageController: NSObject {
     // The real reason goes to the log only.
     private static let fileReadFailedError = "EBADF:Failed to read image file"
 
-    private func handle(command: KittyImageCommand.ImageTransmission,
-                        fileURL: URL,
-                        query: Bool) -> String? {
-        DLog("handle(fileURL) BEGIN - id=\(command.identifier) (0x\(String(command.identifier, radix: 16))) fileURL=\(fileURL.path)")
-        do {
-            let values = try fileURL.resourceValues(forKeys: [.isRegularFileKey])
-            guard values.isRegularFile == true else {
-                DLog("handle(fileURL): ERROR - not a regular file")
-                return Self.fileReadFailedError
-            }
-            guard filenameIsSafe(fileURL: fileURL) else {
-                RLog("handle(fileURL): ERROR - unsafe filename")
-                return Self.fileReadFailedError
-            }
-            if let size = try fileURL.resourceValues(forKeys: [.fileSizeKey]).fileSize,
-               size > maximumDataSize {
-                RLog("handle(fileURL): ERROR - file is \(size) bytes, more than \(maximumDataSize)")
-                return Self.fileReadFailedError
-            }
-            let content = try Data(contentsOf: fileURL)
-            DLog("handle(fileURL): read \(content.count) bytes from file")
-            if let error = handle(command: command, data: content, query: query) {
-                RLog("handle(fileURL): ERROR - \(error)")
-                return Self.fileReadFailedError
-            }
-            return nil
-        } catch {
-            RLog("handle(fileURL): ERROR - \(error.localizedDescription)")
-            return Self.fileReadFailedError
-        }
-    }
-
-    private enum SharedMemoryError: Error {
-        case tooLarge
-    }
-
-    func executeTransmitSharedMemory(_ command: KittyImageCommand.ImageTransmission,
-                                     payload: String,
-                                     query: Bool) -> String? {
-        DLog("executeTransmitSharedMemory: id=\(command.identifier) (0x\(String(command.identifier, radix: 16))) payloadLength=\(payload.count)")
-        do {
-            guard let name = payload.base64Decoded else {
-                RLog("executeTransmitSharedMemory: ERROR - invalid name (base64 decode failed)")
-                return "EBADF:Invalid name"
-            }
-            DLog("executeTransmitSharedMemory: shm name=\(name)")
-            let data = try readPOSIXSharedMemory(named: name)
-            DLog("executeTransmitSharedMemory: read \(data.count) bytes from shared memory")
-            return handle(command: command, data: data, query: query)
-        } catch SharedMemoryError.tooLarge {
-            RLog("executeTransmitSharedMemory: ERROR - object is larger than \(maximumDataSize) bytes")
-            return Self.dataTooLargeError
-        } catch {
-            // The reply is written to the PTY's input, so it must never contain error text,
-            // which can quote attacker-chosen names. The real reason goes to the log only.
-            RLog("executeTransmitSharedMemory: ERROR - \(error.localizedDescription)")
-            return "EBADF:Failed to read shared memory"
-        }
-    }
-
-    /// Reads a POSIX shared memory object and then unlinks and closes it.
-    /// - Parameter name: The shm object name, with or without a leading "/".
-    /// - Returns: The contents as `Data`.
-    /// - Throws: A POSIX error if any step fails.
-    func readPOSIXSharedMemory(named name: String) throws -> Data {
-        let fd = FileManager.default.it_shmOpen(name, oflag: O_RDONLY, mode: 0)
-        if fd == -1 {
-            throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EINVAL)
-        }
-
-        var unlinkDone = false
-        defer {
-            if !unlinkDone {
-                _ = shm_unlink(name)
-            }
-            _ = close(fd)
-        }
-
-        var st = stat()
-        if fstat(fd, &st) == -1 {
-            let err = errno
-            _ = shm_unlink(name)
-            unlinkDone = true
-            throw POSIXError(POSIXErrorCode(rawValue: err) ?? .EINVAL)
-        }
-
-        let size = Int(st.st_size)
-        if size > maximumDataSize {
-            _ = shm_unlink(name)
-            unlinkDone = true
-            throw SharedMemoryError.tooLarge
-        }
-        if size == 0 {
-            _ = shm_unlink(name)
-            unlinkDone = true
-            return Data()
-        }
-
-        let ptr = mmap(nil, size, PROT_READ, MAP_SHARED, fd, 0)
-        if ptr == MAP_FAILED {
-            let err = errno
-            _ = shm_unlink(name)
-            unlinkDone = true
-            throw POSIXError(POSIXErrorCode(rawValue: err) ?? .EINVAL)
-        }
-
-        defer {
-            _ = munmap(ptr, size)
-        }
-
-        let data = Data(bytes: ptr!, count: size)
-
-        _ = shm_unlink(name)
-        unlinkDone = true
-
-        return data
-    }
     // Removes control characters from a free-text status/error message before it
     // is embedded in a Kitty graphics protocol response. The response is written
     // to the PTY's input stream, so any attacker-influenced message (notably
@@ -1136,43 +2171,73 @@ class KittyImageController: NSObject {
         return (string as NSString).replacingControlCharactersWithSpace()
     }
 
+    // The reply to a command that names both an image id (i=) and an image number (I=), which
+    // kitty refuses whatever the action.
+    private static let bothIdAndNumberError = "EINVAL:Must not specify both image id and image number"
+
+    // Builds a reply in kitty's format: "i=<id>" when the image id is nonzero, then ",I=<number>"
+    // when the image number is nonzero, then ",p=<placement>" when the placement id is nonzero,
+    // then ",r=<frame>" when the frame number is nonzero (only replies to the animation commands
+    // a=f and a=a pass one), then ";" and the message, all inside an APC sequence. The comma
+    // before I=, p= and r= is written even when nothing comes before it, so a reply naming only a
+    // number begins with a comma, as kitty's does. A command that names neither an image id nor
+    // an image number gets no reply, because the reply arrives on the program's input and
+    // nothing in it would tell the program which command it answers; this returns nil for such a
+    // command.
+    private static func response(identifier: UInt32,
+                                 imageNumber: UInt32,
+                                 placement: UInt32,
+                                 frameNumber: UInt32 = 0,
+                                 error: String?) -> String? {
+        guard identifier != 0 || imageNumber != 0 else {
+            return nil
+        }
+        var keys = ""
+        if identifier != 0 {
+            keys += "i=\(identifier)"
+        }
+        if imageNumber != 0 {
+            keys += ",I=\(imageNumber)"
+        }
+        if placement != 0 {
+            keys += ",p=\(placement)"
+        }
+        if frameNumber != 0 {
+            keys += ",r=\(frameNumber)"
+        }
+        let message = error.map { sanitizedResponseMessage($0) } ?? "OK"
+        return "\u{1B}_G" + keys + ";" + message + "\u{1B}\\"
+    }
+
     func respondToTransmit(_ imageTransmission: KittyImageCommand.ImageTransmission,
-                            display: KittyImageCommand.ImageDisplay?,
-                            error: String?) {
+                           error: String?) {
         DLog("respondToTransmit: id=\(imageTransmission.identifier) (0x\(String(imageTransmission.identifier, radix: 16))) more=\(imageTransmission.more) verbosity=\(imageTransmission.verbosity) error=\(String(describing: error))")
         if imageTransmission.more == .expectMore {
             // This is undocumented by the spec.
             DLog("respondToTransmit: more=expectMore, not sending response")
             return
         }
-        var args = [String]()
-        args.append("i=\(imageTransmission.identifier)")
-        if imageTransmission.imageNumber > 0 {
-            args.append("I=\(imageTransmission.imageNumber)")
-        }
-        if let p = display?.placement {
-            args.append("p=\(p)")
-        }
-        let semi = args.isEmpty ? "" : ";"
-        let payload = args.joined(separator: ",") + semi + (error.map { Self.sanitizedResponseMessage($0) } ?? "OK")
-        let message = "\u{1B}_G\(payload)\u{1B}\\"
-
         switch imageTransmission.verbosity {
         case .normal:
-            DLog("respondToTransmit: verbosity=normal, sending response: \(payload)")
-            delegate?.kittyImageControllerReport(message: message)
+            break
         case .query:
-            if error != nil {
-                DLog("respondToTransmit: verbosity=query with error, sending response: \(payload)")
-                delegate?.kittyImageControllerReport(message: message)
-            } else {
+            if error == nil {
                 DLog("respondToTransmit: verbosity=query with no error, NOT sending response")
+                return
             }
-            return
         case .quiet:
             DLog("respondToTransmit: verbosity=quiet, NOT sending response (error would have been: \(String(describing: error)))")
             return
         }
+        guard let message = Self.response(identifier: imageTransmission.identifier,
+                                          imageNumber: imageTransmission.imageNumber,
+                                          placement: imageTransmission.placement,
+                                          error: error) else {
+            DLog("respondToTransmit: the command names neither an image id nor an image number, NOT sending response")
+            return
+        }
+        DLog("respondToTransmit: sending response: \(message)")
+        delegate?.kittyImageControllerReport(message: message)
     }
 
     // MARK: - Display
@@ -1180,6 +2245,33 @@ class KittyImageController: NSObject {
     func executeDisplay(_ command: KittyImageCommand.ImageDisplay) {
         DLog("executeDisplay BEGIN - identifier=\(command.identifier) (0x\(String(command.identifier, radix: 16))) placement=\(command.placement) createUnicodePlaceholder=\(command.createUnicodePlaceholder) rows=\(command.r) cols=\(command.c) q=\(command.q)")
         DLog("executeDisplay: _images has \(_images.keys.count) images, keys=\(_images.keys.map { "0x\(String($0, radix: 16))" })")
+        if command.identifier != 0 && command.number != 0 {
+            RLog("executeDisplay: ERROR - both i and I specified")
+            respondToDisplay(error: Self.bothIdAndNumberError,
+                             identifier: command.identifier,
+                             imageNumber: command.number,
+                             placement: command.placement,
+                             q: command.q)
+            return
+        }
+        if command.identifier == 0 && command.number == 0 {
+            // kitty displays nothing and sends no reply when a put names no image.
+            DLog("executeDisplay: ignoring a put with neither an image id nor an image number")
+            return
+        }
+        if let error = Self.virtualPlacementParentError(command) {
+            // kitty refuses a virtual placement that names a parent image before it looks for the
+            // image.
+            RLog("executeDisplay: ERROR - virtual placement cannot have parent")
+            respondToDisplay(error: error,
+                             identifier: command.identifier,
+                             imageNumber: command.number,
+                             placement: command.placement,
+                             q: command.q)
+            return
+        }
+        // kitty's reply when no image has the id or number the command names.
+        let notFoundError = "ENOENT:Put command refers to non-existent image with id: \(command.identifier) and number: \(command.number)"
         if command.identifier != 0 {
             // The spec alludes to multiple images having the same ID but doesn't say what to do
             // when you try to display that ID ("Delete newest image with the specified number…")
@@ -1189,27 +2281,140 @@ class KittyImageController: NSObject {
                 DLog("executeDisplay: executeDisplay(command, image:) returned error=\(String(describing: displayError))")
                 respondToDisplay(error: displayError,
                                  identifier: command.identifier,
+                                 imageNumber: 0,
+                                 placement: command.placement,
+                                 q: command.q)
+            } else if unloadedImages[command.identifier] != nil {
+                RLog("executeDisplay: image \(command.identifier) has no data since a retransmission started")
+                respondToDisplay(error: "ENOENT:Put command refers to image with id: \(command.identifier) that could not load its data",
+                                 identifier: command.identifier,
+                                 imageNumber: 0,
                                  placement: command.placement,
                                  q: command.q)
             } else {
                 RLog("executeDisplay: NO IMAGE FOUND for identifier=\(command.identifier) (0x\(String(command.identifier, radix: 16))) - available keys: \(_images.keys.map { "0x\(String($0, radix: 16))" })")
-                respondToDisplay(error: "ENOENT:Put command refers to non-existent image",
+                respondToDisplay(error: notFoundError,
                                  identifier: command.identifier,
+                                 imageNumber: 0,
                                  placement: command.placement,
                                  q: command.q)
             }
-        } else if let lastImage = _images[Self.lastImageKey] {
-            DLog("executeDisplay: using lastImage (identifier=\(lastImage.metadata.identifier) (0x\(String(lastImage.metadata.identifier, radix: 16))))")
-            let displayError = executeDisplay(command, image: lastImage)
-            DLog("executeDisplay: executeDisplay(command, image:) returned error=\(String(describing: displayError))")
-            respondToDisplay(error: displayError,
-                             identifier: command.identifier,
-                             placement: command.placement,
-                             q: command.q)
-        } else {
-            DLog("executeDisplay: no identifier specified and no lastImage available - available keys: \(_images.keys.map { "0x\(String($0, radix: 16))" })")
+        } else if command.number != 0 {
+            // The image is named by its number (I=). Several images can have the same number, and the
+            // newest of them is meant. An image sent with a number and no id was given an id when it
+            // was transmitted, and the reply to a successful put names that id so the program can
+            // learn it. As in kitty, the reply to a put that fails names only the number.
+            let newest = newestImage(withNumber: command.number)
+            if case .stored(let newestKey) = newest, let image = _images[newestKey] {
+                DLog("executeDisplay: found image for number=\(command.number) under key=0x\(String(newestKey, radix: 16))")
+                let displayError = executeDisplay(command, image: image)
+                DLog("executeDisplay: executeDisplay(command, image:) returned error=\(String(describing: displayError))")
+                respondToDisplay(error: displayError,
+                                 identifier: displayError == nil ? image.metadata.identifier : 0,
+                                 imageNumber: command.number,
+                                 placement: command.placement,
+                                 q: command.q)
+            } else if case .unloaded(let identifier) = newest {
+                // As in kitty, the reply names the image's id, and the message names the id the
+                // command gave, which is 0.
+                RLog("executeDisplay: the newest image with number \(command.number) is \(identifier), which has no data since a retransmission started")
+                respondToDisplay(error: "ENOENT:Put command refers to image with id: \(command.identifier) that could not load its data",
+                                 identifier: identifier,
+                                 imageNumber: command.number,
+                                 placement: command.placement,
+                                 q: command.q)
+            } else {
+                RLog("executeDisplay: NO IMAGE FOUND for number=\(command.number)")
+                respondToDisplay(error: notFoundError,
+                                 identifier: 0,
+                                 imageNumber: command.number,
+                                 placement: command.placement,
+                                 q: command.q)
+            }
         }
         DLog("executeDisplay END")
+    }
+
+    private enum NumberedImage {
+        // An image in the store, under this key.
+        case stored(key: UInt64)
+        // An image whose data was deleted when a retransmission under this id started, and which
+        // has not been replaced (see unloadedImages).
+        case unloaded(identifier: UInt32)
+    }
+
+    // The newest image with the given image number, or nil if no image has it. As in kitty, an
+    // image left without data by a retransmission still has its number and can be the newest.
+    private func newestImage(withNumber number: UInt32) -> NumberedImage? {
+        var newest: (image: NumberedImage, sequence: Int)?
+        for key in _images.keys {
+            guard let image = _images.peek(key), image.metadata.imageNumber == number else {
+                continue
+            }
+            if let current = newest, current.sequence >= image.sequence {
+                continue
+            }
+            newest = (.stored(key: key), image.sequence)
+        }
+        for (identifier, unloaded) in unloadedImages where unloaded.imageNumber == number {
+            if let current = newest, current.sequence >= unloaded.sequence {
+                continue
+            }
+            newest = (.unloaded(identifier: identifier), unloaded.sequence)
+        }
+        return newest?.image
+    }
+
+    // kitty refuses a put that creates a virtual placement (U=1) and names a parent image (a
+    // nonzero P=). A Q= without a P= is ignored, so it does not count.
+    private static func virtualPlacementParentError(_ command: KittyImageCommand.ImageDisplay) -> String? {
+        guard command.createUnicodePlaceholder == .createPlaceholder,
+              let parentImage = command.parentImageIdentifier,
+              parentImage != 0 else {
+            return nil
+        }
+        return "EINVAL:Put command creating a virtual placement cannot refer to a parent"
+    }
+
+    private enum ParentLookup {
+        case found(parentRefId: Int)
+        case failed(error: String)
+    }
+
+    // Finds the parent of a relative placement as kitty does: the parent image (P=) must exist and
+    // have at least one placement, and when Q= is nonzero the parent image must have a placement
+    // with that id. With no Q=, or Q=0, the placement is relative to one of the parent image's
+    // placements; kitty takes the first in its own unordered table, and this function takes the
+    // newest. When several placements of the parent image have the placement id Q=, the newest is
+    // taken.
+    private func parentLookup(parentImage: UInt32, parentPlacement: UInt32) -> ParentLookup {
+        guard _images.peek(UInt64(parentImage)) != nil || unloadedImages[parentImage] != nil else {
+            return .failed(error: "ENOPARENT:Put command refers to a parent image with id: \(parentImage) that does not exist")
+        }
+        let candidates = placements.values.filter { $0.image.metadata.identifier == parentImage }
+        guard !candidates.isEmpty else {
+            return .failed(error: "ENOPARENT:Put command refers to a parent image with id: \(parentImage) that has no placements")
+        }
+        let matching = parentPlacement == 0 ? candidates : candidates.filter { $0.placementId == parentPlacement }
+        guard let newest = matching.max(by: { $0.refId < $1.refId }) else {
+            return .failed(error: "ENOPARENT:Put command refers to a parent image placement with id: \(parentImage) and placement id: \(parentPlacement) that does not exist")
+        }
+        return .found(parentRefId: newest.refId)
+    }
+
+    // The part of an image of `imageSize` pixels that a put shows, as kitty's handle_put_command
+    // computes it: from x and y, w wide (the whole width when w is 0) and h high (the whole height
+    // when h is 0), limited to what is left of the image right of x and below y. x and y are kept
+    // even when they are past the image, so then the width or height is 0.
+    private static func sourceRect(for command: KittyImageCommand.ImageDisplay, imageSize: NSSize) -> NSRect {
+        let x = CGFloat(command.x)
+        let y = CGFloat(command.y)
+        let requestedWidth = command.w > 0 ? CGFloat(command.w) : imageSize.width
+        let requestedHeight = command.h > 0 ? CGFloat(command.h) : imageSize.height
+        return NSRect(x: x,
+                      y: y,
+                      width: min(requestedWidth, max(0, imageSize.width - x)),
+                      height: min(requestedHeight, max(0, imageSize.height - y)))
     }
 
     private func executeDisplay(_ command: KittyImageCommand.ImageDisplay,
@@ -1219,95 +2424,103 @@ class KittyImageController: NSObject {
             DLog("executeDisplay(image): ERROR - no delegate")
             return "Client unavailable"
         }
-        let pixelOffset: NSPoint? =
-            if command.X > 0 || command.Y > 0 {
-                NSPoint(x: CGFloat(command.X), y: CGFloat(command.Y))
-            } else {
-                nil
-            }
-        // The source crop is resolved against the image present at display time and stored in pixels;
-        // it is not re-resolved on retransmit.
-        let sourceRect: NSRect? =
-            if command.x > 0 || command.y > 0 || command.w > 0 || command.h > 0 {
-                if let image = image.image.value {
-                    NSRect(x: CGFloat(command.x),
-                           y: CGFloat(command.y),
-                           width: command.w > 0 ? CGFloat(command.w) : (image.size.width - CGFloat(command.x)),
-                           height: command.h > 0 ? CGFloat(command.h) : (image.size.height - CGFloat(command.y)))
-                } else {
-                    NSRect(origin: .init(x: CGFloat(command.x), y: CGFloat(command.y)),
-                           size: .init(width: 1.0, height: 1.0))
-                }
-            } else {
-                nil
-            }
+        let cellSizeAtPut = delegate.kittyImageControllerCellSize()
+        // As in kitty, the offsets are limited to one less than the cell size.
+        let pixelOffset = Placement.clampedOffset(NSPoint(x: CGFloat(command.X), y: CGFloat(command.Y)),
+                                                  cellSize: cellSizeAtPut)
+        let sourceRect = Self.sourceRect(for: command, imageSize: image.image.value?.size ?? .zero)
         let virtual = command.createUnicodePlaceholder == .createPlaceholder
         DLog("executeDisplay(image): virtual=\(virtual) pixelOffset=\(String(describing: pixelOffset)) sourceRect=\(String(describing: sourceRect))")
-        if virtual {
-            if command.parentImageIdentifier != nil || command.parentPlacement != nil {
-                RLog("executeDisplay(image): ERROR - virtual placement cannot have parent")
-                return "EINVAL"
-            }
+        if let error = Self.virtualPlacementParentError(command) {
+            RLog("executeDisplay(image): ERROR - virtual placement cannot have parent")
+            return error
         }
         let cursorCoord = delegate.kittyImageControllerCursorCoord()
-        let origin =
-            if let p = command.parentPlacement, let i = command.parentImageIdentifier {
-                Placement.Origin.relative(parentPlacementIdentifier: p,
-                                          parentImageIdentifier: i,
-                                          displacement: Placement.Displacement(x: command.H, y: command.V))
+        // The stored placements this put replaces. As in kitty, an image has one placement per
+        // nonzero placement id, virtual or not, and a put with that id replaces it; placement ids
+        // are unique per image, not globally. In addition, a virtual placement with the default
+        // placement id of 0 replaces the virtual placements of the same image with id 0. Without
+        // this, the placeholder finder could return a stale placement instead of the new one
+        // (issue 13028).
+        //
+        // A placement id given for an image with no id is ignored, as kitty ignores it, so each
+        // image with no id keeps its own placements. The placements of an image with an id all
+        // belong to the image stored under that id, because a retransmission removes the old
+        // image's placements, so matching by unique id is matching by image id.
+        let placementId = image.metadata.identifier != 0 ? command.placement : 0
+        let replaced: [Placement] =
+            if placementId != 0 {
+                placements.values.filter {
+                    $0.effectivePlacementId == placementId &&
+                    $0.image.uniqueId == image.uniqueId
+                }
+            } else if virtual {
+                placements.values.filter {
+                    $0.virtual &&
+                    $0.effectivePlacementId == 0 &&
+                    $0.image.uniqueId == image.uniqueId
+                }
             } else {
-                Placement.Origin.absolute(cursorCoord)
+                []
             }
-        DLog("executeDisplay(image): origin=\(origin) cursorCoord=(\(cursorCoord.x), \(cursorCoord.y))")
+        // As in kitty, a placement that replaces another keeps its identity, so placements
+        // relative to the replaced one now follow the new one.
+        let reusedRefId = replaced.map(\.refId).max()
+        let refId = reusedRefId ?? nextRefId
+        // Any other replaced placements are removed. Normally there are none, because each put
+        // keeps at most one placement per replacement rule.
+        let others = Set(replaced.map(\.refId)).subtracting([refId])
+        // A placement is relative when it names a parent image with a nonzero P=. kitty ignores
+        // Q= without P=, and P=0 means no parent.
+        let origin: Placement.Origin
+        if let parentImage = command.parentImageIdentifier, parentImage != 0 {
+            switch parentLookup(parentImage: parentImage, parentPlacement: command.parentPlacement ?? 0) {
+            case .failed(let error):
+                RLog("executeDisplay(image): ERROR - \(error)")
+                return error
+            case .found(let parentRefId):
+                if parentRefId == reusedRefId {
+                    // The new placement would replace the placement it names as its parent.
+                    RLog("executeDisplay(image): ERROR - placement is its own parent")
+                    return "EINVAL:Put command refers to itself as its own parent"
+                }
+                if others.contains(parentRefId) {
+                    // The parent is one of the placements this put replaces, and the placements
+                    // being replaced stand for the new one, so this is a cycle.
+                    RLog("executeDisplay(image): ERROR - the parent is a replaced placement")
+                    return "ECYCLE:This parent reference creates a cycle"
+                }
+                origin = .relative(parentRefId: parentRefId,
+                                   displacement: Placement.Displacement(x: command.H, y: command.V))
+            }
+        } else {
+            origin = .absolute(cursorCoord)
+        }
+        DLog("executeDisplay(image): origin=\(origin) cursorCoord=(\(cursorCoord.x), \(cursorCoord.y)) refId=\(refId)")
         let placement = Placement(image: image,
                                   placementId: command.placement,
+                                  refId: refId,
                                   origin: origin,
+                                  cursorAtPut: cursorCoord,
                                   pixelOffset: pixelOffset,
                                   sourceRect: sourceRect,
                                   rows: command.r > 0 ? command.r : nil,
                                   columns: command.c > 0 ? command.c : nil,
                                   zIndex: command.z,
                                   virtual: virtual)
-        if addingFormsCycle(placement: placement) {
-            RLog("executeDisplay(image): ERROR - adding would form cycle")
-            return "ECYCLE"
+        if let error = ancestryError(of: placement) {
+            RLog("executeDisplay(image): ERROR - \(error)")
+            return error
         }
-        if placement.parentPlacementIdentifier != nil && placement.parent(finder: finder) == nil {
-            RLog("executeDisplay(image): ERROR - parent placement not found")
-            return "ENOPARENT"
+        if !others.isEmpty {
+            DLog("executeDisplay(image): removing \(others.count) other replaced placements")
+            removePlacements(withRefIds: others)
         }
-        if placement.virtual {
-            // Virtual placements are resolved purely by (imageID, placementID) at draw time,
-            // with no screen position, so a new one supersedes any existing virtual placement
-            // with the same pair, even when the placement id is the default of 0. Without this,
-            // retransmitting an image under a reused id and displaying it leaves the old placement
-            // behind, and the placeholder finder returns that stale (oldest) placement instead of
-            // the newly transmitted image. Issue 13028.
-            let removedCount = placements.count
-            placements.removeAll {
-                $0.virtual &&
-                $0.placementId == command.placement &&
-                $0.image.metadata.identifier == placement.image.metadata.identifier
-            }
-            let actuallyRemoved = removedCount - placements.count
-            if actuallyRemoved > 0 {
-                DLog("executeDisplay(image): superseded \(actuallyRemoved) existing virtual placements with imageID=\(placement.image.metadata.identifier) placementId=\(command.placement)")
-            }
-        } else if command.placement != 0 {
-            // Placement ids are unique per image, not globally, so only supersede a prior placement
-            // of the same image; a different image reusing this placement id is a distinct placement.
-            let removedCount = placements.count
-            placements.removeAll {
-                $0.placementId == command.placement &&
-                $0.image.metadata.identifier == placement.image.metadata.identifier
-            }
-            let actuallyRemoved = removedCount - placements.count
-            if actuallyRemoved > 0 {
-                DLog("executeDisplay(image): removed \(actuallyRemoved) existing placements with imageID=\(placement.image.metadata.identifier) placementId=\(command.placement)")
-            }
+        if reusedRefId == nil {
+            nextRefId += 1
         }
-        DLog("executeDisplay(image): appending placement - imageID=\(placement.image.metadata.identifier) (0x\(String(placement.image.metadata.identifier, radix: 16))) placementID=\(placement.placementId) virtual=\(placement.virtual) rows=\(String(describing: placement.rows)) columns=\(String(describing: placement.columns)) zIndex=\(placement.zIndex)")
-        placements.append(placement)
+        DLog("executeDisplay(image): storing placement - imageID=\(placement.image.metadata.identifier) (0x\(String(placement.image.metadata.identifier, radix: 16))) placementID=\(placement.placementId) virtual=\(placement.virtual) rows=\(String(describing: placement.rows)) columns=\(String(describing: placement.columns)) zIndex=\(placement.zIndex)")
+        store(placement, cellSize: cellSizeAtPut)
         DLog("executeDisplay(image): total placements now \(placements.count), calling kittyImageControllerPlacementsDidChange")
         delegate.kittyImageControllerPlacementsDidChange()
         switch command.cursorMovementPolicy {
@@ -1315,19 +2528,19 @@ class KittyImageController: NSObject {
             DLog("executeDisplay(image): cursorMovementPolicy=doNotMoveCursor")
             break
         case .moveCursorToAfterImage:
-            DLog("executeDisplay(image): cursorMovementPolicy=moveCursorToAfterImage parentPlacement=\(String(describing: command.parentPlacement)) virtual=\(placement.virtual)")
-            if command.parentPlacement == nil && !placement.virtual {
-                // Since a relative placement gets its position specified based on another placement,
-                // instead of the cursor, the cursor must not move after a relative position,
-                // regardless of the value of the C key to control cursor movement.
-                //
-                // It is not written in the spec, but I assume you don't move the cursor for virtual
-                // placements either as that doesn't make any sense.
-                let cellSize = delegate.kittyImageControllerCellSize()
-                if let rect = placement.absRect(cellSize: cellSize, finder: finder) {
-                    DLog("executeDisplay(image): moving cursor by dx=\(rect.width) dy=\(rect.height)")
-                    delegate.kittyImageControllerMoveCursor(dx: Int(rect.width),
-                                                            dy: Int(rect.height))
+            DLog("executeDisplay(image): cursorMovementPolicy=moveCursorToAfterImage relative=\(placement.parentRefId != nil) virtual=\(placement.virtual)")
+            if placement.parentRefId == nil && !placement.virtual {
+                // As in kitty, the cursor moves right by the columns the placement covers and down
+                // by its rows less one, so it ends on the placement's last row. It does not move
+                // after a relative or a virtual placement, whatever the C key says. The delegate
+                // wraps a column past the right edge and scrolls rows past the bottom, as kitty's
+                // screen does.
+                let cells = placement.coveredCells(cellSize: cellSizeAtPut)
+                let dx = Int(cells.columns)
+                let dy = Int(max(0, cells.rows - 1))
+                if dx != 0 || dy != 0 {
+                    DLog("executeDisplay(image): moving cursor by dx=\(dx) dy=\(dy)")
+                    delegate.kittyImageControllerMoveCursor(dx: dx, dy: dy)
                 }
             }
         }
@@ -1335,161 +2548,344 @@ class KittyImageController: NSObject {
         return nil
     }
 
-    private func addingFormsCycle(placement: Placement) -> Bool {
-        // Parents resolve by (imageId, placementId) with newest-wins (see indexOfPlacement). Once this
-        // placement is appended it becomes the newest of its own pair, so ANY ancestry chain that
-        // reaches its pair will resolve back to it. Therefore, walk the parent chain by pair and
-        // report a cycle if it reaches this placement's own pair. This correctly catches both the
-        // direct self-parent case (P/Q naming this placement's pair) and the indirect case where a
-        // chain loops through the pair this placement is about to become the newest of. Comparing by
-        // resolved index instead would miss these, because the new placement is not in the array yet.
-        let selfImageId = placement.image.metadata.identifier
-        let selfPlacementId = placement.placementId
-        guard var currentImageId = placement.parentImageIdentifier,
-              var currentPlacementId = placement.parentPlacementIdentifier else {
-            return false
-        }
-        // The existing placements are acyclic (this check runs before every insert), so the walk
-        // terminates; bound it by the placement count as defense against a corrupted chain.
-        for _ in 0...placements.count {
-            if currentImageId == selfImageId && currentPlacementId == selfPlacementId {
-                return true
-            }
-            guard let parent = finder(imageId: currentImageId, placementId: currentPlacementId),
-                  let nextImageId = parent.parentImageIdentifier,
-                  let nextPlacementId = parent.parentPlacementIdentifier else {
-                return false
-            }
-            currentImageId = nextImageId
-            currentPlacementId = nextPlacementId
-        }
-        return true
-    }
-
-    private func respondToDisplay(error: String?, identifier: UInt32, placement: UInt32, q: UInt32) {
-        DLog("respondToDisplay: identifier=\(identifier) (0x\(String(identifier, radix: 16))) placement=\(placement) q=\(q) error=\(String(describing: error))")
-        if q == 2 {
-            DLog("respondToDisplay: q=2 (quiet), NOT sending response (error would have been: \(String(describing: error)))")
+    // Replies to a command whose quiet key (q=) was parsed as a number: a put, a delete or an
+    // animation command. kitty treats every q= above 1 as q=2, which asks for no reply at all.
+    private func respondToDisplay(error: String?,
+                                  identifier: UInt32,
+                                  imageNumber: UInt32,
+                                  placement: UInt32,
+                                  frameNumber: UInt32 = 0,
+                                  q: UInt32) {
+        DLog("respondToDisplay: identifier=\(identifier) (0x\(String(identifier, radix: 16))) imageNumber=\(imageNumber) placement=\(placement) q=\(q) error=\(String(describing: error))")
+        if q >= 2 {
+            DLog("respondToDisplay: q>=2 (quiet), NOT sending response (error would have been: \(String(describing: error)))")
             return
         }
         if q == 1 && error == nil {
             DLog("respondToDisplay: q=1 and no error, NOT sending response")
             return
         }
-        let parameters = {
-            let dict = ["i": identifier, "p": placement]
-            return dict.keys.compactMap { key in
-                guard let value = dict[key] else {
-                    return nil
-                }
-                if value == 0 {
-                    return nil
-                }
-                return "\(key)=\(value)"
-            }.joined(separator: ",")
-        }()
-        let pre = "\u{1B}_G"
-        let post = "\u{1B}\\"
-        let errorOrOK = error.map { Self.sanitizedResponseMessage($0) } ?? "OK"
-        let message =
-            if parameters.isEmpty {
-                errorOrOK
-            } else {
-                parameters + ";" + errorOrOK
-            }
+        guard let message = Self.response(identifier: identifier,
+                                          imageNumber: imageNumber,
+                                          placement: placement,
+                                          frameNumber: frameNumber,
+                                          error: error) else {
+            DLog("respondToDisplay: the command names neither an image id nor an image number, NOT sending response")
+            return
+        }
         DLog("respondToDisplay: sending response: \(message)")
-        delegate?.kittyImageControllerReport(message: pre + message + post)
+        delegate?.kittyImageControllerReport(message: message)
+    }
+
+    // Animation is not implemented. These three commands are checked as kitty checks them before
+    // it changes an image's frames, so a program gets kitty's reply when it names no image, names
+    // both an id and a number, or names an image that does not exist. For an image that exists,
+    // kitty replies to a frame (a=f) and to a composition (a=c), and a program may wait for that
+    // reply, so both are refused with this error, under kitty's rules for whether to reply.
+    private static let animationNotSupportedError = "EINVAL:Animation is not supported"
+
+    // The keys of the first chunk of a refused chunked animation frame that its reply may use.
+    // frameNumber is the resolved frame number (see resolvedFrameNumber(_:)).
+    private struct RefusedFrameLoad {
+        var identifier: UInt32
+        var number: UInt32
+        var frameNumber: UInt32
+        var q: UInt32
+    }
+
+    // The frame number kitty writes in its reply to a frame for an image that exists. Before it
+    // replies, kitty replaces an r= of 0, or one greater than the number a new frame would get,
+    // with the number a new frame would get. Frames are never stored here, so every image has
+    // only its root frame, frame 1, and a new frame would be frame 2.
+    private static func resolvedFrameNumber(_ r: UInt32) -> UInt32 {
+        return r == 1 ? 1 : 2
     }
 
     func executeLoadAnimationFrame(_ command: KittyImageCommand.AnimationFrameLoading) {
-        // TODO
+        guard animationCommandNamesAnImage(identifier: command.identifier,
+                                           number: command.number,
+                                           placement: command.placement,
+                                           frameNumber: command.r,
+                                           q: command.q) else {
+            return
+        }
+        if command.expectsMoreChunks {
+            // kitty replies to a frame only once its last chunk has arrived.
+            DLog("executeLoadAnimationFrame: animation is not supported; the refusal waits for the frame's last chunk")
+            refusedFrameLoad = RefusedFrameLoad(identifier: command.identifier,
+                                                number: command.number,
+                                                frameNumber: Self.resolvedFrameNumber(command.r),
+                                                q: command.q)
+            return
+        }
+        RLog("executeLoadAnimationFrame: animation is not supported")
+        respondToDisplay(error: Self.animationNotSupportedError,
+                         identifier: command.identifier,
+                         imageNumber: command.number,
+                         placement: command.placement,
+                         frameNumber: Self.resolvedFrameNumber(command.r),
+                         q: command.q)
+    }
+
+    // Handles a command that arrives while a refused chunked animation frame is being sent, and
+    // returns whether it was the frame's next chunk. As in kitty, the next chunk is any command
+    // that sends its data directly and either has no a key (which iTerm2 parses as a=t) or is
+    // a=f, whatever image it names; its data is discarded. A transmission that is not one of these
+    // abandons the frame without a reply. For a=T and a=q sending data directly, kitty would
+    // instead add the command to the frame in progress. For data from a file, a temporary file or
+    // shared memory, kitty also abandons the frame; when such a command has no a key, kitty then
+    // loads it as a new frame of the abandoned frame's image, while here it is handled as a
+    // transmission. A command that names both an image id and an image number, and any other
+    // command, leaves the frame in progress.
+    private func continueRefusedFrameLoad(_ command: KittyImageCommand) -> Bool {
+        guard let pending = refusedFrameLoad else {
+            return false
+        }
+        // isFrameCommand says whether the chunk is an a=f command, as opposed to a transmission.
+        let chunk: (identifier: UInt32, number: UInt32, placement: UInt32, frameNumber: UInt32, q: UInt32, more: Bool,
+                    isFrameCommand: Bool)
+        switch command.category {
+        case .imageTransmission(let transmission) where command.action == .transmit && transmission.medium == .direct:
+            let q: UInt32 =
+                switch transmission.verbosity {
+                case .normal: 0
+                case .query: 1
+                case .quiet: 2
+                }
+            chunk = (transmission.identifier, transmission.imageNumber, transmission.placement,
+                     transmission.frameNumber, q, transmission.more == .expectMore, false)
+        case .animationFrameLoading(let frame) where frame.sendsDataDirectly:
+            chunk = (frame.identifier, frame.number, frame.placement, frame.r, frame.q, frame.expectsMoreChunks, true)
+        case .imageTransmission(let transmission), .transmitAndDisplay(let transmission, _):
+            // kitty answers a command that names both an image id and an image number before
+            // anything else, and that leaves the frame in progress.
+            if transmission.identifier == 0 || transmission.imageNumber == 0 {
+                DLog("continueRefusedFrameLoad: a transmission abandons the refused animation frame")
+                refusedFrameLoad = nil
+            }
+            return false
+        case .animationFrameLoading(let frame):
+            if frame.identifier == 0 || frame.number == 0 {
+                DLog("continueRefusedFrameLoad: a transmission abandons the refused animation frame")
+                refusedFrameLoad = nil
+            }
+            return false
+        case .imageDisplay, .animationFrameComposition, .animationControl, .deleteImage:
+            return false
+        }
+        if chunk.identifier != 0 && chunk.number != 0 {
+            // kitty refuses a command that names both an image id and an image number before it
+            // looks for a load in progress, so the refused frame stays in progress and this
+            // command is not counted as one of its chunks. The reply is built from the command as
+            // it came, so it names the frame number (r=) only for an a=f command.
+            RLog("continueRefusedFrameLoad: ERROR - both i and I specified")
+            respondToDisplay(error: Self.bothIdAndNumberError,
+                             identifier: chunk.identifier,
+                             imageNumber: chunk.number,
+                             placement: chunk.placement,
+                             frameNumber: chunk.isFrameCommand ? chunk.frameNumber : 0,
+                             q: chunk.q)
+            return true
+        }
+        if chunk.more {
+            DLog("continueRefusedFrameLoad: discarding a chunk of the refused animation frame")
+            return true
+        }
+        refusedFrameLoad = nil
+        // As in kitty, the reply names the last chunk's image id or number, and its frame number
+        // and quiet level when nonzero, and otherwise those of the first chunk, whose frame number
+        // is the resolved one. The placement id is always the last chunk's.
+        let namesAnImage = chunk.identifier != 0 || chunk.number != 0
+        RLog("continueRefusedFrameLoad: animation is not supported")
+        respondToDisplay(error: Self.animationNotSupportedError,
+                         identifier: namesAnImage ? chunk.identifier : pending.identifier,
+                         imageNumber: namesAnImage ? chunk.number : pending.number,
+                         placement: chunk.placement,
+                         frameNumber: chunk.frameNumber != 0 ? chunk.frameNumber : pending.frameNumber,
+                         q: chunk.q != 0 ? chunk.q : pending.q)
+        return true
     }
 
     func executeComposeAnimationFrame(_ command: KittyImageCommand.AnimationFrameComposition) {
-        // TODO
+        // kitty names the frame number (r=) only in replies to a=f and a=a, so none is passed.
+        guard animationCommandNamesAnImage(identifier: command.identifier,
+                                           number: command.number,
+                                           placement: command.placement,
+                                           frameNumber: 0,
+                                           q: command.q) else {
+            return
+        }
+        RLog("executeComposeAnimationFrame: animation is not supported")
+        respondToDisplay(error: Self.animationNotSupportedError,
+                         identifier: command.identifier,
+                         imageNumber: command.number,
+                         placement: command.placement,
+                         q: command.q)
     }
 
     func executeControlAnimation(_ command: KittyImageCommand.AnimationControl) {
-        // TODO
-    }
-
-    // The index of the placement identified by (imageId, placementId). The pair is NOT unique: two
-    // non-virtual placements of one image with the default placement id 0 can coexist (displaying an
-    // image twice with no p= is normal). When ambiguous, prefer the most recently created placement.
-    private func indexOfPlacement(imageId: UInt32, placementId: UInt32) -> Int? {
-        return placements.lastIndex { candidate in
-            candidate.placementId == placementId && candidate.image.metadata.identifier == imageId
+        // kitty sends no reply to an animation control command that names an existing image.
+        guard animationCommandNamesAnImage(identifier: command.identifier,
+                                           number: command.number,
+                                           placement: command.placement,
+                                           frameNumber: command.r,
+                                           q: command.q) else {
+            return
         }
+        DLog("executeControlAnimation: animation is not supported")
     }
 
-    private func finder(imageId: UInt32, placementId: UInt32) -> Placement? {
-        guard let index = indexOfPlacement(imageId: imageId, placementId: placementId) else {
-            return nil
+    // Whether an animation command names an image that exists. A command that names neither an
+    // image id nor an image number is ignored without a reply. One that names both, or names an
+    // image that does not exist, is refused with kitty's reply. frameNumber is the r= key that
+    // kitty writes in replies to a=f and a=a.
+    private func animationCommandNamesAnImage(identifier: UInt32,
+                                              number: UInt32,
+                                              placement: UInt32,
+                                              frameNumber: UInt32,
+                                              q: UInt32) -> Bool {
+        if identifier != 0 && number != 0 {
+            RLog("animationCommandNamesAnImage: ERROR - both i and I specified")
+            respondToDisplay(error: Self.bothIdAndNumberError,
+                             identifier: identifier,
+                             imageNumber: number,
+                             placement: placement,
+                             frameNumber: frameNumber,
+                             q: q)
+            return false
         }
-        return placements[index]
+        if identifier == 0 && number == 0 {
+            DLog("animationCommandNamesAnImage: ignoring an animation command with neither an image id nor an image number")
+            return false
+        }
+        // As in kitty, an image left without data by a retransmission still exists.
+        let exists =
+            if identifier != 0 {
+                _images.peek(UInt64(identifier)) != nil || unloadedImages[identifier] != nil
+            } else {
+                newestImage(withNumber: number) != nil
+            }
+        guard exists else {
+            RLog("animationCommandNamesAnImage: ERROR - no image with id \(identifier) or number \(number)")
+            respondToDisplay(error: "ENOENT:Animation command refers to non-existent image with id: \(identifier) and number: \(number)",
+                             identifier: identifier,
+                             imageNumber: number,
+                             placement: placement,
+                             frameNumber: frameNumber,
+                             q: q)
+            return false
+        }
+        return true
     }
 
+    // Carries out a delete command as kitty does. A lowercase letter removes placements and keeps
+    // the image data of images that have an id; an image with no id is freed once it has no
+    // placements, because no command can display it again. An uppercase letter frees every image
+    // the command leaves with no placements, and I, N and R with no p key also free a named image
+    // that already had none. The letters that select placements by position, by z-index or by
+    // reaching the screen (a, c, p, q, x, y, z and their capitals) never select virtual
+    // placements, and select a placement by the cells it covers at the position where it was
+    // put. A placement positioned relative to a removed placement is not removed here: it stays
+    // until draws() next builds the draw objects, as in kitty, so a later delete can still select
+    // it.
     func executeDeleteImage(_ command: KittyImageCommand.DeleteImage) {
         guard let delegate else {
             return
         }
+        if command.imageId != 0 && command.I != 0 {
+            // kitty refuses every command that names both an image id and an image number. A
+            // delete command otherwise never gets a reply.
+            RLog("executeDeleteImage: ERROR - both i and I specified")
+            respondToDisplay(error: Self.bothIdAndNumberError,
+                             identifier: command.imageId,
+                             imageNumber: command.I,
+                             placement: command.placementId,
+                             q: command.q)
+            return
+        }
+        if accumulator != nil {
+            // As in kitty, a delete command abandons a chunked transmission in progress, so its
+            // later chunks begin a new transmission.
+            DLog("executeDeleteImage: abandoning the chunked transmission in progress")
+            accumulator = nil
+        }
+        if refusedFrameLoad != nil {
+            // kitty abandons a chunked animation frame in progress in the same way, without a
+            // reply.
+            DLog("executeDeleteImage: abandoning the chunked animation frame in progress")
+            refusedFrameLoad = nil
+        }
         DLog("executeDeleteImage: d='\(command.d)' imageId=\(command.imageId) placementId=\(command.placementId) current placements=\(placements.count)")
         let count = placements.count
+        let freeImages = command.d.first?.isUppercase ?? false
         switch command.d {
-        case "":
-            // Delete all images visible on the screen
-            // I don't know if the spec means all images or all images in the mutable area. And I
-            // don't know if dangling placements are allowed.
-            // I'll make the simplifying assumption that it is all images and placements.
-            DLog("executeDeleteImage: case '' - deleting ALL images and placements")
-            _images.removeAll()
-            placements = []
-
         case "a", "A":
-            // Delete all placements visible on screen
-            DLog("executeDeleteImage: case 'a/A' - deleting all placements")
-            removePlacements(where: { _ in true })
+            // Delete the placements that reach the screen. As in kitty, a placement reaches the
+            // screen when the last row it covers at the position where it was put is on the
+            // screen; placements wholly in the scrollback stay.
+            let screenTop = delegate.kittyImageControllerScreenAbsLine()
+            let cellSize = delegate.kittyImageControllerCellSize()
+            deletePlacements(freeImages: freeImages) { placement in
+                !placement.virtual && Self.ownBottomRow(of: placement, cellSize: cellSize) >= screenTop
+            }
 
         case "i", "I":
-            // Delete all images with the specified id, specified using the i key. If you specify a
-            // p key for the placement id as well, then only the placement with the specified image
-            // id and placement id will be deleted.
-            // i=0 addresses id-less images, which live under lastImageKey (their metadata identifier
-            // is 0, not their storage key).
-            let key = command.imageId == 0 ? Self.lastImageKey : UInt64(command.imageId)
-            if command.placementId != 0 {
-                let matcher = matchesImage(underKey: key)
-                removePlacements { command.placementId == $0.placementId && matcher($0) }
-            } else {
-                // I assume you have to remove dangingling placements, but the spec is silent.
-                removeImage(key, placements: true, notify: false)
+            // Delete the placements of the image with the id given by the i key, or only its
+            // placement with the id given by the p key. As in kitty, i=0 names no image.
+            guard command.imageId != 0 else {
+                break
+            }
+            let key = UInt64(command.imageId)
+            guard let image = _images.peek(key) else {
+                if freeImages && command.placementId == 0 {
+                    // d=I with no p frees the named image when it has no placements. An image
+                    // left without data by a retransmission never has any, so it is forgotten.
+                    unloadedImages.removeValue(forKey: command.imageId)
+                }
+                break
+            }
+            if freeImages && command.placementId == 0 && placementCount(ofImageWithUniqueId: image.uniqueId) == 0 {
+                removeImageWithoutPlacements(key)
+                break
+            }
+            deletePlacements(freeImages: freeImages) { placement in
+                placement.image.uniqueId == image.uniqueId &&
+                (command.placementId == 0 || placement.effectivePlacementId == command.placementId)
             }
 
         case "n", "N":
-            // Delete newest image with the specified number, specified using the I key. If you
-            // specify a p key for the placement id as well, then only the placement with the 
-            // specified number and placement id will be deleted.
-            let candidates = _images.keys.filter {
-                _images.peek($0)?.metadata.imageNumber == command.I
-            }
-            let identifier = candidates.max { lhs, rhs in
-                _images.peek(lhs)!.sequence < _images.peek(rhs)!.sequence
-            }
-            if let identifier {
-                if command.placementId == 0 {
-                    removeImage(identifier, placements: true, notify: false)
-                } else {
-                    let matcher = matchesImage(underKey: identifier)
-                    removePlacements { command.placementId == $0.placementId && matcher($0) }
+            // Delete the placements of the newest image with the number given by the I key, or
+            // only its placement with the id given by the p key. As in kitty, the image is then
+            // freed if it has no placements left, when the letter is uppercase or the image has
+            // no id, whether or not a placement was deleted.
+            switch newestImage(withNumber: command.I) {
+            case .unloaded(let identifier):
+                if freeImages {
+                    unloadedImages.removeValue(forKey: identifier)
                 }
+            case .stored(let key):
+                guard let image = _images.peek(key) else {
+                    break
+                }
+                deletePlacements(freeImages: false) { placement in
+                    placement.image.uniqueId == image.uniqueId &&
+                    (command.placementId == 0 || placement.effectivePlacementId == command.placementId)
+                }
+                if (freeImages || image.metadata.identifier == 0) &&
+                    placementCount(ofImageWithUniqueId: image.uniqueId) == 0 {
+                    removeImageWithoutPlacements(key)
+                }
+            case nil:
+                break
             }
 
         case "c", "C":
             // Delete all placements that intersect with the current cursor position.
             let cursorCoord = delegate.kittyImageControllerCursorCoord()
             let cellSize = delegate.kittyImageControllerCellSize()
-            removePlacements { placement in
-                placement.intersects(coord: cursorCoord, cellSize: cellSize, finder: self.finder(imageId:placementId:))
+            deletePlacements(freeImages: freeImages) { placement in
+                !placement.virtual &&
+                placementIntersects(placement, column: cursorCoord.x, row: cursorCoord.y, cellSize: cellSize)
             }
 
         case "f", "F":
@@ -1503,54 +2899,65 @@ class KittyImageController: NSObject {
             let coord = VT100GridAbsCoord(x: Int32(clamping: command.x) - 1,
                                           y: Int64(command.y) - 1 + offset)
             let cellSize = delegate.kittyImageControllerCellSize()
-            removePlacements { placement in
-                placement.intersects(coord: coord, cellSize: cellSize, finder: self.finder(imageId:placementId:))
+            deletePlacements(freeImages: freeImages) { placement in
+                !placement.virtual &&
+                placementIntersects(placement, column: coord.x, row: coord.y, cellSize: cellSize)
             }
 
         case "q", "Q":
-            // Delete all placements that intersect a specific cell having a specific z-index. 
+            // Delete all placements that intersect a specific cell having a specific z-index.
             // The cell and z-index is specified using the x, y and z keys.
             let offset = delegate.kittyImageControllerScreenAbsLine()
             // Like d=p, x and y are cursor positions, so x=1,y=1 is the top-left cell.
             let coord = VT100GridAbsCoord(x: Int32(clamping: command.x) - 1,
                                           y: Int64(command.y) - 1 + offset)
             let cellSize = delegate.kittyImageControllerCellSize()
-
-            removePlacements { placement in
-                placement.zIndex == command.z && placement.intersects(coord: coord, cellSize: cellSize, finder: self.finder(imageId:placementId:))
+            deletePlacements(freeImages: freeImages) { placement in
+                !placement.virtual &&
+                placement.zIndex == command.z &&
+                placementIntersects(placement, column: coord.x, row: coord.y, cellSize: cellSize)
             }
 
         case "r", "R":
-            // Delete all images whose id is greater than or equal to the value of the x key and
-            // less than or equal to the value of the y (added in kitty version 0.33.0).
-            let imagesToRemove = _images.keys.filter { key in
-                key >= command.x && key <= command.y
+            // Delete the placements of every image whose id is at least the x key and at most the
+            // y key (added in kitty version 0.33.0). Images with no id are never in the range.
+            func inRange(_ identifier: UInt32) -> Bool {
+                return identifier != 0 && identifier >= command.x && identifier <= command.y
             }
-            for id in imagesToRemove {
-                // I don't know if this is supposed to remove placements as well, but it seems as though
-                // it should.
-                removeImage(UInt64(id), placements: true, notify: false)
+            if freeImages && command.placementId == 0 {
+                // As in kitty, the uppercase letter also frees the images in the range that have
+                // no placements, including images left without data by a retransmission.
+                removeImages { _, image in
+                    inRange(image.metadata.identifier) &&
+                    placementCount(ofImageWithUniqueId: image.uniqueId) == 0
+                }
+                unloadedImages = unloadedImages.filter { identifier, _ in !inRange(identifier) }
+            }
+            deletePlacements(freeImages: freeImages) { placement in
+                inRange(placement.image.metadata.identifier)
             }
 
         case "x", "X":
             // Delete all placements that intersect the specified column, specified using the x key.
             let cellSize = delegate.kittyImageControllerCellSize()
-            removePlacements { placement in
-                placement.intersects(column: Int32(clamping: command.x) - 1, cellSize: cellSize, finder: self.finder(imageId:placementId:))
+            deletePlacements(freeImages: freeImages) { placement in
+                !placement.virtual &&
+                placementIntersects(placement, column: Int32(clamping: command.x) - 1, row: nil, cellSize: cellSize)
             }
 
         case "y", "Y":
             // Delete all placements that intersect the specified row, specified using the y key.
             let offset = delegate.kittyImageControllerScreenAbsLine()
             let cellSize = delegate.kittyImageControllerCellSize()
-            removePlacements { placement in
-                placement.intersects(row: Int64(command.y) - 1 + offset, cellSize: cellSize, finder: self.finder(imageId:placementId:))
+            deletePlacements(freeImages: freeImages) { placement in
+                !placement.virtual &&
+                placementIntersects(placement, column: nil, row: Int64(command.y) - 1 + offset, cellSize: cellSize)
             }
 
         case "z", "Z":
             // Delete all placements that have the specified z-index, specified using the z key.
-            removePlacements { placement in
-                placement.zIndex == command.z
+            deletePlacements(freeImages: freeImages) { placement in
+                !placement.virtual && placement.zIndex == command.z
             }
 
         default:
@@ -1565,88 +2972,156 @@ class KittyImageController: NSObject {
         }
     }
 
-    private func removePlacements(where test: (Placement) -> Bool) {
-        var closure = placements.indexes(where: test)
-        // Deleting a placement also deletes the relative placements that refer to it, transitively
-        // (kitty spec). Without this, an orphaned child lingers in the array holding its bitmap alive,
-        // and because placements are freely re-created it could resurrect if a new placement later
-        // reused its parent's key. Cascade to a child only when its ACTUAL resolved parent (the one
-        // indexOfPlacement/finder would pick) is being removed, not merely when some placement with
-        // the parent's (imageId, placementId) pair is: that pair is not unique (two non-virtual p=0
-        // placements of one image can coexist), so key-matching would wrongly delete a child that is
-        // positioned relative to the other, still-present placement. Iterate to a fixed point.
-        var frontierChanged = true
-        while frontierChanged {
-            frontierChanged = false
-            for index in placements.indices where !closure.contains(index) {
-                guard let parentImageId = placements[index].parentImageIdentifier,
-                      let parentPlacementId = placements[index].parentPlacementIdentifier,
-                      let parentIndex = indexOfPlacement(imageId: parentImageId, placementId: parentPlacementId) else {
-                    continue
-                }
-                if closure.contains(parentIndex) {
-                    closure.insert(index)
-                    frontierChanged = true
-                }
-            }
+    // Removes the placements that pass `test`, as a delete command does. Then, as kitty does,
+    // frees at once each image that had a placement that passed and has none left, if
+    // `freeImages` is true or the image has no id (no command could display such an image again).
+    private func deletePlacements(freeImages: Bool, where test: (Placement) -> Bool) {
+        let matched = placements.values.filter(test)
+        guard !matched.isEmpty else {
+            return
         }
-        DLog("removePlacements: removing \(closure.count) placements at indexes \(closure)")
-        for i in closure {
-            let p = placements[i]
-            DLog("  removing: imageID=\(p.image.metadata.identifier) (0x\(String(p.image.metadata.identifier, radix: 16))) placementID=\(p.placementId) virtual=\(p.virtual)")
-        }
-        placements.remove(at: closure)
-        DLog("removePlacements: total placements now \(placements.count)")
+        let candidates = Set(matched
+            .filter { freeImages || $0.image.metadata.identifier == 0 }
+            .map(\.image.uniqueId))
+        removePlacements(withRefIds: Set(matched.map(\.refId)))
+        removeImagesWithoutPlacements(candidates)
     }
 
-    // A predicate matching placements of the image stored under `key`. The shared lastImageKey slot is
-    // occupied by whichever id-less image was transmitted most recently; match that occupant by its
-    // unique id so earlier id-less images' still-live placements are not swept up (mirrors the
-    // eviction path). For a real image id, match by the placement's storage key. Capture this before
-    // deleting the image from the cache, since it reads the current occupant.
-    private func matchesImage(underKey key: UInt64) -> (Placement) -> Bool {
-        if key == Self.lastImageKey {
-            let uniqueId = _images.peek(key)?.uniqueId
-            return { $0.image.uniqueId == uniqueId }
+    // Whether `placement`, at the cursor position where it was put, covers the given column and
+    // row. A nil column or row matches any. As in kitty, a relative placement is selected by where
+    // it was put, not by where it is drawn, so one whose parent was removed can still be selected.
+    private func placementIntersects(_ placement: Placement,
+                                     column: Int32?,
+                                     row: Int64?,
+                                     cellSize: NSSize) -> Bool {
+        let rect = Self.ownPixelRect(of: placement, cellSize: cellSize)
+        if let column, !Self.pixelRect(rect, intersectsColumn: column, cellSize: cellSize) {
+            return false
         }
-        return { $0.imageKey == key }
+        if let row, !Self.pixelRect(rect, intersectsRow: row, cellSize: cellSize) {
+            return false
+        }
+        return true
     }
 
-    private func removeImage(_ id: UInt64, placements removePlacements: Bool, notify: Bool) {
-        DLog("removeImage: id=\(id) (0x\(String(id, radix: 16))) removePlacements=\(removePlacements) notify=\(notify)")
-        let matcher = matchesImage(underKey: id)
-        _images.delete(forKey: id)
-        if removePlacements {
-            self.removePlacements(where: matcher)
-            if notify {
-                delegate?.kittyImageControllerPlacementsDidChange()
-            }
-        }
+    // Deletes the image stored under `key`, which the caller has made sure has no placements.
+    private func removeImageWithoutPlacements(_ key: UInt64) {
+        DLog("removeImageWithoutPlacements: key=0x\(String(key, radix: 16))")
+        _images.delete(forKey: key)
     }
 
+    // The draw objects for the placements, built when first read after a change and cached until
+    // the next change, so a burst of commands costs one build. Building them also removes, as kitty
+    // does, the placements that can no longer be drawn: non-virtual placements whose rows at the
+    // position where they were put are all above the oldest line in the scrollback, and then the
+    // placements whose parents cannot be followed to an absolute or a virtual placement. Images
+    // left with no placements by the second kind are freed. A placement relative to a virtual
+    // placement is never removed for want of a position: as in kitty it stays, and is drawn only
+    // while placeholders of the virtual placement are shown. Like any non-virtual placement it is
+    // removed once the rows it covers at the cursor position where it was put leave the
+    // scrollback. Neither removing placements nor freeing images notifies the delegate, so this
+    // never re-enters itself.
     @objc(draws)
     func draws() -> [iTermKittyImageDraw] {
+        if let cachedDraws {
+            return cachedDraws
+        }
         guard let delegate else {
             DLog("draws(): no delegate, returning empty array")
             return []
         }
+        drawsBuildCount += 1
         let cellSize = delegate.kittyImageControllerCellSize()
-        DLog("draws(): cellSize=\(cellSize), placements.count=\(placements.count)")
-        if gDebugLogging.boolValue {
-            for (index, placement) in placements.enumerated() {
-                DLog("draws(): placement[\(index)]: imageID=\(placement.image.metadata.identifier) (0x\(String(placement.image.metadata.identifier, radix: 16))) placementID=\(placement.placementId) virtual=\(placement.virtual) rows=\(String(describing: placement.rows)) columns=\(String(describing: placement.columns))")
+        DLog("draws(): cellSize=\(cellSize), placements.count=\(placements.count) firstRetainedAbsLine=\(firstRetainedAbsLine)")
+        // As in kitty, a non-virtual placement goes once the rows it covers at the position where
+        // it was put have left the scrollback, wherever its parents place it. kitty removes these
+        // as lines scroll away, before it builds the next frame, so they go first here.
+        var scrolledOut = Set<Int>()
+        var lowestBottomRow: Int64?
+        for placement in placements.values where !placement.virtual {
+            let bottom = Self.ownBottomRow(of: placement, cellSize: cellSize)
+            if bottom < firstRetainedAbsLine {
+                DLog("draws(): refId=\(placement.refId) has scrolled out of the scrollback")
+                scrolledOut.insert(placement.refId)
+            } else {
+                lowestBottomRow = min(lowestBottomRow ?? bottom, bottom)
             }
         }
-        let result = placements.filter { candidate in
-            guard candidate.pixelRect(cellSize: cellSize, finder: finder(imageId:placementId:)) != nil else {
-                DLog("draws(): filtering out placement with nil pixelRect: imageID=\(candidate.image.metadata.identifier)")
-                return false
+        // The minimum covers every non-virtual placement that stays after this pass. Removing more
+        // placements below can only raise the true minimum, so the value stays a lower bound.
+        lowestPrunableBottomRow = lowestBottomRow
+        if !scrolledOut.isEmpty {
+            removePlacements(withRefIds: scrolledOut)
+            // As in kitty, an image with no id whose placements are all gone is freed: no command
+            // can display it again.
+            removeImages { _, image in
+                image.metadata.identifier == 0 && placementCount(ofImageWithUniqueId: image.uniqueId) == 0
             }
-            return true
-        }.compactMap { placement in
-            return iTermKittyImageDraw(placement: placement, cellSize: cellSize, finder: finder)
-        }.sorted { lhs, rhs in
-            lhs.zIndex < rhs.zIndex
+        }
+        // As kitty does when it builds a frame, remove the placements whose parents cannot be
+        // followed to an absolute or a virtual placement, such as those relative to a removed
+        // placement, and free the images of those placements that are left with no placements,
+        // whether or not they have an id.
+        var drawable = [(placement: Placement, rect: NSRect, anchorRefId: Int)]()
+        var unresolvable = Set<Int>()
+        var imagesOfUnresolvable = Set<UUID>()
+        for placement in placementsInCreationOrder {
+            DLog("draws(): placement refId=\(placement.refId) imageID=\(placement.image.metadata.identifier) placementID=\(placement.placementId) virtual=\(placement.virtual)")
+            let origin: NSPoint
+            var anchorRefId = 0
+            switch resolvedOrigin(of: placement, cellSize: cellSize) {
+            case .unresolvable:
+                DLog("draws(): cannot resolve the position of refId=\(placement.refId)")
+                unresolvable.insert(placement.refId)
+                imagesOfUnresolvable.insert(placement.image.uniqueId)
+                continue
+            case .anchored(let virtualRefId, let offset):
+                origin = offset
+                anchorRefId = virtualRefId
+            case .origin(let resolved):
+                origin = resolved
+            }
+            if !placement.virtual && (placement.sourceRect.width <= 0 || placement.sourceRect.height <= 0) {
+                // The source rectangle starts past the image's right or bottom edge. kitty keeps
+                // such a placement but nothing of it can be seen: whatever area it covers on the
+                // screen, every pixel samples the transparent border outside the image's texture.
+                DLog("draws(): refId=\(placement.refId) shows none of its image")
+                continue
+            }
+            let rect = NSRect(origin: origin, size: placement.drawnPixelSize(cellSize: cellSize))
+            drawable.append((placement, rect, anchorRefId))
+        }
+        if !unresolvable.isEmpty {
+            removePlacements(withRefIds: unresolvable)
+            removeImagesWithoutPlacements(imagesOfUnresolvable)
+        }
+        // kitty draws in order of z-index, then of when the image was first transmitted, then of
+        // when the placement was made (the sort at the end of grman_update_layers), so this is the
+        // order from bottom to top.
+        drawable.sort { lhs, rhs in
+            let left = (lhs.placement.zIndex, lhs.placement.image.sequence, lhs.placement.refId)
+            let right = (rhs.placement.zIndex, rhs.placement.image.sequence, rhs.placement.refId)
+            return left < right
+        }
+        let result = drawable.compactMap { placement, rect, anchorRefId -> iTermKittyImageDraw? in
+            // A clipped placement draws only its visible rows, counted from the row where it is
+            // drawn, and the matching part of its source.
+            guard placement.visibleRows != nil, rect.height > 0 else {
+                return iTermKittyImageDraw(placement: placement,
+                                           destinationFrame: rect,
+                                           cellSize: cellSize,
+                                           anchorRefId: anchorRefId)
+            }
+            let visible = Self.clipped(rect, to: placement.visibleRows, cellSize: cellSize)
+            guard visible.height > 0 else {
+                return nil
+            }
+            return iTermKittyImageDraw(placement: placement,
+                                       destinationFrame: visible,
+                                       cellSize: cellSize,
+                                       topFraction: (visible.minY - rect.minY) / rect.height,
+                                       bottomFraction: (rect.maxY - visible.maxY) / rect.height,
+                                       anchorRefId: anchorRefId)
         }
         DLog("draws(): returning \(result.count) draws")
         if gDebugLogging.boolValue {
@@ -1654,6 +3129,7 @@ class KittyImageController: NSObject {
                 DLog("draws(): result[\(index)]: \(draw)")
             }
         }
+        cachedDraws = result
         return result
     }
 }
@@ -1673,16 +3149,30 @@ class iTermKittyImageDraw: NSObject {
     @objc var imageID: UInt32
     @objc var placementSize: VT100GridSize
     @objc var imageUniqueID: UUID
+    // The refId of the placement this draws, which identifies it among the draws.
+    @objc let refId: Int
+    // Nonzero for a placement positioned relative to a virtual placement, directly or through
+    // other relative placements: the refId of that virtual placement. Such a placement is drawn
+    // relative to the Unicode placeholder cells that show the virtual placement, which only a
+    // renderer knows, so its destinationFrame is relative to the topmost row and leftmost column
+    // of those cells, taken separately, and KittyPlaceholderAnchors gives it its place on the
+    // screen.
+    @objc let anchorRefId: Int
 
+    // `topFraction` and `bottomFraction` are the parts of the placement's height, from the top
+    // and from the bottom, that are not drawn. The same parts of the source are left out.
+    // `cellSize` is in pixels. `anchorRefId` is as for the property.
     fileprivate init?(placement: KittyImageController.Placement,
+                      destinationFrame: NSRect,
                       cellSize: NSSize,
-                      finder: KittyImageController.Placement.PlacementFinder) {
-        guard let destinationFrame = placement.pixelRect(cellSize: cellSize, finder: finder) else {
-            return nil
-        }
+                      topFraction: CGFloat = 0,
+                      bottomFraction: CGFloat = 0,
+                      anchorRefId: Int) {
         guard let image = placement.image.image.value else {
             return nil
         }
+        self.refId = placement.refId
+        self.anchorRefId = anchorRefId
         self.imageUniqueID = placement.image.uniqueId
         self.virtual = placement.virtual
         self.placementID = placement.placementId
@@ -1694,30 +3184,216 @@ class iTermKittyImageDraw: NSObject {
         let physicalSize = image.scaledSize
         // Multiply by this to convert pixels to physical size.
         let pxToPhys = physicalSize.multiplied(by: pixelSize.inverted)
-        // sourceFrame is in physical units.
-        sourceFrame = if let sourceRect = placement.sourceRect {
-            NSRect(x: sourceRect.origin.x * pxToPhys.width,
-                   y: sourceRect.origin.y * pxToPhys.height,
-                   width: sourceRect.width * pxToPhys.width,
-                   height: sourceRect.height * pxToPhys.height).flipped(in: physicalSize.height)
-        } else {
-            NSRect(origin: .zero,
-                   size: image.scaledSize)
+        // The source in pixels, measured from the image's top left, with the parts that are not
+        // drawn removed. As in kitty's grman_put_cell_image, a virtual placement's placeholders
+        // show the whole image whatever its x, y, w and h keys.
+        var sourceRect = placement.virtual ? NSRect(origin: .zero, size: pixelSize) : placement.sourceRect
+        if topFraction > 0 || bottomFraction > 0 {
+            let full = placement.sourceRect
+            sourceRect = NSRect(x: full.minX,
+                                y: full.minY + full.height * topFraction,
+                                width: full.width,
+                                height: full.height * max(0, 1 - topFraction - bottomFraction))
         }
+        // sourceFrame is in physical units, measured from the image's bottom left.
+        sourceFrame = NSRect(x: sourceRect.origin.x * pxToPhys.width,
+                             y: sourceRect.origin.y * pxToPhys.height,
+                             width: sourceRect.width * pxToPhys.width,
+                             height: sourceRect.height * pxToPhys.height).flipped(in: physicalSize.height)
         self.image = image
         self.index = 0
         self.zIndex = placement.zIndex
-        placementSize = VT100GridSize(width: Int32(clamping: placement.columns ?? 0),
-                                      height: Int32(clamping: placement.rows ?? 0))
+        if placement.virtual {
+            // As in kitty's grman_put_cell_image, a virtual placement without c or r gets the
+            // number of cells the image needs at its own size, rounded up.
+            placementSize = VT100GridSize(
+                width: Int32(clamping: placement.columns.map(Int64.init) ?? Self.cells(pixelSize.width, cellSize.width)),
+                height: Int32(clamping: placement.rows.map(Int64.init) ?? Self.cells(pixelSize.height, cellSize.height)))
+        } else {
+            placementSize = VT100GridSize(width: Int32(clamping: placement.columns ?? 0),
+                                          height: Int32(clamping: placement.rows ?? 0))
+        }
     }
 
-    @objc
-    func gridRect(cellSize: NSSize) -> VT100GridRect {
-        let origin = VT100GridCoord(x: Int32(clamping: floor(destinationFrame.origin.x / cellSize.width)),
-                                    y: Int32(clamping: floor(destinationFrame.origin.y / cellSize.height)))
-        return VT100GridRect(origin: origin,
-                             size: VT100GridSize(width: Int32(clamping: ceil(destinationFrame.maxX / cellSize.width)),
-                                                 height: Int32(clamping: ceil(destinationFrame.maxY / cellSize.height))))
+    // The number of cells of `cellLength` pixels that `length` pixels need, or 0 when the cell
+    // has no size, the length is not finite or the length is not positive.
+    static func cells(_ length: CGFloat, _ cellLength: CGFloat) -> Int64 {
+        guard cellLength > 0, length.isFinite else {
+            return 0
+        }
+        return Int64(max(0, min(ceil(length / cellLength), CGFloat(UInt32.max))))
+    }
+
+    private init(copying other: iTermKittyImageDraw, anchorRefId: Int) {
+        refId = other.refId
+        self.anchorRefId = anchorRefId
+        destinationFrame = other.destinationFrame
+        sourceFrame = other.sourceFrame
+        image = other.image
+        index = other.index
+        zIndex = other.zIndex
+        virtual = other.virtual
+        placementID = other.placementID
+        imageID = other.imageID
+        placementSize = other.placementSize
+        imageUniqueID = other.imageUniqueID
+    }
+
+    // A copy that draws only the part of this draw above `maxY`, with the matching part of the
+    // source. `maxY` must be inside the destination frame.
+    fileprivate func cut(atMaxY maxY: CGFloat) -> iTermKittyImageDraw {
+        let copy = iTermKittyImageDraw(copying: self, anchorRefId: anchorRefId)
+        let frame = destinationFrame
+        let bottomFraction = (frame.maxY - maxY) / frame.height
+        copy.destinationFrame = NSRect(x: frame.minX, y: frame.minY, width: frame.width, height: maxY - frame.minY)
+        // The source frame is measured from the bottom of the image, so leaving out its bottom
+        // part raises its origin.
+        copy.sourceFrame = NSRect(x: sourceFrame.minX,
+                                  y: sourceFrame.minY + sourceFrame.height * bottomFraction,
+                                  width: sourceFrame.width,
+                                  height: sourceFrame.height * (1 - bottomFraction))
+        return copy
+    }
+
+    // A copy of a draw positioned relative to Unicode placeholder cells, moved by `offset` pixels
+    // to its place on the screen. The copy is no longer relative to anything.
+    func positioned(by offset: NSPoint) -> iTermKittyImageDraw {
+        let copy = iTermKittyImageDraw(copying: self, anchorRefId: 0)
+        copy.destinationFrame = destinationFrame.offsetBy(dx: offset.x, dy: offset.y)
+        return copy
+    }
+}
+
+extension iTermKittyImageDraw {
+    // Where the legacy renderer draws a placement, in the text view's coordinates (points).
+    // `frame` is the draw's destination frame, in pixels from the top left of the grid, `scale`
+    // the number of pixels per point, `sideMargin` the width in points of the margin left of the
+    // first column, and `scrollbackOverflowHeight` the height in points of the lines that have
+    // left the scrollback, which the view no longer has.
+    @objc(legacyDestinationForFrame:scale:sideMargin:scrollbackOverflowHeight:)
+    static func legacyDestination(for frame: NSRect,
+                                  scale: CGFloat,
+                                  sideMargin: CGFloat,
+                                  scrollbackOverflowHeight: CGFloat) -> NSRect {
+        // The view's x coordinates start at the window's left edge, and the text of column n
+        // starts at the side margin plus n cell widths.
+        return NSRect(x: sideMargin + frame.minX / scale,
+                      y: frame.minY / scale - scrollbackOverflowHeight,
+                      width: frame.width / scale,
+                      height: frame.height / scale)
+    }
+}
+
+// Where the cursor goes after a put moves it, and how the screen scrolls to make room, as
+// kitty's screen_handle_graphics_command, scroll_past_image and screen_ensure_bounds do it.
+@objc(iTermKittyCursorMove)
+class KittyCursorMove: NSObject {
+    // kitty adds at most this many blank lines to the scrollback for one image.
+    static let maximumLinesIntoScrollback = 10000
+
+    // The cursor's final column and row on the screen.
+    @objc let x: Int32
+    @objc let y: Int32
+    // The number of line feeds to send at the bottom of the scroll region before the cursor is
+    // put at (x, y).
+    @objc let lineFeeds: Int
+    // After the line feeds, the number of rows by which the images alone move up, with no text
+    // moving, so that a placement taller than the line feeds allow still ends on the last row.
+    @objc let imageOnlyLines: Int
+
+    private init(x: Int32, y: Int32, lineFeeds: Int, imageOnlyLines: Int) {
+        self.x = x
+        self.y = y
+        self.lineFeeds = lineFeeds
+        self.imageOnlyLines = imageOnlyLines
+    }
+
+    // `cursor` is the position before the put, whose column may be one past the last when a wrap
+    // is pending. The cursor moves `dx` columns right and `dy` rows down. A column at or past
+    // `width` wraps to the first column of the next row; kitty has no left and right margins,
+    // so the screen's width is used whatever margins are set.
+    //
+    // Rows below `scrollBottom` (the last row of the scroll region) must scroll. As kitty does,
+    // at most `height` of them scroll by line feeds, then, when `linesGoToScrollback`, at most
+    // `scrollbackCapacity` more (and never more than 10,000) that add lines to the scrollback,
+    // and the rest move only the images, unless a scroll region is set
+    // (`hasRowScrollRegion`): kitty then moves only images wholly inside the region, and after
+    // a screenful of line feeds there are none.
+    //
+    // Then the row is limited to the screen, or to the scroll region when origin mode is on and
+    // the row after moving (before any wrap) was inside the region. That is kitty's behavior:
+    // without origin mode the cursor can end below the scroll region.
+    @objc(moveFromCursor:dx:dy:width:height:scrollTop:scrollBottom:originMode:linesGoToScrollback:scrollbackCapacity:hasRowScrollRegion:)
+    static func move(from cursor: VT100GridCoord,
+                     dx: Int,
+                     dy: Int,
+                     width: Int32,
+                     height: Int32,
+                     scrollTop: Int32,
+                     scrollBottom: Int32,
+                     originMode: Bool,
+                     linesGoToScrollback: Bool,
+                     scrollbackCapacity: Int,
+                     hasRowScrollRegion: Bool) -> KittyCursorMove {
+        var x = Int(cursor.x).addingReportingOverflow(dx).partialValue
+        var y = Int(cursor.y).addingReportingOverflow(dy).partialValue
+        let clampsToRegion = originMode && Int(scrollTop) <= y && y <= Int(scrollBottom)
+        if x >= Int(width) {
+            x = 0
+            y += 1
+        }
+        let rowsToScroll = y > Int(scrollBottom) ? y - Int(scrollBottom) : 0
+        let screenful = min(rowsToScroll, max(0, Int(height)))
+        let intoScrollback = linesGoToScrollback ? min(rowsToScroll - screenful,
+                                                       max(0, scrollbackCapacity),
+                                                       maximumLinesIntoScrollback) : 0
+        let lineFeeds = screenful + intoScrollback
+        // kitty limits the images' move to INT32_MAX / 2 rows.
+        let imageOnlyLines = hasRowScrollRegion ? 0 : min(rowsToScroll - lineFeeds, Int(Int32.max / 2))
+        let top = clampsToRegion ? Int(scrollTop) : 0
+        let bottom = clampsToRegion ? Int(scrollBottom) : Int(height) - 1
+        x = min(x, Int(width) - 1)
+        y = max(top, min(y, bottom))
+        return KittyCursorMove(x: Int32(clamping: x),
+                               y: Int32(clamping: y),
+                               lineFeeds: lineFeeds,
+                               imageOnlyLines: imageOnlyLines)
+    }
+}
+
+// The layers kitty draws images in, bottom to top, relative to the cells' backgrounds and text.
+@objc(iTermKittyImageLayer)
+enum KittyImageLayer: Int {
+    // Under the cells' non-default background colors, over the default background.
+    case belowCellBackgrounds
+    // Over the cells' background colors and under the text.
+    case underText
+    // Over the text.
+    case overText
+}
+
+@objc(iTermKittyImageLayers)
+class KittyImageLayers: NSObject {
+    // The layer of an image with the given z-index, with kitty's thresholds (grman_update_layers):
+    // below INT32_MIN / 2 under the cells' background colors, then negative values under the
+    // text, and 0, the default, or more over the text.
+    @objc(layerForZIndex:)
+    static func layer(forZIndex zIndex: Int32) -> KittyImageLayer {
+        if zIndex < Int32.min / 2 {
+            return .belowCellBackgrounds
+        }
+        if zIndex < 0 {
+            return .underText
+        }
+        return .overText
+    }
+
+    // The non-virtual draws in `layer`, in the order given. Virtual placements are drawn in their
+    // Unicode placeholders instead. Draws relative to a virtual placement are left out until
+    // KittyPlaceholderAnchors has given them their place on the screen.
+    @objc(drawsInLayer:fromDraws:)
+    static func draws(in layer: KittyImageLayer, from draws: [iTermKittyImageDraw]) -> [iTermKittyImageDraw] {
+        return draws.filter { !$0.virtual && $0.anchorRefId == 0 && Self.layer(forZIndex: $0.zIndex) == layer }
     }
 }
 

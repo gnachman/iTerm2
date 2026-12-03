@@ -1,0 +1,56 @@
+# Cases where iTerm2 differs from kitty.
+#
+# Each line is: case name | status | reason
+# The status is one of:
+#   undecided
+#   decided: keep iTerm2's behavior
+#   kitty does not implement
+# The last means that kitty ignores the sequence, so its result is no
+# reference; never change iTerm2 to match such a case. Such a case may also
+# match kitty, when iTerm2 ends up doing nothing as well.
+# TerminalCompatTests fails for a case that differs from kitty and is not listed
+# here, and for a listed case with one of the first two statuses that matches
+# kitty, so this file always says which cases differ. For every listed case,
+# iTerm2's expected rendering is in iterm2/<name>.iterm2, and the test fails
+# when it changes. See tests/terminal-compat/README.md.
+#
+# Observed on 2026-11-30 against kitty 0.48.2 and rerecorded against kitty
+# 0.51.1. The owner decided the cases that were undecided on 2026-12-01: the
+# ones below that differ are kept as they are in iTerm2, and the others were
+# changed in iTerm2 to match kitty and left this list.
+
+# Erasing with a wrap pending (row 2 printed to its last column, then the
+# erase, then the probe X). Both keep the pending wrap, so X goes to the start
+# of row 3. ED 0 and DECSED 0 match kitty: they erase only the rows below.
+wrap-ed3 | decided: keep iTerm2's behavior | kitty's CSI 3 J also erases the visible screen; iTerm2's erases only the scrollback. Both keep the wrap.
+
+# ECH, DCH and ICH with a wrap pending. kitty does nothing and keeps the
+# wrap; iTerm2 acts on the last column and clears the wrap, as xterm does.
+wrap-ech | decided: keep iTerm2's behavior | kitty does nothing and keeps the wrap; iTerm2 erases the last column and clears the wrap.
+wrap-ech3 | decided: keep iTerm2's behavior | kitty does nothing and keeps the wrap; iTerm2 erases the last column and clears the wrap.
+wrap-dch | decided: keep iTerm2's behavior | kitty does nothing and keeps the wrap; iTerm2 deletes the last column's character and clears the wrap.
+wrap-dch3 | decided: keep iTerm2's behavior | kitty does nothing and keeps the wrap; iTerm2 deletes the last column's character and clears the wrap.
+wrap-ich | decided: keep iTerm2's behavior | kitty does nothing and keeps the wrap; iTerm2 inserts a blank in the last column and clears the wrap.
+wrap-ich3 | decided: keep iTerm2's behavior | kitty does nothing and keeps the wrap; iTerm2 inserts a blank in the last column and clears the wrap.
+
+# A count of 0. Both treat 0 as 1 for ICH, DCH, ECH, IL, DL, CHT, CBT, HPR
+# and REP, and both do nothing for SU 0 and SD 0 (CSI 0 S and CSI 0 T). kitty
+# does not implement SL, SR, DECIC, DECDC or the CSI ^ form of SD.
+zero-sd-caret | kitty does not implement | kitty does not implement CSI ^; iTerm2 scrolls down one line.
+zero-sl | kitty does not implement | kitty does not implement SL; iTerm2 scrolls left one column.
+zero-sr | kitty does not implement | kitty does not implement SR; iTerm2 scrolls right one column.
+zero-decic | kitty does not implement | kitty does not implement DECIC; iTerm2 inserts a column.
+zero-decdc | kitty does not implement | kitty does not implement DECDC; iTerm2 deletes a column.
+
+# Left and right margins. kitty does not implement DECLRMM or DECSLRM (it
+# reads CSI s as save cursor), so these show iTerm2's margins against a
+# terminal without them.
+margin-dch-at-right-margin | kitty does not implement | kitty ignores the margins and shifts the whole line; iTerm2 deletes within columns 3 to 10.
+margin-pending-wrap-ech | kitty does not implement | kitty ignores the margins and prints Z in column 7; iTerm2 erases column 7 and wraps Z to column 3 of row 2 (docs/swift-migration/bugs/2-wrong-behavior-cursor-just-right-of-a-right-margin-is-taken-for-a-pending-wrap.md).
+margin-cup-just-right-of-margin | kitty does not implement | kitty ignores the margins and prints Z in column 7; iTerm2 takes column 7 for a pending wrap and wraps Z to column 3 of row 2.
+
+# Rectangle operations, which kitty does not implement.
+deccra-destination | kitty does not implement | kitty does not implement DECCRA; iTerm2 copies the rectangle.
+deccra-destination-origin-mode | kitty does not implement | kitty does not implement DECCRA; iTerm2 copies the rectangle.
+decfra-basic | kitty does not implement | kitty does not implement DECFRA; iTerm2 fills the rectangle.
+decfra-out-of-range-character | kitty does not implement | kitty does not implement DECFRA; iTerm2 fills nothing because the character is out of range, so the two match.

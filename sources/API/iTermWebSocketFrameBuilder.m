@@ -43,7 +43,18 @@
             offset = 0;
         }
         if (frame) {
-            if (_fragment) {
+            if (_fragment && (frame.opcode & 0x08)) {
+                // Opcodes with the 0x08 bit set are control frames (close,
+                // ping, pong). RFC 6455 section 5.4 lets them arrive between
+                // the fragments of a message and requires handling them when
+                // they arrive, so each is reported at once and the message
+                // stays in progress.
+                BOOL stop = NO;
+                frameBlock(frame, &stop);
+                if (stop) {
+                    return;
+                }
+            } else if (_fragment) {
                 if (![_fragment appendFragment:frame]) {
                     BOOL stop = NO;
                     frameBlock(NULL, &stop);
@@ -68,6 +79,12 @@
                     _fragment = frame;
                 }
             }
+        } else if (!eof) {
+            // +frameWithDataSource: returned nil although data remained, so
+            // the frame was malformed. Report a protocol error and stop.
+            BOOL stop = NO;
+            frameBlock(NULL, &stop);
+            return;
         }
     }
 }

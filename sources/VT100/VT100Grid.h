@@ -15,6 +15,7 @@
 #import "iTermParser.h"
 
 @class LineBuffer;
+@class VT100Grid;
 @class VT100LineInfo;
 @class VT100Terminal;
 @class iTermBidiDisplayInfo;
@@ -31,6 +32,13 @@
 // lineBuffer. Not called when there are none. lineBuffer may be a temporary copy made only to
 // read the grid's contents.
 - (void)gridDidAppendImageCodes:(NSIndexSet *)codes toLineBuffer:(LineBuffer *)lineBuffer;
+// Called before the rows from top through bottom scroll up one line, when the scroll is not of
+// the whole screen into the line buffer. intoLineBuffer says whether the top row will be added
+// to the line buffer.
+- (void)gridWillScrollUpRowsFrom:(int)top
+                         through:(int)bottom
+                            grid:(VT100Grid *)grid
+                  intoLineBuffer:(BOOL)intoLineBuffer;
 @end
 
 @protocol VT100GridReading<NSCopying, NSObject>
@@ -353,8 +361,10 @@ makeCursorLineSoft:(BOOL)makeCursorLineSoft;
 // Same as above, but for runs.
 - (void)setCharsInRun:(VT100GridRun)run toChar:(unichar)c externalAttributes:(iTermExternalAttribute *)ea;
 
-// Copy everything from another grid if needed.
-- (void)copyDirtyFromGrid:(VT100Grid *)otherGrid didScroll:(BOOL)didScroll;
+// Copy everything from another grid if needed. Returns whether this grid's
+// lines may have changed: a line was dirty, the size changed, or the content
+// changed since the previous copy.
+- (BOOL)copyDirtyFromGrid:(VT100Grid *)otherGrid didScroll:(BOOL)didScroll;
 
 // Codes of the inline images with a cell on screen. Only lines whose mayContainImage is set are
 // examined.

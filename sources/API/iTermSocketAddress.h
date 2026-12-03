@@ -19,7 +19,11 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, readonly) socklen_t sockaddrSize;
 @property (nonatomic, readonly) int addressFamily;
 
-+ (instancetype _Nullable)socketAddressWithSockaddr:(struct sockaddr)sockaddr;
+// Makes an address from one the kernel filled in, such as the peer address from accept(). Only the
+// first `length` bytes at `sockaddr` are read. Returns nil if the address is too short to hold a
+// family or is not a Unix-domain address.
++ (instancetype _Nullable)socketAddressWithSockaddr:(const struct sockaddr *)sockaddr
+                                             length:(socklen_t)length;
 + (instancetype _Nullable)socketAddressWithPath:(NSString *)path;
 
 - (BOOL)isEqualToSockAddr:(struct sockaddr *)other;

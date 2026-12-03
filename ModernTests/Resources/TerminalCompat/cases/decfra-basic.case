@@ -1,0 +1,4 @@
+# decfra-basic
+description: DECFRA with character 42 (*) over rows 1-2, columns 3-6.
+send: \e[1;1Habcdefghijklmnopqrst
+send: \e[42;1;3;2;6$x

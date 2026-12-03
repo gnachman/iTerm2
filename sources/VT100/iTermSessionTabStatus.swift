@@ -677,34 +677,166 @@ class SessionStatusController: NSObject {
     @objc static let wokenByStatusChangeKey = "wokenByStatusChange"
 
     // Sessions the user snoozed, from the session status tool or the tab
-    // bar. Not saved. A snoozed session wakes when its status next changes
-    // or goes away.
+    // bar. Saved with the session's arrangement (see snoozeArrangement). A
+    // snoozed session wakes when its status next changes or goes away, or
+    // when its deadline (if it has one) passes.
     private var snoozedSessionIDs = Set<String>()
+
+    // When each timed snooze ends. Sessions snoozed until their status
+    // changes have no entry.
+    private var snoozeDeadlines = [String: Date]()
+
+    // Fires at the earliest deadline.
+    private var snoozeTimer: Timer?
+
+    /// The clock deadlines are measured against. Tests replace it.
+    var now: () -> Date = { Date() }
 
     @objc(isSnoozedSessionID:)
     func isSnoozed(sessionID: String) -> Bool {
         return snoozedSessionIDs.contains(sessionID)
     }
 
-    /// Snoozes or wakes these sessions. A session without a status can't be
-    /// snoozed, since nothing would wake it.
+    /// When these sessions, taken together, stop reading as snoozed: the
+    /// earliest deadline among them. nil when any isn't snoozed or none has
+    /// a deadline.
+    @objc(snoozeDeadlineForSessionIDs:)
+    func snoozeDeadline(sessionIDs: [String]) -> Date? {
+        guard !sessionIDs.isEmpty, sessionIDs.allSatisfy({ snoozedSessionIDs.contains($0) }) else {
+            return nil
+        }
+        return sessionIDs.compactMap { snoozeDeadlines[$0] }.min()
+    }
+
+    /// Snoozes or wakes these sessions. A snooze lasts until the status
+    /// changes. A session without a status can't be snoozed, since nothing
+    /// would wake it.
     @objc(setSnoozed:sessionIDs:)
     func setSnoozed(_ snoozed: Bool, sessionIDs: [String]) {
-        let changed: Set<String>
         if snoozed {
-            changed = Set(sessionIDs.filter { statuses[$0] != nil }).subtracting(snoozedSessionIDs)
-            snoozedSessionIDs.formUnion(changed)
-        } else {
-            changed = snoozedSessionIDs.intersection(sessionIDs)
-            snoozedSessionIDs.subtract(changed)
+            snooze(sessionIDs: sessionIDs, until: nil)
+            return
         }
+        let changed = snoozedSessionIDs.intersection(sessionIDs)
+        snoozedSessionIDs.subtract(changed)
+        removeDeadlines(changed)
         announceSnoozeChange(changed, byStatusChange: false)
+    }
+
+    /// Snoozes these sessions until `deadline` or their next status change,
+    /// whichever comes first. A nil deadline snoozes until the status
+    /// changes. Replaces the deadline of a session that's already snoozed.
+    @objc(snoozeSessionIDs:until:)
+    func snooze(sessionIDs: [String], until deadline: Date?) {
+        var changed = Set<String>()
+        for sessionID in sessionIDs where statuses[sessionID] != nil {
+            let inserted = snoozedSessionIDs.insert(sessionID).inserted
+            let oldDeadline = snoozeDeadlines[sessionID]
+            snoozeDeadlines[sessionID] = deadline
+            if inserted || oldDeadline != deadline {
+                changed.insert(sessionID)
+            }
+        }
+        rescheduleSnoozeTimer()
+        announceSnoozeChange(changed, byStatusChange: false)
+    }
+
+    /// Wakes every session whose deadline has passed. The timer calls this.
+    func wakeExpiredSnoozes() {
+        let date = now()
+        let expired = Set(snoozeDeadlines.filter { $0.value <= date }.keys)
+        snoozedSessionIDs.subtract(expired)
+        removeDeadlines(expired)
+        // Nothing else changed, so observers must redraw: unlike a wake by
+        // a status change, no status notification follows.
+        announceSnoozeChange(expired, byStatusChange: false)
+    }
+
+    // MARK: Arrangements
+
+    // Saved as seconds since 1970, so a snooze ends at the same moment
+    // however long the app was closed.
+    private static let arrangementDeadlineKey = "Deadline"  // Localization unneeded
+
+    /// This session's snooze, for its arrangement, or nil if it isn't
+    /// snoozed. Opaque to the session, which hands it back to
+    /// restoreSnooze(fromArrangement:sessionID:).
+    @objc(snoozeArrangementForSessionID:)
+    func snoozeArrangement(sessionID: String) -> NSDictionary? {
+        guard snoozedSessionIDs.contains(sessionID) else {
+            return nil
+        }
+        var dict = [String: Any]()
+        if let deadline = snoozeDeadlines[sessionID] {
+            dict[Self.arrangementDeadlineKey] = deadline.timeIntervalSince1970
+        }
+        return dict as NSDictionary
+    }
+
+    /// Snoozes a restored session as it was when saved. Call after its
+    /// status is restored: that counts as a status change, which would wake
+    /// it, and a session without a status can't be snoozed. A snooze whose
+    /// time ran out while the app was closed isn't restored.
+    @objc(restoreSnoozeFromArrangement:sessionID:)
+    func restoreSnooze(fromArrangement dict: NSDictionary, sessionID: String) {
+        var deadline: Date?
+        if let value = dict[Self.arrangementDeadlineKey] {
+            guard let seconds = (value as? NSNumber)?.doubleValue else {
+                DLog("Ignoring saved snooze with bad deadline \(value) for \(sessionID)")
+                return
+            }
+            let date = Date(timeIntervalSince1970: seconds)
+            guard date > now() else {
+                DLog("Saved snooze for \(sessionID) ended at \(date) while the app was closed")
+                return
+            }
+            deadline = date
+        }
+        DLog("Restoring snooze for \(sessionID) until \(String(describing: deadline))")
+        snooze(sessionIDs: [sessionID], until: deadline)
+    }
+
+    private func removeDeadlines(_ sessionIDs: Set<String>) {
+        guard sessionIDs.contains(where: { snoozeDeadlines[$0] != nil }) else {
+            return
+        }
+        for sessionID in sessionIDs {
+            snoozeDeadlines.removeValue(forKey: sessionID)
+        }
+        rescheduleSnoozeTimer()
+    }
+
+    private func rescheduleSnoozeTimer() {
+        snoozeTimer?.invalidate()
+        snoozeTimer = nil
+        guard let earliest = snoozeDeadlines.values.min() else {
+            return
+        }
+        let delay = max(0, earliest.timeIntervalSince(now()))
+        DLog("Next snooze deadline is in \(delay) seconds")
+        let timer = Timer(timeInterval: delay, repeats: false) { [weak self] _ in
+            guard let self else {
+                return
+            }
+            self.snoozeTimer = nil
+            self.wakeExpiredSnoozes()
+            // A timer can fire a little early. Make sure one remains for any
+            // deadline that hasn't passed yet.
+            if self.snoozeTimer == nil {
+                self.rescheduleSnoozeTimer()
+            }
+        }
+        timer.tolerance = 1
+        // Common modes so it fires while a menu is open, too.
+        RunLoop.main.add(timer, forMode: .common)
+        snoozeTimer = timer
     }
 
     private func wake(_ sessionID: String) {
         guard snoozedSessionIDs.remove(sessionID) != nil else {
             return
         }
+        removeDeadlines([sessionID])
         announceSnoozeChange([sessionID], byStatusChange: true)
     }
 

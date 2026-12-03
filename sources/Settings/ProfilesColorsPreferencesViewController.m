@@ -12,7 +12,6 @@
 #import "ITAddressBookMgr.h"
 #import "iTermColorPresets.h"
 #import "iTermDynamicProfileManager.h"
-#import "iTermPreferenceDidChangeNotification.h"
 #import "iTermProfilePreferences.h"
 #import "iTermSizeRememberingView.h"
 #import "iTermTextPopoverViewController.h"

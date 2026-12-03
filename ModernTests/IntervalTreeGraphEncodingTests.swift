@@ -762,9 +762,9 @@ class IntervalTreeGraphEncodingTests: XCTestCase {
         }
     }
 
-    // Note: iTermCapturedOutputMark is not exposed to Swift via bridging header,
-    // so we test it indirectly through the testAllIntervalTreeObjectTypesInOneTree test
-    // which uses Objective-C types via the interval tree.
+    // Note: iTermCapturedOutputMark is not tested here directly; the
+    // testAllIntervalTreeObjectTypesInOneTree test covers it through the interval
+    // tree, which records and restores each object by its runtime class name.
 
     // MARK: FoldMark Round-Trip
 
@@ -949,7 +949,7 @@ class IntervalTreeGraphEncodingTests: XCTestCase {
         let tree = IntervalTree()
 
         // Add one of each Swift-visible type
-        // Note: iTermCapturedOutputMark and VT100WorkingDirectory are not in bridging header
+        // Note: iTermCapturedOutputMark and VT100WorkingDirectory are left out of this tree
         let screenMark = VT100ScreenMark()
         screenMark.firstLineOfCommand = "echo test"
         screenMark.fullCommand = "echo test"

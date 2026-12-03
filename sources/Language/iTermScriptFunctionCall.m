@@ -16,7 +16,6 @@
 #import "iTermExpressionParser.h"
 #import "iTermObject.h"
 #import "iTermScriptHistory.h"
-#import "iTermTruncatedQuotedRecognizer.h"
 #import "iTermVariablesIndex.h"
 #import "iTermVariableScope.h"
 #import "NSArray+iTerm.h"

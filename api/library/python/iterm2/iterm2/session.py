@@ -1284,8 +1284,8 @@ class Session:
 
         .. seealso::
             * :meth:`async_move_to_new_window`
-            * :meth:`App.async_move_session
-                <iterm2.app.App.async_move_session>`
+            * :meth:`App.async_move_session_beside
+                <iterm2.app.App.async_move_session_beside>`
         """
         check_supports_move_session_to_tab_or_window(self.connection)
         args: dict[str, Any] = {"session": self.session_id}
@@ -1321,8 +1321,8 @@ class Session:
 
         .. seealso::
             * :meth:`async_move_to_new_tab`
-            * :meth:`App.async_move_session
-                <iterm2.app.App.async_move_session>`
+            * :meth:`App.async_move_session_beside
+                <iterm2.app.App.async_move_session_beside>`
         """
         check_supports_move_session_to_tab_or_window(self.connection)
         invocation = invocation_string(

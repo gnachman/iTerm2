@@ -16,7 +16,10 @@ class SocketConnection {
         return socketPath()
     }
 
-    static func connect(toPath socketPath: String) throws -> SocketConnection {
+    /// - Parameter refused: if given, the error to throw when the socket refuses the connection
+    ///   (ECONNREFUSED), as it does when nothing is listening or its queue of pending connections
+    ///   is full.
+    static func connect(toPath socketPath: String, refused: (() -> Error)? = nil) throws -> SocketConnection {
         let conn = SocketConnection()
 
         conn.fd = socket(AF_UNIX, SOCK_STREAM, 0)
@@ -47,8 +50,12 @@ class SocketConnection {
         }
 
         guard result == 0 else {
-            let err = String(cString: strerror(errno))
+            let code = errno
+            let err = String(cString: strerror(code))
             Darwin.close(conn.fd)
+            if code == ECONNREFUSED, let refused {
+                throw refused()
+            }
             throw IT2Error.connectionError("Failed to connect to iTerm2 socket at \(socketPath): \(err)\nMake sure iTerm2 is running and the Python API is enabled in Settings > General > Magic.")
         }
 

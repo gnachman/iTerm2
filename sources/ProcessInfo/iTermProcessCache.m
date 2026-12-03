@@ -12,6 +12,7 @@
 #import "iTermAdvancedSettingsModel.h"
 #import "iTermLSOF.h"
 #import "iTermProcessCache.h"
+#import "iTermProcessCacheSharedProvider.h"
 #import "iTermProcessMonitor.h"
 #import "iTermRateLimitedUpdate.h"
 #import "NSArray+iTerm.h"
@@ -20,6 +21,11 @@
 NSNotificationName const iTermProcessCacheForegroundJobAncestorsDidChangeNotification = @"iTermProcessCacheForegroundJobAncestorsDidChangeNotification";
 NSString *const iTermProcessCacheForegroundJobAncestorsPidKey = @"pid";
 NSString *const iTermProcessCacheForegroundJobAncestorsKey = @"ancestors";
+
+// SWIFT-MIGRATION-SHIM: Swift cannot import iTermProcessCache.h until iTermProcessCache is in Swift.
+id<ProcessInfoProvider> iTermProcessCacheSharedProvider(void) {
+    return [iTermProcessCache sharedInstance];
+}
 
 @interface iTermProcessCache()
 

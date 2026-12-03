@@ -48,6 +48,8 @@ protocol iTermBrowserViewControllerDelegate: AnyObject, iTermBrowserFindManagerD
 
     func browserViewControllerMovePane(_ controller: iTermBrowserViewController)
     func browserViewControllerEnclosingTerminal(_ controller: iTermBrowserViewController) -> PseudoTerminal?
+    // The stable ID of the session that shows the browser.
+    func browserViewControllerSessionStableID(_ controller: iTermBrowserViewController) -> String?
     func browserViewControllerSplit(_ controller: iTermBrowserViewController,
                                     vertically: Bool,
                                     guid: String)
@@ -123,7 +125,7 @@ class iTermBrowserViewController: NSViewController {
     private let shadeView = ShadeView()
     private var instantReplayMovieBuilder: InstantReplayMovieBuilder?
     private var videoWindowController: VideoPlaybackWindowController?
-    private let profileObserver: iTermProfilePreferenceObserver
+    private let profileObserver: any iTermBrowserProfileObserving
     private let indicatorsHelper: iTermIndicatorsHelper
 
     // API
@@ -197,7 +199,8 @@ class iTermBrowserViewController: NSViewController {
 
     init(configuration: WKWebViewConfiguration?,
          sessionGuid: String,
-         profileObserver: iTermProfilePreferenceObserver,
+         profileObserver: any iTermBrowserProfileObserving,
+         sharedStateProfileObserver: iTermProfilePreferenceObserver,
          profileMutator: iTermProfilePreferenceMutator,
          indicatorsHelper: iTermIndicatorsHelper)  {
         self.sessionGuid = sessionGuid
@@ -217,6 +220,7 @@ class iTermBrowserViewController: NSViewController {
                                              historyController: historyController,
                                              navigationState: navigationState,
                                              profileObserver: profileObserver,
+                                             sharedStateProfileObserver: sharedStateProfileObserver,
                                              profileMutator: profileMutator,
                                              pointerController: pointerController)
         suggestionsController = iTermBrowserSuggestionsController(user: user,
@@ -514,6 +518,11 @@ extension iTermBrowserViewController {
     
     func continueFind(progress: UnsafeMutablePointer<Double>, range: NSRangePointer) -> Bool {
         return browserManager.browserFindManager?.continueFind(progress: progress, range: range) ?? false
+    }
+
+    // Tells the page that the user clicked a notification that the page posted.
+    func webNotificationWasClicked(id notificationID: String) {
+        browserManager.webNotificationWasClicked(id: notificationID)
     }
 
     @objc func loadURL(_ urlString: String) {
@@ -1124,6 +1133,10 @@ extension iTermBrowserViewController: iTermBrowserManagerDelegate {
 
     func browserManager(_ manager: iTermBrowserManager, didUpdateTitle title: String?) {
         delegate?.browserViewController(self, didUpdateTitle: title)
+    }
+
+    func browserManagerSessionStableID(_ browserManager: iTermBrowserManager) -> String? {
+        return delegate?.browserViewControllerSessionStableID(self)
     }
 
     func browserManager(_ manager: iTermBrowserManager, didUpdateFavicon favicon: NSImage?) {

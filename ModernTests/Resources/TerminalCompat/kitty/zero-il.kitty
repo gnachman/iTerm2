@@ -1,0 +1,12 @@
+# kitty 0.51.1
+# Recorded by tests/terminal-compat/record_kitty.py from cases/zero-il.case. Do not edit by hand.
+# case-sha256: 73655524dde7f6677df64e823e5f1f444b427f278a148a1700d3581585e94b0c
+# IL 0 (CSI 0 L) with the cursor on row 2, column 5.
+size 20x6
+|abcdefghijklmnopqrst|
+|                    |
+|ABCDEFGHIJKLMNOPQRST|
+|01234567890123456789|
+|uvwxyzuvwxyzuvwxyzuv|
+|                    |
+cursor row 2 col 1

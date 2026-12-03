@@ -10,8 +10,34 @@
 
 #import <XCTest/XCTest.h>
 
-#import "iTermTmuxLayoutBuilder.h"
 #import "TmuxLayoutParser.h"
+#import "VT100GridTypes.h"
+
+// Swift classes (sources/tmux/iTermTmuxLayoutBuilder.swift). ModernTests
+// cannot import iTerm2SharedARC-Swift.h, so declare what these tests call.
+NS_ASSUME_NONNULL_BEGIN
+
+@interface iTermTmuxLayoutBuilderNode : NSObject
+@end
+
+@interface iTermTmuxLayoutBuilderLeafNode : iTermTmuxLayoutBuilderNode
+- (instancetype)initWithSessionOfSize:(VT100GridSize)size
+                           windowPane:(int)windowPane;
+@end
+
+@interface iTermTmuxLayoutBuilderInteriorNode : iTermTmuxLayoutBuilderNode
+- (instancetype)initWithVerticalDividers:(BOOL)verticalDividers;
+- (void)addNode:(iTermTmuxLayoutBuilderNode *)node;
+@end
+
+@interface iTermTmuxLayoutBuilder : NSObject
+@property (nonatomic, readonly) NSString *layoutString;
+@property (nonatomic, readonly) VT100GridSize clientSize;
+- (instancetype)initWithRootNode:(nullable iTermTmuxLayoutBuilderNode *)node;
+- (void)adjustForPaneBorderStatus:(iTermTmuxPaneBorderStatus)status;
+@end
+
+NS_ASSUME_NONNULL_END
 
 @interface iTermTmuxLayoutBuilderTest : XCTestCase
 @end
@@ -47,6 +73,15 @@
     [builder adjustForPaneBorderStatus:iTermTmuxPaneBorderStatusOff];
     XCTAssertEqual(builder.clientSize.height, 48);
     XCTAssertEqualObjects([self layoutBody:builder.layoutString], @"164x48,0,0,0");
+}
+
+// A builder made with no root node, as a tab whose split tree names an unknown
+// session makes, reports a zero client size and ignores the adjustment.
+- (void)testNilRootReportsZeroClientSize {
+    iTermTmuxLayoutBuilder *builder = [[iTermTmuxLayoutBuilder alloc] initWithRootNode:nil];
+    [builder adjustForPaneBorderStatus:iTermTmuxPaneBorderStatusTop];
+    XCTAssertEqual(builder.clientSize.width, 0);
+    XCTAssertEqual(builder.clientSize.height, 0);
 }
 
 #pragma mark - stacked: only the edge pane grows

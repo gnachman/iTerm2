@@ -1,0 +1,8 @@
+# past-edge-hpa
+description: HPA to column 99 (CSI 99 `), then the probe XY.
+# Row 2 holds digits so that the probe's position is easy to read.
+send: \e[2;1H01234567890123456789
+# The sequence under test.
+send: \e[2;1H\e[99`
+# The probe.
+send: XY

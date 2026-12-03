@@ -1,0 +1,12 @@
+# kitty 0.51.1
+# Recorded by tests/terminal-compat/record_kitty.py from cases/tab-after-text.case. Do not edit by hand.
+# case-sha256: 2ae6ad512bb824e0adbf00ef17de01654f091b1fe3fab2f07e0abe2226e0395c
+# ab on row 2, a tab, then X.
+size 20x6
+|                    |
+|ab      X           |
+|                    |
+|                    |
+|                    |
+|                    |
+cursor row 2 col 10

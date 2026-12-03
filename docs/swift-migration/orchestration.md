@@ -202,14 +202,15 @@ Work out which stage the migration is in, in this order:
 3. **After the two pilot units** the owner allowed further units on
    2026-11-22 ([lifecycle.md §3](lifecycle.md)): one unit in the night of
    2026-11-23, then the ordinary usage rule.
-4. **Further units.** Bugs come first: fix the bugs in `bugs/`, one at a
-   time in file-name order, by [README.md §5](README.md), “Fixing a bug in
-   the app”, and take a unit only when `bugs/` is empty or every remaining
-   bug is waiting on the owner (the owner, 2026-11-27: “Do bugs first, then
-   ports”); by day too, unless the owner asks for something else (the
-   migration's reading, asked in [owner-queue.md](owner-queue.md)). A bug
-   whose fix would change a file under a reserved prefix waits on the
-   owner. Then
+4. **Further units.** At night bugs come first: the scheduled night
+   session fixes the bugs in `bugs/`, one at a time in file-name order, by
+   [README.md §5](README.md), “Fixing a bug in the app”, and takes a unit
+   only when `bugs/` is empty or every remaining bug is waiting on the
+   owner (the owner, 2026-11-27: “Do bugs first, then ports”). By day a
+   session does what the owner asks and fixes bugs when he says so (the
+   owner, 2026-11-27: “Night only”). A bug whose fix would change a file
+   under a reserved prefix waits on the owner, except the one file
+   [reserved.md](reserved.md) names. Then
    resume anything in `claims.md` that is in progress and not parked. Otherwise take the next eligible unit. When
    `tmp/classify.txt` lists eligible trivial units, prefer a
    batch of them (the owner, 2026-11-24: “Batch trivial units”), smallest

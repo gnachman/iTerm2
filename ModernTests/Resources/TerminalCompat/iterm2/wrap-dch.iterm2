@@ -1,0 +1,10 @@
+# iTerm2's expected rendering of cases/wrap-dch.case, which differs from kitty.
+# Written by tests/terminal-compat/report.sh --regenerate-iterm2. Do not edit by hand.
+size 20x6
+|abcdefghijklmnopqrst|
+|0123456789012345678X|
+|ABCDEFGHIJKLMNOPQRST|
+|                    |
+|                    |
+|                    |
+cursor row 2 col 21

@@ -1,6 +1,4 @@
 #import "PTYTab.h"
-#import "FakeWindow.h"
-#import "IntervalMap.h"
 #import "ITAddressBookMgr.h"
 #import "iTerm2SharedARC-Swift.h"
 #import "iTermAPIHelper.h"
@@ -14,14 +12,12 @@
 #import "iTermObject.h"
 #import "iTermOrderedDictionary.h"
 #import "iTermPowerManager.h"
-#import "iTermPreferenceDidChangeNotification.h"
 #import "iTermPreferences.h"
 #import "iTermPresentationController.h"
 #import "iTermPromptOnCloseReason.h"
 #import "iTermProfilePreferences.h"
 #import "iTermSwiftyString.h"
 #import "iTermSwiftyStringGraph.h"
-#import "iTermTmuxLayoutBuilder.h"
 #import "iTermUserDefaults.h"
 #import "iTermVariableReference.h"
 #import "iTermVariableScope.h"
@@ -634,9 +630,11 @@ static void SetAgainstGrainDim(BOOL isVertical, NSSize *dest, CGFloat value) {
     __weak __typeof(self) weakSelf = self;
     _tabTitleOverrideSwiftyString.observer = ^(NSString * _Nonnull newValue, NSError *error) {
         if (error) {
+            RLog(@"%@: tab title override failed to evaluate: %@", weakSelf, error.localizedDescription);
             // Localization unneeded
             return [NSString stringWithFormat:@"🐞 %@", error.localizedDescription];
         }
+        RLog(@"%@: tab title override evaluated to %@", weakSelf, newValue);
         [weakSelf updateTitleOverrideFromFormatVariable];
         return newValue;
     };
@@ -1097,16 +1095,21 @@ static void SetAgainstGrainDim(BOOL isVertical, NSSize *dest, CGFloat value) {
 - (void)updateTabTitleForCurrentSessionName:(NSString *)newName {
     NSString *const tmuxPrefix = [iTermAdvancedSettingsModel tmuxTitlePrefix];
     NSString *value = self.variablesScope.tabTitleOverride;
+    // Localization unneeded: these only go to the log.
+    NSString *source = @"override";
     if (value.length == 0) {
         if (self.tmuxTab) {
             NSString *tmuxWindowName = [self.variablesScope valueForVariableName:iTermVariableKeyTabTmuxWindowName];
             if (newName.length) {
                 value = newName;
+                source = @"session name (tmux)";
             } else if (tmuxWindowName.length) {
                 value = [tmuxPrefix stringByAppendingString:tmuxWindowName];
+                source = @"tmux window name";
             } else {
                 // activeSession can be nil (see the non-tmux branch below).
                 value = [tmuxPrefix stringByAppendingString:self.activeSession.name ?: @""];
+                source = @"active session name (tmux)";
             }
         } else {
             // Fall back to the session's name rather than storing an empty tab
@@ -1125,9 +1128,15 @@ static void SetAgainstGrainDim(BOOL isVertical, NSSize *dest, CGFloat value) {
             // and a nil value would remove tab.title from the scope and draw the
             // literal text “(null)” in the tab bar.
             value = newName.length ? newName : (self.activeSession.name ?: @"");
+            source = newName.length ? @"session name" : @"active session name";
         }
     } else if (self.tmuxTab && ![value hasPrefix:tmuxPrefix]) {
         value = [tmuxPrefix stringByAppendingString:value];
+    }
+    NSString *const oldTitle = [self.variablesScope valueForVariableName:iTermVariableKeyTabTitle];
+    if (![NSObject object:oldTitle isEqualToObject:value]) {
+        RLog(@"%@: tab title changes from %@ to %@ (from %@; override format is %@)",
+             self, oldTitle, value, source, self.variablesScope.tabTitleOverrideFormat);
     }
     [self.variablesScope setValue:value forVariableNamed:iTermVariableKeyTabTitle];
     // Derive the label through -tabBarLabel rather than assembling it from `value`:
@@ -4756,6 +4765,7 @@ static void SetAgainstGrainDim(BOOL isVertical, NSSize *dest, CGFloat value) {
     if (activeFloat) {
         [theTab setActiveSession:activeFloat];
     }
+    RLog(@"%@: restoring tab title override from arrangement", theTab);
     theTab.titleOverride = [arrangement[TAB_ARRANGEMENT_TITLE_OVERRIDE] nilIfNull];
     theTab->_pinned = [arrangement[TAB_ARRANGEMENT_PINNED] boolValue];
     theTab.tabGroupID = [arrangement[TAB_ARRANGEMENT_GROUP_ID] nilIfNull];
@@ -6695,6 +6705,8 @@ typedef struct {
     if (self.titleOverride.length == 0) {
         // Show the tmux window title if both the tmux option set-titles is on and the user hasn't
         // already set a title override.
+        RLog(@"%@: tmux set-titles monitor replaces empty tab title override format %@", self,
+             self.variablesScope.tabTitleOverrideFormat);
         self.variablesScope.tabTitleOverrideFormat = [NSString stringWithFormat:@"%@\\(%@?)",
                                                       [iTermAdvancedSettingsModel tmuxTitlePrefix],
                                                       iTermVariableKeyTabTmuxWindowTitle];
@@ -8224,6 +8236,8 @@ typedef struct {
             NSString *titleOverride = [kvp.secondObject stringByBase64DecodingStringWithEncoding:NSUTF8StringEncoding];
             if (titleOverride.length > 0) {
                 if (![NSObject object:titleOverride isEqualToObject:self.variablesScope.tabTitleOverrideFormat]) {
+                    RLog(@"%@: tmux per-tab settings change tab title override format from %@ to %@",
+                         self, self.variablesScope.tabTitleOverrideFormat, titleOverride);
                     self.variablesScope.tabTitleOverrideFormat = titleOverride;
                 }
             }
@@ -8329,6 +8343,8 @@ typedef struct {
 
 - (void)setTitleOverride:(NSString *)titleOverride {
     NSString *const sanitized = titleOverride.length ? titleOverride : nil;
+    RLog(@"%@: setTitleOverride changes tab title override format from %@ to %@",
+         self, self.variablesScope.tabTitleOverrideFormat, sanitized);
     self.variablesScope.tabTitleOverrideFormat = sanitized;
     if (self.tmuxTab) {
         if (titleOverride) {
@@ -8357,6 +8373,7 @@ typedef struct {
                         completion:^(iTermExpressionEvaluator *evaluator) {
         NSString *evaluated = [NSString castFrom:evaluator.value];
         if (evaluated.length > 0) {
+            RLog(@"%@: applying profile custom tab title to new tmux window", self);
             [self setTitleOverride:evaluated];
         }
     }];
@@ -10287,6 +10304,7 @@ backgroundColor:(NSColor *)backgroundColor {
 
 - (void)setTitleWithCompletion:(void (^)(id, NSError *))completion
                          title:(NSString *)title {
+    RLog(@"%@: iterm2.set_title sets tab title override", self);
     [self setTitleOverride:title];
     completion(nil, nil);
 }

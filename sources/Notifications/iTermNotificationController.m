@@ -31,6 +31,7 @@
 #import "iTermAdvancedSettingsModel.h"
 #import "iTermController.h"
 #import "iTermImage.h"
+#import "iTerm2SharedARC-Swift.h"
 #import "iTermAdvancedSettingsModel.h"
 #import "NSImage+iTerm.h"
 #import "NSWorkspace+iTerm.h"
@@ -158,29 +159,68 @@
         DLog(@"notifyRich passed nil description.");
         return NO;
     }
+    [self postNotificationAboutSessionAtWindowIndex:windowIndex
+                                           tabIndex:tabIndex
+                                          viewIndex:viewIndex
+                                              title:title
+                                           subtitle:subtitle
+                                               body:description
+                                          imagePath:image];
+    return YES;
+}
+
+- (BOOL)notify:(NSString *)title
+    withDescription:(NSString *)description
+        windowIndex:(int)windowIndex
+           tabIndex:(int)tabIndex
+          viewIndex:(int)viewIndex
+             sticky:(BOOL)sticky {
+    RLog(@"Notify title=%@ description=%@ window=%@ tab=%@ view=%@ sticky=%@",
+         title, description, @(windowIndex), @(tabIndex), @(viewIndex), @(sticky));
+    [self postNotificationAboutSessionAtWindowIndex:windowIndex
+                                           tabIndex:tabIndex
+                                          viewIndex:viewIndex
+                                              title:title
+                                           subtitle:nil
+                                               body:description
+                                          imagePath:nil];
+    return YES;
+}
+
+// Builds and posts a notification about the session at the given indexes,
+// which may be -1 for a notification about no session. Any of title,
+// subtitle, body and imagePath may be nil. The image, if any, is attached only
+// once permission to post is known to be granted.
+- (void)postNotificationAboutSessionAtWindowIndex:(int)windowIndex
+                                         tabIndex:(int)tabIndex
+                                        viewIndex:(int)viewIndex
+                                            title:(NSString *)title
+                                         subtitle:(NSString *)subtitle
+                                             body:(NSString *)body
+                                        imagePath:(NSString *)image {
+    UNMutableNotificationContent *content = [[UNMutableNotificationContent alloc] init];
+    content.title = title ?: @"";
+    if (subtitle != nil) {
+        content.subtitle = subtitle;
+    }
+    content.body = body ?: @"";
+    content.userInfo = [self userInfoForWindowIndex:windowIndex
+                                           tabIndex:tabIndex
+                                          viewIndex:viewIndex];
+    if (![iTermAdvancedSettingsModel silentUserNotifications]) {
+        content.sound = [UNNotificationSound defaultSound];
+    }
+
+    void (^interceptor)(UNNotificationContent *) = iTermNotificationController.sessionNotificationInterceptorForTesting;
+    if (interceptor) {
+        interceptor(content);
+        return;
+    }
 
     [self ensureNotificationPermissionsWithCompletion:^(BOOL granted) {
         if (!granted) {
             DLog(@"Notification permission not granted");
             return;
-        }
-        
-        UNMutableNotificationContent *content = [[UNMutableNotificationContent alloc] init];
-        content.body = description;
-        
-        NSDictionary *context = nil;
-        if (windowIndex >= 0) {
-            context = @{ @"win": @(windowIndex),
-                         @"tab": @(tabIndex),
-                         @"view": @(viewIndex) };
-        }
-        content.userInfo = context ?: @{};
-        
-        if (title != nil) {
-            content.title = title;
-        }
-        if (subtitle != nil) {
-            content.subtitle = subtitle;
         }
         if (image != nil) {
             NSData *data = [NSData dataWithContentsOfFile:image];
@@ -208,10 +248,6 @@
             }
         }
         
-        if (![iTermAdvancedSettingsModel silentUserNotifications]) {
-            content.sound = [UNNotificationSound defaultSound];
-        }
-        
         NSString *identifier = [NSString stringWithFormat:@"iterm-notification-%f", [NSDate timeIntervalSinceReferenceDate]];
         UNNotificationRequest *request = [UNNotificationRequest requestWithIdentifier:identifier
                                                                               content:content
@@ -225,56 +261,6 @@
             }
         }];
     }];
-
-    return YES;
-}
-
-- (BOOL)notify:(NSString *)title
-    withDescription:(NSString *)description
-        windowIndex:(int)windowIndex
-           tabIndex:(int)tabIndex
-          viewIndex:(int)viewIndex
-             sticky:(BOOL)sticky {
-    RLog(@"Notify title=%@ description=%@ window=%@ tab=%@ view=%@ sticky=%@",
-         title, description, @(windowIndex), @(tabIndex), @(viewIndex), @(sticky));
-    
-    [self ensureNotificationPermissionsWithCompletion:^(BOOL granted) {
-        if (!granted) {
-            DLog(@"Notification permission not granted");
-            return;
-        }
-        
-        UNMutableNotificationContent *content = [[UNMutableNotificationContent alloc] init];
-        content.title = title ?: @"";
-        content.body = description ?: @"";
-        
-        NSDictionary *context = nil;
-        if (windowIndex >= 0) {
-            context = @{ @"win": @(windowIndex),
-                         @"tab": @(tabIndex),
-                         @"view": @(viewIndex) };
-        }
-        content.userInfo = context ?: @{};
-        
-        if (![iTermAdvancedSettingsModel silentUserNotifications]) {
-            content.sound = [UNNotificationSound defaultSound];
-        }
-        
-        NSString *identifier = [NSString stringWithFormat:@"iterm-notification-%f", [NSDate timeIntervalSinceReferenceDate]];
-        UNNotificationRequest *request = [UNNotificationRequest requestWithIdentifier:identifier
-                                                                              content:content
-                                                                              trigger:nil];
-        
-        DLog(@"Post notification %@", request);
-        [[UNUserNotificationCenter currentNotificationCenter] addNotificationRequest:request
-                                                               withCompletionHandler:^(NSError * _Nullable error) {
-            if (error) {
-                RLog(@"Error posting notification: %@", error);
-            }
-        }];
-    }];
-
-    return YES;
 }
 
 - (void)postNotificationWithTitle:(NSString *)title detail:(NSString *)detail URL:(NSURL *)url {
@@ -375,7 +361,10 @@
     }
 
     iTermController *controller = [iTermController sharedInstance];
-    NSURL *url = [NSURL URLWithString:clickContext[@"URL"]];
+    // Only a notification posted for a URL has a URL key. Without one there is nothing to
+    // open, and the click goes on to reveal the notification's session, if it has one.
+    NSString *urlString = clickContext[@"URL"];
+    NSURL *url = urlString ? [NSURL URLWithString:urlString] : nil;
     if (url) {
         [[NSWorkspace sharedWorkspace] it_openURL:url
                                            target:nil
@@ -384,28 +373,12 @@
         return;
     }
 
-    int win = [clickContext[@"win"] intValue];
-    int tab = [clickContext[@"tab"] intValue];
-    int view = [clickContext[@"view"] intValue];
-
-    if (win >= [controller numberOfTerminals]) {
-        RLog(@"Beep: bogus window number");
-        NSBeep();
-        return;
-    }
-    PseudoTerminal *terminal = [controller terminalAtIndex:win];
-    DLog(@"window controller is %@", terminal);
-    PTYTabView *tabView = [terminal tabView];
-    if (tab >= [tabView numberOfTabViewItems]) {
-        DLog(@"Beep: bogus tab");
-        NSBeep();
-        return;
-    }
-    PTYTab *theTab = [[tabView tabViewItemAtIndex:tab] identifier];
-    DLog(@"tab is %@", theTab);
-    PTYSession *theSession = [theTab sessionWithViewId:view];
+    PTYSession *theSession = [self sessionForClickContext:clickContext];
     DLog(@"Reveal %@", theSession);
-    [theSession reveal];
+    if (theSession) {
+        [self revealSessionForNotificationClick:theSession];
+        [self passClickOnWebNotificationWithClickContext:clickContext toSession:theSession];
+    }
 }
 
 #pragma mark UNUserNotificationCenterDelegate Methods

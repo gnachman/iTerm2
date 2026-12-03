@@ -28,6 +28,24 @@
     return self;
 }
 
+// The kernel need not end the path with a NUL byte, and only the first `length` bytes at
+// `sockaddr` are valid, so the path is read up to the first NUL byte or the end of those bytes,
+// whichever comes first. A path too long to store with a NUL byte after it is cut short.
+- (instancetype)initWithSockaddr:(const struct sockaddr_un *)sockaddr length:(socklen_t)length {
+    self = [super init];
+    if (self) {
+        const size_t pathOffset = offsetof(struct sockaddr_un, sun_path);
+        const size_t validPathBytes = length > pathOffset ? MIN((size_t)length - pathOffset,
+                                                                sizeof(sockaddr->sun_path)) : 0;
+        const size_t pathLength = MIN(strnlen(sockaddr->sun_path, validPathBytes),
+                                      sizeof(_sockaddr.sun_path) - 1);
+        _sockaddr.sun_family = AF_UNIX;
+        // _sockaddr starts out zero-filled, so the copied path is followed by a NUL byte.
+        memcpy(_sockaddr.sun_path, sockaddr->sun_path, pathLength);
+    }
+    return self;
+}
+
 - (NSString *)description {
     return [NSString stringWithFormat:@"%s", _sockaddr.sun_path];
 }

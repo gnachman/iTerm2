@@ -291,7 +291,11 @@ The light conditions:
 - No instance variable of it is accessed from outside the unit (an
   `@public` ivar used through `->`): Swift cannot express a public ivar.
 - It takes no lock, uses no dispatch queue and no thread API, and every
-  caller is on one known thread.
+  caller is on one known thread. A class whose state is written once before
+  the object is handed to anyone else (in its initializer, or by its owner
+  before publication) and only read afterward also meets this, whatever
+  threads read it. One serial dispatch queue is not one known thread: such a
+  unit takes the full path.
 - It is not on the hot-path list ([performance.md §2](performance.md)).
 - It stores nothing in user defaults, a profile, an arrangement or a file.
 
@@ -318,7 +322,12 @@ session may not run `osascript`, so at night such a unit stays *landed,
 closing checks pending* with the note "AppleScript comparison owed", and
 the orchestrator runs the comparison by day before the unit is called
 done. The first, for `iTermApplication+Scripting` on 2026-11-24 by hand,
-sent 16 commands and got identical answers before and after.
+sent 16 commands and got identical answers before and after. A claim
+that a scripting term has no implementation is checked the same way,
+with `osascript` against a build addressed by its full path, because
+Cocoa scripting can handle a key without any code in the app, and it is
+the term's cocoa key in the dictionary, not the term, that decides what
+is called (learned 2026-11-27 from `bugs/`'s AppleScript dictionary bug).
 
 ### The trivial path
 

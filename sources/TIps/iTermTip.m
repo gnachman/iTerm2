@@ -38,8 +38,9 @@ NSString *const kTipUrlKey = @"url";
 
 - (NSAttributedString *)attributedString {
     NSString *(^escape)(NSString *) = ^NSString *(NSString *xml) {
-        return [[xml stringByReplacingOccurrencesOfString:@"<" withString:@"&lt;"]
-                stringByReplacingOccurrencesOfString:@"&" withString:@"&amp;"];
+        // Escape & first, so that the & in the &lt; added for each < is not escaped again.
+        return [[xml stringByReplacingOccurrencesOfString:@"&" withString:@"&amp;"]
+                stringByReplacingOccurrencesOfString:@"<" withString:@"&lt;"];
     };
     NSString *link = self.url ? [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"Tip.LearnMoreLink", nil, [NSBundle mainBundle], @"<p><a href=\"%@\">Learn More</a></p>", @"HTML link to learn more about a tip; %@ is the URL"), self.url] : @"";
     NSString *htmlString = [NSString stringWithFormat:@"<h1>%@</h1><p>%@</p>%@",

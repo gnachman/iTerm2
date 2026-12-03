@@ -9,7 +9,7 @@
 #import <AppKit/AppKit.h>
 
 #import "iTermRecentDirectoryMO+Additions.h"
-#import "iTermDirectoryTree.h"
+#import "iTerm2SharedARC-Swift.h"
 #import "NSArray+iTerm.h"
 #import "NSMutableAttributedString+iTerm.h"
 
@@ -63,7 +63,7 @@ static NSString *const kDirectoryEntryIsStarred = @"starred";
                                basedOnAttributedString:(NSAttributedString *)attributedString
                                         baseAttributes:(NSDictionary *)baseAttributes
                             abbreviationSafeComponents:(NSIndexSet *)abbreviationSafeIndexes {
-    NSFont *font = [[aTableColumn dataCell] font];
+    NSFont *font = [(NSCell *)[aTableColumn dataCell] font];
     // Split up the passed-in attributed string into components.
     // There is a wee bug where attributes on slashes are lost.
     NSMutableArray *components = [iTermDirectoryTree attributedComponentsInPath:attributedString];
@@ -109,7 +109,7 @@ static NSString *const kDirectoryEntryIsStarred = @"starred";
                             abbreviationSafeComponents:(NSIndexSet *)abbreviationSafeIndexes {
     NSAttributedString *theString =
         [[[NSAttributedString alloc] initWithString:self.path ?: @""
-                                         attributes:@{ NSFontAttributeName: [[aTableColumn dataCell] font] }] autorelease];
+                                         attributes:@{ NSFontAttributeName: [(NSCell *)[aTableColumn dataCell] font] }] autorelease];
     return [self attributedStringForTableColumn:aTableColumn
                         basedOnAttributedString:theString
                                  baseAttributes:@{}

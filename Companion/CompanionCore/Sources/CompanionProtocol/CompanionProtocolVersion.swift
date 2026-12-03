@@ -155,7 +155,17 @@ public enum CompanionProtocolVersion {
     /// sends `browserEditingChanged` and `browserNavigationChanged` only to a
     /// phone at this revision.
     /// minimumPeer stays at 11. Each side self-gates on `browserInputRevision`.
-    public static let current = 15
+    ///
+    /// Revision 16 lets the phone start a streamed session that is waiting for
+    /// the user to start its program: a workgroup's Diff member waiting for
+    /// changes, or its Code Review member waiting for a prompt. On the mac these
+    /// are panels over the session that the video does not show. The mac pushes
+    /// `launchPromptChanged` with the panel's text, text field, and buttons, and
+    /// the phone presses one with `answerLaunchPrompt`. Additive and
+    /// backward-compatible: the mac sends `launchPromptChanged` only to a phone
+    /// at this revision, and the phone only answers prompts a mac told it about.
+    /// minimumPeer stays at 11. Each side self-gates on `launchPromptRevision`.
+    public static let current = 16
 
     /// The oldest peer revision this build accepts. Raised to 11 (lockstep with
     /// `current`) for the sharded resolver: peers older than revision 11 stay on
@@ -244,6 +254,11 @@ public enum CompanionProtocolVersion {
     /// for a mac at least here; the mac sends `browserEditingChanged` only to a
     /// phone at least here.
     public static let browserInputRevision = 15
+
+    /// The first revision that carries launch prompts: the `launchPromptChanged`
+    /// host event and the `answerLaunchPrompt` client message. The mac sends
+    /// `launchPromptChanged` only to a phone at least here.
+    public static let launchPromptRevision = 16
 
     /// The verdict of a version handshake, from the evaluating side's view.
     public enum Compatibility: Equatable {

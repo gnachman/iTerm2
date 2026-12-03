@@ -65,6 +65,16 @@ New Features:
   existing tab group.
 
 Improvements:
+- A program that runs it2 again and again, such
+  as Claude Code from its hooks, now sends
+  iTerm2 one Apple Event to ask for permission
+  instead of one per call, so its calls are
+  faster. Issue 13247.
+- The Snippets tool in the toolbelt can show a
+  shorter row for each snippet. Right-click it
+  to turn off Show Tags or Show Snippet
+  Content, or both for titles only. Issue
+  13259.
 - Saving a window arrangement can remember
   which desktop (Space) each window is on: turn
   on “Reopen windows on the desktops they’re on
@@ -113,7 +123,12 @@ Improvements:
 - A tab’s context menu can snooze it, as the
   Session Status tool can snooze a session: its
   status dims and it stops asking for attention
-  until the status changes.
+  until the status changes. In both places you
+  can also snooze for a set time, from 15
+  minutes to 4 hours or a length you choose,
+  after which it wakes even if the status
+  hasn’t changed. Snoozes are kept when iTerm2
+  restores your windows after a restart.
 - The GPU renderer uses much less CPU while a
   session sits idle. Issue 8640.
 - Workgroups no longer check git status every
@@ -153,12 +168,39 @@ Improvements:
   window type, hotkey window, logging, and HDR
   options. Requires version 2.32 of the iterm2
   Python module.
+- The Python API’s new
+  App.async_move_session_beside method and the
+  new move_session_beside built-in function
+  move a session next to another one, given the
+  side to put it on. They replace
+  App.async_move_session and move_session,
+  which are deprecated because their “before”
+  argument works backwards for horizontal
+  splits: it puts the session below instead of
+  above. The old ones still work as before so
+  existing scripts don’t change behavior.
+  Requires version 2.33 of the iterm2 Python
+  module.
 
 Bug Fixes:
+- “it2 window new --command” ignored the
+  command and opened the profile’s usual shell.
+  Fixed.
+- In Settings > Profiles > Advanced > Triggers,
+  the hint text in a trigger’s parameter field
+  and the Change Style help were always in
+  English. They are now translated, as are the
+  trigger descriptions shown in the Triggers
+  menu and when importing triggers.
 - In the Python API, changing a profile setting
   that takes a named value, such as the cursor
   type, with an async_set method raised an
   error. Fixed.
+- On some keyboard layouts, characters typed in
+  iTerm2 Buddy, such as /, were sent as a
+  different key with Shift held. Apps that
+  read raw keys, like Claude Code, dropped
+  them. Fixed.
 - With tabs on the left or right, clicking a
   collapsed tab group at the end of the tab bar
   moved the window instead of expanding the
@@ -350,3 +392,227 @@ Bug Fixes:
 - The Help button in the offer to turn off slow
   triggers closed the offer instead of opening
   the help page.
+- When a program changed a color, such as the
+  cursor or tab color, and the session then
+  switched to another profile, a later reset of
+  that color by the program brought back the
+  old profile’s color instead of the new one’s.
+- When a program sent a kitty graphics image in
+  several chunks, iTerm2’s reply named image 0
+  instead of the program’s image and ignored a
+  request for no reply made in the first chunk,
+  so the reply could appear as stray text.
+- A script that set a status bar component’s
+  unread count to a negative number crashed
+  iTerm2. The script now gets an error instead.
+- On Intel Macs, iTerm2 never saw the fn key as
+  held. The fn label in a profile’s Keys
+  settings did not highlight. With fn set to
+  act as Hyper, Super or Meta, programs that
+  get key presses as escape codes (such as with
+  the kitty keyboard protocol) were not told
+  it was held. And fn remapped to another
+  modifier in Settings > Keys > Remap Modifiers
+  had no effect unless iTerm2 could remap
+  modifiers system-wide.
+- AppleScript can now read and set a session’s
+  “use underline color” property, which used to
+  fail with an error. Properties that scripts
+  cannot change, such as a tab’s title, are now
+  marked read-only in the scripting dictionary.
+- When a program deleted, inserted or erased
+  characters right after printing in the last
+  column, nothing happened and the next
+  character went to the next line. These now
+  act on the last column, as in xterm.
+- When adding a trigger from a selection, the
+  suggested highlight background could be
+  nearly as light or dark as a colorful
+  terminal background.
+- A kitty graphics image sent in several chunks
+  with the display action repeated on each chunk
+  was shown twice, and the program got two
+  replies.
+- When a program changed a color, such as the
+  cursor or tab color, and you then edited that
+  color in the profile’s settings, a later reset
+  of the color by the program brought back the
+  color from before your edit, and the session
+  stopped following the profile for that color.
+- Clicking a notification from a session, such
+  as a bell or idle alert, now reveals that
+  session even after an earlier tab or window
+  was closed or the tabs were reordered. It used
+  to do nothing or beep. Notifications not tied
+  to a session no longer reveal an unrelated
+  session when clicked.
+- A scripting API client that sent a message in
+  several WebSocket frames was disconnected
+  instead of having its message put together.
+- After a program set and then cleared a tab
+  color, or another color the profile lacked,
+  that session ignored a color later added to
+  the profile in Settings.
+- Clicking Cancel while the Internet-Free Shell
+  Integration install was amending your dotfile
+  left you at a “> ” prompt in its helper shell,
+  and installing again waited forever. Cancel
+  now returns you to your own shell.
+- A scripting API client that sent a malformed
+  WebSocket frame length could crash iTerm2 or
+  make it buffer that client’s data forever.
+- When iTerm2 disconnected a scripting API
+  client, for example after a malformed
+  WebSocket frame or after the client asked to
+  close, the connection stayed open until the
+  client sent more data, so a client waiting
+  for it to end could wait forever.
+- A kitty graphics image that a program named
+  by number instead of by id was not shown when
+  sent and displayed in one piece, or when
+  placed later, and the program got no reply.
+  An older image could be shown in its place.
+- A script’s run_tmux_command call waited until
+  it timed out, instead of failing at once,
+  after a detach or when the tmux connection
+  ended before tmux replied.
+- After a web browser session switched to
+  another profile, for example with Edit
+  Session > Use Selected Profile, it kept the
+  old profile’s zoom, triggers and Instant
+  Replay setting and ignored later edits to
+  them.
+- ⌘-clicking a hyperlink to a file whose
+  address ended in a GitHub-style line, such as
+  #L10 or #L10-L20, now opens your editor at
+  that line. Before, VS Code and other editors
+  tried to open a file named like
+  “file.txt:L10”. Issue 13239.
+- Open Quickly could crash, or bold the wrong
+  letters of a match, when the text it searched
+  had a capital I with a dot above (İ).
+- After the web browser’s first-run setup
+  switched a browser session to the Browser
+  profile, later edits to that profile in
+  Settings did not reach the session for
+  settings the old profile had set differently.
+- Escape sequences that take a count, such as
+  Delete Character (CSI P) or Insert Line
+  (CSI L), did nothing when given a count of 0.
+  They now act once, as xterm does.
+- When a program moved the cursor to a column
+  past the right edge of the window, the next
+  character went to the start of the next line.
+  It now goes in the last column, as in xterm.
+- When importing triggers, the list of triggers
+  described an Annotate trigger as “Annotate as
+  as”. It now says “Annotate as”.
+- With the Auto Composer on, text typed into
+  the composer but not yet sent was lost when
+  the shell redrew its prompt, as zsh does
+  when the window is resized.
+- Replies to kitty graphics commands that
+  send or display an image are closer to
+  kitty’s. Such a command that names no image
+  gets no reply, which used to appear as stray
+  text at the prompt. One naming an image by
+  both id and number is refused, and an image
+  sent again under its id keeps its number.
+- Insert Line (CSI L) and Delete Line (CSI M)
+  left the cursor in its column. They now move
+  it to the first column, or to the left margin
+  when one is set, as xterm and kitty do.
+- Right after a program printed a character in
+  the last column, Erase in Display (CSI J)
+  erased that character along with the lines
+  below. It now erases only the lines below, as
+  kitty does.
+- In a field that takes a function call, such as
+  the Invoke Script Function key binding, no
+  completions were offered while typing an
+  expression inside \( in a string argument.
+  They now are.
+- A kitty graphics image placed relative to a
+  parent image without naming one of its
+  placements is now placed relative to that
+  image instead of at the cursor. A display
+  command naming no image no longer shows the
+  last image sent without an id, and more
+  replies to kitty graphics commands match
+  kitty’s, including for commands holding bytes
+  that are not valid UTF-8 or ESC ].
+- A program using kitty graphics could crash
+  iTerm2 with images placed relative to each
+  other, hang it with long chains of them or
+  many placements, and make it use unbounded
+  memory with many images. Sending an image
+  again under the same id now removes its
+  earlier placements, as kitty does.
+- Kitty graphics delete commands now behave as
+  in kitty: lowercase ones keep the image data,
+  deleting everything on screen spares images in
+  the scrollback, and deleting by position or
+  stacking order no longer removes images shown
+  with Unicode placeholders.
+- Kitty graphics images now follow the screen
+  as in kitty: the main and alternate screens
+  keep separate images, clearing the screen or
+  resetting the terminal removes them, they
+  scroll with the text in scroll regions and
+  with reverse scrolling, they stay with their
+  text after the scrollback is cleared, and
+  they are redrawn at once when the font size
+  changes.
+- Kitty graphics images are now placed as in
+  kitty: they are no longer drawn a few points
+  left of their cells, a PNG given only a width
+  or a height in cells is shown in proportion,
+  cropping and offsets within a cell work as in
+  kitty, overlapping images stack in kitty’s
+  order, images with the default z-index draw
+  over text, and the cursor ends where kitty
+  puts it after an image.
+- Kitty graphics images shown with Unicode
+  placeholders now work as in kitty: a sequence
+  of placeholder cells whose first cell leaves
+  out the row or column diacritic starts at the
+  image’s first row or column, a new image,
+  placement or row starts a new run, a virtual
+  placement without a size is sized from its
+  image and shows all of it, placeholders
+  naming a missing placement show nothing, and
+  images placed relative to a virtual placement
+  follow its placeholders.
+- Kitty graphics commands are now read as kitty
+  reads them: malformed commands are ignored,
+  failed transmissions are answered with kitty’s
+  error codes, and an image sent in several
+  pieces is no longer cut short by another image
+  command arriving in the middle.
+- Kitty graphics images sent as a file, a
+  temporary file or shared memory now honor the
+  size, offset and compression keys and load at
+  once even when marked as having more data, and
+  a named pipe given as a temporary file no
+  longer hangs the session.
+- Kitty graphics images shown by a command run
+  with shell integration no longer move into
+  the scrollback when the command then moves
+  the cursor up before printing any text, and
+  images sent but not yet shown are no longer
+  forgotten at that point.
+- Clicking a notification that a web page in a
+  browser session posted now reveals that
+  session and runs the page’s click handler, so
+  the page can open what the notification was
+  about. It used to do nothing.
+- Programs that send kitty graphics animation
+  frames or compose them now get an error
+  reply saying animation is not supported, so
+  they can fall back, instead of waiting for a
+  reply that never came.
+- A browser tab opened from a link, with ⌘-click
+  or Open in New Tab, was never freed after you
+  closed it. It kept its web page process
+  running and could use hundreds of megabytes of
+  memory. Issue 13264.

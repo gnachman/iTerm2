@@ -119,22 +119,17 @@ class iTermProfilePreferenceObserver: NSObject {
         return iTermProfilePreferences.bool(forKey: key, inProfile: observedProfile)
     }
 
-    // The profile the value(_:) accessors read. They used to pass the implicitly
-    // unwrapped result of bookmark(withGuid:) to a nonnull parameter, which trapped
-    // when the profile was missing. That parameter is nullable now, so the trap is
-    // kept explicit here; see "iTermProfilePreferenceObserver.value(_:) traps when
-    // its profile is missing" in docs/swift-migration/bugs.md.
-    private var observedProfile: [AnyHashable: Any] {
-        guard let profile = model.bookmark(withGuid: guid) else {
-            it_fatalError("No profile with GUID \(guid)")
-        }
-        return profile
+    // The profile the value(_:) accessors read. It is nil when the model no longer has a
+    // profile with this GUID, as after the profile of an open browser session is deleted, and
+    // iTermProfilePreferences then gives each key's default.
+    private var observedProfile: [AnyHashable: Any]? {
+        return model.bookmark(withGuid: guid)
     }
 }
 
 extension iTermProfilePreferenceObserver {
     private func value(for key: String) -> NSObject? {
-        return iTermProfilePreferences.object(forKey: key, inProfile: model.bookmark(withGuid: guid) ?? [:]) as? NSObject
+        return iTermProfilePreferences.object(forKey: key, inProfile: observedProfile) as? NSObject
     }
 
     @objc

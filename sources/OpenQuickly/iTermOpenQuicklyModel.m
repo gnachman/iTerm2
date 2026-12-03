@@ -10,8 +10,6 @@
 #import "iTermExpressionParser.h"
 #import "iTermGitPollWorker.h"
 #import "iTermHotKeyController.h"
-#import "iTermLogoGenerator.h"
-#import "iTermMinimumSubsequenceMatcher.h"
 #import "iTermOpenQuicklyCommands.h"
 #import "iTermOpenQuicklyItem.h"
 #import "iTermProfileHotKey.h"
@@ -1435,13 +1433,15 @@ static const double kProfileNameMultiplierForWindowItem = 0.08;
     double score = 0;
     double highestValue = 0;
     NSString *bestFeature = nil;
+    NSString *bestLowercaseFeature = nil;
     NSIndexSet *bestIndexSet = nil;
     int n = documents.count;
     NSMutableIndexSet *indexSet = [NSMutableIndexSet indexSet];
     for (NSString *document in documents) {
         [indexSet removeAllIndexes];
+        NSString *lowercaseDocument = [document lowercaseString];
         double value = [self qualityOfMatchWithMatcher:matcher
-                                              document:[document lowercaseString]
+                                              document:lowercaseDocument
                                               indexSet:indexSet];
 
         // Discount older documents (which appear at the beginning of the list)
@@ -1451,6 +1451,7 @@ static const double kProfileNameMultiplierForWindowItem = 0.08;
         if (value > highestValue) {
             highestValue = value;
             bestFeature = document;
+            bestLowercaseFeature = lowercaseDocument;
             bestIndexSet = [indexSet copy];
         }
         score += value * multiplier;
@@ -1460,9 +1461,14 @@ static const double kProfileNameMultiplierForWindowItem = 0.08;
     }
 
     if (bestFeature && features) {
+        // The indexes were found in the lowercased document but the delegate
+        // displays the original, so they are converted to offsets in the original.
+        NSIndexSet *highlightedIndexes = [self indexesInDocument:bestFeature
+                                    forIndexesInLowercaseDocument:bestLowercaseFeature
+                                                          indexes:bestIndexSet];
         id displayString = [_delegate openQuicklyModelDisplayStringForFeatureNamed:name
                                                                              value:bestFeature
-                                                                highlightedIndexes:bestIndexSet];
+                                                                highlightedIndexes:highlightedIndexes];
         [features addObject:@[ displayString, @(score), name ?: @"" ]];
     }
 
@@ -1482,7 +1488,13 @@ static const double kProfileNameMultiplierForWindowItem = 0.08;
 - (double)qualityOfMatchWithMatcher:(iTermMinimumSubsequenceMatcher *)matcher
                            document:(NSString *)documentString
                            indexSet:(NSMutableIndexSet *)indexSet {
-    [indexSet addIndexes:[matcher indexSetForDocument:documentString]];
+    // The matcher returns nil when the query's letters do not all occur, in order, in the
+    // document. Nothing is added to the set then. The only caller empties the set before
+    // each call, so such a document scores 0.
+    NSIndexSet *matchedIndexes = [matcher indexSetForDocument:documentString];
+    if (matchedIndexes) {
+        [indexSet addIndexes:matchedIndexes];
+    }
 
     double score;
     if (!indexSet.count) {
@@ -1499,6 +1511,45 @@ static const double kProfileNameMultiplierForWindowItem = 0.08;
     }
 
     return score;
+}
+
+// Given |lowercaseIndexes|, offsets in |lowercaseDocument|, which must be
+// [document lowercaseString], returns the offsets of the same letters in
+// |document|. Lowercasing usually keeps a string's UTF-16 length, and then
+// the offsets are the same. It can change the length, though: U+0130 (capital
+// I with dot above) lowercases to two code units, an i followed by a combining
+// dot. In that case each composed character sequence of |document| is
+// lowercased on its own to learn how many code units it becomes, and every
+// code unit of a sequence is included when any code unit of its lowercase
+// form is in |lowercaseIndexes|. Returns an empty set if the lengths of the
+// lowercased sequences do not add up to the length of |lowercaseDocument|,
+// so that no offset past the end of |document| is ever returned.
+- (NSIndexSet *)indexesInDocument:(NSString *)document
+    forIndexesInLowercaseDocument:(NSString *)lowercaseDocument
+                          indexes:(NSIndexSet *)lowercaseIndexes {
+    if (lowercaseDocument.length == document.length) {
+        return lowercaseIndexes;
+    }
+    NSMutableIndexSet *result = [NSMutableIndexSet indexSet];
+    __block NSUInteger lowercaseOffset = 0;
+    [document enumerateSubstringsInRange:NSMakeRange(0, document.length)
+                                 options:NSStringEnumerationByComposedCharacterSequences
+                              usingBlock:^(NSString *substring,
+                                           NSRange substringRange,
+                                           NSRange enclosingRange,
+                                           BOOL *stop) {
+        const NSUInteger lowercaseLength = [substring lowercaseString].length;
+        if ([lowercaseIndexes intersectsIndexesInRange:NSMakeRange(lowercaseOffset, lowercaseLength)]) {
+            [result addIndexesInRange:substringRange];
+        }
+        lowercaseOffset += lowercaseLength;
+    }];
+    if (lowercaseOffset != lowercaseDocument.length) {
+        DLog(@"Lowercasing %@ one composed character at a time gives %@ code units but lowercasing it whole gives %@, so nothing is highlighted",
+             document, @(lowercaseOffset), @(lowercaseDocument.length));
+        return [NSIndexSet indexSet];
+    }
+    return result;
 }
 
 - (NSInteger)numberOfGapsInIndexSet:(NSIndexSet *)indexSet {

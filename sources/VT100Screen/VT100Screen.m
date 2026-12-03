@@ -11,7 +11,6 @@
 #import "iTerm2SharedARC-Swift.h"
 #import "iTermAdvancedSettingsModel.h"
 #import "iTermEncoderAdapter.h"
-#import "iTermCapturedOutputMark.h"
 #import "iTermColorMap.h"
 #import "iTermExternalAttributeIndex.h"
 #import "iTermGCD.h"
@@ -1882,7 +1881,9 @@ ofCapturedOutput:(id<CapturedOutputReading>)capturedOutput
         [_mutableState.primaryGrid markAllCharsDirty:YES updateTimestamps:NO];
         [_mutableState.altGrid markAllCharsDirty:YES updateTimestamps:NO];
     }
-    [_state mergeFrom:_mutableState];
+    if ([_state mergeFrom:_mutableState]) {
+        _syncedContentChangeCount += 1;
+    }
 
     // This is important during resizing since the search buffer has to be kept in lockstep with the readonly line buffer.
     [self updateSearchBuffer:YES];
@@ -1948,7 +1949,9 @@ ofCapturedOutput:(id<CapturedOutputReading>)capturedOutput
     if (_state) {
         DLog(@"%@: merge state", self);
         const BOOL mutableStateLineBufferWasDirty = mutableState.linebuffer.dirty;
-        [_state mergeFrom:mutableState];
+        if ([_state mergeFrom:mutableState]) {
+            _syncedContentChangeCount += 1;
+        }
         mutableState.namedMarksDirty = NO;
 
         [self updateSearchBuffer:mutableStateLineBufferWasDirty];
@@ -1956,6 +1959,7 @@ ofCapturedOutput:(id<CapturedOutputReading>)capturedOutput
         DLog(@"copy state");
         [_state autorelease];
         _state = [mutableState copy];
+        _syncedContentChangeCount += 1;
 
         [_searchBuffer release];
         _searchBuffer = nil;

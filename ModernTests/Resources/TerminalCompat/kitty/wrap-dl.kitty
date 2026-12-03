@@ -1,0 +1,12 @@
+# kitty 0.51.1
+# Recorded by tests/terminal-compat/record_kitty.py from cases/wrap-dl.case. Do not edit by hand.
+# case-sha256: b16978064768c9b0cfbc3ba5576a8cf9f620a3b4d875d530e74ab5f5d245f818
+# DL (CSI M) with a wrap pending at the end of row 2, then a probe.
+size 20x6
+|abcdefghijklmnopqrst|
+|XBCDEFGHIJKLMNOPQRST|
+|uvwxyzuvwxyzuvwxyzuv|
+|                    |
+|                    |
+|                    |
+cursor row 2 col 2

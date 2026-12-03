@@ -8,7 +8,6 @@
 #import "iTermStatusBarViewController.h"
 
 #import "DebugLogging.h"
-#import "iTermStatusBarAutoRainbowController.h"
 #import "iTermStatusBarFixedSpacerComponent.h"
 #import "iTermStatusBarLayout.h"
 #import "iTermStatusBarLayoutAlgorithm.h"

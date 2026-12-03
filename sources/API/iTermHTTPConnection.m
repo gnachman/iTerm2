@@ -9,6 +9,7 @@
 #import "iTermHTTPConnection.h"
 #import "DebugLogging.h"
 #import "iTermSocketAddress.h"
+#import "iTerm2SharedARC-Swift.h"
 #include <poll.h>
 #include <sys/time.h>
 
@@ -69,6 +70,7 @@
         _buffer = [[NSMutableData alloc] init];
         _clientAddress = address;
         _euid = euid;
+        _peerAuditToken = [iTermPeerProcess auditTokenOfPeerOfSocket:fd];
         _queue = dispatch_queue_create("com.iterm2.httpconn", NULL);
         _stream = [[iTermStream alloc] initWithFileDescriptor:fd queue:_queue];
 
@@ -78,6 +80,19 @@
 
 - (void)closeConnection {
     @synchronized (ITNonnilLock(_lock)) {
+        if (_stream) {
+            // A reader waiting in -waitForIO: holds its own reference to the stream, so releasing
+            // _stream does not close the descriptor, and nothing wakes the reader's poll() until
+            // the client sends more bytes. Shutting the socket down gives the client end of file
+            // now and wakes the reader, which then reads end of file and drops its reference; the
+            // last reference to go closes the descriptor. The descriptor is still open here
+            // because _stream owns it, and shutdown() does not close it. Writes still pending on
+            // the dispatch channel fail, so a caller that must deliver a final frame closes the
+            // connection only after that write finishes.
+            if (shutdown(_stream.fd, SHUT_RDWR) != 0) {
+                DLog(@"shutdown failed: %s", strerror(errno));
+            }
+        }
         _stream = nil;
     }
 }

@@ -1,0 +1,12 @@
+# kitty 0.51.1
+# Recorded by tests/terminal-compat/record_kitty.py from cases/huge-cub.case. Do not edit by hand.
+# case-sha256: 9844107771ecdf2bfc8588ca003e91629150219b4f9ba574685888fe5639da01
+# CUB with the largest count (2147483639) with the cursor on row 2, column 5.
+size 20x6
+|abcdefghijklmnopqrst|
+|XBCDEFGHIJKLMNOPQRST|
+|01234567890123456789|
+|uvwxyzuvwxyzuvwxyzuv|
+|                    |
+|                    |
+cursor row 2 col 2

@@ -1,0 +1,12 @@
+# kitty 0.51.1
+# Recorded by tests/terminal-compat/record_kitty.py from cases/zero-dch.case. Do not edit by hand.
+# case-sha256: e409e866f927aa0a8ef3745742ea25f3280c045d77272a6b6462580afa264cc9
+# DCH 0 (CSI 0 P) with the cursor on row 2, column 5.
+size 20x6
+|abcdefghijklmnopqrst|
+|ABCDFGHIJKLMNOPQRST |
+|01234567890123456789|
+|uvwxyzuvwxyzuvwxyzuv|
+|                    |
+|                    |
+cursor row 2 col 5

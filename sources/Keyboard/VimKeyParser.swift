@@ -239,6 +239,23 @@ func keyCodeIsOnKeypad(keyCode: UInt16) -> Bool {
     }
 }
 
+/// Whether a candidate keystroke should replace an existing one as the way to type a
+/// character. Prefer main-keyboard keys over keypad keys, then fewer modifiers; on a
+/// tie keep the existing one. The modifier comparison must apply across different key
+/// codes: a layout may produce "/" both from the slash key unmodified and from another
+/// key with Shift, and the unmodified key is the one to synthesize.
+func carbonKeystrokeIsPreferred(keyCode: UInt16,
+                                 modifiers: UInt32,
+                                 over existingKeyCode: UInt16,
+                                 modifiers existingModifiers: UInt32) -> Bool {
+    let candidateIsKeypad = keyCodeIsOnKeypad(keyCode: keyCode)
+    let existingIsKeypad = keyCodeIsOnKeypad(keyCode: existingKeyCode)
+    if candidateIsKeypad != existingIsKeypad {
+        return existingIsKeypad
+    }
+    return modifiers.nonzeroBitCount < existingModifiers.nonzeroBitCount
+}
+
 extension NSEvent {
     fileprivate static func productionToCarbonKeystrokeDictionary(forInputSourceID sourceID: String) -> [String: CarbonKeystroke] {
         let sourceID = currentInputSourceID()
@@ -255,15 +272,12 @@ extension NSEvent {
             for keyCode in 0...maxKeyCode {
                 if let produced = NSEvent.stringForKey(withKeycode: keyCode, modifiers: modifier) {
                     let carbonKeystroke = CarbonKeystroke(keyCode: keyCode, modifiers: modifier)
-                    if let existing = dict[produced] {
-                        if keyCodeIsOnKeypad(keyCode: keyCode) && !keyCodeIsOnKeypad(keyCode: existing.keyCode) {
-                            // Prefer non-keypad to keypad
-                            continue
-                        }
-                        if existing.keyCode == keyCode && existing.modifiers.nonzeroBitCount <= modifier.nonzeroBitCount {
-                            // Prefer fewer modifiers
-                            continue
-                        }
+                    if let existing = dict[produced],
+                       !carbonKeystrokeIsPreferred(keyCode: keyCode,
+                                                   modifiers: modifier,
+                                                   over: existing.keyCode,
+                                                   modifiers: existing.modifiers) {
+                        continue
                     }
                     dict[produced] = carbonKeystroke
                 }

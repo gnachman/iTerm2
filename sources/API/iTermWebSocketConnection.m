@@ -8,11 +8,12 @@
 
 #import "iTermWebSocketConnection.h"
 #import "DebugLogging.h"
-#import "iTermAPIConnectionIdentifierController.h"
+#import "iTerm2SharedARC-Swift.h"
 #import "iTermHTTPConnection.h"
 #import "iTermWebSocketCookieJar.h"
 #import "iTermWebSocketFrame.h"
 #import "iTermWebSocketFrameBuilder.h"
+#import "iTerm2SharedARC-Swift.h"
 #import "NSData+iTerm.h"
 
 #import <CommonCrypto/CommonDigest.h>
@@ -130,6 +131,7 @@ typedef NS_ENUM(NSUInteger, iTermWebSocketConnectionState) {
     }
 
     BOOL authenticated = NO;
+    BOOL authorizedByParentGrant = NO;
     NSString *cookie = headers[@"x-iterm2-cookie"];
     if (cookie) {
         if ([[iTermWebSocketCookieJar sharedInstance] consumeCookie:cookie]) {
@@ -137,6 +139,25 @@ typedef NS_ENUM(NSUInteger, iTermWebSocketConnectionState) {
         } else {
             *reason = [NSString stringWithFormat:@"x-iterm2-cookie of %@ not recognized", cookie];
             cookie = nil;
+        }
+    }
+    // Grants are only for connections that present no credentials at all. A cookie that was tried
+    // and failed is refused and logged as always, and a key without a valid cookie claims the
+    // identity of whatever iTerm2 issued it to, so neither may fall back on a grant.
+    const BOOL presentedCredentials = (headers[@"x-iterm2-cookie"] != nil ||
+                                       headers[@"x-iterm2-key"] != nil);
+    const BOOL quietIfRefusedRequested = (!presentedCredentials &&
+                                          headers[@"x-iterm2-quiet-if-refused"] != nil);
+    BOOL peerIsSignedIT2 = NO;
+    if (!authenticated && !presentedCredentials) {
+        iTermIT2PeerVerdict *verdict =
+            [[iTermIT2ParentGrants shared] evaluatePeerWithAuditToken:connection.peerAuditToken
+                                                        needSignature:quietIfRefusedRequested];
+        peerIsSignedIT2 = verdict.peerIsSignedIT2;
+        if (verdict.granted) {
+            RLog(@"Accepting it2 without a cookie because the program that ran it got one with an Apple Event");
+            authenticated = YES;
+            authorizedByParentGrant = YES;
         }
     }
 
@@ -168,6 +189,9 @@ typedef NS_ENUM(NSUInteger, iTermWebSocketConnectionState) {
     iTermWebSocketConnection *conn = [[self alloc] initWithConnection:connection];
     if (conn) {
         conn->_preauthorized = authenticated;
+        conn->_authorizedByParentGrant = authorizedByParentGrant;
+        conn->_quietIfRefusedRequested = quietIfRefusedRequested;
+        conn->_peerIsSignedIT2 = peerIsSignedIT2;
         NSString *key = headers[@"x-iterm2-key"] ?: [[NSUUID UUID] UUIDString];
         conn->_key = [[iTermAPIConnectionIdentifierController sharedInstance] identifierForKey:key];
         conn->_advisoryName = headers[@"x-iterm2-advisory-name"];
@@ -474,13 +498,17 @@ typedef NS_ENUM(NSUInteger, iTermWebSocketConnectionState) {
             if (_state == iTermWebSocketConnectionStateOpen) {
                 RLog(@"open->closing");
                 _state = iTermWebSocketConnectionStateClosing;
-                [self sendFrame:[iTermWebSocketFrame closeFrame]];
+                // Closing the connection shuts the socket down, which would make a write still
+                // pending on it fail, so the connection is closed only once the reply close frame
+                // has been written. The flushed block runs exactly once, also when the write fails.
+                [self sendData:[iTermWebSocketFrame closeFrame].data flushed:^{
+                    [self performClose];
+                }];
 
                 _state = iTermWebSocketConnectionStateClosed;
                 dispatch_async(self.delegateQueue, ^{
                     [self.delegate webSocketConnectionDidTerminate:self];
                 });
-                [self performClose];
             } else if (_state == iTermWebSocketConnectionStateClosing) {
                 RLog(@"closing->closed");
                 _state = iTermWebSocketConnectionStateClosed;
@@ -533,7 +561,7 @@ typedef NS_ENUM(NSUInteger, iTermWebSocketConnectionState) {
                @"Connection": @"Upgrade",
                @"Sec-WebSocket-Accept": [sha1 stringWithBase64EncodingWithLineBreak:@""],
                @"Sec-WebSocket-Protocol": kProtocolName,
-               @"X-iTerm2-Protocol-Version": @"1.24"
+               @"X-iTerm2-Protocol-Version": @"1.25"
              };
         if (version > kWebSocketVersion) {
             NSMutableDictionary *temp = [headers mutableCopy];

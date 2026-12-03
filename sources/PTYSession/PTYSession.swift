@@ -1689,9 +1689,8 @@ extension PTYSession {
         let vc = iTermBrowserViewController(
             configuration: configuration,
             sessionGuid: guid,
-            profileObserver: iTermProfilePreferenceObserver(
-                guid: justProfile[KEY_GUID]! as! String,
-                model: isDivorced ? ProfileModel.sessionsInstance() : ProfileModel.sharedInstance()),
+            profileObserver: makeBrowserProfileObserver(),
+            sharedStateProfileObserver: makeBrowserSharedStateProfileObserver(),
             profileMutator: iTermProfilePreferenceMutator(
                 model: model,
                 guid: guid),
@@ -1713,6 +1712,34 @@ extension PTYSession {
             setUntrustedIconName(justProfile[KEY_NAME] as? String ?? iTermBrowserSessionTitle.defaultProfileName)
         }
         return true
+    }
+
+    // Makes the observer given to the browser user state (which holds the extension manager).
+    // Browser sessions of the same user share one user state, and it keeps the observer it was
+    // created with. This observer watches the profile this session has now, by its GUID, in
+    // the sessions model if the session is divorced and in the shared model otherwise.
+    func makeBrowserSharedStateProfileObserver() -> iTermProfilePreferenceObserver {
+        return iTermProfilePreferenceObserver(
+            guid: justProfile[KEY_GUID]! as! String,
+            model: isDivorced ? ProfileModel.sessionsInstance() : ProfileModel.sharedInstance())
+    }
+
+    // Makes the observer through which this session's browser reads the settings that belong
+    // to it alone, such as zoom, triggers and Instant Replay. It reports this session's current
+    // profile, whichever profile that is, so those settings follow edits for this session
+    // alone, edits to the shared profile it follows, and switches to another profile. A
+    // deleted shared profile changes nothing, because the session keeps its own copy.
+    func makeBrowserProfileObserver() -> iTermSessionProfileObserver {
+        return iTermSessionProfileObserver(changesFrom: self) { [weak self] in
+            self?.profile
+        }
+    }
+
+    // Called whenever this session's profile has been replaced. Observers made by
+    // makeBrowserProfileObserver() then report the keys whose values changed.
+    @objc
+    func profileMayHaveChanged() {
+        iTermSessionProfileObserver.profileMayHaveChanged(for: self)
     }
 
     @objc
@@ -2508,12 +2535,18 @@ extension PTYSession {
     }
 
     // Whether the user can currently see this session: it has a live
-    // delegate (a buried peer has none) and its tab is the selected one.
-    // Gates the deferred .diff launch so the diff runs against the tree
-    // as it stands when the session is actually shown, not whenever the
-    // poller first happened to see a change.
+    // delegate (a buried peer has none) and its tab is the selected one,
+    // or the companion app is streaming it. Gates the deferred .diff
+    // launch so the diff runs against the tree as it stands when the
+    // session is actually shown, not whenever the poller first happened
+    // to see a change.
     var isVisibleForDeferredDiff: Bool {
-        return delegate?.sessionBelongsToVisibleTab() ?? false
+        if delegate?.sessionBelongsToVisibleTab() ?? false {
+            return true
+        }
+        return MainActor.assumeIsolated {
+            CompanionWatchedSessions.contains(self)
+        }
     }
 
     // Called when a .diff session may have become visible (a peer swapped

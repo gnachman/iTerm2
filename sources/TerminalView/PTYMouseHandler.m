@@ -11,7 +11,7 @@
 #import "NSEvent+iTerm.h"
 #import "ThreeFingerTapGestureRecognizer.h"
 #import "iTermAdvancedSettingsModel.h"
-#import "iTermAltScreenMouseScrollInferrer.h"
+#import "iTerm2SharedARC-Swift.h"
 #import "iTermController.h"
 #import "iTermImageInfo.h"
 #import "iTermMouseReportingFrustrationDetector.h"

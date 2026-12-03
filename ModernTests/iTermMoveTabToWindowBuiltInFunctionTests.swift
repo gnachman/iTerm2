@@ -7,8 +7,8 @@
 //  registry. The function takes no arguments; its tab_id parameter defaults
 //  to the calling scope's tab ID. It moves that tab out of its window into a
 //  new one and completes with the new window's GUID, or completes with an
-//  error in the domain com.iterm2.move-tab-to-window: code 1 when there is
-//  no tab ID, 2 when no window holds the tab, 3 when the window has only one
+//  error in the domain com.iterm2.move-tab-to-window: code 1 when no tab
+//  has the ID, 2 when no window holds the tab, 3 when the window has only one
 //  tab, and 4 when the new window could not be made. The class is found by
 //  its runtime name and its methods are sent by selector, the way the
 //  registry reaches them. Each test replaces the shared registry's
@@ -200,17 +200,17 @@ final class iTermMoveTabToWindowBuiltInFunctionTests: XCTestCase, iTermObject {
         assertError(outcome.error, code: 1, key: "MoveTabToWindow.NoSuchTab", english: "No such tab")
     }
 
-    // A tab ID that matches no tab is reported as a tab with no window, not
-    // as no such tab: only a missing ID gives code 1.
-    func testUnknownTabIDInTheScopeIsTabHasNoWindow() {
+    // A tab ID that matches no tab is reported as no such tab, like a
+    // missing ID.
+    func testUnknownTabIDInTheScopeIsNoSuchTab() {
         register()
         let outcome = call(tabID: unusedTabID)
         XCTAssertEqual(outcome.called, 1)
         XCTAssertNil(outcome.result)
-        assertError(outcome.error, code: 2, key: "MoveTabToWindow.TabHasNoWindow", english: "Tab has no window")
+        assertError(outcome.error, code: 1, key: "MoveTabToWindow.NoSuchTab", english: "No such tab")
 
         let nonNumeric = call(tabID: "not a tab")
-        assertError(nonNumeric.error, code: 2, key: "MoveTabToWindow.TabHasNoWindow", english: "Tab has no window")
+        assertError(nonNumeric.error, code: 1, key: "MoveTabToWindow.NoSuchTab", english: "No such tab")
     }
 
     // +moveTabWithID:completion: called directly, through the runtime.
@@ -221,12 +221,12 @@ final class iTermMoveTabToWindowBuiltInFunctionTests: XCTestCase, iTermObject {
         assertError(outcomes.first?.error, code: 1, key: "MoveTabToWindow.NoSuchTab", english: "No such tab")
     }
 
-    func testMoveTabWithUnknownIDIsTabHasNoWindow() {
+    func testMoveTabWithUnknownIDIsNoSuchTab() {
         for tabID in [unusedTabID, "", "x"] {
             let outcomes = moveTabDirectly(tabID)
             XCTAssertEqual(outcomes.count, 1, tabID)
             XCTAssertNil(outcomes.first?.result, tabID)
-            assertError(outcomes.first?.error, code: 2, key: "MoveTabToWindow.TabHasNoWindow", english: "Tab has no window")
+            assertError(outcomes.first?.error, code: 1, key: "MoveTabToWindow.NoSuchTab", english: "No such tab")
         }
     }
 
@@ -234,6 +234,6 @@ final class iTermMoveTabToWindowBuiltInFunctionTests: XCTestCase, iTermObject {
         try XCTSkipUnless(Bundle.main.preferredLocalizations.first?.hasPrefix("en") ?? false,
                           "the messages are compared with their English text")
         XCTAssertEqual(moveTabDirectly(nil).first?.error?.localizedDescription, "No such tab")
-        XCTAssertEqual(moveTabDirectly(unusedTabID).first?.error?.localizedDescription, "Tab has no window")
+        XCTAssertEqual(moveTabDirectly(unusedTabID).first?.error?.localizedDescription, "No such tab")
     }
 }

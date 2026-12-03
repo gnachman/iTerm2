@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>waiting</title>
+<script>
+// Asks for notification permission, posts one notification, and records in
+// the document title what happens when the notification is clicked: whether
+// a listener added with addEventListener ran before the onclick handler, and
+// the notification's ID. Returns the notification's ID, or the permission if
+// it was not granted.
+async function postTestNotification() {
+    const permission = await Notification.requestPermission();
+    if (permission !== 'granted') {
+        return 'permission ' + permission;
+    }
+    const notification = new Notification('Title', { body: 'Body' });
+    let listenerRan = false;
+    notification.addEventListener('click', () => { listenerRan = true; });
+    notification.onclick = () => {
+        document.title = (listenerRan ? 'listener and onclick ' : 'onclick only ') +
+            notification._iTermNotificationId;
+    };
+    return notification._iTermNotificationId;
+}
+</script>
+</head>
+<body>Web notification click test</body>
+</html>

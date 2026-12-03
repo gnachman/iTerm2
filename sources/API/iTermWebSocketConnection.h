@@ -40,6 +40,15 @@ extern NSString *const iTermWebSocketConnectionLibraryVersionTooOldString;
 @property(nonatomic, weak) dispatch_queue_t delegateQueue;
 @property(nonatomic, copy) NSString *displayName;
 @property(nonatomic, readonly) BOOL preauthorized;
+// Authorized because the peer is it2 run by a program iTermIT2ParentGrants trusts. Implies
+// preauthorized.
+@property(nonatomic, readonly) BOOL authorizedByParentGrant;
+// The request had no cookie or key and asked, with x-iterm2-quiet-if-refused, that a refusal not be
+// logged.
+@property(nonatomic, readonly) BOOL quietIfRefusedRequested;
+// The peer is signed it2. Checked only when something is granted or quietIfRefusedRequested is set;
+// otherwise NO.
+@property(nonatomic, readonly) BOOL peerIsSignedIT2;
 @property(nonatomic, readonly) id key;
 @property(nonatomic, readonly) NSString *advisoryName;
 @property(nonatomic, readonly) NSString *guid;

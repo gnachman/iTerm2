@@ -1,0 +1,10 @@
+# iTerm2's expected rendering of cases/margin-pending-wrap-ech.case, which differs from kitty.
+# Written by tests/terminal-compat/report.sh --regenerate-iterm2. Do not edit by hand.
+size 20x6
+|01abcd 7890123456789|
+|  Z                 |
+|                    |
+|                    |
+|                    |
+|                    |
+cursor row 2 col 4

@@ -18,3 +18,19 @@ own commit with a test first.
   structs where identity is not needed.
 - **Refactoring** the large classes into smaller ones, which is goal 2.
 - **Concurrency annotations**, as a separate, deliberate project.
+
+## Noted for stage two
+
+Improvements someone asked for by name, kept here until their type is free
+of Objective-C users. Remove an entry when its change lands.
+
+- **`IntRange` becomes a native Swift range.** `IntRange`
+  (`sources/DataStructuresAlgorithms/IntervalMap.swift`) is a class that
+  stands for a half-open range of ints; replace it with `Range<Int32>` (or
+  the width its users settle on) and delete the class. The owner,
+  2026-11-30: “Make a note to come back later and replace the new IntRange
+  class with a native swift range”. Waiting on: its Objective-C users
+  (`PTYTab.m` builds ranges for `IntervalMap`), and `IntervalMap`'s own
+  `@objc` interface. `IntervalMap` needs a subtraction that can split a
+  range into two pieces, which a native range does not have, so the
+  replacement needs its own.

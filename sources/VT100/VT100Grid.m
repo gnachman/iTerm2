@@ -1081,14 +1081,22 @@ makeCursorLineSoft:(BOOL)makeCursorLineSoft {
         if (sentToLineBuffer) {
             *sentToLineBuffer = YES;
         }
+        if (!lineBuffer) {
+            [delegate_ gridWillScrollUpRowsFrom:0 through:size_.height - 1 grid:self intoLineBuffer:NO];
+        }
         return [self scrollWholeScreenUpIntoLineBuffer:lineBuffer
                                    unlimitedScrollback:unlimitedScrollback];
     } else {
         // Scroll a region
 
         int numLinesDropped = 0;
+        const BOOL appendsToLineBuffer = (scrollTop == 0 && useScrollbackWithRegion && ![self haveColumnScrollRegion]);
+        [delegate_ gridWillScrollUpRowsFrom:scrollTop
+                                    through:scrollBottom
+                                       grid:self
+                             intoLineBuffer:appendsToLineBuffer && lineBuffer != nil];
         // Not scrolling the whole screen.
-        if (scrollTop == 0 && useScrollbackWithRegion && ![self haveColumnScrollRegion]) {
+        if (appendsToLineBuffer) {
             // A line is being scrolled off the top of the screen so add it to
             // the scrollback buffer.
             if (sentToLineBuffer) {
@@ -1615,15 +1623,27 @@ makeCursorLineSoft:(BOOL)makeCursorLineSoft {
                       to:VT100GridCoordMake(self.size.width - 1, line)];
 }
 
-- (void)copyDirtyFromGrid:(VT100Grid *)otherGrid  didScroll:(BOOL)didScroll {
+- (BOOL)copyDirtyFromGrid:(VT100Grid *)otherGrid  didScroll:(BOOL)didScroll {
     if (otherGrid == self) {
-        return;
+        return NO;
     }
+    // The source's content generation as of the previous copy, which this grid
+    // adopted then (below). Captured before anything here can bump ours.
+    const int64_t previousContentGeneration = _contentGeneration;
     [self resetDWCFreeCount];
     const BOOL sizeChanged = !VT100GridSizeEquals(self.size, otherGrid.size);
+    // didScroll stays set until a sync that resets the scrollback overflow, so
+    // syncs in between copy every line again. Report those copies as a change
+    // only if the content actually changed since the previous copy. Lines the
+    // source marked dirty count either way, since some redraw-only changes
+    // (like the cursor shape) don't advance the content generation.
+    BOOL changed = sizeChanged || (didScroll && otherGrid->_contentGeneration != previousContentGeneration);
     [self setSize:otherGrid.size];
     for (int i = 0; i < size_.height; i++) {
         const VT100GridRange dirtyRange = [otherGrid dirtyRangeForLine:i];
+        if (dirtyRange.length > 0) {
+            changed = YES;
+        }
         if (didScroll || sizeChanged || dirtyRange.length > 0) {
             screen_char_t *dest = [self screenCharsAtLineNumber:i];
             const screen_char_t *source = [otherGrid immutableScreenCharsAtLineNumber:i];
@@ -1655,6 +1675,7 @@ makeCursorLineSoft:(BOOL)makeCursorLineSoft {
     // is stable, so an unchanged grid stays skippable by the delta encoder.
     _contentGeneration = otherGrid->_contentGeneration;
     [otherGrid resetBidiDirty];
+    return changed;
 }
 
 - (int)scrollLeft {

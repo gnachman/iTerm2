@@ -65,12 +65,9 @@ class SetProfileBooleanTrigger: Trigger {
         return String(localized: "Trigger.SetProfileBoolean.Title", defaultValue: "Set Profile Setting…", comment: "Trigger action name: set a session-local profile boolean setting")
     }
 
+    // Shown when importing triggers and in the Triggers menu, so it is localized.
     override var description: String {
-        // Localization unneeded: debug description; the trigger list uses localizedParamDescription.
-        if let (key, value) = keyAndValue(param as? String) {
-            return "Set “\(label(forKey: key))” to \(value ? "On" : "Off")"
-        }
-        return "Set Profile Setting"
+        return localizedParamDescription ?? String(localized: "Trigger.SetProfileBoolean.Description", defaultValue: "Set Profile Setting", comment: "Description of a Set Profile Setting trigger with no setting chosen")
     }
 
     override func takesParameter() -> Bool {
@@ -105,8 +102,7 @@ class SetProfileBooleanTrigger: Trigger {
         return NSAttributedString(string: text, attributes: regularAttributes())
     }
 
-    // The user-visible parameter text for the trigger list. `description` stays English because
-    // it is also used for debug logging.
+    // The user-visible parameter text for the trigger list.
     var localizedParamDescription: String? {
         guard let (key, value) = keyAndValue(param as? String) else {
             return nil

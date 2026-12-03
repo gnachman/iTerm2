@@ -3,13 +3,11 @@
 #import "PseudoTerminal+WindowStyle.h"
 #import "PseudoTerminal.h"
 
-#import "CaptureTrigger.h"
 #import "CapturedOutput.h"
 #import "ColorsMenuItemView.h"
 #import "CommandHistoryPopup.h"
 #import "Coprocess.h"
 #import "DirectoriesPopup.h"
-#import "FakeWindow.h"
 #import "FutureMethods.h"
 #import "FutureMethods.h"
 #import "ITAddressBookMgr.h"
@@ -54,14 +52,12 @@
 #import "PseudoTerminalRestorer.h"
 #import "SessionView.h"
 #import "SplitPanel.h"
-#import "TemporaryNumberAllocator.h"
 #import "TmuxControllerRegistry.h"
 #import "TmuxDashboardController.h"
 #import "TmuxLayoutParser.h"
 #import "ToolCapturedOutputView.h"
 #import "ToolCommandHistoryView.h"
 #import "ToolDirectoriesView.h"
-#import "ToolJobs.h"
 #import "VT100RemoteHost.h"
 #import "VT100Screen.h"
 #import "VT100ScreenMutableState.h"
@@ -125,7 +121,6 @@
 #import "iTermSwiftyString.h"
 #import "iTermSwiftyStringGraph.h"
 #import "iTermSystemVersion.h"
-#import "iTermTabBarAccessoryViewController.h"
 #import "iTermTabBarControlView.h"
 #import "iTermTheme.h"
 #import "iTermToolSnippets.h"
@@ -9801,11 +9796,8 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
         if (theTab.snoozableSessionIDs.count == 0) {
             return NO;
         }
-        NSMenuItem *item = [[[NSMenuItem alloc] initWithTitle:NSLocalizedStringWithDefaultValue(@"PseudoTerminal.SnoozeTab", nil, [NSBundle mainBundle], @"Snooze", @"Menu item in a tab's context menu that snoozes the tab: its status dims and it stops asking for attention until the status changes. Shows a checkmark while snoozed.")
-                                                      action:@selector(toggleSnoozeTab:)
-                                               keyEquivalent:@""] autorelease];
-        item.state = theTab.isSnoozed ? NSControlStateValueOn : NSControlStateValueOff;
-        [item setRepresentedObject:tabViewItem];
+        NSMenuItem *item = [iTermSnoozeMenu itemWithTitle:NSLocalizedStringWithDefaultValue(@"PseudoTerminal.SnoozeTab", nil, [NSBundle mainBundle], @"Snooze", @"Menu item in a tab's context menu that opens a submenu for snoozing the tab, until its status changes or for a fixed time. While snoozed, its status dims and it stops asking for attention. Shows a checkmark while snoozed.")
+                                               sessionIDs:theTab.snoozableSessionIDs];
         [rootMenu addItem:item];
         return YES;
     };
@@ -10188,6 +10180,7 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
         [_labelOfTabRenamedDuringSearch release];
         _labelOfTabRenamedDuringSearch = [tab.tabViewItem.label copy];
     }
+    RLog(@"%@: Edit Tab Title sets tab title override", tab);
     [tab setTitleOverride:title];
 }
 
@@ -18486,8 +18479,8 @@ typedef NS_ENUM(NSUInteger, iTermBroadcastCommand) {
         profile = [profile dictionaryBySettingObject:url.absoluteString
                                               forKey:KEY_INITIAL_URL];
 
-        PTYSession *aSession = [term.sessionFactory newSessionWithProfile:profile
-                                                                   parent:nil];
+        PTYSession *aSession = [[term.sessionFactory newSessionWithProfile:profile
+                                                                    parent:nil] autorelease];
         [term addSession:aSession inTabAtIndex:tabIndex];
         iTermSessionAttachOrLaunchRequest *launchRequest =
         [iTermSessionAttachOrLaunchRequest launchRequestWithSession:aSession
@@ -18869,6 +18862,7 @@ typedef NS_ENUM(NSUInteger, iTermBroadcastCommand) {
         tab = [self insertSession:session atIndex:tabIndex ? tabIndex.unsignedIntegerValue : [self indexForNewTab]];
         if (!tab.tmuxTab &&
             [iTermProfilePreferences boolForKey:KEY_USE_CUSTOM_TAB_TITLE inProfile:session.profile]) {
+            RLog(@"%@: applying profile custom tab title to new tab", tab);
             [tab setTitleOverride:[iTermProfilePreferences stringForKey:KEY_CUSTOM_TAB_TITLE
                                                                inProfile:session.profile]];
         }

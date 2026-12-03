@@ -47,7 +47,6 @@
 #import "VT100WorkingDirectory.h"
 #import "iTerm2SharedARC-Swift.h"
 #import "iTermAdvancedSettingsModel.h"
-#import "iTermCapturedOutputMark.h"
 #import "iTermGCD.h"
 #import "TaskNotifier.h"
 #import "iTermImageMark.h"
@@ -228,8 +227,10 @@ static BOOL sOSC7DisabledWarningShown;
         self.linebuffer.delegate = self;
         _promptStateMachine = [[iTermPromptStateMachine alloc] init];
         _promptStateMachine.delegate = self;
-        _kittyImageController = [[iTermKittyImageController alloc] init];
-        _kittyImageController.delegate = self;
+        _primaryKittyImageController = [[iTermKittyImageController alloc] init];
+        _primaryKittyImageController.delegate = self;
+        _alternateKittyImageController = [[iTermKittyImageController alloc] init];
+        _alternateKittyImageController.delegate = self;
     }
     return self;
 }
@@ -609,7 +610,14 @@ static BOOL sOSC7DisabledWarningShown;
     if (config.desiredComposerRows.intValue != self.config.desiredComposerRows.intValue) {
         DLog(@"desiredComposerRows <- %@", config.desiredComposerRows);
     }
+    const NSSize kittyCellSizeBefore = [self kittyImageControllerCellSize];
     [super setConfig:config];
+    if (!NSEqualSizes(kittyCellSizeBefore, [self kittyImageControllerCellSize])) {
+        // kitty draws its placements again at once when the cell size changes.
+        [_primaryKittyImageController cellSizeDidChange];
+        [_alternateKittyImageController cellSizeDidChange];
+        [self setNeedsRedraw];
+    }
     NSSet<NSString *> *dirty = [config dirtyKeyPaths];
     if ([dirty containsObject:@"triggerProfileDicts"]) {
         [_triggerEvaluator loadFromProfileArray:config.triggerProfileDicts];
@@ -707,6 +715,12 @@ static BOOL sOSC7DisabledWarningShown;
 
 - (BOOL)saveToScrollbackInAlternateScreen {
     return self.config.saveToScrollbackInAlternateScreen;
+}
+
+// Whether lines that scroll off the top of `grid` go to the scrollback: always for the main
+// grid, and for the alternate grid only when the user asked for it.
+- (BOOL)gridKeepsScrollback:(VT100Grid *)grid {
+    return grid != self.altGrid || self.saveToScrollbackInAlternateScreen;
 }
 
 - (BOOL)unlimitedScrollback {
@@ -836,6 +850,9 @@ static BOOL sOSC7DisabledWarningShown;
     assert(self.cumulativeScrollbackOverflow >= 0);
     assert(overflowCount >= 0);
     self.cumulativeScrollbackOverflow += overflowCount;
+    // Lines left the scrollback, so kitty image placements on them can be removed.
+    [_primaryKittyImageController scrollbackDidDropLinesWithFirstRetainedAbsLine:self.cumulativeScrollbackOverflow];
+    [_alternateKittyImageController scrollbackDidDropLinesWithFirstRetainedAbsLine:self.cumulativeScrollbackOverflow];
 }
 
 #pragma mark - Terminal Fundamentals
@@ -844,8 +861,7 @@ static BOOL sOSC7DisabledWarningShown;
     VT100Grid *grid = self.currentGrid;
 
     LineBuffer *lineBufferToUse = self.linebuffer;
-    const BOOL noScrollback = (grid == self.altGrid && !self.saveToScrollbackInAlternateScreen);
-    if (noScrollback) {
+    if (![self gridKeepsScrollback:grid]) {
         // In alt grid but saving to scrollback in alt-screen is off, so pass in a nil linebuffer.
         lineBufferToUse = nil;
     }
@@ -1451,8 +1467,8 @@ static BOOL sOSC7DisabledWarningShown;
             self.lastExternalAttribute = actualExternalAttributes[actualLen];
         }
         LineBuffer *lineBuffer = nil;
-        if (self.currentGrid != self.altGrid || self.saveToScrollbackInAlternateScreen) {
-            // Not in alt screen or it's ok to scroll into line buffer while in alt screen.k
+        if ([self gridKeepsScrollback:self.currentGrid]) {
+            // Not in alt screen or it's ok to scroll into line buffer while in alt screen.
             lineBuffer = self.linebuffer;
         }
         [self incrementOverflowBy:[self.currentGrid appendCharsAtCursor:actualBuffer
@@ -1615,6 +1631,7 @@ static BOOL sOSC7DisabledWarningShown;
             return;
         } else {
             [self.currentGrid scrollDown];
+            [self scrollKittyPlacementsDownBy:1];
         }
     } else {
         self.currentGrid.cursorY = MAX(0, self.currentGrid.cursorY - 1);
@@ -1699,9 +1716,11 @@ static BOOL sOSC7DisabledWarningShown;
     int rightMargin = [self.currentGrid rightMargin];
     const BOOL isDWL = [self.currentGrid currentLineIsDoubleWidth];
 
-    // A column beyond the width ends up at the right edge or margin like the width does;
-    // clamping it keeps the origin-mode addition below from overflowing.
-    int xPos = MIN(x - 1, self.currentGrid.size.width);
+    // A column past the right edge puts the cursor on the last column, as in xterm. The position
+    // one past the last column means that a wrap is pending, and absolute positioning must never
+    // leave the cursor there. Clamping here also keeps the origin-mode addition below from
+    // overflowing.
+    int xPos = MIN(x - 1, self.currentGrid.size.width - 1);
 
     if (isDWL) {
         // Snap margins to character boundaries on double-width lines.
@@ -1746,6 +1765,23 @@ static BOOL sOSC7DisabledWarningShown;
     }
 }
 
+- (BOOL)cancelPendingWrapRespectingMargins:(BOOL)respectingMargins {
+    VT100Grid *grid = self.currentGrid;
+    if (grid.cursorX != grid.size.width) {
+        return YES;
+    }
+    const int lastColumn = grid.size.width - 1;
+    if (lastColumn < 0) {
+        return NO;
+    }
+    if (respectingMargins && grid.useScrollRegionCols && lastColumn > grid.rightMargin) {
+        DLog(@"Wrap pending outside the left and right margins");
+        return NO;
+    }
+    grid.cursorX = lastColumn;
+    return YES;
+}
+
 - (void)moveScreenContentToBottom {
     if (self.terminalSoftAlternateScreenMode || self.currentGrid != self.primaryGrid) {
         return;
@@ -1761,6 +1797,8 @@ static BOOL sOSC7DisabledWarningShown;
     [grid scrollRect:VT100GridRectMake(0, 0, self.width, self.height)
               downBy:delta
            softBreak:NO];
+    // The kitty placements on the screen move down with its text.
+    [_primaryKittyImageController shiftPlacementsEndingAtOrBelow:self.kittyScreenTopAbsLine by:delta];
     const int firstScreenLine = self.numberOfScrollbackLines;
     // An object that starts in scrollback and ends on screen keeps its start.
     [self shiftIntervalTreeObjectsInRange:VT100GridCoordRangeMake(0,
@@ -1799,6 +1837,10 @@ static BOOL sOSC7DisabledWarningShown;
             [self.currentGrid scrollRect:VT100GridRectMake(0, 0, self.width, self.height)
                                   downBy:marginalDelta
                                softBreak:NO];
+            // The lines popped from the line buffer kept their absolute lines, but this moves the
+            // screen's text down, so its kitty placements move with it.
+            [self.kittyImageController shiftPlacementsEndingAtOrBelow:self.kittyScreenTopAbsLine
+                                                                   by:marginalDelta];
         }
         [self shiftIntervalTreeObjectsInRange:VT100GridCoordRangeMake(0,
                                                                       0,
@@ -1827,22 +1869,31 @@ static BOOL sOSC7DisabledWarningShown;
     }
 }
 
-// Returns -1 if none
+// The number of rows from the screen's top through the last screen row a kitty placement covers,
+// or -1 if no placement covers a screen row.
 - (int)lastGridLineWithKittyImage {
     // I use the delegate because this needs to be pixels, not points.
     const NSSize cellSize = [self kittyImageControllerCellSize];
-    iTermKittyImageDraw *last = [self.kittyImageDraws maxWithBlock:^NSComparisonResult(iTermKittyImageDraw *lhs, iTermKittyImageDraw *rhs) {
-        return [@(VT100GridRectMax([lhs gridRectWithCellSize:cellSize]).y) compare:@(VT100GridRectMax([rhs gridRectWithCellSize:cellSize]).y)];
-    }];
-    if (!last) {
+    if (cellSize.height <= 0) {
         return -1;
     }
-    const int y = VT100GridRectMax([last gridRectWithCellSize:cellSize]).y;
-    const int history = self.numberOfScrollbackLines;
-    if (y < history) {
+    const long long screenTop = self.kittyScreenTopAbsLine;
+    long long result = -1;
+    for (iTermKittyImageDraw *draw in self.kittyImageDraws) {
+        // A virtual placement is drawn where its placeholder characters are, which are text, so
+        // it has no rows of its own. A placement relative to one is placed by those characters
+        // when a frame is drawn, so its frame here is not on the screen's rows either.
+        if (draw.virtual || draw.anchorRefId != 0 || draw.destinationFrame.size.height <= 0) {
+            continue;
+        }
+        // The destination frame of a clipped placement covers only its visible rows.
+        const long long lastAbsRow = (long long)floor((NSMaxY(draw.destinationFrame) - 1) / cellSize.height);
+        result = MAX(result, lastAbsRow - screenTop + 1);
+    }
+    if (result <= 0) {
         return -1;
     }
-    return MIN(self.height, y - history);
+    return (int)MIN((long long)self.height, result);
 }
 
 // Returns -1 if none.
@@ -1867,20 +1918,38 @@ static BOOL sOSC7DisabledWarningShown;
     return -1;
 }
 
+- (LineBuffer *)lineBufferForScrollingScreenIntoHistory {
+    if (self.terminal.softAlternateScreenMode && !self.saveToScrollbackInAlternateScreen) {
+        return nil;
+    }
+    return self.linebuffer;
+}
+
 - (void)scrollScreenIntoHistory {
     // Scroll the top lines of the screen into history, up to and including the last non-
     // empty line.
-    LineBuffer *lineBuffer;
-    if (self.terminal.softAlternateScreenMode && !self.saveToScrollbackInAlternateScreen) {
-        lineBuffer = nil;
-    } else {
-        lineBuffer = self.linebuffer;
-    }
-    [self scrollScreenIntoHistoryWithLineBuffer:lineBuffer];
+    [self scrollScreenIntoHistoryWithLineBuffer:[self lineBufferForScrollingScreenIntoHistory]];
+}
+
+// Scrolls the screen's text into history while the kitty placements stay where they are on the
+// screen, as kitty keeps them for ED 0.
+- (void)scrollScreenIntoHistoryKeepingKittyPlacementsOnScreen {
+    const long long screenTopBefore = self.kittyScreenTopAbsLine;
+    [self scrollScreenIntoHistoryWithLineBuffer:[self lineBufferForScrollingScreenIntoHistory]
+                            countingKittyImages:NO];
+    [self.kittyImageController shiftPlacementsEndingAtOrBelow:screenTopBefore
+                                                            by:self.kittyScreenTopAbsLine - screenTopBefore];
 }
 
 - (void)scrollScreenIntoHistoryWithLineBuffer:(LineBuffer *)lineBuffer {
-    const int n = MAX(self.lastGridLineWithKittyImage,
+    [self scrollScreenIntoHistoryWithLineBuffer:lineBuffer countingKittyImages:YES];
+}
+
+// With countingKittyImages, the lines scrolled include every screen row a kitty placement covers
+// (see lastGridLineWithKittyImage), so the placements go into history with the text.
+- (void)scrollScreenIntoHistoryWithLineBuffer:(LineBuffer *)lineBuffer
+                          countingKittyImages:(BOOL)countingKittyImages {
+    const int n = MAX(countingKittyImages ? self.lastGridLineWithKittyImage : -1,
                       MAX(self.lastGridLineWithVisibleMarkOrAnnotation + 1,
                           [self.currentGrid numberOfNonEmptyLinesIncludingWhitespaceAsEmpty:YES]));
     for (int i = 0; i < n; i++) {
@@ -1891,6 +1960,28 @@ static BOOL sOSC7DisabledWarningShown;
 }
 
 - (void)eraseInDisplayBeforeCursor:(BOOL)before afterCursor:(BOOL)after decProtect:(BOOL)dec {
+    [self eraseInDisplayBeforeCursor:before afterCursor:after decProtect:dec erasingKittyPlacements:YES];
+}
+
+// Erases the whole screen as ED 2 does, but frees no kitty image that has an id. Used when
+// iTerm2 saves the screen into the scrollback on its own, without the program asking for an
+// erase.
+- (void)eraseScreenKeepingKittyImages {
+    [self eraseInDisplayBeforeCursor:YES afterCursor:YES decProtect:NO erasingKittyPlacements:NO];
+}
+
+// With `erasingKittyPlacements` an erase of the whole screen deletes the kitty placements on the
+// screen and frees the images left without placements, as kitty's ED 2 does. Without it the
+// placements move into the scrollback with the text, since moving the text counts every screen
+// row a placement covers (see lastGridLineWithKittyImage), up to a screen's height. A
+// non-virtual placement that still reaches the screen after the move, because it extends below
+// the screen's last row, is deleted as if it had scrolled out of the scrollback, which frees its
+// image only if the image has no id and no other placement. When protected text keeps the screen
+// from moving, no placement is deleted.
+- (void)eraseInDisplayBeforeCursor:(BOOL)before
+                       afterCursor:(BOOL)after
+                        decProtect:(BOOL)dec
+            erasingKittyPlacements:(BOOL)erasingKittyPlacements {
     int x1, yStart, x2, y2;
     BOOL shouldHonorProtected = NO;
     switch (self.protectedMode) {
@@ -1908,8 +1999,15 @@ static BOOL sOSC7DisabledWarningShown;
         [self addSideEffect:^(id<VT100ScreenDelegate>  _Nonnull delegate) {
             [delegate screenRemoveSelection];
         } name:@"erase in display"];
-        if (!shouldHonorProtected) {
+        if (erasingKittyPlacements) {
+            [self eraseKittyPlacementsOnScreenAround:^{
+                if (!shouldHonorProtected) {
+                    [self scrollScreenIntoHistory];
+                }
+            }];
+        } else if (!shouldHonorProtected) {
             [self scrollScreenIntoHistory];
+            [self.kittyImageController removePlacementsEndingAtOrBelow:self.kittyScreenTopAbsLine];
         }
         x1 = 0;
         yStart = 0;
@@ -1921,8 +2019,21 @@ static BOOL sOSC7DisabledWarningShown;
         x2 = MIN(self.currentGrid.cursor.x, self.currentGrid.size.width - 1);
         y2 = self.currentGrid.cursor.y;
     } else if (after) {
-        x1 = MIN(self.currentGrid.cursor.x, self.currentGrid.size.width - 1);
-        yStart = self.currentGrid.cursor.y;
+        // No form of Erase in Display moves the cursor, so a pending wrap stays pending, as in
+        // kitty. While a wrap is pending at the right edge of the screen, the cursor column equals
+        // the width, which is past the end of the cursor's row. ED 0 then erases nothing on the
+        // cursor's row and starts at the first column of the row below, just as EL 0 erases
+        // nothing and as kitty's ED 0 does. When the cursor is on the last row, yStart is past
+        // the last row and nothing is erased. Because no cell of the cursor's row is erased, a
+        // mark saying that the row wraps onto the next one stays even though the next row is
+        // now empty; kitty also keeps its row marked as wrapped.
+        if (self.currentGrid.cursor.x >= self.currentGrid.size.width) {
+            x1 = 0;
+            yStart = self.currentGrid.cursor.y + 1;
+        } else {
+            x1 = self.currentGrid.cursor.x;
+            yStart = self.currentGrid.cursor.y;
+        }
         x2 = self.currentGrid.size.width - 1;
         y2 = self.currentGrid.size.height - 1;
         if (x1 == 0 && yStart == 0 && [iTermAdvancedSettingsModel saveScrollBufferWhenClearing] && self.terminal.softAlternateScreenMode) {
@@ -1934,7 +2045,7 @@ static BOOL sOSC7DisabledWarningShown;
                 [delegate screenRemoveSelection];
             } name:@"erase in display"];
             if (!shouldHonorProtected) {
-                [self scrollScreenIntoHistory];
+                [self scrollScreenIntoHistoryKeepingKittyPlacementsOnScreen];
             }
         } else if (self.cursorX == 1 && self.cursorY == 1 && self.terminal.lastToken.type == VT100CSI_CUP) {
             // This is important for tmux integration with shell integration enabled. The screen
@@ -1946,6 +2057,12 @@ static BOOL sOSC7DisabledWarningShown;
     }
     if (after) {
         [self removeSoftEOLBeforeCursor];
+    }
+    if (yStart > y2) {
+        // This happens only for ED 0 with a wrap pending on the last row, where nothing is left
+        // to erase.
+        [self clearTriggerLine];
+        return;
     }
     VT100GridRun theRun = VT100GridRunFromCoords(VT100GridCoordMake(x1, yStart),
                                                  VT100GridCoordMake(x2, y2),
@@ -2029,6 +2146,11 @@ static BOOL sOSC7DisabledWarningShown;
         x1 = 0;
         x2 = MIN(self.currentGrid.cursor.x, self.currentGrid.size.width - 1);
     } else if (after) {
+        // No form of Erase in Line moves the cursor, so a pending wrap stays pending, as in kitty.
+        // While a wrap is pending at the right edge of the screen, the cursor column equals the
+        // width, so this range is empty and EL 0 leaves the last column alone. GNU grep, for
+        // example, sends EL 0 right after colored text; when that text ends in the last column,
+        // erasing the last column would remove its final character.
         x1 = self.currentGrid.cursor.x;
         x2 = self.currentGrid.size.width - 1;
     } else {
@@ -2056,10 +2178,12 @@ static BOOL sOSC7DisabledWarningShown;
 }
 
 - (void)eraseCharactersAfterCursor:(int)j {
-    if (self.currentGrid.cursorX >= self.currentGrid.size.width) {
+    if (j <= 0) {
         return;
     }
-    if (j <= 0) {
+    // Erase Character has no margin check, so with a wrap pending it always erases from the last
+    // column.
+    if (![self cancelPendingWrapRespectingMargins:NO]) {
         return;
     }
     // Erasing more than the width erases to the end of the line, as the width does. Clamping
@@ -2207,14 +2331,18 @@ void VT100ScreenEraseCell(screen_char_t *sct,
     if (modifyContent) {
         const int linesToSave = [self numberOfLinesToPreserveWhenClearingScreen];
         [self clearTriggerLine];
-        if (preservePrompt) {
-            [self clearAndResetScreenSavingLines:linesToSave];
-        } else {
-            [self incrementOverflowBy:[self.currentGrid resetWithLineBuffer:self.linebuffer
-                                                        unlimitedScrollback:self.unlimitedScrollback
-                                                         preserveCursorLine:NO
-                                                      additionalLinesToSave:0]];
-        }
+        // As in kitty, a reset deletes every placement of the alternate screen.
+        [_alternateKittyImageController clearPlacementsOnScreenOnly:NO screenTop:self.kittyScreenTopAbsLine];
+        [self eraseKittyPlacementsOnScreenAround:^{
+            if (preservePrompt) {
+                [self clearAndResetScreenSavingLines:linesToSave];
+            } else {
+                [self incrementOverflowBy:[self.currentGrid resetWithLineBuffer:self.linebuffer
+                                                            unlimitedScrollback:self.unlimitedScrollback
+                                                             preserveCursorLine:NO
+                                                          additionalLinesToSave:0]];
+            }
+        }];
     }
 
     // Use a joined side effect to force any pending side effects (including those possibly added by
@@ -2268,6 +2396,8 @@ void VT100ScreenEraseCell(screen_char_t *sct,
 
 - (void)clearScrollbackBuffer {
     const int history = self.numberOfScrollbackLines;
+    const long long kittyScreenTopBefore = self.kittyScreenTopAbsLine;
+    [self.hiddenKittyImageController catchUpWithScreenTop:kittyScreenTopBefore];
 
     // Remove all interval tree marks above the grid.
     [self removeIntervalTreeObjectsInRange:VT100GridCoordRangeMake(0,
@@ -2293,6 +2423,10 @@ void VT100ScreenEraseCell(screen_char_t *sct,
     }];
 
     [self.linebuffer clear];
+    // The screen's lines moved up by the number of lines that were in history. Both screens'
+    // kitty placements on them move along, and those in history are removed.
+    [_primaryKittyImageController scrollbackWasClearedWithScreenTop:kittyScreenTopBefore lineCount:history];
+    [_alternateKittyImageController scrollbackWasClearedWithScreenTop:kittyScreenTopBefore lineCount:history];
     // History is empty, so no image has a cell there. A code left behind would keep an image
     // drawn over on screen from being released.
     [_imageCodesInHistory removeAllIndexes];
@@ -2359,7 +2493,8 @@ void VT100ScreenEraseCell(screen_char_t *sct,
     [self clearAndResetScreenSavingLines:linesToSave];
     // Erase history.
     [self clearScrollbackBuffer];
-    [_kittyImageController clear];
+    [_primaryKittyImageController clear];
+    [_alternateKittyImageController clear];
 
     // Redraw soon.
     [self redrawSoon];
@@ -2431,6 +2566,11 @@ void VT100ScreenEraseCell(screen_char_t *sct,
 
     const long long firstScreenAbsLine = self.numberOfScrollbackLines + totalScrollbackOverflow;
     DLog(@"absLine=%@ firstScreenAbsLine=%@ diff=%@", @(absLine), @(firstScreenAbsLine), @(absLine - firstScreenAbsLine));
+    // The text from absLine to the end goes, and with it the kitty placements on it. The history
+    // after absLine goes too, so the other screen's grid moves up to absLine.
+    [self.kittyImageController removePlacementsEndingAtOrBelow:absLine];
+    [self.hiddenKittyImageController catchUpWithScreenTop:firstScreenAbsLine];
+    [self.hiddenKittyImageController linesWereRemovedFrom:absLine to:firstScreenAbsLine];
     [self clearGridFromLineToEnd:MAX(0, absLine - firstScreenAbsLine)];
 
     [self clearScrollbackBufferFromLine:absLine - self.cumulativeScrollbackOverflow];
@@ -2730,6 +2870,8 @@ void VT100ScreenEraseCell(screen_char_t *sct,
     [self.temporaryDoubleBuffer reset];
     self.primaryGrid.savedDefaultChar = [self.primaryGrid defaultChar];
     [self hideOnScreenNotesAndTruncateSpanners];
+    [_primaryKittyImageController screenWasHiddenWithScreenTop:self.kittyScreenTopAbsLine];
+    [_alternateKittyImageController screenWasShownWithScreenTop:self.kittyScreenTopAbsLine];
     self.currentGrid = self.altGrid;
     self.currentGrid.cursor = self.primaryGrid.cursor;
 
@@ -2758,6 +2900,8 @@ void VT100ScreenEraseCell(screen_char_t *sct,
     const VT100TerminalKeyReportingFlags oldKeyReportingFlags = self.terminalKeyReportingFlags;
     [self.temporaryDoubleBuffer reset];
     [self hideOnScreenNotesAndTruncateSpanners];
+    [_alternateKittyImageController screenWasHiddenWithScreenTop:self.kittyScreenTopAbsLine];
+    [_primaryKittyImageController screenWasShownWithScreenTop:self.kittyScreenTopAbsLine];
     self.currentGrid = self.primaryGrid;
     [self invalidateCommandStartCoordWithoutSideEffects];
     [self swapOnscreenIntervalTreeObjects];
@@ -8998,6 +9142,49 @@ launchCoprocessWithCommand:(NSString *)command
 
 #pragma mark - VT100GridDelegate
 
+- (void)gridWillScrollUpRowsFrom:(int)top
+                         through:(int)bottom
+                            grid:(VT100Grid *)grid
+                  intoLineBuffer:(BOOL)intoLineBuffer {
+    iTermKittyImageController *store = [self kittyImageControllerForGrid:grid];
+    if (!store.hasNonVirtualPlacements || grid.haveColumnScrollRegion) {
+        // With left and right margins only the text between them moves, and kitty has no such
+        // margins, so placements stay.
+        return;
+    }
+    // While one grid operation (such as appending text that wraps several times) scrolls lines
+    // into the scrollback, the lines the scrollback drops are added to the overflow only when the
+    // operation returns, so this value can be smaller than the true screen top by the number of
+    // lines dropped so far in the operation. Without a scroll into the scrollback nothing is
+    // dropped and it is exact. With one, it still sorts every placement correctly: each scroll
+    // drops at most one line and moves the true screen top down one line, so after i scrolls the
+    // value is low by at most i and is never below its value when the operation started. A
+    // placement inside the region keeps its absolute lines, which end at or above the region's
+    // bottom at the start, so it stays above the threshold below; a placement below the region
+    // moves down one line with each scroll, as the true threshold does, so it stays at or below
+    // the threshold, which is never past the true one.
+    const long long screenTop = self.kittyScreenTopAbsLine;
+    if (intoLineBuffer) {
+        // The region starts at the screen's first row. Its first row enters history, so the
+        // screen's top moves down one line and the region's rows keep their absolute lines. The
+        // rows below the region stay where they are on the screen, so the placements there, and
+        // those crossing the region's bottom, which kitty leaves in place too, move down a line.
+        //
+        // kitty instead clips a placement at the region's top when this scroll moves part of it
+        // above, and leaves placements in history where they are on its screen, so they part from
+        // their text. iTerm2 keeps a placement whole in history with its text.
+        [store shiftPlacementsEndingAtOrBelow:screenTop + bottom + 1 by:1];
+    } else {
+        // Without scroll margins this is the whole screen scrolling with nothing saved (only in
+        // the alternate screen when its lines are not saved), which kitty handles as described
+        // at -[iTermKittyImageController scrollRegionTop:bottom:by:clips:].
+        [store scrollRegionTop:screenTop + top
+                        bottom:screenTop + bottom
+                            by:-1
+                         clips:grid.haveRowScrollRegion];
+    }
+}
+
 - (void)gridDidAppendImageCodes:(NSIndexSet *)codes toLineBuffer:(LineBuffer *)lineBuffer {
     // Callers append the live grid to copies of the line buffer to read it, such as for a
     // snapshot or while encoding restorable state with threads joined. Those aren't history.
@@ -9403,11 +9590,26 @@ launchCoprocessWithCommand:(NSString *)command
 }
 
 - (void)promptStateMachineRevealComposerWithPrompt:(NSArray<ScreenCharArray *> *)prompt {
+    [self revealComposerWithPrompt:prompt forRedrawnPrompt:NO];
+}
+
+- (void)promptStateMachineRevealComposerForRedrawnPrompt:(NSArray<ScreenCharArray *> *)prompt {
+    [self revealComposerWithPrompt:prompt forRedrawnPrompt:YES];
+}
+
+// A redrawn prompt is one the shell drew again while the user was entering a command at it; the
+// delegate keeps the composer's text for it.
+- (void)revealComposerWithPrompt:(NSArray<ScreenCharArray *> *)prompt
+                forRedrawnPrompt:(BOOL)redrawn {
     if (self.config.autoComposerEnabled) {
         // Joined because the delegate places the composer using the last prompt mark and the
         // scrollback size, which must include the prompt that was just detected.
         [self addJoinedSideEffect:^(id<VT100ScreenDelegate> delegate) {
-            [delegate screenRevealComposerWithPrompt:prompt];
+            if (redrawn) {
+                [delegate screenRevealComposerForRedrawnPrompt:prompt];
+            } else {
+                [delegate screenRevealComposerWithPrompt:prompt];
+            }
         } name:@"prompt state machine reveal composer 1"];
     } else {
         [self addSideEffect:^(id<VT100ScreenDelegate> delegate) {
@@ -9452,6 +9654,59 @@ launchCoprocessWithCommand:(NSString *)command
 
 #pragma mark - iTermKittyImageControllerDelegate
 
+// The store of the screen in use. It is derived from currentGrid rather than kept in step with
+// it, so every path that changes currentGrid (switching screens, restoring a saved state,
+// resizing) leaves it right.
+- (iTermKittyImageController *)kittyImageController {
+    return [self kittyImageControllerForGrid:self.currentGrid];
+}
+
+// The store of the screen not in use.
+- (iTermKittyImageController *)hiddenKittyImageController {
+    return (self.altGrid != nil && self.currentGrid == self.altGrid) ? _primaryKittyImageController : _alternateKittyImageController;
+}
+
+- (iTermKittyImageController *)kittyImageControllerForGrid:(VT100Grid *)grid {
+    if (grid != nil && grid == self.altGrid) {
+        return _alternateKittyImageController;
+    }
+    return _primaryKittyImageController;
+}
+
+- (long long)kittyScreenTopAbsLine {
+    return self.numberOfScrollbackLines + self.totalScrollbackOverflow;
+}
+
+- (void)eraseKittyPlacementsOnScreenAround:(void (^NS_NOESCAPE)(void))eraseScreen {
+    iTermKittyImageController *store = self.kittyImageController;
+    // In the alternate screen the placements are always deleted first, as in kitty.
+    const BOOL afterMovingText = (self.currentGrid == self.primaryGrid &&
+                                  iTermKittyImageController.placementsFollowErasedTextIntoHistory);
+    if (!afterMovingText) {
+        [store clearPlacementsOnScreenOnly:YES screenTop:self.kittyScreenTopAbsLine];
+    }
+    eraseScreen();
+    if (afterMovingText) {
+        [store clearPlacementsOnScreenOnly:YES screenTop:self.kittyScreenTopAbsLine];
+    }
+}
+
+- (void)scrollKittyPlacementsDownBy:(int)amount {
+    iTermKittyImageController *store = self.kittyImageController;
+    VT100Grid *grid = self.currentGrid;
+    if (amount <= 0 || !store.hasNonVirtualPlacements || grid.haveColumnScrollRegion) {
+        // With left and right margins only the text between them moves, and kitty has no such
+        // margins, so placements stay.
+        return;
+    }
+    const long long screenTop = self.kittyScreenTopAbsLine;
+    // kitty clips placements at the region's edges only when scroll margins are set.
+    [store scrollRegionTop:screenTop + grid.topMargin
+                    bottom:screenTop + grid.bottomMargin
+                        by:amount
+                     clips:grid.haveRowScrollRegion];
+}
+
 - (void)kittyImageControllerReportWithMessage:(NSString *)string {
     [self willSendReport];
     __weak __typeof(self) weakSelf = self;
@@ -9464,41 +9719,79 @@ launchCoprocessWithCommand:(NSString *)command
 }
 
 - (void)kittyImageControllerPlacementsDidChange {
+    // The controller rebuilds its draws when they are next read, which happens when the main
+    // thread's copy of the state is synchronized, so a burst of commands costs one rebuild.
     DLog(@"kittyImageControllerPlacementsDidChange called");
-    NSArray<iTermKittyImageDraw *> *draws = [_kittyImageController draws];
-    DLog(@"kittyImageControllerPlacementsDidChange: got %lu draws from controller", (unsigned long)draws.count);
-    if (gDebugLogging) {
-        for (NSUInteger i = 0; i < draws.count; i++) {
-            iTermKittyImageDraw *draw = draws[i];
-            DLog(@"  draw[%lu]: imageID=%u (0x%x) placementID=%u virtual=%@ placementSize=%dx%d zIndex=%d destFrame=%@ sourceFrame=%@",
-                 (unsigned long)i, draw.imageID, draw.imageID, draw.placementID,
-                 draw.virtual ? @"YES" : @"NO",
-                 draw.placementSize.width, draw.placementSize.height,
-                 draw.zIndex,
-                 NSStringFromRect(draw.destinationFrame),
-                 NSStringFromRect(draw.sourceFrame));
-        }
-    }
-    self.kittyImageDraws = draws;
-    DLog(@"kittyImageControllerPlacementsDidChange: stored draws, calling setNeedsRedraw");
     [self setNeedsRedraw];
+}
+
+// The controller caches the draws and rebuilds them only after a change. This is read on the
+// mutation queue, or on the main queue while the threads are joined (when the main thread's copy
+// is synchronized, and through the sanitizing adapter), so it never runs while the mutation queue
+// is changing the controller.
+- (NSArray<iTermKittyImageDraw *> *)kittyImageDraws {
+    NSArray<iTermKittyImageDraw *> *draws = [self.kittyImageController draws];
+    if (self.currentGrid != self.altGrid || self.altGrid == nil || !_primaryKittyImageController.hasPlacements) {
+        return draws;
+    }
+    // The scrollback above the alternate screen holds the main screen's history, so the main
+    // screen's non-virtual placements there (cut at the screen's top when they cross it) are
+    // drawn too. Only these draws are shared: commands and ids stay with each screen's own store.
+    // Not drawn: the alternate screen's images in the scrollback once the main screen is shown
+    // again (and they are not pruned while hidden), and the main screen's Unicode placeholder
+    // images in the scrollback: a placeholder cell names only an image id, which is looked up in
+    // the shown screen's store, so it draws that store's image with the id, if any.
+    const long long screenTop = self.kittyScreenTopAbsLine;
+    [_primaryKittyImageController catchUpWithScreenTop:screenTop];
+    NSArray<iTermKittyImageDraw *> *history = [_primaryKittyImageController drawsAbove:screenTop];
+    if (history.count == 0) {
+        return draws;
+    }
+    return [history arrayByAddingObjectsFromArray:draws];
 }
 
 - (VT100GridAbsCoord)kittyImageControllerCursorCoord {
     return VT100GridAbsCoordFromCoord(self.currentGrid.cursor, self.numberOfScrollbackLines + self.totalScrollbackOverflow);
 }
 
+// Moves the cursor after a put as kitty does: see iTermKittyCursorMove.
 - (void)kittyImageControllerMoveCursorWithDx:(NSInteger)dx dy:(NSInteger)dy {
-    [self.currentGrid moveCursorRight:dx];
-    // A placement's height comes from the program (its r key, or its v key in pixels) and may be
-    // billions of rows, each of which costs a line feed that scrolls. The protocol leaves the
-    // cursor position undefined once it would leave the screen, so cap the rows as REP caps its
-    // count. Every visible line has scrolled off long before the cap.
-    const NSInteger kMaxRows = 65535;
-    const NSInteger rows = MIN(dy, kMaxRows);
-    for (NSInteger i = 0; i < rows; i++) {
-        [self appendLineFeed];
+    VT100Grid *grid = self.currentGrid;
+    // This is kitty's rule for adding lines to the scrollback when it scrolls past an image: no
+    // top margin is set, and the screen keeps a scrollback (an alternate screen keeps one only
+    // when the user asked for it). It is not the condition appendLineFeed uses.
+    const BOOL linesGoToScrollback = (grid.topMargin == 0 && [self gridKeepsScrollback:grid]);
+    iTermKittyCursorMove *move =
+        [iTermKittyCursorMove moveFromCursor:grid.cursor
+                                          dx:dx
+                                          dy:dy
+                                       width:grid.size.width
+                                      height:grid.size.height
+                                   scrollTop:grid.topMargin
+                                scrollBottom:grid.bottomMargin
+                                  originMode:self.terminal.originMode
+                         linesGoToScrollback:linesGoToScrollback
+                          scrollbackCapacity:self.unlimitedScrollback ? NSIntegerMax : self.config.maxScrollbackLines
+                          hasRowScrollRegion:grid.haveRowScrollRegion];
+    if (move.lineFeeds > 0) {
+        // Each line is a line feed at the bottom of the scroll region, so the text, the
+        // scrollback and the placements (including the one just put) move as they do for any
+        // other line feed there.
+        grid.cursor = VT100GridCoordMake(move.x, grid.bottomMargin);
+        for (NSInteger i = 0; i < move.lineFeeds; i++) {
+            [self appendLineFeed];
+        }
     }
+    if (move.imageOnlyLines > 0 && !grid.haveColumnScrollRegion) {
+        // The rest of the rows move only the placements. With left and right margins only the
+        // text between them scrolls, and kitty has no such margins, so placements stay, as they
+        // do for a line feed.
+        [self.kittyImageController moveImagesOnlyWithLinesGoToScrollback:linesGoToScrollback
+                                                               screenTop:self.kittyScreenTopAbsLine
+                                                                  height:grid.size.height
+                                                                  amount:move.imageOnlyLines];
+    }
+    grid.cursor = VT100GridCoordMake(move.x, move.y);
 }
 
 - (NSSize)kittyImageControllerCellSize {

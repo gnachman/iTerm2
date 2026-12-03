@@ -38,9 +38,7 @@
 #import "PointerPrefsController.h"
 #import "PreferencePanel.h"
 #import "RegexKitLite.h"
-#import "SCPPath.h"
 #import "SearchResult.h"
-#import "SmartMatch.h"
 #import "SmartSelectionController.h"
 #import "SolidColorView.h"
 #import "ThreeFingerTapGestureRecognizer.h"
@@ -2994,6 +2992,14 @@ static NSString *iTermStringForEventPhase(NSEventPhase eventPhase) {
             } else if (!haveScrolled) {
                 [cleanLines addIndex:y - lineStart];
             }
+        }
+        // suppressDrawing is set while the Metal renderer draws. The Metal renderer redraws whole
+        // frames, so only the legacy renderer, which redraws line by line, needs a full redraw
+        // when placeholders may have moved.
+        if (foundDirty && !haveScrolled && !_suppressDrawing &&
+            [iTermKittyPlaceholderAnchors refreshNeedsFullRedrawWithDraws:[_dataSource kittyImageDraws] ?: @[]]) {
+            // A kitty image placed by Unicode placeholders may have moved with them.
+            [self requestDelegateRedraw];
         }
     }
 

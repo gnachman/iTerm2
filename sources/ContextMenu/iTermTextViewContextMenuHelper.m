@@ -10,7 +10,6 @@
 #import "DebugLogging.h"
 #import "NSDictionary+iTerm.h"
 #import "NSURL+iTerm.h"
-#import "SCPPath.h"
 #import "SmartSelectionController.h"
 #import "VT100RemoteHost.h"
 #import "VT100ScreenMark.h"

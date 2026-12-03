@@ -11,6 +11,15 @@ extension Data {
     }
 }
 
+@objc extension NSData {
+    // The bytes decoded as UTF-8, with each sequence that is not valid UTF-8 replaced by U+FFFD
+    // REPLACEMENT CHARACTER. Unlike -[NSString initWithData:encoding:], this never fails.
+    @objc(it_lossyUTF8String)
+    var it_lossyUTF8String: String {
+        return (self as Data).lossyString
+    }
+}
+
 extension Data {
     func nonEmptyBase64EncodedString() -> String {
         if isEmpty {

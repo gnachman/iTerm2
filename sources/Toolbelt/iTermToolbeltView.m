@@ -8,7 +8,6 @@
 #import "ToolCapturedOutputView.h"
 #import "ToolCommandHistoryView.h"
 #import "ToolDirectoriesView.h"
-#import "ToolJobs.h"
 #import "ToolNotes.h"
 #import "ToolPasteHistory.h"
 #import "ToolProfiles.h"
@@ -23,7 +22,6 @@
 #import "iTermToolActions.h"
 #import "iTermToolSnippets.h"
 #import "iTermToolWrapper.h"
-#import "iTermToolbeltSplitView.h"
 #import "iTermTuple.h"
 #import "iTermUserDefaults.h"
 #import <QuartzCore/QuartzCore.h>

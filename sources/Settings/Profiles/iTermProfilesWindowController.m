@@ -34,7 +34,7 @@
 #import "iTermApplication.h"
 #import "iTermApplicationDelegate.h"
 #import "iTermController.h"
-#import "iTermFlagsChangedNotification.h"
+#import "iTerm2SharedARC-Swift.h"
 #import "iTermSessionLauncher.h"
 #import "iTermUserDefaults.h"
 

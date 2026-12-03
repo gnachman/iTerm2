@@ -60,6 +60,13 @@ class SetTabStatusTrigger: Trigger, iTermColorSettable {
 
     override func takesParameter() -> Bool { true }
 
+    override var description: String {
+        guard let status = Self.localizedStatusForDisplay(components.2), !status.isEmpty else {
+            return String(localized: "SetTabStatusTrigger.DescriptionNoStatus", defaultValue: "Set Tab Status", comment: "Description of a Set Tab Status trigger with no status text")
+        }
+        return String(localized: "SetTabStatusTrigger.Description", defaultValue: "Set Tab Status to “\(status)”", comment: "Description of a Set Tab Status trigger. The placeholder is the status text, such as Working.")
+    }
+
     override func triggerOptionalParameterPlaceholder(withInterpolation interpolation: Bool) -> String? {
         return ""
     }

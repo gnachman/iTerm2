@@ -1,0 +1,12 @@
+# kitty 0.51.1
+# Recorded by tests/terminal-compat/record_kitty.py from cases/zero-cha.case. Do not edit by hand.
+# case-sha256: 34587e6a1be48318db0f342df708b5d922a688047e3b65d2463a5db691a262fb
+# CHA 0 (CSI 0 G) with the cursor on row 2, column 5.
+size 20x6
+|abcdefghijklmnopqrst|
+|XBCDEFGHIJKLMNOPQRST|
+|01234567890123456789|
+|uvwxyzuvwxyzuvwxyzuv|
+|                    |
+|                    |
+cursor row 2 col 2

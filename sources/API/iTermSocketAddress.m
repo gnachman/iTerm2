@@ -13,6 +13,7 @@
 
 @interface iTermSocketUnixDomainAddress()
 - (instancetype)initWithPath:(NSString *)path;
+- (instancetype)initWithSockaddr:(const struct sockaddr_un *)sockaddr length:(socklen_t)length;
 @end
 
 @implementation iTermSocketAddress
@@ -21,15 +22,19 @@
     return [[iTermSocketUnixDomainAddress alloc] initWithPath:path];
 }
 
-+ (instancetype)socketAddressWithSockaddr:(struct sockaddr)sockaddr {
-    switch (sockaddr.sa_family) {
-        case AF_UNIX: {
-            struct sockaddr_un *unAddr = (struct sockaddr_un *)&sockaddr;
-            return [self socketAddressWithPath:[NSString stringWithUTF8String:unAddr->sun_path]];
-        }
++ (instancetype)socketAddressWithSockaddr:(const struct sockaddr *)sockaddr
+                                  length:(socklen_t)length {
+    if (length < offsetof(struct sockaddr, sa_family) + sizeof(sockaddr->sa_family)) {
+        RLog(@"Address of length %@ is too short to hold an address family", @(length));
+        return nil;
+    }
+    switch (sockaddr->sa_family) {
+        case AF_UNIX:
+            return [[iTermSocketUnixDomainAddress alloc] initWithSockaddr:(const struct sockaddr_un *)sockaddr
+                                                                   length:length];
 
         default:
-            RLog(@"Unrecognized address family %@", @(sockaddr.sa_family));
+            RLog(@"Unrecognized address family %@", @(sockaddr->sa_family));
             return nil;
     }
 }

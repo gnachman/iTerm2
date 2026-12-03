@@ -283,7 +283,9 @@ extern NSString *const kScreenStateOpenAidStackKey;
 @property (nonatomic, readonly) NSString *mainThreadPoolGuid;
 
 - (instancetype)init NS_UNAVAILABLE;
-- (void)mergeFrom:(VT100ScreenMutableState *)source;
+// Returns whether anything that is drawn may have changed: the line buffer,
+// a grid line, or the terminal state.
+- (BOOL)mergeFrom:(VT100ScreenMutableState *)source;
 
 #pragma mark - Grid
 
