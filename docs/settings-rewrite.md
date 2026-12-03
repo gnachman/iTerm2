@@ -915,6 +915,83 @@ exist before the first conversion.
   Edit Session's top-level places got SF Symbol icons, as Settings' have. Left alone: a
   placeholder found by a setting (Colors by Use Tab Color) opens the classic tab scrolled to
   that setting.
+- Edit Session, step 3 (its General page): EditSessionGeneralPage (session.general) replaces
+  the placeholder, with the classic Edit Session view's parts: session name (a tmux pane's title
+  when there is one, stored as KEY_NAME while typing and to the pane title when editing ends,
+  so the server isn't sent each keystroke; typing adds the name to the title components and
+  locks the name if autoLockSessionNameOnEdit), the name's lock (Allow Title Setting, terminal
+  only), badge (terminal only), session title components, tab and window titles (the session's
+  tab's and window's own, through its scope: iterm2.set_title for the tab, as the classic view
+  does for tmux), a profile list with Use Selected Profile (also on double-click) and Copy
+  Current Settings to Selected Profile, Prevent Automatic Profile Switching (terminal only), and
+  the session hotkey. Name, badge and titles complete interpolated strings. The components menu
+  is Profiles › General's full list (the classic Edit Session view's copy lacked Job Name with
+  Arguments and Columns × Rows). Framework additions: string text fields (also synthetic,
+  textField(synthetic:)), custom views (SettingsFormCustomView, refreshed with the form; alone
+  on a row they take its width), willEndEditing on SettingsFormTextField, and a string field
+  isn't overwritten while being edited. Pages get the session through
+  PageContext.editedSession (scope, tmux flag), so isEditingCurrentSession and
+  isEditingTmuxSession are now true in Edit Session (sharedProfileOnly works there). Shared
+  with the classic panel, which now calls them: TitleComponentsMenu (choosing a component, the
+  sample title, components showing the session name, whether AI is offered) and
+  EditSessionProfileActions (use a profile, copy to a profile; its dynamic profile warning now
+  names the profile being replaced, not the session's). SettingsClassicLocation.profilesGeneral
+  is gone (nothing opens it). Review fixes: a name being typed is finished (tmux pane renamed,
+  session told) when the page is left or the window closes, through commitPendingEdits, which
+  the window now calls from windowWillClose; a tmux tab's typed title stays in the field until
+  the server renames the window; iTermCallMethodByIdentifier's completion parameters are
+  _Nullable (Swift crashed on its nil error); TitleComponentsMenu.nameGroup repeats the
+  iTermTitleComponentsNameGroup macro, with a test that they match; the components menu and
+  the profile list rebuild only when what they show changes; ending editing finishes the name
+  only after typing (tabbing through a tmux session's name would store the profile's name as
+  the pane title). VM QA (vm3): everything passed; a new tmux tab showed stale values because
+  the pane title (written with reload:NO) and the window name change without notification, so
+  PTYSession's title monitor and PTYTab's setTmuxWindowName: now call
+  SettingsRouter.editSessionValuesDidChange, which refreshes the General page, if shown, at
+  most five times a second. Not checked: dark mode.
+- Edit Session General page, after the user's look: a group's stretching controls (string text
+  fields, and custom views marked SettingsFormStretchingView, such as the title components
+  menu) in titled rows start at the same place, after the widest of those rows' titles plus
+  12 points, and reach the row's trailing edge (SettingsFormGroup.alignStretchingControls; a
+  lone string field elsewhere keeps its 320-point width). Subtitle added (the classic Edit
+  Session view never had it, an oversight): the profile's Subtitle, shown only when tabs can
+  show subtitles, else “Subtitle support requires a taller tab bar.” with Enable Tall Tab Bar,
+  the rule shared with Profiles › General through SubtitleSupport. Review fixes: aligned
+  controls hug at 200, under the trailing stack's own hugging (just under defaultLow), or a
+  pop-up keeps its intrinsic width; the tall tab bar request lines up like a field; the subtitle
+  condition also re-evaluates on iTermAdvancedSettingsDidChange (the tab bar height changed in
+  Advanced), which the classic tab never did.
+- Polish after the user's look: the profile filter field says “Filter Profiles”; the profile
+  and tag lists keep the inset style without a border or table background (the source list
+  style sets each row's font, which enlarged a profile's tags line and pushed it out of the
+  row); Profiles › Web's zoom
+  slider is in a “Page Zoom” section, its row now “Zoom Level:”, like the checkbox rows'
+  headers; a sidebar category's chevron stays and turns (SettingsSidebarChevron) from right to
+  down as its rows open, and back as they close, in step with the row animation. The tags
+  toggle and the +, − and actions buttons sit after the filter field on its line (the profile
+  column is 320 points wide), and a drawn line (SettingsVerticalSeparator; the NSBox separator
+  didn't show) divides the column from the page. Settings is wider to keep profile pages 514
+  points wide (contentWidth(.settings)); Edit Session keeps 715. A saved frame of another
+  width keeps its place and height. The filter row fills its width (an NSStackView's default
+  gravity squeezed the field, which has no width of its own). With legacy scroll bars the
+  sidebar keeps the scroll bar's room while it's hidden (SettingsSidebarScrollView.tile), so
+  chevrons don't move when the list starts to scroll. Windows open 740 points tall
+  (defaultHeight), enough for Edit Session's General page without scrolling. The profile and
+  tag lists follow the system's scroll bar setting (autohiding) rather than forcing overlay
+  scroll bars, which some users dislike.
+- Profile list redesign: the column is 270 points (the window narrows with it). The filter
+  field grows over the tags toggle and buttons while it's first responder (the window's
+  firstResponder, observed and checked a main-queue turn later, once the field editor knows its
+  field): its trailing constraint animates while the controls fade, then they're hidden. The
+  tags/profiles split view has a thin divider. Every ProfileListView now draws its rows with
+  ProfileListCellView (Swift, made from the MRC list through the Swift header): the name, and
+  under it, indented 4 points, a tag symbol and each tag in a capsule of the accent color at
+  half strength (white at a quarter on a selected row, where the accent is the background),
+  filter matches in bold, a tag that doesn't fit cut short when there's room, then “…”. Only
+  Settings sets defaultStarAtTrailingEdge, putting the default profile's star at the right;
+  other lists keep it before the name. Defaults come from the list's own model.
+- The title bar path names the chosen profile after Profiles (“Profiles › Default › General”),
+  in Settings only, and follows a change of profile or a rename.
 ## Phase 0b notes (snapshot tool research)
 
 - Panes: PreferencePanel `searchableViewControllers` (PreferencePanel.m:~1432; not in the

@@ -44,6 +44,8 @@ final class SettingsForm {
             if let setting = item.visit.node.setting {
                 result.settings.insert(setting)
             }
+            // What a custom view shows.
+            result.settings.formUnion(item.visit.node.additionalEdits)
         }
         return result
     }
@@ -110,6 +112,9 @@ final class SettingsFormItem {
         for view in [control] + companions {
             (view as? NSControl)?.isEnabled = isEnabled
         }
+        if let custom = control as? SettingsFormCustomView {
+            custom.refresh(in: context, enabled: isEnabled)
+        }
         title?.textColor = isEnabled ? enabledTitleColor : .disabledControlTextColor
         isVisible = visit.visibleCondition?.evaluate(in: context) ?? true
         // Hidden views take no clicks or focus. A row that keeps its space hides its contents,
@@ -127,9 +132,33 @@ private final class SettingsFormGroup {
     var rowsStack: NSStackView?
     var rows = [SettingsFormRow]()
     var separators = [NSView]()
+    /// Controls that stretch (text fields for strings and the like) in rows with a title: they
+    /// start at the same place, after the widest of those titles.
+    var aligned = [(control: NSView, title: NSTextField, rowView: NSView, indent: CGFloat)]()
 
     init(container: NSView) {
         self.container = container
+    }
+
+    /// Starts the stretching controls just after the widest of their rows' titles, so they line
+    /// up and are as wide as the row allows.
+    func alignStretchingControls() {
+        guard !aligned.isEmpty else {
+            return
+        }
+        let titleGap: CGFloat = 12
+        let widest = aligned.map { $0.indent + ceil($0.title.cell?.cellSize.width ?? $0.title.fittingSize.width) }.max() ?? 0
+        let offset = 10 + widest + titleGap
+        for entry in aligned {
+            (entry.control as? SettingsFormTextField)?.naturalWidth?.isActive = false
+            // Below the trailing stack's own hugging (just under defaultLow), so a control with an
+            // intrinsic width (a pop-up) takes the row's spare room too, as a text field does.
+            entry.control.setContentHuggingPriority(.init(200), for: .horizontal)
+            // Not required, so a very long title wraps rather than squeezing the control away.
+            let leading = entry.control.leadingAnchor.constraint(equalTo: entry.rowView.leadingAnchor, constant: offset)
+            leading.priority = .init(999)
+            leading.isActive = true
+        }
     }
 
     func update() {
@@ -174,6 +203,10 @@ private final class SettingsFormRow {
 struct SettingsFormRenderer {
     /// How far refinements are inset from what they refine.
     static let refinementIndent: CGFloat = 20
+    /// A text field for a string.
+    static let stringFieldWidth: CGFloat = 320
+    /// The least a stretching control is squeezed to by a long title.
+    static let minimumStretchedWidth: CGFloat = 120
 
     /// The fill of a group's box: a little darker than the window in light mode and a little
     /// lighter in dark mode.
@@ -214,6 +247,7 @@ struct SettingsFormRenderer {
         nodes.walk { visits.append($0) }
         var builder = Builder(context: context, form: form, visits: visits)
         builder.build(nodes, into: stack)
+        form.groups.forEach { $0.alignStretchingControls() }
         // Every node must have been built; one left over would be silently missing.
         it_assert(builder.nextVisit == visits.count,
                   "Built \(builder.nextVisit) of \(visits.count) nodes; the rest aren't supported in the new Settings window yet")
@@ -371,6 +405,9 @@ private struct Builder {
             } else {
                 row.sharedTitle = title
             }
+            if let stretching = built.first(where: { Self.stretches($0) }) {
+                group.aligned.append((control: stretching.control, title: title, rowView: row.view, indent: indent))
+            }
         case .checkbox(let title, _, _):
             let item = makeItem(for: node, accessibilityLabel: title.string)
             // The box leads and its title follows, as in any Mac checkbox. Clicking the title
@@ -404,9 +441,21 @@ private struct Builder {
             let row = addRow(to: group, title: nil, indent: indent)
             row.items.append(item)
             addTrailing(item, to: row)
+            if case .custom = node.kind, let trailing = row.view.trailing {
+                // A custom view on a row of its own takes the row's width.
+                trailing.leadingAnchor.constraint(equalTo: row.view.leadingAnchor, constant: 10 + indent).isActive = true
+            }
             item.hideable = row.view.subviews
             addRefinements(of: node, to: group, indent: indent)
         }
+    }
+
+    /// Whether an item's control stretches to line up with others in its group.
+    private static func stretches(_ item: SettingsFormItem) -> Bool {
+        if case .textField(_, .string, _) = item.visit.node.kind {
+            return true
+        }
+        return item.control is SettingsFormStretchingView
     }
 
     private mutating func addRefinements(of node: SettingsNode, to group: SettingsFormGroup, indent: CGFloat) {
@@ -490,6 +539,12 @@ private struct Builder {
         case .textField(_, .integer(let range, _), _):
             item = makeIntegerField(node: node, visit: nodeVisit, range: range,
                                     accessibilityLabel: accessibilityLabel)
+        case .textField(_, .string, let placeholder):
+            item = makeStringField(visit: nodeVisit, placeholder: placeholder?.string)
+        case .custom(let make):
+            let view = make(context)
+            let customItem = SettingsFormItem(visit: nodeVisit, control: view)
+            item = customItem
         case .button(let title, let action):
             let button = SettingsFormButton(title: title.string)
             button.bezelStyle = .rounded
@@ -578,6 +633,46 @@ private struct Builder {
                 return
             }
             Self.store(stepper.integerValue, for: fieldItem, form: form, context: context)
+        }
+        return fieldItem
+    }
+
+    /// A field for a string, stored as it's typed.
+    private func makeStringField(visit: SettingsNodeVisit, placeholder: String?) -> SettingsFormItem {
+        let field = SettingsFormTextField()
+        field.placeholderString = placeholder
+        field.lineBreakMode = .byTruncatingTail
+        field.cell?.isScrollable = true
+        field.translatesAutoresizingMaskIntoConstraints = false
+        // Its width when it isn't lined up with others (SettingsFormGroup.alignStretchingControls).
+        field.naturalWidth = field.widthAnchor.constraint(equalToConstant: SettingsFormRenderer.stringFieldWidth)
+        field.naturalWidth?.isActive = true
+        field.widthAnchor.constraint(greaterThanOrEqualToConstant: SettingsFormRenderer.minimumStretchedWidth).isActive = true
+        field.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        let fieldItem = SettingsFormItem(visit: visit, control: field)
+        fieldItem.showValue = { [weak field] value in
+            guard let field else {
+                return
+            }
+            let string = SettingsValueConversion.convert(value, to: String.self) ?? ""
+            // Leave what the user is typing alone (what's stored may be shown differently, as a
+            // tmux session's name is).
+            if field.isBeingEdited, !field.isEndingEditing {
+                return
+            }
+            field.stringValue = string
+        }
+        field.onTextChange = { [weak context, weak form, weak fieldItem, weak field] in
+            guard let context, let fieldItem, let field else {
+                return
+            }
+            Self.store(field.stringValue, for: fieldItem, form: form, context: context)
+        }
+        field.onEndEditing = { [weak context, weak fieldItem] in
+            guard let context, let fieldItem else {
+                return
+            }
+            fieldItem.refresh(in: context)
         }
         return fieldItem
     }
@@ -870,7 +965,13 @@ private struct Builder {
             if case .synthetic = binding {
                 it_fatalError("\(name): synthetic sliders aren't supported in the new Settings window yet")
             }
-        case .popup, .popover, .sheet, .custom, .textField, .comboBox, .tokenField, .colorWell:
+        case .textField(_, .string(secure: false, multiline: false), _):
+            if node.updatesWhenEditingEnds {
+                it_fatalError("\(name): updatesWhenEditingEnds isn't supported in the new Settings window yet")
+            }
+        case .custom:
+            break
+        case .popup, .popover, .sheet, .textField, .comboBox, .tokenField, .colorWell:
             it_fatalError("\(name): \(node.kind) isn't supported in the new Settings window yet")
         }
         var unsupported = [String]()
@@ -972,9 +1073,24 @@ final class SettingsFormCheckboxTitle: NSTextField {
 }
 
 /// A text field that reports edits through closures.
+/// A custom view that stretches like a text field for a string: in a row with a title, it lines
+/// up with the group's other such controls and is as wide as the row allows.
+protocol SettingsFormStretchingView: NSView {}
+
+/// A custom view (SettingsNode.custom) that shows settings: the form asks it to show their values
+/// whenever it refreshes.
+protocol SettingsFormCustomView: NSView {
+    func refresh(in context: SettingsNodeContext, enabled: Bool)
+}
+
 final class SettingsFormTextField: NSTextField, NSTextFieldDelegate {
     var onTextChange: (() -> Void)?
+    /// For a page (through SettingsNode.onBuild): editing is ending, before the field shows the
+    /// stored value again.
+    var willEndEditing: (() -> Void)?
     var onEndEditing: (() -> Void)?
+    /// For a string: its width unless it's lined up with others.
+    fileprivate(set) var naturalWidth: NSLayoutConstraint?
 
     init() {
         super.init(frame: .zero)
@@ -999,6 +1115,7 @@ final class SettingsFormTextField: NSTextField, NSTextFieldDelegate {
         defer {
             isEndingEditing = false
         }
+        willEndEditing?()
         onEndEditing?()
     }
 }

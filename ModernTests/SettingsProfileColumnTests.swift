@@ -46,15 +46,15 @@ final class SettingsProfileColumnTests: XCTestCase {
         // The page is narrower beside the list (and the list and its separator take no more).
         controller.select(identifierPath: ["profiles", "profiles.general"])
         controller.window?.contentView?.layoutSubtreeIfNeeded()
-        XCTAssertEqual(controller.content.shown?.view.frame.width,
-                       SettingsWindowController.pageWidth - SettingsProfileListViewController.width - 1)
+        XCTAssertEqual(controller.content.shown?.view.frame.width, SettingsWindowController.profilePageWidth)
         controller.select(identifierPath: ["appearance", AppearancePanesPage.identifier])
         controller.window?.contentView?.layoutSubtreeIfNeeded()
-        XCTAssertEqual(controller.content.shown?.view.frame.width, SettingsWindowController.pageWidth)
+        XCTAssertEqual(controller.content.shown?.view.frame.width, SettingsWindowController.contentWidth(.settings))
     }
 
-    /// The profile list's search field lines up with the sidebar's, and the bar under the list
-    /// sits 7 points above the window's bottom edge.
+    /// The profile list's search field lines up with the sidebar's, with the tags toggle and the
+    /// buttons after it on the same line, all inside the list's column, and the field keeps a
+    /// usable width.
     func testSearchFieldsLineUp() throws {
         let controller = makeController(makeModel())
         controller.select(identifierPath: ["profiles", "profiles.general"])
@@ -66,8 +66,79 @@ final class SettingsProfileColumnTests: XCTestCase {
         let areaFrame = area.convert(area.bounds, to: nil)
         XCTAssertEqual(areaFrame.midY, sidebarFrame.midY, accuracy: 0.5)
         XCTAssertEqual(areaFrame.height, sidebarFrame.height, accuracy: 0.5)
-        let buttons = controller.content.profileList.buttons
-        XCTAssertEqual(buttons.convert(buttons.bounds, to: nil).minY, 7, accuracy: 0.5)
+        let list = controller.content.profileList
+        let columnFrame = list.view.convert(list.view.bounds, to: nil)
+        var previous = areaFrame
+        for control in [list.tagsToggle, list.buttons] {
+            let frame = control.convert(control.bounds, to: nil)
+            XCTAssertEqual(frame.midY, areaFrame.midY, accuracy: 1)
+            XCTAssertGreaterThan(frame.minX, previous.maxX)
+            previous = frame
+        }
+        XCTAssertLessThanOrEqual(previous.maxX, columnFrame.maxX - 8)
+        XCTAssertGreaterThanOrEqual(areaFrame.width, 80)
+    }
+
+    /// Under Profiles, the path in the title bar names the profile chosen after Profiles, and
+    /// follows the choice; elsewhere it doesn't name one.
+    func testPathNamesTheProfile() throws {
+        let model = makeModel()
+        let controller = makeController(model)
+        controller.select(identifierPath: ["profiles", "profiles.general"])
+        controller.content.profileList.select(guid: terminalGuid)
+        func parts() -> [String] {
+            controller.window?.subtitle.components(separatedBy: " › ") ?? []
+        }
+        XCTAssertEqual(parts().count, 3, "\(parts())")
+        XCTAssertEqual(parts().dropFirst().first, "Terminal")
+        controller.content.profileList.select(guid: browserGuid)
+        XCTAssertEqual(parts().count, 3, "\(parts())")
+        XCTAssertEqual(parts().dropFirst().first, "Browser")
+        // Renamed while it's shown.
+        let browser = try XCTUnwrap(model.bookmark(withGuid: browserGuid))
+        model.setObject("Renamed", forKey: KEY_NAME, inBookmark: browser)
+        NotificationCenter.default.post(name: .reloadAddressBook, object: nil)
+        XCTAssertEqual(parts().dropFirst().first, "Renamed")
+        controller.select(identifierPath: ["appearance", AppearancePanesPage.identifier])
+        XCTAssertFalse(controller.window?.subtitle.contains("Browser") ?? true)
+    }
+
+    /// Runs what's already queued on the main queue.
+    private func drainMainQueue() {
+        let done = expectation(description: "main queue")
+        DispatchQueue.main.async {
+            done.fulfill()
+        }
+        wait(for: [done], timeout: 10)
+    }
+
+    /// While the filter field is being typed in, it takes the whole row, hiding the tags toggle
+    /// and the buttons, and gives it back after.
+    func testFilterFieldTakesTheRowWhileEditing() throws {
+        let controller = makeController(makeModel())
+        controller.select(identifierPath: ["profiles", "profiles.general"])
+        let window = try XCTUnwrap(controller.window)
+        let list = controller.content.profileList
+        let field = try XCTUnwrap(list.searchField)
+        let area = try XCTUnwrap(list.searchArea)
+        window.contentView?.layoutSubtreeIfNeeded()
+        let narrow = area.frame.width
+        XCTAssertTrue(window.makeFirstResponder(field))
+        drainMainQueue()
+        XCTAssertTrue(list.searchFieldExpanded)
+        XCTAssertTrue(list.tagsToggle.isHiddenOrHasHiddenAncestor)
+        XCTAssertTrue(list.buttons.isHiddenOrHasHiddenAncestor)
+        window.contentView?.layoutSubtreeIfNeeded()
+        let columnWidth = list.view.bounds.width
+        XCTAssertGreaterThan(area.frame.width, narrow)
+        XCTAssertEqual(area.frame.width, columnWidth - 20, accuracy: 1)
+        XCTAssertTrue(window.makeFirstResponder(list.listView?.tableView()))
+        drainMainQueue()
+        XCTAssertFalse(list.searchFieldExpanded)
+        XCTAssertFalse(list.tagsToggle.isHiddenOrHasHiddenAncestor)
+        XCTAssertFalse(list.buttons.isHiddenOrHasHiddenAncestor)
+        window.contentView?.layoutSubtreeIfNeeded()
+        XCTAssertEqual(area.frame.width, narrow, accuracy: 1)
     }
 
     /// Choosing another profile of the same type leaves the sidebar alone (rebuilding it would

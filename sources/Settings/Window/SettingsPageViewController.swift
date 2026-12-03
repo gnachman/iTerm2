@@ -25,6 +25,8 @@ final class SettingsPageViewController: NSViewController {
     let profileModel: ProfileModel
     /// The profile a page of profile settings edits (see select(profileGuid:)).
     private(set) var profileGuid: String?
+    /// The session Edit Session edits (see select(profileGuid:session:)).
+    private(set) var editedSession: SettingsEditedSession?
     private var profileObservers = [NSObjectProtocol]()
 
     init(page: SettingsPage, profileModel: ProfileModel = ProfileModel.sharedInstance()) {
@@ -70,6 +72,14 @@ final class SettingsPageViewController: NSViewController {
         }
     }
 
+    /// Stores edits in progress, as before the window closes.
+    func commitPendingEdits() {
+        guard isViewLoaded else {
+            return
+        }
+        page.commitPendingEdits(context: self)
+    }
+
     /// The profile changed without a notification (as a session's own profile does when the
     /// session changes it). Pages that aren't shown catch up when they are.
     func profileDidChangeElsewhere() {
@@ -89,10 +99,11 @@ final class SettingsPageViewController: NSViewController {
         profileGuid.flatMap { profileModel.bookmark(withGuid: $0) }
     }
 
-    /// Edits a different profile. Text being typed is stored in the old one first.
-    func select(profileGuid guid: String?) {
+    /// Edits a different profile. Text being typed is stored in the old one first. In Edit
+    /// Session, `session` is the session whose profile it is.
+    func select(profileGuid guid: String?, session: SettingsEditedSession? = nil) {
         it_assert(isProfilePage, "\(type(of: page).identifier) doesn't edit a profile")
-        guard guid != profileGuid else {
+        guard guid != profileGuid || session?.scope !== editedSession?.scope || session?.isTmux != editedSession?.isTmux else {
             return
         }
         if isViewLoaded {
@@ -104,6 +115,7 @@ final class SettingsPageViewController: NSViewController {
             }
         }
         profileGuid = guid
+        editedSession = session
         guard let form else {
             return
         }
@@ -220,8 +232,8 @@ extension SettingsPageViewController: PageContext {
     var window: NSWindow? { view.window }
     var profileIdentifier: String? { isProfilePage ? profileGuid : nil }
     var profileType: ProfileType? { isProfilePage ? (profile as NSDictionary?)?.profileType : nil }
-    var isEditingCurrentSession: Bool { false }
-    var isEditingTmuxSession: Bool { false }
+    var isEditingCurrentSession: Bool { editedSession != nil }
+    var isEditingTmuxSession: Bool { editedSession?.isTmux ?? false }
 
     func value(of setting: SettingReference) -> Any? {
         switch setting.scope {

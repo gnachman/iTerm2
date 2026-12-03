@@ -206,6 +206,8 @@
 #import "iTermVariableReference.h"
 #import "iTermVariableScope.h"
 #import "iTermVariableScope+Session.h"
+#import "iTermVariableScope+Tab.h"
+#import "iTermVariableScope+Window.h"
 #import "iTermVariables.h"
 #import "iTermVirtualOffset.h"
 #import "iTermWarning.h"

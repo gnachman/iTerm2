@@ -34,9 +34,25 @@ final class SettingsWindowController: NSWindowController {
         }
     }
 
-    /// The width of a page (not counting the sidebar).
+    /// The width of a page (not counting the sidebar) in Edit Session, which has no profile list.
     static let pageWidth: CGFloat = 715
+    /// The width of a page beside the profile list in Settings.
+    static let profilePageWidth: CGFloat = 514
+
+    /// The width of the window's content beside the sidebar. Settings is wider than Edit Session,
+    /// for the profile list beside pages under Profiles; other pages take its whole width.
+    static func contentWidth(_ kind: Kind) -> CGFloat {
+        switch kind {
+        case .settings:
+            profilePageWidth + SettingsProfileListViewController.width + SettingsContentViewController.separatorWidth
+        case .editSession:
+            pageWidth
+        }
+    }
     static let sidebarWidth: CGFloat = 220
+    /// The height of the window's content when it opens without a saved frame: enough for the
+    /// tallest page (Edit Session's General page) without scrolling.
+    static let defaultHeight: CGFloat = 740
 
     let kind: Kind
     private let tree: [SettingsCategory]
@@ -75,9 +91,10 @@ final class SettingsWindowController: NSWindowController {
             sidebar.search = search ?? EditSessionSettingsSearch(
                 ClassicSettingsSearch(tree: SettingsNavigation.tree, profileTypes: profileTypes))
         }
-        let height: CGFloat = 600
+        let height = Self.defaultHeight
+        let contentWidth = Self.contentWidth(kind)
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0,
-                                                  width: Self.sidebarWidth + Self.pageWidth,
+                                                  width: Self.sidebarWidth + contentWidth,
                                                   height: height),
                               styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                               backing: .buffered,
@@ -104,18 +121,25 @@ final class SettingsWindowController: NSWindowController {
         sidebarItem.minimumThickness = Self.sidebarWidth
         sidebarItem.maximumThickness = Self.sidebarWidth
         let contentItem = NSSplitViewItem(viewController: content)
-        contentItem.minimumThickness = Self.pageWidth
-        contentItem.maximumThickness = Self.pageWidth
+        contentItem.minimumThickness = contentWidth
+        contentItem.maximumThickness = contentWidth
         split.addSplitViewItem(sidebarItem)
         split.addSplitViewItem(contentItem)
         window.contentViewController = split
         // Fixed width, resizable height.
-        window.setContentSize(NSSize(width: Self.sidebarWidth + Self.pageWidth, height: height))
-        window.contentMinSize = NSSize(width: Self.sidebarWidth + Self.pageWidth, height: 300)
-        window.contentMaxSize = NSSize(width: Self.sidebarWidth + Self.pageWidth, height: .greatestFiniteMagnitude)
+        let width = Self.sidebarWidth + contentWidth
+        window.setContentSize(NSSize(width: width, height: height))
+        window.contentMinSize = NSSize(width: width, height: 300)
+        window.contentMaxSize = NSSize(width: width, height: .greatestFiniteMagnitude)
         window.center()
         if persistent {
             window.setFrameAutosaveName(kind.frameName)
+            // A frame saved when the window had another width keeps its place and height.
+            let saved = window.contentRect(forFrameRect: window.frame)
+            if saved.width != width {
+                DLog("Saved frame is \(saved.width) wide; using \(width)")
+                window.setContentSize(NSSize(width: width, height: saved.height))
+            }
         }
 
         // The profile list's search field lines up with the sidebar's.
@@ -181,9 +205,10 @@ final class SettingsWindowController: NSWindowController {
     var profileGuid: String? { content.profileGuid }
 
     /// Edits a session's own profile in Edit Session, at its General page if `selectGeneral`.
-    func edit(profileGuid guid: String, selectGeneral: Bool) {
+    func edit(profileGuid guid: String, session: SettingsEditedSession = SettingsEditedSession(),
+              selectGeneral: Bool) {
         it_assert(kind == .editSession, "Only Edit Session edits a fixed profile")
-        content.edit(profileGuid: guid)
+        content.edit(profileGuid: guid, session: session)
         if selectGeneral, let general = tree.first {
             sidebar.select(identifierPath: [general.identifier])
         }
@@ -219,6 +244,12 @@ final class SettingsWindowController: NSWindowController {
             }
         }
         return frame
+    }
+
+    /// The session's own values shown on Edit Session's General page changed (its tmux pane's
+    /// title or window's name). Other pages don't show them.
+    func sessionValuesDidChange() {
+        content.sessionValuesDidChange()
     }
 
     /// The profile changed somewhere the page wouldn't hear of it (a session's own profile
@@ -344,12 +375,35 @@ final class SettingsWindowController: NSWindowController {
         return windowWidth - sidebarWidth - navigationWidth - insets - titleWidth - DonateViewController.overhead
     }
 
-    /// The path to the page, such as “Pointer › General”, as text.
-    static func titlePath(_ places: [SettingsCategory]) -> String {
+    /// The path to the page, such as “Pointer › General”, as text. Under Profiles, the profile
+    /// chosen follows Profiles: “Profiles › Default › General”.
+    static func titlePath(_ places: [SettingsCategory], profileName: String? = nil) -> String {
         let separator = String(localized: "Settings.Window.PathSeparator",
                                defaultValue: " › ",
                                comment: "Between the parts of a path to a page in Settings, as in “Pointer › General”")
-        return places.map(\.title.string).joined(separator: separator)
+        var parts = places.map(\.title.string)
+        if let profileName, let index = places.firstIndex(where: \.isProfileScoped) {
+            parts.insert(profileName, at: index + 1)
+        }
+        return parts.joined(separator: separator)
+    }
+
+    /// The path to the place shown.
+    private var shownPath = [SettingsCategory]()
+
+    /// The name of the profile the pages under Profiles edit, where it's chosen from the list
+    /// (Edit Session edits the session's).
+    private var chosenProfileName: String? {
+        guard kind == .settings,
+              let guid = profileConditions.profileGuid,
+              let profile = content.profileList.model.bookmark(withGuid: guid) else {
+            return nil
+        }
+        return iTermProfilePreferences.string(forKey: KEY_NAME, inProfile: profile)
+    }
+
+    private func updateSubtitle() {
+        window?.subtitle = Self.titlePath(shownPath, profileName: chosenProfileName)
     }
 
     /// The paths to every page and placeholder.
@@ -407,6 +461,8 @@ final class SettingsWindowController: NSWindowController {
     /// Profiles changed. Only a change to the chosen profile's type matters here (this runs for
     /// every change, such as each step of a slider drag).
     private func profilesDidChange() {
+        // The chosen profile may have been renamed.
+        updateSubtitle()
         // A deleted chosen profile has no type. The list chooses another and says so.
         guard let guid = profileConditions.profileGuid,
               content.profileList.model.bookmark(withGuid: guid) != nil,
@@ -421,6 +477,7 @@ final class SettingsWindowController: NSWindowController {
     /// search results are for its type.
     private func profileDidChange(_ guid: String?) {
         profileConditions.profileGuid = guid
+        updateSubtitle()
         if persistent, kind == .settings, let guid {
             iTermUserDefaults.userDefaults().set(guid, forKey: Self.profileKey)
         }
@@ -434,7 +491,8 @@ final class SettingsWindowController: NSWindowController {
 
     private func show(_ location: SettingsSidebarViewController.Selection) {
         content.show(location.place, profileScoped: location.path.contains { $0.isProfileScoped })
-        window?.subtitle = Self.titlePath(location.path)
+        shownPath = location.path
+        updateSubtitle()
         if persistent {
             iTermUserDefaults.userDefaults().set(location.identifierPath, forKey: kind.selectionKey)
         }
@@ -474,6 +532,7 @@ extension SettingsWindowController: NSMenuItemValidation, NSWindowDelegate {
     }
 
     func windowWillClose(_ notification: Notification) {
+        content.commitPendingEdits()
         didClose?()
     }
 
@@ -748,10 +807,11 @@ final class SettingsSidebarViewController: NSViewController, NSOutlineViewDataSo
         outlineView.onMove = { [weak self] delta in
             self?.move(by: delta)
         }
-        let scrollView = NSScrollView()
+        let scrollView = SettingsSidebarScrollView()
         scrollView.documentView = outlineView
         scrollView.hasVerticalScroller = true
-        // With “Always” show scroll bars, still none when there's nothing to scroll.
+        // With “Always” show scroll bars, still none when there's nothing to scroll (but its
+        // room is kept).
         scrollView.autohidesScrollers = true
         scrollView.drawsBackground = false
         scrollView.translatesAutoresizingMaskIntoConstraints = false
@@ -801,6 +861,36 @@ final class SettingsSidebarViewController: NSViewController, NSOutlineViewDataSo
         ])
         self.view = view
         reloadNodes()
+        scrollerStyleObserver = NotificationCenter.default.addObserver(
+            forName: NSScroller.preferredScrollerStyleDidChangeNotification,
+            object: nil,
+            queue: .main) { [weak self] _ in
+                self?.updateChevronMargins()
+            }
+    }
+
+    private var scrollerStyleObserver: NSObjectProtocol?
+
+    deinit {
+        if let scrollerStyleObserver {
+            NotificationCenter.default.removeObserver(scrollerStyleObserver)
+        }
+    }
+
+    /// Where a chevron ends, from the row's trailing edge. With legacy scroll bars, their room
+    /// (kept even while hidden) already sets the chevrons off from the edge, so they go right up
+    /// to it; otherwise the image ends 6 points short. (The chevron's view has about 2 points
+    /// on each side of the image, for room to turn.)
+    static var chevronTrailingConstant: CGFloat {
+        NSScroller.preferredScrollerStyle == .legacy ? 2 : -4
+    }
+
+    private func updateChevronMargins() {
+        let constant = Self.chevronTrailingConstant
+        for row in 0..<outlineView.numberOfRows {
+            let cell = outlineView.view(atColumn: 0, row: row, makeIfNecessary: false) as? SettingsSidebarCellView
+            cell?.chevronTrailing?.constant = constant
+        }
     }
 
     // MARK: Search
@@ -914,6 +1004,7 @@ final class SettingsSidebarViewController: NSViewController, NSOutlineViewDataSo
             collapseOthers(outlineView)
             selectRowForSelection()
             changingOutline = false
+            updateChevrons()
             scrollToSelection()
             return
         }
@@ -931,9 +1022,12 @@ final class SettingsSidebarViewController: NSViewController, NSOutlineViewDataSo
         expandToSelection(outlineView)
         changingOutline = false
         guard !arriving.isEmpty || !leaving.isEmpty else {
+            updateChevrons()
             scrollToSelection()
             return
         }
+        // Chevrons turn as their rows come or go.
+        let turning = turningChevrons()
         for node in leaving {
             heightFractions[ObjectIdentifier(node)] = 1
         }
@@ -951,6 +1045,9 @@ final class SettingsSidebarViewController: NSViewController, NSOutlineViewDataSo
             }
             for run in leavingRuns {
                 reveal(run, 1 - progress)
+            }
+            for (chevron, from, to) in turning {
+                chevron.openness = from + (to - from) * progress
             }
             noteHeights(of: arriving + leaving)
         } completion: { [weak self] in
@@ -1041,8 +1138,7 @@ final class SettingsSidebarViewController: NSViewController, NSOutlineViewDataSo
     /// closed.
     private func listedNodes(_ nodes: [Node]) -> [Node] {
         nodes.flatMap { node -> [Node] in
-            let open = node.place.isCategory && selectedPath.starts(with: node.identifierPath)
-            return [node] + (open ? listedNodes(node.children) : [])
+            [node] + (isOpen(node) ? listedNodes(node.children) : [])
         }
     }
 
@@ -1264,38 +1360,54 @@ final class SettingsSidebarViewController: NSViewController, NSOutlineViewDataSo
         changingOutline
     }
 
-    func outlineViewItemDidExpand(_ notification: Notification) {
-        updateChevron(notification)
+    /// The chevrons of the rows on screen whose category is opening or closing: how open each
+    /// is now, and how open it's going to be. Only rows already on screen, so cells aren't made
+    /// afresh (a new cell starts where it should be).
+    private func turningChevrons() -> [(chevron: SettingsSidebarChevron, from: CGFloat, to: CGFloat)] {
+        (0..<outlineView.numberOfRows).compactMap { row in
+            guard let node = outlineView.item(atRow: row) as? Node,
+                  let cell = outlineView.view(atColumn: 0, row: row, makeIfNecessary: false) as? SettingsSidebarCellView,
+                  let chevron = cell.chevron else {
+                return nil
+            }
+            let target: CGFloat = isOpen(node) ? 1 : 0
+            return chevron.openness == target ? nil : (chevron, chevron.openness, target)
+        }
     }
 
-    func outlineViewItemDidCollapse(_ notification: Notification) {
-        updateChevron(notification)
+    /// Turns the chevrons to where they're going, without animating.
+    private func updateChevrons() {
+        for turning in turningChevrons() {
+            turning.chevron.openness = turning.to
+        }
     }
 
-    private func updateChevron(_ notification: Notification) {
-        guard let node = notification.userInfo?["NSObject"] as? Node else {
-            return
+    /// Whether a place's row is open: a category on the way to the selection, or the selection.
+    private func isOpen(_ node: Node) -> Bool {
+        node.place.isCategory && selectedPath.starts(with: node.identifierPath)
+    }
+
+    private func cell(_ identifierPath: [String]) -> SettingsSidebarCellView? {
+        guard let node = node(at: identifierPath) else {
+            return nil
         }
         let row = outlineView.row(forItem: node)
-        guard row >= 0,
-              let cell = outlineView.view(atColumn: 0, row: row, makeIfNecessary: false) as? SettingsSidebarCellView else {
-            return
+        guard row >= 0 else {
+            return nil
         }
-        cell.chevron?.isHidden = outlineView.isItemExpanded(node)
+        return outlineView.view(atColumn: 0, row: row, makeIfNecessary: false) as? SettingsSidebarCellView
     }
 
     /// Test hook: whether a place's row shows the chevron that says selecting it opens it, or nil
     /// if the row has no cell. Only rows already on screen, so the cell isn't made afresh.
     func showsChevron(_ identifierPath: [String]) -> Bool? {
-        guard let node = node(at: identifierPath) else {
-            return nil
-        }
-        let row = outlineView.row(forItem: node)
-        guard row >= 0,
-              let cell = outlineView.view(atColumn: 0, row: row, makeIfNecessary: false) as? SettingsSidebarCellView else {
-            return nil
-        }
-        return cell.chevron.map { !$0.isHidden } ?? false
+        cell(identifierPath).map { $0.chevron != nil }
+    }
+
+    /// Test hook: whether a place's chevron points down (its category is open), or nil if its
+    /// row has no cell or no chevron.
+    func chevronPointsDown(_ identifierPath: [String]) -> Bool? {
+        cell(identifierPath)?.chevron.map { $0.openness == 1 }
     }
 
     func outlineView(_ outlineView: NSOutlineView, viewFor tableColumn: NSTableColumn?, item: Any) -> NSView? {
@@ -1324,15 +1436,18 @@ final class SettingsSidebarViewController: NSViewController, NSOutlineViewDataSo
         if place.isCategory, !node.children.isEmpty,
            let image = NSImage(systemSymbolName: SFSymbol.chevronRight.rawValue, accessibilityDescription: nil)?
             .withSymbolConfiguration(.init(pointSize: 11, weight: .semibold)) {
-            // Says selecting it opens it (there are no disclosure triangles).
-            let chevron = NSImageView(image: image)
-            chevron.contentTintColor = .tertiaryLabelColor
+            // Says selecting it opens it (there are no disclosure triangles), and points down
+            // once it's open.
+            let chevron = SettingsSidebarChevron(image: image)
             chevron.translatesAutoresizingMaskIntoConstraints = false
-            chevron.isHidden = outlineView.isItemExpanded(node)
+            chevron.openness = isOpen(node) ? 1 : 0
             cell.addSubview(chevron)
             cell.chevron = chevron
+            let trailing = chevron.trailingAnchor.constraint(equalTo: cell.trailingAnchor,
+                                                             constant: Self.chevronTrailingConstant)
+            cell.chevronTrailing = trailing
             constraints += [
-                chevron.trailingAnchor.constraint(equalTo: cell.trailingAnchor, constant: -6),
+                trailing,
                 chevron.centerYAnchor.constraint(equalTo: content.centerYAnchor),
                 label.trailingAnchor.constraint(lessThanOrEqualTo: chevron.leadingAnchor, constant: -4),
             ]
@@ -1425,9 +1540,86 @@ final class SettingsSidebarRowAnimation {
     }
 }
 
-/// A row in the sidebar: a place's icon and title, and for a closed category, a chevron.
+/// The sidebar's scroll view. With legacy scroll bars, rows leave room for the scroll bar even
+/// while it's hidden, so the chevrons don't move left when the list grows enough to scroll.
+final class SettingsSidebarScrollView: NSScrollView {
+    /// The room kept for a hidden scroll bar.
+    var reservedScrollerWidth: CGFloat {
+        guard scrollerStyle == .legacy, hasVerticalScroller,
+              verticalScroller?.isHidden ?? true else {
+            return 0
+        }
+        return NSScroller.scrollerWidth(for: verticalScroller?.controlSize ?? .regular, scrollerStyle: .legacy)
+    }
+
+    override func tile() {
+        super.tile()
+        let reserved = reservedScrollerWidth
+        guard reserved > 0 else {
+            return
+        }
+        var frame = contentView.frame
+        frame.size.width = max(0, frame.width - reserved)
+        if userInterfaceLayoutDirection == .rightToLeft {
+            frame.origin.x += reserved
+        }
+        contentView.frame = frame
+    }
+}
+
+/// A row in the sidebar: a place's icon and title, and for a category, a chevron.
 final class SettingsSidebarCellView: NSTableCellView {
-    var chevron: NSImageView?
+    var chevron: SettingsSidebarChevron?
+    var chevronTrailing: NSLayoutConstraint?
+}
+
+/// A category's chevron: pointing right while it's closed, down while it's open, and turning
+/// in between.
+final class SettingsSidebarChevron: NSView {
+    private let imageView: NSImageView
+
+    /// 0 when closed (pointing right), 1 when open (pointing down).
+    var openness: CGFloat = 0 {
+        didSet {
+            placeImage()
+        }
+    }
+
+    init(image: NSImage) {
+        imageView = NSImageView(image: image)
+        imageView.contentTintColor = .tertiaryLabelColor
+        super.init(frame: NSRect(origin: .zero, size: image.size))
+        addSubview(imageView)
+        placeImage()
+    }
+
+    required init?(coder: NSCoder) {
+        it_fatalError("init(coder:) has not been implemented")
+    }
+
+    /// Room for the image pointing either way.
+    override var intrinsicContentSize: NSSize {
+        let size = imageView.image?.size ?? .zero
+        let side = max(size.width, size.height)
+        return NSSize(width: side, height: side)
+    }
+
+    override func layout() {
+        super.layout()
+        placeImage()
+    }
+
+    private func placeImage() {
+        let size = imageView.image?.size ?? .zero
+        // A frame set while turned would be the turned image's bounding box.
+        imageView.frameCenterRotation = 0
+        imageView.frame = NSRect(x: ((bounds.width - size.width) / 2).rounded(),
+                                 y: ((bounds.height - size.height) / 2).rounded(),
+                                 width: size.width,
+                                 height: size.height)
+        // Clockwise, from right to down.
+        imageView.frameCenterRotation = (isFlipped ? 90 : -90) * openness
+    }
 }
 
 /// The sidebar's outline, without disclosure triangles: selecting a category is the only way to
@@ -1509,6 +1701,8 @@ private extension Array where Element == SettingsCategory {
 /// Pages under Profiles have the list of profiles on their left, and edit the profile chosen
 /// there.
 final class SettingsContentViewController: NSViewController {
+    /// The line between the profile list and the page.
+    static let separatorWidth: CGFloat = 1
     private(set) var place: SettingsCategory?
     /// Pages already built, by identifier, so coming back to one doesn't build it again.
     private(set) var pages = [String: SettingsPageViewController]()
@@ -1531,6 +1725,8 @@ final class SettingsContentViewController: NSViewController {
     let showsProfileList: Bool
     /// The profile edited when there's no list.
     private var fixedProfileGuid: String?
+    /// The session whose profile that is.
+    private var editedSession: SettingsEditedSession?
 
     init(profileModel: ProfileModel = ProfileModel.sharedInstance(), showsProfileList: Bool = true) {
         profileList = SettingsProfileListViewController(model: profileModel)
@@ -1549,10 +1745,9 @@ final class SettingsContentViewController: NSViewController {
         profileColumn.isHidden = true
         if showsProfileList {
             addChild(profileList)
-            let separator = NSBox()
-            separator.boxType = .separator
+            let separator = SettingsVerticalSeparator()
             separator.translatesAutoresizingMaskIntoConstraints = false
-            separator.widthAnchor.constraint(equalToConstant: 1).isActive = true
+            separator.widthAnchor.constraint(equalToConstant: Self.separatorWidth).isActive = true
             profileColumn.setViews([profileList.view, separator], in: .leading)
             profileList.didSelect = { [weak self] guid in
                 self?.profileDidChange(guid)
@@ -1576,7 +1771,7 @@ final class SettingsContentViewController: NSViewController {
         NSLayoutConstraint.activate([
             profileColumn.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             // The list and its separator.
-            profileColumn.widthAnchor.constraint(equalToConstant: SettingsProfileListViewController.width + 1),
+            profileColumn.widthAnchor.constraint(equalToConstant: SettingsProfileListViewController.width + Self.separatorWidth),
             profileColumn.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
             profileColumn.bottomAnchor.constraint(equalTo: view.bottomAnchor),
             pageAtLeadingEdge!,
@@ -1595,15 +1790,29 @@ final class SettingsContentViewController: NSViewController {
     /// The profile chosen in the list, or the one given when there's no list.
     var profileGuid: String? { showsProfileList ? profileList.selectedGuid : fixedProfileGuid }
 
-    /// Edits this profile, when there's no list to choose one from.
-    func edit(profileGuid guid: String) {
+    /// Edits this session's profile, when there's no list to choose one from.
+    func edit(profileGuid guid: String, session: SettingsEditedSession) {
         it_assert(!showsProfileList, "The profile list chooses the profile")
         _ = view
-        guard guid != fixedProfileGuid else {
+        guard guid != fixedProfileGuid || session.scope !== editedSession?.scope
+                || session.isTmux != editedSession?.isTmux else {
             return
         }
         fixedProfileGuid = guid
+        editedSession = session
         profileDidChange(guid)
+    }
+
+    /// Edit Session's General page shows the session's own values; refreshes it if it's shown.
+    func sessionValuesDidChange() {
+        if let page = current as? SettingsPageViewController, page.page is EditSessionGeneralPage {
+            page.profileDidChangeElsewhere()
+        }
+    }
+
+    /// Stores edits in progress on the page shown.
+    func commitPendingEdits() {
+        (current as? SettingsPageViewController)?.commitPendingEdits()
     }
 
     /// Shows the edited profile's values again on the page shown. (Others catch up when shown.)
@@ -1678,7 +1887,7 @@ final class SettingsContentViewController: NSViewController {
                 next = made
             }
             if type.scope == .profile {
-                (next as? SettingsPageViewController)?.select(profileGuid: profileGuid)
+                (next as? SettingsPageViewController)?.select(profileGuid: profileGuid, session: editedSession)
             }
         case .classic(let location):
             let placeholder = SettingsPlaceholderViewController(place: place, inEditSession: !showsProfileList)
@@ -1723,7 +1932,7 @@ final class SettingsContentViewController: NSViewController {
 
     private func profileDidChange(_ guid: String?) {
         if let page = current as? SettingsPageViewController, type(of: page.page).scope == .profile {
-            page.select(profileGuid: guid)
+            page.select(profileGuid: guid, session: editedSession)
         }
         updateNoProfile()
         didSelectProfile?(guid)
@@ -1789,5 +1998,13 @@ final class SettingsPlaceholderViewController: NSViewController {
             stack.trailingAnchor.constraint(lessThanOrEqualTo: view.trailingAnchor, constant: -40),
         ])
         self.view = view
+    }
+}
+
+/// A vertical line the width of the view, in the system's separator color.
+final class SettingsVerticalSeparator: NSView {
+    override func draw(_ dirtyRect: NSRect) {
+        NSColor.separatorColor.setFill()
+        bounds.intersection(dirtyRect).fill(using: .sourceOver)
     }
 }

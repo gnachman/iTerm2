@@ -10,7 +10,10 @@
 import XCTest
 @testable import iTerm2SharedARC
 
-final class SettingsEditSessionTests: XCTestCase {
+final class SettingsEditSessionTests: XCTestCase, iTermObject {
+    func objectMethodRegistry() -> iTermBuiltInFunctions? { nil }
+    func objectScope() -> iTermVariableScope? { nil }
+
     private let browserGuid = "SettingsEditSessionTests.browser"
     private let terminalGuid = "SettingsEditSessionTests.terminal"
 
@@ -42,17 +45,29 @@ final class SettingsEditSessionTests: XCTestCase {
         return places
     }
 
+    /// The window opens tall enough for the General page, with room to spare for its rows that
+    /// can grow (the message offering a taller tab bar in place of Subtitle).
+    func testGeneralPageFitsTheDefaultHeight() throws {
+        let controller = makeController(makeModel())
+        let window = try XCTUnwrap(controller.window)
+        controller.edit(profileGuid: terminalGuid, selectGeneral: true)
+        window.contentView?.layoutSubtreeIfNeeded()
+        let scrollView = try XCTUnwrap(controller.content.shown?.view as? NSScrollView)
+        let document = try XCTUnwrap(scrollView.documentView)
+        XCTAssertLessThanOrEqual(document.frame.height + 20, scrollView.contentView.bounds.height)
+    }
+
     /// The session's General page first, then Profiles' other places, every one editing the
     /// session's profile.
     func testTreeIsProfilesPlacesWithTheSessionsGeneralPage() throws {
         let tree = SettingsNavigation.editSessionTree
         XCTAssertEqual(tree.map(\.identifier),
-                       ["session.general"] + (try profilePlaces()).map(\.identifier).filter { $0 != "profiles.general" })
+                       [EditSessionGeneralPage.identifier] + (try profilePlaces()).map(\.identifier).filter { $0 != "profiles.general" })
         XCTAssertTrue(tree.allSatisfy(\.isProfileScoped))
-        guard case .classic(let location) = tree[0].content else {
-            return XCTFail("The session's General page should open the classic panel")
+        guard case .page(let page) = tree[0].content else {
+            return XCTFail("The session's General page should be a page")
         }
-        XCTAssertEqual(location, .profilesGeneral)
+        XCTAssertTrue(page == EditSessionGeneralPage.self)
     }
 
     func testTitleIsEditSession() {
@@ -89,7 +104,7 @@ final class SettingsEditSessionTests: XCTestCase {
     func testPlacesFollowTheProfileGiven() {
         let controller = makeController(makeModel())
         controller.edit(profileGuid: terminalGuid, selectGeneral: true)
-        XCTAssertEqual(controller.selectedPlace?.identifier, "session.general")
+        XCTAssertEqual(controller.selectedPlace?.identifier, EditSessionGeneralPage.identifier)
         XCTAssertFalse(controller.sidebar.isListed([ProfilesWebPage.identifier]))
         controller.edit(profileGuid: browserGuid, selectGeneral: false)
         XCTAssertTrue(controller.sidebar.isListed([ProfilesWebPage.identifier]))
@@ -129,19 +144,19 @@ final class SettingsEditSessionTests: XCTestCase {
         XCTAssertNotEqual(checkbox.state, before)
     }
 
-    /// Placeholders open the classic panel at the session's profile: General at its General tab.
+    /// Placeholders open the classic panel at the session's profile.
     func testPlaceholdersOpenTheClassicPanelAtTheProfile() throws {
         let controller = makeController(makeModel())
         var opened = [SettingsClassicLocation]()
         controller.openClassic = { opened.append($0) }
         controller.edit(profileGuid: terminalGuid, selectGeneral: true)
-        for path in [["session.general"], ["profiles.colors"]] {
+        for path in [["profiles.window"], ["profiles.colors"]] {
             controller.select(identifierPath: path)
             let placeholder = try XCTUnwrap(controller.content.shown as? SettingsPlaceholderViewController)
             _ = placeholder.view
             placeholder.button?.performClick(nil)
         }
-        XCTAssertEqual(opened, [.inProfile(terminalGuid, .profilesGeneral),
+        XCTAssertEqual(opened, [.inProfile(terminalGuid, .setting("Custom Tab Title")),
                                 .inProfile(terminalGuid, .setting("Use Tab Color"))])
     }
 
@@ -198,7 +213,8 @@ final class SettingsEditSessionTests: XCTestCase {
     /// Edit Session's placeholders say they open the classic Edit Session panel, not Settings.
     func testPlaceholderSaysEditSession() throws {
         let controller = makeController(makeModel())
-        controller.edit(profileGuid: terminalGuid, selectGeneral: true)
+        controller.edit(profileGuid: terminalGuid, selectGeneral: false)
+        controller.select(identifierPath: ["profiles.colors"])
         let placeholder = try XCTUnwrap(controller.content.shown as? SettingsPlaceholderViewController)
         _ = placeholder.view
         let settings = SettingsPlaceholderViewController(place: placeholder.place)
@@ -253,5 +269,35 @@ final class SettingsEditSessionTests: XCTestCase {
         // Filling the screen's height, it can't step either way.
         let tall = NSRect(x: 100, y: 0, width: 935, height: 750)
         XCTAssertEqual(SettingsWindowController.frame(tall, avoiding: tall, within: screen), tall)
+    }
+
+    /// Pages in Edit Session know they're editing a session, and whether it's a tmux session
+    /// (for settings that don't apply to one), and can reach its tab and window.
+    func testPagesKnowTheSessionTheyEdit() throws {
+        let controller = makeController(makeModel())
+        let scope = iTermVariableScope.newSessionScope(with: iTermVariables(context: .session, owner: self))
+        controller.edit(profileGuid: browserGuid, session: SettingsEditedSession(scope: scope, isTmux: true),
+                        selectGeneral: true)
+        let general = try XCTUnwrap(controller.content.shown as? SettingsPageViewController)
+        XCTAssertTrue(general.isEditingCurrentSession)
+        XCTAssertTrue(general.isEditingTmuxSession)
+        XCTAssertTrue(general.editedSession?.scope === scope)
+        controller.select(identifierPath: [ProfilesWebPage.identifier])
+        let web = try XCTUnwrap(controller.content.shown as? SettingsPageViewController)
+        XCTAssertTrue(web.isEditingTmuxSession)
+
+        // Following another session.
+        controller.edit(profileGuid: browserGuid, session: SettingsEditedSession(scope: scope, isTmux: false),
+                        selectGeneral: false)
+        XCTAssertFalse(web.isEditingTmuxSession)
+        withExtendedLifetime(scope) {}
+
+        // Settings' pages edit shared profiles.
+        let settings = SettingsWindowController(tree: SettingsNavigation.tree, persistent: false,
+                                                search: StubSearch(), profileModel: makeModel())
+        settings.content.profileList.select(guid: browserGuid)
+        settings.select(identifierPath: ["profiles", ProfilesWebPage.identifier])
+        let shared = try XCTUnwrap(settings.content.shown as? SettingsPageViewController)
+        XCTAssertFalse(shared.isEditingCurrentSession)
     }
 }

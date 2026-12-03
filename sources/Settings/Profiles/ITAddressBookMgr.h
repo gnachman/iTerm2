@@ -564,7 +564,8 @@ typedef NS_OPTIONS(NSUInteger, iTermTitleComponents) {
 // omitting AI from one such mask silently broke the popup's mutual exclusion once
 // before. NOT the same as "a session name is already visible" (which also
 // counts TemporarySessionName and excludes AI) - that is a different concept, spelled
-// out at its own site.
+// out at its own site. Swift can't see this macro: TitleComponentsMenu.nameGroup repeats it, so
+// change both together.
 #define iTermTitleComponentsNameGroup \
     (iTermTitleComponentsSessionName | \
      iTermTitleComponentsProfileName | \

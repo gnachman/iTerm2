@@ -22,13 +22,17 @@ final class SettingsLegacyPageTests: XCTestCase {
         /// The page is the container's whole view (a profile pane, whose tab is in the Profiles
         /// pane's tab view), not one of its tabs.
         var isWholeView = false
+        /// Strings the page shows on purpose that the XIB doesn't, and the XIB's that it replaces.
+        var onlyInPage = Set<String>()
+        var onlyInXib = Set<String>()
     }
 
     private let conversions = [
         Conversion(page: PointerGeneralPage.self, container: PointerPreferencesViewController.self, tabLabel: "General"),
         Conversion(page: AppearancePanesPage.self, container: AppearancePreferencesViewController.self, tabLabel: "Panes"),
+        // The zoom slider has a section header, as the checkbox rows do.
         Conversion(page: ProfilesWebPage.self, container: ProfilesWebPreferencesViewController.self, tabLabel: "Web",
-                   isWholeView: true),
+                   isWholeView: true, onlyInPage: ["Page Zoom", "Zoom Level:"], onlyInXib: ["Page Zoom:"]),
     ]
 
     private static let repositoryRoot = URL(fileURLWithPath: #filePath)
@@ -119,8 +123,10 @@ final class SettingsLegacyPageTests: XCTestCase {
             }
             let pageStrings = Set(resources.map { Self.normalized(String(localized: $0)) }).subtracting(displayNames)
             let xibStrings = Set(([conversion.tabLabel] + Self.strings(in: tabView)).map(Self.normalized))
-            XCTAssertEqual(pageStrings.subtracting(xibStrings), [], "\(conversion.page.identifier): not in the XIB")
-            XCTAssertEqual(xibStrings.subtracting(pageStrings), [], "\(conversion.page.identifier): not in the page")
+            XCTAssertEqual(pageStrings.subtracting(xibStrings), Set(conversion.onlyInPage.map(Self.normalized)),
+                           "\(conversion.page.identifier): not in the XIB")
+            XCTAssertEqual(xibStrings.subtracting(pageStrings), Set(conversion.onlyInXib.map(Self.normalized)),
+                           "\(conversion.page.identifier): not in the page")
         }
     }
 

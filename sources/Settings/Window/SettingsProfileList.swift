@@ -5,16 +5,19 @@
 //  The list of profiles on the left of the new Settings window's content area, shown for pages
 //  under Profiles (docs/settings-rewrite.md, “Window and navigation”). The pages edit the
 //  profile chosen here. It's the classic window's ProfileListView, with its filter field and tags.
+//  The filter field, the tags toggle and the buttons share a row above the list; the field takes
+//  the whole row while it's being typed in.
 //
 
 import AppKit
 
 final class SettingsProfileListViewController: NSViewController, ProfileListViewDelegate {
-    static let width: CGFloat = 200
+    /// Room for the filter field with the tags toggle and the buttons beside it.
+    static let width: CGFloat = 270
     /// Between the column's edges and what's in it.
     private static let inset: CGFloat = 10
 
-    /// The segments of the control under the list, at its right.
+    /// The segments of the control after the tags toggle.
     enum Segment: Int, CaseIterable {
         case add, remove, actions
     }
@@ -26,9 +29,9 @@ final class SettingsProfileListViewController: NSViewController, ProfileListView
     private(set) var searchField: NSSearchField?
     /// The search field, or the glass it's on: what the window lines up with the sidebar's field.
     private(set) var searchArea: NSView?
-    /// Shows and hides the list of tags, under the list at its left.
+    /// Shows and hides the list of tags, after the filter field.
     let tagsToggle = NSSegmentedControl()
-    /// +, − and the actions menu, under the list at its right.
+    /// +, − and the actions menu, after the tags toggle.
     let buttons = NSSegmentedControl()
     /// The menu of the actions segment.
     let actionsMenu = NSMenu()
@@ -55,15 +58,30 @@ final class SettingsProfileListViewController: NSViewController, ProfileListView
             it_fatalError("Couldn't make the profile list")
         }
         listView.delegate = self
+        // Here, the default profile's star is at the right of its row.
+        listView.defaultStarAtTrailingEdge = true
         listView.translatesAutoresizingMaskIntoConstraints = false
         listView.setAccessibilityIdentifier("profileList")
         // One column each, so no headers.
         listView.tableView().headerView = nil
         listView.tagsTableView().headerView = nil
-        // No scroll bar track when there's nothing to scroll.
-        listView.forceOverlayScroller()
+        // A plain list, like the sidebar, rather than a table in a box. (Not the source list
+        // style: it sets each row's font, which would make a profile's line of tags as big as
+        // its name and push it out of its row.)
+        for table in [listView.tableView(), listView.tagsTableView()] {
+            table?.backgroundColor = .clear
+            if let scrollView = table?.enclosingScrollView {
+                scrollView.borderType = .noBorder
+                scrollView.drawsBackground = false
+                // No scroll bar track when there's nothing to scroll. The scroll bars follow the
+                // system's setting rather than always being overlay ones.
+                scrollView.autohidesScrollers = true
+            }
+        }
         // Side by side, the tags and the profiles would share a narrow column.
         listView.tagsAbove = true
+        // A line between the tags and the profiles.
+        listView.tagsSplitView.dividerStyle = .thin
         self.listView = listView
 
         guard let searchField = listView.searchField else {
@@ -73,6 +91,9 @@ final class SettingsProfileListViewController: NSViewController, ProfileListView
         listView.searchFieldPlacedElsewhere = true
         searchField.translatesAutoresizingMaskIntoConstraints = false
         searchField.setAccessibilityIdentifier("profileSearch")
+        searchField.placeholderString = String(localized: "Settings.ProfileList.FilterPlaceholder",
+                                               defaultValue: "Filter Profiles",
+                                               comment: "Placeholder in the field above the profile list in Settings that filters which profiles are listed")
         self.searchField = searchField
         let searchContainer = Self.glass(around: searchField)
         searchArea = searchContainer
@@ -104,40 +125,126 @@ final class SettingsProfileListViewController: NSViewController, ProfileListView
             self?.updateButtons()
         }
 
-        let bar = NSStackView(views: [tagsToggle, NSView(), buttons])
-        bar.orientation = .horizontal
-        bar.spacing = 4
+        // The tags toggle and the buttons, at the right of the row.
+        let controls = NSStackView(views: [tagsToggle, buttons])
+        controls.orientation = .horizontal
+        controls.alignment = .centerY
+        controls.spacing = Self.gap
+        controls.translatesAutoresizingMaskIntoConstraints = false
+        self.controls = controls
+        // The field is in front, so it covers the controls as it grows over them.
+        let bar = NSView()
         bar.translatesAutoresizingMaskIntoConstraints = false
-        // As tall as its buttons. Otherwise it stretches to give the profiles' split view what
-        // it prefers, so dragging the tags smaller moves the list up instead of making it taller.
-        bar.setHuggingPriority(.required, for: .vertical)
+        bar.addSubview(controls)
+        bar.addSubview(searchContainer)
+        // The field ends before the controls, or at the end of the row while it's being typed
+        // in. Animated (see updateSearchFieldExpansion).
+        let searchTrailing = searchContainer.trailingAnchor.constraint(
+            equalTo: bar.trailingAnchor, constant: -(controls.fittingSize.width + Self.gap))
+        self.searchTrailing = searchTrailing
+        // As tall as what's in it. Otherwise it stretches to give the profiles' split view what
+        // it prefers, so dragging the tags smaller moves the list down instead of making it taller.
+        let hug = bar.heightAnchor.constraint(equalToConstant: 0)
+        hug.priority = .defaultLow
+        NSLayoutConstraint.activate([
+            searchContainer.leadingAnchor.constraint(equalTo: bar.leadingAnchor),
+            searchTrailing,
+            searchContainer.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
+            controls.trailingAnchor.constraint(equalTo: bar.trailingAnchor),
+            controls.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
+            bar.heightAnchor.constraint(greaterThanOrEqualTo: searchContainer.heightAnchor),
+            bar.heightAnchor.constraint(greaterThanOrEqualTo: controls.heightAnchor),
+            hug,
+        ])
         self.bar = bar
 
         let view = SettingsKeyEquivalentView()
         // A segment's menu doesn't handle its items' key equivalents (Duplicate Profile's ⌘=).
         view.keyEquivalentMenu = actionsMenu
-        view.addSubview(searchContainer)
-        view.addSubview(listView)
+        view.windowDidChange = { [weak self] window in
+            self?.observeFirstResponder(of: window)
+        }
         view.addSubview(bar)
-        let searchTop = searchContainer.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 8)
+        view.addSubview(listView)
+        let barTop = bar.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 8)
         // The window lines the field up with the sidebar's search field instead, when it can.
-        searchTop.priority = NSLayoutConstraint.Priority.defaultLow
+        barTop.priority = NSLayoutConstraint.Priority.defaultLow
         NSLayoutConstraint.activate([
             view.widthAnchor.constraint(equalToConstant: Self.width),
-            searchTop,
-            searchContainer.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: Self.inset),
-            searchContainer.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -Self.inset),
-            listView.topAnchor.constraint(equalTo: searchContainer.bottomAnchor, constant: 8),
-            listView.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: Self.inset),
-            listView.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -Self.inset),
-            bar.topAnchor.constraint(equalTo: listView.bottomAnchor, constant: 8),
+            barTop,
             bar.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: Self.inset),
             bar.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -Self.inset),
+            listView.topAnchor.constraint(equalTo: bar.bottomAnchor, constant: 8),
+            listView.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: Self.inset),
+            listView.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -Self.inset),
             // Clear of the window's rounded bottom corners.
-            bar.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -7),
+            listView.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -Self.inset),
         ])
         self.view = view
     }
+
+    // MARK: - The filter field taking the row
+
+    private var firstResponderObservation: NSKeyValueObservation?
+    /// Whether the filter field has the row to itself, the tags toggle and buttons hidden.
+    private(set) var searchFieldExpanded = false
+
+    private func observeFirstResponder(of window: NSWindow?) {
+        firstResponderObservation = window?.observe(\.firstResponder, options: [.new]) { [weak self] _, _ in
+            // Once the change is done: a field editor that's just become first responder
+            // doesn't know its field yet.
+            DispatchQueue.main.async {
+                self?.updateSearchFieldExpansion()
+            }
+        }
+        updateSearchFieldExpansion()
+    }
+
+    /// While the filter field is being typed in, it takes the row.
+    private func updateSearchFieldExpansion() {
+        let responder = view.window?.firstResponder
+        let editing = searchField.map { field in
+            responder === field || ((responder as? NSText)?.delegate as AnyObject?) === field
+        } ?? false
+        guard editing != searchFieldExpanded else {
+            return
+        }
+        DLog("Filter field \(editing ? "takes" : "gives back") the row")
+        searchFieldExpanded = editing
+        guard let controls, let searchTrailing else {
+            return
+        }
+        let trailing = editing ? 0 : -(controls.fittingSize.width + Self.gap)
+        let animate = view.window?.isVisible == true && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        guard animate else {
+            searchTrailing.constant = trailing
+            controls.isHidden = editing
+            controls.alphaValue = 1
+            return
+        }
+        // The field grows over the controls as they fade, or shrinks back as they reappear.
+        // Hidden once covered, so they can't be clicked or reached by VoiceOver.
+        controls.isHidden = false
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0.2
+            context.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            searchTrailing.animator().constant = trailing
+            controls.animator().alphaValue = editing ? 0 : 1
+        } completionHandler: { [weak self] in
+            guard let self, self.searchFieldExpanded == editing else {
+                return
+            }
+            controls.isHidden = editing
+            controls.alphaValue = 1
+        }
+    }
+
+    /// Between the field and the controls, and between the controls.
+    private static let gap: CGFloat = 6
+    /// The tags toggle and the buttons.
+    private var controls: NSStackView?
+    /// The field's trailing edge: before the controls, or at the end of the row.
+    private var searchTrailing: NSLayoutConstraint?
 
     /// The search field on glass, where there is glass.
     private static func glass(around field: NSSearchField) -> NSView {
@@ -163,8 +270,8 @@ final class SettingsProfileListViewController: NSViewController, ProfileListView
         NSImage(systemSymbolName: symbol.rawValue, accessibilityDescription: description)
     }
 
-    /// The bar under the list.
-    private(set) var bar: NSStackView?
+    /// The row above the list: the filter field, the tags toggle and the buttons.
+    private(set) var bar: NSView?
     /// What the buttons do (shared with the classic window).
     private(set) var actions: ProfileListActions?
     private var modelObserver: NSObjectProtocol?
@@ -275,7 +382,9 @@ final class SettingsProfileListViewController: NSViewController, ProfileListView
         for i in 0..<Segment.actions.rawValue {
             x += buttons.width(forSegment: i)
         }
-        actionsMenu.popUp(positioning: nil, at: NSPoint(x: x, y: buttons.bounds.maxY + 4), in: buttons)
+        // Below the control.
+        let y = buttons.isFlipped ? buttons.bounds.maxY + 4 : buttons.bounds.minY - 4
+        actionsMenu.popUp(positioning: nil, at: NSPoint(x: x, y: y), in: buttons)
     }
 
     @objc private func tagsToggleClicked(_ sender: Any?) {
@@ -388,6 +497,13 @@ final class SettingsProfileConditionContext: SettingsConditionContext {
 /// button would for its own menu.
 final class SettingsKeyEquivalentView: NSView {
     weak var keyEquivalentMenu: NSMenu?
+    /// The view moved to another window, or out of one.
+    var windowDidChange: ((NSWindow?) -> Void)?
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        windowDidChange?(window)
+    }
 
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         if let menu = keyEquivalentMenu {

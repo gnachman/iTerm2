@@ -149,6 +149,9 @@ Improvements:
 - The tags beside the profile list in Settings >
   Profiles now reopen at the size you left them,
   as long as the window has room.
+- Profile lists show each profile’s tags as
+  colored capsules under its name. A tag too long
+  to fit is shortened rather than hidden.
 
 Bug Fixes:
 - With tabs on the left or right, clicking a

@@ -523,6 +523,15 @@ extension SettingsNode {
                         placeholder: placeholder.map { .localized($0) }))
     }
 
+    /// A text field whose string isn't stored under one key (such as a tab's title).
+    static func textField(synthetic id: String, placeholder: LocalizedStringResource? = nil,
+                          get: @escaping (SettingsNodeContext) -> String,
+                          set: @escaping (SettingsNodeContext, String) -> Void) -> Self {
+        Self(.textField(binding: .synthetic(id: id, get: { get($0) }, set: { set($0, ($1 as? String) ?? "") }),
+                        format: .string(secure: false, multiline: false),
+                        placeholder: placeholder.map { .localized($0) }))
+    }
+
     static func textField(_ key: GlobalKey<Int>, range: ClosedRange<Int>, unsigned: Bool = false,
                           placeholder: LocalizedStringResource? = nil) -> Self {
         Self(.textField(binding: .setting(SettingReference(key)), format: .integer(range, unsigned: unsigned),

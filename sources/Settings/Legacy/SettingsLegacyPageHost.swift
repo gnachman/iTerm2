@@ -265,6 +265,7 @@ extension SettingsLegacyPageHost: PageContext {
     var profileType: ProfileType? { profilePane?.profileType }
     var isEditingCurrentSession: Bool { false }
     var isEditingTmuxSession: Bool { false }
+    var editedSession: SettingsEditedSession? { nil }
 
     func value(of setting: SettingReference) -> Any? {
         switch setting.scope {

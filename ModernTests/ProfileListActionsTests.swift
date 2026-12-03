@@ -123,6 +123,87 @@ final class ProfileListActionsTests: XCTestCase, iTermWarningHandler {
 
     // MARK: - The new window's buttons
 
+    /// Shows the new window's list in a window, laid out and drawn.
+    private func showList(_ list: SettingsProfileListViewController) -> NSWindow {
+        let window = NSWindow(contentRect: NSRect(x: -10000, y: -10000, width: SettingsProfileListViewController.width, height: 500),
+                              styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = list.view
+        window.orderFront(nil)
+        list.view.layoutSubtreeIfNeeded()
+        window.displayIfNeeded()
+        return window
+    }
+
+    private func cell(_ list: SettingsProfileListViewController, guid: String) throws -> ProfileListCellView {
+        let listView = try XCTUnwrap(list.listView)
+        let table = try XCTUnwrap(listView.tableView())
+        let row = try XCTUnwrap((0..<table.numberOfRows).first {
+            listView.dataSource().profile(at: Int32($0))?[KEY_GUID] as? String == guid
+        })
+        return try XCTUnwrap(table.view(atColumn: 0, row: row, makeIfNecessary: true) as? ProfileListCellView)
+    }
+
+    /// In the new window, a profile's tags show under its name, and the default profile's star
+    /// is at the right rather than before the name. The list is drawn plainly: no border and no
+    /// background of its own, with a thin line between the tags and the profiles.
+    func testNewWindowListRows() throws {
+        let list = SettingsProfileListViewController(model: makeModel())
+        let window = showList(list)
+        defer {
+            window.orderOut(nil)
+        }
+        let listView = try XCTUnwrap(list.listView)
+        let scrollView = try XCTUnwrap(listView.tableView().enclosingScrollView)
+        XCTAssertEqual(scrollView.borderType, .noBorder)
+        XCTAssertFalse(scrollView.drawsBackground)
+        XCTAssertEqual(listView.tagsSplitView.dividerStyle, .thin)
+
+        let alpha = try cell(list, guid: "a")
+        XCTAssertEqual(alpha.tagsShown, ["work"])
+        XCTAssertTrue(alpha.showsStar)
+        XCTAssertFalse(alpha.textField?.stringValue.contains("★") ?? true)
+        alpha.layoutSubtreeIfNeeded()
+        XCTAssertEqual(alpha.starFrame.maxX, alpha.bounds.maxX - 4, accuracy: 1)
+        XCTAssertGreaterThan(alpha.fittingSize.height, try cell(list, guid: "b").fittingSize.height,
+                             "A row with tags is taller")
+        let beta = try cell(list, guid: "b")
+        XCTAssertEqual(beta.tagsShown, [])
+        XCTAssertFalse(beta.showsStar)
+    }
+
+    /// Tags that don't fit, including one long one, draw without trouble.
+    func testManyTagsDraw() {
+        let cell = ProfileListCellView(name: NSAttributedString(string: "Name"),
+                                       tags: ["work", "production-database-cluster", "x", "y"],
+                                       filter: "work",
+                                       tagFont: NSFont.systemFont(ofSize: 10),
+                                       showsStar: true)
+        cell.frame = NSRect(x: 0, y: 0, width: 150, height: cell.fittingSize.height)
+        cell.layoutSubtreeIfNeeded()
+        let rep = cell.bitmapImageRepForCachingDisplay(in: cell.bounds)
+        XCTAssertNotNil(rep)
+        if let rep {
+            cell.cacheDisplay(in: cell.bounds, to: rep)
+        }
+        XCTAssertEqual(cell.tagsShown.count, 4)
+    }
+
+    /// Other profile lists show tags the same way, but keep the default profile's star before
+    /// its name.
+    func testOtherListsShowTagsWithTheStarBeforeTheName() throws {
+        let (_, listView) = makeActions(makeModel())
+        let table = try XCTUnwrap(listView.tableView())
+        let row = try XCTUnwrap((0..<table.numberOfRows).first {
+            listView.dataSource().profile(at: Int32($0))?[KEY_GUID] as? String == "a"
+        })
+        let view = try XCTUnwrap(table.delegate?.tableView?(table, viewFor: table.tableColumns[0], row: row) as? ProfileListCellView)
+        XCTAssertEqual(view.tagsShown, ["work"])
+        XCTAssertFalse(view.showsStar)
+        let text = try XCTUnwrap(view.textField?.stringValue)
+        XCTAssertTrue(text.hasPrefix("★ "), text)
+    }
+
     func testNewWindowListHasTheButtonsAndMenu() throws {
         let model = makeModel()
         let list = SettingsProfileListViewController(model: model)
@@ -134,10 +215,11 @@ final class ProfileListActionsTests: XCTestCase, iTermWarningHandler {
         let descriptions = (0..<list.buttons.segmentCount).map { list.buttons.image(forSegment: $0)?.accessibilityDescription }
         XCTAssertEqual(descriptions, ["New Profile", "Delete Profile", "Other Actions…"])
         XCTAssertTrue(list.buttons.menu(forSegment: SettingsProfileListViewController.Segment.actions.rawValue) === list.actionsMenu)
-        // The tags toggle is at the left of the bar, the buttons at the right.
-        let bar = try XCTUnwrap(list.tagsToggle.superview as? NSStackView)
-        XCTAssertTrue(bar.arrangedSubviews.first === list.tagsToggle)
-        XCTAssertTrue(bar.arrangedSubviews.last === list.buttons)
+        // The tags toggle, then the buttons, after the filter field.
+        let controls = try XCTUnwrap(list.tagsToggle.superview as? NSStackView)
+        XCTAssertEqual(controls.arrangedSubviews.map { ObjectIdentifier($0) },
+                       [ObjectIdentifier(list.tagsToggle), ObjectIdentifier(list.buttons)])
+        XCTAssertTrue(controls.superview === list.searchArea?.superview)
         XCTAssertEqual(list.tagsToggle.image(forSegment: 0)?.accessibilityDescription, "Tags")
 
         let titles = list.actionsMenu.items.map { $0.isSeparatorItem ? "---" : $0.title }
@@ -224,7 +306,7 @@ final class ProfileListActionsTests: XCTestCase, iTermWarningHandler {
             XCTAssertEqual(tags.frame.height, position, accuracy: 1, frames)
             XCTAssertEqual(profiles.frame.height, split.bounds.height - position - split.dividerThickness,
                            accuracy: 1, frames)
-            // The bar under the list stays as tall as its buttons rather than taking up the slack.
+            // The row above the list stays as tall as what's in it rather than taking up the slack.
             let bar = try XCTUnwrap(list.bar)
             XCTAssertEqual(bar.frame.height, bar.fittingSize.height, accuracy: 1)
         }

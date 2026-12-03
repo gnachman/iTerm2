@@ -10,10 +10,21 @@
 
 import AppKit
 
+/// The session Edit Session edits, for pages that change more than its profile (its tab's
+/// title, say).
+struct SettingsEditedSession {
+    /// The session's variables, and its tab's and window's. It goes away with the session.
+    weak var scope: (iTermVariableScope & iTermSessionScope)?
+    var isTmux = false
+}
+
 /// What a page's host provides. Use it on the main thread.
 protocol PageContext: SettingsNodeContext {
     /// The unique identifier (guid) of the profile being edited, for a page of profile settings.
     var profileIdentifier: String? { get }
+
+    /// The session being edited, in Edit Session; nil elsewhere.
+    var editedSession: SettingsEditedSession? { get }
 
     /// Shows the control for a setting, wherever it is.
     func reveal(_ setting: SettingReference)
@@ -94,8 +105,6 @@ enum SettingsClassicLocation: Equatable {
     case setting(String)
     /// A pane, for tabs with no settings to find them by.
     case pane(Pane)
-    /// Profiles › General, at its General tab (Edit Session's General page is there).
-    case profilesGeneral
     /// A place under Profiles, with this profile (by guid) chosen.
     indirect case inProfile(String, SettingsClassicLocation)
 }

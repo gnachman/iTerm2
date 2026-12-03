@@ -347,6 +347,7 @@ final class FakeSettingsConditionContext: PageContext {
     var isEditingCurrentSession = false
     var isEditingTmuxSession = false
     var profileIdentifier: String?
+    var editedSession: SettingsEditedSession?
     var revealed = [String]()
 
     func value(of setting: SettingReference) -> Any? {

@@ -18,14 +18,18 @@ final class ProfilesWebPage: SettingsPage {
 
     func define() -> [SettingsNode] {
         [
-            .row(LocalizedStringResource("Settings.Profiles.Web.PageZoom",
-                                         defaultValue: "Page Zoom:",
-                                         comment: "Label for a slider choosing how much web pages are magnified, in percent"),
-                 .slider(.browserZoom, range: 5...500)
-                    .displayName(LocalizedStringResource("Settings.Profiles.Web.PageZoom.DisplayName",
-                                                         defaultValue: "Browser page zoom",
-                                                         comment: "Name of the web page zoom setting in Settings search results"))
-                    .xib("browserPageZoom")),
+            .section(LocalizedStringResource("Settings.Profiles.Web.PageZoomSection",
+                                             defaultValue: "Page Zoom",
+                                             comment: "Header of a section of browser profile settings about how much web pages are magnified"), [
+                .row(LocalizedStringResource("Settings.Profiles.Web.ZoomLevel",
+                                             defaultValue: "Zoom Level:",
+                                             comment: "Label for a slider choosing how much web pages are magnified, in percent"),
+                     .slider(.browserZoom, range: 5...500)
+                        .displayName(LocalizedStringResource("Settings.Profiles.Web.PageZoom.DisplayName",
+                                                             defaultValue: "Browser page zoom",
+                                                             comment: "Name of the web page zoom setting in Settings search results"))
+                        .xib("browserPageZoom")),
+            ]),
             .row(LocalizedStringResource("Settings.Profiles.Web.Privacy",
                                          defaultValue: "Privacy:",
                                          comment: "Label for a setting about what a browser profile saves"), [

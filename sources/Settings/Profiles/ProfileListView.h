@@ -78,6 +78,10 @@ extern NSString *const kProfileWasDeletedNotification;
 @property(nonatomic) BOOL searchFieldPlacedElsewhere;
 // When YES, the tags are shown above the list rather than beside it.
 @property(nonatomic) BOOL tagsAbove;
+// When YES, the default profile's star is at the right of its row rather than before its name.
+@property(nonatomic) BOOL defaultStarAtTrailingEdge;
+// Holds the tags and the profiles.
+@property(nonatomic, readonly) NSSplitView *tagsSplitView;
 
 - (instancetype)initWithFrame:(NSRect)frameRect model:(ProfileModel*)dataSource;
 - (instancetype)initWithFrame:(NSRect)frameRect model:(ProfileModel*)dataSource font:(NSFont *)font;

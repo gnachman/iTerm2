@@ -82,7 +82,7 @@ enum SettingsNavigation {
               case .categories(let places) = profiles.content else {
             it_fatalError("No Profiles category")
         }
-        let general = classic("session.general", LocalizedStringResource("Settings.Navigation.Session.General", defaultValue: "General", comment: "Title of General in the Edit Session window's sidebar, for the session's name, badge, titles and profile"), .profilesGeneral)
+        let general = SettingsCategory.page(EditSessionGeneralPage.self)
         return ([general] + places.filter { $0.identifier != "profiles.general" }).map { place in
             var copy = place
             copy.isProfileScoped = true
@@ -94,7 +94,7 @@ enum SettingsNavigation {
     }()
 
     private static let editSessionIcons: [String: SFSymbol] = [
-        "session.general": .gearshape,
+        EditSessionGeneralPage.identifier: .gearshape,
         "profiles.colors": .paintpalette,
         "profiles.text": .textformat,
         ProfilesWebPage.identifier: .globe,

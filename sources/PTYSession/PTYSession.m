@@ -11213,6 +11213,8 @@ typedef NS_ENUM(NSUInteger, PTYSessionTmuxReport) {
         // making the pane content visibly bounce.
         [self setSessionSpecificProfileValues:@{ KEY_TMUX_PANE_TITLE: title ?: @""} reload:NO];
         [self.delegate sessionDidUpdatePaneTitle:self];
+        // The new Edit Session window shows the pane title as the session's name while open.
+        [iTermSettingsRouter editSessionValuesDidChangeForProfileGuid:_profile[KEY_GUID]];
     }
 }
 

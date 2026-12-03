@@ -717,57 +717,13 @@ andEditComponentWithIdentifier:(NSString *)identifier
 
 - (IBAction)copyToProfile:(id)sender {
     Profile *sourceProfile = [self selectedProfile];
-    if (!sourceProfile) {
+    NSString *profileGuid = [_generalViewController selectedGuid];
+    if (!sourceProfile[KEY_GUID] || !profileGuid) {
         return;
     }
-
-    NSString* sourceGuid = sourceProfile[KEY_GUID];
-    if (!sourceGuid) {
-        return;
-    }
-
-    NSString* profileGuid = [_generalViewController selectedGuid];
-    Profile* destination = [[ProfileModel sharedInstance] bookmarkWithGuid:profileGuid];
-    if (!destination) {
-        return;
-    }
-
-    NSString *title =
-        [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"ProfilePreferences.ReplaceProfileConfirmation", nil, [NSBundle mainBundle], @"Replace profile “%@” with the current session's settings?", @"Confirmation prompt when copying current settings to a profile. %@ is the destination profile name."),
-            [iTermProfilePreferences stringForKey:KEY_NAME inProfile:destination]];
-    if ([iTermWarning showWarningWithTitle:title
-                                   actions:@[ NSLocalizedStringWithDefaultValue(@"ProfilePreferences.Replace", nil, [NSBundle mainBundle], @"Replace", @"Button to replace a profile"), iTermLocalizedCancel() ]
-                                 identifier:@"NoSyncReplaceProfileWarning"
-                               silenceable:kiTermWarningTypePermanentlySilenceable
-                                    window:self.view.window] == kiTermWarningSelection1) {
-        return;
-    }
-    if (destination.profileIsDynamic) {
-        [self showDynamicProfileWarning];
-    }
-
-    NSMutableDictionary* copyOfSource = [sourceProfile mutableCopy];
-    [copyOfSource setObject:profileGuid forKey:KEY_GUID];
-    [copyOfSource removeObjectForKey:KEY_ORIGINAL_GUID];
-    [copyOfSource removeObjectForKey:KEY_SESSION_HOTKEY];
-    NSArray<NSDictionary *> *triggers = copyOfSource[KEY_TRIGGERS];
-    if (triggers) {
-        // Remove performance stats since those are only meaningful for this session.
-        triggers = [triggers mapWithBlock:^id _Nullable(NSDictionary *trigger) {
-            return [trigger dictionaryByRemovingObjectForKey:kTriggerPerformanceKey];
-        }];
-        copyOfSource[KEY_TRIGGERS] = triggers;
-    }
-    [copyOfSource setObject:[destination objectForKey:KEY_NAME] forKey:KEY_NAME];
-    [[ProfileModel sharedInstance] setBookmark:copyOfSource withGuid:profileGuid];
-
-    [[NSNotificationCenter defaultCenter] postNotificationName:kReloadAllProfiles
-                                                        object:nil
-                                                      userInfo:nil];
-
-    // Update user defaults
-    [[iTermUserDefaults userDefaults] setObject:[[ProfileModel sharedInstance] rawData]
-                                              forKey: @"New Bookmarks"];
+    [iTermEditSessionProfileActions copySessionProfile:sourceProfile
+                                     toProfileWithGuid:profileGuid
+                                                window:self.view.window];
 }
 
 - (NSArray<NSString *> *)visibleBulkCopyIdentifiers {

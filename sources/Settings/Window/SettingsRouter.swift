@@ -54,8 +54,6 @@ final class SettingsRouter: NSObject {
         switch location {
         case .inProfile(let guid, .setting(let key)):
             sharedPanel.openToProfile(withGuid: guid, key: key)
-        case .inProfile(let guid, .profilesGeneral):
-            sharedPanel.openToProfile(withGuid: guid, selectGeneralTab: true, tmux: false, scope: nil, showWindow: true)
         case .inProfile(let guid, _):
             // The pane, on whichever of its tabs was last shown (as .pane(.profiles) does).
             sharedPanel.openToProfile(withGuid: guid, selectGeneralTab: false, tmux: false, scope: nil, showWindow: true)
@@ -68,8 +66,6 @@ final class SettingsRouter: NSObject {
                 sharedPanel.run()
                 sharedPanel.window?.makeKeyAndOrderFront(nil)
             }
-        case .profilesGeneral:
-            showProfiles()
         case .pane(let pane):
             sharedPanel.run()
             sharedPanel.window?.makeKeyAndOrderFront(nil)
@@ -225,7 +221,8 @@ final class SettingsRouter: NSObject {
             editSessionTmux = tmux
             editSessionScope = scope
             let controller = newEditSession
-            controller.edit(profileGuid: guid, selectGeneral: selectGeneralTab)
+            controller.edit(profileGuid: guid, session: SettingsEditedSession(scope: scope, isTmux: tmux),
+                            selectGeneral: selectGeneralTab)
             // As the classic panel does.
             NSApp.activate(ignoringOtherApps: true)
             if controller.window?.isVisible != true {
@@ -313,13 +310,13 @@ final class SettingsRouter: NSObject {
                                 scope: editSessionScope,
                                 showWindow: true)
             panel.openToPreference(withKey: key)
-        case .inProfile(let guid, let place):
+        case .inProfile(let guid, _):
             panel.openToProfile(withGuid: guid,
-                                selectGeneralTab: place == .profilesGeneral,
+                                selectGeneralTab: false,
                                 tmux: editSessionTmux,
                                 scope: editSessionScope,
                                 showWindow: true)
-        case .setting, .pane, .profilesGeneral:
+        case .setting, .pane:
             // Every place in Edit Session edits its profile, so there's always one.
             DLog("Edit Session has no profile for \(location)")
             return
@@ -375,6 +372,29 @@ final class SettingsRouter: NSObject {
     static func editSessionProfileDidChange() {
         newEditSessionIfMade?.profileDidChangeElsewhere()
         editSessionPanel.underlyingProfileDidChange()
+    }
+
+    private static var sessionValuesRefreshPending = false
+
+    /// A session's own values that the new Edit Session window shows changed with no notification
+    /// (its tmux pane's title, its tmux window's name). Refreshes the window if it's showing that
+    /// session, at most five times a second (a program animating its title changes it more often
+    /// than that). Not the classic panel, which reads these when it opens and reloads entirely on a
+    /// change.
+    @objc(editSessionValuesDidChangeForProfileGuid:)
+    static func editSessionValuesDidChange(profileGuid: String?) {
+        guard let controller = newEditSessionIfMade,
+              controller.window?.isVisible == true,
+              profileGuid != nil,
+              profileGuid == controller.profileGuid,
+              !sessionValuesRefreshPending else {
+            return
+        }
+        sessionValuesRefreshPending = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+            sessionValuesRefreshPending = false
+            newEditSessionIfMade?.sessionValuesDidChange()
+        }
     }
 
     /// Closes Edit Session's window, if it's open.

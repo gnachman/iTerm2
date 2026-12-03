@@ -41,6 +41,7 @@
 #import "ProfileTableRow.h"
 #import "ProfileTableView.h"
 #import "ProfileTagsView.h"
+#import "iTerm2SharedARC-Swift.h"
 #import "iTermSearchField.h"
 #import "NSView+RecursiveDescription.h"
 #import "NSWindow+iTerm.h"
@@ -722,8 +723,42 @@ const CGFloat kDefaultTagsHeight = 120;
     return [[[NSAttributedString alloc] initWithString:string ?: @"" attributes:attributes] autorelease];
 }
 
+- (NSSplitView *)tagsSplitView {
+    return splitView_;
+}
+
+// The profile's name, and its tags in capsules under it (iTermProfileListCellView).
+- (NSView *)cellForProfileAtRow:(NSInteger)row {
+    Profile *profile = [dataSource_ profileAtIndex:(int)row];
+    const BOOL isBrowser = [profile[KEY_CUSTOM_COMMAND] isEqualToString:kProfilePreferenceCommandTypeBrowserValue];
+    NSString *guid = profile[KEY_GUID];
+    // The list's own model, which may not be the shared one.
+    ProfileModel *model = [dataSource_ underlyingModel];
+    const BOOL isDefault = (iTermObjectIsEqualToString(guid, [model defaultBookmark][KEY_GUID]) ||
+                            iTermObjectIsEqualToString(guid, [model defaultBrowserProfile][KEY_GUID]));
+    // A default browser profile has a filled icon instead of the star.
+    const BOOL starAtRight = _defaultStarAtTrailingEdge && isDefault && !isBrowser;
+    NSString *filter = [searchField_ stringValue];
+    NSAttributedString *name = [self attributedStringForName:profile[KEY_NAME] ?: @""
+                                                        tags:nil
+                                                    selected:[[tableView_ selectedRowIndexes] containsIndex:row]
+                                                   isDefault:isDefault && !starAtRight
+                                                   isBrowser:isBrowser
+                                                   isDynamic:profile.profileIsDynamic
+                                                      filter:filter];
+    NSArray<NSString *> *tags = [NSArray castFrom:profile[KEY_TAGS]] ?: @[];
+    return [[[iTermProfileListCellView alloc] initWithName:name
+                                                      tags:tags
+                                                    filter:filter ?: @""
+                                                   tagFont:self.tagFont
+                                                 showsStar:starAtRight] autorelease];
+}
+
 - (NSView *)tableView:(NSTableView *)tableView viewForTableColumn:(NSTableColumn *)tableColumn row:(NSInteger)row {
     static NSString *const identifier = @"ProfileListViewIdentifier";
+    if (tableColumn == tableColumn_) {
+        return [self cellForProfileAtRow:row];
+    }
     BOOL multiline = NO;
     id value = [self stringOrAttributedStringForColumn:tableColumn row:row multiline:&multiline];
     NSTableCellView *result;
@@ -748,7 +783,7 @@ const CGFloat kDefaultTagsHeight = 120;
              (int)rowIndex, bookmark, bookmark[KEY_NAME]);
         Profile *defaultProfile = [[ProfileModel sharedInstance] defaultBookmark];
         Profile *defaultBrowserProfile = [[ProfileModel sharedInstance] defaultBrowserProfile];
-        *multilinePtr = [bookmark[KEY_TAGS] count] > 0;
+        *multilinePtr = [(NSArray *)bookmark[KEY_TAGS] count] > 0;
         // Either default profile can be missing; the helper gives what -isEqualToString:
         // gave for nil.
         return [self attributedStringForName:bookmark[KEY_NAME] ?: @""

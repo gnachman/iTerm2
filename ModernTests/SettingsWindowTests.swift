@@ -663,8 +663,9 @@ final class SettingsWindowTests: XCTestCase {
         XCTAssertEqual(SettingsSidebarViewController.revealedHeights(count: 4, fraction: 1), [1, 1, 1, 1])
     }
 
-    /// A closed category has a chevron saying selecting it opens it; an open one and a page don't.
-    func testClosedCategoriesHaveChevrons() throws {
+    /// A category has a chevron saying selecting it opens it, pointing right while it's closed
+    /// and down while it's open; a page has none.
+    func testCategoriesHaveChevrons() throws {
         let controller = SettingsWindowController(tree: deepTree, persistent: false)
         // On screen, so rows keep their cells and opening or closing a category updates them.
         let window = try XCTUnwrap(controller.window)
@@ -677,19 +678,61 @@ final class SettingsWindowTests: XCTestCase {
         controller.select(identifierPath: ["v"])
         settle(controller, rows: ["x", "v"])
         XCTAssertEqual(sidebar.showsChevron(["x"]), true)
+        XCTAssertEqual(sidebar.chevronPointsDown(["x"]), false)
         XCTAssertEqual(sidebar.showsChevron(["v"]), false)
+        XCTAssertNil(sidebar.chevronPointsDown(["v"]))
         // Opening, then closing, a category whose row is on screen.
         controller.select(identifierPath: ["x", "x.w"])
         settle(controller, rows: ["x", "  x.y", "  x.w", "v"])
-        XCTAssertEqual(sidebar.showsChevron(["x"]), false)
-        XCTAssertEqual(sidebar.showsChevron(["x", "x.y"]), true)
+        XCTAssertEqual(sidebar.chevronPointsDown(["x"]), true)
+        XCTAssertEqual(sidebar.chevronPointsDown(["x", "x.y"]), false)
         XCTAssertEqual(sidebar.showsChevron(["x", "x.w"]), false)
         controller.select(identifierPath: ["v"])
         settle(controller, rows: ["x", "v"])
-        XCTAssertEqual(sidebar.showsChevron(["x"]), true)
+        XCTAssertEqual(sidebar.chevronPointsDown(["x"]), false)
         controller.select(identifierPath: ["x", "x.y", "x.y.z"])
         settle(controller, rows: ["x", "  x.y", "    x.y.z", "  x.w", "v"])
-        XCTAssertEqual(sidebar.showsChevron(["x", "x.y"]), false)
+        XCTAssertEqual(sidebar.chevronPointsDown(["x"]), true)
+        XCTAssertEqual(sidebar.chevronPointsDown(["x", "x.y"]), true)
+    }
+
+    /// With legacy scroll bars, the sidebar's rows are as wide whether or not there's enough to
+    /// scroll, so chevrons don't move when the scroll bar appears. Overlay scroll bars take no room.
+    func testSidebarKeepsRoomForALegacyScrollBar() {
+        func clipWidth(style: NSScroller.Style, documentHeight: CGFloat) -> CGFloat {
+            let scrollView = SettingsSidebarScrollView(frame: NSRect(x: 0, y: 0, width: 220, height: 300))
+            scrollView.hasVerticalScroller = true
+            scrollView.autohidesScrollers = true
+            scrollView.documentView = NSView(frame: NSRect(x: 0, y: 0, width: 100, height: documentHeight))
+            scrollView.scrollerStyle = style
+            scrollView.tile()
+            return scrollView.contentView.frame.width
+        }
+        let legacy = NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy)
+        XCTAssertEqual(clipWidth(style: .legacy, documentHeight: 100), 220 - legacy, accuracy: 0.5)
+        XCTAssertEqual(clipWidth(style: .legacy, documentHeight: 1000), 220 - legacy, accuracy: 0.5)
+        XCTAssertEqual(clipWidth(style: .overlay, documentHeight: 100), 220, accuracy: 0.5)
+    }
+
+    /// While rows come or go, a chevron turns part way, and ends pointing where it should.
+    func testChevronsTurnWithTheRows() throws {
+        let controller = SettingsWindowController(tree: deepTree, persistent: false)
+        let window = try XCTUnwrap(controller.window)
+        window.setFrameOrigin(NSPoint(x: -10000, y: -10000))
+        window.orderFront(nil)
+        defer {
+            window.orderOut(nil)
+        }
+        let sidebar = controller.sidebar
+        controller.select(identifierPath: ["v"])
+        settle(controller, rows: ["x", "v"])
+        controller.select(identifierPath: ["x", "x.w"])
+        if sidebar.isAnimatingRows {
+            // Not turned all the way yet.
+            XCTAssertEqual(sidebar.chevronPointsDown(["x"]), false)
+        }
+        settle(controller, rows: ["x", "  x.y", "  x.w", "v"])
+        XCTAssertEqual(sidebar.chevronPointsDown(["x"]), true)
     }
 
     /// Choosing a category selects the page last visited in it, or else its first, at any depth.
