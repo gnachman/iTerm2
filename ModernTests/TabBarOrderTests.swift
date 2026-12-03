@@ -2,8 +2,8 @@
 //  TabBarOrderTests.swift
 //  ModernTests
 //
-//  The order a vertical tab bar shows tabs in: manual, by status, or by
-//  working directory.
+//  The order a vertical tab bar shows tabs in: manual, by status, by working
+//  directory, or by recent output, sorted within each section.
 //
 
 import XCTest
@@ -16,12 +16,24 @@ final class TabBarOrderTests: XCTestCase {
                      snoozed: Bool = false,
                      pinned: Bool = false,
                      directory: String? = nil,
-                     group: String? = nil) -> TabBarOrderTab {
+                     group: String? = nil,
+                     title: String = "",
+                     created: TimeInterval = 0,
+                     lastOutput: TimeInterval = 0,
+                     lastUsed: Int = 0,
+                     unread: Bool = false,
+                     lines: Int = 0) -> TabBarOrderTab {
         return TabBarOrderTab(pinned: pinned,
                               statusPriority: priority,
                               snoozed: snoozed,
                               directory: directory,
-                              group: group)
+                              group: group,
+                              title: title,
+                              created: created,
+                              lastOutput: lastOutput,
+                              lastUsed: lastUsed,
+                              unread: unread,
+                              lines: lines)
     }
 
     // MARK: - Manual
@@ -251,6 +263,112 @@ final class TabBarOrderTests: XCTestCase {
         XCTAssertEqual(move(result, 0, by: 1), [2, 1, 0])
     }
 
+    // MARK: - Sorting within sections
+
+    // Like Finder: case doesn't matter and numbers compare by value. Sections
+    // stay in their order; only the tabs within each are sorted.
+    func testSortingByNameSortsWithinEachStatusSection() {
+        let result = TabBarOrder.apply(mode: .status,
+                                       tabs: [tab(0, title: "PR6074"), tab(1, title: "zed"), tab(0, title: "build"),
+                                              tab(0, title: "PR612"), tab(1, title: "Alpha")],
+                                       sort: .name,
+                                       statusPatterns: StatusPrioritySettings.defaultPatterns)
+        XCTAssertEqual(result.order, [2, 3, 0, 4, 1])
+        XCTAssertEqual(result.sections.map(\.name), ["Waiting", "Done"])
+    }
+
+    func testReversedSortsWithinSectionsButKeepsTheSectionsOrder() {
+        let result = TabBarOrder.apply(mode: .status,
+                                       tabs: [tab(0, title: "a"), tab(1, title: "c"), tab(0, title: "b"), tab(1, title: "d")],
+                                       sort: .name,
+                                       reversed: true,
+                                       statusPatterns: StatusPrioritySettings.defaultPatterns)
+        XCTAssertEqual(result.order, [2, 0, 3, 1])
+        XCTAssertEqual(result.sections.map(\.name), ["Waiting", "Done"])
+    }
+
+    // Tabs the sort can't tell apart keep manual order, either way round.
+    func testSortTiesKeepManualOrderEitherWay() {
+        let tabs = [tab(title: "x"), tab(title: "a"), tab(title: "x")]
+        let patterns = StatusPrioritySettings.defaultPatterns
+        XCTAssertEqual(TabBarOrder.apply(mode: .status, tabs: tabs, sort: .name, statusPatterns: patterns).order,
+                       [1, 0, 2])
+        XCTAssertEqual(TabBarOrder.apply(mode: .status, tabs: tabs, sort: .name, reversed: true,
+                                         statusPatterns: patterns).order,
+                       [0, 2, 1])
+    }
+
+    func testSortingByCreationTimeSortsWithinEachDirectory() {
+        let result = TabBarOrder.apply(mode: .workingDirectory,
+                                       tabs: [tab(directory: "/b", created: 30), tab(directory: "/a", created: 20),
+                                              tab(directory: "/b", created: 10), tab(directory: "/a", created: 5)],
+                                       sort: .created)
+        XCTAssertEqual(result.order, [3, 1, 2, 0])
+        let newestFirst = TabBarOrder.apply(mode: .workingDirectory,
+                                            tabs: [tab(directory: "/a", created: 5), tab(directory: "/a", created: 20)],
+                                            sort: .created,
+                                            reversed: true)
+        XCTAssertEqual(newestFirst.order, [1, 0])
+    }
+
+    // Last output puts the most recent first, so the tab that just answered
+    // is at the top of its section.
+    func testSortingByLastOutputPutsTheMostRecentFirst() {
+        let tabs = [tab(directory: "/a", lastOutput: 10), tab(directory: "/a", lastOutput: 30),
+                    tab(directory: "/a", lastOutput: 20)]
+        XCTAssertEqual(TabBarOrder.apply(mode: .workingDirectory, tabs: tabs, sort: .lastOutput).order, [1, 2, 0])
+        XCTAssertEqual(TabBarOrder.apply(mode: .workingDirectory, tabs: tabs, sort: .lastOutput, reversed: true).order,
+                       [0, 2, 1])
+    }
+
+    // The Manual order is the window's, with its tab groups, so it isn't
+    // sorted.
+    func testTheManualOrderIsNeverSorted() {
+        let result = TabBarOrder.apply(mode: .manual,
+                                       tabs: [tab(title: "b"), tab(title: "a")],
+                                       sort: .name)
+        XCTAssertEqual(result.order, [0, 1])
+    }
+
+    func testPinnedTabsStayFirstAndUnsorted() {
+        let result = TabBarOrder.apply(mode: .status,
+                                       tabs: [tab(title: "c"), tab(pinned: true, title: "z"),
+                                              tab(pinned: true, title: "y"), tab(title: "a")],
+                                       sort: .name,
+                                       statusPatterns: StatusPrioritySettings.defaultPatterns)
+        XCTAssertEqual(result.order, [1, 2, 3, 0])
+    }
+
+    // A move past a tab the sort puts elsewhere would be undone at once.
+    func testASortedMoveTradesOnlyWithTabsTheSortCantTellApart() {
+        let patterns = StatusPrioritySettings.defaultPatterns
+        let distinct = TabBarOrder.apply(mode: .status, tabs: [tab(0, title: "a"), tab(0, title: "b")],
+                                         sort: .name, statusPatterns: patterns)
+        XCTAssertNil(move(distinct, 0, by: 1))
+        let same = TabBarOrder.apply(mode: .status, tabs: [tab(0, title: "a"), tab(0, title: "a")],
+                                     sort: .name, statusPatterns: patterns)
+        XCTAssertEqual(move(same, 0, by: 1), [1, 0])
+    }
+
+    // MARK: - More sorts
+
+    func testRecentlyUsedPutsTheMostRecentFirst() {
+        let tabs = [tab(lastUsed: 2), tab(lastUsed: 0), tab(lastUsed: 9)]
+        XCTAssertEqual(TabBarOrder.apply(mode: .workingDirectory, tabs: tabs, sort: .recentlyUsed).order, [2, 0, 1])
+        XCTAssertEqual(TabBarOrder.apply(mode: .workingDirectory, tabs: tabs, sort: .recentlyUsed, reversed: true).order,
+                       [1, 0, 2])
+    }
+
+    func testUnreadFirstKeepsManualOrderAmongEach() {
+        let tabs = [tab(), tab(unread: true), tab(), tab(unread: true)]
+        XCTAssertEqual(TabBarOrder.apply(mode: .workingDirectory, tabs: tabs, sort: .unread).order, [1, 3, 0, 2])
+    }
+
+    func testScrollbackSizePutsTheLongestFirst() {
+        let tabs = [tab(lines: 40), tab(lines: 90_000), tab(lines: 1_200)]
+        XCTAssertEqual(TabBarOrder.apply(mode: .workingDirectory, tabs: tabs, sort: .scrollback).order, [1, 2, 0])
+    }
+
     // MARK: - Next and previous
 
     func testNextAndPreviousGoByWhatTheBarShows() {
@@ -267,13 +385,69 @@ final class TabBarOrderTests: XCTestCase {
 
     // Squeezing the bar and widening it again must not leave the field
     // under the button.
-    func testTheFieldStaysBesideTheButtonAfterTheBarIsSqueezed() {
+    func testTheFieldStaysBesideTheButtonsAfterTheBarIsSqueezed() {
         let controller = TabBarSearchController()
         let view = controller.accessoryView
         view.setFrameSize(NSSize(width: 10, height: view.frame.height))
         view.setFrameSize(NSSize(width: 200, height: view.frame.height))
         XCTAssertLessThanOrEqual(controller.searchField.frame.maxX, controller.orderButton.frame.minX)
-        XCTAssertEqual(controller.orderButton.frame.maxX, 200)
-        XCTAssertGreaterThan(controller.searchField.frame.width, 150)
+        XCTAssertLessThanOrEqual(controller.orderButton.frame.maxX, controller.sortButton.frame.minX)
+        XCTAssertEqual(controller.sortButton.frame.maxX, 200)
+        XCTAssertGreaterThan(controller.searchField.frame.width, 130)
+    }
+
+    private func pick(_ sort: TabBarSortMode, in controller: TabBarSearchController) {
+        let menu = controller.sortMenu
+        menu.performActionForItem(at: menu.indexOfItem(withTag: sort.rawValue))
+    }
+
+    // Picking the sort that's shown again reverses it, and again restores it.
+    func testPickingTheSortAgainReversesIt() {
+        let controller = TabBarSearchController()
+        var reports = [String]()
+        controller.sortDidChange = { reports.append("\($0.rawValue)\($1 ? "r" : "")") }
+        pick(.name, in: controller)
+        pick(.name, in: controller)
+        XCTAssertTrue(controller.reversed)
+        pick(.name, in: controller)
+        XCTAssertFalse(controller.reversed)
+        XCTAssertEqual(reports, ["1", "1r", "1"])
+    }
+
+    // A newly picked sort starts in its usual direction.
+    func testPickingAnotherSortStartsUnreversed() {
+        let controller = TabBarSearchController()
+        pick(.name, in: controller)
+        pick(.name, in: controller)
+        pick(.created, in: controller)
+        XCTAssertEqual(controller.sort, .created)
+        XCTAssertFalse(controller.reversed)
+    }
+
+    func testPickingManualAfterASortGoesBackToManual() {
+        let controller = TabBarSearchController()
+        var reports = [TabBarSortMode]()
+        controller.sortDidChange = { sort, _ in reports.append(sort) }
+        pick(.name, in: controller)
+        pick(.manual, in: controller)
+        XCTAssertEqual(controller.sort, .manual)
+        XCTAssertEqual(reports, [.name, .manual])
+    }
+
+    func testPickingManualAgainChangesNothing() {
+        let controller = TabBarSearchController()
+        var reports = 0
+        controller.sortDidChange = { _, _ in reports += 1 }
+        pick(.manual, in: controller)
+        XCTAssertEqual(reports, 0)
+        XCTAssertFalse(controller.reversed)
+    }
+
+    // The Manual order isn't sorted, so the sort button is off with it.
+    func testTheSortButtonIsOffWhileTheOrderIsManual() {
+        let controller = TabBarSearchController()
+        XCTAssertFalse(controller.sortButton.isEnabled)
+        controller.order = .status
+        XCTAssertTrue(controller.sortButton.isEnabled)
     }
 }

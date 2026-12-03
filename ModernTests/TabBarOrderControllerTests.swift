@@ -3,7 +3,7 @@
 //  ModernTests
 //
 //  What keeps a sorted tab bar current and steady: polling notices directory
-//  changes, and nothing moves while the pointer is over the bar.
+//  and title changes, and nothing moves while the pointer is over the bar.
 //
 
 import XCTest
@@ -31,13 +31,20 @@ final class TabBarOrderControllerTests: XCTestCase {
 
     private func live(_ key: Int,
                       directory: String? = "/a",
-                      priority: Int = Int.max) -> TabBarOrderLiveTab {
+                      priority: Int = Int.max,
+                      title: String = "") -> TabBarOrderLiveTab {
         return TabBarOrderLiveTab(key: key,
-                                  pinned: false,
-                                  statusPriority: priority,
-                                  snoozed: false,
-                                  directory: directory,
-                                  group: nil)
+                                  tab: TabBarOrderTab(pinned: false,
+                                                      statusPriority: priority,
+                                                      snoozed: false,
+                                                      directory: directory,
+                                                      group: nil,
+                                                      title: title,
+                                                      created: 0,
+                                                      lastOutput: 0,
+                                                      lastUsed: 0,
+                                                      unread: false,
+                                                      lines: 0))
     }
 
     // Applies to the bar, as the window does.
@@ -59,6 +66,31 @@ final class TabBarOrderControllerTests: XCTestCase {
         tabs = [live(1), live(2, directory: "/b"), live(3, directory: "/b")]
         controller.poll()
         XCTAssertEqual(updates, 1)
+    }
+
+    // Nothing says when a title changes, so a sort by name polls for it,
+    // even where the grouping itself wouldn't.
+    func testPollingNoticesATitleChangeWhenSortedByName() {
+        controller.mode = .status
+        controller.sort = .name
+        tabs = [live(1, title: "a"), live(2, title: "b")]
+        XCTAssertEqual(apply().order, [0, 1])
+        controller.poll()
+        XCTAssertEqual(updates, 0, "nothing changed")
+        tabs = [live(1, title: "c"), live(2, title: "b")]
+        controller.poll()
+        XCTAssertEqual(updates, 1)
+        XCTAssertEqual(apply().order, [1, 0])
+    }
+
+    // Reversing the sort shows the tabs reversed at once.
+    func testReversingTheSortReordersTheTabs() {
+        controller.mode = .status
+        controller.sort = .name
+        tabs = [live(1, title: "a"), live(2, title: "b")]
+        XCTAssertEqual(apply().order, [0, 1])
+        controller.reversed = true
+        XCTAssertEqual(apply().order, [1, 0])
     }
 
     func testNothingMovesWhileThePointerIsOverTheBar() {
