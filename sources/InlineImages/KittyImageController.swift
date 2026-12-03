@@ -649,8 +649,8 @@ class KittyImageController: NSObject {
 
     // The draw objects of the non-virtual placements above absolute line `line`, that is, in the
     // scrollback when `line` is the screen's top. A placement that crosses the line is cut there
-    // and only its part above is drawn. Used to draw the main screen's images in the scrollback
-    // while the alternate screen is shown.
+    // and only its part above is drawn. Used to draw the hidden screen's images in the shared
+    // scrollback above the screen that is shown.
     @objc(drawsAbove:)
     func draws(above line: Int64) -> [iTermKittyImageDraw] {
         guard let cellSize = usableCellSize else {

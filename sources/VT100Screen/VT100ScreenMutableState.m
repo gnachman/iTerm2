@@ -2346,8 +2346,12 @@ void VT100ScreenEraseCell(screen_char_t *sct,
     if (modifyContent) {
         const int linesToSave = [self numberOfLinesToPreserveWhenClearingScreen];
         [self clearTriggerLine];
-        // As in kitty, a reset deletes every placement of the alternate screen.
-        [_alternateKittyImageController clearPlacementsOnScreenOnly:NO screenTop:self.kittyScreenTopAbsLine];
+        // As in kitty, a reset deletes the alternate screen's placements on that screen. Those in
+        // the shared scrollback stay with their text, as kitty keeps the main screen's images in
+        // its scrollback; kitty's alternate screen has no scrollback. When the alternate screen
+        // is hidden its placements are first moved to where its rows are now.
+        [_alternateKittyImageController catchUpWithScreenTop:self.kittyScreenTopAbsLine];
+        [_alternateKittyImageController clearPlacementsOnScreenOnly:YES screenTop:self.kittyScreenTopAbsLine];
         [self eraseKittyPlacementsOnScreenAround:^{
             if (preservePrompt) {
                 [self clearAndResetScreenSavingLines:linesToSave];
@@ -9753,19 +9757,20 @@ launchCoprocessWithCommand:(NSString *)command
 // is changing the controller.
 - (NSArray<iTermKittyImageDraw *> *)kittyImageDraws {
     NSArray<iTermKittyImageDraw *> *draws = [self.kittyImageController draws];
-    if (self.currentGrid != self.altGrid || self.altGrid == nil || !_primaryKittyImageController.hasPlacements) {
+    iTermKittyImageController *hiddenStore = self.hiddenKittyImageController;
+    if (self.altGrid == nil || !hiddenStore.hasPlacements) {
         return draws;
     }
-    // The scrollback above the alternate screen holds the main screen's history, so the main
-    // screen's non-virtual placements there (cut at the screen's top when they cross it) are
-    // drawn too. Only these draws are shared: commands and ids stay with each screen's own store.
-    // Not drawn: the alternate screen's images in the scrollback once the main screen is shown
-    // again (and they are not pruned while hidden), and the main screen's Unicode placeholder
-    // images in the scrollback: a placeholder cell names only an image id, which is looked up in
-    // the shown screen's store, so it draws that store's image with the id, if any.
+    // The scrollback is shared by both screens: it holds the main screen's history and, when the
+    // alternate screen saves its lines, the alternate screen's too. So the other screen's
+    // non-virtual placements in the scrollback (cut at the screen's top when they cross it) are
+    // drawn too, while those on that screen itself are not. Only these draws are shared:
+    // commands and ids stay with each screen's own store. Not drawn: the other screen's Unicode
+    // placeholder images in the scrollback: a placeholder cell names only an image id, which is
+    // looked up in the shown screen's store, so it draws that store's image with the id, if any.
     const long long screenTop = self.kittyScreenTopAbsLine;
-    [_primaryKittyImageController catchUpWithScreenTop:screenTop];
-    NSArray<iTermKittyImageDraw *> *history = [_primaryKittyImageController drawsAbove:screenTop];
+    [hiddenStore catchUpWithScreenTop:screenTop];
+    NSArray<iTermKittyImageDraw *> *history = [hiddenStore drawsAbove:screenTop];
     if (history.count == 0) {
         return draws;
     }

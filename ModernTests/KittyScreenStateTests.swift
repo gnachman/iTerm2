@@ -631,6 +631,49 @@ final class KittyScreenStateTests: XCTestCase {
         XCTAssertEqual(putReply(screen, 1304), notFound(1304))
     }
 
+    // An image placed in the alternate screen that scrolled into the scrollback (the alternate
+    // screen saves its lines there) is drawn with its text after the main screen is shown again,
+    // as the main screen's images in the scrollback are drawn while the alternate screen is
+    // shown. The alternate screen's image still on its hidden screen is not drawn.
+    func testAlternateScreenImagesInTheScrollbackAreDrawnAfterLeavingIt() {
+        let screen = makeScreen { config in
+            config.saveToScrollbackInAlternateScreen = true
+        }
+        feed(screen, "\u{1b}[?1049h" + put(1307, row: 3) + "\u{1b}[20;1H" + String(repeating: "\n", count: 30))
+        feed(screen, put(1308, row: 8))
+        XCTAssertEqual(drawn(screen), [image(1307, rows: -27...(-26)), image(1308, rows: 8...9)])
+        feed(screen, "\u{1b}[?1049l")
+        XCTAssertEqual(drawn(screen), [image(1307, rows: -27...(-26))])
+        XCTAssertEqual(putReply(screen, 1307), notFound(1307), "the image still belongs to the alternate screen")
+    }
+
+    // Entering the alternate screen again clears that screen and deletes the placements on it,
+    // but the alternate screen's images already in the shared scrollback stay there with their
+    // text, for 1049 and for 1047 alike.
+    func testReenteringTheAlternateScreenKeepsItsImagesInTheScrollback() {
+        for mode in [1049, 1047] {
+            let screen = makeScreen { config in
+                config.saveToScrollbackInAlternateScreen = true
+            }
+            feed(screen, "\u{1b}[?\(mode)h" + put(1312, row: 3) + "\u{1b}[20;1H" + String(repeating: "\n", count: 30))
+            feed(screen, put(1313, row: 8) + "\u{1b}[?\(mode)l\u{1b}[?\(mode)h")
+            XCTAssertEqual(drawn(screen), [image(1312, rows: -27...(-26))], "mode \(mode)")
+            feed(screen, "\u{1b}[?\(mode)l")
+            XCTAssertEqual(drawn(screen), [image(1312, rows: -27...(-26))], "mode \(mode)")
+        }
+    }
+
+    // A reset deletes the alternate screen's placements on that screen, as kitty does, but keeps
+    // those in the shared scrollback, as kitty keeps the main screen's images in its scrollback.
+    func testResetKeepsTheAlternateScreensImagesInTheScrollback() {
+        let screen = makeScreen { config in
+            config.saveToScrollbackInAlternateScreen = true
+        }
+        feed(screen, "\u{1b}[?1049h" + put(1314, row: 3) + "\u{1b}[20;1H" + String(repeating: "\n", count: 30))
+        feed(screen, "\u{1b}c")
+        XCTAssertEqual(drawn(screen).map(\.imageID), [1314])
+    }
+
     // A 25-row image on the first row of a 20-row alternate screen that saves no lines extends
     // below the screen. Two line feeds at the bottom move it up two rows, as in kitty, and the
     // rows that leave the top are clipped, so rows 1-23 remain.

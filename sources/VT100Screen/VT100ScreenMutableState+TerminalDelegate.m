@@ -2068,8 +2068,10 @@ typedef struct {
         // This clears the alternate screen when entering it with DECSET 1049 and when leaving it
         // with DECRST 1047. kitty deletes the alternate screen's placements for 1049 and keeps
         // them for 1047, which in kitty also keeps the alternate screen's text. iTerm2 clears the
-        // text for 1047, so the placements go with it.
-        [_alternateKittyImageController clearPlacementsOnScreenOnly:NO screenTop:self.kittyScreenTopAbsLine];
+        // text for 1047, so the placements on the screen go with it. Placements in the shared
+        // scrollback, where the alternate screen's lines go when it saves them, stay with their
+        // text; kitty's alternate screen has no scrollback.
+        [_alternateKittyImageController clearPlacementsOnScreenOnly:YES screenTop:self.kittyScreenTopAbsLine];
     }
     [self eraseScreenAndRemoveSelection];
 }

@@ -239,11 +239,12 @@ Things only the owner can do, noted on 2026-11-20 at his request.
      restriction?
   6. **Two limits across the alternate screen**
      (`bugs/2-wrong-behavior-kitty-images-in-the-scrollback-are-lost-across-the-alternate-screen.md`):
-     alternate-screen images in the scrollback vanish after leaving the
-     alternate screen, and the main screen's placeholder images in the
-     scrollback are looked up in the alternate screen's store while it is
-     shown. Fix before the next release, or leave in the bug folder's
-     order?
+     alternate-screen images in the scrollback vanished after leaving the
+     alternate screen (fixed 2026-12-03, tested by
+     KittyScreenStateTests/testAlternateScreenImagesInTheScrollbackAreDrawnAfterLeavingIt),
+     and the hidden screen's placeholder images in the scrollback are
+     looked up in the shown screen's store (still open). Fix before the
+     next release, or leave in the bug folder's order?
   7. **Animation replies (`a=f`, `a=c` on an image that exists).**
      Replaces Q34 item 1. iTerm2 sends nothing; kitty replies OK, which here
      would claim a frame was loaded. Recommended: reply
