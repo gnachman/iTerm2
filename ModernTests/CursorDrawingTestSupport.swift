@@ -23,10 +23,15 @@ class LegacyCursorDrawingTestCase: XCTestCase {
     var session = FakeSession()
 
     static let columns: Int32 = 6
-    static let rows: Int32 = 4
+    class var rows: Int32 { 4 }
     static let cellSize = NSSize(width: 10, height: 20)
     // 0-based screen coordinate of the cursor.
-    static let cursorCoord = VT100GridCoord(x: 2, y: 1)
+    class var cursorCoord: VT100GridCoord { VT100GridCoord(x: 2, y: 1) }
+    // Lines of scrollback above the screen, and whether each frame redraws only the rows around
+    // the cursor, as the view does for each frame of a blinking cursor. Subclasses change these
+    // to draw as the app does far down a long session.
+    class var scrollbackLines: Int32 { 0 }
+    var redrawsOnlyAroundTheCursor = false
 
     static let cursorColor = NSColor(srgbRed: 0, green: 1, blue: 0, alpha: 1)
     static let cursorTextColor = NSColor(srgbRed: 0, green: 0, blue: 1, alpha: 1)
@@ -56,6 +61,11 @@ class LegacyCursorDrawingTestCase: XCTestCase {
             mutableState.terminal?.encoding = String.Encoding.utf8.rawValue
             screen.destructivelySetScreenWidth(Self.columns, height: Self.rows, mutableState: mutableState)
         })
+        if Self.scrollbackLines > 0 {
+            // Line feeds from the top row push this many empty lines into the scrollback.
+            feed(screen, String(repeating: "\r\n", count: Int(Self.rows - 1 + Self.scrollbackLines)))
+            XCTAssertEqual(screen.numberOfScrollbackLines(), Self.scrollbackLines)
+        }
         return screen
     }
 
@@ -91,12 +101,15 @@ class LegacyCursorDrawingTestCase: XCTestCase {
         let screen: VT100Screen
         let font = PTYFontInfo(font: NSFont.userFixedPitchFont(ofSize: 12)!)
         let viewFrame: NSRect
+        // The whole document, scrollback included; viewFrame is the part that is visible.
+        var documentFrame: NSRect
         // Keeps the arrays whose lines the renderer reads alive until drawing is done.
         private var lines = [ScreenCharArray]()
 
         init(screen: VT100Screen, frame: NSRect) {
             self.screen = screen
             self.viewFrame = frame
+            self.documentFrame = frame
         }
 
         func drawingHelperDrawBackgroundImage(in rect: NSRect, blendDefaultBackground: Bool, virtualOffset: CGFloat) {}
@@ -146,7 +159,7 @@ class LegacyCursorDrawingTestCase: XCTestCase {
         func drawingHelperMetadata(onLine lineNumber: Int32) -> iTermImmutableMetadata {
             return screen.metadata(onLine: lineNumber)
         }
-        func frame() -> NSRect { viewFrame }
+        func frame() -> NSRect { documentFrame }
         func enclosingScrollView() -> NSScrollView? { nil }
         func drawingHelperShouldPadBackgrounds(_ padding: UnsafeMutablePointer<NSSize>) -> Bool { false }
         func drawingHelperTerminalButtons() -> [TerminalButton] { [] }
@@ -185,6 +198,8 @@ class LegacyCursorDrawingTestCase: XCTestCase {
         var scale = 1
         // The size of the glyphs without the spacing, or nil for spacing of 100%.
         var cellSizeWithoutSpacing: NSSize?
+        // A password prompt, at which a key image replaces the cursor.
+        var passwordInput = false
     }
 
     struct Prepared {
@@ -194,6 +209,8 @@ class LegacyCursorDrawingTestCase: XCTestCase {
         var visibleRect: NSRect
         var width: Int
         var height: Int
+        // How far below the document's top the screen starts: the scrollback's height.
+        var scrollOffset: CGFloat = 0
     }
 
     // The helper a test draws with. Subclasses override this to add seams.
@@ -207,9 +224,12 @@ class LegacyCursorDrawingTestCase: XCTestCase {
         let cellSize = options.cellSize
         let width = Int(iTermPreferences.sideMargins()) * 2 + Int(cellSize.width) * Int(Self.columns)
         let height = Int(iTermPreferences.topBottomMargins()) * 2 + Int(cellSize.height) * Int(Self.rows)
-        let frame = NSRect(x: 0, y: 0, width: width, height: height)
-        let visibleRect = frame
+        // The scrollback is above the screen in the document, and the screen is what is visible.
+        let scrollOffset = cellSize.height * CGFloat(Self.scrollbackLines)
+        let frame = NSRect(x: 0, y: 0, width: CGFloat(width), height: CGFloat(height) + scrollOffset)
+        let visibleRect = NSRect(x: 0, y: scrollOffset, width: CGFloat(width), height: CGFloat(height))
         let delegate = Delegate(screen: screen, frame: visibleRect)
+        delegate.documentFrame = frame
 
         let colorMap = iTermColorMap()
         colorMap.setColor(.black, forKey: kColorMapBackground)
@@ -223,8 +243,8 @@ class LegacyCursorDrawingTestCase: XCTestCase {
         helper.cellSize = cellSize
         helper.cellSizeWithoutSpacing = options.cellSizeWithoutSpacing ?? cellSize
         helper.gridSize = VT100GridSize(width: Self.columns, height: Self.rows)
-        helper.numberOfLines = Self.rows
-        helper.numberOfScrollbackLines = 0
+        helper.numberOfLines = Self.rows + Self.scrollbackLines
+        helper.numberOfScrollbackLines = Self.scrollbackLines
         helper.totalScrollbackOverflow = 0
         helper.transparencyAlpha = 1
         helper.blend = 0.5
@@ -245,7 +265,9 @@ class LegacyCursorDrawingTestCase: XCTestCase {
         helper.cursorType = cursor.type
         helper.cursorCoord = Self.cursorCoord
         helper.shouldDrawFilledInCursor = cursor.focused
-        return Prepared(helper: helper, delegate: delegate, frame: frame, visibleRect: visibleRect, width: width, height: height)
+        helper.passwordInput = options.passwordInput
+        return Prepared(helper: helper, delegate: delegate, frame: frame, visibleRect: visibleRect, width: width, height: height,
+                        scrollOffset: scrollOffset)
     }
 
     // Draws the screen into `context`, which has the bitmap's size, as the view draws it.
@@ -256,16 +278,31 @@ class LegacyCursorDrawingTestCase: XCTestCase {
         let transform = NSAffineTransform()
         transform.translateX(by: 0, yBy: CGFloat(prepared.height))
         transform.scaleX(by: 1, yBy: -1)
+        // The visible part of the document starts at the bitmap's top, as a scroll view shows it.
+        transform.translateX(by: 0, yBy: -prepared.scrollOffset)
         transform.concat()
         prepared.helper.configureForOffscreenRendering(withFrame: prepared.frame, visibleRect: prepared.visibleRect)
-        var rect = prepared.visibleRect
-        prepared.helper.drawTextViewContent(in: prepared.visibleRect,
+        var rect = redrawRect(prepared)
+        prepared.helper.drawTextViewContent(in: rect,
                                             rectsPtr: &rect,
                                             rectCount: 1,
                                             virtualOffset: 0)
         context.flushGraphics()
         NSGraphicsContext.restoreGraphicsState()
         withExtendedLifetime(prepared.delegate) {}
+    }
+
+    // The rect a frame redraws: the visible rect, or the cursor's row and the rows above and below
+    // it, across the whole width, as the view invalidates for a blinking cursor.
+    func redrawRect(_ prepared: Prepared) -> NSRect {
+        guard redrawsOnlyAroundTheCursor else {
+            return prepared.visibleRect
+        }
+        let cellHeight = prepared.helper.cellSize.height
+        return NSRect(x: prepared.visibleRect.minX,
+                      y: prepared.visibleRect.minY + cellHeight * CGFloat(Self.cursorCoord.y - 1),
+                      width: prepared.visibleRect.width,
+                      height: cellHeight * 3)
     }
 
     // Renders the whole screen into a bitmap with options.scale pixels per point.
@@ -283,7 +320,7 @@ class LegacyCursorDrawingTestCase: XCTestCase {
                                       colorSpaceName: .deviceRGB,
                                       bytesPerRow: 0,
                                       bitsPerPixel: 0)!
-        bitmap.size = prepared.frame.size
+        bitmap.size = prepared.visibleRect.size
         draw(prepared, in: NSGraphicsContext(bitmapImageRep: bitmap)!)
         return bitmap
     }

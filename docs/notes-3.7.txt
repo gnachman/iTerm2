@@ -653,3 +653,7 @@ Bug Fixes:
   an unfocused window no longer has side lines
   twice as thick as its top and bottom on a
   double-width character.
+- With the GPU renderer off, the key shown in
+  place of the cursor at a password prompt no
+  longer switches between its light and dark
+  versions while the cursor blinks.

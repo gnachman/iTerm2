@@ -481,7 +481,8 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
     [NSGraphicsContext saveGraphicsState];
     [self clipOutSuppressedBottomIfNeeded:virtualOffset];
 
-    const int cursorY = self.cursorCoord.y + origin.y;
+    // The background runs are numbered by absolute line, like the cursor's row below.
+    const int cursorY = self.cursorCoord.y + _numberOfScrollbackLines;
 
     NSColor *cursorBackgroundColor;
     if ([self haveAnyImagesUnderText]) {
@@ -654,7 +655,10 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
         }
         if (cursorY >= runArray.line &&
             cursorY < runArray.line + runArray.numberOfEquivalentRows) {
-            NSColor *color = [self unprocessedColorForBackgroundRun:[runArray runAtVisualIndex:self.cursorCoord.x] ?: runArray.lastRun
+            // The runs are found by screen column, which on a line with right-to-left text differs
+            // from the cursor's logical column.
+            const int cursorVisualColumn = [self coordinateByTransformingScreenCoordinateForRTL:self.cursorCoord].x;
+            NSColor *color = [self unprocessedColorForBackgroundRun:[runArray runAtVisualIndex:cursorVisualColumn] ?: runArray.lastRun
                                                      enableBlending:NO];
             cursorBackgroundColor = [_colorMap processedBackgroundColorForBackgroundColor:color];
         }
