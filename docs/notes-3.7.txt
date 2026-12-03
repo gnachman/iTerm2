@@ -730,3 +730,8 @@ Bug Fixes:
   placeholders that used row or column numbers
   of 283 and up were drawn from the wrong part
   of the image.
+- Kitty graphics images now move with their
+  text when command output above them is folded
+  or unfolded, instead of staying over other
+  text, and images in folded output are hidden
+  until it is unfolded.

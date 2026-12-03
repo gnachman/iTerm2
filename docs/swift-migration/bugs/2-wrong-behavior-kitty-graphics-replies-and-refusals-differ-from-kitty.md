@@ -18,4 +18,4 @@
 
 **Found:** 2026-12-01, while matching iTerm2's replies to kitty's, and in the reviews and QA of the kitty graphics rework of 2026-12-01 and 2026-12-02.
 
-**Checked against the tree:** 2026-12-03, after the middle-chunk quiet level, queries during an upload, raw data longer than the image, PNG size limits, animation control during an upload, file names, unknown `o=` letters and names over 2048 bytes were made to match kitty (those items are removed from this file).
+**Checked against the tree:** 2026-12-03, after the middle-chunk quiet level, queries during an upload, raw data longer than the image, PNG size limits, animation control during an upload, file names and names over 2048 bytes were made to match kitty, and the parser was confirmed to drop unknown `o=` letters as kitty's does (those items are removed from this file).

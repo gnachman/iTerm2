@@ -3619,6 +3619,23 @@ void VT100ScreenEraseCell(screen_char_t *sct,
     }
 }
 
+// A fold or porthole mark removed for good will never restore its lines, so the kitty image
+// placements it holds are let go, and their images are freed as images without placements are.
+// Call this only from the same permanent removal sites as
+// -reclaimPortholesCarriedByPermanentlyRemovedFold:.
+- (void)releaseKittyPlacementsOfPermanentlyRemovedMark:(id<IntervalTreeObject>)obj {
+    if (![obj conformsToProtocol:@protocol(iTermWidthSavingMark)]) {
+        return;
+    }
+    id<iTermWidthSavingMark> mark = (id<iTermWidthSavingMark>)obj;
+    for (NSObject *saved in mark.kittySavedPlacements) {
+        for (iTermKittyImageController *store in @[ _primaryKittyImageController, _alternateKittyImageController ]) {
+            [store releaseSavedPlacements:saved];
+        }
+    }
+    mark.kittySavedPlacements = nil;
+}
+
 - (void)willRemoveScreenMarksFromIntervalTree:(NSArray<VT100ScreenMark *> *)objects {
     const long long totalScrollbackOverflow = self.cumulativeScrollbackOverflow;
     NSArray<NSNumber *> *keys = [objects mapWithBlock:^id _Nullable(VT100ScreenMark * _Nonnull obj) {
@@ -3678,6 +3695,7 @@ void VT100ScreenEraseCell(screen_char_t *sct,
         // good while returning marksToMove to be re-added elsewhere), so a fold
         // removed here is gone: reclaim any portholes it carried.
         [self reclaimPortholesCarriedByPermanentlyRemovedFold:obj];
+        [self releaseKittyPlacementsOfPermanentlyRemovedMark:obj];
     }];
 }
 
@@ -3874,6 +3892,7 @@ void VT100ScreenEraseCell(screen_char_t *sct,
             // Scrolled into the dustbin: a fold removed here is gone for good,
             // so reclaim any portholes it carried.
             [self reclaimPortholesCarriedByPermanentlyRemovedFold:obj];
+            [self releaseKittyPlacementsOfPermanentlyRemovedMark:obj];
         }
     }
     DLog(@"End");
@@ -5891,6 +5910,17 @@ ofCapturedOutput:(id<CapturedOutputReading>)capturedOutput
         [self.mutableIntervalTree removeObject:mark];
     }
     [self addSavedIntervalTreeObjects:savedITOs baseLine:range.start.y];
+    // Put back the kitty image placements that were on the lines this mark replaced. Replacing
+    // the fold's single line with the restored lines also took off any placements that started
+    // on that line. No mark keeps them, so they are dropped.
+    _kittyPlacementsTakenByLastReplacement = nil;
+    id<iTermWidthSavingMark> savingMark = [mark conformsToProtocol:@protocol(iTermWidthSavingMark)] ? (id<iTermWidthSavingMark>)mark : nil;
+    for (NSObject *saved in savingMark.kittySavedPlacements) {
+        for (iTermKittyImageController *store in @[ _primaryKittyImageController, _alternateKittyImageController ]) {
+            [store restoreSavedPlacements:saved atLine:range.start.y];
+        }
+    }
+    savingMark.kittySavedPlacements = nil;
 
     // Re-show any porthole views that were hidden when this region was folded.
     // See the matching -intervalTreeDidHideObject: site in -reallyReplaceRange:.
@@ -6030,6 +6060,7 @@ ofCapturedOutput:(id<CapturedOutputReading>)capturedOutput
                                                          reason:iTermLinesShiftedReasonFold
                                                 deferredPostOut:&deferredPost];
     if (!VT100GridAbsCoordRangeIsValid(markRange)) {
+        _kittyPlacementsTakenByLastReplacement = nil;
         if (deferredPost) {
             // Fire the notification anyway so any RC observers can react;
             // markProvider will return nil but the shift-up branch is still
@@ -6063,10 +6094,13 @@ ofCapturedOutput:(id<CapturedOutputReading>)capturedOutput
                                                       promptLength:promptLength
                                                         imageCodes:imageCodes
                                                              width:self.width];
+        [self keepKittyPlacementsWithMark:mark];
         [self.mutableIntervalTree addObject:mark withInterval:interval];
         createdFoldMark = mark;
         _foldCacheDirty = YES;
     }
+    // Without a fold mark (no prompt length) nothing keeps the placements taken off the lines.
+    _kittyPlacementsTakenByLastReplacement = nil;
     // Fire the mutation-thread linesShifted notification now that
     // createdFoldMark is assigned. Without this, RCs whose coord lands
     // inside the folded range never see the FoldMark on the progenitor
@@ -6079,6 +6113,14 @@ ofCapturedOutput:(id<CapturedOutputReading>)capturedOutput
         [self movePromptUnderComposerIfNeeded];
     }
     [self setNeedsRedraw];
+}
+
+// Gives `mark` the kitty image placements that the replacement just made took off the replaced
+// lines, so that -replaceMark:withLines:savedITOs: can put them back when the lines are restored.
+// They are kept in memory only and are not saved with the mark.
+- (void)keepKittyPlacementsWithMark:(id<iTermWidthSavingMark>)mark {
+    mark.kittySavedPlacements = _kittyPlacementsTakenByLastReplacement;
+    _kittyPlacementsTakenByLastReplacement = nil;
 }
 
 - (void)addSavedIntervalTreeObjects:(NSArray<iTermSavedIntervalTreeObject *> *)savedITOs
@@ -6135,6 +6177,7 @@ ofCapturedOutput:(id<CapturedOutputReading>)capturedOutput
     porthole.savedITOs = savedITOs;
     Interval *interval = [self intervalForGridAbsCoordRange:markRange];
     PortholeMark *mark = [[PortholeMark alloc] init:porthole.uniqueIdentifier width:self.width];
+    [self keepKittyPlacementsWithMark:mark];
     [self.mutableIntervalTree addObject:mark withInterval:interval];
     createdMark = mark;
     // Now that createdMark is assigned, fire the deferred mutation-thread
@@ -6172,6 +6215,8 @@ ofCapturedOutput:(id<CapturedOutputReading>)capturedOutput
     }
             reason:iTermLinesShiftedReasonPortholeResized];
 
+    // The porthole's own lines held no placements to keep.
+    _kittyPlacementsTakenByLastReplacement = nil;
     replacementAbsRange.end.y = replacementAbsRange.start.y + newHeight - 1;
     replacementAbsRange.start.y = MAX(self.totalScrollbackOverflow, replacementAbsRange.start.y);
     Interval *interval = [self intervalForGridAbsCoordRange:replacementAbsRange];
@@ -6297,6 +6342,11 @@ ofCapturedOutput:(id<CapturedOutputReading>)capturedOutput
         // Already scrolled into the dustbin.
         return VT100GridAbsCoordRangeMake(-1, -1, -1, -1);
     }
+
+    // Bring the hidden screen's kitty image store up to date while the screen's top is still the
+    // one its placements were last moved for, so that it can be moved with the lines below.
+    [self.hiddenKittyImageController catchUpWithScreenTop:self.kittyScreenTopAbsLine];
+    _kittyPlacementsTakenByLastReplacement = nil;
 
     // Saved removed lines. We'll need this later to puplate removedIntervalTreeObjects.
     NSMutableArray<ScreenCharArray *> *removedSCAs = [NSMutableArray array];
@@ -6468,6 +6518,21 @@ ofCapturedOutput:(id<CapturedOutputReading>)capturedOutput
                             startingAfter:range.end.y
                               downByLines:deltaLines];
     DLog(@"After shifting itos:\n%@", [self compactLineDumpWithHistoryAndContinuationMarksAndLineNumbersAndIntervalTreeObjects]);
+
+    // The kitty image placements move with their text too. Those that start on the replaced
+    // lines are taken off. A fold or a porthole keeps them with its mark (see
+    // -keepKittyPlacementsWithMark:) and puts them back when the lines are restored; any other
+    // replacement, such as replacing the selection, drops them with the text it replaced. The
+    // hidden screen's placements on its own screen are not touched (it keeps its rows), and its
+    // store was brought up to date before the lines changed.
+    NSMutableArray *takenKittyPlacements = [NSMutableArray array];
+    for (iTermKittyImageController *store in @[ self.kittyImageController, self.hiddenKittyImageController ]) {
+        NSObject *taken = [store linesWereReplacedFrom:absRange.start.y to:absRange.end.y + 1 lineCount:numLines];
+        if (taken) {
+            [takenKittyPlacements addObject:taken];
+        }
+    }
+    _kittyPlacementsTakenByLastReplacement = takenKittyPlacements.count ? takenKittyPlacements : nil;
 
     if (commandMark && commandMarkInterval) {
         DLog(@"Add command mark %@ back at %@", commandMark, VT100GridAbsCoordRangeDescription([self absCoordRangeForInterval:commandMarkInterval]));

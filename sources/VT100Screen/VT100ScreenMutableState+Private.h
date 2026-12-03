@@ -84,6 +84,9 @@ iTermTriggerScopeProvider> {
     // use follows currentGrid (see -kittyImageController).
     iTermKittyImageController *_primaryKittyImageController;
     iTermKittyImageController *_alternateKittyImageController;
+    // The kitty image placements that the last line replacement took off the replaced lines (see
+    // -reallyReplaceRange:...), until a fold or a porthole takes them to keep with its mark.
+    NSArray<NSObject *> *_kittyPlacementsTakenByLastReplacement;
     // When YES, terminal input is collected into printBuffer for ANSI print commands.
     BOOL _collectInputForPrinting;
     // Absolute line of the bottommost fold ANYWHERE in the buffer (grid or history), or -1 if there

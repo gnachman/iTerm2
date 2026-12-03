@@ -741,6 +741,149 @@ class KittyImageController: NSObject {
         }
     }
 
+    // The placements taken off the lines that a fold or a porthole replaced, kept in memory so
+    // that restore(_:atLine:) can put them back when the lines are restored. Each placement
+    // keeps the absolute line it had when it was taken, and `firstLine` is the first replaced
+    // line then.
+    final class SavedPlacements: NSObject {
+        fileprivate weak var owner: KittyImageController?
+        fileprivate let placements: [Placement]
+        fileprivate let firstLine: Int64
+        // Set when restore(_:atLine:) has put the placements back (or found their images gone)
+        // or release(_:) has let go of them, after which they no longer count as references to
+        // their images.
+        fileprivate var isFinished = false
+
+        fileprivate init(owner: KittyImageController, placements: [Placement], firstLine: Int64) {
+            self.owner = owner
+            self.placements = placements
+            self.firstLine = firstLine
+        }
+    }
+
+    // Called after the lines from absolute line `start` up to but not including `end` were
+    // replaced by `lineCount` lines and the lines after them moved by the difference, as when
+    // command output is folded or unfolded, a porthole is added or the selection is replaced.
+    // A non-virtual placement is moved by its first row, where it was put: one that starts on a
+    // replaced line is taken off and returned, so that the caller can keep it with the replaced
+    // lines and give it back to restore(_:atLine:); one that starts after them moves with its
+    // text; one that starts before them stays. While this store's screen is hidden, the
+    // placements on that screen are left alone: the screen keeps its rows, and catchUp(screenTop:)
+    // moves them with the shown screen's top. Returns nil when no placement was taken.
+    @objc(linesWereReplacedFrom:to:lineCount:)
+    func linesWereReplaced(from start: Int64, to end: Int64, lineCount: Int64) -> NSObject? {
+        guard end > start, let cellSize = usableCellSize else {
+            return nil
+        }
+        let delta = lineCount - (end - start)
+        var taken = [Placement]()
+        var moved = [Int]()
+        for placement in placements.values where !placement.virtual {
+            let firstRow = Self.ownRows(of: placement, cellSize: cellSize).lowerBound
+            if let hiddenScreenTop, firstRow >= hiddenScreenTop {
+                continue
+            }
+            if (start..<end).contains(firstRow) {
+                taken.append(placement)
+            } else if firstRow >= end && delta != 0 {
+                moved.append(placement.refId)
+            }
+        }
+        shift(moved, by: delta)
+        if !taken.isEmpty {
+            removePlacements(withRefIds: Set(taken.map(\.refId)))
+        }
+        if !taken.isEmpty || !moved.isEmpty {
+            delegate?.kittyImageControllerPlacementsDidChange()
+        }
+        guard !taken.isEmpty else {
+            return nil
+        }
+        let saved = SavedPlacements(owner: self, placements: taken.sorted { $0.refId < $1.refId }, firstLine: start)
+        savedPlacementSets.removeAll { $0.value == nil }
+        savedPlacementSets.append(WeakSavedPlacements(value: saved))
+        return saved
+    }
+
+    private struct WeakSavedPlacements {
+        weak var value: SavedPlacements?
+    }
+
+    // The sets of placements that folds and portholes hold (see SavedPlacements), held weakly.
+    // While a set is alive and not restored, each of its placements counts as a reference to its
+    // image (see placementCount(ofImageWithUniqueId:)), so no path that frees images without
+    // placements, and no eviction that prefers them, frees an image a fold will want back, and
+    // the image stays counted against the store's budget. When the mark that holds a set is
+    // removed for good, for example when the scrollback holding a fold is cleared, release(_:)
+    // lets go of it. Should a mark die by another route, its set stops counting once it is
+    // deallocated, and its images are freed by the next path that frees images without
+    // placements.
+    private var savedPlacementSets = [WeakSavedPlacements]()
+
+    // The number of placements of an image that live sets of saved placements hold.
+    private func savedPlacementCount(ofImageWithUniqueId uniqueId: UUID) -> Int {
+        guard !savedPlacementSets.isEmpty else {
+            return 0
+        }
+        return savedPlacementSets.reduce(0) { total, box in
+            guard let saved = box.value, !saved.isFinished else {
+                return total
+            }
+            return total + saved.placements.reduce(0) { $0 + ($1.image.uniqueId == uniqueId ? 1 : 0) }
+        }
+    }
+
+    // Lets go of placements that linesWereReplaced(from:to:lineCount:) took off, when the mark
+    // holding them is removed for good and their lines will never be restored. They no longer
+    // count as references to their images, and the images with no id that are left with no
+    // placements are freed, as when placements scroll out of the scrollback. Placements taken
+    // from another store are ignored.
+    @objc(releaseSavedPlacements:)
+    func release(_ saved: NSObject) {
+        guard let saved = saved as? SavedPlacements, saved.owner === self, !saved.isFinished else {
+            return
+        }
+        saved.isFinished = true
+        savedPlacementSets.removeAll { $0.value == nil || $0.value === saved }
+        let uniqueIds = Set(saved.placements.map { $0.image.uniqueId })
+        removeImages { _, image in
+            uniqueIds.contains(image.uniqueId) &&
+            image.metadata.identifier == 0 &&
+            placementCount(ofImageWithUniqueId: image.uniqueId) == 0
+        }
+    }
+
+    // Puts back placements that linesWereReplaced(from:to:lineCount:) took off, now that their
+    // lines are restored starting at absolute line `line`. Placements taken from another store
+    // are ignored. A placement whose image has since left the store, or was replaced by a new
+    // transmission under its id, is not put back, because every placement must belong to a
+    // stored image.
+    @objc(restoreSavedPlacements:atLine:)
+    func restore(_ saved: NSObject, atLine line: Int64) {
+        guard let saved = saved as? SavedPlacements, saved.owner === self, !saved.isFinished,
+              let cellSize = usableCellSize else {
+            return
+        }
+        saved.isFinished = true
+        savedPlacementSets.removeAll { $0.value == nil || $0.value === saved }
+        let storedImages = Set(_images.keys.compactMap { _images.peek($0)?.uniqueId })
+        var restored = false
+        for var placement in saved.placements {
+            guard storedImages.contains(placement.image.uniqueId), placements[placement.refId] == nil else {
+                continue
+            }
+            Self.shift(&placement, by: line - saved.firstLine)
+            // The cell size may have changed while the placement was held, and placements in the
+            // store have their offsets limited to the cell size (see cellSizeDidChange()).
+            placement.pixelOffset = Placement.clampedOffset(placement.pixelOffset, cellSize: cellSize)
+            store(placement, cellSize: cellSize)
+            restored = true
+        }
+        if restored {
+            delegate?.kittyImageControllerPlacementsDidChange()
+        }
+    }
+
     // Removes the non-virtual placements whose last row is at or below absolute line `line`, as if
     // they had scrolled out of the scrollback. Used when iTerm2 erases the text from that line to
     // the end, and after iTerm2 saves the screen into the scrollback, for placements that still
@@ -1071,8 +1214,10 @@ class KittyImageController: NSObject {
         return removePlacements { $0.image.uniqueId == uniqueId }
     }
 
+    // The number of placements of an image: those in the store and those held by folds and
+    // portholes (see savedPlacementSets).
     private func placementCount(ofImageWithUniqueId uniqueId: UUID) -> Int {
-        return placementCountByImage[uniqueId] ?? 0
+        return (placementCountByImage[uniqueId] ?? 0) + savedPlacementCount(ofImageWithUniqueId: uniqueId)
     }
 
     // The placements in the order they were created.
