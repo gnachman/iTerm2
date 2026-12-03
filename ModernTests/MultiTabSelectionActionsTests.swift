@@ -23,9 +23,11 @@ final class MultiTabSelectionActionsTests: XCTestCase, iTermWarningHandler {
     private var warningResponse = NSApplication.ModalResponse.alertFirstButtonReturn
     private var warningsShown = 0
     private var warningTexts = [String]()
+    private var appWasActive = false
 
     override func setUp() {
         super.setUp()
+        appWasActive = NSApp.isActive
         warningsShown = 0
         warningTexts = []
         warningResponse = .alertFirstButtonReturn
@@ -51,6 +53,12 @@ final class MultiTabSelectionActionsTests: XCTestCase, iTermWarningHandler {
         }
         // nil goes back to real alerts.
         iTermWarning.setWarningHandler(nil)
+        // Launching a real process can activate the app. Not conditional on
+        // NSApp.isActive: an activation a test asked for may not have been
+        // handled yet, and would land during the next test.
+        if !appWasActive {
+            NSApp.deactivate()
+        }
         super.tearDown()
     }
 
