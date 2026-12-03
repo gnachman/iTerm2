@@ -600,3 +600,8 @@ Bug Fixes:
   reply saying animation is not supported, so
   they can fall back, instead of waiting for a
   reply that never came.
+- A browser tab opened from a link, with ⌘-click
+  or Open in New Tab, was never freed after you
+  closed it. It kept its web page process
+  running and could use hundreds of megabytes of
+  memory. Issue 13264.

@@ -18479,8 +18479,8 @@ typedef NS_ENUM(NSUInteger, iTermBroadcastCommand) {
         profile = [profile dictionaryBySettingObject:url.absoluteString
                                               forKey:KEY_INITIAL_URL];
 
-        PTYSession *aSession = [term.sessionFactory newSessionWithProfile:profile
-                                                                   parent:nil];
+        PTYSession *aSession = [[term.sessionFactory newSessionWithProfile:profile
+                                                                    parent:nil] autorelease];
         [term addSession:aSession inTabAtIndex:tabIndex];
         iTermSessionAttachOrLaunchRequest *launchRequest =
         [iTermSessionAttachOrLaunchRequest launchRequestWithSession:aSession
