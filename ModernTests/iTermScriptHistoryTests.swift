@@ -139,15 +139,52 @@ final class iTermScriptHistoryTests: XCTestCase {
         XCTAssertEqual(entry.callEntries, calls)
     }
 
-    func testMissingPayloadsAreSkipped() {
+    func testMissingPayloadsFallBackToTheMessage() throws {
+        let entry = makeEntry(UUID().uuidString)
+        let request = ITMClientOriginatedMessage()
+        request.id_p = 1234
+        NotificationCenter.default.post(name: NSNotification.Name(iTermAPIServerDidReceiveMessage),
+                                        object: entry.identifier,
+                                        userInfo: ["request": request])
+        let response = ITMServerOriginatedMessage()
+        response.id_p = 5678
+        NotificationCenter.default.post(name: NSNotification.Name(iTermAPIServerWillSendMessage),
+                                        object: entry.identifier,
+                                        userInfo: ["message": response])
+
+        let calls = entry.callEntries
+        XCTAssertEqual(calls.count, 2)
+        let sent = try XCTUnwrap(calls.first)
+        let received = try XCTUnwrap(calls.last)
+        XCTAssertTrue(sent.hasPrefix("Script → iTerm2 "))
+        XCTAssertTrue(sent.contains("Could not serialize"), sent)
+        XCTAssertTrue(sent.contains("id: 1234"), sent)
+        XCTAssertTrue(received.hasPrefix("Script ← iTerm2 "))
+        XCTAssertTrue(received.contains("Could not serialize"), received)
+        XCTAssertTrue(received.contains("id: 5678"), received)
+    }
+
+    func testNotificationsWithoutPayloadOrMessageAreSkipped() {
         let entry = makeEntry(UUID().uuidString)
         NotificationCenter.default.post(name: NSNotification.Name(iTermAPIServerDidReceiveMessage),
                                         object: entry.identifier,
-                                        userInfo: ["request": ITMClientOriginatedMessage()])
+                                        userInfo: [:])
         NotificationCenter.default.post(name: NSNotification.Name(iTermAPIServerWillSendMessage),
                                         object: entry.identifier,
-                                        userInfo: ["message": ITMServerOriginatedMessage()])
+                                        userInfo: nil)
         XCTAssertTrue(entry.callEntries.isEmpty)
+    }
+
+    func testUnparseablePayloadSaysSo() throws {
+        let entry = makeEntry(UUID().uuidString)
+        // 0xFF starts a field with an invalid wire type.
+        let garbage = Data([0xFF, 0xFF, 0xFF])
+        NotificationCenter.default.post(name: NSNotification.Name(iTermAPIServerDidReceiveMessage),
+                                        object: entry.identifier,
+                                        userInfo: ["request": ITMClientOriginatedMessage(), "data": garbage])
+        let call = try XCTUnwrap(entry.callEntries.first)
+        XCTAssertTrue(call.contains("Could not parse this 3-byte message"), call)
+        XCTAssertEqual(entry.callEntries, [call])
     }
 
     // A connection that reuses a closed connection's key (it2 over SSH, or a

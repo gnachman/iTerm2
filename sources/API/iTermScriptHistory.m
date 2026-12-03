@@ -194,13 +194,19 @@ NSString *const iTermScriptHistoryEntryFieldRPCValue = @"rpc";
 }
 
 - (void)logAPIMessage:(NSNotification *)notification {
+    const BOOL fromClient = [notification.name isEqualToString:iTermAPIServerDidReceiveMessage];
     NSData *data = notification.userInfo[@"data"];
-    if (!data) {
-        DLog(@"Skipping Script Console call for %@ because the payload is missing", notification.name);
+    if (data) {
+        [self addCall:[[iTermScriptHistoryCall alloc] initWithData:data fromClient:fromClient]];
         return;
     }
-    const BOOL fromClient = [notification.name isEqualToString:iTermAPIServerDidReceiveMessage];
-    [self addCall:[[iTermScriptHistoryCall alloc] initWithData:data fromClient:fromClient]];
+    GPBMessage *message = notification.userInfo[fromClient ? @"request" : @"message"];
+    if (!message) {
+        DLog(@"Skipping Script Console call for %@ because both the payload and the message are missing", notification.name);
+        return;
+    }
+    DLog(@"Logging Script Console call for %@ without a payload", notification.name);
+    [self addCall:[[iTermScriptHistoryCall alloc] initWithUnserializableMessage:message fromClient:fromClient]];
 }
 
 - (void)addOutput:(NSString *)output completion:(void (^)(void))completion {
