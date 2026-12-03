@@ -425,6 +425,25 @@ final class iTermScriptConsoleConnectionTests: XCTestCase {
     }
 }
 
+/// A request cookie command that records its deferred reply instead of handing it to the Apple
+/// Event machinery. The command suspends itself and replies later through
+/// `resumeExecution(withResult:)`. A command created by a test has no Apple Event to suspend or
+/// answer, so neither override calls super.
+private final class DeferredReplyRequestCookieCommand: iTermRequestCookieCommand {
+    private(set) var didSuspend = false
+    private(set) var resumedResult: Any?
+    var onResume: (() -> Void)?
+
+    override func suspendExecution() {
+        didSuspend = true
+    }
+
+    override func resumeExecution(withResult result: Any?) {
+        resumedResult = result
+        onResume?()
+    }
+}
+
 // Issue 13183: agent hooks request a cookie on every event, and under load a hook can be killed
 // after getting one but before connecting. The Script Console entry must therefore come from the
 // accepted connection, not from the cookie request, or each such hook leaves an entry that stays
@@ -451,9 +470,16 @@ final class iTermRequestCookieCommandTests: XCTestCase {
             dictionary: ["CommandClass": "iTermRequestCookieCommand",
                          "AppleEventCode": "rqck",
                          "AppleEventClassCode": "Itrm"]))
-        let command = iTermRequestCookieCommand(commandDescription: description)
+        let command = DeferredReplyRequestCookieCommand(commandDescription: description)
         command.arguments = ["appName": appName]
-        let result = try XCTUnwrap(command.performDefaultImplementation() as? String)
+        let replied = expectation(description: "request cookie replied")
+        command.onResume = { replied.fulfill() }
+        XCTAssertNil(command.performDefaultImplementation())
+        // The reply arrives on the main queue after a check on another queue, so the wait ends as
+        // soon as it is delivered; the timeout only bounds a reply that never comes.
+        wait(for: [replied], timeout: 30)
+        XCTAssertTrue(command.didSuspend)
+        let result = try XCTUnwrap(command.resumedResult as? String)
         let parts = result.split(separator: " ").map(String.init)
         XCTAssertEqual(parts.count, 2, result)
         return (try XCTUnwrap(parts.first), try XCTUnwrap(parts.last))
