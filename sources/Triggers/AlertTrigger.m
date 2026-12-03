@@ -13,8 +13,12 @@
 #import "iTermAdvancedSettingsModel.h"
 #import "iTermRateLimitedUpdate.h"
 
+#import <stdatomic.h>
+
 @implementation AlertTrigger {
-    BOOL disabled_;
+    // Set on the main thread when the user chooses Disable This Alert, and read
+    // on the mutation queue when the trigger matches text, so access is atomic.
+    atomic_bool disabled_;
     iTermRateLimitedUpdate *_rateLimit;
 }
 
@@ -49,7 +53,7 @@
                     atAbsoluteLineNumber:(long long)lineNumber
                         useInterpolation:(BOOL)useInterpolation
                                     stop:(BOOL *)stop {
-    if (disabled_) {
+    if (atomic_load(&disabled_)) {
         return YES;
     }
     // Need to stop the world to get scope, provided it is needed. Alerts are so slow & rare that this is ok.
@@ -77,7 +81,7 @@
 
 - (void)showAlertWithMessage:(NSString *)message inSession:(id<iTermTriggerSession>)aSession {
     [aSession triggerSession:self showAlertWithMessage:message rateLimit:[self rateLimit] disable:^{
-        self->disabled_ = YES;
+        atomic_store(&self->disabled_, true);
     }];
 }
 

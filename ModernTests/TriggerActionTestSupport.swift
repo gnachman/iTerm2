@@ -56,6 +56,9 @@ final class TriggerTestSession: NSObject, iTermTriggerSession {
     private(set) var triggers: [Trigger] = []
     private(set) var capturedOutputs: [CapturedOutput] = []
     private(set) var annotationsSet: [PTYAnnotationReading] = []
+    /// The disable block of each alert a trigger asked to show, in order. Calling one does what
+    /// the alert's Disable This Alert button does.
+    private(set) var alertDisableBlocks: [() -> Void] = []
 
     private func record(_ trigger: Trigger, _ call: String) {
         triggers.append(trigger)
@@ -173,6 +176,7 @@ final class TriggerTestSession: NSObject, iTermTriggerSession {
 
     func triggerSession(_ trigger: Trigger, showAlertWithMessage message: String, rateLimit: iTermRateLimitedUpdate, disable: @escaping () -> Void) {
         record(trigger, "showAlert:\(message)")
+        alertDisableBlocks.append(disable)
     }
 
     func triggerSession(_ trigger: Trigger, makeAnnotationIn rangeInScreenChars: NSRange, line lineNumber: Int64) -> PTYAnnotationReading? {
