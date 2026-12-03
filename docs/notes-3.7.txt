@@ -783,3 +783,6 @@ Bug Fixes:
   key binding. It now takes an optional tab_id,
   so a key binding can call it with
   tab_id: tab.id.
+- Fixed a crash when a script changed the
+  layout of a tmux tab using a session that is
+  not in the tab. The script now gets an error.

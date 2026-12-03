@@ -3830,7 +3830,11 @@ static BOOL iTermCheckSplitTreesIsomorphic(ITMSplitTreeNode *node1, ITMSplitTree
         handler(response);
         return;
     }
-    [tab setSizesFromSplitTreeNode:requested];
+    if (![tab setSizesFromSplitTreeNode:requested]) {
+        response.status = ITMSetTabLayoutResponse_Status_WrongTree;
+        handler(response);
+        return;
+    }
 
     response.status = ITMSetTabLayoutResponse_Status_Ok;
     handler(response);

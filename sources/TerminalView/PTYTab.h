@@ -553,7 +553,10 @@ typedef NS_ENUM(NSInteger, iTermHiddenFloatingPanesActivity) {
 // The tab's floating panes, back to front, for the API.
 - (NSArray<ITMFloatingPane *> *)floatingPaneMessages;
 
-- (void)setSizesFromSplitTreeNode:(ITMSplitTreeNode *)node;
+// Gives the tab's sessions the grid sizes in the tree, which has the shape of
+// -rootSplitTreeNode. Returns NO, changing nothing, when a tmux tab cannot
+// make a layout from the tree because it names a session not in the tab.
+- (BOOL)setSizesFromSplitTreeNode:(ITMSplitTreeNode *)node;
 - (void)arrangeSplitPanesEvenly;
 
 // Recursively distributes available space evenly across siblings of the

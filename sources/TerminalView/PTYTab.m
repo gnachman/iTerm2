@@ -6530,8 +6530,14 @@ typedef struct {
     return result;
 }
 
-- (void)setTmuxSizesFromSplitTreeNode:(ITMSplitTreeNode *)node {
+// Returns NO, and tells tmux nothing, when the tree cannot be turned into a
+// layout, as when it names a session that is not in this tab.
+- (BOOL)setTmuxSizesFromSplitTreeNode:(ITMSplitTreeNode *)node {
     iTermTmuxLayoutBuilderNode *root = [self layoutBuilderNodeForSplitTreeNode:node];
+    if (!root) {
+        DLog(@"Cannot make a tmux layout from split tree %@", node);
+        return NO;
+    }
     iTermTmuxLayoutBuilder *builder = [[iTermTmuxLayoutBuilder alloc] initWithRootNode:root];
     // Add back the row(s) tmux reserves for pane-border-status so the size and
     // layout we report keep the window at its true height (issue 12925).
@@ -6542,12 +6548,12 @@ typedef struct {
                               window:self.tmuxWindow];
     }
     [self.tmuxController setLayoutInWindow:self.tmuxWindow toLayout:builder.layoutString];
+    return YES;
 }
 
-- (void)setSizesFromSplitTreeNode:(ITMSplitTreeNode *)node {
+- (BOOL)setSizesFromSplitTreeNode:(ITMSplitTreeNode *)node {
     if (self.tmuxTab) {
-        [self setTmuxSizesFromSplitTreeNode:node];
-        return;
+        return [self setTmuxSizesFromSplitTreeNode:node];
     }
     CGSize newRootSize = [self setSizesFromSplitTreeNode:node splitView:root_];
     if (!self.realParentWindow.anyFullScreen) {
@@ -6563,6 +6569,7 @@ typedef struct {
             [self fitSessionToCurrentViewSize:session];
         }
     }
+    return YES;
 }
 
 - (CGSize)setSizesFromSplitTreeNode:(ITMSplitTreeNode *)node splitView:(NSSplitView *)splitView {
