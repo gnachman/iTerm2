@@ -224,6 +224,8 @@ typedef struct {
     NSMutableArray<NSNumber *> *_mainKeyReportingModeStack;
     NSMutableArray<NSNumber *> *_alternateKeyReportingModeStack;
     VT100SavedColors *_savedColors;
+    // DEC private mode number -> whether it was set, recorded by XTSAVE for XTRESTORE.
+    NSMutableDictionary<NSNumber *, NSNumber *> *_xtsavedModes;
     VT100TerminalSGRStackEntry _sgrStack[VT100TerminalMaxSGRStackEntries];
     int _sgrStackSize;
     BOOL _isScreenLike;
@@ -290,6 +292,7 @@ static const int kMaxScreenRows = 4096;
         altSavedCursor_.invalid = YES;
         _unicodeVersionStack = [[NSMutableArray alloc] init];
         _savedColors = [[VT100SavedColors alloc] init];
+        _xtsavedModes = [[NSMutableDictionary alloc] init];
         _vtLevel = iTermEmulationLevel500;
         [self updateDefaultChar];
     }
@@ -2470,6 +2473,14 @@ static BOOL VT100TokenIsTmux(VT100Token *token) {
 
         case XTERMCC_XTSMGRAPHICS:
             [self executeSetRequestGraphics:token];
+            break;
+
+        case XTERMCC_XTSAVE:
+            [self executeXTSAVE:token];
+            break;
+
+        case XTERMCC_XTRESTORE:
+            [self executeXTRESTORE:token];
             break;
 
         case VT100CSI_DECSTR:
@@ -5566,6 +5577,52 @@ typedef NS_ENUM(int, iTermDECRPMSetting)  {
         return;
     }
     [_delegate terminalSendReport:[_output reportSavedColorsUsed:_savedColors.used largestUsed:_savedColors.last]];
+}
+
+// XTSAVE: CSI ? Pm s. Records whether each listed DEC private mode is set. Modes whose value
+// can't be read (or that are permanently set or reset) are not recorded, so XTRESTORE leaves
+// them alone.
+- (void)executeXTSAVE:(VT100Token *)token {
+    for (int i = 0; i < token.csi->count; i++) {
+        const int mode = token.csi->p[i];
+        if (mode <= 0) {
+            continue;
+        }
+        __weak __typeof(self) weakSelf = self;
+        [[self promiseOfSettingForDECRequestMode:mode] then:^(NSNumber * _Nonnull value) {
+            [weakSelf didReadSetting:value.intValue forXTSAVEOfMode:mode];
+        }];
+    }
+}
+
+- (void)didReadSetting:(iTermDECRPMSetting)setting forXTSAVEOfMode:(int)mode {
+    switch (setting) {
+        case iTermDECRPMSettingSet:
+            _xtsavedModes[@(mode)] = @YES;
+            break;
+        case iTermDECRPMSettingReset:
+            _xtsavedModes[@(mode)] = @NO;
+            break;
+        default:
+            DLog(@"Not saving DEC mode %d with setting %d", mode, (int)setting);
+            break;
+    }
+}
+
+// XTRESTORE: CSI ? Pm r. Puts each listed DEC private mode back the way XTSAVE found it.
+- (void)executeXTRESTORE:(VT100Token *)token {
+    for (int i = 0; i < token.csi->count; i++) {
+        const int mode = token.csi->p[i];
+        NSNumber *saved = _xtsavedModes[@(mode)];
+        if (!saved) {
+            continue;
+        }
+        VT100Token *setReset = [VT100Token token];
+        setReset->type = saved.boolValue ? VT100CSI_DECSET : VT100CSI_DECRST;
+        setReset.csi->count = 1;
+        setReset.csi->p[0] = mode;
+        [self executeDecSetReset:setReset];
+    }
 }
 
 - (void)executeSetRequestGraphics:(VT100Token *)token {

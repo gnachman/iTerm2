@@ -86,6 +86,9 @@ New Features:
   colors of the terminal’s palette. They are
   drawn again in the new colors when the
   palette or the color scheme changes.
+- Programs can save DEC private modes with
+  XTSAVE (CSI ? Pm s) and put them back with
+  XTRESTORE (CSI ? Pm r), as in xterm.
 
 Improvements:
 - A program that runs it2 again and again, such

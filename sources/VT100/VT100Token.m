@@ -221,6 +221,8 @@ void iTermAsciiDataSet(AsciiData *asciiData, const char *bytes, int length, Scre
                 @(XTERMCC_XTPOPCOLORS):             @"XTERMCC_XTPOPCOLORS",
                 @(XTERMCC_XTREPORTCOLORS):          @"XTERMCC_XTREPORTCOLORS",
                 @(XTERMCC_XTSMGRAPHICS):            @"XTERMCC_XTSMGRAPHICS",
+                @(XTERMCC_XTSAVE):                  @"XTERMCC_XTSAVE",
+                @(XTERMCC_XTRESTORE):               @"XTERMCC_XTRESTORE",
                 @(VT100CSI_DECSLRM):                @"VT100CSI_DECSLRM",
                 @(VT100CSI_DECRQM_DEC):             @"VT100CSI_DECRQM_DEC",
                 @(VT100CSI_DECRQM_ANSI):            @"VT100CSI_DECRQM_ANSI",

@@ -135,6 +135,8 @@ typedef enum {
     XTERMCC_XTSMGRAPHICS,           // Set or request graphics attributes
     XTERMCC_XTPUSHSGR,              // Push video attributes
     XTERMCC_XTPOPSGR,               // Pop video attributes
+    XTERMCC_XTSAVE,                 // Save DEC private modes (CSI ? Pm s)
+    XTERMCC_XTRESTORE,              // Restore DEC private modes (CSI ? Pm r)
 
     VT100CSI_DECSLRM,               // Set left-right margin
     VT100CSI_DECRQCRA,              // Request Checksum of Rectangular Area

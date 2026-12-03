@@ -83,4 +83,40 @@ final class TerminfoDevProbeTests: XCTestCase {
         feed(screen, "\u{1b}[1\"q\u{1b}[2J\u{1b}[0\"q\u{1b}[1;3HX\u{1b}[?2J")
         XCTAssertEqual(firstLine(screen), "          ")
     }
+
+    // MARK: - XTSAVE / XTRESTORE
+
+    private func autowrapProbe(_ modes: String) -> String {
+        // Writes ten X's and then "!". With DECAWM on the "!" wraps to line 2; with it off the
+        // "!" overwrites the last X.
+        return modes + "\u{1b}[2J\u{1b}[HXXXXXXXXXX!"
+    }
+
+    // terminfo.dev modes.xtrestore: after DECAWM off, save, DECAWM on, restore, DECAWM is off.
+    func testXTRESTORERestoresResetMode() {
+        let screen = makeScreen()
+        feed(screen, autowrapProbe("\u{1b}[?7l\u{1b}[?7s\u{1b}[?7h\u{1b}[?7r"))
+        XCTAssertEqual(screen.compactLineDump(), "XXXXXXXXX!\n..........\n..........\n..........")
+    }
+
+    // terminfo.dev modes.xtsave: XTSAVE captures the value at save time.
+    func testXTRESTORERestoresSetMode() {
+        let screen = makeScreen()
+        feed(screen, autowrapProbe("\u{1b}[?7h\u{1b}[?7s\u{1b}[?7l\u{1b}[?7r"))
+        XCTAssertEqual(screen.compactLineDump(), "XXXXXXXXXX\n!.........\n..........\n..........")
+    }
+
+    // A second XTSAVE replaces the first.
+    func testXTSAVEOverwritesEarlierSave() {
+        let screen = makeScreen()
+        feed(screen, autowrapProbe("\u{1b}[?7h\u{1b}[?7s\u{1b}[?7l\u{1b}[?7s\u{1b}[?7h\u{1b}[?7r"))
+        XCTAssertEqual(screen.compactLineDump(), "XXXXXXXXX!\n..........\n..........\n..........")
+    }
+
+    // XTRESTORE of a mode that was never saved leaves it alone, and CSI ? Pm r is not DECSTBM.
+    func testXTRESTOREOfUnsavedModeDoesNothing() {
+        let screen = makeScreen()
+        feed(screen, autowrapProbe("\u{1b}[?7l\u{1b}[?7r"))
+        XCTAssertEqual(screen.compactLineDump(), "XXXXXXXXX!\n..........\n..........\n..........")
+    }
 }

@@ -476,6 +476,14 @@ static void SetCSITypeAndDefaultParameters(CSIParam *param, VT100Token *result) 
             result->type = XTERMCC_XTSMGRAPHICS;
             break;
 
+        case PACKED_CSI_COMMAND('?', 0, 's'):
+            result->type = XTERMCC_XTSAVE;
+            break;
+
+        case PACKED_CSI_COMMAND('?', 0, 'r'):
+            result->type = XTERMCC_XTRESTORE;
+            break;
+
         case 'D':       // Cursor Backward
             result->type = VT100CSI_CUB;
             iTermParserSetCSIParameterIfDefault(param, 0, 1);
