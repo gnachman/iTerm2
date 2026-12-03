@@ -746,6 +746,7 @@
 		2B9C06D0CD49A450A73FA6BF /* APIChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2423D133EA9874246E972978 /* APIChannel.swift */; };
 		2BC74A744CA71657630D2C15 /* iTermInProcessAPIConnection.m in Sources */ = {isa = PBXBuildFile; fileRef = 047ECAD2519474D103A60FEC /* iTermInProcessAPIConnection.m */; };
 		2CCC2645C29852169B98979C /* TaskInputQueue.swift in Sources */ = {isa = PBXBuildFile; fileRef = 600E88BA7D49CF011CD3A82A /* TaskInputQueue.swift */; };
+		2D215BA74F9977E2B57649DE /* ProfilesTextViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10AF82D573D781EF86BA03E1 /* ProfilesTextViews.swift */; };
 		2DAE45465307FE1876853670 /* TahoeSelectedTabEdges.png in Resources */ = {isa = PBXBuildFile; fileRef = 01CDB3EE1B68E74B5C2B9493 /* TahoeSelectedTabEdges.png */; };
 		2DFD6A20D2BABEF7D6C987C7 /* iTermStrictWarnings.h in Sources */ = {isa = PBXBuildFile; fileRef = 9B549F86EA4433F233B9EA88 /* iTermStrictWarnings.h */; };
 		2E1AADF79D2B83BA91BA1236 /* iTermGitFileStatus+Diffable.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD3AD5633442A7E32AF367B3 /* iTermGitFileStatus+Diffable.swift */; };
@@ -771,6 +772,7 @@
 		358761961659E8BA224FDE88 /* iTermQuickLookClickWatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC6352BEDB9333A64B040EE7 /* iTermQuickLookClickWatcher.swift */; };
 		36D8261AC7F6D1A09CA1CBC9 /* CompanionHEVCFraming.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7354D90938A3EB7434FB05B5 /* CompanionHEVCFraming.swift */; };
 		370BED167A8A71DDDF7C4DBF /* iTermRowOutputCache.mm in Sources */ = {isa = PBXBuildFile; fileRef = F3F259C5F8B721015754BAE2 /* iTermRowOutputCache.mm */; };
+		37590D57E43C5028B30F3EF3 /* ProfilesTextPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A06147E90E581A9B000E2F61 /* ProfilesTextPage.swift */; };
 		379BC6FDE40ED00F0D1B4CFD /* VT100PromptKind.h in Sources */ = {isa = PBXBuildFile; fileRef = 6D70E7DE7E81B39DC29CC27B /* VT100PromptKind.h */; };
 		37CEE9E2B72C0F67F03A9587 /* iTermTmuxControlModeKeyName.m in Sources */ = {isa = PBXBuildFile; fileRef = 5E02D44A9E1C1B28D6C40090 /* iTermTmuxControlModeKeyName.m */; };
 		37D3E8FE913A7CC577369973 /* ProfileReloadScope.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B9767569FB8B582F87229A3 /* ProfileReloadScope.swift */; };
@@ -5343,6 +5345,7 @@
 		0E91427E38CF4E13BD822A4C /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = Base; path = Base.lproj/iTermHotkeyPreferencesWindowController.xib; sourceTree = "<group>"; };
 		104C821988B6D8E0FCCC5700 /* PTYSession+CodeReviewPrompt.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "PTYSession+CodeReviewPrompt.swift"; sourceTree = "<group>"; };
 		10914CB04BC4D2847EC8EB23 /* ToolStatusCellView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ToolStatusCellView.swift; sourceTree = "<group>"; };
+		10AF82D573D781EF86BA03E1 /* ProfilesTextViews.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ProfilesTextViews.swift; sourceTree = "<group>"; };
 		10C2418096398A20F49D528D /* WorkgroupBrowserNavigation.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WorkgroupBrowserNavigation.swift; sourceTree = "<group>"; };
 		10C7A9E53E5460D18210F62D /* AILiveAppleIntelligenceClassifier.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AILiveAppleIntelligenceClassifier.swift; sourceTree = "<group>"; };
 		112E494BF19647C2BFCAD18B /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = Base; path = Base.lproj/MinimalPasteView.xib; sourceTree = "<group>"; };
@@ -6389,6 +6392,7 @@
 		9F76117D54C9971886C6D4A7 /* SettingsKey.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SettingsKey.swift; sourceTree = "<group>"; };
 		9FB54728D976B5A56B887ED5 /* OrchestrationMentionRenderer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OrchestrationMentionRenderer.swift; sourceTree = "<group>"; };
 		A004AF3FD82E9DE92D43DF5E /* SearchResultSoftBoundaryExtender.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SearchResultSoftBoundaryExtender.swift; sourceTree = "<group>"; };
+		A06147E90E581A9B000E2F61 /* ProfilesTextPage.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ProfilesTextPage.swift; sourceTree = "<group>"; };
 		A07263500827075018158DEC /* iTermWorkgroupToolbarItem.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = iTermWorkgroupToolbarItem.swift; sourceTree = "<group>"; };
 		A073973D14C768E400786414 /* ColorsMenuItemView.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = ColorsMenuItemView.h; sourceTree = "<group>"; tabWidth = 4; };
 		A073973F14C7694600786414 /* ColorsMenuItemView.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = ColorsMenuItemView.m; sourceTree = "<group>"; tabWidth = 4; };
@@ -13489,6 +13493,8 @@
 				22A43AC42213D10C47A34986 /* EditSessionGeneralViews.swift */,
 				31491C30A01489FBF2EB4F3B /* ProfilesColorsPage.swift */,
 				CAFA6FA0C7DE64A8F2D50306 /* ProfilesColorsViews.swift */,
+				A06147E90E581A9B000E2F61 /* ProfilesTextPage.swift */,
+				10AF82D573D781EF86BA03E1 /* ProfilesTextViews.swift */,
 			);
 			path = Pages;
 			sourceTree = "<group>";
@@ -21092,6 +21098,8 @@
 				142867C8CABF2D32F0194E21 /* ProfileColorModes.swift in Sources */,
 				6C116944196FE71C4ED97EEF /* ProfilesColorsPage.swift in Sources */,
 				BB726B526C82C8637D27DE57 /* ProfilesColorsViews.swift in Sources */,
+				37590D57E43C5028B30F3EF3 /* ProfilesTextPage.swift in Sources */,
+				2D215BA74F9977E2B57649DE /* ProfilesTextViews.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -72,6 +72,13 @@ final class SettingsForm {
             $0.visit.node.identifier == identifier || $0.visit.node.binding?.identifier == identifier
         }?.control
     }
+
+    /// The button whose popover holds `view`, if it's in one.
+    func popoverButton(containing view: NSView) -> SettingsFormPopoverButton? {
+        items.lazy.compactMap { $0.control as? SettingsFormPopoverButton }.first {
+            view.isDescendant(of: $0.popoverContent)
+        }
+    }
 }
 
 /// One control in the form, with the title that goes with it.
@@ -101,15 +108,20 @@ final class SettingsFormItem {
     }
 
     fileprivate func refresh(in context: SettingsNodeContext) {
+        isEnabled = visit.enabledCondition?.evaluate(in: context) ?? true
         if let showValue, let binding = visit.node.binding {
-            switch binding {
-            case .setting(let setting):
-                showValue(context.value(of: setting))
-            case .synthetic(_, let get, _):
-                showValue(get(context))
+            if !isEnabled, let disabledValue = visit.node.disabledValue {
+                // What it means while disabled; the stored value is kept.
+                showValue(disabledValue)
+            } else {
+                switch binding {
+                case .setting(let setting):
+                    showValue(context.value(of: setting))
+                case .synthetic(_, let get, _):
+                    showValue(get(context))
+                }
             }
         }
-        isEnabled = visit.enabledCondition?.evaluate(in: context) ?? true
         for view in [control] + companions {
             (view as? NSControl)?.isEnabled = isEnabled
         }
@@ -636,10 +648,17 @@ private struct Builder {
             }
             item = popupItem
         case .slider(_, let range):
-            item = makeSlider(visit: nodeVisit, range: range, accessibilityLabel: accessibilityLabel)
+            item = makeSlider(visit: nodeVisit, range: range, percentage: node.showsPercentage,
+                              accessibilityLabel: accessibilityLabel)
         case .textField(_, .integer(let range, _), _):
             item = makeIntegerField(node: node, visit: nodeVisit, range: range,
                                     accessibilityLabel: accessibilityLabel)
+        case .textField(_, .double(let range), _):
+            item = makeDoubleField(visit: nodeVisit, range: range, accessibilityLabel: accessibilityLabel)
+        case .popup(_, .fixed(let items), _, .segmented):
+            item = makeSegmentedControl(visit: nodeVisit, items: items)
+        case .popover(let title, let children):
+            item = makePopoverButton(visit: nodeVisit, title: title.string, children: children)
         case .textField(_, .string, let placeholder):
             item = makeStringField(visit: nodeVisit, placeholder: placeholder?.string)
         case .colorWell(let binding):
@@ -770,6 +789,103 @@ private struct Builder {
         }
     }
 
+    /// A segmented control choosing one of a few values, stored as the chosen segment's tag.
+    private func makeSegmentedControl(visit: SettingsNodeVisit, items: [SettingsPopupItem]) -> SettingsFormItem {
+        let values = items.compactMap { item -> (String, Int)? in
+            guard case .value(let title, .tag(let tag)) = item.kind else {
+                return nil
+            }
+            return (title.string, tag)
+        }
+        let control = SettingsFormSegmentedControl(labels: values.map(\.0),
+                                                   trackingMode: .selectOne,
+                                                   target: nil,
+                                                   action: nil)
+        control.translatesAutoresizingMaskIntoConstraints = false
+        for (index, value) in values.enumerated() {
+            control.setTag(value.1, forSegment: index)
+        }
+        let item = SettingsFormItem(visit: visit, control: control)
+        item.showValue = { [weak control] value in
+            guard let control else {
+                return
+            }
+            let tag = SettingsValueConversion.convert(value, to: Int.self)
+            control.selectedSegment = values.firstIndex { $0.1 == tag } ?? -1
+        }
+        control.onAction = { [weak context, weak form, weak item, weak control] in
+            guard let context, let item, let control, control.selectedSegment >= 0 else {
+                return
+            }
+            Self.store(control.tag(forSegment: control.selectedSegment), for: item, form: form, context: context)
+        }
+        return item
+    }
+
+    /// A button that shows the node's children in a popover. They're built here, as part of the
+    /// form, so they refresh and follow their conditions like any other control.
+    private mutating func makePopoverButton(visit: SettingsNodeVisit, title: String,
+                                            children: [SettingsNode]) -> SettingsFormItem {
+        let content = NSStackView()
+        content.orientation = .vertical
+        content.alignment = .leading
+        content.spacing = 20
+        content.translatesAutoresizingMaskIntoConstraints = false
+        let enclosingGroup = openGroup
+        openGroup = nil
+        build(children, into: content)
+        openGroup = enclosingGroup
+        let button = SettingsFormPopoverButton(title: title, content: content)
+        button.bezelStyle = .rounded
+        return SettingsFormItem(visit: visit, control: button)
+    }
+
+    /// A field for a decimal number in `range`. What's typed is stored when it's a number in
+    /// range; when editing ends, the field shows the number stored.
+    private func makeDoubleField(visit: SettingsNodeVisit, range: ClosedRange<Double>,
+                                 accessibilityLabel: String?) -> SettingsFormItem {
+        let field = SettingsFormTextField()
+        field.alignment = .right
+        field.translatesAutoresizingMaskIntoConstraints = false
+        field.widthAnchor.constraint(equalToConstant: 56).isActive = true
+        if let accessibilityLabel {
+            field.setAccessibilityLabel(accessibilityLabel)
+        }
+        let fieldItem = SettingsFormItem(visit: visit, control: field)
+        fieldItem.showValue = { [weak field] value in
+            guard let field else {
+                return
+            }
+            let number = SettingsValueConversion.convert(value, to: Double.self) ?? range.lowerBound
+            if field.isBeingEdited, !field.isEndingEditing,
+               SettingsFormRenderer.sliderValue(in: field.stringValue, range: range, percentage: false) == number {
+                return
+            }
+            field.stringValue = String(format: "%g", number)
+        }
+        field.onTextChange = { [weak context, weak form, weak fieldItem, weak field] in
+            guard let context, let fieldItem, let field else {
+                return
+            }
+            let typed = field.stringValue.trimmingCharacters(in: .whitespaces)
+            if let value = SettingsFormRenderer.sliderValue(in: typed, range: range, percentage: false) {
+                Self.store(value, for: fieldItem, form: form, context: context)
+            } else if let over = Double(typed), over > range.upperBound {
+                // Too big: the most it can be, as an integer field does.
+                field.stringValue = String(format: "%g", range.upperBound)
+                Self.store(range.upperBound, for: fieldItem, form: form, context: context)
+            }
+            // Anything else isn't a number in range (yet).
+        }
+        field.onEndEditing = { [weak context, weak fieldItem] in
+            guard let context, let fieldItem else {
+                return
+            }
+            fieldItem.refresh(in: context)
+        }
+        return fieldItem
+    }
+
     /// A field for a whole number, with a stepper if the node has one. What's typed is stored as
     /// it's typed, kept in range: anything but digits is dropped, and a number out of range
     /// becomes the nearest one in it (in the field too). An empty field stores the nearest
@@ -880,9 +996,9 @@ private struct Builder {
     /// range within 0–1 is shown as a percentage in the field. What's typed is stored once it's
     /// a number in range; anything else is left alone until editing ends, when the field shows
     /// the stored value again.
-    private func makeSlider(visit: SettingsNodeVisit, range: ClosedRange<Double>,
+    private func makeSlider(visit: SettingsNodeVisit, range: ClosedRange<Double>, percentage showsPercentage: Bool,
                             accessibilityLabel: String?) -> SettingsFormItem {
-        let percentage = range.lowerBound >= 0 && range.upperBound <= 1
+        let percentage = showsPercentage || (range.lowerBound >= 0 && range.upperBound <= 1)
         let slider = SettingsFormSlider()
         slider.minValue = range.lowerBound
         slider.maxValue = range.upperBound
@@ -926,7 +1042,9 @@ private struct Builder {
             guard let context, let sliderItem, let slider else {
                 return
             }
-            Self.store(slider.doubleValue, for: sliderItem, form: form, context: context)
+            // A slider shown as a percentage stores whole percentages, as its field shows.
+            let value = showsPercentage ? (slider.doubleValue * 100).rounded() / 100 : slider.doubleValue
+            Self.store(value, for: sliderItem, form: form, context: context)
         }
         stepper.onAction = { [weak context, weak form, weak sliderItem, weak stepper] in
             guard let context, let sliderItem, let stepper else {
@@ -1163,6 +1281,19 @@ private struct Builder {
         switch node.kind {
         case .section, .group, .row, .label, .button, .checkbox:
             break
+        case .popup(_, .fixed(let items), true, .segmented):
+            for item in items {
+                if case .value = item.kind {
+                } else {
+                    it_fatalError("\(name): only values in segmented controls are supported in the new Settings window")
+                }
+            }
+        case .popover:
+            break
+        case .textField(_, .double, nil):
+            if case .synthetic? = node.binding {
+                it_fatalError("\(name): synthetic number fields aren't supported in the new Settings window yet")
+            }
         case .popup(_, .fixed(let items), _, .menu):
             for item in items {
                 if case .action = item.kind {
@@ -1193,12 +1324,11 @@ private struct Builder {
             it_fatalError("\(name): only color wells for profile settings are supported in the new Settings window")
         case .colorWell:
             break
-        case .popup, .popover, .sheet, .textField, .comboBox, .tokenField:
+        case .popup, .sheet, .textField, .comboBox, .tokenField:
             it_fatalError("\(name): \(node.kind) isn't supported in the new Settings window yet")
         }
         var unsupported = [String]()
         if node.help != nil { unsupported.append("help") }
-        if node.disabledValue != nil { unsupported.append("whenDisabled") }
         if node.allowsUnlistedValue { unsupported.append("allowsUnlistedValue") }
         if node.hasDefaultValue != nil { unsupported.append("hasDefaultValue") }
         if node.binding == nil, node.onChange != nil { unsupported.append("onChange on a node that edits nothing") }
@@ -1430,6 +1560,90 @@ final class SettingsFormPopUpButton: NSPopUpButton {
 
     @objc private func performOnAction(_ sender: Any?) {
         onAction?()
+    }
+}
+
+/// A segmented control that calls a closure when a segment is chosen.
+final class SettingsFormSegmentedControl: NSSegmentedControl {
+    var onAction: (() -> Void)?
+
+    convenience init(labels: [String], trackingMode: NSSegmentedControl.SwitchTracking, target: Any?, action: Selector?) {
+        self.init(frame: .zero)
+        segmentCount = labels.count
+        for (index, label) in labels.enumerated() {
+            setLabel(label, forSegment: index)
+        }
+        self.trackingMode = trackingMode
+        self.target = self
+        self.action = #selector(performOnAction(_:))
+    }
+
+    @objc private func performOnAction(_ sender: Any?) {
+        onAction?()
+    }
+}
+
+/// A button that shows a form (part of the page's) in a popover, and hides it when clicked again.
+final class SettingsFormPopoverButton: NSButton, NSPopoverDelegate {
+    private let content: NSView
+    private var popover: NSPopover?
+
+    init(title: String, content: NSView) {
+        self.content = content
+        super.init(frame: .zero)
+        content.widthAnchor.constraint(equalToConstant: 360).isActive = true
+        self.title = title
+        setButtonType(.momentaryPushIn)
+        target = self
+        action = #selector(toggle(_:))
+    }
+
+    required init?(coder: NSCoder) {
+        it_fatalError("init(coder:) has not been implemented")
+    }
+
+    /// Test hook: whether the popover is showing.
+    var isShowingPopover: Bool { popover?.isShown ?? false }
+
+    /// Test hook: the form in the popover.
+    var popoverContent: NSView { content }
+
+    @objc private func toggle(_ sender: Any?) {
+        if let popover, popover.isShown {
+            popover.performClose(nil)
+            return
+        }
+        showPopover()
+    }
+
+    /// Shows the popover, if it isn't already, as for a search result in it.
+    func showPopover() {
+        if let popover, popover.isShown {
+            return
+        }
+        let container = NSView()
+        container.addSubview(content)
+        NSLayoutConstraint.activate([
+            content.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 16),
+            content.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -16),
+            content.topAnchor.constraint(equalTo: container.topAnchor, constant: 16),
+            content.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -16),
+        ])
+        let controller = NSViewController()
+        controller.view = container
+        let popover = NSPopover()
+        popover.behavior = .transient
+        popover.contentViewController = controller
+        popover.delegate = self
+        self.popover = popover
+        DLog("Show the popover of \(title)")
+        popover.show(relativeTo: bounds, of: self, preferredEdge: .maxY)
+    }
+
+    func popoverDidClose(_ notification: Notification) {
+        // The form's views stay with the page; only the popover goes.
+        content.removeFromSuperview()
+        popover = nil
     }
 }
 

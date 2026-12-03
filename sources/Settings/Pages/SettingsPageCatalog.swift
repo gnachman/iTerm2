@@ -18,6 +18,7 @@ enum SettingsPageCatalog {
     /// Pages only the new Settings window shows, while the classic window keeps its own pane.
     static let newWindowOnly: [SettingsPage.Type] = [
         ProfilesColorsPage.self,
+        ProfilesTextPage.self,
     ]
 
     static func page(identifier: String) -> SettingsPage.Type? {

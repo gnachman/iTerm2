@@ -38,8 +38,7 @@ enum SettingsNavigation {
         .category("profiles", LocalizedStringResource("Settings.Navigation.Profiles", defaultValue: "Profiles", comment: "Title of the Profiles category in the Settings sidebar"), icon: .personCropCircle, profileScoped: true, [
             classic("profiles.general", LocalizedStringResource("Settings.Navigation.Profiles.General", defaultValue: "General", comment: "Title of Profiles › General in the Settings sidebar"), .pane(.profiles)),
             .page(ProfilesColorsPage.self),
-            classic("profiles.text", LocalizedStringResource("Settings.Navigation.Profiles.Text", defaultValue: "Text", comment: "Title of Profiles › Text in the Settings sidebar"), .setting("ASCII Anti Aliased"))
-                .visible(when: .profileType(.terminal)),
+            .page(ProfilesTextPage.self).visible(when: .profileType(.terminal)),
             // Only browser profiles have web settings.
             .page(ProfilesWebPage.self).visible(when: .profileType(.browser)),
             classic("profiles.window", LocalizedStringResource("Settings.Navigation.Profiles.Window", defaultValue: "Window", comment: "Title of Profiles › Window in the Settings sidebar"), .setting("Custom Tab Title")),

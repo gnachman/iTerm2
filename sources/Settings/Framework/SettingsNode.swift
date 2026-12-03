@@ -268,6 +268,8 @@ struct SettingsNode {
     var excludedFromBulkCopy = false
     /// A text field with a stepper beside it.
     var hasStepper = false
+    /// A slider whose value shows as a percentage (×100), whatever its range.
+    var showsPercentage = false
     /// The setting has light and dark variants (“Name (Light)”, “Name (Dark)”).
     var appearanceVariants = false
     /// A popup whose stored value may not be among its items (it shows the value anyway).
@@ -667,8 +669,8 @@ extension SettingsNode {
         with { $0.refinements.append(Refinement(condition: condition, conditionValueType: nil, children: children)) }
     }
 
-    /// A control just after this checkbox's title, in its row, enabled only while the checkbox is
-    /// on (such as the color a “Use custom color” checkbox turns on).
+    /// A control, button or popover button just after this checkbox's title, in its row, enabled
+    /// only while the checkbox is on (such as the color a “Use custom color” checkbox turns on).
     func inlineRefinement(_ control: SettingsNode) -> Self {
         with { $0.refinements.append(Refinement(condition: nil, conditionValueType: nil, children: [control], inline: true)) }
     }
@@ -714,6 +716,9 @@ extension SettingsNode {
 
     /// Not copied by Bulk Copy from Selected Profile.
     func excludedFromBulkCopy(_ value: Bool = true) -> Self { with { $0.excludedFromBulkCopy = value } }
+
+    /// A slider whose number shows as a percentage of its value (1.25 as 125), as one in 0…1 does.
+    func showsPercentage(_ value: Bool = true) -> Self { with { $0.showsPercentage = value } }
 
     /// A numeric text field with a stepper beside it.
     func stepper(_ value: Bool = true) -> Self { with { $0.hasStepper = value } }
@@ -992,8 +997,13 @@ extension SettingsNode {
                 problems.append("\(name): an inline refinement on something other than a checkbox")
             }
             for refinement in refinements where refinement.inline {
-                for child in refinement.children where child.binding == nil {
-                    problems.append("\(name): an inline refinement that isn't a control")
+                for child in refinement.children {
+                    switch child.kind {
+                    case .section, .group, .row, .label, .checkbox, .sheet:
+                        problems.append("\(name): an inline refinement that isn't a control, button or popover")
+                    default:
+                        break
+                    }
                 }
             }
         }

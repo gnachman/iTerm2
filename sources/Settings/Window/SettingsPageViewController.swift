@@ -361,6 +361,12 @@ extension SettingsPageViewController: PageContext {
             DLog("No control for \(nodeIdentifier) on \(type(of: page).identifier)")
             return
         }
+        // A control in a popover is shown by opening the popover (which puts it in a window).
+        if let button = form?.popoverButton(containing: control) {
+            view.layoutSubtreeIfNeeded()
+            button.scrollToVisible(button.bounds)
+            button.showPopover()
+        }
         var row: NSView? = control
         while let candidate = row, !(candidate is SettingsFormRowView) {
             row = candidate.superview

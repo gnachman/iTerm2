@@ -1017,6 +1017,14 @@ exist before the first conversion.
   inline after their checkbox (the cursor guide color now needs the guide on), the theme warnings as text rather
   than a ⚠️ popover button, ANSI colors as rows of two wells under a Normal/Bright header. Presets
   are ported to Swift (ColorPresetsButton) with iTermWarning for Save As and Delete.
+- Profiles › Text (new window only, like Colors). Framework additions it needed: segmented
+  pop-ups (cursor shape), popover nodes (smooth blink's Configure…, built into the form so its
+  controls refresh and follow conditions), decimal number fields, whenDisabled (a ligature
+  checkbox shows off for a font that can't use ligatures), sliders shown as percentages
+  (showsPercentage, for cell spacing), and inline refinements that are buttons or popovers.
+  Fonts are custom views wrapping BetterFontPicker, each on a row of its own so the options
+  button (stylistic sets, contextual alternates) fits; Manage Special Exceptions opens the
+  classic sheet. The ambiguous-width confirmation is a willChange.
 ## Phase 0b notes (snapshot tool research)
 
 - Panes: PreferencePanel `searchableViewControllers` (PreferencePanel.m:~1432; not in the

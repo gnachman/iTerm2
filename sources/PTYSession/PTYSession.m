@@ -21424,6 +21424,10 @@ static const NSTimeInterval PTYSessionFocusReportBellSquelchTimeIntervalThreshol
         unicodeVersion <= kMaximumUnicodeVersion &&
         unicodeVersion != [iTermProfilePreferences integerForKey:KEY_UNICODE_VERSION inProfile:self.profile]) {
         [self setSessionSpecificProfileValues:@{ KEY_UNICODE_VERSION: @(unicodeVersion) }];
+        // Edit Session shows the session's profile.
+        if (iTermSettingsRouter.editSessionIsVisible) {
+            [iTermSettingsRouter editSessionProfileDidChange];
+        }
     }
 }
 
