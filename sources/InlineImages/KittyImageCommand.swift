@@ -314,7 +314,6 @@ fileprivate struct KittyGraphicsKeys {
 //   has no animation. It refuses a=f and a=c with an error and ignores a=a without a reply, so
 //   a query about any of them is answered as kitty answers an action it does not know, without
 //   e.
-// - The indexed color formats f=8 and f=16: iTerm2 does not load them.
 // - N (usage hints) with a=t, a=T and a=q: the key is read but has no effect. kitty uses N=1 to
 //   keep an image out of its disk cache, and iTerm2 has no such cache.
 // - d=f and d=F (delete animation frames): there are no frames to delete, so these do nothing.
@@ -338,7 +337,7 @@ enum KittyGraphicsFeatures {
     static let transmissionRules: [Rule] = [
         .flag("t", values: "dfst"),
         .flag("o", values: "z"),
-        .format([24, 32, 100]),
+        .format([8, 16, 24, 32, 100]),
         .unsigned("s", limit: 10000),
         .unsigned("v", limit: 10000),
         .unsigned("S"),
@@ -464,6 +463,26 @@ class KittyImageCommand: NSObject {
             case raw24  // f=24
             case raw32  // f=32, or f=0 as in kitty
             case png  // f=100
+            // One byte per pixel, an index into the terminal's color palette (f=8), or two, the
+            // index and then the pixel's alpha (f=16).
+            case indexed8
+            case indexed16
+
+            // The number of bytes each pixel takes in the data of a format whose pixels are sent
+            // as they are, or nil for PNG and for a format kitty does not know.
+            var rawBytesPerPixel: Int? {
+                switch self {
+                case .indexed8: 1
+                case .indexed16: 2
+                case .raw24: 3
+                case .raw32: 4
+                case .png, .unknown: nil
+                }
+            }
+
+            var isIndexed: Bool {
+                return self == .indexed8 || self == .indexed16
+            }
             // Any other number, which kitty refuses with an error reply once the transmission
             // has started.
             case unknown(UInt32)
@@ -516,7 +535,7 @@ class KittyImageCommand: NSObject {
         var frameNumber: UInt32  // r
         var allocationAllowed = true
 
-        fileprivate init?(_ keys: KittyGraphicsKeys) {
+        fileprivate init(_ keys: KittyGraphicsKeys) {
             switch keys.f {
             case 0, 32:
                 format = .raw32
@@ -524,9 +543,10 @@ class KittyImageCommand: NSObject {
                 format = .raw24
             case 100:
                 format = .png
-            case 8, 16:
-                // The indexed color formats are not supported, and such a command is dropped.
-                return nil
+            case 8:
+                format = .indexed8
+            case 16:
+                format = .indexed16
             default:
                 format = .unknown(keys.f)
             }
@@ -668,6 +688,9 @@ class KittyImageCommand: NSObject {
         // For example: 0xff0000ff is opaque red. 0x00ff0088 is translucent green
         var Y: UInt32
 
+        // The format of the frame's data (the f key, 0 when absent).
+        var format: UInt32
+
         var identifier: UInt32  // i
         var number: UInt32  // I
         var placement: UInt32  // p
@@ -698,6 +721,7 @@ class KittyImageCommand: NSObject {
             expectsMoreChunks = keys.m != 0 && sendsDataDirectly
             blendMode = keys.X
             Y = keys.Y
+            format = keys.f
         }
     }
 
@@ -812,16 +836,16 @@ class KittyImageCommand: NSObject {
             }
         self.action = action
 
-        let category: Category? =
+        let category: Category =
             switch action {
             case .animationFrame:
                 Category.animationFrameLoading(AnimationFrameLoading(keys))
             case .query where keys.e != 0:
                 Category.featureQuery(FeatureQuery(keys))
             case .query, .transmit:
-                ImageTransmission(keys).map { Category.imageTransmission($0) }
+                Category.imageTransmission(ImageTransmission(keys))
             case .transmitAndDisplay:
-                ImageTransmission(keys).map { Category.transmitAndDisplay($0, ImageDisplay(keys)) }
+                Category.transmitAndDisplay(ImageTransmission(keys), ImageDisplay(keys))
             case .put:
                 Category.imageDisplay(ImageDisplay(keys))
             case .delete:
@@ -831,9 +855,6 @@ class KittyImageCommand: NSObject {
             case .compose:
                 Category.animationFrameComposition(AnimationFrameComposition(keys))
             }
-        guard let category else {
-            return nil
-        }
         self.category = category
         self.payload = payload
     }

@@ -35,6 +35,10 @@ final class KittyFeatureTableTests: XCTestCase {
         func kittyImageControllerScreenAbsLine() -> Int64 {
             return 0
         }
+        // Index i is red i, green 255 - i, blue 7.
+        func kittyImageControllerIndexedColorPalette() -> KittyIndexedColorPalette {
+            return KittyIndexedColorPalette(rgb: (0..<256).flatMap { [UInt8($0), UInt8(255 - $0), 7] })
+        }
     }
 
     // KittyImageController.delegate is weak, so the tests keep their delegates alive here.
@@ -219,11 +223,6 @@ final class KittyFeatureTableTests: XCTestCase {
         }
         result["d d=f"] = { [unowned self] in self.checkFrameDeletionDoesNothing("f") }
         result["d d=F"] = { [unowned self] in self.checkFrameDeletionDoesNothing("F") }
-        for action in "tqT" {
-            for format in [8, 16] {
-                result["\(action) f=\(format)"] = { [unowned self] in self.checkIndexedFormatIsNotLoaded(action, format) }
-            }
-        }
         return result
     }
 
@@ -321,6 +320,13 @@ final class KittyFeatureTableTests: XCTestCase {
             "f=32": Transmission(keys: "f=32,s=1,v=1", payload: { _ in Data([10, 20, 30, 255]) },
                                  size: NSSize(width: 1, height: 1), color: [10, 20, 30, 255],
                                  contrastKeys: "f=100,s=1,v=1", contrastPayload: { _ in Data([10, 20, 30, 255]) }),
+            "f=8": Transmission(keys: "f=8,s=2,v=2", payload: { _ in Data([1, 1, 1, 1]) },
+                                size: NSSize(width: 2, height: 2), color: [1, 254, 7, 255],
+                                contrastKeys: "f=16,s=2,v=2", contrastPayload: { _ in Data([1, 1, 1, 1]) }),
+            "f=16": Transmission(keys: "f=16,s=2,v=2", payload: { _ in Data([1, 128, 1, 128, 1, 128, 1, 128]) },
+                                 size: NSSize(width: 2, height: 2), color: [1, 254, 7, 128],
+                                 contrastKeys: "f=24,s=2,v=2",
+                                 contrastPayload: { _ in Data([1, 128, 1, 128, 1, 128, 1, 128]) }),
             "f=100": Transmission(keys: "f=100", payload: { _ in Self.redPNG },
                                   size: NSSize(width: 64, height: 64), color: nil,
                                   contrastKeys: "f=32,s=64,v=64", contrastPayload: { _ in Self.redPNG }),
@@ -603,11 +609,5 @@ final class KittyFeatureTableTests: XCTestCase {
         send(controller, "a=d,d=\(letter),i=2")
         XCTAssertEqual(remaining(controller), ["1/1", "2/2", "2/3"])
         XCTAssertTrue(imageExists(controller, delegate, 2))
-    }
-
-    // The indexed formats are not loaded: the command is dropped without a reply.
-    private func checkIndexedFormatIsNotLoaded(_ action: Character, _ format: Int) {
-        let control = "a=\(action),i=7,f=\(format),s=2,v=2;" + Data(count: 8).base64EncodedString()
-        XCTAssertNil(KittyImageCommand(control))
     }
 }

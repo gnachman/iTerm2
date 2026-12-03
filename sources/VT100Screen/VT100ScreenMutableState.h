@@ -143,6 +143,11 @@ NS_ASSUME_NONNULL_BEGIN
 // in a block run with joined threads.
 @property (nonatomic, readonly) iTermKittyImageController *kittyImageController;
 
+// Called while the threads are joined, before a frame is drawn: kitty images in the indexed
+// color formats take on the colors that changed since the last frame. Returns whether any drawn
+// image must be made again, in which case the whole view must be repainted.
+- (BOOL)applyPendingKittyIndexedColorChanges;
+
 // This is how mutation code schedules work to be done on the main thread later. In particular, this
 // is the only way for it to call delegate methods. It will be performed asynchronously at some
 // later time.

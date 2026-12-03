@@ -238,10 +238,11 @@ Things only the owner can do, noted on 2026-11-20 at his request.
      `EINVAL:Animation is not supported`, so that a waiting program falls
      back. Error, OK, or silence?
   8. **Feature queries (`e=`) and the indexed formats `f=8` and `f=16`.**
-     Replaces Q34 item 2
-     (`bugs/2-wrong-behavior-kitty-graphics-feature-queries-and-indexed-color-formats-are-not-supported.md`).
-     Build the table of supported keys that a truthful answer needs, and
-     implement the indexed formats (or answer them with an error)?
+     Replaces Q34 item 2. Fixed (the owner, 2026-12-02: “Build both”):
+     feature queries are answered from a table of supported keys and the
+     indexed formats are loaded and recolored when the palette changes, as
+     in kitty, tested by KittyFeatureQueryTests, KittyFeatureTableTests,
+     KittyIndexedColorTests and KittyIndexedColorScreenTests.
   9. **CSI 14 t and CSI 16 t report points.** kitty reports device
      pixels, the same as `TIOCGWINSZ`, and so does iTerm2's `TIOCGWINSZ`;
      iTerm2's CSI 14 t and 16 t report points, deliberately (a comment in

@@ -76,6 +76,11 @@ New Features:
 - Programs can now ask iTerm2 which kitty
   graphics features it supports, such as
   Unicode placeholders.
+- Programs can show kitty graphics images in
+  the indexed color formats, whose pixels name
+  colors of the terminal’s palette. They are
+  drawn again in the new colors when the
+  palette or the color scheme changes.
 
 Improvements:
 - A program that runs it2 again and again, such

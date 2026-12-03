@@ -1902,6 +1902,20 @@ ofCapturedOutput:(id<CapturedOutputReading>)capturedOutput
                            checkTriggers:(VT100ScreenTriggerCheckType)checkTriggers
                            resetOverflow:(BOOL)resetOverflow
                             mutableState:(VT100ScreenMutableState *)mutableState {
+    return [self synchronizeWithConfig:sourceConfig
+                                expect:maybeExpect
+                         checkTriggers:checkTriggers
+                         resetOverflow:resetOverflow
+                          mutableState:mutableState
+                   afterApplyingConfig:nil];
+}
+
+- (VT100SyncResult)synchronizeWithConfig:(VT100MutableScreenConfiguration *)sourceConfig
+                                  expect:(iTermExpect *)maybeExpect
+                           checkTriggers:(VT100ScreenTriggerCheckType)checkTriggers
+                           resetOverflow:(BOOL)resetOverflow
+                            mutableState:(VT100ScreenMutableState *)mutableState
+                     afterApplyingConfig:(void (^ NS_NOESCAPE)(VT100ScreenMutableState *mutableState))afterConfig {
     if (_sharedStateCount > 0) {
         DLog(@"Short-circuiting sync because there is shared state between threads.\n%@", [NSThread callStackSymbols]);
         return (VT100SyncResult) {
@@ -1940,6 +1954,9 @@ ofCapturedOutput:(id<CapturedOutputReading>)capturedOutput
     if (maybeExpect) {
         DLog(@"update expect");
         [mutableState updateExpectFrom:maybeExpect];
+    }
+    if (afterConfig) {
+        afterConfig(mutableState);
     }
     const int overflow = [mutableState scrollbackOverflow];
     if (resetOverflow) {

@@ -143,6 +143,16 @@ final class KittyFeatureQueryTests: XCTestCase {
                        [[reply("i=1;OK")], [reply("i=1;OK")], [reply("i=1;OK")]])
     }
 
+    // The indexed color formats are reported for a transmission, and not for an animation
+    // frame. kitty: “ESC_Gi=1,e=t,f=8;OKESC\”, “ESC_Gi=1,e=T,f=16;OKESC\”,
+    // “ESC_Gi=1,e=q,f=8;OKESC\” and, for e=f with f=8, “ESC_Gi=1,e=f;OKESC\”, which iTerm2
+    // answers without e because it has no animation.
+    func testIndexedFormatsAreReported() {
+        XCTAssertEqual(replies(["a=q,i=1,e=t,f=8", "a=q,i=1,e=T,f=16", "a=q,i=1,e=q,f=8", "a=q,i=1,e=f,f=8"]),
+                       [[reply("i=1,e=t,f=8;OK")], [reply("i=1,e=T,f=16;OK")], [reply("i=1,e=q,f=8;OK")],
+                        [reply("i=1;OK")]])
+    }
+
     // A key whose value is not supported is left out. kitty: “ESC_Gi=1,e=T;OKESC\” for C=2, U=2
     // and N=2 (only 1 means anything for C and U); “ESC_Gi=1,e=t;OKESC\” for f=99 and for f=0
     // (f=0 is the default, RGBA); “ESC_Gi=1,e=t,v=10000;OKESC\” for s=10001 and v=10000 (the

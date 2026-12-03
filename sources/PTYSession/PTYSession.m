@@ -12678,8 +12678,21 @@ typedef NS_ENUM(NSUInteger, PTYSessionTmuxReport) {
 }
 
 - (VT100SyncResult)textViewWillRefresh {
-    return [self syncCheckingTriggers:VT100ScreenTriggerCheckTypePartialLines
-                        resetOverflow:YES];
+    // A frame is about to be drawn, so kitty images in the indexed color formats take on the
+    // colors that changed since the last one, including changes that the configuration this
+    // synchronization applies brings, before the state is copied for the renderers. The legacy
+    // renderer repaints only lines that changed, and a recolored image may lie on lines that did
+    // not, so then the whole view is repainted.
+    __block BOOL kittyColorsChanged = NO;
+    const VT100SyncResult result = [self syncCheckingTriggers:VT100ScreenTriggerCheckTypePartialLines
+                                                resetOverflow:YES
+                                                  afterConfig:^(VT100ScreenMutableState *mutableState) {
+        kittyColorsChanged = [mutableState applyPendingKittyIndexedColorChanges];
+    }];
+    if (kittyColorsChanged) {
+        [_textview requestDelegateRedraw];
+    }
+    return result;
 }
 
 - (VT100ScreenState *)screenSwitchToSharedState {
@@ -12741,13 +12754,22 @@ typedef NS_ENUM(NSUInteger, PTYSessionTmuxReport) {
 // Only main-thread-initiated syncs take this route.
 - (VT100SyncResult)syncCheckingTriggers:(VT100ScreenTriggerCheckType)checkTriggers
                           resetOverflow:(BOOL)resetOverflow {
+    return [self syncCheckingTriggers:checkTriggers resetOverflow:resetOverflow afterConfig:nil];
+}
+
+// `afterConfig`, when not nil, runs while the threads are joined, once the sync has applied the
+// configuration and before it copies the state for the main thread.
+- (VT100SyncResult)syncCheckingTriggers:(VT100ScreenTriggerCheckType)checkTriggers
+                          resetOverflow:(BOOL)resetOverflow
+                            afterConfig:(void (^ NS_NOESCAPE)(VT100ScreenMutableState *mutableState))afterConfig {
     DLog(@"syncCheckingTriggers:%@ resetOverflow:%@ %@", @(checkTriggers), @(resetOverflow), self);
     __block VT100SyncResult result = { 0 };
     [_screen performLightweightBlockWithJoinedThreads:^(VT100ScreenMutableState *mutableState) {
         DLog(@"lightweight block running for %@", self);
         result = [self syncCheckingTriggers:checkTriggers
                               resetOverflow:resetOverflow
-                               mutableState:mutableState];
+                               mutableState:mutableState
+                                afterConfig:afterConfig];
     }];
     if (result.namedMarksChanged) {
         [[[[iTermNamedMarksDidChangeNotification alloc] initWithSessionGuid:self.guid] autorelease] post];
@@ -12755,10 +12777,20 @@ typedef NS_ENUM(NSUInteger, PTYSessionTmuxReport) {
     return result;
 }
 
-// This is a funnel that all syncs go through.
 - (VT100SyncResult)syncCheckingTriggers:(VT100ScreenTriggerCheckType)checkTriggers
                           resetOverflow:(BOOL)resetOverflow
                            mutableState:(VT100ScreenMutableState *)mutableState {
+    return [self syncCheckingTriggers:checkTriggers
+                        resetOverflow:resetOverflow
+                         mutableState:mutableState
+                          afterConfig:nil];
+}
+
+// This is a funnel that all syncs go through.
+- (VT100SyncResult)syncCheckingTriggers:(VT100ScreenTriggerCheckType)checkTriggers
+                          resetOverflow:(BOOL)resetOverflow
+                           mutableState:(VT100ScreenMutableState *)mutableState
+                            afterConfig:(void (^ NS_NOESCAPE)(VT100ScreenMutableState *mutableState))afterConfig {
     DLog(@"syncCheckingTriggers:%@ resetOverflow:%@ mutableState:%@ self:%@",
          @(checkTriggers), @(resetOverflow), mutableState, self);
     [self updateConfigurationFields];
@@ -12768,7 +12800,8 @@ typedef NS_ENUM(NSUInteger, PTYSessionTmuxReport) {
                                                                expect:expectWasDirty ? _expect : nil
                                                         checkTriggers:checkTriggers
                                                         resetOverflow:resetOverflow
-                                                         mutableState:mutableState];
+                                                         mutableState:mutableState
+                                                  afterApplyingConfig:afterConfig];
     _textview.colorMap = _screen.colorMap;
     DLog(@"END syncCheckingTriggers");
     return syncResult;
@@ -20959,6 +20992,10 @@ static NSString *PTYSessionDECRQCRANoLabel(void) {
         _config.allowTitleReporting = [iTermProfilePreferences boolForKey:KEY_ALLOW_TITLE_REPORTING inProfile:_profile];
         _config.allowTitleSetting = [iTermProfilePreferences boolForKey:KEY_ALLOW_TITLE_SETTING inProfile:_profile];
         _config.allowAlternateMouseScroll = [iTermProfilePreferences boolForKey:KEY_ALLOW_ALTERNATE_MOUSE_SCROLL inProfile:_profile];
+        _config.smartCursorColor = [iTermProfilePreferences boolForKey:iTermAmendedColorKey(KEY_SMART_CURSOR_COLOR, self.profile, darkMode)
+                                                             inProfile:self.profile];
+        _config.selectedTextKeepsItsColor = ![iTermProfilePreferences boolForKey:iTermAmendedColorKey(KEY_USE_SELECTED_TEXT_COLOR, self.profile, darkMode)
+                                                                       inProfile:self.profile];
 
         dirty = YES;
         _profileDidChange = NO;

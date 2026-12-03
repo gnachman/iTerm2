@@ -529,13 +529,13 @@ class KittyImageRendererTransientState: iTermMetalCellRendererTransientState {
     }
 
     private func texture(for draw: iTermKittyImageDraw) -> MTLTexture? {
-        if let texture = textures.value[draw.imageUniqueID] {
+        if let texture = textures.value[draw.textureIdentifier] {
             return texture
         }
         guard let texture = createTexture(draw) else {
             return nil
         }
-        textures.value[draw.imageUniqueID] = texture
+        textures.value[draw.textureIdentifier] = texture
         return texture
     }
 
@@ -579,14 +579,15 @@ class KittyImageRenderer: NSObject, iTermMetalCellRendererProtocol {
             return
         }
         // Bound the texture cache to the working set. Every transmission mints a fresh Image with a
-        // fresh uniqueId, so a program that retransmits under one image id would otherwise add one
-        // permanent MTLTexture per transmission. Drop cached textures whose image is not drawn this
-        // frame; live ones are kept and reused, so a stable scene never re-creates textures. Do this
-        // once per frame (not per layer pass), and only rebuild the dictionary when something is
-        // actually dead so the steady state is free.
+        // fresh texture identifier, as does every recoloring of an indexed image, so a program
+        // that retransmits under one image id would otherwise add one permanent MTLTexture per
+        // transmission. Drop cached textures whose image is not drawn this frame; live ones are
+        // kept and reused, so a stable scene never re-creates textures. Do this once per frame
+        // (not per layer pass), and only rebuild the dictionary when something is actually dead so
+        // the steady state is free.
         if !tState.didPruneTextures {
             tState.didPruneTextures = true
-            let liveUUIDs = Set(tState.draws.map { $0.imageUniqueID })
+            let liveUUIDs = Set(tState.draws.map { $0.textureIdentifier })
             if textures.value.contains(where: { !liveUUIDs.contains($0.key) }) {
                 textures.value = textures.value.filter { liveUUIDs.contains($0.key) }
             }

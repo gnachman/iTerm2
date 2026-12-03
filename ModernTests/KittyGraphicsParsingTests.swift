@@ -332,27 +332,11 @@ final class KittyGraphicsParsingTests: XCTestCase {
         }
     }
 
-    // What iTerm2 refuses beyond kitty's grammar, which is left for later decisions: the indexed
-    // formats f=8 and f=16 for transmissions. A feature query (a=q with e) transmits nothing, so
-    // its format does not matter. Animation commands are accepted with any X=, C= or s=, as kitty
-    // accepts them, so that they get kitty's reply.
-    private static func iTermAlsoRefuses(_ values: [UInt8: UInt64]) -> Bool {
-        let action = values[UInt8(ascii: "a")].map { UInt8($0) } ?? UInt8(ascii: "t")
-        if action == UInt8(ascii: "q") && values[UInt8(ascii: "e")] != nil {
-            return false
-        }
-        switch action {
-        case UInt8(ascii: "t"), UInt8(ascii: "T"), UInt8(ascii: "q"):
-            let format = values[UInt8(ascii: "f")] ?? 0
-            return format == 8 || format == 16
-        default:
-            return false
-        }
-    }
-
     private func checkAgreement(_ input: String, file: StaticString = #filePath, line: UInt = #line) {
         let bytes = Array(input.utf8)
-        let expected = Self.kittyAccepts(bytes).map { !Self.iTermAlsoRefuses($0) } ?? false
+        // iTerm2 accepts every command kitty's grammar accepts, including the indexed formats
+        // and animation commands with any X=, C= or s=, so that each gets kitty's reply.
+        let expected = Self.kittyAccepts(bytes) != nil
         let actual = KittyImageCommand(input) != nil
         if expected != actual {
             XCTFail("accept/reject differs for \(bytes): expected \(expected)", file: file, line: line)

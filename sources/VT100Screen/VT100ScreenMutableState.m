@@ -93,6 +93,9 @@ static const int64_t VT100ScreenMutableStateSideEffectFlagLineBufferDidDropLines
     iTermPeriodicScheduler *_executorUpdateScheduler;
     BOOL _screenNeedsUpdate;
     BOOL _alertOnNextMark;
+    // Whether a frame has been asked for since kitty images in the indexed color formats were
+    // last given the current colors.
+    BOOL _kittyIndexedColorFrameRequested;
     BOOL _runSideEffectAfterTopJoinFinishes;
     NSMutableArray<void (^)(void)> *_postTriggerActions;
     void (^_nextPromptBlock)(void);
@@ -252,6 +255,7 @@ static BOOL sOSC7DisabledWarningShown;
     DLog(@"begin");
     // Mutate mutation thread instance.
     block([self mutableColorMap]);
+    [self kittyIndexedColorsMayHaveChanged];
     DLog(@"Schedule side effect");
 
     // Schedule a side-effect to mutate the main-thread instance.
@@ -638,6 +642,9 @@ static BOOL sOSC7DisabledWarningShown;
             @"dimmingAmount"
         ]];
     });
+    if ([dirty containsObject:@"smartCursorColor"] || [dirty containsObject:@"selectedTextKeepsItsColor"]) {
+        [self kittyIndexedColorsMayHaveChanged];
+    }
     if ([dirty intersectsSet:colorMapKeyPaths]) {
         DLog(@"Will mutate colormamp. Mine is colormap=%p, main thread's is colormap=%p", [self mutableColorMap], self.mainThreadCopy.colorMap);
         [self mutateColorMap:^(iTermColorMap *colorMap) {
@@ -9804,6 +9811,40 @@ launchCoprocessWithCommand:(NSString *)command
 
 - (long long)kittyImageControllerScreenAbsLine {
     return self.numberOfScrollbackLines + self.totalScrollbackOverflow;
+}
+
+// The session's colors as they are now, including entries changed by OSC 4, and the settings
+// that take the cursor and selected text colors from the cell.
+- (iTermKittyIndexedColorPalette *)kittyImageControllerIndexedColorPalette {
+    return [[iTermKittyIndexedColorPalette alloc] initWithColorMap:self.mutableColorMap
+                                                  smartCursorColor:self.config.smartCursorColor
+                                         selectedTextKeepsItsColor:self.config.selectedTextKeepsItsColor];
+}
+
+// kitty graphics images in the indexed color formats take their colors from the color map, on
+// both screens and in the scrollback, so both stores are told when a color may have changed.
+// This runs wherever the mutable color map is changed: on the mutation queue, or on the main
+// thread while the threads are joined. It only records the change; the images take on the new
+// colors in -applyPendingKittyIndexedColorChanges, before the next frame is drawn. When either
+// store shows an indexed image, a frame is asked for once, through the session's display
+// cadence rather than an immediate redraw, so that a burst of changes, each applied in a side
+// effect of its own, is drawn and recolored once.
+- (void)kittyIndexedColorsMayHaveChanged {
+    const BOOL primary = [_primaryKittyImageController indexedColorsMayHaveChanged];
+    const BOOL alternate = [_alternateKittyImageController indexedColorsMayHaveChanged];
+    if ((primary || alternate) && !_kittyIndexedColorFrameRequested) {
+        _kittyIndexedColorFrameRequested = YES;
+        [self addSideEffect:^(id<VT100ScreenDelegate> delegate) {
+            [delegate screenScheduleRedrawSoon];
+        } name:@"kitty indexed colors changed"];
+    }
+}
+
+- (BOOL)applyPendingKittyIndexedColorChanges {
+    _kittyIndexedColorFrameRequested = NO;
+    const BOOL primary = [_primaryKittyImageController applyPendingIndexedColorChange];
+    const BOOL alternate = [_alternateKittyImageController applyPendingIndexedColorChange];
+    return primary || alternate;
 }
 
 #pragma mark - iTermPathSnifferDelegate

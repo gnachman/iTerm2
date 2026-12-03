@@ -295,6 +295,14 @@ typedef NS_ENUM(NSUInteger, VT100ScreenTriggerCheckType) {
                            checkTriggers:(VT100ScreenTriggerCheckType)checkTriggers
                            resetOverflow:(BOOL)resetOverflow
                             mutableState:(VT100ScreenMutableState *)mutableState;
+// As above. `afterConfig`, when not nil, runs once the configuration has been applied to the
+// mutable state and before the state is copied for the main thread.
+- (VT100SyncResult)synchronizeWithConfig:(VT100MutableScreenConfiguration *)sourceConfig
+                                  expect:(nullable iTermExpect *)maybeExpect
+                           checkTriggers:(VT100ScreenTriggerCheckType)checkTriggers
+                           resetOverflow:(BOOL)resetOverflow
+                            mutableState:(VT100ScreenMutableState *)mutableState
+                     afterApplyingConfig:(void (^ _Nullable NS_NOESCAPE)(VT100ScreenMutableState *mutableState))afterConfig;
 - (void)performBlockWithJoinedThreads:(void (^ NS_NOESCAPE)(VT100Terminal * _Nullable terminal,
                                                             VT100ScreenMutableState *mutableState,
                                                             id<VT100ScreenDelegate> _Nullable delegate))block;

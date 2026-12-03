@@ -22,6 +22,11 @@ protocol KittyImageControllerDelegate: AnyObject {
     // Note this size is in pixels, not points.
     func kittyImageControllerCellSize() -> NSSize
     func kittyImageControllerScreenAbsLine() -> Int64
+    // The colors that images in an indexed color format (f=8 or f=16) are drawn with: the
+    // session's color map, with the special colors at 248 to 255. It is read when such an image
+    // loads, and again before a frame is drawn after a color may have changed. Without this
+    // method every index is black.
+    @objc optional func kittyImageControllerIndexedColorPalette() -> KittyIndexedColorPalette
 }
 
 @objc(iTermKittyImageController)
@@ -55,11 +60,37 @@ class KittyImageController: NSObject {
         var rawData: Data?
         var decompressedData: Data?
         var image: ReferenceContainer<iTermImage?>
+        // For an image in an indexed color format (f=8 or f=16), its index bytes, from which
+        // `image` is made again when the palette changes. Every copy of this image shares it, as
+        // they share `image`.
+        var indexed: IndexedPixels?
+        // The bytes the image holds: its RGBA bitmap and, for an indexed image, its index bytes.
         var cost: Int {
             guard let image = image.value else {
                 return 0
             }
-            return Int(image.size.width * image.size.height * 4) * image.images.count
+            return Int(image.size.width * image.size.height * 4) * image.images.count + (indexed?.indices.count ?? 0)
+        }
+    }
+
+    // The pixels of an image in an indexed color format: one byte per pixel, an index into the
+    // palette, or two, the index and then the alpha. `palette` is the palette the image's
+    // current bitmap was made with, and `renditionId` identifies that bitmap, so that a renderer
+    // that keeps a texture of the bitmap makes a new one when the bitmap is made again.
+    fileprivate final class IndexedPixels {
+        let indices: Data
+        let width: UInt
+        let height: UInt
+        let hasAlpha: Bool
+        var palette: KittyIndexedColorPalette
+        var renditionId = UUID()
+
+        init(indices: Data, width: UInt, height: UInt, hasAlpha: Bool, palette: KittyIndexedColorPalette) {
+            self.indices = indices
+            self.width = width
+            self.height = height
+            self.hasAlpha = hasAlpha
+            self.palette = palette
         }
     }
 
@@ -329,6 +360,21 @@ class KittyImageController: NSObject {
     // until then. Lines leaving the scrollback invalidate the draws only once they pass it.
     private var lowestPrunableBottomRow: Int64?
 
+    // The palette that images in the indexed color formats are drawn with, as last read from the
+    // delegate, or nil before it is first needed.
+    private var indexedColorPalette: KittyIndexedColorPalette?
+    // Whether a color the palette is made from may have changed since it was last read.
+    private var indexedColorPaletteMayBeStale = false
+    // Whether a palette read found colors different from the previous read, so the drawn indexed
+    // images may be in old colors and the next frame must build the draws again.
+    private var indexedImagesNeedRecolor = false
+    // The number of images in the store that are in an indexed color format. Every change to
+    // the store goes through storeImage(_:key:), deleteImage(forKey:) or deleteAllImages(),
+    // which keep it exact.
+    private(set) var storedIndexedImageCount = 0
+    // Whether the cached draws show an image in an indexed color format.
+    private var cachedDrawsShowIndexedImages = false
+
     // kitty refuses a relative placement with more than this many ancestors, and does not draw a
     // placement whose parents cannot be followed to an absolute placement in this many steps.
     private static let parentDepthLimit = 8
@@ -415,6 +461,18 @@ class KittyImageController: NSObject {
 
     // The number of times draws() built its draw objects from the placements.
     private(set) var drawsBuildCount = 0
+    // The number of times the bitmap of an indexed image was made again for a new palette.
+    private(set) var indexedImageRecolorCount = 0
+    // The number of times the palette was read from the delegate.
+    private(set) var indexedColorPaletteReadCount = 0
+    // The number of times applyPendingIndexedColorChange() did more than check its counters.
+    private(set) var indexedColorApplyWork = 0
+
+    // Whether storedIndexedImageCount equals the number of indexed images in the store. Used by
+    // tests; it examines every image.
+    var indexedImageCountIsExact: Bool {
+        return storedIndexedImageCount == _images.reduce(0) { count, entry in count + (entry.1.indexed != nil ? 1 : 0) }
+    }
     // The number of placements examined while resolving the positions of relative placements.
     private(set) var parentResolutionWork = 0
     // The number of images in the store.
@@ -489,7 +547,7 @@ class KittyImageController: NSObject {
     @objc
     func clear() {
         RLog("clear(): removing all images and \(placements.count) placements")
-        _images.removeAll()
+        deleteAllImages()
         lastIdlessImageKey = nil
         unloadedImages = [:]
         accumulator = nil
@@ -1246,7 +1304,7 @@ class KittyImageController: NSObject {
         switch command.format {
         case .unknown(let format):
             return "EINVAL:Unknown image format: \(format)"
-        case .raw24, .raw32:
+        case .raw24, .raw32, .indexed8, .indexed16:
             return command.width == 0 || command.height == 0 ? "EINVAL:Zero width/height not allowed" : nil
         case .png:
             return nil
@@ -1417,13 +1475,7 @@ class KittyImageController: NSObject {
     // never from a file read with S set to the compressed size.
     private func inflatePayload(_ compressed: Data,
                                 of command: KittyImageCommand.ImageTransmission) -> InflatedPayload {
-        let bytesPerPixel: Int
-        switch command.format {
-        case .raw24:
-            bytesPerPixel = 3
-        case .raw32:
-            bytesPerPixel = 4
-        case .png, .unknown:
+        guard let bytesPerPixel = command.format.rawBytesPerPixel else {
             switch inflate(data: compressed, limit: maximumDataSize) {
             case .inflated(let data):
                 return .inflated(data)
@@ -1494,11 +1546,10 @@ class KittyImageController: NSObject {
                         query: Bool) -> String? {
         DLog("handle BEGIN - id=\(command.identifier) (0x\(String(command.identifier, radix: 16))) format=\(command.format) dataLength=\(data.count) width=\(command.width) height=\(command.height)")
         let decoded: iTermImage?
-        switch command.format {
-        case .raw24, .raw32:
-            let bytesPerPixel: UInt = command.format == .raw24 ? 3 : 4
+        var indexedPixels: IndexedPixels?
+        if let bytesPerPixel = command.format.rawBytesPerPixel {
             let (pixels, pixelsOverflow) = command.width.multipliedReportingOverflow(by: command.height)
-            let (needed, neededOverflow) = pixels.multipliedReportingOverflow(by: bytesPerPixel)
+            let (needed, neededOverflow) = pixels.multipliedReportingOverflow(by: UInt(bytesPerPixel))
             guard !pixelsOverflow, !neededOverflow else {
                 return Self.imageTooLargeError
             }
@@ -1511,25 +1562,147 @@ class KittyImageController: NSObject {
                 }
                 return "ENODATA:Insufficient image data: \(data.count) < \(needed)"
             }
-            decoded = image(data: data, bpp: bytesPerPixel, width: command.width, height: command.height)
-        case .png:
+            if command.format.isIndexed {
+                // The index bytes are kept so that the image can be drawn again in new colors
+                // when the palette changes, as kitty draws it from the palette each time.
+                let pixels = IndexedPixels(indices: Data(data.prefix(Int(needed))),
+                                           width: command.width,
+                                           height: command.height,
+                                           hasAlpha: command.format == .indexed16,
+                                           palette: freshIndexedColorPalette())
+                indexedPixels = pixels
+                decoded = image(of: pixels)
+            } else {
+                decoded = image(data: data, bpp: UInt(bytesPerPixel), width: command.width, height: command.height)
+            }
+        } else if case .unknown(let format) = command.format {
+            return "EINVAL:Unknown image format: \(format)"
+        } else {
             if let error = Self.pngStructureError(data) {
                 RLog("handle: ERROR - \(error)")
                 return error
             }
             decoded = iTermImage(compressedData: data)
-        case .unknown(let format):
-            return "EINVAL:Unknown image format: \(format)"
         }
         guard let image = decoded else {
             RLog("handle: ERROR - could not create image (format=\(command.format), dataLength=\(data.count))")
             return Self.undecodableImageError
         }
         DLog("handle: created image with size=\(image.size)")
-        transmissionDidFinish(image: Image(metadata: command, image: ReferenceContainer(image)),
+        transmissionDidFinish(image: Image(metadata: command, image: ReferenceContainer(image), indexed: indexedPixels),
                               query: query)
         DLog("handle END - success")
         return nil
+    }
+
+    // The palette as the delegate gives it now. It is read from the delegate again only when a
+    // color it is made from may have changed since it was last read.
+    private func freshIndexedColorPalette() -> KittyIndexedColorPalette {
+        if !indexedColorPaletteMayBeStale, let indexedColorPalette {
+            return indexedColorPalette
+        }
+        let palette = delegate?.kittyImageControllerIndexedColorPalette?() ?? .black
+        if let indexedColorPalette, !indexedColorPalette.hasSameColors(as: palette) {
+            // The images already drawn were made with the previous palette, so the next frame
+            // must make them again, even when an image loading now is what read the palette.
+            indexedImagesNeedRecolor = true
+        }
+        indexedColorPalette = palette
+        indexedColorPaletteMayBeStale = false
+        indexedColorPaletteReadCount += 1
+        return palette
+    }
+
+    // The bitmap of an indexed image in the colors of its palette.
+    private func image(of pixels: IndexedPixels) -> iTermImage? {
+        let rgba = pixels.palette.rgba(fromIndexed: pixels.indices,
+                                       pixelCount: Int(pixels.width * pixels.height),
+                                       hasAlpha: pixels.hasAlpha)
+        return image(data: rgba,
+                     bpp: 4,
+                     width: pixels.width,
+                     height: pixels.height,
+                     colorSpace: pixels.palette.colorSpace.cgColorSpace)
+    }
+
+    // The palette that drawn indexed images show: the one last read. Building the draws never
+    // reads the palette again by itself, so the many synchronizations a burst of color changes
+    // causes cost nothing; the palette is read again when an indexed image loads and in
+    // applyPendingIndexedColorChange(), before a frame is drawn.
+    private func appliedIndexedColorPalette() -> KittyIndexedColorPalette {
+        return indexedColorPalette ?? freshIndexedColorPalette()
+    }
+
+    // Called when a color that the palette of indexed images is made from may have changed: a
+    // color of the color map, or a setting that decides which colors the special indices use.
+    // It only records that the palette may be stale. Returns whether the draws show an indexed
+    // image, in which case the caller asks for a frame to be drawn, so that
+    // applyPendingIndexedColorChange() runs.
+    @objc
+    func indexedColorsMayHaveChanged() -> Bool {
+        indexedColorPaletteMayBeStale = true
+        return cachedDrawsShowIndexedImages
+    }
+
+    // Called before a frame is drawn. kitty looks the colors of an indexed image up each time it
+    // draws it, so when a color may have changed since the palette was read, the palette is read
+    // again. When it differs from the palette the drawn images were made with (whether this
+    // read or the load of an image found that), the draws are discarded so that the next build
+    // makes those images again in the new colors. Any number of changes between two frames
+    // therefore cost one palette read and one recoloring of each drawn indexed image. With no
+    // indexed image in the store, or no change since the last frame, this only checks the count
+    // and two flags. Returns whether the draws were discarded.
+    @objc
+    func applyPendingIndexedColorChange() -> Bool {
+        guard storedIndexedImageCount > 0, indexedColorPaletteMayBeStale || indexedImagesNeedRecolor else {
+            return false
+        }
+        indexedColorApplyWork += 1
+        if indexedColorPaletteMayBeStale {
+            _ = freshIndexedColorPalette()
+        }
+        guard indexedImagesNeedRecolor else {
+            return false
+        }
+        indexedImagesNeedRecolor = false
+        guard cachedDrawsShowIndexedImages else {
+            return false
+        }
+        cachedDraws = nil
+        return true
+    }
+
+    // Makes the bitmap of each indexed image among `placements` again when the palette has
+    // changed since the bitmap was made, giving it a new rendition id. Returns whether any of the
+    // placements shows an indexed image.
+    private func recolorIndexedImages(of placements: [Placement]) -> Bool {
+        var showsIndexedImage = false
+        var checked = Set<UUID>()
+        for placement in placements {
+            guard let pixels = placement.image.indexed else {
+                continue
+            }
+            showsIndexedImage = true
+            guard checked.insert(placement.image.uniqueId).inserted else {
+                continue
+            }
+            let palette = appliedIndexedColorPalette()
+            if pixels.palette.hasSameColors(as: palette) {
+                continue
+            }
+            let previousPalette = pixels.palette
+            pixels.palette = palette
+            guard let recolored = image(of: pixels) else {
+                pixels.palette = previousPalette
+                continue
+            }
+            // Every copy of the image shares this container, so the stored image and all of its
+            // placements show the new bitmap.
+            placement.image.image.value = recolored
+            pixels.renditionId = UUID()
+            indexedImageRecolorCount += 1
+        }
+        return showsIndexedImage
     }
 
     // kitty's PNG reader is libpng, which reads the signature, then every chunk before the image
@@ -1634,7 +1807,7 @@ class KittyImageController: NSObject {
                 candidateKey != key && placementCount(ofImageWithUniqueId: candidate.uniqueId) == 0
             }
         }
-        if handleEvictions(_images.insert(key: key, value: image, cost: image.cost)) {
+        if handleEvictions(storeImage(image, key: key)) {
             placementsChangedByTransmission = true
         }
         DLog("transmissionDidFinish: total images in cache: \(_images.keys.count)")
@@ -1672,9 +1845,35 @@ class KittyImageController: NSObject {
         if removePlacements(ofImageWithUniqueId: previous.uniqueId) {
             placementsChangedByTransmission = true
         }
-        _images.delete(forKey: key)
+        deleteImage(forKey: key)
         unloadedImages[command.identifier] = (imageNumber: previous.metadata.imageNumber,
                                               sequence: previous.sequence)
+    }
+
+    // Stores `image` under `key`, replacing any image stored there, and returns the images the
+    // store evicted to stay within its budget, which may include `image` itself.
+    private func storeImage(_ image: Image, key: UInt64) -> [(UInt64, Image)] {
+        if _images.peek(key)?.indexed != nil {
+            storedIndexedImageCount -= 1
+        }
+        let evicted = _images.insert(key: key, value: image, cost: image.cost)
+        if image.indexed != nil {
+            storedIndexedImageCount += 1
+        }
+        storedIndexedImageCount -= evicted.filter { $0.1.indexed != nil }.count
+        return evicted
+    }
+
+    private func deleteImage(forKey key: UInt64) {
+        if _images.peek(key)?.indexed != nil {
+            storedIndexedImageCount -= 1
+        }
+        _images.delete(forKey: key)
+    }
+
+    private func deleteAllImages() {
+        _images.removeAll()
+        storedIndexedImageCount = 0
     }
 
     // Deletes the stored images that pass `test`, which gets each image's key and the image.
@@ -1683,7 +1882,7 @@ class KittyImageController: NSObject {
         let keys = _images.compactMap { key, image in test(key, image) ? key : nil }
         for key in keys {
             DLog("removeImages: removing image under key=0x\(String(key, radix: 16))")
-            _images.delete(forKey: key)
+            deleteImage(forKey: key)
         }
     }
 
@@ -1719,7 +1918,12 @@ class KittyImageController: NSObject {
         return rgbaData
     }
 
-    private func image(data rawData: Data, bpp: UInt, width: UInt, height: UInt) -> iTermImage? {
+    // `colorSpace` is the color space of the pixels, sRGB when it is nil.
+    private func image(data rawData: Data,
+                       bpp: UInt,
+                       width: UInt,
+                       height: UInt,
+                       colorSpace pixelColorSpace: CGColorSpace? = nil) -> iTermImage? {
         DLog("image(data:bpp:width:height:): rawDataLength=\(rawData.count) bpp=\(bpp) width=\(width) height=\(height)")
         guard bpp == 3 || bpp == 4 else {
             DLog("image(data:bpp:width:height:): FAILED - invalid bpp=\(bpp) (must be 3 or 4)")
@@ -1746,7 +1950,7 @@ class KittyImageController: NSObject {
         var data = rawData
         data.count = unpaddedBytes
 
-        let colorSpace = CGColorSpace(name: CGColorSpace.sRGB)!
+        let colorSpace = pixelColorSpace ?? CGColorSpace(name: CGColorSpace.sRGB)!
         let bitmapInfo: CGBitmapInfo = [.byteOrder32Big, CGBitmapInfo(rawValue: CGImageAlphaInfo.last.rawValue)]
 
         let rgbaData =
@@ -2060,18 +2264,9 @@ class KittyImageController: NSObject {
         let requested = command.size != 0 ? UInt64(command.size) : available
         var usable = UInt64(maximumDataSize)
         if command.compression == .uncompressed {
-            let bytesPerPixel: UInt64?
-            switch command.format {
-            case .raw24:
-                bytesPerPixel = 3
-            case .raw32:
-                bytesPerPixel = 4
-            case .png, .unknown:
-                bytesPerPixel = nil
-            }
-            if let bytesPerPixel {
+            if let bytesPerPixel = command.format.rawBytesPerPixel {
                 let (pixels, pixelsOverflow) = UInt64(command.width).multipliedReportingOverflow(by: UInt64(command.height))
-                let (needed, neededOverflow) = pixels.multipliedReportingOverflow(by: bytesPerPixel)
+                let (needed, neededOverflow) = pixels.multipliedReportingOverflow(by: UInt64(bytesPerPixel))
                 if !pixelsOverflow && !neededOverflow {
                     usable = min(usable, needed)
                 }
@@ -2645,6 +2840,11 @@ class KittyImageController: NSObject {
     // reply, so both are refused with this error, under kitty's rules for whether to reply.
     private static let animationNotSupportedError = "EINVAL:Animation is not supported"
 
+    // kitty's replies to a frame (a=f) for an image in an indexed color format, or a frame in
+    // such a format, and to a composition (a=c) for such an image.
+    private static let indexedAnimationNotSupportedError = "EINVAL:Animation is not supported for indexed color images"
+    private static let indexedCompositionNotSupportedError = "EINVAL:Composition is not supported for indexed color images"
+
     // The keys of the first chunk of a refused chunked animation frame that its reply may use.
     // frameNumber is the resolved frame number (see resolvedFrameNumber(_:)).
     private struct RefusedFrameLoad {
@@ -2668,6 +2868,23 @@ class KittyImageController: NSObject {
                                            placement: command.placement,
                                            frameNumber: command.r,
                                            q: command.q) else {
+            return
+        }
+        if command.format == 8 || command.format == 16 ||
+            namedImageIsIndexed(identifier: command.identifier, number: command.number) {
+            // kitty refuses a frame for an indexed image, or a frame in an indexed format, before
+            // it works out the frame number or starts loading the frame's data, so the reply
+            // names the frame number only when the command gave one, and comes at the first
+            // chunk of a chunked frame. The later chunks have no a key and no image id. Each is
+            // handled as a transmission with no size, which is refused without a reply, in kitty
+            // and here, so nothing is left in progress.
+            RLog("executeLoadAnimationFrame: animation is not supported for indexed color images")
+            respondToDisplay(error: Self.indexedAnimationNotSupportedError,
+                             identifier: command.identifier,
+                             imageNumber: command.number,
+                             placement: command.placement,
+                             frameNumber: command.r,
+                             q: command.q)
             return
         }
         if command.expectsMoreChunks {
@@ -2776,8 +2993,9 @@ class KittyImageController: NSObject {
                                            q: command.q) else {
             return
         }
+        let indexed = namedImageIsIndexed(identifier: command.identifier, number: command.number)
         RLog("executeComposeAnimationFrame: animation is not supported")
-        respondToDisplay(error: Self.animationNotSupportedError,
+        respondToDisplay(error: indexed ? Self.indexedCompositionNotSupportedError : Self.animationNotSupportedError,
                          identifier: command.identifier,
                          imageNumber: command.number,
                          placement: command.placement,
@@ -2794,6 +3012,18 @@ class KittyImageController: NSObject {
             return
         }
         DLog("executeControlAnimation: animation is not supported")
+    }
+
+    // Whether the image that an animation command names by id, or else by number, is in an
+    // indexed color format. An image left without data by a retransmission is not.
+    private func namedImageIsIndexed(identifier: UInt32, number: UInt32) -> Bool {
+        if identifier != 0 {
+            return _images.peek(UInt64(identifier))?.indexed != nil
+        }
+        if case .stored(let key) = newestImage(withNumber: number) {
+            return _images.peek(key)?.indexed != nil
+        }
+        return false
     }
 
     // Whether an animation command names an image that exists. A command that names neither an
@@ -3068,7 +3298,7 @@ class KittyImageController: NSObject {
     // Deletes the image stored under `key`, which the caller has made sure has no placements.
     private func removeImageWithoutPlacements(_ key: UInt64) {
         DLog("removeImageWithoutPlacements: key=0x\(String(key, radix: 16))")
-        _images.delete(forKey: key)
+        deleteImage(forKey: key)
     }
 
     // The draw objects for the placements, built when first read after a change and cached until
@@ -3156,6 +3386,7 @@ class KittyImageController: NSObject {
             removePlacements(withRefIds: unresolvable)
             removeImagesWithoutPlacements(imagesOfUnresolvable)
         }
+        cachedDrawsShowIndexedImages = recolorIndexedImages(of: drawable.map(\.placement))
         // kitty draws in order of z-index, then of when the image was first transmitted, then of
         // when the placement was made (the sort at the end of grman_update_layers), so this is the
         // order from bottom to top.
@@ -3195,6 +3426,91 @@ class KittyImageController: NSObject {
     }
 }
 
+// The 256 colors that a kitty graphics image in an indexed color format (f=8 or f=16) is drawn
+// with, as kitty's graphics protocol defines them: indices 0 to 247 are the terminal's 256-color
+// palette, and 248 to 255 are the default background color, the default foreground color, the
+// selection color, the selected text color, the cursor color, the cursor text color, the link
+// color and, again, the default foreground color.
+@objc(iTermKittyIndexedColorPalette)
+class KittyIndexedColorPalette: NSObject {
+    // The red, green and blue bytes of each index in `colorSpace`: 768 bytes.
+    let rgb: [UInt8]
+    let colorSpace: NSColorSpace
+
+    // Every index black.
+    static let black = KittyIndexedColorPalette(rgb: [UInt8](repeating: 0, count: 768))
+
+    init(rgb: [UInt8], colorSpace: NSColorSpace = .sRGB) {
+        it_assert(rgb.count == 768, "A palette has 256 colors of three bytes each")
+        self.rgb = rgb
+        self.colorSpace = colorSpace
+    }
+
+    // Whether this palette has the same colors as `other`.
+    func hasSameColors(as other: KittyIndexedColorPalette) -> Bool {
+        return self === other || (rgb == other.rgb && colorSpace == other.colorSpace)
+    }
+
+    // The colors of `colorMap` as they are now. They are expressed in the app's default color
+    // space (Display P3, or sRGB when the advanced setting asks for it), in which iTerm2 makes
+    // the colors it stores, so a pixel of an image draws as text in the same color does, without
+    // the clipping a conversion to sRGB would cause. The entries are the color map's own colors,
+    // without minimum contrast, dimming or muting, which iTerm2 applies to text and not to
+    // images.
+    //
+    // As kitty does for a special color that a setting takes from the cell it is drawn over,
+    // the cursor color is the default foreground and the cursor text color the default
+    // background when `smartCursorColor` is set (Smart Cursor Color, which takes both from the
+    // cell), and the selected text color is the default background when
+    // `selectedTextKeepsItsColor` is set (Use Selected Text Color turned off, so selected text
+    // keeps the color of its cell). iTerm2 always draws the selection in its selection color.
+    @objc(initWithColorMap:smartCursorColor:selectedTextKeepsItsColor:)
+    convenience init(colorMap: iTermColorMapReading, smartCursorColor: Bool, selectedTextKeepsItsColor: Bool) {
+        let specialKeys = [kColorMapBackground,
+                           kColorMapForeground,
+                           kColorMapSelection,
+                           selectedTextKeepsItsColor ? kColorMapBackground : kColorMapSelectedText,
+                           smartCursorColor ? kColorMapForeground : kColorMapCursor,
+                           smartCursorColor ? kColorMapBackground : kColorMapCursorText,
+                           kColorMapLink,
+                           kColorMapForeground]
+        let keys = (0..<Int32(248)).map { kColorMap8bitBase + $0 } + specialKeys
+        let colorSpace = NSColorSpace.it_default()
+        var rgb = [UInt8]()
+        rgb.reserveCapacity(768)
+        for key in keys {
+            let color = colorMap.fastColor(forKey: key, colorSpace: colorSpace)
+            for component in [color.x, color.y, color.z] {
+                rgb.append(UInt8((min(1, max(0, component)) * 255).rounded()))
+            }
+        }
+        self.init(rgb: rgb, colorSpace: colorSpace)
+    }
+
+    // RGBA pixels, four bytes each with straight alpha, for the first `pixelCount` pixels of
+    // `data`: one byte per pixel, an index, or with `hasAlpha` two, an index and an alpha.
+    // `data` holds at least that many pixels.
+    func rgba(fromIndexed data: Data, pixelCount: Int, hasAlpha: Bool) -> Data {
+        let stride = hasAlpha ? 2 : 1
+        it_assert(data.count >= pixelCount * stride, "Too little indexed data")
+        var result = Data(count: pixelCount * 4)
+        rgb.withUnsafeBufferPointer { palette in
+            data.withUnsafeBytes { (input: UnsafeRawBufferPointer) in
+                result.withUnsafeMutableBytes { (output: UnsafeMutableRawBufferPointer) in
+                    for pixel in 0..<pixelCount {
+                        let index = Int(input[pixel * stride]) * 3
+                        output[pixel * 4] = palette[index]
+                        output[pixel * 4 + 1] = palette[index + 1]
+                        output[pixel * 4 + 2] = palette[index + 2]
+                        output[pixel * 4 + 3] = hasAlpha ? input[pixel * stride + 1] : 255
+                    }
+                }
+            }
+        }
+        return result
+    }
+}
+
 // Describes a drawing operation the main thread should perform. In the case of virtual placements,
 // it simply provides the linkage to the image while the location to draw is given by Unicode
 // placeholders.
@@ -3210,6 +3526,10 @@ class iTermKittyImageDraw: NSObject {
     @objc var imageID: UInt32
     @objc var placementSize: VT100GridSize
     @objc var imageUniqueID: UUID
+    // Identifies the bitmap in `image`. It is the image's unique id, except for an image in an
+    // indexed color format, whose bitmap is made again with a new identifier when the palette
+    // changes. A renderer that keeps a texture of the bitmap keys it by this.
+    @objc let textureIdentifier: UUID
     // The refId of the placement this draws, which identifies it among the draws.
     @objc let refId: Int
     // Nonzero for a placement positioned relative to a virtual placement, directly or through
@@ -3235,6 +3555,7 @@ class iTermKittyImageDraw: NSObject {
         self.refId = placement.refId
         self.anchorRefId = anchorRefId
         self.imageUniqueID = placement.image.uniqueId
+        self.textureIdentifier = placement.image.indexed?.renditionId ?? placement.image.uniqueId
         self.virtual = placement.virtual
         self.placementID = placement.placementId
         self.imageID = placement.image.metadata.identifier
@@ -3298,6 +3619,7 @@ class iTermKittyImageDraw: NSObject {
         imageID = other.imageID
         placementSize = other.placementSize
         imageUniqueID = other.imageUniqueID
+        textureIdentifier = other.textureIdentifier
     }
 
     // A copy that draws only the part of this draw above `maxY`, with the matching part of the
