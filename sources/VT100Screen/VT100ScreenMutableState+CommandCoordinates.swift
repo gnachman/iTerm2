@@ -30,6 +30,28 @@ extension VT100ScreenMutableState {
         }
     }
 
+    /// Clearing from absolute line `absLine` to the end removes every line from `absLine` on. When
+    /// the cursor was among those lines, the wrapped line holding it, which spans absolute lines
+    /// `keptStart` through `keptEnd`, is put back starting at `absLine`, and the marks on it move up
+    /// by `distance` lines. Locations above `absLine` stay where they are, locations on the kept
+    /// line move up as its marks do, and locations on the other removed lines move to the start of
+    /// `absLine`. Pass a negative `keptStart` when no line was kept.
+    @objc(moveCommandCoordinatesAfterClearingFromAbsLine:keepingAbsLinesFrom:through:upBy:)
+    func moveCommandCoordinates(afterClearingFromAbsLine absLine: Int64,
+                                keepingAbsLinesFrom keptStart: Int64,
+                                through keptEnd: Int64,
+                                upBy distance: Int64) {
+        moveCommandCoordinates(replacement: VT100GridAbsCoord(x: 0, y: absLine)) { coord in
+            if coord.y < absLine {
+                return coord
+            }
+            if keptStart >= 0 && coord.y >= keptStart && coord.y <= keptEnd {
+                return VT100GridAbsCoord(x: coord.x, y: coord.y - distance)
+            }
+            return nil
+        }
+    }
+
     /// Moves each shell integration location with `move`, which returns the new location of a
     /// coordinate, or nil when the line it was on was removed.
     ///

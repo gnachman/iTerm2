@@ -746,3 +746,9 @@ Bug Fixes:
   different browser sessions, or before and
   after a page reloads, no longer replace or
   remove each other.
+- After Clear to Start of Selection or Clear to
+  Last Mark, the commands you run next are
+  recorded correctly with Shell Integration,
+  and a command that was running no longer
+  pushes the screen into the scrollback when it
+  moves the cursor up.

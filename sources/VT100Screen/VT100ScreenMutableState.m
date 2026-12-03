@@ -2601,7 +2601,13 @@ void VT100ScreenEraseCell(screen_char_t *sct,
 
     NSMutableArray<id<IntervalTreeObject>> *marksToMove = [self removeIntervalTreeObjectsInRange:coordRange
                                                                                 exceptCoordRange:cursorLineRange.coordRange];
-    if (absCursorCoord.y >= absLine) {
+    // When the cursor was among the removed lines, its wrapped line is put back starting at
+    // absLine, so the text of that line moves up by the distance from the line's first row to
+    // absLine. When the wrapped line starts above absLine, its first rows are not removed, so the
+    // marks on it stay where they are.
+    const BOOL keptCursorLine = absCursorCoord.y >= absLine;
+    const long long keptLineShift = cursorLineRange.coordRange.start.y + totalScrollbackOverflow - absLine;
+    if (keptCursorLine) {
         Interval *cursorLineInterval = [self intervalForGridCoordRange:cursorLineRange.coordRange];
         for (id<IntervalTreeObject> obj in [self.intervalTree objectsInInterval:cursorLineInterval]) {
             if ([marksToMove containsObject:obj]) {
@@ -2621,7 +2627,7 @@ void VT100ScreenEraseCell(screen_char_t *sct,
                   lineAttribute:savedLine.metadata.lineAttribute];
 
         // Restore marks on that line.
-        const long long numberOfLinesRemoved = absCursorCoord.y - absLine;
+        const long long numberOfLinesRemoved = keptLineShift;
         if (numberOfLinesRemoved > 0) {
             [marksToMove enumerateObjectsUsingBlock:^(id<IntervalTreeObject>  _Nonnull obj, NSUInteger idx, BOOL * _Nonnull stop) {
                 // Make an interval shifted up by `numberOfLinesRemoved`
@@ -2654,6 +2660,11 @@ void VT100ScreenEraseCell(screen_char_t *sct,
             [self removeObjectFromIntervalTree:obj];
         }];
     }
+    // Move the shell integration locations as the marks were moved.
+    [self moveCommandCoordinatesAfterClearingFromAbsLine:absLine
+                                     keepingAbsLinesFrom:keptCursorLine ? cursorLineRange.coordRange.start.y + totalScrollbackOverflow : -1
+                                                 through:cursorLineRange.coordRange.end.y + totalScrollbackOverflow
+                                                    upBy:MAX(0, keptLineShift)];
     [self reloadMarkCache];
 
     // Post immediately for mutation-thread ResilientCoordinates.
