@@ -9,9 +9,9 @@
 import XCTest
 @testable import iTerm2SharedARC
 
-/// What iTermAPIServer attaches to iTermAPIServerDidReceiveMessage: the request it received, which
-/// the entry logs. The server always attaches one.
-private let receivedMessageUserInfo: [String: Any] = ["request": ITMClientOriginatedMessage()]
+// An empty protobuf message has a valid zero-length payload.
+private let receivedMessageUserInfo: [String: Any] = ["request": ITMClientOriginatedMessage(),
+                                                      "data": Data()]
 
 final class iTermScriptHistoryTests: XCTestCase {
     private func makeEntry(_ name: String) -> iTermScriptHistoryEntry {
@@ -109,6 +109,45 @@ final class iTermScriptHistoryTests: XCTestCase {
 
         XCTAssertEqual(running.callEntries.count, 1)
         XCTAssertEqual(stopped.callEntries.count, 0)
+    }
+
+    func testCallEntriesDescribeTheWireData() throws {
+        let entry = makeEntry(UUID().uuidString)
+        let request = ITMClientOriginatedMessage()
+        request.id_p = 1234
+        let requestData = try XCTUnwrap(request.data())
+        request.id_p = 42
+        NotificationCenter.default.post(name: NSNotification.Name(iTermAPIServerDidReceiveMessage),
+                                        object: entry.identifier,
+                                        userInfo: ["request": request, "data": requestData])
+        let response = ITMServerOriginatedMessage()
+        response.id_p = 5678
+        let responseData = try XCTUnwrap(response.data())
+        response.id_p = 42
+        NotificationCenter.default.post(name: NSNotification.Name(iTermAPIServerWillSendMessage),
+                                        object: entry.identifier,
+                                        userInfo: ["message": response, "data": responseData])
+
+        let calls = entry.callEntries
+        XCTAssertEqual(calls.count, 2)
+        let sent = try XCTUnwrap(calls.first)
+        let received = try XCTUnwrap(calls.last)
+        XCTAssertTrue(sent.hasPrefix("Script → iTerm2 "))
+        XCTAssertTrue(sent.contains("id: 1234"), sent)
+        XCTAssertTrue(received.hasPrefix("Script ← iTerm2 "))
+        XCTAssertTrue(received.contains("id: 5678"), received)
+        XCTAssertEqual(entry.callEntries, calls)
+    }
+
+    func testMissingPayloadsAreSkipped() {
+        let entry = makeEntry(UUID().uuidString)
+        NotificationCenter.default.post(name: NSNotification.Name(iTermAPIServerDidReceiveMessage),
+                                        object: entry.identifier,
+                                        userInfo: ["request": ITMClientOriginatedMessage()])
+        NotificationCenter.default.post(name: NSNotification.Name(iTermAPIServerWillSendMessage),
+                                        object: entry.identifier,
+                                        userInfo: ["message": ITMServerOriginatedMessage()])
+        XCTAssertTrue(entry.callEntries.isEmpty)
     }
 
     // A connection that reuses a closed connection's key (it2 over SSH, or a

@@ -55,6 +55,7 @@ NSString *const iTermAPIServerConnectionClosed = @"iTermAPIServerConnectionClose
 @interface iTermAPIRequest : NSObject
 @property (nonatomic, weak) id<iTermAPIServerConnection> connection;
 @property (nonatomic) ITMClientOriginatedMessage *request;
+@property (nonatomic) NSData *data;
 @end
 
 @implementation iTermAPIRequest
@@ -361,7 +362,8 @@ NSString *const iTermAPIServerConnectionClosed = @"iTermAPIServerConnectionClose
     DLog(@"dispatchInProcessRequest guid=%@", connection.guid);
     __weak __typeof(self) weakSelf = self;
     dispatch_async(_executionQueue, ^{
-        [weakSelf enqueueOrDispatchRequest:request onConnection:connection];
+        // In-process clients have no wire data. Serialize once off the main thread for history.
+        [weakSelf enqueueOrDispatchRequest:request data:request.data onConnection:connection];
     });
 }
 
@@ -655,21 +657,27 @@ NSString *const iTermAPIServerConnectionClosed = @"iTermAPIServerConnectionClose
     }
 }
 
+static NSDictionary *iTermAPIMessageUserInfo(NSString *key, GPBMessage *message, NSData *data) {
+    return data ? @{ key: message, @"data": data } : @{ key: message };
+}
+
 // queue
 - (void)sendResponse:(ITMServerOriginatedMessage *)response onConnection:(id<iTermAPIServerConnection>)webSocketConnection {
     DLog(@"Sending response %@", response);
+    NSData *data = [response data];
     dispatch_async(dispatch_get_main_queue(), ^{
         [[NSNotificationCenter defaultCenter] postNotificationName:iTermAPIServerWillSendMessage
                                                             object:webSocketConnection.key
-                                                          userInfo:@{ @"message": response }];
+                                                          userInfo:iTermAPIMessageUserInfo(@"message", response, data)];
     });
-    [webSocketConnection sendBinary:[response data] completion:nil];
+    [webSocketConnection sendBinary:data completion:nil];
 }
 
 #pragma mark - Transactions
 
 // Runs on execution queue
 - (void)dispatchRequestWhileNotInTransaction:(ITMClientOriginatedMessage *)request
+                                        data:(NSData *)data
                                   connection:(id<iTermAPIServerConnection>)webSocketConnection {
     ITAssertWithMessage(!self.transaction, @"Already in a transaction");
 
@@ -679,7 +687,7 @@ NSString *const iTermAPIServerConnectionClosed = @"iTermAPIServerConnectionClose
         dispatch_async(dispatch_get_main_queue(), ^{
             [[NSNotificationCenter defaultCenter] postNotificationName:iTermAPIServerDidReceiveMessage
                                                                 object:webSocketConnection.key
-                                                              userInfo:@{ @"request": request }];
+                                                              userInfo:iTermAPIMessageUserInfo(@"request", request, data)];
         });
         if (!request.transactionRequest.begin) {
             dispatch_async(dispatch_get_main_queue(), ^{
@@ -708,7 +716,7 @@ NSString *const iTermAPIServerConnectionClosed = @"iTermAPIServerConnectionClose
         });
     } else {
         dispatch_async(dispatch_get_main_queue(), ^{
-            [weakSelf dispatchRequest:request connection:webSocketConnection];
+            [weakSelf dispatchRequest:request data:data connection:webSocketConnection];
         });
     }
 }
@@ -727,7 +735,9 @@ NSString *const iTermAPIServerConnectionClosed = @"iTermAPIServerConnectionClose
             !transactionRequest.request.transactionRequest.begin) {
             [[NSNotificationCenter defaultCenter] postNotificationName:iTermAPIServerDidReceiveMessage
                                                                 object:transactionRequest.connection.key
-                                                              userInfo:@{ @"request": transactionRequest.request }];
+                                                              userInfo:iTermAPIMessageUserInfo(@"request",
+                                                                                               transactionRequest.request,
+                                                                                               transactionRequest.data)];
             // End the transaction by request.
             ITMServerOriginatedMessage *response = [self newResponseForRequest:transactionRequest.request];
             response.transactionResponse = [[ITMTransactionResponse alloc] init];
@@ -741,6 +751,7 @@ NSString *const iTermAPIServerConnectionClosed = @"iTermAPIServerConnectionClose
         }
 
         [self dispatchRequest:transactionRequest.request
+                         data:transactionRequest.data
                    connection:transactionRequest.connection];
     }
     dispatch_async(_executionQueue, ^{
@@ -750,7 +761,9 @@ NSString *const iTermAPIServerConnectionClosed = @"iTermAPIServerConnectionClose
         iTermAPIRequest *apiRequest = [transaction dequeueRequestFromAnyConnection:YES];
         while (apiRequest) {
             if (apiRequest.connection) {
-                [self enqueueOrDispatchRequest:apiRequest.request onConnection:apiRequest.connection];
+                [self enqueueOrDispatchRequest:apiRequest.request
+                                          data:apiRequest.data
+                                  onConnection:apiRequest.connection];
             }
             apiRequest = [transaction dequeueRequestFromAnyConnection:YES];
         }
@@ -1267,11 +1280,13 @@ NSString *const iTermAPIServerConnectionClosed = @"iTermAPIServerConnectionClose
 
 
 // Runs on main queue, either in or not in a transaction.
-- (void)dispatchRequest:(ITMClientOriginatedMessage *)request connection:(id<iTermAPIServerConnection>)webSocketConnection {
+- (void)dispatchRequest:(ITMClientOriginatedMessage *)request
+                   data:(NSData *)data
+             connection:(id<iTermAPIServerConnection>)webSocketConnection {
     DLog(@"Got request %@", request);
     [[NSNotificationCenter defaultCenter] postNotificationName:iTermAPIServerDidReceiveMessage
                                                         object:webSocketConnection.key
-                                                      userInfo:@{ @"request": request }];
+                                                      userInfo:iTermAPIMessageUserInfo(@"request", request, data)];
     if (!_delegate) {
         [self handleUnhandleableRequest:request connection:webSocketConnection];
         return;
@@ -1439,11 +1454,14 @@ NSString *const iTermAPIServerConnectionClosed = @"iTermAPIServerConnectionClose
 }
 
 // Runs on execution queue
-- (void)enqueueOrDispatchRequest:(ITMClientOriginatedMessage *)request onConnection:(id<iTermAPIServerConnection>)webSocketConnection {
+- (void)enqueueOrDispatchRequest:(ITMClientOriginatedMessage *)request
+                            data:(NSData *)data
+                    onConnection:(id<iTermAPIServerConnection>)webSocketConnection {
     if (self.transaction) {
         iTermAPIRequest *apiRequest = [[iTermAPIRequest alloc] init];
         apiRequest.connection = webSocketConnection;
         apiRequest.request = request;
+        apiRequest.data = data;
         [self addRequestToTransaction:apiRequest];
         return;
     }
@@ -1452,7 +1470,7 @@ NSString *const iTermAPIServerConnectionClosed = @"iTermAPIServerConnectionClose
         return;
     }
 
-    [self dispatchRequestWhileNotInTransaction:request connection:webSocketConnection];
+    [self dispatchRequestWhileNotInTransaction:request data:data connection:webSocketConnection];
 }
 
 #pragma mark - iTermWebSocketConnectionDelegate
@@ -1482,13 +1500,14 @@ NSString *const iTermAPIServerConnectionClosed = @"iTermAPIServerConnectionClose
 - (void)webSocketConnection:(iTermWebSocketConnection *)webSocketConnection didReadFrame:(iTermWebSocketFrame *)frame {
     DLog(@"Private queue: didReadFrame - begin");
     if (frame.opcode == iTermWebSocketOpcodeBinary) {
-        ITMClientOriginatedMessage *request = [ITMClientOriginatedMessage parseFromData:frame.payload error:nil];
+        NSData *data = frame.payload;
+        ITMClientOriginatedMessage *request = [ITMClientOriginatedMessage parseFromData:data error:nil];
         DLog(@"Dispatch %@", request);
         if (request) {
             DLog(@"Received request: %@", request);
             __weak __typeof(self) weakSelf = self;
             dispatch_async(_executionQueue, ^{
-                [weakSelf enqueueOrDispatchRequest:request onConnection:webSocketConnection];
+                [weakSelf enqueueOrDispatchRequest:request data:data onConnection:webSocketConnection];
             });
         }
     }
