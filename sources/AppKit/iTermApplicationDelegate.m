@@ -477,6 +477,12 @@ static NSModalResponse iTermCompareRenderingRunModal(id self, SEL _cmd) {
     if (action == @selector(checkForUpdatesFromMenu:)) {
         return [iTermSoftwareUpdater shared].canCheckForUpdates;
     }
+    if (action == @selector(moveSelectedTabsToNewWindow:)) {
+        // A terminal window names the count while it has a selection. Without
+        // one in the responder chain, don't leave its last count showing.
+        menuItem.title = [PseudoTerminal titleForMovingSelectedTabsToNewWindow];
+        return NO;
+    }
     if ([menuItem action] == @selector(toggleUseBackgroundPatternIndicator:)) {
       [menuItem setState:[self useBackgroundPatternIndicator]];
       return YES;
@@ -1945,6 +1951,12 @@ void TurnOnDebugLoggingAutomatically(void) {
     item = [[[NSMenuItem alloc] initWithTitle:@"Replay Recorded Keys" action:@selector(replayRecordedKeys:) keyEquivalent:@""] autorelease];
     [appMenu addItem:item];
 #endif
+}
+
+// Only so this validates the Window menu's Move Selected Tabs to New Window item
+// when no terminal window is in the responder chain (see -validateMenuItem:).
+// It is never enabled here, so this never runs.
+- (IBAction)moveSelectedTabsToNewWindow:(id)sender {
 }
 
 #if ITERM_DEBUG

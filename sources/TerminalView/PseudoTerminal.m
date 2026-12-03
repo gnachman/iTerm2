@@ -160,7 +160,7 @@ NSString *const iTermDidCreateTerminalWindowNotification = @"iTermDidCreateTermi
 // When present in an -openTabWithArrangement: options dictionary, gives the
 // index at which the new tab should be inserted, overriding the automatic
 // placement that otherwise honors kPreferenceKeyNewTabsOpenAtEndOfTabBar.
-static NSString *const iTermOpenTabArrangementInsertionIndexKey = @"iTermOpenTabArrangementInsertionIndex";
+NSString *const iTermOpenTabArrangementInsertionIndexKey = @"iTermOpenTabArrangementInsertionIndex";
 
 #define PtyLog DLog
 
@@ -9676,9 +9676,24 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
         return YES;
     };
 
+    PTYTab *theTab = [tabViewItem identifier];
+    // Opened on one of several selected tabs: Close, Duplicate, Close Other
+    // Tabs, Pin, Save as Window Arrangement, and Tab Color act on all of them.
+    iTermTabSelectionTargets *selection = [self selectionTargetsForClickedTabViewItem:tabViewItem];
+    NSArray<NSTabViewItem *> *selectedItems = selection ? [self tabViewItemsAtWindowIndexes:selection.indexes] : nil;
+    const NSUInteger selectedCount = selection.indexes.count;
+
     BOOL (^addCloseTab)(void) = ^{
         NSMenuItem *item;
 
+        if (selection) {
+            item = [[[NSMenuItem alloc] initWithTitle:[NSString localizedStringWithFormat:NSLocalizedStringWithDefaultValue(@"PseudoTerminal.CloseSelectedTabs", nil, [NSBundle mainBundle], @"Close %ld Tabs", @"Menu item in a tab’s context menu that closes all the selected tabs, shown when several tabs are selected. %ld is the number of selected tabs, always at least 2."), (long)selectedCount]
+                                               action:@selector(closeSelectedTabs:)
+                                        keyEquivalent:@""] autorelease];
+            [item setRepresentedObject:selectedItems];
+            [rootMenu addItem:item];
+            return YES;
+        }
         item = [[[NSMenuItem alloc] initWithTitle:NSLocalizedStringWithDefaultValue(@"PseudoTerminal.CloseTab", nil, [NSBundle mainBundle], @"Close Tab", @"Menu item that closes a tab")
                                            action:@selector(closeTabContextualMenuAction:)
                                     keyEquivalent:@""] autorelease];
@@ -9687,10 +9702,19 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
         return YES;
     };
 
-    PTYTab *theTab = [tabViewItem identifier];
-
     BOOL (^addDuplicateTab)(void) = ^{
         NSMenuItem *item;
+        if (selection) {
+            if (!selection.canDuplicate) {
+                return NO;
+            }
+            item = [[[NSMenuItem alloc] initWithTitle:[NSString localizedStringWithFormat:NSLocalizedStringWithDefaultValue(@"PseudoTerminal.DuplicateSelectedTabs", nil, [NSBundle mainBundle], @"Duplicate %ld Tabs", @"Menu item in a tab’s context menu that duplicates all the selected tabs, shown when several tabs are selected. %ld is the number of selected tabs, always at least 2."), (long)selectedCount]
+                                               action:@selector(duplicateSelectedTabs:)
+                                        keyEquivalent:@""] autorelease];
+            [item setRepresentedObject:selectedItems];
+            [rootMenu addItem:item];
+            return YES;
+        }
         if (![theTab isTmuxTab]) {
             item = [[[NSMenuItem alloc] initWithTitle:NSLocalizedStringWithDefaultValue(@"PseudoTerminal.DuplicateTab", nil, [NSBundle mainBundle], @"Duplicate Tab", @"Menu item that duplicates a tab")
                                                action:@selector(duplicateTab:)
@@ -9710,6 +9734,14 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
     BOOL (^addSaveTabAsArrangement)(void) = ^{
         NSMenuItem *item;
 
+        if (selection) {
+            item = [[[NSMenuItem alloc] initWithTitle:[NSString localizedStringWithFormat:NSLocalizedStringWithDefaultValue(@"PseudoTerminal.SaveSelectedTabsAsArrangement", nil, [NSBundle mainBundle], @"Save %ld Tabs as Window Arrangement…", @"Menu item in a tab’s context menu that saves all the selected tabs as one window arrangement, after asking for its name. Shown when several tabs are selected. %ld is the number of selected tabs, always at least 2."), (long)selectedCount]
+                                               action:@selector(saveSelectedTabsAsWindowArrangement:)
+                                        keyEquivalent:@""] autorelease];
+            [item setRepresentedObject:selectedItems];
+            [rootMenu addItem:item];
+            return YES;
+        }
         item = [[[NSMenuItem alloc] initWithTitle:NSLocalizedStringWithDefaultValue(@"PseudoTerminal.SaveTabAsArrangement", nil, [NSBundle mainBundle], @"Save Tab as Window Arrangement", @"Menu item that saves a tab as a window arrangement")
                                            action:@selector(saveTabAsWindowArrangement:)
                                     keyEquivalent:@""] autorelease];
@@ -9721,6 +9753,20 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
     BOOL (^addMoveToNewWindow)(void) = ^{
         NSMenuItem *item;
 
+        // Opened on one of several selected tabs: offer to move them all. When
+        // they can't move together (say a pinned tab is selected, or every
+        // tab is) the item is disabled (see
+        // -validateMoveSelectedTabsToNewWindowMenuItem:) rather than replaced
+        // by moving this tab alone.
+        if (selection) {
+            iTermTabsToNewWindowPlan *plan = [self planForMovingTabsToNewWindow:[self tabsForTabViewItems:selectedItems]];
+            item = [[[NSMenuItem alloc] initWithTitle:[self titleForMovingTabsToNewWindow:plan ? plan.indexes.count : selectedCount]
+                                               action:@selector(moveSelectedTabsToNewWindow:)
+                                        keyEquivalent:@""] autorelease];
+            [item setRepresentedObject:selectedItems];
+            [rootMenu addItem:item];
+            return YES;
+        }
         if ([_contentView.tabView numberOfTabViewItems] > 1 && !theTab.isPinned) {
             item = [[[NSMenuItem alloc] initWithTitle:NSLocalizedStringWithDefaultValue(@"PseudoTerminal.MoveToNewWindow", nil, [NSBundle mainBundle], @"Move to New Window", @"Menu item that moves a tab to a new window")
                                                action:@selector(moveTabToNewWindowContextualMenuAction:)
@@ -9753,11 +9799,15 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
         }
 
         BOOL added = NO;
+        if (selection) {
+            // Keeps every selected tab.
+            hasUnpinnedOther = selection.otherIndexes.count > 0;
+        }
         if (hasUnpinnedOther) {
-            item = [[[NSMenuItem alloc] initWithTitle:NSLocalizedStringWithDefaultValue(@"PseudoTerminal.CloseOtherTabs", nil, [NSBundle mainBundle], @"Close Other Tabs", @"Menu item that closes tabs other than the current one")
-                                               action:@selector(closeOtherTabs:)
+            item = [[[NSMenuItem alloc] initWithTitle:NSLocalizedStringWithDefaultValue(@"PseudoTerminal.CloseOtherTabs", nil, [NSBundle mainBundle], @"Close Other Tabs", @"Menu item that closes every tab except the right-clicked tab, except the selected tabs when several are selected, or (in a tab group’s menu) except the group")
+                                               action:selection ? @selector(closeTabsOutsideSelection:) : @selector(closeOtherTabs:)
                                         keyEquivalent:@""] autorelease];
-            [item setRepresentedObject:tabViewItem];
+            [item setRepresentedObject:selection ? selectedItems : tabViewItem];
             [rootMenu addItem:item];
             added = YES;
         }
@@ -9778,6 +9828,20 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
     // pin/unpin tab (not available for tmux tabs)
     BOOL (^addPinUnpin)(void) = ^{
         NSMenuItem *item;
+        if (selection) {
+            if (!selection.canTogglePinned) {
+                return NO;
+            }
+            NSString *title = (selection.pins
+                               ? [NSString localizedStringWithFormat:NSLocalizedStringWithDefaultValue(@"PseudoTerminal.PinSelectedTabs", nil, [NSBundle mainBundle], @"Pin %ld Tabs", @"Menu item in a tab’s context menu that pins the selected tabs, shown when several tabs are selected and the right-clicked tab isn’t pinned. %ld is the number of tabs it pins: the selected tabs that aren’t pinned yet, with the rest of their tab groups. At least 1."), (long)selection.pinChangeCount]
+                               : [NSString localizedStringWithFormat:NSLocalizedStringWithDefaultValue(@"PseudoTerminal.UnpinSelectedTabs", nil, [NSBundle mainBundle], @"Unpin %ld Tabs", @"Menu item in a tab’s context menu that unpins the selected tabs, shown when several tabs are selected and the right-clicked tab is pinned. %ld is the number of tabs it unpins: the selected tabs that are pinned, with the rest of their tab groups. At least 1."), (long)selection.pinChangeCount]);
+            item = [[[NSMenuItem alloc] initWithTitle:title
+                                               action:@selector(toggleSelectedTabsPinned:)
+                                        keyEquivalent:@""] autorelease];
+            [item setRepresentedObject:@{ @"tabs": selectedItems, @"clicked": tabViewItem }];
+            [rootMenu addItem:item];
+            return YES;
+        }
         if (![theTab isTmuxTab]) {
             NSString *pinTitle = theTab.isPinned ? NSLocalizedStringWithDefaultValue(@"PseudoTerminal.UnpinTab", nil, [NSBundle mainBundle], @"Unpin Tab", @"Menu item that unpins a tab") : NSLocalizedStringWithDefaultValue(@"PseudoTerminal.PinTab", nil, [NSBundle mainBundle], @"Pin Tab", @"Menu item that pins a tab");
             item = [[[NSMenuItem alloc] initWithTitle:pinTitle
@@ -9815,7 +9879,8 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
                                            action:@selector(changeTabColorToMenuAction:)
                                     keyEquivalent:@""] autorelease];
         [item setView:labelTrackView];
-        [item setRepresentedObject:tabViewItem];
+        // With a selection the color goes to every selected tab.
+        [item setRepresentedObject:selection ? selectedItems : tabViewItem];
         // The picker's target (tab vs group) is captured when the picker actually
         // opens -- see colorsMenuItemViewDidRequestColorPicker -- not at menu build,
         // so an open color panel can't be retargeted by merely showing a menu.
@@ -11795,7 +11860,7 @@ deferringExpansion:(BOOL)deferExpansion {
         @[NSLocalizedStringWithDefaultValue(@"PseudoTerminal.RemoveAllTabsFromGroup", nil, [NSBundle mainBundle], @"Remove All Tabs from Group", @"Menu item that removes all tabs from a group"), @"ungroupTabGroup:"],
         @[@"-", @""],
         @[NSLocalizedStringWithDefaultValue(@"PseudoTerminal.CloseGroup", nil, [NSBundle mainBundle], @"Close Group", @"Menu item that closes a tab group"), @"closeTabGroup:"],
-        @[NSLocalizedStringWithDefaultValue(@"PseudoTerminal.CloseOtherTabs", nil, [NSBundle mainBundle], @"Close Other Tabs", @"Menu item that closes tabs other than the current one"), @"closeTabsOutsideGroup:"],
+        @[NSLocalizedStringWithDefaultValue(@"PseudoTerminal.CloseOtherTabs", nil, [NSBundle mainBundle], @"Close Other Tabs", @"Menu item that closes every tab except the right-clicked tab, except the selected tabs when several are selected, or (in a tab group’s menu) except the group"), @"closeTabsOutsideGroup:"],
         @[closeAfterTitle, @"closeTabsRightOfGroup:"],
     ];
     if ([self isSearchingTabBar]) {
@@ -12409,7 +12474,8 @@ deferringExpansion:(BOOL)deferExpansion {
     [self closeTabs:[self tabsInGroup:[sender representedObject]]
         confirmWith:NSLocalizedStringWithDefaultValue(@"PseudoTerminal.CloseTabGroupPrompt", nil, [NSBundle mainBundle], @"Close this tab group?", @"Confirmation prompt for closing a tab group")
       skippingPinned:NO
-       alwaysConfirm:YES];
+       alwaysConfirm:YES
+       beforeClosing:nil];
 }
 
 - (void)closeTabsOutsideGroup:(id)sender {
@@ -12424,7 +12490,7 @@ deferringExpansion:(BOOL)deferExpansion {
             [others addObject:aTab];
         }
     }
-    [self closeTabs:others confirmWith:NSLocalizedStringWithDefaultValue(@"PseudoTerminal.CloseTabsOutsideGroupPrompt", nil, [NSBundle mainBundle], @"Close all tabs outside this group?", @"Confirmation prompt for closing tabs outside a group") skippingPinned:YES alwaysConfirm:YES];
+    [self closeTabs:others confirmWith:NSLocalizedStringWithDefaultValue(@"PseudoTerminal.CloseTabsOutsideGroupPrompt", nil, [NSBundle mainBundle], @"Close all tabs outside this group?", @"Confirmation prompt for closing tabs outside a group") skippingPinned:YES alwaysConfirm:YES beforeClosing:nil];
 }
 
 - (void)closeTabsRightOfGroup:(id)sender {
@@ -12445,17 +12511,20 @@ deferringExpansion:(BOOL)deferExpansion {
     NSArray<PTYTab *> *toRight = [tabs subarrayWithRange:NSMakeRange(lastIndex + 1, tabs.count - lastIndex - 1)];
     NSString *question = [self tabBarIsVertical] ? NSLocalizedStringWithDefaultValue(@"PseudoTerminal.CloseTabsBelowGroupPrompt", nil, [NSBundle mainBundle], @"Close all tabs below this group?", @"Confirmation prompt for closing tabs below a group, shown when the tab bar is vertical")
                                                  : NSLocalizedStringWithDefaultValue(@"PseudoTerminal.CloseTabsRightOfGroupPrompt", nil, [NSBundle mainBundle], @"Close all tabs to the right of this group?", @"Confirmation prompt for closing tabs to the right of a group");
-    [self closeTabs:toRight confirmWith:question skippingPinned:YES alwaysConfirm:YES];
+    [self closeTabs:toRight confirmWith:question skippingPinned:YES alwaysConfirm:YES beforeClosing:nil];
 }
 
 // Close a batch of tabs with a single confirmation. `skipPinned` protects
 // pinned tabs when closing things *around* a group or tab (Close Other / to the
 // Right); Close Group passes NO so it can close its own pinned members.
 // `alwaysConfirm` asks even when no tab would ask if closed on its own.
+// `beforeClosing`, if not nil, runs once the user has confirmed, before the
+// first tab closes.
 - (void)closeTabs:(NSArray<PTYTab *> *)tabsToClose
       confirmWith:(NSString *)question
    skippingPinned:(BOOL)skipPinned
-    alwaysConfirm:(BOOL)alwaysConfirm {
+    alwaysConfirm:(BOOL)alwaysConfirm
+    beforeClosing:(void (^)(void))beforeClosing {
     if (_layoutLocked) {
         RLog(@"Layout is locked, refusing to close tabs");
         return;
@@ -12471,6 +12540,9 @@ deferringExpansion:(BOOL)deferExpansion {
     }
     if (![self confirmCloseTabs:closable question:question alwaysConfirm:alwaysConfirm]) {
         return;
+    }
+    if (beforeClosing) {
+        beforeClosing();
     }
     // -closeTab: won't remove a tmux tab from -tabs immediately, so iterate over our own copy.
     for (PTYTab *aTab in closable) {
@@ -15258,17 +15330,25 @@ typedef struct {
     [self addTabAtAutomaticallyDeterminedLocation:tab openInBackground:NO];
 }
 
+- (BOOL)newTabsOpenAtEnd {
+    return [iTermPreferences boolForKey:kPreferenceKeyNewTabsOpenAtEndOfTabBar] || ![self currentTab];
+}
+
+- (int)indexForNewTabAtAutomaticallyDeterminedLocation {
+    if ([self newTabsOpenAtEnd]) {
+        return self.numberOfTabs;
+    }
+    return [self indexOfTab:self.currentTab] + 1;
+}
+
 - (void)addTabAtAutomaticallyDeterminedLocation:(PTYTab *)tab
                                openInBackground:(BOOL)openInBackground {
-    if ([iTermPreferences boolForKey:kPreferenceKeyNewTabsOpenAtEndOfTabBar] || ![self currentTab]) {
-        [self insertTab:tab atIndex:self.numberOfTabs openInBackground:openInBackground];
-    } else {
-        [self insertTab:tab
-                atIndex:[self indexOfTab:self.currentTab] + 1
-       openInBackground:openInBackground];
-        if (tab.isTmuxTab) {
-            [self tabsDidReorder];
-        }
+    const BOOL atEnd = [self newTabsOpenAtEnd];
+    [self insertTab:tab
+            atIndex:[self indexForNewTabAtAutomaticallyDeterminedLocation]
+   openInBackground:openInBackground];
+    if (!atEnd && tab.isTmuxTab) {
+        [self tabsDidReorder];
     }
 }
 
@@ -17318,7 +17398,9 @@ typedef NS_ENUM(NSUInteger, iTermBroadcastCommand) {
                                                   // Pins a tab's whole group, hidden members
                                                   // included, and a pinned tab is searched by
                                                   // its label alone, so it could vanish.
-                                                  @"togglePinTab:" ]];
+                                                  @"togglePinTab:",
+                                                  @"toggleSelectedTabsPinned:",
+                                                  @"closeTabsOutsideSelection:" ]];
     });
     return actions;
 }
@@ -17329,7 +17411,9 @@ typedef NS_ENUM(NSUInteger, iTermBroadcastCommand) {
         return NO;
     }
     if ([self tabBarIsSorted] &&
-        (item.action == @selector(closeTabsToTheRight:) || item.action == @selector(togglePinTab:))) {
+        (item.action == @selector(closeTabsToTheRight:) ||
+         item.action == @selector(togglePinTab:) ||
+         item.action == @selector(toggleSelectedTabsPinned:))) {
         // The tabs after it in the window aren't the ones below it in a
         // sorted bar. Pinning acts on the tab's whole group, which a sorted
         // bar doesn't show.
@@ -17340,6 +17424,7 @@ typedef NS_ENUM(NSUInteger, iTermBroadcastCommand) {
         if (action == @selector(closeCurrentTab:) ||
             action == @selector(closeCurrentSession:) ||
             action == @selector(closeTabContextualMenuAction:) ||
+            action == @selector(closeSelectedTabs:) ||
             action == @selector(splitVertically:) ||
             action == @selector(splitHorizontally:) ||
             action == @selector(openSplitHorizontallySheet:) ||
@@ -17351,8 +17436,10 @@ typedef NS_ENUM(NSUInteger, iTermBroadcastCommand) {
             action == @selector(moveSessionToWindow:) ||
             action == @selector(moveSessionToTab:) ||
             action == @selector(duplicateTab:) ||
+            action == @selector(duplicateSelectedTabs:) ||
             action == @selector(newTabToTheRight:) ||
             action == @selector(closeOtherTabs:) ||
+            action == @selector(closeTabsOutsideSelection:) ||
             action == @selector(closeTabsToTheRight:) ||
             action == @selector(newFloatingPaneWithCurrentProfile:) ||
             action == @selector(dockFloatingPane:)) {
@@ -17736,6 +17823,8 @@ typedef NS_ENUM(NSUInteger, iTermBroadcastCommand) {
         return !self.currentSession.isBrowserSession;
     } else if (item.action == @selector(moveTabToNewWindow:)) {
         return [_contentView.tabView numberOfTabViewItems] > 1;
+    } else if (item.action == @selector(moveSelectedTabsToNewWindow:)) {
+        return [self validateMoveSelectedTabsToNewWindowMenuItem:item];
     } else if (item.action == @selector(exitWorkgroup:)) {
         return self.currentSession.workgroupInstance != nil;
     }
@@ -18129,9 +18218,10 @@ typedef NS_ENUM(NSUInteger, iTermBroadcastCommand) {
     NSMutableArray<PTYTab *> *tabsToRemove = [[[self tabs] mutableCopy] autorelease];
     [tabsToRemove removeObject:tabToKeep];
     [self closeTabs:tabsToRemove
-        confirmWith:NSLocalizedStringWithDefaultValue(@"PseudoTerminal.CloseOtherTabsPrompt", nil, [NSBundle mainBundle], @"Close all other tabs?", @"Confirmation prompt for closing every tab except the one that was clicked")
+        confirmWith:NSLocalizedStringWithDefaultValue(@"PseudoTerminal.CloseOtherTabsPrompt", nil, [NSBundle mainBundle], @"Close all other tabs?", @"Confirmation prompt for closing every tab except the one that was clicked, or except the selected tabs when several are selected")
      skippingPinned:YES
-      alwaysConfirm:NO];
+      alwaysConfirm:NO
+      beforeClosing:nil];
 }
 
 - (void)closeTabsToTheRight:(id)sender {
@@ -18150,7 +18240,7 @@ typedef NS_ENUM(NSUInteger, iTermBroadcastCommand) {
     NSArray<PTYTab *> *tabsToRemove = [tabs subarrayWithRange:NSMakeRange(index + 1, tabs.count - index - 1)];
     NSString *question = [self tabBarIsVertical] ? NSLocalizedStringWithDefaultValue(@"PseudoTerminal.CloseTabsBelowPrompt", nil, [NSBundle mainBundle], @"Close all tabs below this one?", @"Confirmation prompt for closing tabs below the one that was clicked, shown when the tab bar is vertical")
                                                  : NSLocalizedStringWithDefaultValue(@"PseudoTerminal.CloseTabsToTheRightPrompt", nil, [NSBundle mainBundle], @"Close all tabs to the right of this one?", @"Confirmation prompt for closing tabs to the right of the one that was clicked");
-    [self closeTabs:tabsToRemove confirmWith:question skippingPinned:YES alwaysConfirm:NO];
+    [self closeTabs:tabsToRemove confirmWith:question skippingPinned:YES alwaysConfirm:NO beforeClosing:nil];
 }
 
 - (IBAction)exitWorkgroup:(id)sender {
@@ -18172,9 +18262,9 @@ typedef NS_ENUM(NSUInteger, iTermBroadcastCommand) {
     return [self it_moveTabToNewWindow:aTab ungroup:YES];
 }
 
-// `ungroup:NO` is for -tearOffTabGroup:members:atScreenPoint: only, which moves the
-// FIRST member this way and needs the id preserved so the rest of the group
-// can follow it into the new window.
+// `ungroup:NO` keeps the tab's group, for moves that take the whole group along:
+// -tearOffTabGroup:members:atScreenPoint: and -moveTabsToNewWindow: move the
+// FIRST tab this way so the rest of its group can follow it into the new window.
 - (PseudoTerminal *)it_moveTabToNewWindow:(PTYTab *)aTab ungroup:(BOOL)ungroup {
     if (_layoutLocked) {
         RLog(@"Layout is locked, refusing to move tab to a new window");
@@ -18221,20 +18311,28 @@ typedef NS_ENUM(NSUInteger, iTermBroadcastCommand) {
 
 // Change the tab color to the selected menu color
 - (IBAction)changeTabColorToMenuAction:(id)sender {
-    // If we got here because you right clicked on a tab, use the represented object.
-    NSTabViewItem *aTabViewItem = [sender representedObject];
-    PTYTab *aTab = [aTabViewItem identifier];
-
-    if (!aTab) {
-        // Must have selected it from the view menu.
-        [self endTabBarSearchIfCurrentTabIsHidden];
-        aTab = [self currentTab];
+    // If we got here because you right clicked on a tab, use the represented
+    // object: that tab, or the selected tabs if it was one of several.
+    id representedObject = [sender representedObject];
+    NSArray<PTYTab *> *tabs;
+    if ([representedObject isKindOfClass:[NSArray class]]) {
+        tabs = [self tabsForTabViewItems:representedObject];
+    } else {
+        PTYTab *aTab = [representedObject identifier];
+        if (!aTab) {
+            // Must have selected it from the view menu.
+            [self endTabBarSearchIfCurrentTabIsHidden];
+            aTab = [self currentTab];
+        }
+        tabs = aTab ? @[ aTab ] : @[];
     }
 
     ColorsMenuItemView *menuItem = (ColorsMenuItemView *)[sender view];
     NSColor *color = menuItem.color;
-    for (PTYSession *aSession in [aTab sessions]) {
-        [aSession setTabColor:color];
+    for (PTYTab *aTab in tabs) {
+        for (PTYSession *aSession in [aTab sessions]) {
+            [aSession setTabColor:color];
+        }
     }
     if (color) {
         [[iTermRecentTabColors shared] addColor:color];
