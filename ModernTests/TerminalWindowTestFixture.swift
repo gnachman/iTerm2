@@ -39,6 +39,7 @@ final class TerminalWindowTestFixture {
          engageLayoutEngine: Bool = LayoutEngineTestSupport.engageInEveryFixtureWindow,
          profile customProfile: [AnyHashable: Any]? = nil,
          windowProfile: [AnyHashable: Any]? = nil) {
+        Self.waitForClosedWindowsToBeFreed()
         guard let profile = customProfile ?? ProfileModel.sharedInstance().defaultBookmark(),
               let terminal = PseudoTerminal(smartLayout: false,
                                             windowType: windowType,
@@ -72,8 +73,33 @@ final class TerminalWindowTestFixture {
             recorder.stop()
             brokenConstraintRecorder = nil
         }
+        Self.closedWindows.append(WeakWindow(window: window))
         window.close()
         AutoresizingFloorAuditor.violationHandler = nil
+    }
+
+    private struct WeakWindow {
+        weak var window: NSWindow?
+    }
+
+    /// Windows closed by fixtures that may not have been freed yet.
+    private static var closedWindows = [WeakWindow]()
+
+    /// A closed window is freed only once the run loop has run, and only if
+    /// no newer window has been made first: once one has, the closed window
+    /// (with all its views) lives until the test run ends, and every window
+    /// made after it is slower to make and lay out than the one before. So
+    /// before making a window, run the run loop until the windows earlier
+    /// fixtures closed are gone. One a test still holds on to is given up on
+    /// after a while rather than waited for forever.
+    private static func waitForClosedWindowsToBeFreed() {
+        let deadline = Date(timeIntervalSinceNow: 5)
+        while closedWindows.contains(where: { $0.window != nil }) && Date() < deadline {
+            autoreleasepool {
+                _ = RunLoop.main.run(mode: .default, before: Date(timeIntervalSinceNow: 0.01))
+            }
+        }
+        closedWindows = []
     }
 
     private func checkLayoutEngine(_ recorder: LayoutEngineTestSupport.BrokenConstraintRecorder) {

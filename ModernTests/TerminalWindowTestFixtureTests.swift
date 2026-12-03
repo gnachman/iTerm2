@@ -40,6 +40,9 @@ private final class MouseRecordingView: NSView {
 
 final class TerminalWindowTestFixtureTests: XCTestCase {
     private var fixture: TerminalWindowTestFixture!
+    /// The window the previous test of this class closed.
+    private static weak var windowClosedByThePreviousTest: NSWindow?
+    private static var closedWindowCount = 0
 
     override func setUpWithError() throws {
         try super.setUpWithError()
@@ -48,9 +51,21 @@ final class TerminalWindowTestFixtureTests: XCTestCase {
     }
 
     override func tearDown() {
+        Self.windowClosedByThePreviousTest = fixture?.window
+        Self.closedWindowCount += 1
         fixture?.close()
         fixture = nil
         super.tearDown()
+    }
+
+    /// A window that is still alive when the next fixture's window is made
+    /// is never freed, and every later window is slower to make than the
+    /// one before, so the fixture waits for closed windows to be freed. Runs
+    /// after the class's other tests (they sort before it), and skips when
+    /// run alone.
+    func testWindowClosedByThePreviousTestIsFreed() throws {
+        try XCTSkipIf(Self.closedWindowCount == 0, "No earlier test of this class ran")
+        XCTAssertNil(Self.windowClosedByThePreviousTest)
     }
 
     func testOpensWindowWithOneSession() {
