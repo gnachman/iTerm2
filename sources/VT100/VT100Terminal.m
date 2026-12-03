@@ -3409,6 +3409,15 @@ static BOOL VT100TokenIsTmux(VT100Token *token) {
             [self executeRequestTermcapTerminfo:token];
             break;
 
+        case DCS_XTGETXRES: {
+            // A request with no names gets no reply, as in xterm.
+            NSString *reply = [iTermXTGETXRESReply replyForNames:token.string ?: @""];
+            if (reply && [delegate terminalShouldSendReport:NO]) {
+                [delegate terminalSendReport:[reply dataUsingEncoding:NSUTF8StringEncoding]];
+            }
+            break;
+        }
+
         case DCS_SIXEL:
             if (_vtLevel >= iTermEmulationLevel200) {
                 [delegate terminalAppendSixelData:token.savedData];

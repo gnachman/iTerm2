@@ -119,4 +119,31 @@ final class TerminfoDevProbeTests: XCTestCase {
         feed(screen, autowrapProbe("\u{1b}[?7l\u{1b}[?7r"))
         XCTAssertEqual(screen.compactLineDump(), "XXXXXXXXX!\n..........\n..........\n..........")
     }
+
+    // MARK: - XTGETXRES
+
+    // terminfo.dev device.xtgetxres: like xterm, one not-found reply for the first name, which
+    // ends the query. The trailing “;” says more names followed.
+    func testXTGETXRESRepliesNotFound() {
+        let screen = makeScreen()
+        feed(screen, "\u{1b}P+Q736176654c696e6573;7465726d4e616d65\u{1b}\\")
+        XCTAssertEqual(reports(screen), "\u{1b}P0+R736176654c696e6573;\u{1b}\\")
+    }
+
+    func testXTGETXRESSingleName() {
+        XCTAssertEqual(XTGETXRESReply.reply(forNames: "6162"), "\u{1b}P0+R6162\u{1b}\\")
+    }
+
+    // xterm sends nothing when no hex digits begin the request.
+    func testXTGETXRESWithoutNamesHasNoReply() {
+        XCTAssertNil(XTGETXRESReply.reply(forNames: ""))
+        XCTAssertNil(XTGETXRESReply.reply(forNames: ";6162"))
+        XCTAssertNil(XTGETXRESReply.reply(forNames: "zz"))
+
+        // And the terminal doesn't send an empty report. A DA1 afterward shows the query was
+        // processed, so its reply must be the only one.
+        let screen = makeScreen()
+        feed(screen, "\u{1b}P+Q\u{1b}\\\u{1b}[c")
+        XCTAssertFalse(reports(screen).contains("+R"))
+    }
 }

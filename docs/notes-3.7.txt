@@ -89,6 +89,9 @@ New Features:
 - Programs can save DEC private modes with
   XTSAVE (CSI ? Pm s) and put them back with
   XTRESTORE (CSI ? Pm r), as in xterm.
+- XTGETXRES (DCS + Q) now gets xterm’s “not
+  found” reply, so programs that query X
+  resources no longer wait for an answer.
 
 Improvements:
 - A program that runs it2 again and again, such

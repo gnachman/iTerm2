@@ -257,6 +257,7 @@ typedef enum {
     DCS_DECRSPS_DECCIR,
     DCS_DECRSPS_DECTABSR,
     DCS_XTSETTCAP,
+    DCS_XTGETXRES,                 // Query X resources (DCS + Q Pt ST)
 
     // Toggle between ansi/vt52
     STRICT_ANSI_MODE,

@@ -336,6 +336,7 @@ void iTermAsciiDataSet(AsciiData *asciiData, const char *bytes, int length, Scre
                 @(DCS_DECRSPS_DECCIR):              @"DCS_DECRSPS_DECCIR",
                 @(DCS_DECRSPS_DECTABSR):            @"DCS_DECRSPS_DECTABSR",
                 @(DCS_XTSETTCAP):                   @"DCS_XTSETTCAP",
+                @(DCS_XTGETXRES):                   @"DCS_XTGETXRES",
                 @(DCS_SSH_HOOK):                    @"DCS_SSH_HOOK",
                 @(SSH_INIT):                        @"SSH_INIT",
                 @(SSH_LINE):                        @"SSH_LINE",
