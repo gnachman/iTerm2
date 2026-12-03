@@ -25,8 +25,6 @@ NSString *const iTermScriptHistoryEntryFieldKey = @"field";
 NSString *const iTermScriptHistoryEntryFieldLogsValue = @"logs";
 NSString *const iTermScriptHistoryEntryFieldRPCValue = @"rpc";
 
-static NSDateFormatter *gScriptHistoryDateFormatter;
-
 @implementation iTermScriptHistoryEntry {
     NSMutableArray<NSString *> *_logLines;
     NSMutableArray<iTermScriptHistoryCall *> *_calls;
@@ -123,14 +121,6 @@ static NSDateFormatter *gScriptHistoryDateFormatter;
 
         _logLines = [NSMutableArray array];
         _calls = [NSMutableArray array];
-        static dispatch_once_t onceToken;
-        dispatch_once(&onceToken, ^{
-            gScriptHistoryDateFormatter = [[NSDateFormatter alloc] init];
-            gScriptHistoryDateFormatter.dateFormat =
-            [NSDateFormatter dateFormatFromTemplate:@"Ld jj:mm:ssSSS"
-                                            options:0
-                                             locale:[NSLocale currentLocale]];
-        });
         [self updateObservers];
     }
     return self;
@@ -155,11 +145,11 @@ static NSDateFormatter *gScriptHistoryDateFormatter;
     if (_isRunning && !_observingMessages) {
         _observingMessages = YES;
         [center addObserver:self
-                   selector:@selector(apiServerDidReceiveMessage:)
+                   selector:@selector(logAPIMessage:)
                        name:iTermAPIServerDidReceiveMessage
                      object:_identifier];
         [center addObserver:self
-                   selector:@selector(apiServerWillSendMessage:)
+                   selector:@selector(logAPIMessage:)
                        name:iTermAPIServerWillSendMessage
                      object:_identifier];
     } else if (!_isRunning && _observingMessages) {
@@ -203,15 +193,14 @@ static NSDateFormatter *gScriptHistoryDateFormatter;
     [[NSNotificationCenter defaultCenter] removeObserver:self];
 }
 
-- (void)apiServerDidReceiveMessage:(NSNotification *)notification {
-    ITMClientOriginatedMessage *request = notification.userInfo[@"request"];
-    [self addCall:[iTermScriptHistoryCall callWithClientOriginatedMessageData:request.data ?: [NSData data]
-                                                                         date:[gScriptHistoryDateFormatter stringFromDate:[NSDate date]]]];
-}
-
-- (void)apiServerWillSendMessage:(NSNotification *)notification {
-    [self addCall:[iTermScriptHistoryCall callWithServerOriginatedMessageData:notification.userInfo[@"data"]
-                                                                         date:[gScriptHistoryDateFormatter stringFromDate:[NSDate date]]]];
+- (void)logAPIMessage:(NSNotification *)notification {
+    NSData *data = notification.userInfo[@"data"];
+    if (!data) {
+        DLog(@"Skipping Script Console call for %@ because the payload is missing", notification.name);
+        return;
+    }
+    const BOOL fromClient = [notification.name isEqualToString:iTermAPIServerDidReceiveMessage];
+    [self addCall:[[iTermScriptHistoryCall alloc] initWithData:data fromClient:fromClient]];
 }
 
 - (void)addOutput:(NSString *)output completion:(void (^)(void))completion {
@@ -331,7 +320,7 @@ static NSDateFormatter *gScriptHistoryDateFormatter;
         completion();
         return;
     }
-    NSString *timestamp = [gScriptHistoryDateFormatter stringFromDate:[NSDate date]];
+    NSString *timestamp = [iTermScriptHistoryCall timestampForDate:[NSDate date]];
 
     static dispatch_queue_t queue;
     static dispatch_once_t onceToken;
