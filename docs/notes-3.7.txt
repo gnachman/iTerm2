@@ -716,3 +716,7 @@ Bug Fixes:
   scrollback while a command runs no longer
   makes the command’s first cursor move push
   the screen into the scrollback and erase it.
+- Inline and sixel images shown by a command
+  run with shell integration no longer move
+  into the scrollback when the command then
+  moves the cursor up before printing any text.

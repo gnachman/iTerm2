@@ -9290,6 +9290,9 @@ launchCoprocessWithCommand:(NSString *)command
     // Codes are reused once an image is released. A new image has no cells in history yet, and an
     // old entry for its code must not keep it alive.
     [_imageCodesInHistory removeIndex:code];
+    // Showing an image counts as output from the running command, as printing text does, so a
+    // later cursor move above the command's output does not save the screen into the scrollback.
+    self.appendedTextSinceCommandExecuted = YES;
 }
 
 - (void)inlineImageSetMarkOnScreenLine:(NSInteger)line
