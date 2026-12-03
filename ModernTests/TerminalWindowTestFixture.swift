@@ -87,7 +87,8 @@ final class TerminalWindowTestFixture {
             recorder.stop()
             brokenConstraintRecorder = nil
         }
-        Self.closedWindows.append(WeakWindow(window: window))
+        let window = self.window
+        Self.noteClosedWindow(window)
         window.close()
         closedTerminal = openTerminal
         openTerminal = nil
@@ -100,6 +101,13 @@ final class TerminalWindowTestFixture {
 
     /// Windows closed by fixtures that may not have been freed yet.
     private static var closedWindows = [WeakWindow]()
+
+    /// Makes the next fixture wait for `window`, which a test closed itself
+    /// (a window a test opened through the app rather than a fixture), to be
+    /// freed, like the windows fixtures close.
+    static func noteClosedWindow(_ window: NSWindow) {
+        closedWindows.append(WeakWindow(window: window))
+    }
 
     /// A closed window is freed only once the run loop has run, and only if
     /// no newer window has been made first: once one has, the closed window
