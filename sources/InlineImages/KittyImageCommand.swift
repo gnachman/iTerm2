@@ -691,6 +691,12 @@ class KittyImageCommand: NSObject {
         // The format of the frame's data (the f key, 0 when absent).
         var format: UInt32
 
+        // Whether the frame's data is compressed with zlib (o=z).
+        var compressed: Bool
+
+        // The S key: for PNG data, its size in bytes.
+        var size: UInt32
+
         var identifier: UInt32  // i
         var number: UInt32  // I
         var placement: UInt32  // p
@@ -722,6 +728,8 @@ class KittyImageCommand: NSObject {
             blendMode = keys.X
             Y = keys.Y
             format = keys.f
+            compressed = keys.o == UInt8(ascii: "z")
+            size = keys.S
         }
     }
 

@@ -498,7 +498,7 @@ class KittyImageController: NSObject {
             DLog("execute(command:) END - feature query")
             return
         }
-        if continueRefusedFrameLoad(command) {
+        if continueRefusedFrameLoad(command, decodedPayload: decodedPayload) {
             DLog("execute(command:) END - the command was a chunk of a refused animation frame")
             return
         }
@@ -532,7 +532,7 @@ class KittyImageController: NSObject {
             DLog("execute: .transmitAndDisplay - executeTransmit returned \(transmitResult)")
         case .animationFrameLoading(let animationFrameLoading):
             DLog("execute: .animationFrameLoading")
-            executeLoadAnimationFrame(animationFrameLoading)
+            executeLoadAnimationFrame(animationFrameLoading, decodedPayload: decodedPayload)
         case .animationFrameComposition(let animationFrameComposition):
             DLog("execute: .animationFrameComposition")
             executeComposeAnimationFrame(animationFrameComposition)
@@ -2956,6 +2956,52 @@ class KittyImageController: NSObject {
         var number: UInt32
         var frameNumber: UInt32
         var q: UInt32
+        // The bytes of data the frame's chunks have sent so far, and the most they may send
+        // (see frameDataCapacity(_:)).
+        var received: Int
+        var capacity: Int
+    }
+
+    // The q key that a transmission's verbosity came from.
+    private static func q(of verbosity: KittyImageCommand.ImageTransmission.Verbosity) -> UInt32 {
+        switch verbosity {
+        case .normal: 0
+        case .query: 1
+        case .quiet: 2
+        }
+    }
+
+    // kitty's reply to a frame whose size or format it refuses when the frame's load starts, or
+    // nil. The indexed color formats are refused before this is used.
+    private static func frameLoadStartError(_ command: KittyImageCommand.AnimationFrameLoading) -> String? {
+        if UInt(command.s) > maximumImageDimension || UInt(command.v) > maximumImageDimension {
+            return imageTooLargeError
+        }
+        switch command.format {
+        case 0, 24, 32:
+            return command.s == 0 || command.v == 0 ? "EINVAL:Zero width/height not allowed" : nil
+        case 100:
+            return UInt(command.size) > maximumPNGDataSize ? "EINVAL:PNG data size too large" : nil
+        default:
+            return "EINVAL:Unknown image format: \(command.format)"
+        }
+    }
+
+    // The most data, in bytes, that a frame sent directly may send in all its chunks together.
+    // As for an image (see directDataCapacity(_:)), raw pixels may send the frame's size plus 10
+    // bytes, or plus 1024 when compressed; PNG data may grow to the limit on one transmission.
+    // The frame has passed frameLoadStartError(_:).
+    private func frameDataCapacity(_ command: KittyImageCommand.AnimationFrameLoading) -> Int {
+        let bytesPerPixel: Int
+        switch command.format {
+        case 24:
+            bytesPerPixel = 3
+        case 0, 32:
+            bytesPerPixel = 4
+        default:
+            return maximumDataSize
+        }
+        return Int(command.s) * Int(command.v) * bytesPerPixel + (command.compressed ? 1024 : 10)
     }
 
     // The frame number kitty writes in its reply to a frame for an image that exists. Before it
@@ -2966,7 +3012,13 @@ class KittyImageController: NSObject {
         return r == 1 ? 1 : 2
     }
 
-    func executeLoadAnimationFrame(_ command: KittyImageCommand.AnimationFrameLoading) {
+    // `decodedPayload` is the command's payload decoded as KittyBase64.decodedPrefix decodes it.
+    func executeLoadAnimationFrame(_ command: KittyImageCommand.AnimationFrameLoading, decodedPayload: Data) {
+        if accumulator != nil, command.sendsDataDirectly, command.expectsMoreChunks,
+           command.identifier == 0 || command.number == 0 {
+            continueChunkedTransmission(withFrameChunk: command, decodedPayload: decodedPayload)
+            return
+        }
         guard animationCommandNamesAnImage(identifier: command.identifier,
                                            number: command.number,
                                            placement: command.placement,
@@ -2991,13 +3043,29 @@ class KittyImageController: NSObject {
                              q: command.q)
             return
         }
+        // kitty checks the frame's size and format, and then the data of each chunk, as the load
+        // goes, so these errors come at the chunk where kitty finds them and end the load.
+        let startError = Self.frameLoadStartError(command)
+        let capacity = startError == nil ? frameDataCapacity(command) : 0
+        if let error = startError ?? (command.sendsDataDirectly && decodedPayload.count > capacity ? Self.chunkedDataTooLargeError : nil) {
+            RLog("executeLoadAnimationFrame: ERROR - \(error)")
+            respondToDisplay(error: error,
+                             identifier: command.identifier,
+                             imageNumber: command.number,
+                             placement: command.placement,
+                             frameNumber: Self.resolvedFrameNumber(command.r),
+                             q: command.q)
+            return
+        }
         if command.expectsMoreChunks {
             // kitty replies to a frame only once its last chunk has arrived.
             DLog("executeLoadAnimationFrame: animation is not supported; the refusal waits for the frame's last chunk")
             refusedFrameLoad = RefusedFrameLoad(identifier: command.identifier,
                                                 number: command.number,
                                                 frameNumber: Self.resolvedFrameNumber(command.r),
-                                                q: command.q)
+                                                q: command.q,
+                                                received: decodedPayload.count,
+                                                capacity: capacity)
             return
         }
         RLog("executeLoadAnimationFrame: animation is not supported")
@@ -3009,17 +3077,72 @@ class KittyImageController: NSObject {
                          q: command.q)
     }
 
+    // Handles a frame chunk (a=f with m=1, sending its data directly) that arrives during a
+    // chunked transmission. kitty takes it as the transmission's next chunk, whatever image it
+    // names: its data is added and it gets no reply. When kitty refuses it, the reply is built
+    // from the chunk's keys, with the transmission's image id and number when it names neither,
+    // and the transmission's frame number and quiet level when it has none.
+    private func continueChunkedTransmission(withFrameChunk command: KittyImageCommand.AnimationFrameLoading,
+                                             decodedPayload: Data) {
+        guard let accumulator else {
+            return
+        }
+        let first = accumulator.transmission
+        if accumulator.query {
+            // A query freed the image being loaded, so kitty refuses the chunk as naming an
+            // image that does not exist, with the chunk's own keys. The load is not ended: the
+            // next chunk is refused as one that refers to a freed image.
+            RLog("continueChunkedTransmission(withFrameChunk:): ERROR - the image being loaded was freed by a query")
+            respondToDisplay(error: "ENOENT:Animation command refers to non-existent image with id: \(command.identifier) and number: \(command.number)",
+                             identifier: command.identifier,
+                             imageNumber: command.number,
+                             placement: command.placement,
+                             frameNumber: command.r,
+                             q: command.q)
+            return
+        }
+        let namesAnImage = command.identifier != 0 || command.number != 0
+        func refuse(_ error: String, firstFrameNumber: UInt32) {
+            RLog("continueChunkedTransmission(withFrameChunk:): ERROR - \(error)")
+            self.accumulator = nil
+            respondToDisplay(error: error,
+                             identifier: namesAnImage ? command.identifier : first.identifier,
+                             imageNumber: namesAnImage ? command.number : first.imageNumber,
+                             placement: command.placement,
+                             frameNumber: command.r != 0 ? command.r : firstFrameNumber,
+                             q: command.q != 0 ? command.q : Self.q(of: first.verbosity))
+        }
+        if first.format.isIndexed {
+            // kitty refuses this before it resolves the frame number, so the transmission's r
+            // key is used as it came.
+            refuse(Self.indexedAnimationNotSupportedError, firstFrameNumber: first.frameNumber)
+            return
+        }
+        let limit = min(maximumDataSize, Self.directDataCapacity(first) ?? Int.max)
+        if accumulator.decodedData.count + decodedPayload.count > limit {
+            refuse(Self.chunkedDataTooLargeError, firstFrameNumber: Self.resolvedFrameNumber(first.frameNumber))
+            return
+        }
+        DLog("continueChunkedTransmission(withFrameChunk:): adding \(decodedPayload.count) bytes to the chunked transmission")
+        self.accumulator?.decodedData += decodedPayload
+    }
+
     // Handles a command that arrives while a refused chunked animation frame is being sent, and
     // returns whether it was the frame's next chunk. As in kitty, the next chunk is any command
     // that sends its data directly and either has no a key (which iTerm2 parses as a=t) or is
-    // a=f, whatever image it names; its data is discarded. A transmission that is not one of these
+    // a=f, whatever image it names; its data is discarded, but a chunk that would take the
+    // frame's data past what kitty accepts (see frameDataCapacity(_:)) is refused at once with
+    // "EFBIG:Too much data", which ends the frame. An animation control command (a=a) acts, in
+    // kitty, on the image being loaded, whatever image it names, without a reply, so it is
+    // ignored here, unless it names both an image id and an image number. A transmission that
+    // is not one of these
     // abandons the frame without a reply. For a=T and a=q sending data directly, kitty would
     // instead add the command to the frame in progress. For data from a file, a temporary file or
     // shared memory, kitty also abandons the frame; when such a command has no a key, kitty then
     // loads it as a new frame of the abandoned frame's image, while here it is handled as a
     // transmission. A command that names both an image id and an image number, and any other
     // command, leaves the frame in progress.
-    private func continueRefusedFrameLoad(_ command: KittyImageCommand) -> Bool {
+    private func continueRefusedFrameLoad(_ command: KittyImageCommand, decodedPayload: Data) -> Bool {
         guard let pending = refusedFrameLoad else {
             return false
         }
@@ -3028,14 +3151,8 @@ class KittyImageController: NSObject {
                     isFrameCommand: Bool)
         switch command.category {
         case .imageTransmission(let transmission) where command.action == .transmit && transmission.medium == .direct:
-            let q: UInt32 =
-                switch transmission.verbosity {
-                case .normal: 0
-                case .query: 1
-                case .quiet: 2
-                }
             chunk = (transmission.identifier, transmission.imageNumber, transmission.placement,
-                     transmission.frameNumber, q, transmission.more == .expectMore, false)
+                     transmission.frameNumber, Self.q(of: transmission.verbosity), transmission.more == .expectMore, false)
         case .animationFrameLoading(let frame) where frame.sendsDataDirectly:
             chunk = (frame.identifier, frame.number, frame.placement, frame.r, frame.q, frame.expectsMoreChunks, true)
         case .imageTransmission(let transmission), .transmitAndDisplay(let transmission, _):
@@ -3052,7 +3169,13 @@ class KittyImageController: NSObject {
                 refusedFrameLoad = nil
             }
             return false
-        case .imageDisplay, .animationFrameComposition, .animationControl, .deleteImage, .featureQuery:
+        case .animationControl(let control):
+            if control.identifier == 0 || control.number == 0 {
+                DLog("continueRefusedFrameLoad: ignoring an animation control command during the refused animation frame")
+                return true
+            }
+            return false
+        case .imageDisplay, .animationFrameComposition, .deleteImage, .featureQuery:
             return false
         }
         if chunk.identifier != 0 && chunk.number != 0 {
@@ -3069,8 +3192,11 @@ class KittyImageController: NSObject {
                              q: chunk.q)
             return true
         }
-        if chunk.more {
+        let received = pending.received + decodedPayload.count
+        let tooMuchData = received > pending.capacity
+        if chunk.more && !tooMuchData {
             DLog("continueRefusedFrameLoad: discarding a chunk of the refused animation frame")
+            refusedFrameLoad?.received = received
             return true
         }
         refusedFrameLoad = nil
@@ -3078,8 +3204,8 @@ class KittyImageController: NSObject {
         // and quiet level when nonzero, and otherwise those of the first chunk, whose frame number
         // is the resolved one. The placement id is always the last chunk's.
         let namesAnImage = chunk.identifier != 0 || chunk.number != 0
-        RLog("continueRefusedFrameLoad: animation is not supported")
-        respondToDisplay(error: Self.animationNotSupportedError,
+        RLog("continueRefusedFrameLoad: \(tooMuchData ? "too much data" : "animation is not supported")")
+        respondToDisplay(error: tooMuchData ? Self.chunkedDataTooLargeError : Self.animationNotSupportedError,
                          identifier: namesAnImage ? chunk.identifier : pending.identifier,
                          imageNumber: namesAnImage ? chunk.number : pending.number,
                          placement: chunk.placement,

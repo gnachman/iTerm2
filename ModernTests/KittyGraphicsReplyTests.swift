@@ -1265,4 +1265,84 @@ final class KittyGraphicsReplyTests: XCTestCase {
         XCTAssertEqual(delegate.reports, [
             reply("i=9,r=3;ENOENT:Animation command refers to non-existent image with id: 9 and number: 0")])
     }
+
+    // MARK: - Chunked animation frames, as kitty 0.51.1's handle_animation_frame_load_command answers them
+
+    // kitty checks a frame's size and format when its load starts, so these errors come at the
+    // first chunk, with the resolved frame number, and end the load. The next chunk, which has
+    // no a key and no image id, is then a transmission of its own with no size, refused with no
+    // reply.
+    func testChunkedFrameWithAnUnusableSizeOrFormatIsRefusedAtItsFirstChunk() {
+        let (controller, delegate) = makeControllerWithPlacedImage()
+        run(controller, "a=f,i=5,s=0,v=2,m=1;" + bluePixelChunks[0])
+        XCTAssertEqual(delegate.reports, [reply("i=5,r=2;EINVAL:Zero width/height not allowed")])
+        run(controller, "m=0;" + bluePixelChunks[1])
+        run(controller, "a=f,i=5,f=32,s=10001,v=1,m=1;" + bluePixelChunks[0])
+        run(controller, "a=f,i=5,f=7,s=1,v=1,m=1,r=1;" + bluePixelChunks[0])
+        run(controller, "a=f,i=5,f=100,S=400000001,m=1;" + bluePixelChunks[0])
+        XCTAssertEqual(delegate.reports, [reply("i=5,r=2;EINVAL:Zero width/height not allowed"),
+                                          reply("i=5,r=2;EINVAL:Image too large, width or height greater than 10000"),
+                                          reply("i=5,r=1;EINVAL:Unknown image format: 7"),
+                                          reply("i=5,r=2;EINVAL:PNG data size too large")])
+        assertImageUnchanged(controller)
+    }
+
+    // The same checks apply to a frame sent in one command.
+    func testFrameInOneCommandWithAZeroSizeGetsKittysError() {
+        let (controller, delegate) = makeControllerWithPlacedImage()
+        run(controller, "a=f,i=5,s=2,v=0;" + bluePixelsBase64)
+        XCTAssertEqual(delegate.reports, [reply("i=5,r=2;EINVAL:Zero width/height not allowed")])
+    }
+
+    // kitty sets aside the frame's size plus 10 bytes for raw pixels sent directly, and refuses
+    // the chunk that would overflow that buffer at once, which ends the load.
+    func testChunkedFrameIsRefusedAtTheChunkThatSendsTooMuchData() {
+        let (controller, delegate) = makeControllerWithPlacedImage()
+        // 2x2 RGBA needs 16 bytes; 26 fit.
+        run(controller, "a=f,i=5,f=32,s=2,v=2,m=1;" + Data(count: 6).base64EncodedString())
+        run(controller, "m=1;" + Data(count: 20).base64EncodedString())
+        XCTAssertEqual(delegate.reports, [])
+        run(controller, "m=1;" + Data(count: 1).base64EncodedString())
+        XCTAssertEqual(delegate.reports, [reply("i=5,r=2;EFBIG:Too much data")])
+        run(controller, "m=0;" + bluePixelChunks[2])
+        run(controller, "a=f,i=5,f=24,s=1,v=1,m=1;" + Data(count: 14).base64EncodedString())
+        XCTAssertEqual(delegate.reports, [reply("i=5,r=2;EFBIG:Too much data"),
+                                          reply("i=5,r=2;EFBIG:Too much data")])
+        assertImageUnchanged(controller)
+    }
+
+    // An animation control command during a chunked frame acts, in kitty, on the image being
+    // loaded, whatever image it names, without a reply; the frame goes on.
+    func testAnimationControlDuringAChunkedFrameGetsNoReply() {
+        let (controller, delegate) = makeControllerWithPlacedImage()
+        run(controller, "a=f,i=5,f=32,s=2,v=2,m=1;" + bluePixelChunks[0])
+        run(controller, "a=a,i=9,r=3,s=1")
+        run(controller, "m=0;" + bluePixelChunks[1])
+        XCTAssertEqual(delegate.reports, [reply("i=5,r=2;" + Self.animationError)])
+        assertImageUnchanged(controller)
+    }
+
+    // An a=f chunk with m=1 during an ordinary chunked upload is, in kitty, a chunk of that
+    // upload: its data is added, it gets no reply, and the upload's later chunks complete it.
+    func testFrameChunkDuringAnUploadIsAddedToTheUpload() {
+        let (controller, delegate) = makeControllerWithPlacedImage()
+        let parts = [redPNGThirds.0, redPNGThirds.1, redPNGThirds.2]
+        run(controller, "a=t,i=6,f=100,m=1;" + parts[0])
+        run(controller, "a=f,i=5,m=1;" + parts[1])
+        run(controller, "m=0;" + parts[2])
+        XCTAssertEqual(delegate.reports, [reply("i=6;OK")])
+        run(controller, "a=p,i=6,c=1,r=1")
+        XCTAssertEqual(delegate.reports.last, reply("i=6;OK"))
+    }
+
+    // When the upload is in an indexed color format, kitty refuses the a=f chunk with the
+    // indexed color error, naming the chunk's image, and the upload ends.
+    func testFrameChunkDuringAnIndexedUploadIsRefusedAndEndsIt() {
+        let (controller, delegate) = makeController()
+        run(controller, "a=t,i=6,f=8,s=2,v=1,m=1;" + Data(count: 1).base64EncodedString())
+        run(controller, "a=f,i=9,m=1;" + Data(count: 1).base64EncodedString())
+        XCTAssertEqual(delegate.reports, [reply("i=9;EINVAL:Animation is not supported for indexed color images")])
+        run(controller, "m=0;" + Data(count: 1).base64EncodedString())
+        XCTAssertEqual(delegate.reports.count, 1, "the upload ended, so the last chunk is a transmission with no id")
+    }
 }
