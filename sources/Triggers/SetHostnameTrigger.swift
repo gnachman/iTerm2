@@ -14,7 +14,7 @@ class SetHostnameTrigger: Trigger {
     }
 
     override var description: String {
-        return "Report User & Host as “\(param ?? "(null)")”"
+        return String(localized: "Trigger.SetHostname.Description", defaultValue: "Report User & Host as “\(String(describing: param ?? "(null)"))”", comment: "Description of a Report User & Host trigger. The placeholder is user@host.")
     }
 
     override func takesParameter() -> Bool {
@@ -22,7 +22,7 @@ class SetHostnameTrigger: Trigger {
     }
 
     override func triggerOptionalParameterPlaceholder(withInterpolation interpolation: Bool) -> String? {
-        return "username@hostname"
+        return String(localized: "Trigger.SetHostname.Placeholder", defaultValue: "username@hostname", comment: "Placeholder for the parameter field of a Report Host trigger, showing the expected format. Translate “username” and “hostname” but keep the @ separator.")
     }
 
     override var isIdempotent: Bool {

@@ -20,7 +20,7 @@ static NSString *const kSuppressCoprocessTriggerWarning = @"NoSyncSuppressCoproc
 }
 
 - (NSString *)description {
-    return [NSString stringWithFormat:@"Run Coprocess “%@”", self.param];
+    return [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"Trigger.Coprocess.Description", nil, [NSBundle mainBundle], @"Run Coprocess “%@”", @"Description of a Run Coprocess trigger. The placeholder is the command."), self.param];
 }
 
 - (BOOL)takesParameter {
@@ -28,7 +28,7 @@ static NSString *const kSuppressCoprocessTriggerWarning = @"NoSyncSuppressCoproc
 }
 
 - (NSString *)triggerOptionalParameterPlaceholderWithInterpolation:(BOOL)interpolation {
-    return @"Enter coprocess command to run";
+    return NSLocalizedStringWithDefaultValue(@"Trigger.Coprocess.Placeholder", nil, [NSBundle mainBundle], @"Enter coprocess command to run", @"Placeholder for the parameter field of a Run Coprocess or Run Silent Coprocess trigger");
 }
 
 // Requires a live session to launch a coprocess
@@ -79,7 +79,7 @@ static NSString *const kSuppressCoprocessTriggerWarning = @"NoSyncSuppressCoproc
 }
 
 - (NSString *)triggerOptionalParameterPlaceholderWithInterpolation:(BOOL)interpolation {
-    return @"Enter coprocess command to run";
+    return NSLocalizedStringWithDefaultValue(@"Trigger.Coprocess.Placeholder", nil, [NSBundle mainBundle], @"Enter coprocess command to run", @"Placeholder for the parameter field of a Run Coprocess or Run Silent Coprocess trigger");
 }
 
 - (BOOL)isSilent {

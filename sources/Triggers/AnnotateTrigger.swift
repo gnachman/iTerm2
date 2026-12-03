@@ -13,7 +13,7 @@ class AnnotateTrigger: Trigger {
     }
 
     override var description: String {
-        return "Annotate as “\(param ?? "(null)")”"
+        return String(localized: "Trigger.Annotate.Description", defaultValue: "Annotate as “\(String(describing: param ?? "(null)"))”", comment: "Description of an Annotate trigger. The placeholder is the annotation text.")
     }
 
     override func takesParameter() -> Bool {
@@ -21,7 +21,7 @@ class AnnotateTrigger: Trigger {
     }
 
     override func triggerOptionalParameterPlaceholder(withInterpolation interpolation: Bool) -> String? {
-        return "Enter annotation"
+        return String(localized: "Trigger.Annotate.Placeholder", defaultValue: "Enter annotation", comment: "Placeholder for the parameter field of an Annotate trigger")
     }
 
     // An annotation needs the range of the matched text, which event triggers do not have.

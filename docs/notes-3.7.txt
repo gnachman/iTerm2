@@ -186,6 +186,12 @@ Bug Fixes:
 - “it2 window new --command” ignored the
   command and opened the profile’s usual shell.
   Fixed.
+- In Settings > Profiles > Advanced > Triggers,
+  the hint text in a trigger’s parameter field
+  and the Change Style help were always in
+  English. They are now translated, as are the
+  trigger descriptions shown in the Triggers
+  menu and when importing triggers.
 - In the Python API, changing a profile setting
   that takes a named value, such as the cursor
   type, with an async_set method raised an

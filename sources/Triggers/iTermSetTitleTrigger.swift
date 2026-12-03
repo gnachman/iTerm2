@@ -13,11 +13,11 @@ class iTermSetTitleTrigger: Trigger {
     }
 
     override var description: String {
-        return "Set Title to “\(param ?? "(null)")”"
+        return String(localized: "Trigger.SetTitle.Description", defaultValue: "Set Title to “\(String(describing: param ?? "(null)"))”", comment: "Description of a Set Title trigger. The placeholder is the new title.")
     }
 
     override func triggerOptionalParameterPlaceholder(withInterpolation interpolation: Bool) -> String? {
-        return "Enter new title"
+        return String(localized: "Trigger.SetTitle.Placeholder", defaultValue: "Enter new title", comment: "Placeholder for the parameter field of a Set Title trigger")
     }
 
     override var isIdempotent: Bool {

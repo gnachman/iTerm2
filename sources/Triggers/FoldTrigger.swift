@@ -8,7 +8,7 @@
 @objc(iTermFoldTrigger)
 class FoldTrigger: Trigger {
     override var description: String {
-        return "Fold to \(self.param ?? "")"
+        return String(localized: "Trigger.Fold.Description", defaultValue: "Fold to “\(String(describing: self.param ?? ""))”", comment: "Description of a Fold to Named Mark trigger. The placeholder is the mark name.")
     }
 
     override static var title: String {
@@ -26,7 +26,7 @@ class FoldTrigger: Trigger {
     }
 
     override func triggerOptionalParameterPlaceholder(withInterpolation interpolation: Bool) -> String? {
-        return "Name of Mark"
+        return String(localized: "Trigger.Fold.Placeholder", defaultValue: "Name of Mark", comment: "Placeholder for the parameter field of a Fold to Named Mark trigger: the name of the mark to fold to")
     }
 
     override func performAction(withCapturedStrings strings: [String],

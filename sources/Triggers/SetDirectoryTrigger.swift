@@ -14,7 +14,7 @@ class SetDirectoryTrigger: Trigger {
     }
 
     override var description: String {
-        return "Report Directory as “\(param ?? "(null)")”"
+        return String(localized: "Trigger.SetDirectory.Description", defaultValue: "Report Directory as “\(String(describing: param ?? "(null)"))”", comment: "Description of a Report Directory trigger. The placeholder is the directory.")
     }
 
     override func takesParameter() -> Bool {
@@ -22,7 +22,7 @@ class SetDirectoryTrigger: Trigger {
     }
 
     override func triggerOptionalParameterPlaceholder(withInterpolation interpolation: Bool) -> String? {
-        return "Directory"
+        return String(localized: "Trigger.SetDirectory.Placeholder", defaultValue: "Directory", comment: "Placeholder for the parameter field of a Report Directory trigger: the directory to report")
     }
 
     override var isIdempotent: Bool {

@@ -19,7 +19,7 @@
 }
 
 - (NSString *)description {
-    return [NSString stringWithFormat:@"Make Hyperlink with URL “%@”", self.param];
+    return [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"Trigger.Hyperlink.Description", nil, [NSBundle mainBundle], @"Make Hyperlink with URL “%@”", @"Description of a Make Hyperlink trigger. The placeholder is the URL template."), self.param];
 }
 
 - (BOOL)takesParameter {

@@ -23,9 +23,9 @@ class BufferInputTrigger: Trigger {
     }
     override var description: String {
         if shouldBuffer {
-            return "Buffer Input"
+            return String(localized: "Trigger.BufferInput.DescriptionStart", defaultValue: "Buffer Input", comment: "Description of a Buffer Input trigger that starts buffering keyboard input")
         } else {
-            return "Stop Buffering Input"
+            return String(localized: "Trigger.BufferInput.DescriptionStop", defaultValue: "Stop Buffering Input", comment: "Description of a Buffer Input trigger that stops buffering and releases buffered input")
         }
     }
 
@@ -80,7 +80,7 @@ class BufferInputTrigger: Trigger {
     }
 
     override func paramAttributedString() -> NSAttributedString? {
-        NSAttributedString(string: shouldBuffer ? "Start buffering" : "Stop buffering",
+        NSAttributedString(string: shouldBuffer ? String(localized: "Trigger.BufferInput.ParamStart", defaultValue: "Start buffering", comment: "Trigger list label for a Buffer Input trigger that starts buffering keyboard input") : String(localized: "Trigger.BufferInput.ParamStop", defaultValue: "Stop buffering", comment: "Trigger list label for a Buffer Input trigger that stops buffering keyboard input"),
                            attributes: regularAttributes())
     }
 }

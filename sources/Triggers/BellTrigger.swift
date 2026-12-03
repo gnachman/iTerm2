@@ -9,7 +9,7 @@
 @objc(BellTrigger)
 class BellTrigger: Trigger {
     override var description: String {
-        return "Ring Bell"
+        return String(localized: "Trigger.Bell.Description", defaultValue: "Ring Bell", comment: "Description of a Ring Bell trigger, shown when importing triggers and in the Triggers menu")
     }
 
     override class var title: String {

@@ -15,9 +15,9 @@ class CaptureTrigger: Trigger {
 
     override var description: String {
         if let command = param as? String, !command.isEmpty {
-            return "Capture output, running “\(command)” on double-click"
+            return String(localized: "Trigger.Capture.DescriptionWithCommand", defaultValue: "Capture output, running “\(command)” on double-click", comment: "Description of a Capture Output trigger that runs a coprocess when a captured line is double-clicked. The placeholder is the command.")
         } else {
-            return "Capture Output"
+            return String(localized: "Trigger.Capture.Description", defaultValue: "Capture Output", comment: "Description of a Capture Output trigger with no command")
         }
     }
 
@@ -26,7 +26,7 @@ class CaptureTrigger: Trigger {
     }
 
     override func triggerOptionalParameterPlaceholder(withInterpolation interpolation: Bool) -> String? {
-        return "Coprocess to run on activation"
+        return String(localized: "Trigger.Capture.Placeholder", defaultValue: "Coprocess to run on activation", comment: "Placeholder for the parameter field of a Capture Output trigger: a coprocess command to run when a captured line is activated")
     }
 
     @objc(showCaptureOutputToolInSession:)

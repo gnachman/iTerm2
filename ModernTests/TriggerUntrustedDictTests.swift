@@ -100,7 +100,7 @@ final class TriggerUntrustedParameterTests: XCTestCase {
             return
         }
         XCTAssertEqual(bounce.param as? NSNumber, NSNumber(value: 1))
-        XCTAssertEqual(bounce.description, "Bounce dock icon once")
+        XCTAssertEqual(bounce.description, "Bounce Dock icon once")
 
         guard let mark = trigger(action: "MarkTrigger", parameter: NSNumber(value: 1)) else {
             XCTFail("trigger should load")

@@ -8,7 +8,7 @@
 @objc(InjectJavascriptURLTrigger)
 class InjectJavascriptURLTrigger: Trigger {
     override var description: String {
-        return "Inject Javascript (URL Regex)"
+        return String(localized: "Trigger.InjectJavascriptURL.Description", defaultValue: "Inject JavaScript (URL Regex)", comment: "Description of an Inject JavaScript trigger that matches on the page URL")
     }
 
     override static var title: String {
@@ -22,7 +22,7 @@ class InjectJavascriptURLTrigger: Trigger {
         false
     }
     override func triggerOptionalParameterPlaceholder(withInterpolation interpolation: Bool) -> String? {
-        return "Javascript"
+        return String(localized: "Trigger.InjectJavascript.Placeholder", defaultValue: "JavaScript", comment: "Placeholder for the parameter field of an Inject JavaScript trigger: JavaScript code to run in the page")
     }
     override func triggerOptionalDefaultParameterValue(withInterpolation interpolation: Bool) -> String? {
         "console.log('Testing');"
@@ -64,7 +64,7 @@ extension InjectJavascriptURLTrigger: BrowserTrigger {
 @objc(InjectJavascriptContentTrigger)
 class InjectJavascriptContentTrigger: Trigger {
     override var description: String {
-        return "Inject Javascript (Content Regex)"
+        return String(localized: "Trigger.InjectJavascriptContent.Description", defaultValue: "Inject JavaScript (Content Regex)", comment: "Description of an Inject JavaScript trigger that matches on the page content")
     }
 
     override static var title: String {
@@ -78,7 +78,7 @@ class InjectJavascriptContentTrigger: Trigger {
         false
     }
     override func triggerOptionalParameterPlaceholder(withInterpolation interpolation: Bool) -> String? {
-        return "Javascript"
+        return String(localized: "Trigger.InjectJavascript.Placeholder", defaultValue: "JavaScript", comment: "Placeholder for the parameter field of an Inject JavaScript trigger: JavaScript code to run in the page")
     }
     override func triggerOptionalDefaultParameterValue(withInterpolation interpolation: Bool) -> String? {
         "console.log('Testing');"

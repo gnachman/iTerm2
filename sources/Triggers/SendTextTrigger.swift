@@ -13,7 +13,7 @@ class SendTextTrigger: Trigger {
     }
 
     override var description: String {
-        return "Send text “\(param ?? "(null)")”"
+        return String(localized: "Trigger.SendText.Description", defaultValue: "Send text “\(String(describing: param ?? "(null)"))”", comment: "Description of a Send Text trigger. The placeholder is the text.")
     }
 
     override func takesParameter() -> Bool {
@@ -21,7 +21,7 @@ class SendTextTrigger: Trigger {
     }
 
     override func triggerOptionalParameterPlaceholder(withInterpolation interpolation: Bool) -> String? {
-        return "Enter text to send"
+        return String(localized: "Trigger.SendText.Placeholder", defaultValue: "Enter text to send", comment: "Placeholder for the parameter field of a Send Text trigger")
     }
 
     // Sending text needs a live session, so this trigger cannot fire when the session ends.
