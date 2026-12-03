@@ -3306,7 +3306,10 @@ void VT100ScreenEraseCell(screen_char_t *sct,
         [self convertHardNewlineToSoftOnGridLine:self.currentGrid.cursorY];
     }
     if (self.currentGrid.cursorY == self.currentGrid.bottomMargin) {
-        [self incrementOverflowBy:[self.currentGrid scrollUpIntoLineBuffer:self.linebuffer
+        // In the alternate screen with saving to the scrollback off, the line scrolled off the
+        // top is discarded, as it is for a line feed.
+        LineBuffer *lineBuffer = [self gridKeepsScrollback:self.currentGrid] ? self.linebuffer : nil;
+        [self incrementOverflowBy:[self.currentGrid scrollUpIntoLineBuffer:lineBuffer
                                                        unlimitedScrollback:self.unlimitedScrollback
                                                    useScrollbackWithRegion:self.appendToScrollbackWithStatusBar
                                                                  softBreak:YES

@@ -138,6 +138,9 @@ iTermTriggerScopeProvider> {
 - (long long)absLineOfCursor;
 // The absolute line number of row `row` of the current grid.
 - (long long)absLineOfGridRow:(int)row;
+// Whether lines that scroll off the top of `grid` go to the scrollback: always for the main
+// grid, and for the alternate grid only when the user asked for it.
+- (BOOL)gridKeepsScrollback:(VT100Grid *)grid;
 
 // The kitty graphics store of the screen not in use.
 - (iTermKittyImageController *)hiddenKittyImageController;

@@ -708,3 +708,7 @@ Bug Fixes:
   character was printed in the last column no
   longer joins that line to the next one when
   it is copied or the window is resized.
+- With “Save lines to scrollback in alternate
+  screen mode” off, lines that a full-screen
+  app scrolls off with Scroll Up (CSI S) no
+  longer appear in the scrollback.

@@ -1643,13 +1643,16 @@ typedef struct {
 - (void)terminalScrollUp:(int)n {
     DLog(@"begin %@", @(n));
     const VT100GridRect rect = [self.currentGrid scrollRegionRect];
+    // In the alternate screen with saving to the scrollback off, the lines scrolled off the top
+    // are discarded, as they are for a line feed.
+    LineBuffer *lineBuffer = [self gridKeepsScrollback:self.currentGrid] ? self.linebuffer : nil;
 
     BOOL anySent = NO;
     for (int i = 0;
          i < MIN(self.currentGrid.size.height, n);
          i++) {
         BOOL sent = NO;
-        [self incrementOverflowBy:[self.currentGrid scrollUpIntoLineBuffer:self.linebuffer
+        [self incrementOverflowBy:[self.currentGrid scrollUpIntoLineBuffer:lineBuffer
                                                        unlimitedScrollback:self.unlimitedScrollback
                                                    useScrollbackWithRegion:self.appendToScrollbackWithStatusBar
                                                                  softBreak:NO
