@@ -7,20 +7,25 @@
 
 import Foundation
 
-// iterm2.move_tab_to_window() moves the calling scope's tab out of its
-// window into a new window, and gives the new window's GUID.
+// iterm2.move_tab_to_window(tab_id:) moves a tab out of its window into a new
+// window, and gives the new window's GUID. The optional tab_id names the tab;
+// without it the scope's "id" variable is used, which is the tab's ID in a
+// tab's scope. In a session's scope "id" is the session's ID, so a caller
+// there, such as a key binding, passes tab_id: tab.id.
 @objc(iTermMoveTabToWindowBuiltInFunction)
 class iTermMoveTabToWindowBuiltInFunction: NSObject, iTermBuiltInFunctionProtocol {
     @objc(registerBuiltInFunction)
     class func register() {
         let function = iTermBuiltInFunction(
             name: "move_tab_to_window",
-            arguments: [:],
-            optionalArguments: [],
+            arguments: ["tab_id": NSString.self],
+            optionalArguments: ["tab_id"],
             defaultValues: ["tab_id": iTermVariableKeyTabID],
             context: .tab,
             sideEffectsPlaceholder: "[move_tab_to_window]") { parameters, completion in
-                // The scope's tab ID variable always holds a string.
+                // An explicit tab_id is type checked as a string, and the
+                // scope's tab ID variable always holds one. A null tab_id is
+                // removed before the block runs, which makes this nil.
                 self.moveTab(withID: parameters["tab_id"] as? String, completion: completion)
             }
         iTermBuiltInFunctions.sharedInstance().register(function, namespace: "iterm2")

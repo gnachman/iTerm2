@@ -778,3 +778,8 @@ Bug Fixes:
 - View > Show Annotations stayed checked after
   it hid the annotations. It is now checked
   only while an annotation is shown.
+- The script function iterm2.move_tab_to_window()
+  failed with “No such tab” when called from a
+  key binding. It now takes an optional tab_id,
+  so a key binding can call it with
+  tab_id: tab.id.

@@ -4,8 +4,11 @@
 //
 //  Characterization tests for iTermMoveTabToWindowBuiltInFunction, which
 //  registers iterm2.move_tab_to_window() with the shared built-in function
-//  registry. The function takes no arguments; its tab_id parameter defaults
-//  to the calling scope's tab ID. It moves that tab out of its window into a
+//  registry. The function takes one optional string argument, tab_id, which
+//  defaults to the calling scope's "id" variable: the tab's ID in a tab's
+//  scope, but the session's ID in a session's scope, so a caller in a
+//  session's scope (a key binding) passes tab.id explicitly. It moves that
+//  tab out of its window into a
 //  new one and completes with the new window's GUID, or completes with an
 //  error in the domain com.iterm2.move-tab-to-window: code 1 when no tab
 //  has the ID, 2 when no window holds the tab, 3 when the window has only one
@@ -162,26 +165,115 @@ final class iTermMoveTabToWindowBuiltInFunctionTests: XCTestCase, iTermObject {
         XCTAssertEqual(methods["moveTabWithID:completion:"], "v32@0:8@16@?24")
     }
 
-    func testRegistersUnderItsNameWithNoArguments() {
+    func testRegistersUnderItsNameWithAnOptionalTabID() {
         let registry = iTermBuiltInFunctions.sharedInstance()
         XCTAssertFalse(registry.haveFunction(withName: functionName, namespace: "iterm2", arguments: []))
         register()
         XCTAssertTrue(registry.haveFunction(withName: functionName, namespace: "iterm2", arguments: []))
-        XCTAssertFalse(registry.haveFunction(withName: functionName, namespace: "iterm2", arguments: ["tab_id"]))
+        XCTAssertTrue(registry.haveFunction(withName: functionName, namespace: "iterm2", arguments: ["tab_id"]))
+        XCTAssertFalse(registry.haveFunction(withName: functionName, namespace: "iterm2", arguments: ["window_id"]))
         XCTAssertFalse(registry.haveFunction(withName: functionName, namespace: nil, arguments: []))
         XCTAssertEqual(registry.registeredFunctionSignatureDictionary() as NSDictionary,
-                       ["iterm2.\(functionName)": [String]()] as NSDictionary)
+                       ["iterm2.\(functionName)": ["tab_id"]] as NSDictionary)
     }
 
-    // The tab ID comes from the scope's "id" variable; passing tab_id
-    // explicitly is a call to an undeclared function.
-    func testExplicitTabIDIsNotAccepted() {
+    // Replaces -[iTermController tabWithID:] while `body` runs with a stub
+    // that records each ID it is asked for and finds no tab, so a test can
+    // see which ID the function looked up.
+    private func recordingTabLookups(_ body: () -> Void) -> [String?] {
+        var lookedUp = [String?]()
+        guard let controllerClass = NSClassFromString("iTermController"),
+              let method = class_getInstanceMethod(controllerClass, NSSelectorFromString("tabWithID:")) else {
+            XCTFail("no -[iTermController tabWithID:]")
+            return []
+        }
+        let stub: @convention(block) (AnyObject, NSString?) -> AnyObject? = { _, tabID in
+            lookedUp.append(tabID as String?)
+            return nil
+        }
+        let stubIMP = imp_implementationWithBlock(stub)
+        let original = method_setImplementation(method, stubIMP)
+        defer {
+            method_setImplementation(method, original)
+            imp_removeBlock(stubIMP)
+        }
+        body()
+        return lookedUp
+    }
+
+    // A scope like a session's: its "id" variable is the session's ID, which
+    // names no tab.
+    private func sessionScope(sessionID: String) -> iTermVariableScope {
+        let scope = iTermVariableScope()
+        let sessionVariables = iTermVariables(context: .session, owner: self)
+        variables.append(sessionVariables)
+        scope.add(sessionVariables, toScopeNamed: nil)
+        scope.setValue(sessionID, forVariableNamed: "id")
+        return scope
+    }
+
+    private func call(_ parameters: [String: Any], in scope: iTermVariableScope) -> Outcome {
+        var outcome = Outcome()
+        iTermBuiltInFunctions.sharedInstance().callFunction(withName: functionName,
+                                                            namespace: "iterm2",
+                                                            parameters: parameters,
+                                                            scope: scope,
+                                                            sideEffectsAllowed: true) { result, error in
+            outcome.called += 1
+            outcome.result = result
+            outcome.error = error as NSError?
+        }
+        return outcome
+    }
+
+    // A key binding evaluates in a session's scope, where "id" is the
+    // session's ID, so it names the tab with tab_id. The function looks up
+    // that tab, not the scope's "id".
+    func testExplicitTabIDFromASessionScopeIsTheTabLookedUp() {
+        register()
+        var outcome = Outcome()
+        let lookedUp = recordingTabLookups {
+            outcome = call(["tab_id": "42"], in: sessionScope(sessionID: "w0t0p0:SESSION-GUID"))
+        }
+        XCTAssertEqual(lookedUp, ["42"])
+        XCTAssertEqual(outcome.called, 1)
+        XCTAssertNil(outcome.result)
+        assertError(outcome.error, code: 1, key: "MoveTabToWindow.NoSuchTab", english: "No such tab")
+    }
+
+    // Without tab_id the scope's "id" is still the tab looked up, as when the
+    // Python library calls the function in a tab's scope.
+    func testWithoutTabIDTheScopesIDIsTheTabLookedUp() {
+        register()
+        var outcome = Outcome()
+        let lookedUp = recordingTabLookups {
+            outcome = call(tabID: "7")
+        }
+        XCTAssertEqual(lookedUp, ["7"])
+        assertError(outcome.error, code: 1, key: "MoveTabToWindow.NoSuchTab", english: "No such tab")
+    }
+
+    // An explicit tab_id that names no tab is no such tab.
+    func testExplicitUnknownTabIDIsNoSuchTab() {
         register()
         let outcome = call(["tab_id": unusedTabID], tabID: nil)
         XCTAssertEqual(outcome.called, 1)
         XCTAssertNil(outcome.result)
-        XCTAssertNotNil(outcome.error)
-        XCTAssertNotEqual(outcome.error?.domain, domain)
+        assertError(outcome.error, code: 1, key: "MoveTabToWindow.NoSuchTab", english: "No such tab")
+    }
+
+    // tab_id is a string; a number is refused by the registry's type check
+    // (domain com.iterm2.bif, code 2) before any tab is looked up.
+    func testNonStringTabIDIsATypeMismatch() {
+        register()
+        var outcome = Outcome()
+        let lookedUp = recordingTabLookups {
+            outcome = call(["tab_id": NSNumber(value: 42)], tabID: nil)
+        }
+        XCTAssertEqual(lookedUp, [])
+        XCTAssertNil(outcome.result)
+        XCTAssertEqual(outcome.error?.domain, "com.iterm2.bif")
+        XCTAssertEqual(outcome.error?.code, 2)
     }
 
     func testWithoutSideEffectsGivesThePlaceholder() {
