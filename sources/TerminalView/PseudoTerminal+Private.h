@@ -13,6 +13,9 @@
 @class iTermTitlebarAccessoryNanny;
 @class iTermWindowInitialPositioner;
 @class iTermWindowLocationLockController;
+@class iTermTabBarOrderController;
+@class iTermTabBarOrderResult;
+@class iTermTabBarSearchResult;
 
 // Constants for saved window arrangement key names.
 extern NSString *const TERMINAL_ARRANGEMENT_OLD_X_ORIGIN;
@@ -190,6 +193,10 @@ extern NSString *const TERMINAL_ARRANGEMENT_LAYOUT_LOCKED;
 - (PseudoTerminal *)terminalForTabBar:(PSMTabBarControl *)bar NS_SWIFT_NAME(terminal(forTabBar:));
 - (void)resolveDroppedTabGroupMembership:(PTYTab *)droppedTab
                        insideGroupWithID:(NSString *)insideGroup;
+// The vertical tab bar's order (see TabBarOrder).
+- (iTermTabBarOrderController *)tabBarOrderController;
+- (iTermTabBarOrderResult *)tabBarOrderResultForTabs:(NSArray<PTYTab *> *)tabs store:(BOOL)store;
+- (iTermTabBarSearchResult *)tabBarSearchResultForTabs:(NSArray<PTYTab *> *)tabs;
 
 @end
 

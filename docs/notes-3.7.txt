@@ -88,6 +88,16 @@ Improvements:
   keeps a second copy of your windows’ contents
   in memory, which lowers memory use when you
   have a lot of scrollback.
+- A new button beside a vertical tab bar’s
+  search field sorts its tabs by name, recent
+  use, last output, creation time, or unread
+  first. Tabs are sorted within each section,
+  or within each tab group when they aren’t
+  grouped. Tab numbers, the shortcuts to
+  select a tab by number, and Next and
+  Previous Tab follow the order shown. The
+  window’s own tab order doesn’t change. The
+  grouping menu’s Tab Groups item is now None.
 
 Bug Fixes:
 - All sessions could end at once after iTerm2

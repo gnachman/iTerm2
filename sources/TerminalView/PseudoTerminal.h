@@ -443,8 +443,8 @@ deferringExpansion:(BOOL)deferExpansion;
 - (BOOL)tabBarSearchFieldHasFocus;
 // Whether the tab bar's search has a query, so it hides tabs that don't match.
 - (BOOL)isSearchingTabBar;
-// Whether the tab bar shows tabs sorted by status or directory, without
-// their groups.
+// Whether the tab bar shows tabs in an order other than the window's: grouped
+// by status or directory, or sorted.
 - (BOOL)tabBarIsSorted;
 
 // The vertical tab bar's search field and order button, or nil if the bar

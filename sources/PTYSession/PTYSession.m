@@ -347,6 +347,7 @@ static NSString *const SESSION_ARRANGEMENT_CHANNEL_ID = @"Channel ID";  // NSStr
 static NSString *const SESSION_ARRANGEMENT_TIMESTAMP_BASELINE = @"Timestamp Baseline"; // NSNumber
 static NSString *const SESSION_ARRANGEMENT_BROWSER_TARGET = @"Browser Target";  // String
 static NSString *const SESSION_ARRANGEMENT_TAB_STATUS = @"Tab Status";  // NSDictionary
+static NSString *const SESSION_ARRANGEMENT_ORIGINAL_CREATION_DATE = @"Original Creation Date";  // NSNumber, seconds since the reference date
 static NSString *const SESSION_ARRANGEMENT_SNOOZE = @"Snooze";  // NSDictionary, opaque to PTYSession. See iTermSessionStatusController.
 static NSString *const SESSION_ARRANGEMENT_SESSION_NOTE = @"Session Note";  // NSDictionary (graph-encoded)
 static NSString *const SESSION_ARRANGEMENT_CLIPPINGS = @"Clippings";  // NSArray<NSDictionary<NSString *, NSString *> *>, see PTYSessionClipping. Belongs to the leader of the peer group.
@@ -592,6 +593,8 @@ typedef NS_ENUM(NSUInteger, PTYSessionTurdType) {
 
     // Time session was created
     NSDate *_creationDate;
+    // Set when restored from an arrangement that saved one.
+    NSDate *_restoredCreationDate;
 
     // If not nil, we're aggregating text to append to a pasteboard. The pasteboard will be
     // updated when this is set to nil.
@@ -1366,6 +1369,7 @@ ITERM_WEAKLY_REFERENCEABLE
     [_pasteboard release];
     [_pbtext release];
     [_creationDate release];
+    [_restoredCreationDate release];
     [_activityCounter release];
     [_termVariable release];
     [_colorFgBgVariable release];
@@ -2888,6 +2892,15 @@ ITERM_WEAKLY_REFERENCEABLE
         [mutableState restoreInitialSizeWithDelegate:delegate];
     }];
     [aSession updateMarksMinimapRangeOfVisibleLines];
+
+    // Set now rather than when the session finishes starting, so a sorted tab
+    // bar never shows the restored tab as new.
+    NSNumber *originalCreationDate = [NSNumber castFrom:arrangement[SESSION_ARRANGEMENT_ORIGINAL_CREATION_DATE]];
+    if (originalCreationDate) {
+        [aSession->_restoredCreationDate release];
+        aSession->_restoredCreationDate =
+            [[NSDate dateWithTimeIntervalSinceReferenceDate:originalCreationDate.doubleValue] retain];
+    }
 
     // Restore the prompt the user last submitted in a code-review session
     // so a reload defaults to it (see SESSION_ARRANGEMENT_CODE_REVIEW_LAST_PROMPT).
@@ -8356,6 +8369,7 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
             }
         }
         result[SESSION_ARRANGEMENT_TIMESTAMP_BASELINE] = @(_textview.timestampBaseline);
+        result[SESSION_ARRANGEMENT_ORIGINAL_CREATION_DATE] = @(self.originalCreationDate.timeIntervalSinceReferenceDate);
         result[SESSION_ARRANGEMENT_BROWSER_TARGET] = self.browserTarget;
     } else {
         if (_conductor &&
@@ -15163,6 +15177,10 @@ typedef NS_ENUM(NSUInteger, PTYSessionTmuxReport) {
 
 - (NSTimeInterval)lastOutputTime {
     return self.lastOutputIgnoringOutputAfterResizing;
+}
+
+- (NSDate *)originalCreationDate {
+    return _restoredCreationDate ?: _creationDate;
 }
 
 - (NSImage *)textViewHiddenFloatingPanesBadge {
