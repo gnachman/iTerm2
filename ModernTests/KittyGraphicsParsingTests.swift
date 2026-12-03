@@ -333,10 +333,14 @@ final class KittyGraphicsParsingTests: XCTestCase {
     }
 
     // What iTerm2 refuses beyond kitty's grammar, which is left for later decisions: the indexed
-    // formats f=8 and f=16 for transmissions. Animation commands are accepted with any X=, C= or
-    // s=, as kitty accepts them, so that they get kitty's reply.
+    // formats f=8 and f=16 for transmissions. A feature query (a=q with e) transmits nothing, so
+    // its format does not matter. Animation commands are accepted with any X=, C= or s=, as kitty
+    // accepts them, so that they get kitty's reply.
     private static func iTermAlsoRefuses(_ values: [UInt8: UInt64]) -> Bool {
         let action = values[UInt8(ascii: "a")].map { UInt8($0) } ?? UInt8(ascii: "t")
+        if action == UInt8(ascii: "q") && values[UInt8(ascii: "e")] != nil {
+            return false
+        }
         switch action {
         case UInt8(ascii: "t"), UInt8(ascii: "T"), UInt8(ascii: "q"):
             let format = values[UInt8(ascii: "f")] ?? 0

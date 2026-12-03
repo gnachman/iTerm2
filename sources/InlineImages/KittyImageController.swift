@@ -428,6 +428,13 @@ class KittyImageController: NSObject {
         // The payload is decoded here, once, as kitty decodes it: up to the first character that is
         // not part of base64. Transmissions use these bytes, and other commands ignore them.
         let decodedPayload = KittyBase64.decodedPrefix(command.payload)
+        if case .featureQuery(let featureQuery) = command.category {
+            // A feature query transmits nothing, so it is answered before anything else and
+            // leaves an upload or an animation frame in progress alone, as in kitty.
+            executeFeatureQuery(featureQuery)
+            DLog("execute(command:) END - feature query")
+            return
+        }
         if continueRefusedFrameLoad(command) {
             DLog("execute(command:) END - the command was a chunk of a refused animation frame")
             return
@@ -472,6 +479,9 @@ class KittyImageController: NSObject {
         case .deleteImage(let deleteImage):
             DLog("execute: .deleteImage - d='\(deleteImage.d)' imageId=\(deleteImage.imageId) placementId=\(deleteImage.placementId)")
             executeDeleteImage(deleteImage)
+        case .featureQuery:
+            // Answered above.
+            break
         }
         DLog("execute(command:) END")
     }
@@ -1265,10 +1275,10 @@ class KittyImageController: NSObject {
             replySuppressed = true
             return nil
         }
-        // Known differences from kitty for a query arriving during an upload: kitty answers a
-        // query that has the e key without touching the upload; when a query supplies the last
-        // of a valid image, kitty marks the image loaded and carries out the first chunk's
-        // action; and kitty remembers a nonzero q from any chunk for the final reply.
+        // Known differences from kitty for a query arriving during an upload: when a query
+        // supplies the last of a valid image, kitty marks the image loaded and carries out the
+        // first chunk's action; and kitty remembers a nonzero q from any chunk for the final
+        // reply. A feature query (a query with the e key) never gets here.
         if chunk.more == .finalChunk && !query {
             finishedChunkedTransmission = accumulator.transmission
         }
@@ -2184,10 +2194,14 @@ class KittyImageController: NSObject {
     // an image number gets no reply, because the reply arrives on the program's input and
     // nothing in it would tell the program which command it answers; this returns nil for such a
     // command.
+    //
+    // `reportedKeys` is written after those keys in a reply that says OK, and is left out of an
+    // error reply. Only the reply to a feature query passes it.
     private static func response(identifier: UInt32,
                                  imageNumber: UInt32,
                                  placement: UInt32,
                                  frameNumber: UInt32 = 0,
+                                 reportedKeys: String = "",
                                  error: String?) -> String? {
         guard identifier != 0 || imageNumber != 0 else {
             return nil
@@ -2204,6 +2218,9 @@ class KittyImageController: NSObject {
         }
         if frameNumber != 0 {
             keys += ",r=\(frameNumber)"
+        }
+        if error == nil {
+            keys += reportedKeys
         }
         let message = error.map { sanitizedResponseMessage($0) } ?? "OK"
         return "\u{1B}_G" + keys + ";" + message + "\u{1B}\\"
@@ -2238,6 +2255,50 @@ class KittyImageController: NSObject {
         }
         DLog("respondToTransmit: sending response: \(message)")
         delegate?.kittyImageControllerReport(message: message)
+    }
+
+    // MARK: - Feature queries
+
+    // Answers a feature query as kitty's grman_handle_command does. A query that names both an
+    // image id and an image number is refused. A query with no image id gets no reply, even when
+    // it names an image number. Otherwise the reply names only the image id and lists the keys
+    // the query asked about that are supported. As for any query, q=1 suppresses the reply OK and
+    // q=2 or more suppresses every reply.
+    private func executeFeatureQuery(_ query: KittyImageCommand.FeatureQuery) {
+        DLog("executeFeatureQuery: id=\(query.identifier) number=\(query.imageNumber) reportedKeys=\(query.reportedKeys)")
+        let error: String?
+        let message: String?
+        if query.identifier != 0 && query.imageNumber != 0 {
+            RLog("executeFeatureQuery: ERROR - both i and I specified")
+            error = Self.bothIdAndNumberError
+            message = Self.response(identifier: query.identifier,
+                                    imageNumber: query.imageNumber,
+                                    placement: query.placement,
+                                    error: error)
+        } else if query.identifier == 0 {
+            DLog("executeFeatureQuery: ignoring a feature query with no image id")
+            return
+        } else {
+            error = nil
+            message = Self.response(identifier: query.identifier,
+                                    imageNumber: 0,
+                                    placement: 0,
+                                    reportedKeys: query.reportedKeys,
+                                    error: nil)
+        }
+        switch query.verbosity {
+        case .normal:
+            break
+        case .query:
+            if error == nil {
+                return
+            }
+        case .quiet:
+            return
+        }
+        if let message {
+            delegate?.kittyImageControllerReport(message: message)
+        }
     }
 
     // MARK: - Display
@@ -2670,7 +2731,7 @@ class KittyImageController: NSObject {
                 refusedFrameLoad = nil
             }
             return false
-        case .imageDisplay, .animationFrameComposition, .animationControl, .deleteImage:
+        case .imageDisplay, .animationFrameComposition, .animationControl, .deleteImage, .featureQuery:
             return false
         }
         if chunk.identifier != 0 && chunk.number != 0 {

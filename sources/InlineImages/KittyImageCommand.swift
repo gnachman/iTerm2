@@ -145,6 +145,58 @@ fileprivate struct KittyGraphicsKeys {
         }
     }
 
+    // The value of a flag key, or 0 for any other key.
+    func flag(_ key: UInt8) -> UInt8 {
+        switch key {
+        case UInt8(ascii: "a"): a
+        case UInt8(ascii: "d"): d
+        case UInt8(ascii: "t"): t
+        case UInt8(ascii: "o"): o
+        case UInt8(ascii: "e"): e
+        default: 0
+        }
+    }
+
+    // The value of an unsigned key, or 0 for any other key.
+    func unsigned(_ key: UInt8) -> UInt32 {
+        switch key {
+        case UInt8(ascii: "f"): f
+        case UInt8(ascii: "m"): m
+        case UInt8(ascii: "i"): i
+        case UInt8(ascii: "I"): I
+        case UInt8(ascii: "p"): p
+        case UInt8(ascii: "q"): q
+        case UInt8(ascii: "w"): w
+        case UInt8(ascii: "h"): h
+        case UInt8(ascii: "x"): x
+        case UInt8(ascii: "y"): y
+        case UInt8(ascii: "v"): v
+        case UInt8(ascii: "s"): s
+        case UInt8(ascii: "S"): S
+        case UInt8(ascii: "O"): O
+        case UInt8(ascii: "c"): c
+        case UInt8(ascii: "r"): r
+        case UInt8(ascii: "X"): X
+        case UInt8(ascii: "Y"): Y
+        case UInt8(ascii: "C"): C
+        case UInt8(ascii: "U"): U
+        case UInt8(ascii: "P"): P
+        case UInt8(ascii: "Q"): Q
+        case UInt8(ascii: "N"): N
+        default: 0
+        }
+    }
+
+    // The value of a signed key, or 0 for any other key.
+    func signed(_ key: UInt8) -> Int32 {
+        switch key {
+        case UInt8(ascii: "z"): z
+        case UInt8(ascii: "H"): H
+        case UInt8(ascii: "V"): V
+        default: 0
+        }
+    }
+
     // Reads the bytes of an APC after its "G" as kitty's parse_graphics_code does. Returns the
     // keys and the range of the payload, which here runs from after the first ";" to the next
     // ";" or the end, or nil when kitty would drop the whole command. kitty drops a command when
@@ -248,6 +300,136 @@ fileprivate struct KittyGraphicsKeys {
     }
 }
 
+// What iTerm2 supports of the kitty graphics protocol, action by action, in the form that a
+// feature query reports it. A feature query is a query (a=q) with e=<action>: the terminal
+// replies with e=<action> when it supports the action, followed by each other key of the query
+// whose value it supports for that action, so that a program can detect features such as
+// Unicode placeholders (U=1) before it uses them. kitty builds its reply in
+// supported_keys_for_query (graphics.c), and the keys here are listed in kitty's order, so that
+// a reply lists them in the order kitty's does.
+//
+// Every key listed is one KittyImageController carries out for that action. Keys and values
+// kitty would report that are left out, and why:
+// - The actions f (animation frames), a (animation control) and c (frame composition): iTerm2
+//   has no animation. It refuses a=f and a=c with an error and ignores a=a without a reply, so
+//   a query about any of them is answered as kitty answers an action it does not know, without
+//   e.
+// - The indexed color formats f=8 and f=16: iTerm2 does not load them.
+// - N (usage hints) with a=t, a=T and a=q: the key is read but has no effect. kitty uses N=1 to
+//   keep an image out of its disk cache, and iTerm2 has no such cache.
+// - d=f and d=F (delete animation frames): there are no frames to delete, so these do nothing.
+enum KittyGraphicsFeatures {
+    // How a key of a feature query is checked before it is echoed in the reply.
+    enum Rule: Equatable {
+        // A flag key, echoed when its value is one of `values`.
+        case flag(Character, values: String)
+        // The format key f, echoed when its value is one of `formats`. f=0, which means f=32,
+        // is a default value and so is never echoed, as in kitty.
+        case format([UInt32])
+        // An unsigned key, echoed when it is nonzero and at most `limit`.
+        case unsigned(Character, limit: UInt32 = UInt32.max)
+        // An unsigned key whose only meaningful value is 1 (C and U), echoed when it is 1.
+        case one(Character)
+        // A signed key, echoed when it is nonzero.
+        case signed(Character)
+    }
+
+    // The keys of a transmission (a=t and a=q, and the first part of a=T).
+    static let transmissionRules: [Rule] = [
+        .flag("t", values: "dfst"),
+        .flag("o", values: "z"),
+        .format([24, 32, 100]),
+        .unsigned("s", limit: 10000),
+        .unsigned("v", limit: 10000),
+        .unsigned("S"),
+        .unsigned("O"),
+    ]
+
+    // The keys of a placement (a=p, and the second part of a=T).
+    static let placementRules: [Rule] = [
+        .unsigned("p"),
+        .unsigned("x"),
+        .unsigned("y"),
+        .unsigned("w"),
+        .unsigned("h"),
+        .unsigned("X"),
+        .unsigned("Y"),
+        .unsigned("c"),
+        .unsigned("r"),
+        .one("C"),
+        .one("U"),
+        .signed("z"),
+        .unsigned("P"),
+        .unsigned("Q"),
+        .signed("H"),
+        .signed("V"),
+    ]
+
+    // The keys of a deletion (a=d).
+    static let deletionRules: [Rule] = [
+        .flag("d", values: "aAiInNpPqQrRxXyYzZcC"),
+        .unsigned("p"),
+        .unsigned("x"),
+        .unsigned("y"),
+        .signed("z"),
+    ]
+
+    // The rules for an action letter, or nil when iTerm2 does not support the action.
+    static func rules(forAction action: Character) -> [Rule]? {
+        switch action {
+        case "t", "q":
+            return transmissionRules
+        case "T":
+            return transmissionRules + placementRules
+        case "p":
+            return placementRules
+        case "d":
+            return deletionRules
+        default:
+            return nil
+        }
+    }
+
+    // The keys a feature query's reply carries before its ";": ",e=<action>" and each supported
+    // key of the query with its value, in kitty's format. Empty when the action is not supported,
+    // so that the reply has no e key.
+    fileprivate static func reportedKeys(_ keys: KittyGraphicsKeys) -> String {
+        let action = Character(UnicodeScalar(keys.e))
+        guard let rules = rules(forAction: action) else {
+            return ""
+        }
+        var result = ",e=\(action)"
+        for rule in rules {
+            switch rule {
+            case .flag(let key, let values):
+                let value = keys.flag(key.asciiValue!)
+                if value != 0 && values.utf8.contains(value) {
+                    result += ",\(key)=\(Character(UnicodeScalar(value)))"
+                }
+            case .format(let formats):
+                if formats.contains(keys.f) {
+                    result += ",f=\(keys.f)"
+                }
+            case .unsigned(let key, let limit):
+                let value = keys.unsigned(key.asciiValue!)
+                if value != 0 && value <= limit {
+                    result += ",\(key)=\(value)"
+                }
+            case .one(let key):
+                if keys.unsigned(key.asciiValue!) == 1 {
+                    result += ",\(key)=1"
+                }
+            case .signed(let key):
+                let value = keys.signed(key.asciiValue!)
+                if value != 0 {
+                    result += ",\(key)=\(value)"
+                }
+            }
+        }
+        return result
+    }
+}
+
 @objc(iTermKittyImageCommand)
 class KittyImageCommand: NSObject {
     enum Action: String {
@@ -272,7 +454,7 @@ class KittyImageCommand: NSObject {
         case .imageDisplay(let display), .transmitAndDisplay(_, let display):
             return display.createUnicodePlaceholder == .doNotCreate
         case .imageTransmission, .animationFrameLoading, .animationFrameComposition,
-                .animationControl, .deleteImage:
+                .animationControl, .deleteImage, .featureQuery:
             return false
         }
     }
@@ -380,8 +562,31 @@ class KittyImageCommand: NSObject {
         case animationFrameComposition(AnimationFrameComposition)
         case animationControl(AnimationControl)
         case deleteImage(DeleteImage)
+        case featureQuery(FeatureQuery)
     }
     var category: Category
+
+    // A query (a=q) with the e key, which asks which keys the terminal supports for the action
+    // that e names. It transmits nothing: any payload and the m key are ignored, and an upload in
+    // progress is left alone.
+    struct FeatureQuery {
+        var identifier: UInt32  // i
+        var imageNumber: UInt32  // I
+        var placement: UInt32  // p
+        var verbosity: ImageTransmission.Verbosity  // q
+        // What the reply carries between the image id and the ";", in kitty's format: ",e=" and
+        // the action letter followed by each supported key of the query, or nothing when the
+        // action is not supported.
+        var reportedKeys: String
+
+        fileprivate init(_ keys: KittyGraphicsKeys) {
+            identifier = keys.i
+            imageNumber = keys.I
+            placement = keys.p
+            verbosity = ImageTransmission.Verbosity(level: keys.q)
+            reportedKeys = KittyGraphicsFeatures.reportedKeys(keys)
+        }
+    }
 
     struct ImageDisplay {
         enum CursorMovementPolicy {
@@ -611,6 +816,8 @@ class KittyImageCommand: NSObject {
             switch action {
             case .animationFrame:
                 Category.animationFrameLoading(AnimationFrameLoading(keys))
+            case .query where keys.e != 0:
+                Category.featureQuery(FeatureQuery(keys))
             case .query, .transmit:
                 ImageTransmission(keys).map { Category.imageTransmission($0) }
             case .transmitAndDisplay:

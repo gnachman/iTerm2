@@ -73,6 +73,9 @@ New Features:
   session alone, as New Tab with Current
   Profile does. Requires version 2.34 of the
   iterm2 Python module.
+- Programs can now ask iTerm2 which kitty
+  graphics features it supports, such as
+  Unicode placeholders.
 
 Improvements:
 - A program that runs it2 again and again, such
