@@ -712,3 +712,7 @@ Bug Fixes:
   screen mode” off, lines that a full-screen
   app scrolls off with Scroll Up (CSI S) no
   longer appear in the scrollback.
+- With shell integration, clearing the
+  scrollback while a command runs no longer
+  makes the command’s first cursor move push
+  the screen into the scrollback and erase it.

@@ -2438,6 +2438,7 @@ void VT100ScreenEraseCell(screen_char_t *sct,
     }];
 
     [self.linebuffer clear];
+    [self moveCommandCoordinatesUpAfterClearingScrollbackLines:history];
     // The screen's lines moved up by the number of lines that were in history. Both screens'
     // kitty placements on them move along, and those in history are removed.
     [_primaryKittyImageController scrollbackWasClearedWithScreenTop:kittyScreenTopBefore lineCount:history];

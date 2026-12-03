@@ -4772,6 +4772,7 @@
 		4276D975D5F2D95D8B48A1E5 /* iTermWebQuickLookCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = E07252E58C69C1D81DA3D3C9 /* iTermWebQuickLookCoordinator.swift */; };
 		FF2650F78E4451DA58A55EE3 /* repl_banner-sv.txt in Resources */ = {isa = PBXBuildFile; fileRef = 53D827AD2B7CD7BB9BCDCACA /* repl_banner-sv.txt */; };
 		1553CAA7DDFE419BFA5297CC /* repl_banner-nl.txt in Resources */ = {isa = PBXBuildFile; fileRef = 87210F4B2BE94BF603CFE172 /* repl_banner-nl.txt */; };
+		16D406512BDDC2BF60DC6427 /* VT100ScreenMutableState+CommandCoordinates.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C5A83BBED54189EC93DAE45 /* VT100ScreenMutableState+CommandCoordinates.swift */; };
 		71EBDA870F768D613C38493D /* repl_banner-tr.txt in Resources */ = {isa = PBXBuildFile; fileRef = 349F14A036B697A98BF7DE19 /* repl_banner-tr.txt */; };
 		720751BB2C90515039971CA0 /* CompanionWatchedSessions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 888AF2294053725BEAC9F969 /* CompanionWatchedSessions.swift */; };
 		D3C3D7DE7E900CCF5BA700F0 /* ChildReaper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 322466D9BE92E249E2878D66 /* ChildReaper.swift */; };
@@ -6247,6 +6248,7 @@
 		9CD54BF2A45695A8C76271D5 /* TmuxWorkgroupAdoption.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TmuxWorkgroupAdoption.swift; sourceTree = "<group>"; };
 		9BD1228010A8F684D7D8946B /* iTermColorScopeVariables.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = iTermColorScopeVariables.swift; sourceTree = "<group>"; };
 		9BF6F0A417F3C20D110ADF7D /* iTermQuickLookSettingsWindowController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = iTermQuickLookSettingsWindowController.swift; sourceTree = "<group>"; };
+		9C5A83BBED54189EC93DAE45 /* VT100ScreenMutableState+CommandCoordinates.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "VT100ScreenMutableState+CommandCoordinates.swift"; sourceTree = "<group>"; };
 		9CEA115FC2CA543C1E989E37 /* IT2Error.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = IT2Error.swift; path = it2cli/Sources/it2core/IT2Error.swift; sourceTree = "<group>"; };
 		9D0262951786946EF976520B /* TerminalRendererTest.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TerminalRendererTest.swift; sourceTree = "<group>"; };
 		9D737D5D17495B4100B3334D /* PrefsGeneral.png */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; name = PrefsGeneral.png; path = images/PrefsGeneral.png; sourceTree = "<group>"; };
@@ -10830,6 +10832,7 @@
 				DB46A60B018E4C5F6859B164 /* VT100ScreenState+RCDataSource.m */,
 				5B686BCDF76FA9118F116990 /* VT100ScreenMutableState+RCDataSource.m */,
 				72F60B4A74B9C7D9E7600C9C /* CommandOutput.swift */,
+				9C5A83BBED54189EC93DAE45 /* VT100ScreenMutableState+CommandCoordinates.swift */,
 			);
 			path = VT100Screen;
 			sourceTree = "<group>";
@@ -20760,6 +20763,7 @@
 				9CA36901F4CDF382A15F7569 /* iTermExternalAttributeIndex+DoubleWidth.swift in Sources */,
 				A1C80D26978EDFCA901ED95B /* TabMultiSelectionToggle.swift in Sources */,
 				E912F1475DFE463DFBEE2C13 /* TabMultiSelection.swift in Sources */,
+				16D406512BDDC2BF60DC6427 /* VT100ScreenMutableState+CommandCoordinates.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
