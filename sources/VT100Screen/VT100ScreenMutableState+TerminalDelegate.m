@@ -4049,9 +4049,13 @@ static BOOL iTermStringIsASCIIDecimal(NSString *string) {
                       eraseAttributes:YES];
             return;
         case 1:
+            // While a wrap is pending the cursor is one column past the last one. The end column
+            // is clamped to the width so that the cell after the last column, which holds the
+            // row's end-of-line code, is not erased.
             [self selectiveEraseRange:VT100GridCoordRangeMake(0,
                                                               self.currentGrid.cursorY,
-                                                              self.currentGrid.cursorX + 1,
+                                                              MIN(self.currentGrid.cursorX + 1,
+                                                                  self.currentGrid.size.width),
                                                               self.currentGrid.cursorY)
                       eraseAttributes:YES];
             return;

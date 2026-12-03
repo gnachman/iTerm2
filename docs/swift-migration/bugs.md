@@ -1449,9 +1449,11 @@ Fixed: `-[iTermTip attributedString]`, whose only caller is the tip window's Sha
   in `tests/terminal-compat/` (the cases named `wrap-*` and `grep-*`),
   which lands in a separate commit. EL 0 and DECSEL 0 erase nothing while
   the wrap is pending. xterm instead erases from the last column and
-  clears the wrap (ClearRight and ClearInLine2 in util.c). DECSEL 1 has a
-  bug of its own while a wrap is pending:
-  [bugs/2-wrong-behavior-selective-erase-in-line-1-overwrites-the-end-of-line-code.md](bugs/2-wrong-behavior-selective-erase-in-line-1-overwrites-the-end-of-line-code.md).
+  clears the wrap (ClearRight and ClearInLine2 in util.c). DECSEL 1 also
+  overwrote the row's end-of-line code while a wrap was pending; that bug
+  is fixed, tested by `EraseWithPendingWrapTests`
+  (`testDECSEL1WithWrapPendingKeepsTheRowsHardEndOfLine`), and DECSEL 1
+  keeps the wrap pending too.
   Erase Character (ECH) is not covered here: it still erases the last
   column and clears the wrap (EditingWithPendingWrapTests).
 - **Why it stays:** the owner, 2026-11-30: “I think we should aim for

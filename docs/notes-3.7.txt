@@ -704,3 +704,7 @@ Bug Fixes:
   set by a script every few seconds. Each change
   cost more than the last until you restarted.
   Issue 13266.
+- Selective Erase in Line (CSI ? 1 K) after a
+  character was printed in the last column no
+  longer joins that line to the next one when
+  it is copied or the window is resized.

@@ -7,14 +7,13 @@
 //  edge. Erase in Line (EL, CSI K), Erase in Display (ED, CSI J), Selective Erase in Display
 //  (DECSED, CSI ? J) and Selective Erase in Line (DECSEL, CSI ? K) never clear a pending wrap, as
 //  in kitty: after any of them, the next printed character goes to the start of the next line.
-//  These tests cover every mode of EL, ED and DECSED and modes 0 and 2 of DECSEL, but not
-//  DECSEL 1.
+//  These tests cover every mode of EL, ED, DECSED and DECSEL.
 //
 //  - EL 0 and DECSEL 0 erase nothing while a wrap is pending, so the last column keeps its
 //    character. GNU grep sends SGR 0 and EL 0 right after a colored match, and when the match
 //    ends in the last column, erasing the last column would remove the match's final character.
-//  - EL 1, EL 2, DECSEL 2, ED 1 and ED 2 erase the whole cursor row, and the ED forms erase the
-//    rows above or the whole screen as well.
+//  - EL 1, EL 2, DECSEL 1, DECSEL 2, ED 1 and ED 2 erase the whole cursor row, and the ED forms
+//    erase the rows above or the whole screen as well.
 //  - ED 0 and DECSED 0 erase every row below the cursor's row and nothing on it, as in kitty, so
 //    the last column keeps its character. On the last row they erase nothing.
 //  - ED 3 erases only the scrollback.
@@ -324,5 +323,37 @@ final class EraseWithPendingWrapTests: XCTestCase {
         fillRow(0)
         feed(csi("?2K"))
         assertWrapStillPending("          ")
+    }
+
+    // fillRow prints unprotected characters, so DECSEL 1 erases every one of them to a space, from
+    // the first column through the last.
+    func testDECSEL1WithWrapPendingErasesTheLineAndKeepsTheWrapPending() {
+        fillRow(0)
+        feed(csi("?1K"))
+        assertWrapStillPending("          ")
+    }
+
+    // Each row stores one cell more than the screen is wide, and that cell holds the row's
+    // end-of-line code. While a wrap is pending the cursor is in that cell's column, but DECSEL 1
+    // must erase only the visible columns and leave the hard end of line in place, so that the
+    // row is not later joined to the next one as if it had wrapped.
+    func testDECSEL1WithWrapPendingKeepsTheRowsHardEndOfLine() {
+        fillRow(0)
+        XCTAssertEqual(continuationCode(row: 0), unichar(EOL_HARD), "precondition")
+        feed(csi("?1K"))
+        feed("\r\n")
+        XCTAssertEqual(continuationCode(row: 0), unichar(EOL_HARD),
+                       "DECSEL 1 should not overwrite the end-of-line code")
+    }
+
+    /// The code stored in the cell just past the last column of `row`, which says how the row
+    /// ends (a hard end of line, a soft wrap, or a double-width filler).
+    private func continuationCode(row: Int32) -> unichar {
+        var result: unichar = 0
+        screen.performBlock(joinedThreads: { _, mutableState, _ in
+            let line = mutableState.currentGrid.immutableScreenChars(atLineNumber: row)!
+            result = line[Int(Self.width)].code
+        })
+        return result
     }
 }
