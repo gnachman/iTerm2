@@ -650,6 +650,9 @@ extern NSString *const iTermAdvancedSettingsDidChange;
 
 + (BOOL)offerToResumeAgentConversations;
 + (void)setOfferToResumeAgentConversations:(BOOL)value;
+// 0 = ask once after a restart, 1 = always resume, 2 = never. See ProgramResumeOffers.
++ (int)resumeReportedPrograms;
++ (void)setResumeReportedPrograms:(int)value;
 + (BOOL)warnAboutSecureKeyboardInputWithOpenCommand;
 + (NSString *)warnAboutSecureKeyboardInputWithOpenCommandUserDefaultsKey;
 + (void)setWarnAboutSecureKeyboardInputWithOpenCommand:(BOOL)value;

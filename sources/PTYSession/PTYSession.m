@@ -353,6 +353,7 @@ static NSString *const SESSION_ARRANGEMENT_AUTO_SEND_CLIPPINGS_WHEN_IDLE = @"Aut
 static NSString *const SESSION_ARRANGEMENT_AUTO_REQUEST_REVIEW_WHEN_IDLE = @"Auto Request Review When Idle";  // BOOL. Main session's toolbar toggle state.
 static NSString *const SESSION_ARRANGEMENT_FRAMER_PANE = @"Framer Pane";  // NSDictionary from -framerPaneArrangement: a workgroup peer running as a pane of its leader's framer, which it reattaches to after a restart.
 static NSString *const SESSION_ARRANGEMENT_WORKGROUP = @"Workgroup";  // NSDictionary, opaque to PTYSession. Owned by iTermWorkgroupRestoration. Present on the visible/anchor member of a peer group; embeds the other (buried) members' arrangements so the workgroup can be rebuilt on relaunch.
+static NSString *const SESSION_ARRANGEMENT_PROGRAM_RESUME = @"Program Resume";  // NSDictionary from iTermProgramResumeRecord (OSC 7577). Only saved with contents.
 static NSString *const SESSION_ARRANGEMENT_AGENT_CONVERSATION = @"Agent Conversation";  // NSDictionary from iTermAgentConversationRecord. Only saved with contents.
 static NSString *const SESSION_ARRANGEMENT_CODE_REVIEW_LAST_PROMPT = @"Code Review Last Prompt";  // NSString. The prompt text the user last submitted in a code-review session, so a reload after restore defaults to their edited prompt.
 static NSString *const SESSION_ARRANGEMENT_INLINE_CHAT_ID = @"Inline Chat ID";  // NSString. Chat hosted in this session's inline AI chat gutter panel.
@@ -468,6 +469,8 @@ typedef NS_ENUM(NSUInteger, PTYSessionTurdType) {
 @end
 
 @implementation PTYSession {
+    // OSC 7577. Created on first use by -programResumeState.
+    iTermProgramResumeState *_programResumeState;
     // For -knownWorkingDirectory when nothing else knows the directory.
     BOOL _knownWorkingDirectoryLookupInProgress;
     NSTimeInterval _knownWorkingDirectoryLastLookupTime;
@@ -1387,6 +1390,7 @@ ITERM_WEAKLY_REFERENCEABLE
     [_program release];
     [_customShell release];
     [_agentConversation release];
+    [_programResumeState release];
     [_environment release];
     [_commands release];
     [_bellRate release];
@@ -2488,6 +2492,15 @@ ITERM_WEAKLY_REFERENCEABLE
         aSession.environment = arrangement[SESSION_ARRANGEMENT_ENVIRONMENT];
     }
 
+    NSDictionary *programResume = [NSDictionary castFrom:arrangement[SESSION_ARRANGEMENT_PROGRAM_RESUME]];
+    if (programResume) {
+        aSession.programResumeState.record = [[[iTermProgramResumeRecord alloc] initWithDictionary:programResume] autorelease];
+        if (aSession.programResumeState.record) {
+            // Restoration settles this below, so the one prompt waits for every such session.
+            [[iTermProgramResumeOffers shared] sessionWillRestoreRecord:aSession];
+        }
+    }
+
     NSDictionary *agentConversation = [NSDictionary castFrom:arrangement[SESSION_ARRANGEMENT_AGENT_CONVERSATION]];
     if (agentConversation) {
         aSession.agentConversation = [[[iTermAgentConversationRecord alloc] initWithDictionary:agentConversation] autorelease];
@@ -2875,6 +2888,7 @@ ITERM_WEAKLY_REFERENCEABLE
 
     void (^finish)(PTYSession *, BOOL) = ^(PTYSession *newSession, BOOL ok) {
         if (!ok) {
+            [[iTermProgramResumeOffers shared] sessionDidNotRelaunch:aSession];
             return;
         }
         [self finishInitializingArrangementOriginatedSession:aSession
@@ -2891,6 +2905,11 @@ ITERM_WEAKLY_REFERENCEABLE
                                            tmuxDCSIdentifier:tmuxDCSIdentifier
                                               missingProfile:missingProfile];
         [aSession didFinishInitialization];
+        if (relaunchedWithContents) {
+            [[iTermProgramResumeOffers shared] sessionDidRelaunch:aSession];
+        } else {
+            [[iTermProgramResumeOffers shared] sessionDidNotRelaunch:aSession];
+        }
         if (relaunchedWithContents) {
             NSArray *savedAncestors = [NSArray castFrom:arrangement[SESSION_ARRANGEMENT_FOREGROUND_JOB_ANCESTORS]];
             [[iTermAgentConversationResumeOffers shared] sessionDidRelaunch:aSession
@@ -3975,6 +3994,7 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
                                                           arrangement:arrangementName
                                                       fromArrangement:fromArrangement
                                                      sshConfiguration:[NSDictionary castFrom:self.profile[KEY_SSH_CONFIG]]];
+        env = [self environmentByAddingProgramResumeTokenTo:env ssh:ssh];
         [self fetchAutoLogFilenameWithCompletion:^(NSString * _Nonnull autoLogFilename) {
             [_logging stop];
             [_logging autorelease];
@@ -4331,6 +4351,8 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
 // "restart", which is done by first calling revive and then replaceTerminatedShellWithNewInstance.
 - (void)terminate {
     RLog(@"terminate called from %@", [NSThread callStackSymbols]);
+    // A session closed before its restoration settled must not hold up the resume prompt.
+    [[iTermProgramResumeOffers shared] sessionDidNotRelaunch:self];
     [self cancelRemoteCommandBecauseSessionEnded];
     // tmuxMode is cleared below, before observers are notified.
     const BOOL wasTmuxClient = (self.tmuxMode == TMUX_CLIENT);
@@ -5390,6 +5412,13 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
                                              id<VT100ScreenDelegate> delegate) {
         [mutableState moveScreenContentToBottom];
     }];
+}
+
+- (iTermProgramResumeState *)programResumeState {
+    if (!_programResumeState) {
+        _programResumeState = [[iTermProgramResumeState alloc] init];
+    }
+    return _programResumeState;
 }
 
 - (BOOL)isRestartable {
@@ -8259,6 +8288,10 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
         if (_agentConversation) {
             result[SESSION_ARRANGEMENT_AGENT_CONVERSATION] = _agentConversation.dictionaryValue;
         }
+        // OSC 7577. Same rule: only a restoration of this very session may resume its program.
+        if (_programResumeState.record) {
+            result[SESSION_ARRANGEMENT_PROGRAM_RESUME] = _programResumeState.record.dictionaryValue;
+        }
         // Save the foreground-job ancestry so that on restore we can re-derive job-ended edges
         // for jobs that were running at save but have died by the time the session is restored.
         if (_eventTriggerEvaluator.foregroundJobAncestors.count > 0) {
@@ -8864,6 +8897,7 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
 // the session (the title poll freezes once the session has exited, so the
 // final "job gone" transition would otherwise never be observed).
 - (void)foregroundJobAncestorsDidChange:(NSNotification *)notification {
+    [self programResumeForegroundJobDidChange];
     const pid_t pid = [notification.userInfo[iTermProcessCacheForegroundJobAncestorsPidKey] intValue];
     // Match the cache's tracked root pid, which is the tmux client pid for a
     // tmux integration session (PTYTask registers tmuxClientProcessID) and the
@@ -18705,6 +18739,7 @@ static NSUInteger PTYSessionMinimumTurdLength(PTYSessionTurdType turdType) {
         PTYSession *strongSelf = weakSelfForResume;
         if (strongSelf) {
             [[iTermAgentConversationResumeOffers shared] sessionDidShowPrompt:strongSelf];
+            [[iTermProgramResumeOffers shared] sessionDidShowPrompt:strongSelf];
         }
     });
     if (_eventTriggerEvaluator.hasPromptDetectedTrigger) {
@@ -28833,6 +28868,10 @@ static NSString *IT2AuthorizationAnnouncementIdentifier(NSString *guid) {
 
 - (void)screenRemoveProgramStatusRecords {
     [_programStatusController removeAllRecords];
+}
+
+- (void)screenReportProgramResume:(NSString *)body {
+    [self handleProgramResumeReport:body];
 }
 
 - (void)screenProgressWasResetWithGeneration:(NSInteger)generation {
