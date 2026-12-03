@@ -3048,8 +3048,8 @@ static NSDictionary<NSString *, NSNumber *> *iTermKittyDiacriticIndex(void) {
             @"\uA8E0", @"\uA8E1", @"\uA8E2", @"\uA8E3", @"\uA8E4", @"\uA8E5", @"\uA8E6", @"\uA8E7", @"\uA8E8", @"\uA8E9",
             @"\uA8EA", @"\uA8EB", @"\uA8EC", @"\uA8ED", @"\uA8EE", @"\uA8EF", @"\uA8F0", @"\uA8F1", @"\uAAB0", @"\uAAB2",
             @"\uAAB3", @"\uAAB7", @"\uAAB8", @"\uAABE", @"\uAABF", @"\uAAC1", @"\uFE20", @"\uFE21", @"\uFE22", @"\uFE23",
-            @"\uFE24", @"\uFE25", @"\uFE26", @"\u10A0F", @"\u10A38", @"\u1D185", @"\u1D186", @"\u1D187", @"\u1D188", @"\u1D189",
-            @"\u1D1AA", @"\u1D1AB", @"\u1D1AC", @"\u1D1AD", @"\u1D242", @"\u1D243", @"\u1D244"
+            @"\uFE24", @"\uFE25", @"\uFE26", @"\U00010A0F", @"\U00010A38", @"\U0001D185", @"\U0001D186", @"\U0001D187", @"\U0001D188", @"\U0001D189",
+            @"\U0001D1AA", @"\U0001D1AB", @"\U0001D1AC", @"\U0001D1AD", @"\U0001D242", @"\U0001D243", @"\U0001D244"
         ];
         gKittyImageDiacriticIndex = [NSMutableDictionary dictionary];
         [diacritics enumerateObjectsUsingBlock:^(NSString * _Nonnull obj, NSUInteger idx, BOOL * _Nonnull stop) {
@@ -3066,6 +3066,8 @@ static NSDictionary<NSString *, NSNumber *> *iTermKittyDiacriticIndex(void) {
     __block int column = -1;
     __block int image = -1;
     __block BOOL valid = NO;
+    // The number of combining characters after U+10EEEE read so far.
+    __block int position = 0;
 
     [self enumerateLongCharactersWithIndex:^(UTF32Char ch, NSUInteger i, BOOL *stop) {
         if (i == 0) {
@@ -3084,24 +3086,25 @@ static NSDictionary<NSString *, NSNumber *> *iTermKittyDiacriticIndex(void) {
             }
         }
 
-        // Convert the character to an NSString to use as a dictionary key
-        NSString *diacriticStr = [NSString stringWithLongCharacter:ch];
-
-        // Check if the character is in the diacritic dictionary
-        NSNumber *index = diacriticIndex[diacriticStr];
-        if (index) {
-            if (row == -1) {
-                row = [index intValue];
-            } else if (column == -1) {
-                column = [index intValue];
-            } else if (image == -1) {
-                image = [index intValue];
-            }
-            if (row != -1 && column != -1 && image != -1) {
-                valid = YES;
-                *stop = YES;
-                return;
-            }
+        // As in kitty, the first combining character after U+10EEEE gives the row, the second
+        // the column and the third the most significant byte of the image id. One that is not
+        // a diacritic leaves its position not given (-1) and still takes that position.
+        NSNumber *index = diacriticIndex[[NSString stringWithLongCharacter:ch]];
+        const int value = index ? [index intValue] : -1;
+        switch (position) {
+            case 0:
+                row = value;
+                break;
+            case 1:
+                column = value;
+                break;
+            case 2:
+                image = value;
+                break;
+        }
+        position += 1;
+        if (position == 3) {
+            *stop = YES;
         }
     }];
 

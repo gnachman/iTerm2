@@ -726,3 +726,7 @@ Bug Fixes:
   raw pixel data longer than the image, a PNG
   wider or taller than 10000 pixels, or a file
   name over 2048 bytes is refused.
+- Kitty graphics images shown with Unicode
+  placeholders that used row or column numbers
+  of 283 and up were drawn from the wrong part
+  of the image.
