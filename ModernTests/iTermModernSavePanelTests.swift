@@ -86,3 +86,27 @@ private final class RecordingDirectoryPanel: NSObject, iTermDirectoryURLSetting 
         receivedURLs.append(url)
     }
 }
+
+// The folder a save panel remembers is stored as a local path and given to the
+// system save panel the next time, so only a folder on this Mac is remembered.
+final class iTermSavePanelItemRememberedDirectoryTests: XCTestCase {
+    @MainActor
+    func testLocalItemRemembersItsFolder() {
+        let item = iTermSavePanelItem(filename: "/Users/example/Documents/out.txt", host: .localhost)
+        let remembered = item.directoryToRemember
+        XCTAssertEqual(remembered, "/Users/example/Documents")
+    }
+
+    // A folder on a remote host names a path on that host. Remembering it as a
+    // local path would open a different folder, or none, on this Mac.
+    @MainActor
+    func testRemoteItemRemembersNothing() {
+        let remote = SSHIdentity(host: "remote.example.com",
+                                 hostname: "remote.example.com",
+                                 username: "someone",
+                                 port: 22)
+        let item = iTermSavePanelItem(filename: "/home/someone/out.txt", host: remote)
+        let remembered = item.directoryToRemember
+        XCTAssertNil(remembered)
+    }
+}

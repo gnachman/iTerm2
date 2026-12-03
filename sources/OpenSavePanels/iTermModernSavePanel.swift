@@ -42,6 +42,17 @@ class iTermSavePanelItem: NSObject {
         URL(fileURLWithPath: filename).deletingLastPathComponent().path
     }
 
+    /// The folder a save panel remembers after this item is saved, so that the
+    /// next panel of the same kind opens there. The folder is remembered as a
+    /// local path, so an item on a remote host gives nil: its folder would name
+    /// an unrelated folder, or none, on this Mac.
+    @objc var directoryToRemember: String? {
+        guard host.isLocalhost else {
+            return nil
+        }
+        return directory
+    }
+
     @objc func setLastPathComponent(_ value: String) {
         filename = URL(fileURLWithPath:filename).deletingLastPathComponent().appendingPathComponent(value).path
     }
