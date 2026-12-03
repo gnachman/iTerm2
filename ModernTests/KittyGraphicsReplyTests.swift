@@ -1091,4 +1091,178 @@ final class KittyGraphicsReplyTests: XCTestCase {
             reply("i=9,r=3;ENOENT:Animation command refers to non-existent image with id: 9 and number: 0")])
         assertImageUnchanged(controller)
     }
+
+    // MARK: - Chunked uploads, as kitty 0.51.1's handle_add_command and its dispatch answer them
+
+    private static let freedImageError = "EILSEQ:More payload loading refers to non-existent image"
+
+    // kitty copies a nonzero q from any chunk into the first chunk's keys, so a middle chunk
+    // with q=2 silences the final reply.
+    func testMiddleChunkQuietLevelLastsForTheRestOfTheUpload() {
+        let (controller, delegate) = makeController()
+        let parts = [redPNGThirds.0, redPNGThirds.1, redPNGThirds.2]
+        run(controller, "a=t,i=1,f=100,m=1;" + parts[0])
+        run(controller, "m=1,q=2;" + parts[1])
+        run(controller, "m=0;" + parts[2])
+        XCTAssertEqual(delegate.reports, [])
+        run(controller, "a=p,i=1,c=1,r=1")
+        XCTAssertEqual(controller.draws().count, 1, "the image was loaded")
+    }
+
+    // With q=1 on a middle chunk the OK is not sent, but an error still is.
+    func testMiddleChunkQuietLevelOneKeepsErrors() {
+        let (controller, delegate) = makeController()
+        let parts = [redPNGThirds.0, redPNGThirds.1, redPNGThirds.2]
+        run(controller, "a=t,i=1,f=100,m=1;" + parts[0])
+        run(controller, "m=1,q=1;" + parts[1])
+        run(controller, "m=0;" + parts[2])
+        run(controller, "a=t,i=2,f=100,m=1;" + notAnImageBase64)
+        run(controller, "m=1,q=1;" + notAnImageBase64)
+        run(controller, "m=0;" + notAnImageBase64)
+        XCTAssertEqual(delegate.reports.count, 1)
+        XCTAssertTrue(delegate.reports.first?.hasPrefix("\u{1B}_Gi=2;EBADPNG:") ?? false, "\(delegate.reports)")
+    }
+
+    // When an ordinary query supplies the last bytes of an upload that a transmission began,
+    // kitty loads the image, keeps it, places it for an a=T first chunk, and sends only the
+    // query's reply. kitty keeps no pixels for an image a query loaded, so it draws nothing
+    // there; iTerm2 keeps the pixels the program sent and draws them.
+    func testQueryThatFinishesAnUploadLoadsAndDisplaysTheImage() {
+        let (controller, delegate) = makeController()
+        let (first, second) = redPNGChunks
+        run(controller, "a=T,i=5,f=100,c=1,r=1,m=1;" + first)
+        run(controller, "a=q,i=7;" + second)
+        XCTAssertEqual(delegate.reports, [reply("i=7;OK")])
+        XCTAssertEqual(controller.draws().count, 1, "the first chunk's put was carried out")
+        run(controller, "a=p,i=5,p=2,c=1,r=1")
+        XCTAssertEqual(delegate.reports.last, reply("i=5,p=2;OK"), "image 5 was kept")
+    }
+
+    // The same with an a=t first chunk: the image is kept and not placed.
+    func testQueryThatFinishesATransmitKeepsTheImage() {
+        let (controller, delegate) = makeController()
+        let (first, second) = redPNGChunks
+        run(controller, "a=t,i=5,f=100,m=1;" + first)
+        run(controller, "a=q,i=7;" + second)
+        XCTAssertEqual(controller.draws().count, 0)
+        run(controller, "a=p,i=5,c=1,r=1")
+        XCTAssertEqual(delegate.reports, [reply("i=7;OK"), reply("i=5;OK")])
+        XCTAssertEqual(controller.draws().count, 1)
+    }
+
+    // A query with m=1 adds its data to the upload, and kitty then frees the image being loaded.
+    // The next chunk is refused with the first chunk's keys.
+    func testChunkAfterAQueryFreedTheUploadIsRefusedWithTheFirstChunksKeys() {
+        let (controller, delegate) = makeController()
+        let (first, second) = redPNGChunks
+        run(controller, "a=t,i=5,f=100,m=1;" + first)
+        run(controller, "a=q,i=7,m=1;" + second)
+        run(controller, "m=0;" + second)
+        XCTAssertEqual(delegate.reports, [reply("i=5;" + Self.freedImageError)])
+    }
+
+    // A q from the interrupting query lasts too, so the refusal is not sent.
+    func testChunkAfterAQuietQueryFreedTheUploadGetsNoReply() {
+        let (controller, delegate) = makeController()
+        let (first, second) = redPNGChunks
+        run(controller, "a=t,i=5,f=100,m=1;" + first)
+        run(controller, "a=q,i=7,m=1,q=2;" + second)
+        run(controller, "m=0;" + second)
+        XCTAssertEqual(delegate.reports, [])
+    }
+
+    // When the refused chunk is itself a query, kitty's reply names the query's id.
+    func testQueryAfterAQueryFreedTheUploadIsRefusedWithItsOwnId() {
+        let (controller, delegate) = makeController()
+        let (first, second) = redPNGChunks
+        run(controller, "a=q,i=6,f=100,m=1;" + first)
+        run(controller, "a=q,i=8;" + second)
+        XCTAssertEqual(delegate.reports, [reply("i=8;" + Self.freedImageError)])
+    }
+
+    // Guard: kitty's parser drops a command whose o key is not z (parse-graphics-command.h), so
+    // the "Unknown image compression" reply in its graphics.c is never sent, and iTerm2's parser
+    // drops such a command too.
+    func testUnknownCompressionIsDroppedByTheParser() {
+        XCTAssertNil(KittyImageCommand("a=t,i=1,f=24,s=1,v=1,o=x;AQID"))
+        XCTAssertNotNil(KittyImageCommand("a=t,i=1,f=24,s=1,v=1,o=z;AQID"))
+    }
+
+    // kitty sets aside the image's size plus 10 bytes for raw pixels sent directly and refuses
+    // the chunk that would overflow that buffer with EFBIG, which ends the load.
+    func testDirectRawPixelsWithMoreDataThanTheImageNeedsAreRefused() {
+        let (controller, delegate) = makeController()
+        let pixel = [UInt8](repeating: 0xff, count: 3)
+        run(controller, "a=t,i=1,f=24,s=1,v=1;" + Data(pixel + [UInt8](repeating: 0, count: 10)).base64EncodedString())
+        run(controller, "a=t,i=2,f=24,s=1,v=1;" + Data(pixel + [UInt8](repeating: 0, count: 11)).base64EncodedString())
+        run(controller, "a=t,i=3,f=32,s=1,v=1,m=1;" + Data([UInt8](repeating: 1, count: 4)).base64EncodedString())
+        run(controller, "m=1;" + Data([UInt8](repeating: 0, count: 10)).base64EncodedString())
+        run(controller, "m=0;" + Data([UInt8](repeating: 0, count: 1)).base64EncodedString())
+        run(controller, "a=t,i=4,f=8,s=1,v=1,m=1;" + Data([UInt8](repeating: 1, count: 12)).base64EncodedString())
+        XCTAssertEqual(delegate.reports, [reply("i=1;OK"),
+                                          reply("i=2;EFBIG:Too much data"),
+                                          reply("i=3;EFBIG:Too much data"),
+                                          reply("i=4;EFBIG:Too much data")])
+    }
+
+    // With o=z the allowance for the compressed data is the image's size plus 1024 bytes, and
+    // it is checked before the data is inflated.
+    func testCompressedRawPixelsWithMoreDataThanKittyAllowsAreRefused() {
+        let (controller, delegate) = makeController()
+        let junk = Data((0..<1028).map { UInt8(truncatingIfNeeded: $0 &* 37) })
+        run(controller, "a=t,i=1,f=24,s=1,v=1,o=z;" + junk.base64EncodedString())
+        XCTAssertEqual(delegate.reports, [reply("i=1;EFBIG:Too much data")])
+    }
+
+    private func png(width: Int, height: Int) -> Data {
+        let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                                space: CGColorSpaceCreateDeviceRGB(),
+                                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        let data = NSMutableData()
+        let destination = CGImageDestinationCreateWithData(data, "public.png" as CFString, 1, nil)!
+        CGImageDestinationAddImage(destination, context.makeImage()!, nil)
+        XCTAssertTrue(CGImageDestinationFinalize(destination))
+        return data as Data
+    }
+
+    // kitty's PNG reader refuses an image wider or taller than 10000 pixels.
+    func testPNGLargerThanKittysLimitIsRefused() {
+        let (controller, delegate) = makeController()
+        run(controller, "a=t,i=1,f=100;" + png(width: 10001, height: 1).base64EncodedString())
+        run(controller, "a=t,i=2,f=100;" + png(width: 1, height: 10001).base64EncodedString())
+        run(controller, "a=t,i=3,f=100;" + png(width: 10000, height: 1).base64EncodedString())
+        XCTAssertEqual(delegate.reports, [reply("i=1;ENOMEM:PNG image is too large"),
+                                          reply("i=2;ENOMEM:PNG image is too large"),
+                                          reply("i=3;OK")])
+    }
+
+    // kitty refuses a PNG whose S is more than 400000000 when the load starts.
+    func testPNGWithAnSLargerThanKittysLimitIsRefused() {
+        let (controller, delegate) = makeController()
+        run(controller, "a=t,i=1,f=100,S=400000001;" + redPNGBase64)
+        run(controller, "a=t,i=2,f=100,S=400000000;" + redPNGBase64)
+        XCTAssertEqual(delegate.reports, [reply("i=1;EINVAL:PNG data size too large"), reply("i=2;OK")])
+    }
+
+    // kitty applies an animation control command that arrives during an upload to the image
+    // being loaded, without a reply, whatever image it names; the upload goes on.
+    func testAnimationControlDuringAnUploadGetsNoReply() {
+        let (controller, delegate) = makeController()
+        let (first, second) = redPNGChunks
+        run(controller, "a=t,i=5,f=100,m=1;" + first)
+        run(controller, "a=a,i=9,r=3,s=1")
+        run(controller, "m=0;" + second)
+        XCTAssertEqual(delegate.reports, [reply("i=5;OK")])
+    }
+
+    // After a query freed the image being loaded, kitty refuses it with the command's keys.
+    func testAnimationControlAfterAQueryFreedTheUploadIsRefused() {
+        let (controller, delegate) = makeController()
+        let (first, second) = redPNGChunks
+        run(controller, "a=t,i=5,f=100,m=1;" + first)
+        run(controller, "a=q,i=7,m=1;" + second)
+        run(controller, "a=a,i=9,r=3,s=1")
+        XCTAssertEqual(delegate.reports, [
+            reply("i=9,r=3;ENOENT:Animation command refers to non-existent image with id: 9 and number: 0")])
+    }
 }

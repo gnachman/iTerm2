@@ -720,3 +720,9 @@ Bug Fixes:
   run with shell integration no longer move
   into the scrollback when the command then
   moves the cursor up before printing any text.
+- More replies to kitty graphics uploads match
+  kitty’s: a quiet level given on a middle
+  chunk is kept for the rest of the upload, and
+  raw pixel data longer than the image, a PNG
+  wider or taller than 10000 pixels, or a file
+  name over 2048 bytes is refused.

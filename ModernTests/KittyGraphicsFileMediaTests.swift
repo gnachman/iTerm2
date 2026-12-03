@@ -582,6 +582,41 @@ final class KittyGraphicsFileMediaTests: XCTestCase {
         XCTAssertFalse(sharedMemoryExists(name))
     }
 
+    // kitty decodes the name as it decodes every payload, up to the first character outside
+    // base64, so characters after the name's base64 do not stop the read, from any medium.
+    func testNameIsDecodedUpToTheFirstCharacterOutsideBase64() {
+        let names = [("f", writeFile("lenient", Self.blue)),
+                     ("t", writeFile("tty-graphics-protocol-lenient", Self.blue)),
+                     ("s", makeSharedMemory(Self.blue))]
+        for (index, (medium, name)) in names.enumerated() {
+            let (controller, delegate) = makeController()
+            let id = 3100 + index
+            var encoded = Data(name.utf8).base64EncodedString()
+            while encoded.hasSuffix("=") {
+                encoded.removeLast()
+            }
+            let apc = "a=q,i=\(id),f=32,s=2,v=2,t=\(medium);" + encoded + "*not base64"
+            guard let command = KittyImageCommand(apc) else {
+                XCTFail("the parser refused \(apc)")
+                continue
+            }
+            controller.execute(command: command)
+            XCTAssertEqual(delegate.reports, [reply("i=\(id);OK")], medium)
+        }
+    }
+
+    // kitty refuses a name whose decoded bytes are more than 2048, from any medium, before it
+    // tries to open it. A name of 2048 bytes is tried, and here names nothing that exists.
+    func testNameLongerThan2048BytesIsRefused() {
+        for (index, medium) in ["f", "t", "s"].enumerated() {
+            let (controller, delegate) = makeController()
+            let id = 3200 + index
+            send(controller, "a=q,i=\(id),f=32,s=1,v=1,t=\(medium)", name: "/" + String(repeating: "a", count: 2048))
+            send(controller, "a=q,i=\(id),f=32,s=1,v=1,t=\(medium)", name: "/" + String(repeating: "a", count: 2047))
+            XCTAssertEqual(delegate.reports, [reply("i=\(id);EINVAL:Filename too long"), readFailure(UInt32(id))], medium)
+        }
+    }
+
     // MARK: - The parser
 
     // Guard: kitty's parser drops a delete command whose d key is not one of its letters, so such

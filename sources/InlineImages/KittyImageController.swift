@@ -308,7 +308,12 @@ class KittyImageController: NSObject {
     private struct Accumulator {
         var transmission: KittyImageCommand.ImageTransmission
         var decodedData: Data
+        // Whether a query began the transmission or interrupted it with a chunk that has m=1. In
+        // either case kitty frees the image being loaded after the query, so the next chunk
+        // refers to an image that no longer exists.
         var query: Bool
+        // Whether the transmission's first chunk was a query, whose image kitty never keeps.
+        var startedByQuery: Bool
         var display: KittyImageCommand.ImageDisplay?
     }
 
@@ -1246,8 +1251,8 @@ class KittyImageController: NSObject {
     }
 
     // `decodedPayload` is `payload` decoded as KittyBase64.decodedPrefix decodes it. Chunks and
-    // direct transmissions use it. The file, temporary file and shared memory media decode the
-    // name in `payload` themselves.
+    // direct transmissions use it as their data, and the file, temporary file and shared memory
+    // media as the name of what to read.
     //
     // The checks run in kitty's order (handle_add_command in its graphics.c). While a direct
     // upload is in progress every direct transmission is one of its chunks, whatever its other
@@ -1281,16 +1286,31 @@ class KittyImageController: NSObject {
             refusedBeforeData = true
             return error
         }
+        if command.medium == .direct, command.more == .finalChunk,
+           let capacity = Self.directDataCapacity(command), decodedPayload.count > capacity {
+            RLog("reallyExecuteTransmit: ERROR - \(decodedPayload.count) bytes exceed the \(capacity) the image can take")
+            return Self.chunkedDataTooLargeError
+        }
         if command.more == .expectMore {
             // First chunk of a new multipart transmission: start accumulating. Only the direct
             // medium has chunks: executeTransmit treats any other medium as m=0.
             DLog("reallyExecuteTransmit: creating new accumulator with id=\(command.identifier) (0x\(String(command.identifier, radix: 16))) decodedBytes=\(decodedPayload.count)")
-            accumulator = Accumulator(transmission: command, decodedData: decodedPayload, query: query, display: display)
+            if let capacity = Self.directDataCapacity(command), decodedPayload.count > capacity {
+                // kitty refuses the chunk at once and ends the load, so the reply describes this
+                // chunk even though it has m=1.
+                RLog("reallyExecuteTransmit: ERROR - the first chunk's \(decodedPayload.count) bytes exceed the \(capacity) the image can take")
+                finishedChunkedTransmission = command
+                return Self.chunkedDataTooLargeError
+            }
+            accumulator = Accumulator(transmission: command,
+                                      decodedData: decodedPayload,
+                                      query: query,
+                                      startedByQuery: query,
+                                      display: display)
             return nil
         }
         return loadTransmission(command,
                                 decodedData: decodedPayload,
-                                payload: payload,
                                 query: query)
     }
 
@@ -1298,8 +1318,12 @@ class KittyImageController: NSObject {
     private static let maximumImageDimension: UInt = 10000
     private static let imageTooLargeError = "EINVAL:Image too large, width or height greater than 10000"
 
-    // kitty's reply to a transmission whose format it does not know, or whose raw pixels have no
-    // width or no height, or nil when neither applies.
+    // kitty's largest S for a PNG, in bytes.
+    private static let maximumPNGDataSize: UInt = 400_000_000
+
+    // kitty's reply to a transmission whose format it does not know, whose raw pixels have no
+    // width or no height, or whose PNG has an S larger than kitty allows, or nil when none
+    // applies.
     private static func formatError(_ command: KittyImageCommand.ImageTransmission) -> String? {
         switch command.format {
         case .unknown(let format):
@@ -1307,44 +1331,70 @@ class KittyImageController: NSObject {
         case .raw24, .raw32, .indexed8, .indexed16:
             return command.width == 0 || command.height == 0 ? "EINVAL:Zero width/height not allowed" : nil
         case .png:
+            return command.size > maximumPNGDataSize ? "EINVAL:PNG data size too large" : nil
+        }
+    }
+
+    // The most data, in bytes, that a direct transmission of raw pixels may send in all its
+    // chunks together, or nil for PNG. kitty sets aside a buffer of this size when the load
+    // starts: the image's size, plus 10 bytes, or plus 1024 bytes when the data is compressed.
+    // A chunk that would take the data past it is refused with "EFBIG:Too much data". The width
+    // and the height were checked to be at most 10000 and nonzero before this is used.
+    private static func directDataCapacity(_ command: KittyImageCommand.ImageTransmission) -> Int? {
+        guard let bytesPerPixel = command.format.rawBytesPerPixel else {
             return nil
         }
+        let slack = command.compression == .zlib ? 1024 : 10
+        return Int(command.width) * Int(command.height) * bytesPerPixel + slack
     }
 
     // Handles a direct transmission that arrives while a chunked transmission is in progress. As
     // in kitty it is the next chunk whatever its id, action, format or other keys: only its m
-    // key, its payload and a nonzero q are used. A query (a=q) here is the upload's last chunk
-    // when it has no m: its reply names the query's id and describes the upload's data with the
-    // query's payload appended, nothing is stored, and the upload is lost.
+    // key, its payload and a nonzero q are used. A nonzero q replaces the first chunk's for the
+    // rest of the transmission. A query (a=q) here is the transmission's next chunk too, but its
+    // reply names the query's id: when it has no m the transmission is loaded and, unless a
+    // query began it, the image is kept and placed for an a=T first chunk, as in kitty. kitty
+    // keeps no pixels for an image that a query loaded, so it draws nothing for that placement;
+    // iTerm2 keeps the pixels the program sent and draws them, because an image record without
+    // pixels is not something its store can hold.
     private func continueChunkedTransmission(_ accumulator: Accumulator,
                                              chunk: KittyImageCommand.ImageTransmission,
                                              decodedPayload: Data,
                                              query: Bool) -> String? {
+        var accumulator = accumulator
+        if chunk.verbosity != .normal {
+            // kitty stores a nonzero q from any chunk, a query's included, in the first chunk's
+            // keys, which its later replies are built from.
+            accumulator.transmission.verbosity = chunk.verbosity
+            self.accumulator?.transmission.verbosity = chunk.verbosity
+        }
         if accumulator.query {
             // kitty frees the image being loaded after any query, so the next chunk refers to an
             // image that no longer exists: kitty drops that chunk and the load, and any chunks
-            // after it begin a new transmission. kitty answers the dropped chunk with the first
-            // chunk's keys, which name no image when a query began the load; when a query with
-            // m=1 interrupted a load begun by a transmission, kitty answers it with
-            // "EILSEQ:More payload loading refers to non-existent image", and iTerm2 sends no
-            // reply.
+            // after it begin a new transmission. kitty refuses the dropped chunk with the keys
+            // of its first chunk, which name no image when a query began the load, or with the
+            // chunk's own image id when the chunk is a query.
             DLog("continueChunkedTransmission: dropping a chunk of a load whose image a query freed")
             self.accumulator = nil
-            replySuppressed = true
-            return nil
+            if query {
+                finishedChunkedTransmission = chunk
+            } else if !accumulator.startedByQuery {
+                finishedChunkedTransmission = accumulator.transmission
+            } else {
+                replySuppressed = true
+                return nil
+            }
+            return Self.freedImageChunkError
         }
-        // Known differences from kitty for a query arriving during an upload: when a query
-        // supplies the last of a valid image, kitty marks the image loaded and carries out the
-        // first chunk's action; and kitty remembers a nonzero q from any chunk for the final
-        // reply. A feature query (a query with the e key) never gets here.
         if chunk.more == .finalChunk && !query {
             finishedChunkedTransmission = accumulator.transmission
         }
-        if accumulator.decodedData.count + decodedPayload.count > maximumDataSize {
+        let limit = min(maximumDataSize, Self.directDataCapacity(accumulator.transmission) ?? Int.max)
+        if accumulator.decodedData.count + decodedPayload.count > limit {
             // As in kitty, the chunk that would take the data past the limit is refused at once,
             // with a reply naming the transmission's first chunk, and the transmission is
             // forgotten, so any later chunks begin a new one.
-            RLog("continueChunkedTransmission: abandoning chunked transmission id=\(accumulator.transmission.identifier): \(accumulator.decodedData.count) + \(decodedPayload.count) bytes exceeds \(maximumDataSize)")
+            RLog("continueChunkedTransmission: abandoning chunked transmission id=\(accumulator.transmission.identifier): \(accumulator.decodedData.count) + \(decodedPayload.count) bytes exceeds \(limit)")
             self.accumulator = nil
             if !query {
                 finishedChunkedTransmission = accumulator.transmission
@@ -1367,29 +1417,46 @@ class KittyImageController: NSObject {
         }
         var transmission = accumulator.transmission
         transmission.more = .finalChunk
-        return loadTransmission(transmission,
-                                decodedData: accumulator.decodedData + decodedPayload,
-                                payload: "",
-                                query: query)
+        // A transmission that a query began never gets here, because the query freed its image
+        // and the next chunk was dropped above, so the image is always kept.
+        let error = loadTransmission(transmission,
+                                     decodedData: accumulator.decodedData + decodedPayload,
+                                     query: false)
+        if query && error == nil {
+            // A query finished a transmission that a transmission began. The image is now
+            // stored with its pixels (kitty stores it without them), and its first chunk's
+            // display keys, if any, place it. The query's own reply is the only one sent.
+            displayTransmittedImage(display: accumulator.display, transmission: transmission)
+        }
+        return error
     }
 
+    // kitty's reply to a chunk that arrives after a query freed the image being loaded.
+    private static let freedImageChunkError = "EILSEQ:More payload loading refers to non-existent image"
+
     // Loads the data of a transmission that has passed the checks made when it started.
-    // `decodedData` is the direct medium's data: the payload, or the data of all the chunks.
+    // `decodedData` is the decoded payload: for the direct medium the data (of all the chunks),
+    // and for the other media the name of what to read.
     private func loadTransmission(_ command: KittyImageCommand.ImageTransmission,
                                   decodedData: Data,
-                                  payload: String,
                                   query: Bool) -> String? {
         DLog("loadTransmission: medium=\(command.medium)")
+        if command.medium != .direct && decodedData.count > Self.maximumMediumNameLength {
+            RLog("loadTransmission: ERROR - the name is \(decodedData.count) bytes")
+            return "EINVAL:Filename too long"
+        }
+        // A name that is not UTF-8 cannot be read and gets the read failure.
+        let name = command.medium == .direct ? nil : Self.mediumName(decodedData)
         let read: Data?
         switch command.medium {
         case .direct:
             return processTransmittedData(command, data: decodedData, query: query)
         case .file:
-            read = readFileMedium(command, payload: payload)
+            read = name.flatMap { readFileMedium(command, name: $0) }
         case .temporaryFile:
-            read = readTemporaryFileMedium(command, payload: payload)
+            read = name.flatMap { readTemporaryFileMedium(command, name: $0) }
         case .sharedMemory:
-            read = readSharedMemoryMedium(command, payload: payload)
+            read = name.flatMap { readSharedMemoryMedium(command, name: $0) }
         }
         guard let read else {
             return Self.fileReadFailedError
@@ -1400,6 +1467,18 @@ class KittyImageController: NSObject {
             return Self.fileReadFailedError
         }
         return error
+    }
+
+    // kitty's longest name of a file, temporary file or shared memory object, in decoded bytes.
+    private static let maximumMediumNameLength = 2048
+
+    // The name of the file, temporary file or shared memory object that a transmission reads,
+    // from its decoded payload. kitty decodes the payload as it decodes every payload, up to the
+    // first character outside base64, and uses the bytes up to the first NUL byte as the name.
+    // nil when those bytes are not UTF-8.
+    private static func mediumName(_ decodedPayload: Data) -> String? {
+        let bytes = decodedPayload.prefix { $0 != 0 }
+        return String(data: bytes, encoding: .utf8)
     }
 
     // Whether a transmission from a file (t=f) whose data was read but could not be used gets the
@@ -1715,10 +1794,12 @@ class KittyImageController: NSObject {
     private static let undecodableImageError = "EBADPNG:Invalid PNG data"
 
     // kitty's reply for PNG data that libpng would refuse because the signature is wrong or the
-    // data ends before the end of the first run of image data chunks, or nil. Data that passes
-    // is left to ImageIO. libpng stops reading at the image data chunk in which the compressed
-    // stream ends, so a file truncated in a later chunk of that run loads in kitty and is
-    // refused here.
+    // data ends before the end of the first run of image data chunks, or that kitty refuses
+    // because the image is wider or taller than 10000 pixels, or nil. Data that passes is left to
+    // ImageIO. libpng reads the chunks before the image data and then the image header's size,
+    // which kitty checks, before it reads the image data, so the errors are found in that order.
+    // libpng stops reading at the image data chunk in which the compressed stream ends, so a
+    // file truncated in a later chunk of that run loads in kitty and is refused here.
     static func pngStructureError(_ data: Data) -> String? {
         return data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) -> String? in
             let bytes = raw.bindMemory(to: UInt8.self)
@@ -1734,20 +1815,55 @@ class KittyImageController: NSObject {
             guard (4..<8).allSatisfy({ bytes[$0] == signature[$0] }) else {
                 return "EBADPNG:PNG file corrupted by ASCII conversion"
             }
-            return pngEndsEarly(bytes) ? truncatedPNGError : nil
+            switch pngTruncation(bytes) {
+            case .beforeImageData:
+                return truncatedPNGError
+            case .inImageData:
+                return pngIsTooLarge(bytes) ? pngTooLargeError : truncatedPNGError
+            case .none:
+                return pngIsTooLarge(bytes) ? pngTooLargeError : nil
+            }
         }
     }
 
-    // Whether PNG data ends before the end of its first run of image data (IDAT) chunks, counting
-    // every chunk before the run and each chunk of the run whole, with its CRC. Each chunk is a
-    // four-byte big-endian length, a four-byte type, the data and a four-byte CRC.
-    private static func pngEndsEarly(_ bytes: UnsafeBufferPointer<UInt8>) -> Bool {
+    private static let pngTooLargeError = "ENOMEM:PNG image is too large"
+
+    // Whether the image header (IHDR), which libpng requires to be the first chunk, gives a width
+    // or a height greater than kitty's 10000. The header's data begins with the width and the
+    // height, each four big-endian bytes, after the chunk's length and type. The caller has
+    // found the bytes up to the first image data chunk present.
+    private static func pngIsTooLarge(_ bytes: UnsafeBufferPointer<UInt8>) -> Bool {
+        guard bytes.count >= 24,
+              bytes[12] == UInt8(ascii: "I"), bytes[13] == UInt8(ascii: "H"),
+              bytes[14] == UInt8(ascii: "D"), bytes[15] == UInt8(ascii: "R") else {
+            return false
+        }
+        func bigEndian(at offset: Int) -> UInt32 {
+            return (UInt32(bytes[offset]) << 24) | (UInt32(bytes[offset + 1]) << 16) |
+                (UInt32(bytes[offset + 2]) << 8) | UInt32(bytes[offset + 3])
+        }
+        let limit = UInt32(maximumImageDimension)
+        return bigEndian(at: 16) > limit || bigEndian(at: 20) > limit
+    }
+
+    private enum PNGTruncation {
+        // The data ends before the first image data (IDAT) chunk's length and type.
+        case beforeImageData
+        // The data ends inside the first run of image data chunks.
+        case inImageData
+        case none
+    }
+
+    // Where PNG data ends early, if it ends before the end of its first run of image data (IDAT)
+    // chunks, counting every chunk before the run and each chunk of the run whole, with its CRC.
+    // Each chunk is a four-byte big-endian length, a four-byte type, the data and a four-byte CRC.
+    private static func pngTruncation(_ bytes: UnsafeBufferPointer<UInt8>) -> PNGTruncation {
         var position = 8
         var seenImageData = false
         while true {
             guard bytes.count - position >= 8 else {
                 // After the image data libpng reads no further, so a missing end chunk is fine.
-                return !seenImageData
+                return seenImageData ? .none : .beforeImageData
             }
             let length = (Int(bytes[position]) << 24) | (Int(bytes[position + 1]) << 16) |
                 (Int(bytes[position + 2]) << 8) | Int(bytes[position + 3])
@@ -1756,14 +1872,14 @@ class KittyImageController: NSObject {
                 bytes[position + 6] == UInt8(ascii: "A") &&
                 bytes[position + 7] == UInt8(ascii: "T")
             if seenImageData && !isImageData {
-                return false
+                return .none
             }
             if length > 0x7fffffff {
                 // libpng refuses such a length as corrupt, not as truncated.
-                return false
+                return .none
             }
             if bytes.count - position - 8 < length + 4 {
-                return true
+                return isImageData ? .inImageData : .beforeImageData
             }
             seenImageData = seenImageData || isImageData
             position += 12 + length
@@ -2077,11 +2193,7 @@ class KittyImageController: NSObject {
     // nil when it cannot be read. The path is resolved and refused if it lies in a denied
     // directory before the file is opened, and checked again once the file is open.
     private func readFileMedium(_ command: KittyImageCommand.ImageTransmission,
-                                payload: String) -> Data? {
-        guard let name = payload.base64Decoded else {
-            RLog("readFileMedium: ERROR - the name is not base64")
-            return nil
-        }
+                                name: String) -> Data? {
         let path = Self.resolvedFileTransmissionURL(name).path
         DLog("readFileMedium: id=\(command.identifier) path=\(path)")
         guard !Self.fileTransmissionPathIsDenied(path) else {
@@ -2145,11 +2257,7 @@ class KittyImageController: NSObject {
     // deletes it under those conditions. A regular file that is opened is deleted whether or not
     // its data turns out to be usable.
     private func readTemporaryFileMedium(_ command: KittyImageCommand.ImageTransmission,
-                                         payload: String) -> Data? {
-        guard let name = payload.base64Decoded else {
-            RLog("readTemporaryFileMedium: ERROR - the name is not base64")
-            return nil
-        }
+                                         name: String) -> Data? {
         let tempPath = FileManager.default.temporaryDirectory.resolvingSymlinksInPath().standardizedFileURL.path
         let path = URL(fileURLWithPath: name).resolvingSymlinksInPath().standardizedFileURL.absoluteURL.path
         DLog("readTemporaryFileMedium: id=\(command.identifier) path=\(path) tempPath=\(tempPath)")
@@ -2280,11 +2388,7 @@ class KittyImageController: NSObject {
     // On macOS a shared memory object cannot be read with read(), only mapped, and it cannot be
     // resized once created, so the mapping cannot shrink while it is copied.
     private func readSharedMemoryMedium(_ command: KittyImageCommand.ImageTransmission,
-                                        payload: String) -> Data? {
-        guard let name = payload.base64Decoded else {
-            RLog("readSharedMemoryMedium: ERROR - the name is not base64")
-            return nil
-        }
+                                        name: String) -> Data? {
         let fd = FileManager.default.it_shmOpen(name, oflag: O_RDONLY, mode: 0)
         guard fd >= 0 else {
             RLog("readSharedMemoryMedium: ERROR - could not open: \(String(cString: strerror(errno)))")
@@ -3003,6 +3107,24 @@ class KittyImageController: NSObject {
     }
 
     func executeControlAnimation(_ command: KittyImageCommand.AnimationControl) {
+        if let accumulator, command.identifier == 0 || command.number == 0 {
+            // kitty applies an animation control command that arrives during a chunked
+            // transmission to the image being loaded, whatever image the command names, and
+            // sends no reply. When a query has freed that image, kitty refuses the command as
+            // naming an image that does not exist. A command that names both an image id and an
+            // image number is refused before any of this, below.
+            if accumulator.query {
+                RLog("executeControlAnimation: ERROR - the image being loaded was freed by a query")
+                respondToDisplay(error: "ENOENT:Animation command refers to non-existent image with id: \(command.identifier) and number: \(command.number)",
+                                 identifier: command.identifier,
+                                 imageNumber: command.number,
+                                 placement: command.placement,
+                                 frameNumber: command.r,
+                                 q: command.q)
+            }
+            DLog("executeControlAnimation: animation is not supported")
+            return
+        }
         // kitty sends no reply to an animation control command that names an existing image.
         guard animationCommandNamesAnImage(identifier: command.identifier,
                                            number: command.number,
