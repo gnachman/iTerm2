@@ -70,6 +70,11 @@ Improvements:
   iTerm2 one Apple Event to ask for permission
   instead of one per call, so its calls are
   faster. Issue 13247.
+- The Snippets tool in the toolbelt can show a
+  shorter row for each snippet. Right-click it
+  to turn off Show Tags or Show Snippet
+  Content, or both for titles only. Issue
+  13259.
 - Saving a window arrangement can remember
   which desktop (Space) each window is on: turn
   on “Reopen windows on the desktops they’re on
