@@ -37,11 +37,14 @@ import XCTest
 
 final class SetTabStatusTriggerSuggestionPriorityTests: XCTestCase {
 
-    // The three String Catalog keys behind comboBoxItems(), in order.
+    // The String Catalog keys behind comboBoxItems(), in order.
     private static let suggestionKeys = [
         "SetTabStatusTrigger.Working",
         "SetTabStatusTrigger.Waiting",
         "SetTabStatusTrigger.Idle",
+        "SetTabStatusTrigger.Done",
+        "SetTabStatusTrigger.Error",
+        "SetTabStatusTrigger.Background",
     ]
 
     // English defaults, in case a localization has no translation (falls back).
@@ -49,11 +52,14 @@ final class SetTabStatusTriggerSuggestionPriorityTests: XCTestCase {
         "SetTabStatusTrigger.Working": "Working",
         "SetTabStatusTrigger.Waiting": "Waiting",
         "SetTabStatusTrigger.Idle": "Idle",
+        "SetTabStatusTrigger.Done": "Done",
+        "SetTabStatusTrigger.Error": "Error",
+        "SetTabStatusTrigger.Background": "Background",
     ]
 
     // The wire canonical each suggestion (by position) is stored as. Mirrors the
     // canonical table in SetTabStatusTrigger.
-    private static let canonicalWireByIndex = ["work", "wait", "idle"]
+    private static let canonicalWireByIndex = ["work", "wait", "idle", "done", "error", "background"]
 
     // The parameter separator used by SetTabStatusTrigger to pack
     // dotColor <sep> textColor <sep> statusText. Kept in sync with the source.
@@ -154,6 +160,70 @@ final class SetTabStatusTriggerSuggestionPriorityTests: XCTestCase {
         let param = trigger.param(byReplacingComboBoxValue: freeText, inParam: "")
         XCTAssertEqual(storedStatusText(param), freeText)
         XCTAssertEqual(trigger.comboBoxValue(inParam: param), freeText)
+    }
+
+    // MARK: - Standard colors
+
+    private func colors(_ param: Any?) -> (String, String) {
+        guard let str = param as? String else { return ("", "") }
+        let parts = str.components(separatedBy: Self.paramSeparator)
+        return (parts.count > 0 ? parts[0] : "", parts.count > 1 ? parts[1] : "")
+    }
+
+    // Picking a standard status with no colors set fills in the colors a
+    // program using OSC 7501 shows for that status.
+    func testPickingStandardStatusFillsInStandardColors() {
+        guard let trigger = makeTrigger() else {
+            XCTFail("Could not construct SetTabStatusTrigger")
+            return
+        }
+        let items = trigger.comboBoxItems()
+        let working = trigger.param(byReplacingComboBoxValue: items[0], inParam: "")
+        let (dot, text) = colors(working)
+        XCTAssertFalse(dot.isEmpty)
+        XCTAssertFalse(text.isEmpty)
+        XCTAssertEqual(trigger.textColor(inParam: working)?.usingColorSpace(.sRGB)?.redComponent ?? 0, 1.0, accuracy: 0.01,
+                       "Working's dot should be the standard orange")
+    }
+
+    // Switching from one standard status to another follows the standard
+    // colors, since the user never customized them.
+    func testSwitchingStandardStatusesUpdatesStandardColors() {
+        guard let trigger = makeTrigger() else {
+            XCTFail("Could not construct SetTabStatusTrigger")
+            return
+        }
+        let items = trigger.comboBoxItems()
+        let working = trigger.param(byReplacingComboBoxValue: items[0], inParam: "")
+        let done = trigger.param(byReplacingComboBoxValue: items[3], inParam: working)
+        let freshDone = trigger.param(byReplacingComboBoxValue: items[3], inParam: "")
+        XCTAssertNotEqual(colors(working).0, colors(done).0)
+        XCTAssertEqual(colors(done).0, colors(freshDone).0)
+        XCTAssertEqual(colors(done).1, colors(freshDone).1)
+    }
+
+    // Colors the user chose are kept when they pick a standard status.
+    func testCustomColorsAreKept() {
+        guard let trigger = makeTrigger() else {
+            XCTFail("Could not construct SetTabStatusTrigger")
+            return
+        }
+        let custom = ["#123456", "#abcdef", "Deploying"].joined(separator: Self.paramSeparator)
+        let param = trigger.param(byReplacingComboBoxValue: trigger.comboBoxItems()[3], inParam: custom)
+        XCTAssertEqual(colors(param).0, "#123456")
+        XCTAssertEqual(colors(param).1, "#abcdef")
+        XCTAssertEqual(storedStatusText(param), "done")
+    }
+
+    // Free text doesn't add colors.
+    func testFreeTextLeavesColorsUnset() {
+        guard let trigger = makeTrigger() else {
+            XCTFail("Could not construct SetTabStatusTrigger")
+            return
+        }
+        let param = trigger.param(byReplacingComboBoxValue: "Deploying", inParam: "")
+        XCTAssertEqual(colors(param).0, "")
+        XCTAssertEqual(colors(param).1, "")
     }
 
     // MARK: - Stored wire value gets a defined priority via the real settings

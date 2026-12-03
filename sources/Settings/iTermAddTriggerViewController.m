@@ -1735,7 +1735,13 @@ typedef NS_ENUM(NSInteger, iTermAddTriggerField) {
     }
     
     // Set appropriate height based on view type
-    CGFloat height = (popup || [trigger paramIsComboBoxAndTwoColorWells]) ? 25 : 21;
+    CGFloat height;
+    if ([trigger paramIsComboBoxAndTwoColorWells]) {
+        // This view stacks several rows and knows its own height.
+        height = NSHeight(view.frame);
+    } else {
+        height = popup ? 25 : 21;
+    }
     [_paramContainerView addConstraint:[NSLayoutConstraint constraintWithItem:_paramContainerView
                                                                     attribute:NSLayoutAttributeHeight
                                                                     relatedBy:NSLayoutRelationEqual
@@ -1968,6 +1974,7 @@ typedef NS_ENUM(NSInteger, iTermAddTriggerField) {
         id updated = [_currentTrigger paramByReplacingComboBoxValue:value
                                                             inParam:_currentTrigger.param];
         [_currentTrigger setParam:updated];
+        [TriggerController updateColorWellsBesideComboBox:comboBox trigger:_currentTrigger param:updated];
         if (_didChange) {
             _didChange();
         }
@@ -1994,6 +2001,7 @@ typedef NS_ENUM(NSInteger, iTermAddTriggerField) {
         id updated = [_currentTrigger paramByReplacingComboBoxValue:value
                                                             inParam:_currentTrigger.param];
         [_currentTrigger setParam:updated];
+        [TriggerController updateColorWellsBesideComboBox:comboBox trigger:_currentTrigger param:updated];
         if (_didChange) {
             _didChange();
         }
@@ -2014,6 +2022,7 @@ typedef NS_ENUM(NSInteger, iTermAddTriggerField) {
         if ([textField.identifier isEqual:kStatusTextComboBoxIdentifier]) {
             param = [_currentTrigger paramByReplacingComboBoxValue:textField.stringValue
                                                            inParam:param];
+            [TriggerController updateColorWellsBesideComboBox:textField trigger:_currentTrigger param:param];
         } else if ([textField.identifier isEqual:kTwoPraramNameColumnIdentifier]) {
             iTermTuple<NSString *, NSString *> *pair = [iTermTwoParameterTriggerCodec tupleFromString:[NSString castFrom:param]];
             pair.firstObject = textField.stringValue;

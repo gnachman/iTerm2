@@ -75,6 +75,12 @@ Improvements:
   to turn off Show Tags or Show Snippet
   Content, or both for titles only. Issue
   13259.
+- The Set Tab Status trigger offers Done, Error,
+  and Background along with Working, Waiting,
+  and Idle. Picking one fills in the colors
+  Claude Code uses for it with the Claude Code
+  Integration installed. The trigger also works
+  with events, such as Long-Running Command.
 - Saving a window arrangement can remember
   which desktop (Space) each window is on: turn
   on “Reopen windows on the desktops they’re on

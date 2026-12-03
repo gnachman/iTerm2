@@ -73,18 +73,56 @@ class SetTabStatusTrigger: Trigger, iTermColorSettable {
 
     override func paramIsComboBoxAndTwoColorWells() -> Bool { true }
 
+    // Events such as Long-Running Command are natural places to set a status.
+    // A session that has ended has no status worth setting.
+    override var allowedMatchTypes: Set<NSNumber> {
+        var set: Set<NSNumber> = [NSNumber(value: iTermTriggerMatchType.regex.rawValue)]
+        set.formUnion(EventTriggerMatchTypeHelper.allEventTypesExceptSessionEndedSet)
+        return set
+    }
+
     // MARK: - Canonical status mapping
     //
     // The STORED/canonical status value is the lowercase English wire-protocol
-    // token ("work"/"wait"/"idle") so it matches
-    // StatusPrioritySettings.defaultPatterns (["wait", "work", "idle"]). What
-    // the UI shows is localized and capitalized. This table is the single
-    // source of truth for both directions and for the render-time display of a
-    // known wire value (including statuses that arrive over the wire).
+    // token ("work"/"wait"/"idle"/"done"/"error"/"background") so it matches
+    // StatusPrioritySettings.defaultPatterns. What the UI shows is localized
+    // and capitalized. This table is the single source of truth for both
+    // directions and for the render-time display of a known wire value
+    // (including statuses that arrive over the wire).
     private static var canonicalStatuses: [(wire: String, display: String)] {
         [("work", String(localized: "SetTabStatusTrigger.Working", defaultValue: "Working", comment: "Combo box option for a working tab status")),
          ("wait", String(localized: "SetTabStatusTrigger.Waiting", defaultValue: "Waiting", comment: "Combo box option for a waiting tab status")),
-         ("idle", String(localized: "SetTabStatusTrigger.Idle", defaultValue: "Idle", comment: "Combo box option for an idle tab status"))]
+         ("idle", String(localized: "SetTabStatusTrigger.Idle", defaultValue: "Idle", comment: "Combo box option for an idle tab status")),
+         ("done", String(localized: "SetTabStatusTrigger.Done", defaultValue: "Done", comment: "Combo box option for a tab status meaning the program finished its work")),
+         ("error", String(localized: "SetTabStatusTrigger.Error", defaultValue: "Error", comment: "Combo box option for a tab status meaning the program failed")),
+         ("background", String(localized: "SetTabStatusTrigger.Background", defaultValue: "Background", comment: "Combo box option for a tab status meaning the program’s turn is over but work it started is still running"))]
+    }
+
+    // The dot and text colors a program using the Program Status Protocol
+    // (OSC 7501) or Claude Code with its hooks installed shows for a
+    // canonical status, as hex strings in the parameter's format.
+    private static func standardColors(forWireValue wire: String) -> (dot: String, text: String)? {
+        let update = VT100TabStatusUpdate()
+        switch wire {
+        case "work":
+            ProgramStatusController.setStatusAndColors(for: .working, on: update)
+        case "wait":
+            ProgramStatusController.setStatusAndColors(for: .blocked, on: update)
+        case "idle":
+            ProgramStatusController.setStatusAndColors(for: .idle, on: update)
+        case "done":
+            ProgramStatusController.setStatusAndColors(for: .done, on: update)
+        case "error":
+            ProgramStatusController.setStatusAndColors(for: .error, on: update)
+        case "background":
+            ProgramStatusController.setBackgroundStatusAndColors(on: update)
+        default:
+            return nil
+        }
+        func hex(_ c: iTermSRGBColor) -> String {
+            NSColor(srgbRed: c.r, green: c.g, blue: c.b, alpha: 1).hexStringPreservingColorSpace()
+        }
+        return (hex(update.indicator), hex(update.statusColor))
     }
 
     // Localized display string for a known wire value, else nil.
@@ -137,19 +175,34 @@ class SetTabStatusTrigger: Trigger, iTermColorSettable {
     override func param(byReplacingComboBoxValue value: String, inParam param: Any?) -> Any? {
         let str = (param as? String) ?? ""
         let parts = str.components(separatedBy: Self.separator)
-        let dotColor = parts.count > 0 ? parts[0] : ""
-        let textColor = parts.count > 1 ? parts[1] : ""
+        var dotColor = parts.count > 0 ? parts[0] : ""
+        var textColor = parts.count > 1 ? parts[1] : ""
+        let oldStatusText = parts.count > 2 ? parts[2] : ""
         // When the user picks one of the localized suggestions, store the
         // canonical wire value so priority matching works. Free text is stored
         // as typed.
         let statusText = Self.wireValue(forDisplayString: value) ?? value
+        // Picking a canonical status fills in its standard colors, unless the
+        // user chose their own: only replace colors that are unset or are
+        // still the standard ones for the previous status.
+        if let standard = Self.standardColors(forWireValue: statusText) {
+            let unset = dotColor.isEmpty && textColor.isEmpty
+            let previous = Self.standardColors(forWireValue: oldStatusText)
+            let wasStandard = previous.map { $0.dot == dotColor && $0.text == textColor } ?? false
+            if unset || wasStandard {
+                dotColor = standard.dot
+                textColor = standard.text
+            }
+        }
         return encode(dotColor: dotColor, textColor: textColor, statusText: statusText)
     }
 
     override var isIdempotent: Bool { true }
 
     override func paramAttributedString() -> NSAttributedString? {
-        let statusText = components.2
+        // Show a stored wire value (e.g. "work") as its localized display
+        // string (e.g. "Working"); free text passes through unchanged.
+        let statusText = Self.localizedDisplay(forWireValue: components.2) ?? components.2
         let text = statusText.isEmpty ? String(localized: "SetTabStatusTrigger.NoStatus", defaultValue: "(no status)", comment: "Placeholder shown when no status text is set") : statusText
         let result = NSMutableAttributedString(string: text, attributes: regularAttributes())
 
