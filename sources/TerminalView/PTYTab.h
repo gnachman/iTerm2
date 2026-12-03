@@ -303,9 +303,11 @@ typedef NS_ENUM(NSInteger, iTermHiddenFloatingPanesActivity) {
 - (void)setDvrInSession:(PTYSession*)newSession;
 - (void)showLiveSession:(PTYSession*)liveSession inPlaceOf:(PTYSession*)replaySession;
 
-// An image of the tab’s split panes as laid out, each drawn from its session’s terminal content
-// snapshot. Floating panes are not included. Returns nil if there is nothing to draw.
-- (NSImage *)contentSnapshot;
+// Calls `completion` on the main thread with an image of the tab’s split panes as laid out, each
+// drawn from its session’s preview snapshot, or with nil if there is nothing to draw. Floating
+// panes are not included. The call is made before this method returns unless a pane is a
+// browser, whose picture of its web page arrives later.
+- (void)requestContentSnapshot:(void (^)(NSImage *image))completion;
 
 // Screenshot mode: creates synthetic session for interactive redaction selection
 - (PTYSession *)enterScreenshotModeForSession:(PTYSession *)liveSession;

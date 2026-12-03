@@ -32,7 +32,8 @@ NS_ASSUME_NONNULL_BEGIN
 // Show (building the panel lazily) or update the preview for `session`,
 // positioned relative to `parentFrame` and attached as a child of
 // `parentWindow`. The snapshot is cached by session guid, so calling this
-// repeatedly for the same session does not re-render the grid.
+// repeatedly for the same session does not re-render the grid. A browser
+// session's picture of its web page appears when it arrives, shortly after.
 - (void)showForSession:(PTYSession *)session
                  title:(NSString *)title
                 detail:(NSString *)detail

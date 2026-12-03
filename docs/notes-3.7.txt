@@ -770,3 +770,8 @@ Bug Fixes:
   name that begins with those letters
   together. It now ranks below names that
   contain the letters together anywhere.
+- Open Quickly and AI Chat’s session picker
+  showed a blank preview for a browser
+  session, and so did the Control-Tab Switcher
+  for a tab with a browser pane. They now show
+  the web page.

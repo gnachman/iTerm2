@@ -5,6 +5,7 @@
 
 #import "iTermSessionPreviewPanel.h"
 
+#import "iTerm2SharedARC-Swift.h"
 #import "PTYSession.h"
 #import "PTYTab.h"
 
@@ -44,6 +45,12 @@ static CGFloat iTermSessionPreviewLabelsBlockHeight(void) {
     // Identifies what was most recently snapshotted (a session or a tab), so we
     // don't re-render the grid on every update when the same one stays selected.
     NSString *_cachedKey;
+    // Identifies the session or tab whose picture has been asked for and has
+    // not arrived yet. A browser's picture arrives after it is asked for.
+    NSString *_pendingKey;
+    // The parent frame the panel was last positioned beside, for placing it
+    // again when a picture that arrives late changes its height.
+    NSRect _parentFrame;
     __weak NSWindow *_parentWindow;
 }
 
@@ -118,7 +125,7 @@ static CGFloat iTermSessionPreviewLabelsBlockHeight(void) {
            parentFrame:(NSRect)parentFrame
           parentWindow:(NSWindow *)parentWindow {
     [self showWithCacheKey:session.guid
-                     image:^NSImage *{ return [session terminalContentSnapshot]; }
+              imageRequest:^(void (^completion)(NSImage *)) { [session requestPreviewSnapshot:completion]; }
                      title:title
                     detail:detail
                parentFrame:parentFrame
@@ -132,30 +139,38 @@ static CGFloat iTermSessionPreviewLabelsBlockHeight(void) {
       parentWindow:(NSWindow *)parentWindow {
     // Localization unneeded: a cache key.
     [self showWithCacheKey:[NSString stringWithFormat:@"tab:%d", tab.uniqueId]
-                     image:^NSImage *{ return [tab contentSnapshot]; }
+              imageRequest:^(void (^completion)(NSImage *)) { [tab requestContentSnapshot:completion]; }
                      title:title
                     detail:detail
                parentFrame:parentFrame
               parentWindow:parentWindow];
 }
 
+// imageRequest asks for the picture and passes a block to call with it on the
+// main thread, either before imageRequest returns or later.
 - (void)showWithCacheKey:(NSString *)cacheKey
-                   image:(NSImage *(^NS_NOESCAPE)(void))imageProvider
+            imageRequest:(void (^NS_NOESCAPE)(void (^completion)(NSImage *image)))imageRequest
                    title:(NSString *)title
                   detail:(NSString *)detail
              parentFrame:(NSRect)parentFrame
             parentWindow:(NSWindow *)parentWindow {
     [self buildWindowIfNeeded];
     _parentWindow = parentWindow;
+    _parentFrame = parentFrame;
 
-    if (![cacheKey isEqualToString:_cachedKey]) {
+    if (![cacheKey isEqualToString:_cachedKey] && ![cacheKey isEqualToString:_pendingKey]) {
         // Re-render only when the highlighted item actually changes; the
         // grid render is non-trivial and callers fire on every keystroke.
-        // Only cache the key on a successful render so a transient nil
-        // (e.g. textview not yet laid out) doesn't lock in a blank preview.
-        NSImage *image = imageProvider();
-        _imageView.image = image;
-        _cachedKey = image ? [cacheKey copy] : nil;
+        // The previous item's picture is cleared so that it is not shown
+        // beside this item's labels while this item's picture is pending,
+        // and so is its key, so that going back to it asks for it again.
+        _pendingKey = [cacheKey copy];
+        _cachedKey = nil;
+        _imageView.image = nil;
+        __weak __typeof(self) weakSelf = self;
+        imageRequest(^(NSImage *image) {
+            [weakSelf setImage:image forCacheKey:cacheKey];
+        });
     }
     _titleLabel.stringValue = title ?: @"";
     _detailLabel.stringValue = detail ?: @"";
@@ -166,6 +181,23 @@ static CGFloat iTermSessionPreviewLabelsBlockHeight(void) {
     [self repositionForParentFrame:parentFrame];
     if (!wasVisible) {
         [_window orderFront:nil];
+    }
+}
+
+// Shows a picture that was asked for under cacheKey, unless a picture for a
+// different item has been asked for since. Only a successful render caches
+// the key, so that a transient nil (e.g. textview not yet laid out) doesn't
+// lock in a blank preview.
+- (void)setImage:(NSImage *)image forCacheKey:(NSString *)cacheKey {
+    if (![cacheKey isEqualToString:_pendingKey]) {
+        return;
+    }
+    _pendingKey = nil;
+    _imageView.image = image;
+    _cachedKey = image ? [cacheKey copy] : nil;
+    if (_visible) {
+        // The panel's height follows the picture's aspect ratio.
+        [self repositionForParentFrame:_parentFrame];
     }
 }
 
@@ -221,6 +253,7 @@ static CGFloat iTermSessionPreviewLabelsBlockHeight(void) {
 }
 
 - (void)repositionForParentFrame:(NSRect)parentFrame {
+    _parentFrame = parentFrame;
     if (_window == nil) {
         return;
     }
@@ -267,6 +300,7 @@ static CGFloat iTermSessionPreviewLabelsBlockHeight(void) {
     _detailLabel = nil;
     _visible = NO;
     _cachedKey = nil;
+    _pendingKey = nil;
     _parentWindow = nil;
 }
 
