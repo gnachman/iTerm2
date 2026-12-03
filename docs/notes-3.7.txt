@@ -742,3 +742,7 @@ Bug Fixes:
 - With Size Changes Update Profile on, making
   text bigger or smaller in a browser session
   now saves the page zoom to its profile.
+- Notifications posted by web pages in
+  different browser sessions, or before and
+  after a page reloads, no longer replace or
+  remove each other.

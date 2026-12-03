@@ -390,3 +390,108 @@ final class iTermNotificationControllerClickTests: XCTestCase {
         await waitForTitle("listener and onclick \(notificationID)", in: webView)
     }
 }
+
+// MARK: - Identifiers of notifications posted by web pages
+
+extension iTermNotificationControllerClickTests {
+    // Starts a browser session in a new tab of `fixture` and loads the test
+    // page in it. Returns the session's web view.
+    @MainActor
+    private func makeBrowserSessionShowingTestPage(_ fixture: TerminalWindowTestFixture) async throws -> WKWebView {
+        var profile = fixture.browserProfile
+        // A /dev/null browser keeps its permissions and history in memory.
+        profile[KEY_BROWSER_DEV_NULL] = true
+        profile[KEY_INITIAL_URL] = "about:blank"
+        let browser = fixture.addTab(profile: profile)
+        // A test session runs no program, so the browser is started the way
+        // starting the session's program would start it.
+        XCTAssertTrue(browser.becomeBrowser(configuration: WKWebViewConfiguration(), restorableState: nil))
+        // The session view starts its initial load in a block on the main
+        // queue. A block queued after it runs after it, so the page loaded
+        // below replaces the initial page instead of being replaced by it.
+        await withCheckedContinuation { continuation in
+            DispatchQueue.main.async {
+                continuation.resume()
+            }
+        }
+        let webView = try XCTUnwrap(browser.view?.browserViewController?.webView)
+        try await loadTestPage(in: webView)
+        return webView
+    }
+
+    // Loads the test page into `webView`, replacing what it shows, and waits
+    // for the page to be ready.
+    @MainActor
+    private func loadTestPage(in webView: WKWebView) async throws {
+        // The title is changed first so that waiting for the new page's title
+        // cannot be satisfied by the page that was already loaded.
+        _ = try await webView.callAsyncJavaScript("document.title = 'reloading';", contentWorld: .page)
+        let pageURL = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .appendingPathComponent("Resources/WebNotificationClick/page.html")
+        let html = try String(contentsOf: pageURL, encoding: .utf8)
+        webView.loadHTMLString(html, baseURL: try XCTUnwrap(URL(string: Self.webPageOrigin + "/")))
+        await waitForTitle("waiting", in: webView)
+    }
+
+    // The user notification center replaces a delivered notification that has
+    // the identifier of a new one and removes every notification with the
+    // identifier it is asked to remove. Pages in two browser sessions each
+    // post a notification, and then the first page is loaded again and posts
+    // another. Each of the three must be posted with its own identifier, so
+    // that none replaces or removes another, and a click on a notification
+    // from before the reload is not taken for the newer one.
+    @MainActor
+    func testWebPageNotificationsFromDifferentSessionsAndPageLoadsHaveDistinctIdentifiers() async throws {
+        try XCTSkipUnless(iTermBrowserGateway.browserAllowed(checkIfNo: true), "Browser plugin not installed")
+        let permissions = iTermBrowserPermissionManager(user: .devNull)
+        await permissions.savePermissionDecision(origin: Self.webPageOrigin,
+                                                 permissionType: .notification,
+                                                 decision: .granted)
+        addTeardownBlock { @MainActor in
+            iTermBrowserNotificationHandler.notificationRequestInterceptorForTesting = nil
+            await iTermBrowserPermissionManager(user: .devNull).resetPermission(origin: Self.webPageOrigin,
+                                                                                 permissionType: .notification)
+        }
+        var requests = [UNNotificationRequest]()
+        var expectedRequest: XCTestExpectation?
+        iTermBrowserNotificationHandler.notificationRequestInterceptorForTesting = { request in
+            requests.append(request)
+            expectedRequest?.fulfill()
+        }
+
+        // Has the page in `webView` post a notification, waits for the
+        // request to reach the user notification center, and returns it.
+        func post(from webView: WKWebView) async throws -> UNNotificationRequest {
+            let countBefore = requests.count
+            let posted = expectation(description: "The page posts a notification")
+            expectedRequest = posted
+            let result = try await webView.callAsyncJavaScript("return await postTestNotification();",
+                                                               contentWorld: .page)
+            let notificationID = try XCTUnwrap(result as? String)
+            XCTAssertTrue(notificationID.hasPrefix("iterm_notification_"), notificationID)
+            await fulfillment(of: [posted], timeout: 30)
+            expectedRequest = nil
+            XCTAssertEqual(requests.count, countBefore + 1, "The page posts one notification")
+            let request = try XCTUnwrap(requests.last)
+            XCTAssertEqual(request.content.userInfo[iTermBrowserNotificationHandler.notificationIDUserInfoKey] as? String,
+                           notificationID)
+            return request
+        }
+
+        let fixture = makeFixture()
+        let firstWebView = try await makeBrowserSessionShowingTestPage(fixture)
+        let secondWebView = try await makeBrowserSessionShowingTestPage(fixture)
+
+        let first = try await post(from: firstWebView)
+        let second = try await post(from: secondWebView)
+        try await loadTestPage(in: firstWebView)
+        let afterReload = try await post(from: firstWebView)
+
+        XCTAssertNotEqual(first.identifier, second.identifier,
+                          "Notifications from two sessions have different identifiers")
+        XCTAssertNotEqual(first.identifier, afterReload.identifier,
+                          "Notifications from two loads of a page have different identifiers")
+        XCTAssertNotEqual(second.identifier, afterReload.identifier)
+    }
+}

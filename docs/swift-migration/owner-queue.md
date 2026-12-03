@@ -192,12 +192,17 @@ Things only the owner can do, noted on 2026-11-20 at his request.
    hands-on with a single banner only. Not checked: clicking one of
    several notifications stacked in Notification Center, from one page
    and from pages in different browser sessions, to see that the right
-   session is revealed and the right page's handler runs. Expect
-   surprises from the known bug
-   [bugs/2-wrong-behavior-web-page-notifications-from-different-browser-sessions-replace-each-other.md](bugs/2-wrong-behavior-web-page-notifications-from-different-browser-sessions-replace-each-other.md),
-   by which notifications from different sessions share identifiers and
-   replace each other. Nothing is blocked meanwhile; it needs a test VM
-   of your choosing.
+   session is revealed and the right page's handler runs. The bug by
+   which notifications from different sessions, frames and page loads
+   shared identifiers and replaced each other was fixed on 2026-12-03
+   (test:
+   `testWebPageNotificationsFromDifferentSessionsAndPageLoadsHaveDistinctIdentifiers`
+   in `iTermNotificationControllerClickTests`). What remains is in
+   [bugs/2-wrong-behavior-web-page-notification-clicks-miss-iframes-and-dismissals-miss-the-page.md](bugs/2-wrong-behavior-web-page-notification-clicks-miss-iframes-and-dismissals-miss-the-page.md):
+   a click on an iframe's notification never runs the iframe's handler,
+   dismissing a banner never fires the page's `close` event, and a
+   banner from before a reload now stays and its click runs nothing.
+   Nothing is blocked meanwhile; it needs a test VM of your choosing.
 
 ## Needs a decision
 
