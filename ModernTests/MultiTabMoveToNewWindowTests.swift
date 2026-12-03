@@ -323,7 +323,8 @@ final class MultiTabMoveToNewWindowTests: XCTestCase {
         let destWindow = try XCTUnwrap(dest.window)
 
         XCTAssertTrue(destWindow.isVisible)
-        let ordered = NSApp.orderedWindows.filter(\.isVisible)
+        // Normal-level windows only: a floating window stays in front of them.
+        let ordered = NSApp.orderedWindows.filter { $0.isVisible && $0.level == .normal }
         XCTAssertTrue(ordered.first === destWindow, "the new window is in front of every other: \(ordered)")
         XCTAssertTrue(ordered.contains { $0 === window }, "the old window is still open")
         XCTAssertTrue(iTermController.sharedInstance()?.currentTerminal === dest, "the new window is the current terminal")
