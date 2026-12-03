@@ -27,6 +27,7 @@ typedef NS_ENUM(NSInteger, iTermWarningSelection) {
     kiTermWarningSelection4,  // Fifth passed-in action
     kiTermWarningSelection5,  // Sixth passed-in action
     kiTermWarningSelection6,  // Seventh passed-in action
+    kiTermWarningSelection7,  // Eighth passed-in action
     kItermWarningSelectionError,  // Something went wrong.
 };
 
