@@ -95,35 +95,51 @@ final class TerminalWindowTestFixture {
         AutoresizingFloorAuditor.violationHandler = nil
     }
 
-    private struct WeakWindow {
+    private struct ClosedWindow {
         weak var window: NSWindow?
+        /// How many tests had finished when the window was closed.
+        var testsFinishedBefore: Int
     }
 
     /// Windows closed by fixtures that may not have been freed yet.
-    private static var closedWindows = [WeakWindow]()
+    private static var closedWindows = [ClosedWindow]()
+
+    /// How many tests have finished, counted by `testFinishCounter`.
+    fileprivate static var testsFinished = 0
+    private static let testFinishCounter: TestFinishCounter = {
+        let counter = TestFinishCounter()
+        XCTestObservationCenter.shared.addTestObserver(counter)
+        return counter
+    }()
 
     /// Makes the next fixture wait for `window`, which a test closed itself
     /// (a window a test opened through the app rather than a fixture), to be
     /// freed, like the windows fixtures close.
     static func noteClosedWindow(_ window: NSWindow) {
-        closedWindows.append(WeakWindow(window: window))
+        _ = testFinishCounter
+        closedWindows.append(ClosedWindow(window: window, testsFinishedBefore: testsFinished))
     }
 
     /// A closed window is freed only once the run loop has run, and only if
     /// no newer window has been made first: once one has, the closed window
     /// (with all its views) lives until the test run ends, and every window
     /// made after it is slower to make and lay out than the one before. So
-    /// before making a window, run the run loop until the windows earlier
-    /// fixtures closed are gone. One a test still holds on to is given up on
-    /// after a while rather than waited for forever.
+    /// before making a window, run the run loop until the windows closed in
+    /// earlier tests are gone. A window closed in the current test can't be
+    /// freed until the test ends, because the test's autorelease pool still
+    /// holds references to it, so it is left for the next test's first
+    /// fixture. One a test still holds on to is given up on after a while
+    /// rather than waited for forever.
     private static func waitForClosedWindowsToBeFreed() {
+        let finished = testsFinished
         let deadline = Date(timeIntervalSinceNow: 5)
-        while closedWindows.contains(where: { $0.window != nil }) && Date() < deadline {
+        while closedWindows.contains(where: { $0.testsFinishedBefore < finished && $0.window != nil }) &&
+                Date() < deadline {
             autoreleasepool {
                 _ = RunLoop.main.run(mode: .default, before: Date(timeIntervalSinceNow: 0.01))
             }
         }
-        closedWindows = []
+        closedWindows.removeAll { $0.testsFinishedBefore < finished || $0.window == nil }
     }
 
     private func checkLayoutEngine(_ recorder: LayoutEngineTestSupport.BrokenConstraintRecorder) {
@@ -198,5 +214,14 @@ final class TerminalWindowTestFixture {
     /// The center of a view, in window coordinates.
     func center(of view: NSView) -> NSPoint {
         return view.convert(NSPoint(x: view.bounds.midX, y: view.bounds.midY), to: nil)
+    }
+}
+
+/// Counts finished tests, so the fixture can tell a window closed in an
+/// earlier test (which should be freed by now) from one closed in the
+/// current test (which can't be freed until the test ends).
+private final class TestFinishCounter: NSObject, XCTestObservation {
+    func testCaseDidFinish(_ testCase: XCTestCase) {
+        TerminalWindowTestFixture.testsFinished += 1
     }
 }

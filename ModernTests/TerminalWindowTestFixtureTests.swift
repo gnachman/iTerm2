@@ -66,16 +66,26 @@ final class TerminalWindowTestFixtureTests: XCTestCase {
     func testWindowClosedByThePreviousTestIsFreed() throws {
         try XCTSkipIf(Self.closedWindowCount == 0, "No earlier test of this class ran")
         XCTAssertNil(Self.windowClosedByThePreviousTest)
+        XCTAssertNil(Self.windowClosedBeforeTheFixtureWasReplaced)
     }
+
+    /// A window closed before its fixture is replaced, by
+    /// testReplacingTheFixtureMakesANewWindow.
+    private static weak var windowClosedBeforeTheFixtureWasReplaced: NSWindow?
 
     /// Tests that need a window made with other settings close the fixture
     /// and assign a new one, so the property still holds the closed fixture
-    /// while the new one is made. The closed window is freed all the same.
-    func testWindowClosedBeforeTheFixtureIsReplacedIsFreed() {
-        weak var closedWindow = fixture.window
+    /// while the new one is made. The closed window can't be freed until the
+    /// test ends, so the new fixture doesn't wait for it; the next test's
+    /// fixture does, which testWindowClosedByThePreviousTestIsFreed (sorted
+    /// after this test) checks.
+    func testReplacingTheFixtureMakesANewWindow() {
+        let closedWindow = fixture.window
+        Self.windowClosedBeforeTheFixtureWasReplaced = closedWindow
         fixture.close()
         fixture = TerminalWindowTestFixture()
-        XCTAssertNil(closedWindow)
+        XCTAssertFalse(fixture.window === closedWindow)
+        XCTAssertTrue(fixture.window.isVisible)
     }
 
     func testOpensWindowWithOneSession() {
