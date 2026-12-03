@@ -45,7 +45,15 @@ extension Window {
                 createTab.profileName = profile
             }
             if let command = command {
-                createTab.command = command // deprecated in proto but still functional
+                let customCommand = ITMProfileProperty()
+                customCommand.key = "Custom Command"
+                customCommand.jsonValue = jsonString("Yes")
+                createTab.customProfilePropertiesArray.add(customCommand)
+
+                let launchCommand = ITMProfileProperty()
+                launchCommand.key = "Command"
+                launchCommand.jsonValue = jsonString(command)
+                createTab.customProfilePropertiesArray.add(launchCommand)
             }
             // No window_id = create in new window
 
