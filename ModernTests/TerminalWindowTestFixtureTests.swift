@@ -68,6 +68,16 @@ final class TerminalWindowTestFixtureTests: XCTestCase {
         XCTAssertNil(Self.windowClosedByThePreviousTest)
     }
 
+    /// Tests that need a window made with other settings close the fixture
+    /// and assign a new one, so the property still holds the closed fixture
+    /// while the new one is made. The closed window is freed all the same.
+    func testWindowClosedBeforeTheFixtureIsReplacedIsFreed() {
+        weak var closedWindow = fixture.window
+        fixture.close()
+        fixture = TerminalWindowTestFixture()
+        XCTAssertNil(closedWindow)
+    }
+
     func testOpensWindowWithOneSession() {
         let sessions = fixture.terminal.allSessions() ?? []
         XCTAssertEqual(sessions.count, 1)

@@ -11,9 +11,20 @@ import XCTest
 @testable import iTerm2SharedARC
 
 final class TerminalWindowTestFixture {
-    let terminal: PseudoTerminal
+    /// Released by close(), so that a fixture that outlives its window (as
+    /// when a test assigns a new fixture to the property holding the closed
+    /// one) doesn't keep the window alive.
+    private var openTerminal: PseudoTerminal?
+    private weak var closedTerminal: PseudoTerminal?
     private let profile: [AnyHashable: Any]
     private var brokenConstraintRecorder: LayoutEngineTestSupport.BrokenConstraintRecorder?
+
+    var terminal: PseudoTerminal {
+        guard let terminal = openTerminal ?? closedTerminal else {
+            it_fatalError("The fixture's window was closed and freed")
+        }
+        return terminal
+    }
 
     var window: NSWindow {
         guard let window = terminal.window else {
@@ -50,7 +61,7 @@ final class TerminalWindowTestFixture {
             it_fatalError("Could not create a terminal window")
         }
         self.profile = profile
-        self.terminal = terminal
+        self.openTerminal = terminal
         // Development builds check every layout of a terminal window for a
         // stale frame that would become a minimum window size if the layout
         // engine were engaged. Fail whichever test produced one.
@@ -68,6 +79,9 @@ final class TerminalWindowTestFixture {
 
     /// Closes the window. Call from tearDown.
     func close() {
+        guard openTerminal != nil else {
+            return
+        }
         if let recorder = brokenConstraintRecorder {
             checkLayoutEngine(recorder)
             recorder.stop()
@@ -75,6 +89,8 @@ final class TerminalWindowTestFixture {
         }
         Self.closedWindows.append(WeakWindow(window: window))
         window.close()
+        closedTerminal = openTerminal
+        openTerminal = nil
         AutoresizingFloorAuditor.violationHandler = nil
     }
 
