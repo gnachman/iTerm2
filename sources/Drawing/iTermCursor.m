@@ -109,6 +109,10 @@ const CGFloat iTermHDRCursorMaximumBrightness = 16.0;
     return rect;
 }
 
+- (NSRect)shadowRectForCursorRect:(NSRect)rect {
+    return NSZeroRect;
+}
+
 - (void)drawOutlineOfRect:(NSRect)cursorRect withColor:(NSColor *)color virtualOffset:(CGFloat)virtualOffset {
     [[color colorWithAlphaComponent:0.75] set];
     NSRect rect = cursorRect;
@@ -117,7 +121,7 @@ const CGFloat iTermHDRCursorMaximumBrightness = 16.0;
     rect.origin.y -= frameWidth;
     rect.size.width += frameWidth * 2;
     rect.size.height += frameWidth * 2;
-    iTermFrameRectWithWidthUsingOperation(rect, 0.5, NSCompositingOperationSourceOver, virtualOffset);
+    iTermFrameRectWithWidthUsingOperation(rect, frameWidth, NSCompositingOperationSourceOver, virtualOffset);
 }
 
 - (void)setShadowOverDarkBackground:(BOOL)dark rect:(NSRect)rect virtualOffset:(CGFloat)virtualOffset {
@@ -173,13 +177,18 @@ const CGFloat iTermHDRCursorMaximumBrightness = 16.0;
         [backgroundColor set];
         iTermRectFill(cursorRect, virtualOffset);
         [self applyHDRBoostToRect:cursorRect virtualOffset:virtualOffset];
-        NSRect shadowRect = cursorRect;
-        shadowRect.origin.y -= 1;
-        shadowRect.size.height = 1;
         [self setShadowOverDarkBackground:backgroundColor.isDark
-                                     rect:shadowRect
+                                     rect:[self shadowRectForCursorRect:rect]
                             virtualOffset:virtualOffset];
     }
+}
+
+// One point high, just above the underline.
+- (NSRect)shadowRectForCursorRect:(NSRect)rect {
+    NSRect shadowRect = [self frameForSolidRectangle:rect];
+    shadowRect.origin.y -= 1;
+    shadowRect.size.height = 1;
+    return shadowRect;
 }
 
 @end
@@ -208,11 +217,18 @@ const CGFloat iTermHDRCursorMaximumBrightness = 16.0;
         [backgroundColor set];
         iTermRectFill(cursorRect, virtualOffset);
         [self applyHDRBoostToRect:cursorRect virtualOffset:virtualOffset];
-        NSRect shadowRect = cursorRect;
-        shadowRect.origin.x += NSWidth(shadowRect);
-        shadowRect.size.width = 1;
-        [self setShadowOverDarkBackground:backgroundColor.isDark rect:shadowRect virtualOffset:virtualOffset];
+        [self setShadowOverDarkBackground:backgroundColor.isDark
+                                     rect:[self shadowRectForCursorRect:rect]
+                            virtualOffset:virtualOffset];
     }
+}
+
+// One point wide, just right of the bar.
+- (NSRect)shadowRectForCursorRect:(NSRect)rect {
+    NSRect shadowRect = [self frameForSolidRectangle:rect];
+    shadowRect.origin.x += NSWidth(shadowRect);
+    shadowRect.size.width = 1;
+    return shadowRect;
 }
 
 @end
@@ -336,6 +352,15 @@ const CGFloat iTermHDRCursorMaximumBrightness = 16.0;
         iTermRectFill(rect, virtualOffset);
         [self applyHDRBoostToRect:rect virtualOffset:virtualOffset];
     }
+    if ([self.delegate cursorRefillRect:rect fillColor:backgroundColor virtualOffset:virtualOffset]) {
+        [self applyHDRBoostToRect:rect virtualOffset:virtualOffset];
+    }
+
+    [self.delegate cursorDrawContentBetweenFillAndCharacterAt:coord
+                                                  doubleWidth:doubleWidth
+                                                       inRect:rect
+                                                    fillColor:backgroundColor
+                                                virtualOffset:virtualOffset];
 
     if (screenChar.code) {
         // Draw the character over the cursor. When the cursor is boosted to HDR
@@ -359,6 +384,7 @@ const CGFloat iTermHDRCursorMaximumBrightness = 16.0;
                                    virtualOffset:virtualOffset];
         }
     }
+    [self.delegate cursorDrawContentOverCursorInRect:rect virtualOffset:virtualOffset];
 }
 
 - (void)drawSmartCursorCharacter:(screen_char_t)screenChar

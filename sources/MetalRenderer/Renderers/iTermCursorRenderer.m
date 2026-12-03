@@ -439,8 +439,24 @@ static CGFloat iTermFrameCursorLineWidth(iTermCellRenderConfiguration *cellConfi
 // renderer's blend mode. compositeSourceOver expects premultiplied alpha
 // (sourceRGBBlendFactor == One) so the rgb is scaled too; the default straight
 // alpha blend only needs the alpha component scaled.
-- (void)applyFadeAlpha:(CGFloat)fadeAlpha toDescription:(iTermCursorDescription *)description {
+- (void)applyFadeOfTransientState:(iTermCursorRendererTransientState *)tState
+                    toDescription:(iTermCursorDescription *)description {
+    const CGFloat fadeAlpha = tState.fadeAlpha;
     if (fadeAlpha >= 1.0) {
+        return;
+    }
+    if (tState.fadeOverBackground && tState.fadeBackground) {
+        // Drawn opaque in the cursor's color (which may be an HDR white above 1) mixed over the
+        // cell's background. The background is in the configuration's color space, like the
+        // description's color.
+        NSColor *background = [tState.fadeBackground colorUsingColorSpace:tState.configuration.colorSpace] ?: tState.fadeBackground;
+        const CGFloat fill[4] = { description->color.x, description->color.y, description->color.z, 1 };
+        const CGFloat backgroundComponents[4] = {
+            background.redComponent, background.greenComponent, background.blueComponent, background.alphaComponent
+        };
+        CGFloat mixed[4];
+        [iTermKittyCursorLayering sourceOverFill:fill alpha:fadeAlpha background:backgroundComponents result:mixed];
+        description->color = simd_make_float4(mixed[0], mixed[1], mixed[2], 1);
         return;
     }
     const float a = MAX(0.0, MIN(1.0, (float)fadeAlpha));
@@ -451,11 +467,28 @@ static CGFloat iTermFrameCursorLineWidth(iTermCellRenderConfiguration *cellConfi
     }
 }
 
+// The size of the quad this renderer draws. A box cursor fills its cell.
+- (CGSize)quadSizeWithTransientState:(iTermCursorRendererTransientState *)tState {
+    return iTermBlockCursorFrame(tState.cellConfiguration, tState.coord, tState.doubleWidth, tState.pixelOffset).size;
+}
+
+- (CGRect)viewportFrameWithTransientState:(iTermCursorRendererTransientState *)tState {
+    // The vertex shaders put the quad at the description's origin plus the margins in the
+    // offset buffer (the left margin and the margin below the grid).
+    const iTermCursorDescription description = [self cursorDescriptionWithTransientState:tState];
+    const CGSize size = [self quadSizeWithTransientState:tState];
+    const NSEdgeInsets margins = tState.margins;
+    return CGRectMake(description.origin.x + margins.left,
+                      description.origin.y + margins.top,
+                      size.width,
+                      size.height);
+}
+
 - (void)drawWithFrameData:(iTermMetalFrameData *)frameData
            transientState:(__kindof iTermMetalRendererTransientState *)transientState {
     iTermCursorRendererTransientState *tState = transientState;
     iTermCursorDescription description = [self cursorDescriptionWithTransientState:tState];
-    [self applyFadeAlpha:tState.fadeAlpha toDescription:&description];
+    [self applyFadeOfTransientState:tState toDescription:&description];
     id<MTLBuffer> descriptionBuffer = [_descriptionPool requestBufferFromContext:tState.poolContext
                                                                        withBytes:&description
                                                                   checkIfChanged:YES];
@@ -498,6 +531,12 @@ static CGFloat iTermFrameCursorLineWidth(iTermCellRenderConfiguration *cellConfi
 
 - (CGFloat)underlineCursorHeight {
     return [iTermAdvancedSettingsModel underlineCursorHeight];
+}
+
+- (CGSize)quadSizeWithTransientState:(iTermCursorRendererTransientState *)tState {
+    const int d = tState.doubleWidth ? 2 : 1;
+    return CGSizeMake(tState.cellConfiguration.cellSize.width * d,
+                      [self underlineCursorHeight] * tState.cellConfiguration.scale);
 }
 
 @end
@@ -551,6 +590,11 @@ static CGFloat iTermFrameCursorLineWidth(iTermCellRenderConfiguration *cellConfi
 
 - (CGFloat)barCursorWidth {
     return [iTermAdvancedSettingsModel verticalBarCursorWidth];
+}
+
+- (CGSize)quadSizeWithTransientState:(iTermCursorRendererTransientState *)tState {
+    return CGSizeMake(tState.configuration.scale * [self barCursorWidth],
+                      iTermCursorHeightForCellConfiguration(tState.cellConfiguration));
 }
 
 @end
@@ -648,7 +692,7 @@ static id<MTLBuffer> iTermNewVertexBufferWithBlockCursorQuad(iTermCursorRenderer
     [tState updateTexture];
     tState.vertexBuffer = iTermNewVertexBufferWithBlockCursorQuad(tState, _cellRenderer);
     iTermCursorDescription description = [self cursorDescriptionWithTransientState:tState];
-    [self applyFadeAlpha:tState.fadeAlpha toDescription:&description];
+    [self applyFadeOfTransientState:tState toDescription:&description];
     id<MTLBuffer> descriptionBuffer = [_descriptionPool requestBufferFromContext:tState.poolContext
                                                                        withBytes:&description
                                                                   checkIfChanged:YES];

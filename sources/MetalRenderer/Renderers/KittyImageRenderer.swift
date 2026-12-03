@@ -441,7 +441,31 @@ class KittyImageRendererTransientState: iTermMetalCellRendererTransientState {
         return result
     }
 
-    fileprivate func enumerateOperations(layer: KittyImageLayer, closure: (Operation) -> ()) {
+    // Whether there is anything at all to draw, in any layer.
+    var isEmpty: Bool {
+        return draws.isEmpty && runs.isEmpty
+    }
+
+    // Whether an image of `layer` reaches into `rect`, which is in the viewport's pixels with
+    // the y axis pointing up. Nothing is allocated when there are no kitty images.
+    @objc(hasImageInLayer:intersectingRect:)
+    func hasImage(in layer: KittyImageLayer, intersecting rect: CGRect) -> Bool {
+        guard !isEmpty else {
+            return false
+        }
+        return enumerateOperations(layer: layer, within: rect, findOnly: true) { _ in }
+    }
+
+    // Calls `closure` with what `layer` draws. When `within` is given, in the viewport's pixels
+    // with the y axis pointing up, only what reaches into it is drawn. With `findOnly`, nothing
+    // is drawn: this returns true at the first piece that would be. It returns whether any piece
+    // was found.
+    @discardableResult
+    fileprivate func enumerateOperations(layer: KittyImageLayer,
+                                         within: NSRect? = nil,
+                                         findOnly: Bool = false,
+                                         closure: (Operation) -> ()) -> Bool {
+        var found = false
         DLog("enumerateOperations: layer=\(layer) draws.count=\(draws.count) runs.count=\(runs.count)")
         let overflowHeight = cellConfiguration.cellSize.height * CGFloat(totalScrollbackOverflow)
         for (i, draw) in KittyImageLayers.draws(in: layer, from: drawsPositionedByRuns()).enumerated() {
@@ -451,17 +475,24 @@ class KittyImageRendererTransientState: iTermMetalCellRendererTransientState {
                 DLog("enumerateOperations: draw[\(i)] imageID=\(draw.imageID) - not visible, skipping")
                 continue
             }
-            guard let texture = texture(for: draw) else {
-                DLog("enumerateOperations: draw[\(i)] imageID=\(draw.imageID) - no texture, skipping")
-                continue
-            }
-            DLog("enumerateOperations: draw[\(i)] imageID=\(draw.imageID) (0x\(String(draw.imageID, radix: 16))) - rendering")
             let destinationFrame = Self.quadFrame(destinationFrame: draw.destinationFrame,
                                                   scaledVisibleRect: scaledVisibleRect,
                                                   extraTopMargin: configuration.extraMargins.top,
                                                   leftMargin: margins.left,
                                                   scrollbackOverflowHeight: overflowHeight,
                                                   viewportHeight: CGFloat(configuration.viewportSize.y))
+            if let within, !destinationFrame.intersects(within) {
+                continue
+            }
+            if findOnly {
+                return true
+            }
+            found = true
+            guard let texture = texture(for: draw) else {
+                DLog("enumerateOperations: draw[\(i)] imageID=\(draw.imageID) - no texture, skipping")
+                continue
+            }
+            DLog("enumerateOperations: draw[\(i)] imageID=\(draw.imageID) (0x\(String(draw.imageID, radix: 16))) - rendering")
             let quad = cellRenderer.newQuad(
                 withFrame: destinationFrame,
                 textureFrame: textureFrame(draw),
@@ -475,18 +506,12 @@ class KittyImageRendererTransientState: iTermMetalCellRendererTransientState {
         // Like kitty, draw the placeholder itself above backgrounds and below the cursor,
         // regardless of the z-index on the virtual placement it uses as its source.
         guard layer == .underText else {
-            return
+            return found
         }
         DLog("enumerateOperations: processing \(runs.count) unicode placeholder runs")
         let cellSizePoints = cellConfiguration.cellSize / configuration.scale
         for (i, run) in runs.enumerated() {
             let draw = run.draw
-            let texture = texture(for: draw)
-            guard let texture else {
-                DLog("enumerateOperations: run[\(i)] imageID=\(draw.imageID) - no texture, skipping")
-                continue
-            }
-            DLog("enumerateOperations: run[\(i)] imageID=\(draw.imageID) (0x\(String(draw.imageID, radix: 16))) sourceCoord=\(VT100GridCoordDescription(run.sourceCoord)) destCoord=\(VT100GridCoordDescription(run.destCoord)) - rendering")
             let instructions = iTermKittyPlaceholderDrawInstructionsForSpan(
                 draw.sourceFrame,
                 draw.placementSize,
@@ -499,7 +524,6 @@ class KittyImageRendererTransientState: iTermMetalCellRendererTransientState {
             guard instructions.valid.boolValue else {
                 continue
             }
-            let quadTextureFrame = instructions.sourceRect.flipped(in: draw.image.scaledSize.height) / draw.image.scaledSize
             // destRect is relative to the bottom of the span; dest's y grows down from the top.
             var dest = NSRect(x: instructions.translation.x + instructions.destRect.minX,
                               y: instructions.translation.y - instructions.destRect.maxY,
@@ -507,8 +531,22 @@ class KittyImageRendererTransientState: iTermMetalCellRendererTransientState {
                               height: instructions.destRect.height)
             dest *= configuration.scale
             dest.shiftY(by: margins.bottom)
+            let quadFrame = dest.flipped(in: CGFloat(configuration.viewportSize.y))
+            if let within, !quadFrame.intersects(within) {
+                continue
+            }
+            if findOnly {
+                return true
+            }
+            found = true
+            guard let texture = texture(for: draw) else {
+                DLog("enumerateOperations: run[\(i)] imageID=\(draw.imageID) - no texture, skipping")
+                continue
+            }
+            DLog("enumerateOperations: run[\(i)] imageID=\(draw.imageID) (0x\(String(draw.imageID, radix: 16))) sourceCoord=\(VT100GridCoordDescription(run.sourceCoord)) destCoord=\(VT100GridCoordDescription(run.destCoord)) - rendering")
+            let quadTextureFrame = instructions.sourceRect.flipped(in: draw.image.scaledSize.height) / draw.image.scaledSize
             let quad = cellRenderer.newQuad(
-                withFrame: dest.flipped(in: CGFloat(configuration.viewportSize.y)),
+                withFrame: quadFrame,
                 textureFrame: quadTextureFrame.inverted,
                 poolContext: poolContext)
             closure(Operation(texture: texture,
@@ -516,6 +554,7 @@ class KittyImageRendererTransientState: iTermMetalCellRendererTransientState {
                               destination: instructions.destRect,
                               quad: quad))
         }
+        return found
     }
 
     private func textureFrame(_ draw: iTermKittyImageDraw) -> NSRect {
@@ -604,6 +643,109 @@ class KittyImageRenderer: NSObject, iTermMetalCellRendererProtocol {
                               fragmentBuffers: [:],
                               textures: [ NSNumber(value: iTermTextureIndexPrimary.rawValue): op.texture ])
         }
+    }
+
+    // Draws `layer` again, only inside `rect`, which is in the viewport's pixels with the y axis
+    // pointing up. A block cursor uses this for the images kitty stacks over it. Nothing is
+    // drawn, and nothing is allocated, when no image of the layer reaches into `rect`; the
+    // scissor rectangle is then left as it was.
+    @objc(drawWithFrameData:transientState:layer:clippedToRect:)
+    func draw(with frameData: iTermMetalFrameData,
+              transientState: iTermMetalCellRendererTransientState,
+              layer: KittyImageLayer,
+              clippedTo rect: CGRect) {
+        guard let renderEncoder = frameData.renderEncoder else {
+            return
+        }
+        draw(renderEncoder: renderEncoder, transientState: transientState, layer: layer, clippedTo: rect)
+    }
+
+    func draw(renderEncoder: MTLRenderCommandEncoder,
+              transientState: iTermMetalCellRendererTransientState,
+              layer: KittyImageLayer,
+              clippedTo rect: CGRect) {
+        guard let tState = transientState as? KittyImageRendererTransientState, !tState.isEmpty else {
+            return
+        }
+        let viewportSize = tState.configuration.viewportSize
+        let scissor = Self.scissorRect(for: rect, viewportSize: viewportSize)
+        guard scissor.width > 0 && scissor.height > 0 else {
+            return
+        }
+        var scissorIsSet = false
+        tState.enumerateOperations(layer: layer, within: rect) { op in
+            if !scissorIsSet {
+                scissorIsSet = true
+                renderEncoder.setScissorRect(scissor)
+            }
+            cellRenderer.draw(with: transientState,
+                              renderEncoder: renderEncoder,
+                              numberOfVertices: 6,
+                              numberOfPIUs: 0,
+                              vertexBuffers: [ NSNumber(value: iTermVertexInputIndexVertices.rawValue): op.quad ],
+                              fragmentBuffers: [:],
+                              textures: [ NSNumber(value: iTermTextureIndexPrimary.rawValue): op.texture ])
+        }
+        if scissorIsSet {
+            renderEncoder.setScissorRect(MTLScissorRect(x: 0, y: 0, width: Int(viewportSize.x), height: Int(viewportSize.y)))
+        }
+    }
+
+    // Whether the cursor part `cursorRenderer` draws (the hollow box or a shadow) goes before the
+    // images kitty stacks over it instead of in its usual place after them: whether an image of
+    // that layer overlaps the exact quad the part is drawn in. A quad that only shares an edge
+    // with an image does not count; the legacy renderer uses the same rule. Nothing is
+    // allocated when there are no kitty images.
+    @objc(shouldDrawCursorPart:withRenderer:cursorState:beforeImagesInState:)
+    func shouldDrawCursorPart(_ part: KittyCursorPart,
+                              with cursorRenderer: iTermCursorRenderer,
+                              cursorState: iTermCursorRendererTransientState,
+                              beforeImagesIn imageState: iTermMetalCellRendererTransientState?) -> Bool {
+        guard let imageState = imageState as? KittyImageRendererTransientState, !imageState.isEmpty else {
+            return false
+        }
+        return imageState.hasImage(in: KittyCursorLayering.lowestLayer(over: part),
+                                   intersecting: cursorRenderer.viewportFrame(with: cursorState))
+    }
+
+    // kitty draws a block cursor as its cell's background color, under the images with z from
+    // INT32_MIN / 2 to -1 and the images of Unicode placeholders. Those images were drawn before
+    // the cursor, so after `drawCursor` draws it they are drawn again over it, clipped to it; the
+    // text drawn later still goes over them. A fading cursor over such an image is drawn opaque,
+    // in its color (HDR white included) mixed over the cell's background by the fade alpha, which
+    // the cursor state's fadeBackground holds, so that the image is drawn once over the mixed
+    // color. Nothing more than `drawCursor` is done, and nothing is allocated, when no kitty
+    // image reaches the cursor.
+    @objc(drawBlockCursorWithFrameData:cursorRenderer:cursorState:imageState:drawCursor:)
+    func drawBlockCursor(with frameData: iTermMetalFrameData,
+                         cursorRenderer: iTermCursorRenderer,
+                         cursorState: iTermCursorRendererTransientState,
+                         imageState: iTermMetalCellRendererTransientState?,
+                         drawCursor: () -> Void) {
+        let layer = KittyCursorLayering.lowestLayer(over: .filledBox)
+        let frame = cursorRenderer.viewportFrame(with: cursorState)
+        guard let imageState = imageState as? KittyImageRendererTransientState,
+              imageState.hasImage(in: layer, intersecting: frame) else {
+            drawCursor()
+            return
+        }
+        cursorState.fadeOverBackground = true
+        drawCursor()
+        cursorState.fadeOverBackground = false
+        draw(with: frameData, transientState: imageState, layer: layer, clippedTo: frame)
+    }
+
+    // The scissor rectangle, whose origin is the viewport's top left, that covers every pixel
+    // `rect` touches. `rect` is in the viewport's pixels with the y axis pointing up. The result
+    // is kept inside the viewport, as Metal requires.
+    static func scissorRect(for rect: NSRect, viewportSize: vector_uint2) -> MTLScissorRect {
+        let width = Int(viewportSize.x)
+        let height = Int(viewportSize.y)
+        let left = max(0, min(width, Int(floor(rect.minX))))
+        let right = max(left, min(width, Int(ceil(rect.maxX))))
+        let top = max(0, min(height, Int(floor(CGFloat(height) - rect.maxY))))
+        let bottom = max(top, min(height, Int(ceil(CGFloat(height) - rect.minY))))
+        return MTLScissorRect(x: left, y: top, width: right - left, height: bottom - top)
     }
 
     func createTransientState(forCellConfiguration configuration: iTermCellRenderConfiguration, commandBuffer: any MTLCommandBuffer) -> iTermMetalRendererTransientState? {

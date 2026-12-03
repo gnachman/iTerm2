@@ -35,6 +35,9 @@ class LegacyCursorDrawingTestCase: XCTestCase {
 
     static let cursorColor = NSColor(srgbRed: 0, green: 1, blue: 0, alpha: 1)
     static let cursorTextColor = NSColor(srgbRed: 0, green: 0, blue: 1, alpha: 1)
+    static let selectionColor = NSColor(srgbRed: 0.4, green: 0.4, blue: 0.4, alpha: 1)
+    static let selectedTextColor = NSColor(srgbRed: 1, green: 1, blue: 0, alpha: 1)
+    static let darkCursorColor = NSColor(srgbRed: 0, green: 0.3, blue: 0, alpha: 1)
 
     override func setUp() {
         super.setUp()
@@ -137,6 +140,10 @@ class LegacyCursorDrawingTestCase: XCTestCase {
             if theMode == ColorModeAlternate && theIndex == Int32(ALTSEM_CURSOR) && !isBackground {
                 return LegacyCursorDrawingTestCase.cursorTextColor
             }
+            if isBackground && theMode == ColorModeNormal && theIndex == 1 {
+                // ANSI red (SGR 41), for a cell that is not the default background.
+                return NSColor(srgbRed: 1, green: 0, blue: 0, alpha: 1)
+            }
             return isBackground ? .black : .white
         }
         func drawingHelperFont(forChar ch: UniChar,
@@ -190,16 +197,45 @@ class LegacyCursorDrawingTestCase: XCTestCase {
         }
     }
 
+    // A drawing helper whose cursor is always at one point of a smooth blink's fade.
+    class FadingHelper: iTermTextDrawingHelper {
+        var fadeAlpha: CGFloat = 1
+        var headroom: CGFloat = 1
+        override func cursorBlinkFadeAlpha(forBlinking blinking: Bool) -> CGFloat {
+            return fadeAlpha
+        }
+        override var potentialHDRHeadroom: CGFloat {
+            return headroom
+        }
+    }
+
     // How the screen and the cursor are drawn.
     struct Options {
+        // The smooth blink's alpha, or nil for no smooth blink.
+        var fadeAlpha: CGFloat?
+        var shadow = false
         var cursorVisible = true
+        var virtualOffset: CGFloat = 0
+        // Selects the cursor's cell, shown in selectionColor with selectedTextColor.
+        var selected = false
+        // A dark cursor color, over which the shadow is white instead of black.
+        var darkCursor = false
         var cellSize = LegacyCursorDrawingTestCase.cellSize
         // Pixels per point in the bitmap: 2 for a Retina display.
         var scale = 1
         // The size of the glyphs without the spacing, or nil for spacing of 100%.
         var cellSizeWithoutSpacing: NSSize?
+        // An HDR cursor on a display with this headroom, or nil for none.
+        var hdrHeadroom: CGFloat?
         // A password prompt, at which a key image replaces the cursor.
         var passwordInput = false
+    }
+
+    // The headroom the HDR tests give the display, and the HDR white both renderers then draw.
+    static let hdrHeadroom: CGFloat = 4
+    static var hdrWhite: CGFloat {
+        return iTermCursor.hdrCursorComponentValue(forRequestedBrightness: iTermHDRCursorMaximumBrightness,
+                                                   headroom: hdrHeadroom)
     }
 
     struct Prepared {
@@ -213,13 +249,14 @@ class LegacyCursorDrawingTestCase: XCTestCase {
         var scrollOffset: CGFloat = 0
     }
 
-    // The helper a test draws with. Subclasses override this to add seams.
+    // The helper subclass a test draws with. Subclasses override this to add seams.
     func makeHelper() -> iTermTextDrawingHelper {
-        return iTermTextDrawingHelper()
+        return FadingHelper()
     }
 
     func prepare(_ screen: VT100Screen,
                  cursor: Cursor,
+                 images: Bool,
                  options: Options) -> Prepared {
         let cellSize = options.cellSize
         let width = Int(iTermPreferences.sideMargins()) * 2 + Int(cellSize.width) * Int(Self.columns)
@@ -227,18 +264,25 @@ class LegacyCursorDrawingTestCase: XCTestCase {
         // The scrollback is above the screen in the document, and the screen is what is visible.
         let scrollOffset = cellSize.height * CGFloat(Self.scrollbackLines)
         let frame = NSRect(x: 0, y: 0, width: CGFloat(width), height: CGFloat(height) + scrollOffset)
-        let visibleRect = NSRect(x: 0, y: scrollOffset, width: CGFloat(width), height: CGFloat(height))
+        let visibleRect = NSRect(x: 0, y: scrollOffset, width: CGFloat(width), height: CGFloat(height)).offsetBy(dx: 0, dy: options.virtualOffset)
         let delegate = Delegate(screen: screen, frame: visibleRect)
         delegate.documentFrame = frame
 
         let colorMap = iTermColorMap()
         colorMap.setColor(.black, forKey: kColorMapBackground)
         colorMap.setColor(.white, forKey: kColorMapForeground)
-        colorMap.setColor(Self.cursorColor, forKey: kColorMapCursor)
+        colorMap.setColor(options.darkCursor ? Self.darkCursorColor : Self.cursorColor, forKey: kColorMapCursor)
         colorMap.setColor(Self.cursorTextColor, forKey: kColorMapCursorText)
+        colorMap.setColor(Self.selectionColor, forKey: kColorMapSelection)
+        colorMap.setColor(Self.selectedTextColor, forKey: kColorMapSelectedText)
 
         let fontTable = FontTable(ascii: delegate.font, nonAscii: nil, browserZoom: 1.0)
         let helper = makeHelper()
+        if let fadeAlpha = options.fadeAlpha {
+            helper.cursorSmoothBlink = true
+            (helper as? FadingHelper)?.fadeAlpha = fadeAlpha
+        }
+        helper.cursorShadow = options.shadow
         helper.delegate = delegate
         helper.cellSize = cellSize
         helper.cellSizeWithoutSpacing = options.cellSizeWithoutSpacing ?? cellSize
@@ -261,17 +305,37 @@ class LegacyCursorDrawingTestCase: XCTestCase {
         helper.highlightedBlockLineRange = NSRange(location: NSNotFound, length: 0)
         helper.copyModeCursorCoord = VT100GridCoord(x: -1, y: -1)
         helper.dropLine = -1
+        helper.kittyImageDraws = images ? (screen.kittyImageDraws() ?? []) : []
         helper.isCursorVisible = options.cursorVisible
         helper.cursorType = cursor.type
         helper.cursorCoord = Self.cursorCoord
         helper.shouldDrawFilledInCursor = cursor.focused
         helper.passwordInput = options.passwordInput
+        if options.selected {
+            let selection = iTermSelection()
+            // Selections are in absolute lines, which count the scrollback.
+            let line = Int64(Self.cursorCoord.y + Self.scrollbackLines)
+            let range = VT100GridAbsCoordRangeMake(Self.cursorCoord.x, line,
+                                                   Self.cursorCoord.x + 1, line)
+            // A box selection, because a character selection asks a delegate, which these tests
+            // do not have, for the nulls at the ends of lines.
+            selection.add(iTermSubSelection(absRange: VT100GridAbsWindowedRangeMake(range, 0, 0),
+                                            mode: .kiTermSelectionModeBox,
+                                            width: Self.columns))
+            helper.selection = selection
+            helper.useSelectedTextColor = true
+            helper.isFrontTextView = true
+        }
+        if let headroom = options.hdrHeadroom {
+            helper.hdrCursorEnabled = true
+            (helper as? FadingHelper)?.headroom = headroom
+        }
         return Prepared(helper: helper, delegate: delegate, frame: frame, visibleRect: visibleRect, width: width, height: height,
                         scrollOffset: scrollOffset)
     }
 
     // Draws the screen into `context`, which has the bitmap's size, as the view draws it.
-    func draw(_ prepared: Prepared, in context: NSGraphicsContext) {
+    func draw(_ prepared: Prepared, in context: NSGraphicsContext, virtualOffset: CGFloat) {
         NSGraphicsContext.saveGraphicsState()
         NSGraphicsContext.current = context
         // The renderer draws in a flipped view's coordinates, with y = 0 at the top.
@@ -286,7 +350,7 @@ class LegacyCursorDrawingTestCase: XCTestCase {
         prepared.helper.drawTextViewContent(in: rect,
                                             rectsPtr: &rect,
                                             rectCount: 1,
-                                            virtualOffset: 0)
+                                            virtualOffset: virtualOffset)
         context.flushGraphics()
         NSGraphicsContext.restoreGraphicsState()
         withExtendedLifetime(prepared.delegate) {}
@@ -305,11 +369,14 @@ class LegacyCursorDrawingTestCase: XCTestCase {
                       height: cellHeight * 3)
     }
 
-    // Renders the whole screen into a bitmap with options.scale pixels per point.
+    // Renders the whole screen into a bitmap with options.scale pixels per point. With `images`
+    // false the screen's kitty images are left out. With a nonzero virtual offset the view's coordinates
+    // start that far above the bitmap's top.
     func render(_ screen: VT100Screen,
                 cursor: Cursor,
+                images: Bool = false,
                 options: Options = Options()) -> NSBitmapImageRep {
-        let prepared = prepare(screen, cursor: cursor, options: options)
+        let prepared = prepare(screen, cursor: cursor, images: images, options: options)
         let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil,
                                       pixelsWide: prepared.width * options.scale,
                                       pixelsHigh: prepared.height * options.scale,
@@ -321,8 +388,35 @@ class LegacyCursorDrawingTestCase: XCTestCase {
                                       bytesPerRow: 0,
                                       bitsPerPixel: 0)!
         bitmap.size = prepared.visibleRect.size
-        draw(prepared, in: NSGraphicsContext(bitmapImageRep: bitmap)!)
+        draw(prepared, in: NSGraphicsContext(bitmapImageRep: bitmap)!, virtualOffset: options.virtualOffset)
         return bitmap
+    }
+
+    // The same into an extended-range floating-point bitmap, so HDR values above 1 are kept.
+    // Returns each pixel's premultiplied red, green and blue, as it looks over black.
+    func renderExtended(_ screen: VT100Screen,
+                        cursor: Cursor,
+                        images: Bool = false,
+                        options: Options = Options()) -> (Pixel) -> RGB {
+        let prepared = prepare(screen, cursor: cursor, images: images, options: options)
+        let colorSpace = CGColorSpace(name: CGColorSpace.extendedSRGB)!
+        let bitmapInfo = CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.floatComponents.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
+        let cgContext = CGContext(data: nil,
+                                  width: prepared.width,
+                                  height: prepared.height,
+                                  bitsPerComponent: 32,
+                                  bytesPerRow: prepared.width * 16,
+                                  space: colorSpace,
+                                  bitmapInfo: bitmapInfo)!
+        draw(prepared, in: NSGraphicsContext(cgContext: cgContext, flipped: false), virtualOffset: options.virtualOffset)
+        let data = cgContext.data!.assumingMemoryBound(to: Float.self)
+        let width = prepared.width
+        let pixels = Array(UnsafeBufferPointer(start: data, count: width * prepared.height * 4))
+        return { pixel in
+            // The context's first row in memory is the top of the drawing.
+            let i = (pixel.y * width + pixel.x) * 4
+            return (CGFloat(pixels[i]), CGFloat(pixels[i + 1]), CGFloat(pixels[i + 2]))
+        }
     }
 
     struct Pixel: Hashable, CustomStringConvertible {
@@ -332,6 +426,10 @@ class LegacyCursorDrawingTestCase: XCTestCase {
     }
 
     typealias RGB = (r: CGFloat, g: CGFloat, b: CGFloat)
+
+    static func mix(_ a: RGB, _ b: RGB, _ t: CGFloat) -> RGB {
+        return (a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t)
+    }
 
     static func close(_ a: RGB, _ b: RGB, _ tolerance: CGFloat) -> Bool {
         return abs(a.r - b.r) < tolerance && abs(a.g - b.g) < tolerance && abs(a.b - b.b) < tolerance
@@ -347,10 +445,32 @@ class LegacyCursorDrawingTestCase: XCTestCase {
         return (color.redComponent * a, color.greenComponent * a, color.blueComponent * a)
     }
 
-    // The cursor's color is recognized by its hue, so that a cursor drawn at a lower alpha
-    // counts too.
+    // A fading cursor is drawn at a lower alpha, so its color is recognized by its hue.
     static func isCursorColor(_ c: RGB) -> Bool {
         return c.g > 0.05 && c.r < c.g * 0.3 && c.b < c.g * 0.3
+    }
+
+    static func isImageColor(_ c: RGB) -> Bool {
+        return c.r > 0.95 && c.g < 0.05 && c.b < 0.05
+    }
+
+    static func isCursorTextColor(_ c: RGB) -> Bool {
+        return c.b > 0.5 && c.r < 0.3 && c.g < 0.3
+    }
+
+    // The pixels of the cursor's cell, `cells` cells wide. The renderer puts the text of column n
+    // at the side margin plus n cell widths and row n at n cell heights, with no top margin in
+    // this drawing.
+    func cursorCell(width cells: Int = 1, cellSize: NSSize = cellSize) -> [Pixel] {
+        let left = Int(iTermPreferences.sideMargins()) + Int(cellSize.width) * Int(Self.cursorCoord.x)
+        let top = Int(cellSize.height) * Int(Self.cursorCoord.y)
+        var result = [Pixel]()
+        for y in top..<(top + Int(cellSize.height)) {
+            for x in left..<(left + Int(cellSize.width) * cells) {
+                result.append(Pixel(x: x, y: y))
+            }
+        }
+        return result
     }
 
     // The widths of a hollow box's four lines (left, right, top, bottom) through the middle of
@@ -409,6 +529,7 @@ class MetalCursorDrawingTestCase: XCTestCase {
     // `cellPointsWithoutSpacing` is the glyphs' size, smaller than the cell for spacing above
     // 100%, or nil for 100%.
     func configuration(scale: CGFloat,
+                       headroom: CGFloat = 1,
                        cellPoints: CGSize = cellPoints,
                        cellPointsWithoutSpacing: CGSize? = nil) -> iTermCellRenderConfiguration {
         let cellSize = CGSize(width: cellPoints.width * scale, height: cellPoints.height * scale)
@@ -420,7 +541,7 @@ class MetalCursorDrawingTestCase: XCTestCase {
                                                          scale: scale,
                                                          hasBackgroundImage: false,
                                                          extraMargins: NSEdgeInsetsZero,
-                                                         maximumExtendedDynamicRangeColorComponentValue: 1,
+                                                         maximumExtendedDynamicRangeColorComponentValue: headroom,
                                                          colorSpace: NSColorSpace.sRGB,
                                                          rightExtraPixels: 0,
                                                          panelReservationPixels: 0,
@@ -429,7 +550,7 @@ class MetalCursorDrawingTestCase: XCTestCase {
                                                          cellSizeWithoutSpacing: cellSizeWithoutSpacing,
                                                          gridSize: Self.gridSize,
                                                          usingIntermediatePass: false)
-        // Half floats, as the driver uses with the HDR cursor on.
+        // Half floats, as the driver uses with the HDR cursor on, so HDR values stay above 1.
         configuration.framebufferPixelFormat = .rgba16Float
         return configuration
     }
@@ -466,23 +587,40 @@ class MetalCursorDrawingTestCase: XCTestCase {
         return abs(a.r - b.r) < tolerance && abs(a.g - b.g) < tolerance && abs(a.b - b.b) < tolerance
     }
 
+    static func isRed(_ c: RGB) -> Bool {
+        return c.r > 0.95 && c.g < 0.05 && c.b < 0.05
+    }
+
     enum Cursor {
         case block
         case hollow
+        case underlineShadow
+        case barShadow
     }
 
     struct Options {
+        var fadeAlpha: CGFloat = 1
         var doubleWidth = false
         var scale: CGFloat = 1
+        // The color painted under everything: the cell's background.
+        var background: RGB = (0, 0, 0)
+        var darkCursor = false
         var cursorVisible = true
         var cellPoints = MetalCursorDrawingTestCase.cellPoints
         var cellPointsWithoutSpacing: CGSize?
+        // An HDR cursor on a display with this headroom, or nil for none.
+        var hdrHeadroom: CGFloat?
+        // Whether the cell has the default background, which the GPU renderer gives alpha 0 in
+        // the cell's background color and paints as the default background color.
+        var defaultBackgroundCell = true
     }
 
     func cursorRenderer(_ cursor: Cursor) -> iTermCursorRenderer {
         switch cursor {
         case .block: return iTermCursorRenderer.newBlockCursorRenderer(with: device)
         case .hollow: return iTermCursorRenderer.newFrameCursorRenderer(with: device)
+        case .underlineShadow: return iTermCursorRenderer.newHorizontalShadowCursorRenderer(with: device)
+        case .barShadow: return iTermCursorRenderer.newVerticalShadowCursorRenderer(with: device)
         }
     }
 
@@ -501,6 +639,7 @@ class MetalCursorDrawingTestCase: XCTestCase {
     // `renderer`, when given, draws the cursor instead of a new one.
     func beginFrame(_ cursor: Cursor, options: Options, renderer givenRenderer: iTermCursorRenderer? = nil) throws -> Frame {
         let configuration = configuration(scale: options.scale,
+                                          headroom: options.hdrHeadroom ?? 1,
                                           cellPoints: options.cellPoints,
                                           cellPointsWithoutSpacing: options.cellPointsWithoutSpacing)
 
@@ -510,7 +649,13 @@ class MetalCursorDrawingTestCase: XCTestCase {
                                                                       commandBuffer: commandBuffer) as? iTermCursorRendererTransientState)
         cursorState.coord = Self.cursorCoord
         cursorState.doubleWidth = options.doubleWidth
-        cursorState.color = NSColor(srgbRed: 0, green: 1, blue: 0, alpha: 1)
+        // A shadow is gray over a dark cursor color and black over a light one.
+        cursorState.color = options.darkCursor ? NSColor(srgbRed: 0, green: 0.3, blue: 0, alpha: 1) : NSColor(srgbRed: 0, green: 1, blue: 0, alpha: 1)
+        cursorState.fadeAlpha = options.fadeAlpha
+        if options.hdrHeadroom != nil {
+            cursorState.useHDRCursor = true
+            cursorState.hdrBrightness = iTermHDRCursorMaximumBrightness
+        }
 
         let width = Int(configuration.viewportSize.x)
         let height = Int(configuration.viewportSize.y)
@@ -524,7 +669,10 @@ class MetalCursorDrawingTestCase: XCTestCase {
         let pass = MTLRenderPassDescriptor()
         pass.colorAttachments[0].texture = target
         pass.colorAttachments[0].loadAction = .clear
-        pass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 1)
+        pass.colorAttachments[0].clearColor = MTLClearColor(red: Double(options.background.r),
+                                                            green: Double(options.background.g),
+                                                            blue: Double(options.background.b),
+                                                            alpha: 1)
         pass.colorAttachments[0].storeAction = .store
         let encoder = try XCTUnwrap(commandBuffer.makeRenderCommandEncoder(descriptor: pass))
         // The same viewport iTermMetalFrameData gives every encoder.

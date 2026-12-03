@@ -657,3 +657,10 @@ Bug Fixes:
   place of the cursor at a password prompt no
   longer switches between its light and dark
   versions while the cursor blinks.
+- The cursor is now layered with kitty graphics
+  images as in kitty: images over the text
+  cover it, a block cursor is also covered by
+  images placed under the text, but not by
+  those placed under background colors, and an
+  underline or bar cursor is no longer hidden
+  by an image shown with Unicode placeholders.

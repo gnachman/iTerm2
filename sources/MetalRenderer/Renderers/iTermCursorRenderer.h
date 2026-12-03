@@ -40,6 +40,11 @@ CGRect iTermBlockCursorFrame(iTermCellRenderConfiguration *cellConfiguration,
 @property (nonatomic) CGFloat hdrBrightness;
 // Opacity in [0, 1] for smooth blink fading. Defaults to 1.
 @property (nonatomic) CGFloat fadeAlpha;
+// The cell's background color under the cursor. With fadeOverBackground the cursor is drawn
+// opaque, in its color (HDR white included) mixed over this color by fadeAlpha, instead of at
+// fadeAlpha over whatever was drawn before it.
+@property (nonatomic, strong, nullable) NSColor *fadeBackground;
+@property (nonatomic) BOOL fadeOverBackground;
 @end
 
 @interface iTermCursorRenderer : NSObject<iTermMetalCellRenderer>
@@ -56,6 +61,9 @@ CGRect iTermBlockCursorFrame(iTermCellRenderConfiguration *cellConfiguration,
 + (iTermCopyModeCursorRenderer *)newCopyModeCursorRendererWithDevice:(id<MTLDevice>)device;
 
 - (instancetype)init NS_UNAVAILABLE;
+
+// Where this renderer draws for `tState`, in the viewport's pixels with the y axis pointing up.
+- (CGRect)viewportFrameWithTransientState:(iTermCursorRendererTransientState *)tState;
 
 @end
 

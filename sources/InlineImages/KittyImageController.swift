@@ -3780,6 +3780,165 @@ class KittyImageLayers: NSObject {
     }
 }
 
+// The parts a cursor is drawn in, as far as how kitty images layer with them goes.
+@objc(iTermKittyCursorPart)
+enum KittyCursorPart: Int {
+    // A block cursor in a focused window, which kitty draws as its cell's background color.
+    // (Underline and bar cursors are drawn under the images over the text and over the
+    // placeholder images in both renderers, so no layering decision asks about them.)
+    case filledBox
+    // The hollow box of an unfocused window, which kitty also draws with the text.
+    case hollowBox
+    // iTerm2's cursor shadow and its outline around underline and bar cursors. kitty has
+    // neither; they go with the cursor they belong to.
+    case shadow
+    case outline
+}
+
+// A part of the cursor drawn after the text by the GPU renderer.
+@objc(iTermCursorPartDrawnAfterText)
+enum CursorPartDrawnAfterText: Int {
+    case none
+    case hollowBox
+    case horizontalShadow
+    case verticalShadow
+}
+
+@objc(iTermKittyCursorLayering)
+class KittyCursorLayering: NSObject {
+    // The lowest layer of kitty images drawn over `part`. Every layer above it is over the part
+    // too, and every layer below it is under the part. Both renderers ask this when deciding
+    // which images to draw over, or before, each part of the cursor.
+    @objc(lowestLayerOverPart:)
+    static func lowestLayer(over part: KittyCursorPart) -> KittyImageLayer {
+        switch part {
+        case .filledBox:
+            return .underText
+        case .hollowBox, .shadow, .outline:
+            return .overText
+        }
+    }
+
+    // `fill` drawn with source-over at `alpha` over `background`, as one color that can be drawn
+    // in their place: red, green, blue and alpha, not premultiplied, in the color space of the
+    // inputs. Components above 1, as in an HDR white, are kept. The result's alpha is what
+    // source-over gives, so a see-through background stays partly see-through.
+    static func sourceOver(fill: [CGFloat], alpha: CGFloat, background: [CGFloat]) -> [CGFloat] {
+        let a = max(0, min(1, alpha)) * fill[3]
+        let backgroundWeight = max(0, min(1, background[3])) * (1 - a)
+        let total = a + backgroundWeight
+        guard total > 0 else {
+            return [0, 0, 0, 0]
+        }
+        var result = (0..<3).map { (fill[$0] * a + background[$0] * backgroundWeight) / total }
+        result.append(total)
+        return result
+    }
+
+    // The same for callers in Objective-C: `fill`, `background` and `result` each hold red,
+    // green, blue and alpha.
+    @objc(sourceOverFill:alpha:background:result:)
+    static func sourceOver(fill: UnsafePointer<CGFloat>,
+                           alpha: CGFloat,
+                           background: UnsafePointer<CGFloat>,
+                           result: UnsafeMutablePointer<CGFloat>) {
+        let mixed = sourceOver(fill: Array(UnsafeBufferPointer(start: fill, count: 4)),
+                               alpha: alpha,
+                               background: Array(UnsafeBufferPointer(start: background, count: 4)))
+        for i in 0..<4 {
+            result[i] = mixed[i]
+        }
+    }
+
+    // The same for colors. The result is in `fill`'s color space, so a color outside sRGB is not
+    // clamped.
+    @objc(colorByDrawingColor:withAlpha:overColor:)
+    static func color(drawing fill: NSColor, alpha: CGFloat, over background: NSColor) -> NSColor {
+        // A color that is not in an RGB space (a gray, or a named catalog color) is mixed in
+        // the background's space when that is RGB, or in sRGB.
+        let backgroundIsRGB = background.type == .componentBased && background.colorSpace.colorSpaceModel == .rgb
+        let fallbackSpace = backgroundIsRGB ? background.colorSpace : NSColorSpace.sRGB
+        var fg = fill.usingType(.componentBased) ?? fill
+        if fg.type != .componentBased || fg.colorSpace.colorSpaceModel != .rgb {
+            fg = fill.usingColorSpace(fallbackSpace) ?? fg
+        }
+        guard fg.type == .componentBased, fg.numberOfComponents == 4 else {
+            DLog("Cannot mix the cursor color \(fill); drawing it unmixed")
+            return fill
+        }
+        let space = fg.colorSpace
+        var fgComponents = [CGFloat](repeating: 0, count: 4)
+        fg.getComponents(&fgComponents)
+        var bgComponents: [CGFloat] = [0, 0, 0, 0]
+        if let bg = background.usingColorSpace(space), bg.numberOfComponents == 4 {
+            bg.getComponents(&bgComponents)
+        }
+        let result = sourceOver(fill: fgComponents, alpha: alpha, background: bgComponents)
+        return NSColor(colorSpace: space, components: result, count: 4)
+    }
+
+    // The color the GPU renderer paints in a cell whose background is `cellBackground`, which
+    // has alpha 0 for the default background: the background renderer draws it over
+    // `defaultBackground` (iTermBlendColors in iTermBackgroundColor.metal, the same blend as
+    // sourceOver at full alpha). A fading block cursor is mixed over this. Each argument holds
+    // red, green, blue and alpha in `colorSpace`.
+    @objc(fadeBackgroundForCellBackground:defaultBackground:colorSpace:)
+    static func fadeBackground(cellBackground: UnsafePointer<CGFloat>,
+                               defaultBackground: UnsafePointer<CGFloat>,
+                               colorSpace: NSColorSpace) -> NSColor {
+        let painted = sourceOver(fill: Array(UnsafeBufferPointer(start: cellBackground, count: 4)),
+                                 alpha: 1,
+                                 background: Array(UnsafeBufferPointer(start: defaultBackground, count: 4)))
+        return NSColor(colorSpace: colorSpace, components: painted, count: 4)
+    }
+
+    // Which part of the cursor the GPU renderer draws after the text and the images over the
+    // text, and so may have to move before those images: the hollow box of an unfocused window
+    // or the shadow of an underline or bar cursor. None for a hidden cursor, the password key,
+    // or copy mode. (In copy mode the GPU renderer still draws the shadow and the hollow box
+    // after the text, though the legacy renderer draws neither; this leaves that alone.)
+    @objc(partDrawnAfterTextForCursorType:frameOnly:shadow:visible:password:copyMode:)
+    static func partDrawnAfterText(cursorType: ITermCursorType,
+                                   frameOnly: Bool,
+                                   shadow: Bool,
+                                   visible: Bool,
+                                   password: Bool,
+                                   copyMode: Bool) -> CursorPartDrawnAfterText {
+        guard visible, !password, !copyMode else {
+            return .none
+        }
+        switch cursorType {
+        case .CURSOR_UNDERLINE:
+            return shadow ? .horizontalShadow : .none
+        case .CURSOR_VERTICAL:
+            return shadow ? .verticalShadow : .none
+        case .CURSOR_BOX:
+            return frameOnly ? .hollowBox : .none
+        case .CURSOR_DEFAULT:
+            return .none
+        @unknown default:
+            return .none
+        }
+    }
+
+    // The kitty cursor part a part drawn after the text is.
+    @objc(kittyCursorPartForPartDrawnAfterText:)
+    static func kittyCursorPart(for part: CursorPartDrawnAfterText) -> KittyCursorPart {
+        switch part {
+        case .none:
+            // Nothing is drawn after the text, so callers do not ask. The hollow box's answer is
+            // as harmless as any.
+            DLog("Asked for the kitty cursor part of a part that is not drawn")
+            return .hollowBox
+        case .hollowBox:
+            return .hollowBox
+        case .horizontalShadow, .verticalShadow:
+            return .shadow
+        }
+    }
+
+}
+
 extension iTermKittyImageDraw {
     override var description: String {
         return "<iTermKittyImageDraw: \(it_addressString) dest=\(destinationFrame) source=\(sourceFrame) index=\(index) zIndex=\(zIndex) virtual=\(virtual) placement=\(placementID) image=\(imageID) placementSize=\(placementSize) imageUniqueID=\(imageUniqueID)>"
