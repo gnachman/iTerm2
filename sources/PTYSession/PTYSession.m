@@ -566,6 +566,13 @@ typedef NS_ENUM(NSUInteger, PTYSessionTurdType) {
     // This ensures Edit Session color changes are preserved through escape sequence set/reset cycles.
     NSMutableDictionary *_preEscapeSequenceColors;
 
+    // The profile keys that color preset escape sequences wrote, in either format, plus the keys
+    // that a reset wrote the profile's color to while a preset's separate light and dark colors
+    // setting was in effect. Once every color a program can reset has been reset, these keys get
+    // their remembered values back together with the setting. Values that other escape sequences
+    // remembered (a tab color, for example) stay in _preEscapeSequenceColors for their own resets.
+    NSMutableSet<NSString *> *_colorKeysToRestoreWithSeparateColorsSetting;
+
     // A digital video recorder for this session that implements the instant replay feature. These
     // are non-null while showing instant replay.
     DVR *_dvr;
@@ -1360,6 +1367,7 @@ ITERM_WEAKLY_REFERENCEABLE
     [_profile release];
     [_overriddenFields release];
     [_preEscapeSequenceColors release];
+    [_colorKeysToRestoreWithSeparateColorsSetting release];
     _pasteHelper.delegate = nil;
     [_pasteHelper release];
     _nonTextPasteHelper.delegate = nil;
@@ -6180,7 +6188,7 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
     if (!settings) {
         return;
     }
-    const BOOL presetUsesModes = settings[KEY_FOREGROUND_COLOR COLORS_LIGHT_MODE_SUFFIX] != nil;
+    const BOOL presetUsesModes = iTermColorPresetHasModes(settings);
     for (NSString *colorName in [ProfileModel colorKeysWithModes:presetUsesModes]) {
         iTermColorDictionary *colorDict = [settings iterm_presetColorWithName:colorName];
         if (colorDict) {
@@ -18918,6 +18926,7 @@ static NSUInteger PTYSessionMinimumTurdLength(PTYSessionTurdType turdType) {
 // color settings.
 - (void)forgetPreEscapeSequenceColors {
     [_preEscapeSequenceColors removeAllObjects];
+    [_colorKeysToRestoreWithSeparateColorsSetting removeAllObjects];
 }
 
 - (BOOL)setProfile:(NSDictionary *)newProfile
@@ -19404,6 +19413,164 @@ static NSString *PTYSessionDECRQCRANoLabel(void) {
     return NO;
 }
 
+// The base keys of the colors that a program can reset one at a time with an
+// escape sequence, the same colors that -terminalResetColor: in
+// VT100ScreenMutableState+TerminalDelegate.m passes on to
+// -screenResetColorWithColorMapKey:profileKey:dark:.
+- (NSArray<NSString *> *)colorBaseKeysResettableByEscapeSequence {
+    return [iTermColorMap baseProfileKeysResettableByEscapeSequence];
+}
+
+// The variants of a color that a profile's colors are read from: the Light and
+// Dark variants when it uses separate colors for light and dark mode, or else
+// the base key.
+- (NSArray<NSString *> *)colorVariantKeysForBaseKey:(NSString *)baseKey
+                                 readWithSeparateColors:(BOOL)separate {
+    if (separate) {
+        return @[ [baseKey stringByAppendingString:COLORS_LIGHT_MODE_SUFFIX],
+                  [baseKey stringByAppendingString:COLORS_DARK_MODE_SUFFIX] ];
+    }
+    return @[ baseKey ];
+}
+
+// Returns YES if some color a program can reset still has a remembered value
+// in a variant that is read under the given separate colors setting. Resetting
+// a color while the session's setting differs from the remembered one uses up
+// the remembered values of exactly those variants, so this says whether some
+// color changed by an escape sequence is still waiting for its reset.
+- (BOOL)hasResettableColorBaselineReadWithSeparateColors:(BOOL)separate {
+    for (NSString *baseKey in [self colorBaseKeysResettableByEscapeSequence]) {
+        for (NSString *key in [self colorVariantKeysForBaseKey:baseKey readWithSeparateColors:separate]) {
+            if (_preEscapeSequenceColors[key]) {
+                return YES;
+            }
+        }
+    }
+    return NO;
+}
+
+// Resets one color while the session's separate light and dark colors setting
+// differs from the remembered one, which a color preset escape sequence causes.
+//
+// The variants that the remembered setting reads get their remembered values
+// back. The variants that the session's current setting reads, which are the
+// ones drawn now, get the color the profile shows: with separate colors on,
+// the profile's light mode color and dark mode color; with them off there is
+// only one color, so it is the profile's color for the appearance given by
+// `dark`. The remembered values of those variants are kept, so that putting
+// the setting back later restores them exactly.
+//
+// Once no color a program can reset is left waiting for its reset, the
+// remembered setting and the remembered values of every key a preset wrote
+// (including bold, link, badge and the other colors no escape sequence resets)
+// are put back too, so the colors the presets changed look like the profile
+// again. Values remembered for other escape sequences, such as a tab color set
+// with OSC 6, are left for their own resets.
+//
+// Returns NO and changes nothing if no variant of the color has a remembered
+// value, meaning no escape sequence changed it.
+- (BOOL)resetColorWithBaseKey:(NSString *)baseKey
+       separateColorsBaseline:(BOOL)baselineUsesSeparateColors
+                         dark:(BOOL)dark {
+    // The profile as it was before the escape sequences, as far as this color
+    // and the setting go.
+    NSMutableDictionary *baselineProfile = [[_profile mutableCopy] autorelease];
+    BOOL found = NO;
+    for (NSString *key in [self colorVariantKeysForBaseKey:baseKey]) {
+        id baseline = _preEscapeSequenceColors[key];
+        if (!baseline) {
+            continue;
+        }
+        found = YES;
+        if ([baseline isKindOfClass:[NSNull class]]) {
+            [baselineProfile removeObjectForKey:key];
+        } else {
+            baselineProfile[key] = baseline;
+        }
+    }
+    if (!found) {
+        return NO;
+    }
+    baselineProfile[KEY_USE_SEPARATE_COLORS_FOR_LIGHT_AND_DARK_MODE] = @(baselineUsesSeparateColors);
+
+    NSMutableDictionary *values = [NSMutableDictionary dictionary];
+    for (NSString *key in [self colorVariantKeysForBaseKey:baseKey readWithSeparateColors:baselineUsesSeparateColors]) {
+        id baseline = _preEscapeSequenceColors[key];
+        if (baseline) {
+            values[key] = baseline;
+            [_preEscapeSequenceColors removeObjectForKey:key];
+        }
+    }
+
+    NSMutableDictionary *baselinesToKeep = [NSMutableDictionary dictionary];
+    NSArray<NSString *> *drawnKeys = [self colorVariantKeysForBaseKey:baseKey
+                                               readWithSeparateColors:!baselineUsesSeparateColors];
+    if (!_colorKeysToRestoreWithSeparateColorsSetting) {
+        _colorKeysToRestoreWithSeparateColorsSetting = [[NSMutableSet alloc] init];
+    }
+    for (NSString *key in drawnKeys) {
+        if (!_preEscapeSequenceColors[key] && [_colorKeysToRestoreWithSeparateColorsSetting containsObject:key]) {
+            // A preset wrote this key, and its remembered value is gone because the user set
+            // this color for the session since. Keep the user's color.
+            continue;
+        }
+        baselinesToKeep[key] = _preEscapeSequenceColors[key] ?: (_profile[key] ?: [NSNull null]);
+        [_colorKeysToRestoreWithSeparateColorsSetting addObject:key];
+        // With separate colors on in the session, the drawn keys are the Light
+        // and Dark variants, each drawn in its own appearance. With them off,
+        // the one drawn key is the base key.
+        const BOOL appearanceIsDark = baselineUsesSeparateColors ? dark : [key hasSuffix:COLORS_DARK_MODE_SUFFIX];
+        values[key] = [iTermProfilePreferences objectForColorKey:baseKey
+                                                            dark:appearanceIsDark
+                                                         profile:baselineProfile] ?: [NSNull null];
+    }
+
+    DLog(@"Reset %@ with the separate colors setting changed from %@: writing %@",
+         baseKey, @(baselineUsesSeparateColors), values);
+    [self setSessionSpecificProfileValues:values];
+    if (!_preEscapeSequenceColors) {
+        _preEscapeSequenceColors = [[NSMutableDictionary alloc] init];
+    }
+    [_preEscapeSequenceColors addEntriesFromDictionary:baselinesToKeep];
+
+    if (![self hasResettableColorBaselineReadWithSeparateColors:baselineUsesSeparateColors]) {
+        // Put back the setting and the colors the presets wrote. Values that other escape
+        // sequences remembered, such as a tab color set with OSC 6, stay for their own resets.
+        NSMutableDictionary *restored = [NSMutableDictionary dictionary];
+        NSMutableSet<NSString *> *editedBaseKeys = [NSMutableSet set];
+        for (NSString *key in _colorKeysToRestoreWithSeparateColorsSetting) {
+            id baseline = _preEscapeSequenceColors[key];
+            if (baseline) {
+                restored[key] = baseline;
+            } else {
+                [editedBaseKeys addObject:[self baseColorKeyForProfileKey:key]];
+            }
+        }
+        // A color the user set for this session after the preset has no remembered value. Keep
+        // the user's color visible under the profile's setting by copying it into the variants
+        // that setting reads: with separate colors on, both the Light and Dark variants get the
+        // one color the session showed; with them off, the base key gets the color the session
+        // showed in the appearance of this reset.
+        for (NSString *baseKey in editedBaseKeys) {
+            NSString *shownKey = baselineUsesSeparateColors ? baseKey : iTermAmendedColorKey2(baseKey, YES, dark);
+            id shown = _profile[shownKey];
+            if (!shown) {
+                continue;
+            }
+            for (NSString *key in [self colorVariantKeysForBaseKey:baseKey readWithSeparateColors:baselineUsesSeparateColors]) {
+                restored[key] = shown;
+            }
+        }
+        restored[KEY_USE_SEPARATE_COLORS_FOR_LIGHT_AND_DARK_MODE] =
+            _preEscapeSequenceColors[KEY_USE_SEPARATE_COLORS_FOR_LIGHT_AND_DARK_MODE] ?: @(baselineUsesSeparateColors);
+        DLog(@"Every resettable color has been reset. Restore the setting and the presets' colors: %@", restored);
+        [_preEscapeSequenceColors removeObjectsForKeys:restored.allKeys];
+        [_colorKeysToRestoreWithSeparateColorsSetting removeAllObjects];
+        [self setSessionSpecificProfileValues:restored];
+    }
+    return YES;
+}
+
 - (NSDictionary<NSNumber *, id> *)screenResetColorWithColorMapKey:(int)key
                                                        profileKey:(NSString *)profileKey
                                                              dark:(BOOL)dark {
@@ -19440,38 +19607,19 @@ static NSString *PTYSessionDECRQCRANoLabel(void) {
         NSString *lightKey = [baseKey stringByAppendingString:COLORS_LIGHT_MODE_SUFFIX];
         NSString *darkKey = [baseKey stringByAppendingString:COLORS_DARK_MODE_SUFFIX];
 
-        if (modeSettingChanged && !currentlyUsesModes && baselineUsedModes) {
-            // Session originally used separate colors but NOW does NOT.
-            // Restore both suffixed baselines (NSNull entries propagate
-            // through setSessionSpecificProfileValues as remove instructions)
-            // and pick a displayable value for the unsuffixed key. Prefer the
-            // actual base baseline; fall back to a real suffixed color; only
-            // emit NSNull for the base if every baseline is a sentinel.
-            id baseValue = _preEscapeSequenceColors[baseKey];
-            id lightValue = _preEscapeSequenceColors[lightKey];
-            id darkValue = _preEscapeSequenceColors[darkKey];
-
-            id unsuffixedValue = [baseValue nilIfNull] ?: [lightValue nilIfNull] ?: [darkValue nilIfNull];
-
-            if (lightValue) {
-                valuesToRestore[lightKey] = lightValue;
-            }
-            if (darkValue) {
-                valuesToRestore[darkKey] = darkValue;
-            }
-            if (unsuffixedValue) {
-                valuesToRestore[baseKey] = unsuffixedValue;
-            } else if (baseValue) {
-                valuesToRestore[baseKey] = baseValue;
+        if (modeSettingChanged) {
+            // A color preset escape sequence changed the setting. The colors
+            // the session draws now come from other variants than the ones
+            // the profile shows.
+            if ([self resetColorWithBaseKey:baseKey separateColorsBaseline:baselineUsedModes dark:dark]) {
+                return @{};
             }
         } else {
-            // All other paths just walk the three variants and restore every
-            // baseline found. This covers (a) "mode setting unchanged", (b)
-            // "originally not separate, now is": screenSetColor: writes all
-            // three variants so the OSC color survives both an appearance
-            // switch and a separate-colors toggle, and reset has to consume
-            // every baseline (NSNull sentinels remove the variants we
-            // invented).
+            // Walk the three variants and restore every baseline found.
+            // screenSetColor: writes all three variants so the OSC color
+            // survives both an appearance switch and a separate-colors
+            // toggle, and reset has to consume every baseline (NSNull
+            // sentinels remove the variants we invented).
             for (NSString *relatedKey in @[ baseKey, lightKey, darkKey ]) {
                 id baseline = _preEscapeSequenceColors[relatedKey];
                 if (baseline) {
@@ -19720,6 +19868,25 @@ static NSString *PTYSessionDECRQCRANoLabel(void) {
                 id existingBaseline = _preEscapeSequenceColors[baseColorKey];
                 baselinesToPreserve[baseColorKey] = existingBaseline ?: _profile[baseColorKey];
             }
+        }
+    }
+
+    // Every key this preset writes goes into
+    // _colorKeysToRestoreWithSeparateColorsSetting, so that the last reset puts
+    // it back. A preset that changes the separate colors setting writes the
+    // variants of the other format, which the loop above does not remember;
+    // remember those too, as NSNull where the profile lacks one.
+    const BOOL presetUsesModes = iTermColorPresetHasModes(settings);
+    if (!_colorKeysToRestoreWithSeparateColorsSetting) {
+        _colorKeysToRestoreWithSeparateColorsSetting = [[NSMutableSet alloc] init];
+    }
+    for (NSString *key in [ProfileModel colorKeysWithModes:presetUsesModes]) {
+        if (![settings iterm_presetColorWithName:key]) {
+            continue;
+        }
+        [_colorKeysToRestoreWithSeparateColorsSetting addObject:key];
+        if (presetUsesModes != currentlyUsesModes) {
+            baselinesToPreserve[key] = _preEscapeSequenceColors[key] ?: (_profile[key] ?: [NSNull null]);
         }
     }
 

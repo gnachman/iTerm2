@@ -2354,14 +2354,7 @@ typedef struct {
     } else {
         // Non-ANSI color. Only some of them may be reset.
         DLog(@"Reset dynamic color with colormap key %d", key);
-        NSArray<NSNumber *> *allowed = @[
-            @(kColorMapForeground),
-            @(kColorMapBackground),
-            @(kColorMapCursor),
-            @(kColorMapSelection),
-            @(kColorMapSelectedText),
-        ];
-        if (![allowed containsObject:@(key)]) {
+        if (![[iTermColorMap colorMapKeysResettableByEscapeSequence] containsObject:@(key)]) {
             DLog(@"Unexpected key");
             return;
         }
