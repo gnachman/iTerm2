@@ -802,3 +802,6 @@ Bug Fixes:
   could take its look (its width and its smart
   cursor color) from a different character
   than the one under it.
+- With the HDR cursor on, a block cursor on a
+  line with right-to-left text drew another
+  letter bold instead of the one under it.

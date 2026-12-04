@@ -291,6 +291,8 @@ class LegacyCursorDrawingTestCase: XCTestCase {
         var cursorColor: NSColor?
         // Smart Cursor Color, which picks the cursor's colors from the character under it.
         var smartCursorColor = false
+        // Bold text drawn bold, as with the profile's “Draw bold text in bold font” on.
+        var boldAllowed = false
     }
 
     // The headroom the HDR tests give the display, and the HDR white both renderers then draw.
@@ -419,6 +421,7 @@ class LegacyCursorDrawingTestCase: XCTestCase {
             helper.cursorBlinking = true
         }
         helper.useSmartCursorColor = options.smartCursorColor
+        helper.boldAllowed = options.boldAllowed
         if let headroom = options.hdrHeadroom {
             helper.hdrCursorEnabled = true
             (helper as? FadingHelper)?.headroom = headroom

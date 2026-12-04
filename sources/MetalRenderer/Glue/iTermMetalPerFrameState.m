@@ -2000,15 +2000,18 @@ static int iTermEmitGlyphsAndSetAttributes(iTermMetalPerFrameState *self,
     // ASCII glyphs all get the same treatment, real bold font if the font has one,
     // otherwise a synthetic strike, independent of whether RTL/ligatures decompose
     // the glyph. This mirrors the legacy renderer.
+    // Bolding an empty cell or a plain space changes nothing, so then the row is left alone.
+    iTermExternalAttributeIndex *eaIndex = _rows[row]->_eaIndex;
     const BOOL hdrBoldCursorOnRow = (_cursorInfo != nil &&
                                      _cursorInfo.useHDRWhite &&
                                      _cursorInfo.cursorVisible &&
                                      !_cursorInfo.frameOnly &&
                                      _cursorInfo.type == CURSOR_BOX &&
                                      _cursorInfo.coord.y == row &&
-                                     _cursorInfo.coord.x >= 0 &&
-                                     _cursorInfo.coord.x < width);
-    iTermExternalAttributeIndex *eaIndex = _rows[row]->_eaIndex;
+                                     _cursorLogicalColumn >= 0 &&
+                                     _cursorLogicalColumn < width &&
+                                     ScreenCharBoldCanChangeDrawing(line[_cursorLogicalColumn],
+                                                                    eaIndex[_cursorLogicalColumn].url != nil));
 
     *hoverStatePtr =_rows[row]->_hoverState;
     *markStylePtr = [_rows[row]->_markStyle intValue];
@@ -2076,10 +2079,12 @@ static int iTermEmitGlyphsAndSetAttributes(iTermMetalPerFrameState *self,
     screen_char_t *hdrBoldLine = NULL;
     if (hdrBoldCursorOnRow) {
         // lineData is paddedToAtLeastLength:width, so its buffer covers the full
-        // drawn range; copy that many cells.
+        // drawn range; copy that many cells. The line is in logical order, so the cursor's
+        // cell is at its logical column, which differs from the column where it is displayed
+        // on a line with right-to-left text.
         hdrBoldLine = ScreenCharLineCopyWithBoldCursorCell(line,
                                                            (size_t)lineData.length,
-                                                           _cursorInfo.coord.x,
+                                                           _cursorLogicalColumn,
                                                            _cursorInfo.doubleWidth);
         line = hdrBoldLine;
     }

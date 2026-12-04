@@ -5593,7 +5593,10 @@ processedBackgroundColor:(NSColor *)processedBackgroundColor
     // set/restore is not safe. This is an O(width) copy per frame while an HDR box
     // cursor is visible, which is acceptable for one cursor row.
     screen_char_t *boldLine = NULL;
-    if (cursorStyle && _drawBoldCursorCharacter && coord.x >= 0 && coord.x < _gridSize.width) {
+    // `coord` is where the cursor is displayed. The line is stored in logical order, so the
+    // cursor's own cell is at its logical column, which differs on a line with right-to-left text.
+    const int boldColumn = _cursorCoord.x;
+    if (cursorStyle && _drawBoldCursorCharacter && boldColumn >= 0 && boldColumn < _gridSize.width) {
         // A normal grid line is exactly _gridSize.width wide and its backing
         // ScreenCharArray is valid through the continuation cell at
         // [_gridSize.width], so copying width + 1 is safe. The offscreen command
@@ -5613,8 +5616,12 @@ processedBackgroundColor:(NSColor *)processedBackgroundColor
             source = padded.line;
             count = MIN(count, (size_t)padded.length);
         }
-        boldLine = ScreenCharLineCopyWithBoldCursorCell(source, count, coord.x, width == 2);
-        line = boldLine;
+        // Bolding an empty cell or a plain space changes nothing, so the copy is skipped then.
+        if ((size_t)boldColumn < count &&
+            ScreenCharBoldCanChangeDrawing(source[boldColumn], eaIndex[boldColumn].url != nil)) {
+            boldLine = ScreenCharLineCopyWithBoldCursorCell(source, count, boldColumn, width == 2);
+            line = boldLine;
+        }
     }
 
     [self constructAndDrawRunsForLine:line
