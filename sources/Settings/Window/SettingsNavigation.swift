@@ -71,7 +71,7 @@ enum SettingsNavigation {
         // The classic window's Shortcuts pane has these as tabs.
         .page(ActionsPage.self, icon: .playCircle),
         .page(SnippetsPage.self, icon: .textQuote),
-        classic("advanced", LocalizedStringResource("Settings.Navigation.Advanced", defaultValue: "Advanced", comment: "Title of the Advanced page in the Settings sidebar"), .pane(.advanced), icon: .wrenchAndScrewdriver),
+        .page(AdvancedPage.self, icon: .wrenchAndScrewdriver),
     ]
 
     /// Edit Session's places (DECIDED 2026-12-01): Profiles' places at the top level, since it

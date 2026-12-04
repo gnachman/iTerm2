@@ -1584,6 +1584,7 @@
 		A61E51442F98978000EB2B55 /* iTermTriggersPanel.xib in Resources */ = {isa = PBXBuildFile; fileRef = A61E51422F98978000EB2B55 /* iTermTriggersPanel.xib */; };
 		E9E3CD3BA2477F9CCD923F3F /* SmartSelectionPanel.xib in Resources */ = {isa = PBXBuildFile; fileRef = 33BCB115982F45985A8A2999 /* SmartSelectionPanel.xib */; };
 		6D8B9D4CF2AE8607F4E129A7 /* WindowArrangementsEditor.xib in Resources */ = {isa = PBXBuildFile; fileRef = 34334D291A50E70244AFE698 /* WindowArrangementsEditor.xib */; };
+		8D009B1A1A5C0CA6AD8A54A8 /* iTermAdvancedSettingsViewController.xib in Resources */ = {isa = PBXBuildFile; fileRef = 18841DBD2C9ED449B96D37F6 /* iTermAdvancedSettingsViewController.xib */; };
 		A61E51452F98978000EB2B55 /* PreferencePanel.xib in Resources */ = {isa = PBXBuildFile; fileRef = A61E51432F98978000EB2B55 /* PreferencePanel.xib */; };
 		A61E51462F98978000EB2B55 /* AdvancedWorkingDirectoryWindow.xib in Resources */ = {isa = PBXBuildFile; fileRef = A61E513E2F98978000EB2B55 /* AdvancedWorkingDirectoryWindow.xib */; };
 		A61E51472F98978000EB2B55 /* BulkCopyProfilePreferences.xib in Resources */ = {isa = PBXBuildFile; fileRef = A61E513F2F98978000EB2B55 /* BulkCopyProfilePreferences.xib */; };
@@ -1592,6 +1593,7 @@
 		A61E51502F98978000EB2B55 /* iTermTriggersPanel.xib in Resources */ = {isa = PBXBuildFile; fileRef = A61E51422F98978000EB2B55 /* iTermTriggersPanel.xib */; };
 		08C093B236412D3B6B3C5376 /* SmartSelectionPanel.xib in Resources */ = {isa = PBXBuildFile; fileRef = 33BCB115982F45985A8A2999 /* SmartSelectionPanel.xib */; };
 		22A26B069BE136B45BABEC7D /* WindowArrangementsEditor.xib in Resources */ = {isa = PBXBuildFile; fileRef = 34334D291A50E70244AFE698 /* WindowArrangementsEditor.xib */; };
+		4265F9851C98929E7E77BCB5 /* iTermAdvancedSettingsViewController.xib in Resources */ = {isa = PBXBuildFile; fileRef = 18841DBD2C9ED449B96D37F6 /* iTermAdvancedSettingsViewController.xib */; };
 		A61E51512F98978000EB2B55 /* PreferencePanel.xib in Resources */ = {isa = PBXBuildFile; fileRef = A61E51432F98978000EB2B55 /* PreferencePanel.xib */; };
 		A61E51522F98978000EB2B55 /* AdvancedWorkingDirectoryWindow.xib in Resources */ = {isa = PBXBuildFile; fileRef = A61E513E2F98978000EB2B55 /* AdvancedWorkingDirectoryWindow.xib */; };
 		A61E51532F98978000EB2B55 /* BulkCopyProfilePreferences.xib in Resources */ = {isa = PBXBuildFile; fileRef = A61E513F2F98978000EB2B55 /* BulkCopyProfilePreferences.xib */; };
@@ -6312,6 +6314,7 @@
 		82088CEAF2327CEF9A9F84C7 /* mul */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; name = mul; path = mul.lproj/iTermTriggersPanel.xcstrings; sourceTree = "<group>"; };
 		E4399D0E81E0E4CA07A8D8BB /* mul */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; name = mul; path = mul.lproj/SmartSelectionPanel.xcstrings; sourceTree = "<group>"; };
 		E89026DEB9E730EB434FF8C4 /* mul */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; name = mul; path = mul.lproj/WindowArrangementsEditor.xcstrings; sourceTree = "<group>"; };
+		969271546EA34A1E2D7A9A04 /* mul */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; name = mul; path = mul.lproj/iTermAdvancedSettingsViewController.xcstrings; sourceTree = "<group>"; };
 		82455946E0412339FF902BFF /* OrchestratorToolDefinitions.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OrchestratorToolDefinitions.swift; sourceTree = "<group>"; };
 		82CC776C626F2EA8E741D816 /* TabBarOrder.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TabBarOrder.swift; sourceTree = "<group>"; };
 		832B7B71C0EE3B7635C7E77A /* challenge-frame-detection.js */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.javascript; path = "challenge-frame-detection.js"; sourceTree = "<group>"; };
@@ -9174,6 +9177,7 @@
 		C8DE5AB65EE3E11037811D4A /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = Base; path = Base.lproj/iTermTriggersPanel.xib; sourceTree = "<group>"; };
 		A071B574F054BDE54A81C147 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = Base; path = Base.lproj/SmartSelectionPanel.xib; sourceTree = "<group>"; };
 		BBE12D94A7AC1E45FB15B438 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = Base; path = Base.lproj/WindowArrangementsEditor.xib; sourceTree = "<group>"; };
+		D60411959E66AABCA68F40DE /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = Base; path = Base.lproj/iTermAdvancedSettingsViewController.xib; sourceTree = "<group>"; };
 		C8EEBBD51AD44F3AB26B9B9A /* mul */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; name = mul; path = mul.lproj/iTermStatusBarKnobNumericViewController.xcstrings; sourceTree = "<group>"; };
 		C9453AA959137BDC033498F2 /* iTermProgramStatus.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = iTermProgramStatus.swift; sourceTree = "<group>"; };
 		C9C3CE71F77D41DCA78BDAF8 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = Base; path = Base.lproj/iTermGlobalSearch.xib; sourceTree = "<group>"; };
@@ -13437,6 +13441,7 @@
 				A61E51422F98978000EB2B55 /* iTermTriggersPanel.xib */,
 				33BCB115982F45985A8A2999 /* SmartSelectionPanel.xib */,
 				34334D291A50E70244AFE698 /* WindowArrangementsEditor.xib */,
+				18841DBD2C9ED449B96D37F6 /* iTermAdvancedSettingsViewController.xib */,
 				A6F718CC2266E71E0053488E /* iTermUserDefaults.h */,
 				A6F718CD2266E71E0053488E /* iTermUserDefaults.m */,
 				A6EF57CF21994DDC00C76698 /* iTermUserDefaultsObserver.h */,
@@ -17733,6 +17738,7 @@
 				A61E51502F98978000EB2B55 /* iTermTriggersPanel.xib in Resources */,
 				08C093B236412D3B6B3C5376 /* SmartSelectionPanel.xib in Resources */,
 				22A26B069BE136B45BABEC7D /* WindowArrangementsEditor.xib in Resources */,
+				4265F9851C98929E7E77BCB5 /* iTermAdvancedSettingsViewController.xib in Resources */,
 				A61E51512F98978000EB2B55 /* PreferencePanel.xib in Resources */,
 				A61E51522F98978000EB2B55 /* AdvancedWorkingDirectoryWindow.xib in Resources */,
 				A61E51532F98978000EB2B55 /* BulkCopyProfilePreferences.xib in Resources */,
@@ -18919,6 +18925,7 @@
 				A61E51442F98978000EB2B55 /* iTermTriggersPanel.xib in Resources */,
 				E9E3CD3BA2477F9CCD923F3F /* SmartSelectionPanel.xib in Resources */,
 				6D8B9D4CF2AE8607F4E129A7 /* WindowArrangementsEditor.xib in Resources */,
+				8D009B1A1A5C0CA6AD8A54A8 /* iTermAdvancedSettingsViewController.xib in Resources */,
 				A61E51452F98978000EB2B55 /* PreferencePanel.xib in Resources */,
 				A61E51462F98978000EB2B55 /* AdvancedWorkingDirectoryWindow.xib in Resources */,
 				A61E51472F98978000EB2B55 /* BulkCopyProfilePreferences.xib in Resources */,
@@ -22014,6 +22021,15 @@
 				BC034DF3476BBBD391660907 /* mul */,
 			);
 			name = iTermKeyMapping.xib;
+			sourceTree = "<group>";
+		};
+		18841DBD2C9ED449B96D37F6 /* iTermAdvancedSettingsViewController.xib */ = {
+			isa = PBXVariantGroup;
+			children = (
+				D60411959E66AABCA68F40DE /* Base */,
+				969271546EA34A1E2D7A9A04 /* mul */,
+			);
+			name = iTermAdvancedSettingsViewController.xib;
 			sourceTree = "<group>";
 		};
 		34334D291A50E70244AFE698 /* WindowArrangementsEditor.xib */ = {

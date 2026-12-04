@@ -123,6 +123,39 @@ final class SettingsHostedEditorTests: XCTestCase {
         XCTAssertTrue(connected)
     }
 
+    /// Advanced: the classic pane's editor, from its own nib, filling the page.
+    func testAdvanced() throws {
+        let (controller, window) = show(AdvancedPage(), height: 700)
+        defer {
+            window.close()
+        }
+        let editor = try XCTUnwrap(controller.form?.control(forNodeIdentifier: "advanced.editor") as? SettingsHostedEditor)
+        XCTAssertGreaterThan(editor.frame.height, 500)
+        let advanced = editor.viewController
+        let table = try XCTUnwrap(advanced.value(forKey: "_tableView") as? NSTableView)
+        XCTAssertTrue(table.isDescendant(of: editor))
+        XCTAssertGreaterThan(table.numberOfRows, 10, "The advanced settings are listed")
+        // Its columns fit: no horizontal scrolling, nothing cut off.
+        let scroll = try XCTUnwrap(table.enclosingScrollView)
+        XCTAssertLessThanOrEqual(table.frame.width, scroll.contentView.bounds.width + 1, "The table fits its scroll view")
+        for key in ["_searchField", "_excludeDefaults"] {
+            let view = try XCTUnwrap(advanced.value(forKey: key) as? NSView)
+            XCTAssertLessThanOrEqual(view.convert(view.bounds, to: editor).maxX, editor.bounds.width + 1, key)
+        }
+    }
+
+    /// The classic window's Advanced pane loads the same nib.
+    func testClassicAdvancedPane() throws {
+        let model = SettingsTestPanel.makeProfileModel()
+        let rows: Int = SettingsTestPanel.withPanel(profileModel: model) { panel in
+            let advanced = panel.window?.contentView.flatMap {
+                SettingsPanes.otherTabViewControllers(under: $0).compactMap { $0 as? iTermAdvancedSettingsViewController }.first
+            }
+            return (advanced?.value(forKey: "_tableView") as? NSTableView)?.numberOfRows ?? -1
+        }
+        XCTAssertGreaterThan(rows, 10)
+    }
+
     /// Not shorter than its minimum: the page scrolls instead.
     func testMinimumHeight() throws {
         let (controller, window) = show(ActionsPage(), height: 150)

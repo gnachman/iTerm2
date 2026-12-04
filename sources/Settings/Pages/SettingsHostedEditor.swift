@@ -177,3 +177,29 @@ final class ArrangementsPage: SettingsPage {
     }
 }
 
+/// Settings › Advanced: every advanced setting, with its own search field. The classic Advanced
+/// pane's editor (iTermAdvancedSettingsViewController.xib), in the new window.
+final class AdvancedPage: SettingsPage {
+    static let identifier = "advanced"
+    static let title = LocalizedStringResource("Settings.Navigation.Advanced",
+                                               defaultValue: "Advanced",
+                                               comment: "Title of the Advanced page in the Settings sidebar")
+    static let scope = SettingReference.Scope.global
+
+    init() {}
+
+    func define() -> [SettingsNode] {
+        [
+            .section([
+                .custom(id: "advanced.editor") { _ in
+                    // Loads its view from its own nib when asked for it.
+                    let controller = iTermAdvancedSettingsViewController()
+                    return SettingsHostedEditor(viewController: controller) { container in
+                        container.addSubview(controller.view)
+                    }
+                }
+                .fillsHeight(minimum: 320),
+            ]),
+        ]
+    }
+}

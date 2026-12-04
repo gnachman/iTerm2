@@ -192,6 +192,7 @@ static NSDictionary *gIntrospection;
     IBOutlet NSSearchField *_searchField;
     IBOutlet NSTableView *_tableView;
     IBOutlet NSButton *_excludeDefaults;
+    BOOL _setUp;
 
     NSArray *_filteredAdvancedSettings;
     NSArray<iTermPreferencesSearchDocument *> *_docs;
@@ -276,6 +277,12 @@ static NSDictionary *gIntrospection;
 }
 
 - (void)awakeFromNib {
+    // Its view is in iTermAdvancedSettingsViewController.xib, loaded on first use: the classic
+    // window's PreferencePanel.xib wakes this before that, without outlets.
+    if (_setUp || !_tableView) {
+        return;
+    }
+    _setUp = YES;
     [_tableView setFloatsGroupRows:YES];
     [_tableView setGridColor:[NSColor clearColor]];
     [_tableView setGridStyleMask:NSTableViewGridNone];
