@@ -46,7 +46,7 @@ enum SettingsNavigation {
             .page(ProfilesSessionPage.self),
             .category("profiles.keys", LocalizedStringResource("Settings.Navigation.Profiles.Keys", defaultValue: "Keys", comment: "Title of Profiles › Keys in the Settings sidebar"), [
                 .page(ProfilesKeysGeneralPage.self),
-                classic("profiles.keys.keyBindings", LocalizedStringResource("Settings.Navigation.Profiles.Keys.KeyBindings", defaultValue: "Key Bindings", comment: "Title of Profiles › Keys › Key Bindings in the Settings sidebar"), .pane(.profiles)),
+                .page(ProfilesKeyBindingsPage.self),
             ]),
             .page(ProfilesTriggersPage.self),
             .page(ProfilesSmartSelectionPage.self).visible(when: .profileType(.terminal)),

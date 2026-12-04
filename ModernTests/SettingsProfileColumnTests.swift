@@ -240,12 +240,21 @@ final class SettingsProfileColumnTests: XCTestCase {
         XCTAssertNotEqual(checkbox.state, before)
     }
 
-    /// A placeholder under Profiles opens the classic window with the same profile chosen.
+    /// A placeholder under Profiles opens the classic window with the same profile chosen. (Every
+    /// page under Profiles is converted, so this one is made up.)
     func testPlaceholderUnderProfilesOpensTheClassicWindowAtTheProfile() throws {
-        let controller = makeController(makeModel())
+        let tree: [SettingsCategory] = [
+            .category("profiles", "Profiles", profileScoped: true, [
+                .page(ProfilesGeneralPage.self),
+                SettingsCategory(identifier: "profiles.placeholder", title: "Placeholder",
+                                 content: .classic(.pane(.profiles)), icon: nil),
+            ]),
+        ]
+        let controller = SettingsWindowController(tree: tree, persistent: false, search: NoSearch(),
+                                                  profileModel: makeModel())
         var opened = [SettingsClassicLocation]()
         controller.openClassic = { opened.append($0) }
-        controller.select(identifierPath: ["profiles", "profiles.keys", "profiles.keys.keyBindings"])
+        controller.select(identifierPath: ["profiles", "profiles.placeholder"])
         let placeholder = try XCTUnwrap(controller.content.shown as? SettingsPlaceholderViewController)
         _ = placeholder.view
         placeholder.button?.performClick(nil)

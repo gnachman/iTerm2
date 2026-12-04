@@ -375,6 +375,7 @@
 #import "iTermSemanticHistoryPrefsController.h"
 #import "iTermActionsEditingViewController.h"
 #import "iTermSnippetsEditingViewController.h"
+#import "iTermKeyMappingViewController.h"
 #import "iTermSyntheticConfParser+Private.h"
 #import "iTermTermkeyKeyMapper.h"
 #import "iTermThreadSafety.h"

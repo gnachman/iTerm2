@@ -36,6 +36,23 @@ final class SettingsEditSessionTests: XCTestCase, iTermObject {
                                  persistent: false, search: StubSearch(), profileModel: model)
     }
 
+    /// Edit Session with a placeholder: every page it shows is converted, so it's made up.
+    private func makeControllerWithPlaceholder(_ model: ProfileModel) -> SettingsWindowController {
+        // As SettingsNavigation.editSessionTree marks its places.
+        let tree: [SettingsCategory] = [
+            .page(EditSessionGeneralPage.self),
+            SettingsCategory(identifier: "profiles.placeholder", title: "Placeholder",
+                             content: .classic(.pane(.profiles)), icon: .gearshape),
+        ].map { place in
+            var copy = place
+            copy.isProfileScoped = true
+            copy.icon = copy.icon ?? .gearshape
+            return copy
+        }
+        return SettingsWindowController(tree: tree, kind: .editSession, persistent: false,
+                                        search: StubSearch(), profileModel: model)
+    }
+
     private func profilePlaces() throws -> [SettingsCategory] {
         let profiles = try XCTUnwrap(SettingsNavigation.tree.first { $0.identifier == "profiles" })
         guard case .categories(let places) = profiles.content else {
@@ -146,11 +163,11 @@ final class SettingsEditSessionTests: XCTestCase, iTermObject {
 
     /// Placeholders open the classic panel at the session's profile.
     func testPlaceholdersOpenTheClassicPanelAtTheProfile() throws {
-        let controller = makeController(makeModel())
+        let controller = makeControllerWithPlaceholder(makeModel())
         var opened = [SettingsClassicLocation]()
         controller.openClassic = { opened.append($0) }
         controller.edit(profileGuid: terminalGuid, selectGeneral: true)
-        for path in [["profiles.keys", "profiles.keys.keyBindings"]] {
+        for path in [["profiles.placeholder"]] {
             controller.select(identifierPath: path)
             let placeholder = try XCTUnwrap(controller.content.shown as? SettingsPlaceholderViewController)
             _ = placeholder.view
@@ -211,9 +228,9 @@ final class SettingsEditSessionTests: XCTestCase, iTermObject {
 
     /// Edit Session's placeholders say they open the classic Edit Session panel, not Settings.
     func testPlaceholderSaysEditSession() throws {
-        let controller = makeController(makeModel())
+        let controller = makeControllerWithPlaceholder(makeModel())
         controller.edit(profileGuid: terminalGuid, selectGeneral: false)
-        controller.select(identifierPath: ["profiles.keys", "profiles.keys.keyBindings"])
+        controller.select(identifierPath: ["profiles.placeholder"])
         let placeholder = try XCTUnwrap(controller.content.shown as? SettingsPlaceholderViewController)
         _ = placeholder.view
         let settings = SettingsPlaceholderViewController(place: placeholder.place)
