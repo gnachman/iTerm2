@@ -410,9 +410,15 @@ final class iTermWorkgroupPeerPort: PTYSessionPeerPort {
     // visibility (the swap can land on a background tab) and firing
     // state, so this is a no-op for a background swap, a non-diff peer, or
     // a diff that already launched; switching between peers never re-runs
-    // the diff.
+    // the diff. The workgroup also polls git right away instead of on
+    // the next tick.
     override func didSwapInPeer(_ session: PTYSession) {
-        session.fireDeferredDiffLaunchIfVisibleNow()
+        guard let instance = session.workgroupInstance else {
+            // Without an instance there is no poller and no deferred
+            // launch can fire.
+            return
+        }
+        instance.peerDidSwapIn(session)
     }
 
     private func syncModeSwitchers(to identifier: String) {

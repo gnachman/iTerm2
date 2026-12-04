@@ -1932,6 +1932,36 @@ final class iTermWorkgroupInstance: NSObject {
         return true
     }
 
+    // A peer was just swapped into its tab. Give a deferred Diff launch
+    // its chance to fire, then poll now if the peer is on screen. The
+    // poll policy would poll on the next tick anyway, because the peer
+    // just became visible; this only saves up to one tick of latency.
+    // It's a plain bump rather than requestFreshGitState: the worker
+    // caches results for only a second, so a bump can't get meaningfully
+    // stale state, and invalidating the cache would also restart fetches
+    // that other pollers of this path are waiting on.
+    @objc func peerDidSwapIn(_ session: PTYSession) {
+        let startedBefore = gitPoller?.startedPollCount
+        session.fireDeferredDiffLaunchIfVisibleNow()
+        guard let poller = gitPoller,
+              poller.enabled,
+              !poller.currentDirectory.isEmpty,
+              Self.isOnScreen(session) else {
+            return
+        }
+        // The deferred launch may already have asked for fresh state, and
+        // a poll that is still running delivers soon. Bumping now would
+        // make the poller scan the tree a second time when it finishes.
+        if poller.startedPollCount != startedBefore || poller.hasPollInFlight {
+            return
+        }
+        // Make the policy say yes even if a quick swap back to the
+        // previous peer left the visible set unchanged since the last
+        // tick.
+        gitPollRequested = true
+        poller.bump()
+    }
+
     // Public entry point to drain any pending diff launches if the
     // poller already reports diffable changes. The non-peer
     // (.split/.tab) spawn path sets pendingDiffLaunch inside an async
