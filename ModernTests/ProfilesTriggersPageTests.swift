@@ -1,0 +1,117 @@
+//
+//  ProfilesTriggersPageTests.swift
+//  ModernTests
+//
+//  The new Settings window's Profiles › Triggers page.
+//
+
+import XCTest
+@testable import iTerm2SharedARC
+
+final class ProfilesTriggersPageTests: XCTestCase {
+    private let guid = "ProfilesTriggersPageTests"
+
+    private func makeModel(_ values: [String: Any] = [:]) -> ProfileModel {
+        let model = ProfileModel(name: "ProfilesTriggersPageTests")!
+        var profile: [String: Any] = [KEY_GUID: guid, KEY_NAME: "Triggers"]
+        profile.merge(values) { _, new in new }
+        model.addBookmark(profile)
+        model.setDefaultByGuid(guid)
+        return model
+    }
+
+    private func show(_ model: ProfileModel) throws -> (SettingsPageViewController, TriggersEditor) {
+        XCTAssertEqual(ProfilesTriggersPage().define().validate(), [])
+        let controller = SettingsPageViewController(page: ProfilesTriggersPage(), profileModel: model)
+        controller.select(profileGuid: guid)
+        _ = controller.view
+        let editor = try XCTUnwrap(controller.form?.control(forNodeIdentifier: "triggers.editor") as? TriggersEditor)
+        return (controller, editor)
+    }
+
+    /// The classic panel is in the page, without its Close button, showing the triggers above
+    /// the one selected.
+    func testPanelIsInThePage() throws {
+        let (controller, editor) = try show(makeModel())
+        let window = NSWindow(contentRect: NSRect(x: -10000, y: -10000, width: 640, height: 1200),
+                              styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = controller.view
+        window.layoutIfNeeded()
+        defer {
+            window.close()
+        }
+        XCTAssertNotNil(editor.triggerController)
+        XCTAssertTrue(editor.triggerController?.hostWindow === window, "Its sheets and alerts go to the page's window")
+        func all(_ view: NSView) -> [NSView] {
+            view.subviews + view.subviews.flatMap(all)
+        }
+        let views = all(editor)
+        let split = try XCTUnwrap(views.compactMap { $0 as? NSSplitView }.first)
+        XCTAssertFalse(split.isVertical, "Stacked: the page is too narrow to put them side by side")
+        let close = views.compactMap { $0 as? NSButton }.first { $0.action == NSSelectorFromString("closeTriggersSheet:") }
+        XCTAssertTrue(close?.isHidden ?? true)
+    }
+
+    /// Each change is stored as it's made.
+    func testChangesAreStored() throws {
+        let model = makeModel()
+        let (controller, editor) = try show(model)
+        defer {
+            withExtendedLifetime(controller) {}
+        }
+        let trigger: [String: Any] = ["regex": "error", "action": "BellTrigger", "parameter": ""]
+        editor.triggerChanged(try XCTUnwrap(editor.triggerController), newValue: [trigger])
+        let stored = try XCTUnwrap(model.bookmark(withGuid: guid)?[KEY_TRIGGERS] as? [[String: Any]])
+        XCTAssertEqual(stored.first?["regex"] as? String, "error")
+        editor.triggerSetUseInterpolatedStrings(true)
+        XCTAssertEqual(model.bookmark(withGuid: guid)?[KEY_TRIGGERS_USE_INTERPOLATED_STRINGS] as? Bool, true)
+    }
+
+    /// Undo restores what an edit replaced, and is forgotten when another profile is chosen, so
+    /// it can't change a profile that isn't shown.
+    func testUndoIsForTheProfileShown() throws {
+        let model = makeModel()
+        model.addBookmark([KEY_GUID: "other", KEY_NAME: "Other"])
+        let (controller, editor) = try show(model)
+        let window = NSWindow(contentRect: NSRect(x: -10000, y: -10000, width: 640, height: 1200),
+                              styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = controller.view
+        defer {
+            window.close()
+        }
+        let undoManager = try XCTUnwrap(window.undoManager)
+        undoManager.groupsByEvent = false
+        let trigger: [String: Any] = ["regex": "error", "action": "BellTrigger", "parameter": ""]
+        undoManager.beginUndoGrouping()
+        editor.triggerChanged(try XCTUnwrap(editor.triggerController), newValue: [trigger])
+        undoManager.endUndoGrouping()
+        XCTAssertTrue(undoManager.canUndo)
+        undoManager.undo()
+        XCTAssertEqual((model.bookmark(withGuid: guid)?[KEY_TRIGGERS] as? [Any])?.count ?? 0, 0)
+        undoManager.redo()
+        XCTAssertEqual((model.bookmark(withGuid: guid)?[KEY_TRIGGERS] as? [Any])?.count, 1)
+        controller.select(profileGuid: "other")
+        XCTAssertFalse(undoManager.canUndo, "Another profile's edits aren't undone here")
+    }
+
+    /// The help is shown though the section has no title.
+    func testHelpButtonWithoutSectionTitle() throws {
+        let context = FakeSettingsConditionContext()
+        let form = SettingsFormRenderer(context: context).render(ProfilesTriggersPage().define())
+        func all(_ view: NSView) -> [NSView] {
+            view.subviews + view.subviews.flatMap(all)
+        }
+        XCTAssertEqual(all(form.view).filter { $0 is SettingsFormHelpButton }.count, 1)
+    }
+
+    /// Triggers in interactive apps is for terminal profiles.
+    func testInteractiveAppsIsForTerminals() throws {
+        let context = FakeSettingsConditionContext()
+        context.profileType = .browser
+        let form = SettingsFormRenderer(context: context).render(ProfilesTriggersPage().define())
+        form.refresh(in: context)
+        XCTAssertTrue(try XCTUnwrap(form.control(for: SettingReference(ProfileKey<Bool>.enableTriggersInInteractiveApps))).isHiddenOrHasHiddenAncestor)
+    }
+}

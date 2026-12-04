@@ -48,6 +48,7 @@ enum SettingsNavigation {
                 .page(ProfilesKeysGeneralPage.self),
                 classic("profiles.keys.keyBindings", LocalizedStringResource("Settings.Navigation.Profiles.Keys.KeyBindings", defaultValue: "Key Bindings", comment: "Title of Profiles › Keys › Key Bindings in the Settings sidebar"), .pane(.profiles)),
             ]),
+            .page(ProfilesTriggersPage.self),
             .page(ProfilesAutomaticSwitchingPage.self).visible(when: .profileType(.terminal)),
             classic("profiles.advanced", LocalizedStringResource("Settings.Navigation.Profiles.Advanced", defaultValue: "Advanced", comment: "Title of Profiles › Advanced in the Settings sidebar"), .setting("Snippets Filter")),
         ]),
@@ -103,6 +104,7 @@ enum SettingsNavigation {
         "profiles.keys": .keyboard,
         ProfilesAutomaticSwitchingPage.identifier: .arrowTriangleSwap,
         "profiles.advanced": .wrenchAndScrewdriver,
+        ProfilesTriggersPage.identifier: .bolt,
     ]
 
     /// A place under Profiles is found by a setting every profile type it's for has (so the

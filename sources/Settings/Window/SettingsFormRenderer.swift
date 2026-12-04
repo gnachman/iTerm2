@@ -597,11 +597,14 @@ private struct Builder {
     }
 
     /// A ? button that shows `help` in a popover, as the classic window's help buttons do.
-    private func makeHelpButton(_ help: SettingsHelp, title: String) -> NSButton {
+    /// Without a title, VoiceOver calls it Help, as it does any help button.
+    private func makeHelpButton(_ help: SettingsHelp, title: String?) -> NSButton {
         let button = SettingsFormHelpButton()
-        button.setAccessibilityLabel(String(localized: "Settings.Window.HelpFor",
-                                            defaultValue: "Help for \(title)",
-                                            comment: "VoiceOver name of a help button. The argument is the setting's or section's title."))
+        if let title {
+            button.setAccessibilityLabel(String(localized: "Settings.Window.HelpFor",
+                                                defaultValue: "Help for \(title)",
+                                                comment: "VoiceOver name of a help button. The argument is the setting's or section's title."))
+        }
         button.onAction = { [weak context, weak button] in
             guard let context, let button else {
                 return
@@ -1441,6 +1444,13 @@ private struct Builder {
                 container.addArrangedSubview(header)
                 header.widthAnchor.constraint(lessThanOrEqualTo: container.widthAnchor).isActive = true
             }
+        } else if let help {
+            // No title to put it after: at the trailing end, above the box.
+            let line = NSStackView()
+            line.orientation = .horizontal
+            line.addView(makeHelpButton(help, title: nil), in: .trailing)
+            container.addArrangedSubview(line)
+            line.widthAnchor.constraint(equalTo: container.widthAnchor).isActive = true
         }
         let box = NSBox()
         box.boxType = .custom

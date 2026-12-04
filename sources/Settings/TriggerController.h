@@ -43,6 +43,9 @@ extern NSString *const kStatusTextComboBoxIdentifier;
 @property (nonatomic, weak) IBOutlet id<TriggerDelegate> delegate;
 @property (nonatomic, readonly) NSTableView *tableView;
 @property (nonatomic) BOOL browserMode;
+// The window the panel's content is shown in, when it's moved out of the panel into another
+// window (the new Settings window's page). Sheets and alerts go there. Nil: the panel.
+@property (nonatomic, weak) NSWindow *hostWindow;
 
 - (instancetype)initInBrowserMode:(BOOL)browserMode;
 + (NSArray<Class> *)triggerClassesForTerminal:(BOOL)terminal;

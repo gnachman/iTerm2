@@ -1,0 +1,221 @@
+//
+//  ProfilesTriggersPage.swift
+//  iTerm2
+//
+//  Settings › Profiles › Triggers, in the new Settings window. (The classic window keeps them in
+//  Profiles › Advanced, in a sheet.) The classic triggers panel is shown in the page.
+//
+
+import AppKit
+
+final class ProfilesTriggersPage: SettingsPage {
+    static let identifier = "profiles.triggers"
+    static let title = LocalizedStringResource("Settings.Navigation.Profiles.Triggers",
+                                               defaultValue: "Triggers",
+                                               comment: "Title of Profiles › Triggers in the Settings sidebar")
+    static let scope = SettingReference.Scope.profile
+
+    init() {}
+
+    func define() -> [SettingsNode] {
+        [
+            .section([
+                .custom(id: "triggers.editor", edits: TriggersEditor.edited) { context in
+                    TriggersEditor(context: context)
+                },
+            ])
+            .help(LocalizedStringResource("Settings.Profiles.Triggers.Help",
+                                          defaultValue: "Triggers watch for text matching a regular expression to arrive in a terminal session, or for pages and text in a browser session, and then perform an action in response.",
+                                          comment: "Help for triggers"),
+                  learnMore: URL(string: "https://iterm2.com/documentation-triggers.html")),
+            .section([
+                .checkbox(LocalizedStringResource("Settings.Profiles.Triggers.InteractiveApps",
+                                                  defaultValue: "Enabled in interactive apps",
+                                                  comment: "Checkbox: triggers also run while a full-screen app (like an editor) is running"),
+                          .enableTriggersInInteractiveApps),
+            ])
+            .visible(when: .profileType(.terminal)),
+        ]
+    }
+}
+
+/// The classic triggers panel, in the page: the triggers above and the one selected below. Each
+/// change is stored as it's made, and can be undone.
+final class TriggersEditor: NSView, SettingsFormCustomView, SettingsFormStretchingView, TriggerDelegate {
+    static let edited: [SettingReference] = [KEY_TRIGGERS, KEY_TRIGGERS_USE_INTERPOLATED_STRINGS].map {
+        SettingReference(scope: .profile, name: $0)
+    }
+
+    private weak var context: SettingsNodeContext?
+    private var controller: TriggerController?
+    /// The triggers this editor stored last, to tell its own changes from others'.
+    private var lastStored: NSArray?
+    private var shownGuid: String?
+    private var shownBrowserMode: Bool?
+
+    init(context: SettingsNodeContext) {
+        self.context = context
+        super.init(frame: .zero)
+        translatesAutoresizingMaskIntoConstraints = false
+        heightAnchor.constraint(equalToConstant: 620).isActive = true
+    }
+
+    required init?(coder: NSCoder) {
+        it_fatalError("init(coder:) has not been implemented")
+    }
+
+    /// Test hook: the panel's controller.
+    var triggerController: TriggerController? { controller }
+
+    /// Loads the panel for a profile type, moving its content into this view.
+    private func loadPanel(browserMode: Bool) {
+        controller?.window?.contentView?.removeFromSuperview()
+        subviews.forEach { $0.removeFromSuperview() }
+        guard let controller = TriggerController(inBrowserMode: browserMode),
+              let content = controller.window?.contentView else {
+            DLog("Couldn't load the triggers panel")
+            return
+        }
+        controller.delegate = self
+        controller.hostWindow = window
+        self.controller = controller
+        content.removeFromSuperview()
+        // Sized in layout(), once there's a size: its subviews resize with it from the size it
+        // was made at, so it mustn't pass through an empty frame.
+        content.translatesAutoresizingMaskIntoConstraints = true
+        addSubview(content)
+        self.content = content
+        adapted = false
+        needsLayout = true
+        shownGuid = nil
+    }
+
+    private var content: NSView?
+    private var adapted = false
+
+    override func layout() {
+        super.layout()
+        guard let content, bounds.width > 0, bounds.height > 0 else {
+            return
+        }
+        content.frame = bounds
+        if !adapted {
+            adapted = true
+            Self.adapt(content)
+        }
+    }
+
+    /// The panel was made for a sheet: it has its own title and a Close button, and shows the
+    /// triggers beside the selected one, which a page is too narrow for.
+    private static func adapt(_ content: NSView) {
+        guard let split = content.subviews.compactMap({ $0 as? NSSplitView }).first else {
+            DLog("The triggers panel has no split view")
+            return
+        }
+        for view in content.subviews {
+            if let button = view as? NSButton,
+               button.action == NSSelectorFromString("closeTriggersSheet:") || button.bezelStyle == .helpButton {
+                // The page has its own help.
+                button.isHidden = true
+            } else if let label = view as? NSTextField, !label.isEditable, label.frame.minY >= split.frame.maxY {
+                // The panel's title. The page has its own.
+                label.isHidden = true
+            }
+        }
+        split.isVertical = false
+        // Up to where the title was.
+        var frame = split.frame
+        frame.size.height = content.bounds.height - frame.minY - 10
+        split.frame = frame
+        split.adjustSubviews()
+        split.setPosition(frame.height * 0.45, ofDividerAt: 0)
+    }
+
+    func refresh(in context: SettingsNodeContext, enabled: Bool) {
+        let browserMode = context.profileType == .browser
+        if browserMode != shownBrowserMode || controller == nil {
+            shownBrowserMode = browserMode
+            loadPanel(browserMode: browserMode)
+        }
+        let guid = (context as? PageContext)?.profileIdentifier
+        if guid != shownGuid {
+            // Undo is for the profile shown: it would change another one unseen.
+            clearUndo(window?.undoManager)
+            shownGuid = guid
+            lastStored = nil
+            controller?.guid = guid
+            controller?.windowWillOpen()
+            return
+        }
+        // Another change (undo, a script, another window): show it. The editor's own changes
+        // are already shown.
+        let stored = context.value(of: Self.edited[0]) as? NSArray
+        if stored != lastStored {
+            lastStored = stored
+            controller?.profileDidChange()
+        }
+    }
+
+    // MARK: Undo
+
+    // Edits are undone while the page shows the profile they were made to. Leaving the page or
+    // choosing another profile forgets them.
+
+    override func viewWillMove(toWindow newWindow: NSWindow?) {
+        if newWindow == nil {
+            clearUndo(window?.undoManager)
+        }
+        super.viewWillMove(toWindow: newWindow)
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        // Its sheets and alerts go to this window, not the panel it came from.
+        controller?.hostWindow = window
+    }
+
+    private func clearUndo(_ undoManager: UndoManager?) {
+        undoManager?.removeAllActions(withTarget: self)
+    }
+
+    /// Stores a value, so that undoing restores the one it replaces.
+    private func store(_ value: Any?, for setting: SettingReference) {
+        guard let context else {
+            return
+        }
+        let previous = context.value(of: setting)
+        DLog("Store \(setting.name)")
+        // Before storing: storing refreshes the page, which mustn't reload the panel (and the
+        // field being typed in) for this editor's own change.
+        if setting == Self.edited[0] {
+            lastStored = value as? NSArray
+        }
+        context.set(value, for: setting)
+        guard let undoManager = window?.undoManager else {
+            return
+        }
+        undoManager.registerUndo(withTarget: self) { editor in
+            editor.store(previous, for: setting)
+            // The panel shows what was restored.
+            editor.lastStored = nil
+            editor.controller?.profileDidChange()
+        }
+        undoManager.setActionName(String(localized: "Settings.Profiles.Triggers.EditUndo",
+                                         defaultValue: "Edit Triggers",
+                                         comment: "Name of the undoable action of editing triggers"))
+    }
+
+    // MARK: TriggerDelegate
+
+    func triggerChanged(_ controller: TriggerController, newValue value: [Any]) {
+        store(value, for: Self.edited[0])
+    }
+
+    func triggerSetUseInterpolatedStrings(_ useInterpolatedStrings: Bool) {
+        store(useInterpolatedStrings, for: Self.edited[1])
+    }
+
+    func triggersCloseSheet() {
+        // There's no sheet; the panel is in the page.
+    }
+}
