@@ -1980,11 +1980,13 @@ class KittyImageController: NSObject {
         } else if case .unknown(let format) = command.format {
             return "EINVAL:Unknown image format: \(format)"
         } else {
-            if let error = Self.pngStructureError(data) {
+            switch Self.pngCheck(data) {
+            case .refused(let error):
                 RLog("handle: ERROR - \(error)")
                 return error
+            case .readable(let end):
+                decoded = iTermImage(compressedData: end.map { Self.png(data, endingAt: $0) } ?? data)
             }
-            decoded = iTermImage(compressedData: data)
         }
         guard let image = decoded else {
             RLog("handle: ERROR - could not create image (format=\(command.format), dataLength=\(data.count))")
@@ -2116,40 +2118,67 @@ class KittyImageController: NSObject {
     // for such a PNG names the problem it met, which iTerm2 cannot know.
     private static let undecodableImageError = "EBADPNG:Invalid PNG data"
 
-    // kitty's reply for PNG data that libpng would refuse because the signature is wrong or the
-    // data ends before the end of the first run of image data chunks, or that kitty refuses
-    // because the image is wider or taller than 10000 pixels, or nil. Data that passes is left to
+    // What libpng, kitty's PNG reader, would make of PNG data, as far as iTerm2 can tell before
+    // ImageIO decodes it.
+    enum PNGCheck {
+        // kitty refuses the data with this reply.
+        case refused(String)
+        // The data is left to ImageIO. `end` is nil when libpng would read up to the end of the
+        // first run of image data chunks. Otherwise the data is cut short in a later chunk of that
+        // run, which libpng never reads because it stopped before it (at the end of the compressed
+        // stream, at a zlib error after the image was complete, or when its first attempt after
+        // the image was complete gave nothing; see imageDataReading(_:chunks:)), and `end` is the
+        // number of bytes libpng reads: up to the end of the chunk where it stopped.
+        case readable(end: Int?)
+    }
+
+    // PNG data that libpng would refuse because the signature is wrong or the data ends before
+    // libpng is done with the first run of image data chunks, or that kitty refuses because the
+    // image is wider or taller than 10000 pixels, gets kitty's reply. Data that passes is left to
     // ImageIO. libpng reads the chunks before the image data and then the image header's size,
     // which kitty checks, before it reads the image data, so the errors are found in that order.
-    // libpng stops reading at the image data chunk in which the compressed stream ends, so a
-    // file truncated in a later chunk of that run loads in kitty and is refused here.
-    static func pngStructureError(_ data: Data) -> String? {
-        return data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) -> String? in
+    static func pngCheck(_ data: Data) -> PNGCheck {
+        return data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) -> PNGCheck in
             let bytes = raw.bindMemory(to: UInt8.self)
             guard bytes.count >= 8 else {
-                return truncatedPNGError
+                return .refused(truncatedPNGError)
             }
             let signature: [UInt8] = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
             // libpng compares the first four bytes to tell data that is not a PNG from a PNG
             // whose line endings were changed.
             guard (0..<4).allSatisfy({ bytes[$0] == signature[$0] }) else {
-                return "EBADPNG:Not a PNG file"
+                return .refused("EBADPNG:Not a PNG file")
             }
             guard (4..<8).allSatisfy({ bytes[$0] == signature[$0] }) else {
-                return "EBADPNG:PNG file corrupted by ASCII conversion"
+                return .refused("EBADPNG:PNG file corrupted by ASCII conversion")
             }
             switch pngTruncation(bytes) {
             case .beforeImageData:
-                return truncatedPNGError
+                return .refused(truncatedPNGError)
             case .inImageData:
-                return pngIsTooLarge(bytes) ? pngTooLargeError : truncatedPNGError
+                return .refused(pngIsTooLarge(bytes) ? pngTooLargeError : truncatedPNGError)
+            case .notEnoughImageData:
+                return .refused(pngIsTooLarge(bytes) ? pngTooLargeError : notEnoughImageDataError)
+            case .afterReadingStops(let end):
+                return pngIsTooLarge(bytes) ? .refused(pngTooLargeError) : .readable(end: end)
             case .none:
-                return pngIsTooLarge(bytes) ? pngTooLargeError : nil
+                return pngIsTooLarge(bytes) ? .refused(pngTooLargeError) : .readable(end: nil)
             }
         }
     }
 
+    // The first `end` bytes of `data`, which end with a whole chunk, followed by an image end
+    // (IEND) chunk, so that ImageIO gets a complete file made of what libpng reads.
+    private static func png(_ data: Data, endingAt end: Int) -> Data {
+        let imageEnd: [UInt8] = [0, 0, 0, 0, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82]
+        return data.prefix(end) + Data(imageEnd)
+    }
+
     private static let pngTooLargeError = "ENOMEM:PNG image is too large"
+
+    // libpng's error, which kitty sends as its reply, when the compressed image data ends before
+    // the image is complete.
+    private static let notEnoughImageDataError = "EBADPNG:Not enough image data"
 
     // Whether the image header (IHDR), which libpng requires to be the first chunk, gives a width
     // or a height greater than kitty's 10000. The header's data begins with the width and the
@@ -2172,18 +2201,29 @@ class KittyImageController: NSObject {
     private enum PNGTruncation {
         // The data ends before the first image data (IDAT) chunk's length and type.
         case beforeImageData
-        // The data ends inside the first run of image data chunks.
+        // The data ends inside the first run of image data chunks, in a chunk libpng reads.
         case inImageData
+        // The data ends inside the first run of image data chunks, in a chunk after the one where
+        // libpng stops reading, which ends `end` bytes into the data.
+        case afterReadingStops(end: Int)
+        // The data ends inside the first run of image data chunks, after the compressed stream
+        // ended in an earlier chunk before the image was complete, where libpng fails.
+        case notEnoughImageData
         case none
     }
 
-    // Where PNG data ends early, if it ends before the end of its first run of image data (IDAT)
-    // chunks, counting every chunk before the run and each chunk of the run whole, with its CRC.
-    // Each chunk is a four-byte big-endian length, a four-byte type, the data and a four-byte CRC.
+    // Where PNG data ends early, if it ends before libpng is done with its first run of image
+    // data (IDAT) chunks, counting every chunk before the run and each chunk of the run whole,
+    // with its CRC. Each chunk is a four-byte big-endian length, a four-byte type, the data and a
+    // four-byte CRC. libpng stops reading the run at the chunk where it finds the end of the
+    // image (see imageDataReading(_:chunks:)), so data cut short in a chunk after that one is
+    // not truncated for libpng.
     private static func pngTruncation(_ bytes: UnsafeBufferPointer<UInt8>) -> PNGTruncation {
         var position = 8
-        var seenImageData = false
+        // The ranges of the data of the whole image data chunks of the first run so far.
+        var imageDataChunks = [Range<Int>]()
         while true {
+            let seenImageData = !imageDataChunks.isEmpty
             guard bytes.count - position >= 8 else {
                 // After the image data libpng reads no further, so a missing end chunk is fine.
                 return seenImageData ? .none : .beforeImageData
@@ -2202,10 +2242,167 @@ class KittyImageController: NSObject {
                 return .none
             }
             if bytes.count - position - 8 < length + 4 {
-                return isImageData ? .inImageData : .beforeImageData
+                guard isImageData else {
+                    return .beforeImageData
+                }
+                switch imageDataReading(bytes, chunks: imageDataChunks) {
+                case .stops(let end):
+                    return .afterReadingStops(end: end)
+                case .endsBeforeTheImage:
+                    return .notEnoughImageData
+                case .readsPast:
+                    return .inImageData
+                }
             }
-            seenImageData = seenImageData || isImageData
+            if isImageData {
+                imageDataChunks.append(position + 8..<position + 8 + length)
+            }
             position += 12 + length
+        }
+    }
+
+    // The size of libpng's buffer for what it inflates after the image is complete
+    // (PNG_INFLATE_BUF_SIZE).
+    private static let libpngTrailingInflateBufferSize = 1024
+
+    // The most bytes inflated here after the image is complete while looking for the end of the
+    // compressed stream. libpng has no such limit; it bounds the work done on data a program
+    // sends. Data whose stream goes on past it is refused as truncated, where libpng would go on
+    // inflating and might find the stream's end in a later whole chunk.
+    private static let maximumTrailingInflatedBytes = 16 * 1024 * 1024
+
+    // How libpng reads the image data chunks before a chunk that is cut short.
+    private enum ImageDataReading {
+        // libpng stops in the whole chunks, `end` bytes into the data: the end of the chunk it
+        // stops in, CRC included.
+        case stops(end: Int)
+        // The compressed stream ends in the whole chunks before the image is complete, which
+        // libpng refuses.
+        case endsBeforeTheImage
+        // libpng reads into the cut chunk (or the image header cannot be read, or the stream
+        // cannot be inflated), so the data is refused as truncated.
+        case readsPast
+    }
+
+    // How libpng 1.6, through png_read_image as kitty calls it, reads the whole image data chunks
+    // `chunks` (the ranges of their data). It inflates them in order into the image's scan lines,
+    // reading the next chunk whenever it runs out of input, and fails when the stream ends before
+    // the scan lines are complete. Once they are, png_read_finish_IDAT keeps inflating into a
+    // buffer of libpngTrailingInflateBufferSize bytes while the stream has not ended: it stops at
+    // the stream's end, at a zlib error (a warning at that point), or when its first attempt
+    // gives no byte; once any byte comes it goes on, reading further chunks as it needs them,
+    // until one of the others. Then it reads to the end of the chunk it is in. libpng reads a
+    // chunk's data in pieces of up to 8192 bytes, so its first attempt after the image is complete
+    // sees at most one piece of up to 8192 bytes (what is left of its current piece, or a new
+    // piece when none is left), while this sees the rest of the whole chunk; so this can go on
+    // where libpng stops, never the reverse. The inflated bytes are not kept, and the work is
+    // bounded by the image's size, which the header gives and the caller limits, plus
+    // maximumTrailingInflatedBytes.
+    private static func imageDataReading(_ bytes: UnsafeBufferPointer<UInt8>,
+                                         chunks: [Range<Int>]) -> ImageDataReading {
+        guard let imageSize = pngInflatedImageSize(bytes), !chunks.isEmpty else {
+            return .readsPast
+        }
+        var z = z_stream()
+        guard inflateInit_(&z, ZLIB_VERSION, Int32(MemoryLayout<z_stream>.size)) == Z_OK else {
+            return .readsPast
+        }
+        defer {
+            inflateEnd(&z)
+        }
+        let bufferSize = 16384
+        let buffer = UnsafeMutablePointer<UInt8>.allocate(capacity: bufferSize)
+        defer {
+            buffer.deallocate()
+        }
+        var inflated = 0
+        // The bytes inflated after the scan lines were complete.
+        var trailing = 0
+        for chunk in chunks {
+            // The CRC follows the chunk's data.
+            let chunkEnd = chunk.upperBound + 4
+            z.next_in = UnsafeMutablePointer(mutating: bytes.baseAddress! + chunk.lowerBound)
+            z.avail_in = uInt(chunk.count)
+            while z.avail_in > 0 {
+                let finishing = inflated >= imageSize
+                let capacity = finishing ? libpngTrailingInflateBufferSize : min(bufferSize, imageSize - inflated)
+                z.next_out = buffer
+                z.avail_out = uInt(capacity)
+                let result = zlib.inflate(&z, Z_NO_FLUSH)
+                let produced = capacity - Int(z.avail_out)
+                inflated += finishing ? 0 : produced
+                if result == Z_STREAM_END {
+                    return inflated >= imageSize || finishing ? .stops(end: chunkEnd) : .endsBeforeTheImage
+                }
+                guard result == Z_OK else {
+                    // While reading the scan lines libpng fails with zlib's message, which is not
+                    // known here; afterwards it only warns and stops.
+                    return finishing ? .stops(end: chunkEnd) : .readsPast
+                }
+                if finishing {
+                    if trailing == 0 && produced == 0 {
+                        return .stops(end: chunkEnd)
+                    }
+                    trailing += produced
+                    if trailing > maximumTrailingInflatedBytes {
+                        return .readsPast
+                    }
+                }
+            }
+        }
+        return .readsPast
+    }
+
+    // The number of bytes of the image's scan lines, each with its filter byte, that the
+    // compressed image data inflates to, from the image header (IHDR), which libpng requires to be
+    // the first chunk. It is nil when the header is missing, the width or height is 0 or over
+    // kitty's limit, the color type is not one of 0, 2, 3, 4 and 6, or the bit depth is not one
+    // of 1, 2, 4, 8 and 16. It does not check that the bit depth suits the color type, the
+    // compression and filter method bytes, or an interlace method above 1, which counts as none;
+    // libpng refuses those.
+    private static func pngInflatedImageSize(_ bytes: UnsafeBufferPointer<UInt8>) -> Int? {
+        guard bytes.count >= 29,
+              bytes[12] == UInt8(ascii: "I"), bytes[13] == UInt8(ascii: "H"),
+              bytes[14] == UInt8(ascii: "D"), bytes[15] == UInt8(ascii: "R") else {
+            return nil
+        }
+        func bigEndian(at offset: Int) -> Int {
+            return (Int(bytes[offset]) << 24) | (Int(bytes[offset + 1]) << 16) |
+                (Int(bytes[offset + 2]) << 8) | Int(bytes[offset + 3])
+        }
+        let width = bigEndian(at: 16)
+        let height = bigEndian(at: 20)
+        let bitDepth = Int(bytes[24])
+        let channels: Int
+        switch bytes[25] {
+        case 0, 3: channels = 1
+        case 2: channels = 3
+        case 4: channels = 2
+        case 6: channels = 4
+        default: return nil
+        }
+        guard width > 0, height > 0,
+              width <= Int(maximumImageDimension), height <= Int(maximumImageDimension),
+              [1, 2, 4, 8, 16].contains(bitDepth) else {
+            return nil
+        }
+        let bitsPerPixel = channels * bitDepth
+        func scanLinesSize(width: Int, height: Int) -> Int {
+            guard width > 0, height > 0 else {
+                return 0
+            }
+            return height * (1 + (width * bitsPerPixel + 7) / 8)
+        }
+        guard bytes[28] == 1 else {
+            return scanLinesSize(width: width, height: height)
+        }
+        // Adam7 interlacing stores seven passes, each a smaller image: its first column and row
+        // and its steps between columns and rows.
+        let passes = [(0, 0, 8, 8), (4, 0, 8, 8), (0, 4, 4, 8), (2, 0, 4, 4), (0, 2, 2, 4), (1, 0, 2, 2), (0, 1, 1, 2)]
+        return passes.reduce(0) { total, pass in
+            let (firstColumn, firstRow, columnStep, rowStep) = pass
+            return total + scanLinesSize(width: (width - firstColumn + columnStep - 1) / columnStep,
+                                         height: (height - firstRow + rowStep - 1) / rowStep)
         }
     }
 

@@ -620,6 +620,67 @@ final class KittyGraphicsParsingTests: XCTestCase {
         }
     }
 
+    // A chunk header that says the chunk has 100 bytes of data, followed by only 10 of them.
+    private func cutShortChunk(_ type: String) -> Data {
+        return Data([0, 0, 0, 100]) + Data(type.utf8) + Data(count: 10)
+    }
+
+    // libpng, kitty's PNG reader, stops reading the image data at the chunk in which the
+    // compressed stream ends, so a PNG cut short in a later image data chunk loads in kitty. The
+    // image is stored and can be put.
+    func testPNGCutShortInAnImageDataChunkAfterTheStreamEndsLoads() {
+        let png = onePixelPNG(bitDepth: 8, colorType: 6, pixel: [255, 0, 0, 255],
+                              afterData: cutShortChunk("IDAT"), withEnd: false)
+        let (controller, delegate) = makeController()
+        send(controller, "a=t,f=100,i=1;" + png.base64EncodedString())
+        XCTAssertEqual(delegate.reports, [reply("i=1;OK")])
+        send(controller, "a=p,i=1,q=2")
+        XCTAssertEqual(controller.draws().count, 1)
+    }
+
+    // A guard: when the compressed stream goes on into the image data chunk that is cut short,
+    // libpng needs that chunk, so the PNG is refused as truncated, as before.
+    func testPNGCutShortInTheImageDataChunkWhereTheStreamEndsIsTruncated() {
+        let compressed = zlibCompressed(Data([0, 255, 0, 0, 255]))
+        let half = compressed.count / 2
+        var png = Data([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+        png.append(pngChunk("IHDR", Data([0, 0, 0, 1, 0, 0, 0, 1, 8, 6, 0, 0, 0])))
+        png.append(pngChunk("IDAT", compressed.prefix(half)))
+        png.append(pngChunk("IDAT", compressed.dropFirst(half)).dropLast(2))
+        let (controller, delegate) = makeController()
+        send(controller, "a=t,f=100,i=1;" + png.base64EncodedString())
+        XCTAssertEqual(delegate.reports, [reply("i=1;" + Self.truncatedText)])
+    }
+
+    // After the image is complete libpng goes on inflating until the compressed stream ends,
+    // as long as each step gives more bytes, reading further image data chunks as it needs
+    // them. Here the stream gives about 2000 bytes more than the 1x1 image needs inside the
+    // first chunk and ends in a second chunk that is cut short, so libpng reads into it and the
+    // PNG is refused as truncated.
+    func testPNGWhoseStreamGoesOnIntoACutShortChunkAfterTheImageIsTruncated() {
+        let compressed = zlibCompressed(Data([0, 255, 0, 0, 255]) + Data(count: 2000))
+        var png = Data([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+        png.append(pngChunk("IHDR", Data([0, 0, 0, 1, 0, 0, 0, 1, 8, 6, 0, 0, 0])))
+        png.append(pngChunk("IDAT", compressed.dropLast(4)))
+        png.append(pngChunk("IDAT", compressed.suffix(4)).dropLast(2))
+        let (controller, delegate) = makeController()
+        send(controller, "a=t,f=100,i=1;" + png.base64EncodedString())
+        XCTAssertEqual(delegate.reports, [reply("i=1;" + Self.truncatedText)])
+    }
+
+    // A compressed stream that ends before the image is complete makes libpng fail with "Not
+    // enough image data", which kitty sends as its reply, even when a cut short image data chunk
+    // follows.
+    func testPNGWhoseStreamEndsBeforeTheImageIsCompleteIsRefused() {
+        var png = Data([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+        png.append(pngChunk("IHDR", Data([0, 0, 0, 2, 0, 0, 0, 2, 8, 6, 0, 0, 0])))
+        png.append(pngChunk("IDAT", zlibCompressed(Data([0, 255, 0, 0, 255]))))
+        png.append(cutShortChunk("IDAT"))
+        let (controller, delegate) = makeController()
+        send(controller, "a=t,f=100,i=1;" + png.base64EncodedString())
+        XCTAssertEqual(delegate.reports, [reply("i=1;EBADPNG:Not enough image data")])
+    }
+
     // MARK: - Chunked uploads
 
     // kitty: while a direct upload is in progress, a final chunk naming another id completes the
