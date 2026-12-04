@@ -1311,3 +1311,7 @@ Bug Fixes:
   with dotted circles. So were many vowel signs
   in Kaithi, Sharada, Grantha and similar
   scripts.
+- With GPU rendering, vowel signs in Hindi and
+  other Indic scripts were drawn one cell to the
+  right of their letter when ligatures were on
+  or the line also had right-to-left text.

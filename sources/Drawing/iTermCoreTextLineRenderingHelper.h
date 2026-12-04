@@ -39,6 +39,20 @@ NS_ASSUME_NONNULL_BEGIN
                                                                           size_t length,
                                                                           BOOL *stop))closure;
 
+// Like enumerateGridAlignedRunsWithColumnPositions:alignToZero:YES, but also gives, for each
+// glyph, the index of the character whose display cell (per drawInCellIndex) its position is
+// relative to. Place each glyph in that cell, not in its own character's cell: a spacing mark
+// is positioned relative to its base's cell.
+- (void)enumerateCellRelativeRunsWithColumnPositions:(const CGFloat *)xOriginsForCharacters
+                                             closure:(void (^ NS_NOESCAPE)(CTRunRef run,
+                                                                           CTFontRef font,
+                                                                           const CGGlyph *glyphs,
+                                                                           const NSPoint *positions,
+                                                                           const CFIndex *glyphIndexToCharacterIndex,
+                                                                           const CFIndex *glyphIndexToAnchorCharacterIndex,
+                                                                           size_t length,
+                                                                           BOOL *stop))closure;
+
 @end
 
 NS_ASSUME_NONNULL_END

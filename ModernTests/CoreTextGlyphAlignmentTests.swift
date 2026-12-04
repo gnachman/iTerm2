@@ -23,28 +23,46 @@ class CoreTextGlyphAlignmentTests: XCTestCase {
                        advances: [CGFloat],
                        xOrigins: [CGFloat],
                        displayCells: [Int32]) -> [CGFloat] {
+        return alignReportingAnchors(glyphToChar: glyphToChar,
+                                     positions: positions,
+                                     advances: advances,
+                                     xOrigins: xOrigins,
+                                     displayCells: displayCells,
+                                     alignToZero: false).positions
+    }
+
+    private func alignReportingAnchors(glyphToChar: [CFIndex],
+                                       positions: [CGFloat],
+                                       advances: [CGFloat],
+                                       xOrigins: [CGFloat],
+                                       displayCells: [Int32],
+                                       alignToZero: Bool) -> (positions: [CGFloat], anchors: [CFIndex]) {
         var points = positions.map { CGPoint(x: $0, y: 0) }
         let sizes = advances.map { CGSize(width: $0, height: 0) }
+        var anchors = [CFIndex](repeating: -1, count: glyphToChar.count)
         var lastMaxExtent: CGFloat = 0
         glyphToChar.withUnsafeBufferPointer { g in
             xOrigins.withUnsafeBufferPointer { x in
                 sizes.withUnsafeBufferPointer { a in
                     displayCells.withUnsafeBufferPointer { d in
                         points.withUnsafeMutableBufferPointer { p in
-                            helper().alignGlyphsToGrid(glyphIndex: g.baseAddress!,
-                                                       length: Int32(g.count),
-                                                       xOriginsForCharacters: x.baseAddress!,
-                                                       alignToZero: false,
-                                                       positions: p.baseAddress!,
-                                                       advances: a.baseAddress!,
-                                                       lastMaxExtent: &lastMaxExtent,
-                                                       characterIndexToDisplayCell: d.baseAddress!)
+                            anchors.withUnsafeMutableBufferPointer { anchorBuffer in
+                                helper().alignGlyphsToGrid(glyphIndex: g.baseAddress!,
+                                                           length: Int32(g.count),
+                                                           xOriginsForCharacters: x.baseAddress!,
+                                                           alignToZero: alignToZero,
+                                                           positions: p.baseAddress!,
+                                                           advances: a.baseAddress!,
+                                                           lastMaxExtent: &lastMaxExtent,
+                                                           characterIndexToDisplayCell: d.baseAddress!,
+                                                           anchorCharacters: anchorBuffer.baseAddress!)
+                            }
                         }
                     }
                 }
             }
         }
-        return points.map { $0.x }
+        return (points.map { $0.x }, anchors)
     }
 
     // CoreText's real output for a pre-base matra: the matra glyph comes first
@@ -112,5 +130,35 @@ class CoreTextGlyphAlignmentTests: XCTestCase {
                            xOrigins: [0, 0, cell],
                            displayCells: [0, 0, 1])
         XCTAssertEqual(result, [0, 1, cell])
+    }
+
+    // The GPU renderer uses alignToZero and places each glyph at the display cell of the
+    // character the helper reports as its anchor. स ा: स is cell 0 and the spacing mark ा is
+    // cell 1 but drawn in its base's cell 0. CoreText emits [स at 0, ा at 7.5]. ा must be
+    // measured from cell 0; measuring it from its own cell 1 drew it a cell too far right.
+    func testZeroAlignedSpacingMarkIsAnchoredToItsBase() {
+        let result = alignReportingAnchors(glyphToChar: [0, 1],
+                                           positions: [0, 7.5],
+                                           advances: [7.5, 3],
+                                           xOrigins: [0, 0],
+                                           displayCells: [0, 0],
+                                           alignToZero: true)
+        XCTAssertEqual(result.positions, [0, 7.5])
+        XCTAssertEqual(result.anchors, [0, 0])
+    }
+
+    // त्रि with alignToZero: ि is drawn in र's cell (1) but joins the conjunct's group, whose
+    // anchor is त in cell 0. Its offset is relative to cell 0, so its anchor must be त, not ि.
+    func testZeroAlignedPreBaseMatraIsAnchoredToItsGroup() {
+        let cell: CGFloat = 7
+        let result = alignReportingAnchors(glyphToChar: [3, 0],
+                                           positions: [0, 6],
+                                           advances: [6, 10],
+                                           xOrigins: [0, 0, cell, cell],
+                                           displayCells: [0, 0, 1, 1],
+                                           alignToZero: true)
+        XCTAssertEqual(result.positions, [0, 6])
+        XCTAssertEqual(result.anchors[0], result.anchors[1], "the matra and the conjunct share an anchor")
+        XCTAssertEqual(result.anchors[0], 0, "त, in cell 0")
     }
 }

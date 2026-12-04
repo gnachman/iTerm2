@@ -7,7 +7,11 @@
 
 @objc
 extension iTermCoreTextLineRenderingHelper {
-    @objc(alignGlyphsToGridWithGlyphIndex:length:xOriginsForCharacters:alignToZero:positions:advances:lastMaxExtent:characterIndexToDisplayCell:)
+    // If `anchorCharacters` is non-nil, it receives, for each glyph, the character whose display
+    // cell that glyph's position is measured from when `alignToZero` is set: its group's anchor.
+    // Usually that is the glyph's own display cell, but a pre-base vowel sign that joins the
+    // preceding group (the ि in “त्रि”) is measured from that group's cell.
+    @objc(alignGlyphsToGridWithGlyphIndex:length:xOriginsForCharacters:alignToZero:positions:advances:lastMaxExtent:characterIndexToDisplayCell:anchorCharacters:)
     func alignGlyphsToGrid(glyphIndex glyphIndexToCharacterIndex: UnsafePointer<CFIndex>,
                            length glyphCount: Int32,
                            xOriginsForCharacters: UnsafePointer<CGFloat>,
@@ -15,7 +19,8 @@ extension iTermCoreTextLineRenderingHelper {
                            positions: UnsafeMutablePointer<CGPoint>,
                            advances: UnsafePointer<CGSize>,
                            lastMaxExtent: UnsafeMutablePointer<CGFloat>,
-                           characterIndexToDisplayCell: UnsafePointer<Int32>) {
+                           characterIndexToDisplayCell: UnsafePointer<Int32>,
+                           anchorCharacters: UnsafeMutablePointer<CFIndex>?) {
 
         // Maps glyph index to glyph index sorted by left-to-right position.
         let permutation = (0..<Int(glyphCount)).sorted { lhs, rhs in
@@ -99,6 +104,7 @@ extension iTermCoreTextLineRenderingHelper {
             let c = glyphIndexToCharacterIndex[j]
             let group = groups[groupForGlyph[j]]
             let savedPosition = positions[j].x
+            anchorCharacters?[j] = group.anchorCharacter
             if alignToZero {
                 positions[j].x = savedPosition - group.baseline
             } else {

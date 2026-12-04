@@ -1348,19 +1348,23 @@ NS_INLINE int iTermGlyphKeyEmitDecomposedFromNSAttributedString(iTermCachedGlyph
         CFRelease(lineRef);
     }
 
+    // The display (visual) cell the builder assigned to each character. A spacing mark is drawn
+    // in its base's cell, not its own.
+    NSData *drawInCellData = [NSData castFrom:attributes[iTermDrawInCellIndexAttribute]];
+    const int *characterIndexToDrawCell = (const int *)drawInCellData.bytes;
     iTermCoreTextLineRenderingHelper *helper = [[iTermCoreTextLineRenderingHelper alloc] initWithLine:lineRef
                                                                                                string:attributedString.string
-                                                                                      drawInCellIndex:attributes[iTermDrawInCellIndexAttribute]];
+                                                                                      drawInCellIndex:drawInCellData];
     __block int o = gk;
-    [helper enumerateGridAlignedRunsWithColumnPositions:CTVectorElementsFromIndex(positions, logicalIndex)
-                                            alignToZero:YES
-                                                closure:^(CTRunRef run,
-                                                          CTFontRef font,
-                                                          const CGGlyph *glyphs,
-                                                          const NSPoint *positions,
-                                                          const CFIndex *glyphIndexToCharacterIndex,
-                                                          size_t length,
-                                                          BOOL *stop) {
+    [helper enumerateCellRelativeRunsWithColumnPositions:CTVectorElementsFromIndex(positions, logicalIndex)
+                                                 closure:^(CTRunRef run,
+                                                           CTFontRef font,
+                                                           const CGGlyph *glyphs,
+                                                           const NSPoint *positions,
+                                                           const CFIndex *glyphIndexToCharacterIndex,
+                                                           const CFIndex *glyphIndexToAnchorCharacterIndex,
+                                                           size_t length,
+                                                           BOOL *stop) {
         iTermCachedGlyphKeysBufferEnsureSize(buf, o + length);
         // A run's font is the string's own font unless CoreText substituted a fallback font
         // (e.g., for emoji or CJK), which needs a real lookup.
@@ -1382,6 +1386,12 @@ NS_INLINE int iTermGlyphKeyEmitDecomposedFromNSAttributedString(iTermCachedGlyph
                                                       bidiLUT,
                                                       bidiLUTLength,
                                                       lineAttribute);
+            if (characterIndexToDrawCell) {
+                // `positions` is relative to the anchor's display cell, so draw the glyph there.
+                // The source cell stays the logical index. Placing it at its own source cell
+                // drew every spacing vowel sign one cell too far right (साकिनो as स ाकि न ो).
+                buf->buffer[o + i].visualColumn = characterIndexToDrawCell[glyphIndexToAnchorCharacterIndex[i]];
+            }
         }
         o += length;
     }];

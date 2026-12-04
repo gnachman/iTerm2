@@ -88,6 +88,47 @@
                                                                           const CFIndex *glyphIndexToCharacterIndex,
                                                                           size_t length,
                                                                           BOOL *stop))closure {
+    [self enumerateGridAlignedRunsWithColumnPositions:xOriginsForCharacters
+                                          alignToZero:alignToZero
+                                       reportAnchors:NO
+                                              closure:^(CTRunRef run,
+                                                        CTFontRef font,
+                                                        const CGGlyph *glyphs,
+                                                        const NSPoint *positions,
+                                                        const CFIndex *glyphIndexToCharacterIndex,
+                                                        const CFIndex *glyphIndexToAnchorCharacterIndex,
+                                                        size_t length,
+                                                        BOOL *stop) {
+        closure(run, font, glyphs, positions, glyphIndexToCharacterIndex, length, stop);
+    }];
+}
+
+- (void)enumerateCellRelativeRunsWithColumnPositions:(const CGFloat *)xOriginsForCharacters
+                                             closure:(void (^ NS_NOESCAPE)(CTRunRef run,
+                                                                           CTFontRef font,
+                                                                           const CGGlyph *glyphs,
+                                                                           const NSPoint *positions,
+                                                                           const CFIndex *glyphIndexToCharacterIndex,
+                                                                           const CFIndex *glyphIndexToAnchorCharacterIndex,
+                                                                           size_t length,
+                                                                           BOOL *stop))closure {
+    [self enumerateGridAlignedRunsWithColumnPositions:xOriginsForCharacters
+                                          alignToZero:YES
+                                       reportAnchors:YES
+                                              closure:closure];
+}
+
+- (void)enumerateGridAlignedRunsWithColumnPositions:(const CGFloat *)xOriginsForCharacters
+                                        alignToZero:(BOOL)alignToZero
+                                     reportAnchors:(BOOL)reportAnchors
+                                            closure:(void (^ NS_NOESCAPE)(CTRunRef run,
+                                                                          CTFontRef font,
+                                                                          const CGGlyph *glyphs,
+                                                                          const NSPoint *positions,
+                                                                          const CFIndex *glyphIndexToCharacterIndex,
+                                                                          const CFIndex *glyphIndexToAnchorCharacterIndex,
+                                                                          size_t length,
+                                                                          BOOL *stop))closure {
     // The x origin of the column for the current cell. Initialize to -1 to ensure it gets set on
     // the first pass through the position-adjusting loop.
     __block CGFloat lastMaxExtent = 0;
@@ -103,6 +144,9 @@
         if (verbose) {
             NSLog(@"Begin run %@", @(j));
         }
+        NS_VALID_UNTIL_END_OF_SCOPE NSMutableData *anchorsBuffer =
+            reportAnchors ? [[NSMutableData alloc] initWithLength:sizeof(CFIndex) * length] : nil;
+        CFIndex *anchors = (CFIndex *)anchorsBuffer.mutableBytes;
         [self alignGlyphsToGridWithGlyphIndex:glyphIndexToCharacterIndex
                                        length:length
                         xOriginsForCharacters:xOriginsForCharacters
@@ -110,9 +154,10 @@
                                     positions:positions
                                      advances:advances
                                 lastMaxExtent:&lastMaxExtent
-                  characterIndexToDisplayCell:(const int *)_drawInCellIndex.bytes];
+                  characterIndexToDisplayCell:(const int *)_drawInCellIndex.bytes
+                             anchorCharacters:anchors];
         CTFontRef runFont = CFDictionaryGetValue(CTRunGetAttributes(run), kCTFontAttributeName);
-        closure(run, runFont, glyphs, positions, glyphIndexToCharacterIndex, length, stop);
+        closure(run, runFont, glyphs, positions, glyphIndexToCharacterIndex, anchors, length, stop);
     }];
 }
 
