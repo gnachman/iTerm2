@@ -406,8 +406,9 @@ extension PseudoTerminal {
     /// tab leaves. Otherwise each removal would let the tab view select a
     /// neighbor, which could be another tab about to move or one in a collapsed
     /// group, and selecting a tab expands its group and clears its new-output
-    /// mark. The nearest tab that stays is shown, in the direction the tab view
-    /// would go, preferring one that no collapsed group hides.
+    /// mark. The nearest tab that stays is shown, picked as the tab view would
+    /// pick one (in the order the bar shows), preferring one that no collapsed
+    /// group hides.
     private func showRemainingTab(insteadOf moving: [PTYTab]) {
         let allTabs = tabs() ?? []
         guard let active = currentTab(),
@@ -418,13 +419,18 @@ extension PseudoTerminal {
         let stays = allTabs.map { tab in !moving.contains { $0 === tab } }
         let preferLeft = iTermAdvancedSettingsModel.moveLeftAfterClosingTab()
         func nearest(_ eligible: [Bool]) -> Int? {
-            let index = TabBarSearch.replacementIndex(visible: eligible,
-                                                      closingIndex: activeIndex,
-                                                      preferLeft: preferLeft)
+            let index = replacementIndex(forTabAt: activeIndex,
+                                         eligible: eligible,
+                                         preferLeft: preferLeft)
             return index == NSNotFound ? nil : index
         }
-        let shown = zip(allTabs, stays).map { tab, stays in stays && !tab.tabGroupHidden }
-        guard let index = nearest(shown) ?? nearest(stays),
+        // A sorted bar shows no groups, so selecting there expands none.
+        let preferred: Int? = if tabBarIsSorted() {
+            nil
+        } else {
+            nearest(zip(allTabs, stays).map { tab, stays in stays && !tab.tabGroupHidden })
+        }
+        guard let index = preferred ?? nearest(stays),
               let item = allTabs[index].tabViewItem else {
             return
         }

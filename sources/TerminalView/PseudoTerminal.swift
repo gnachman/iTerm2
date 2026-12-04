@@ -65,6 +65,36 @@ extension PseudoTerminal {
         }
         return Int32(index(of: currentTab())) + 1
     }
+
+    /// The window index of the tab to select in place of the one at `index`
+    /// when it leaves: the nearest one that `eligible` (one flag per tab, in
+    /// window order) allows, going by the order the bar shows. It looks in the
+    /// preferred direction first, then the other way, without wrapping, as the
+    /// tab view does. NSNotFound if no tab is eligible. `shownOrder` overrides
+    /// the bar's current order, for a caller that saved it before the bar
+    /// re-sorted.
+    @objc(replacementIndexForTabAtIndex:eligible:preferLeft:shownOrder:)
+    func replacementIndex(forTabAt index: Int,
+                          eligible: [Bool],
+                          preferLeft: Bool,
+                          shownOrder: [PTYTab]? = nil) -> Int {
+        guard tabBarIsSorted() else {
+            return TabBarSearch.replacementIndex(visible: eligible,
+                                                 closingIndex: index,
+                                                 preferLeft: preferLeft)
+        }
+        let tabs = self.tabs() ?? []
+        let shown = shownOrder.map { Self.tabs(tabs, inDisplayOrder: $0) } ?? tabsInShortcutOrder()
+        let order = shown.compactMap { tab in tabs.firstIndex { $0 === tab } }
+        guard let position = order.firstIndex(of: index),
+              order.allSatisfy({ eligible.indices.contains($0) }) else {
+            return NSNotFound
+        }
+        let other = TabBarSearch.replacementIndex(visible: order.map { eligible[$0] },
+                                                  closingIndex: position,
+                                                  preferLeft: preferLeft)
+        return other == NSNotFound ? NSNotFound : order[other]
+    }
 }
 
 // MARK: - Tab Color Picker (ColorsMenuItemViewDelegate)

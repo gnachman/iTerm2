@@ -3778,29 +3778,13 @@ typedef NS_ENUM(NSInteger, iTermCloseSubject) {
     NSArray<NSNumber *> *visible = [result.hidden mapWithBlock:^id(NSNumber *hidden) {
         return @(!hidden.boolValue);
     }];
-    NSInteger other;
-    if ([self tabBarIsSorted]) {
-        // Nearest in the order the bar shows. While a tab closes, that's the
-        // order from before its sessions terminated: clearing their statuses
-        // re-sorted the bar, moving the closing tab away from its neighbors.
-        NSArray<PTYTab *> *shownOrder = _tabsInShortcutOrderBeforeRemoval ? [PseudoTerminal tabs:tabs inDisplayOrder:_tabsInShortcutOrderBeforeRemoval]
-                                                                          : [self tabsInShortcutOrder];
-        NSArray<NSNumber *> *order = [shownOrder mapWithBlock:^id(PTYTab *aTab) {
-            return @([tabs indexOfObject:aTab]);
-        }];
-        NSArray<NSNumber *> *visibleInOrder = [order mapWithBlock:^id(NSNumber *i) {
-            return visible[i.integerValue];
-        }];
-        const NSInteger position = [order indexOfObject:@(index)];
-        const NSInteger otherPosition = [iTermTabBarSearch replacementIndexWithVisible:visibleInOrder
-                                                                          closingIndex:position
-                                                                            preferLeft:towardTheLeft];
-        other = otherPosition == NSNotFound ? NSNotFound : order[otherPosition].integerValue;
-    } else {
-        other = [iTermTabBarSearch replacementIndexWithVisible:visible
-                                                  closingIndex:index
-                                                    preferLeft:towardTheLeft];
-    }
+    // While a tab closes, the bar's order is the one from before its sessions
+    // terminated: clearing their statuses re-sorted the bar, moving the
+    // closing tab away from its neighbors.
+    const NSInteger other = [self replacementIndexForTabAtIndex:index
+                                                       eligible:visible
+                                                     preferLeft:towardTheLeft
+                                                     shownOrder:_tabsInShortcutOrderBeforeRemoval];
     DLog(@"Removing selected tab %@ during a search; selecting %@", tabViewItem, @(other));
     // tabs comes from the tab view's items, so the indexes agree.
     return other == NSNotFound ? nil : [tabView tabViewItemAtIndex:other];

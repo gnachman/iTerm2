@@ -870,4 +870,34 @@ final class TabBarOrderWindowTests: XCTestCase {
         fixture.terminal.updateTabColors()
         XCTAssertEqual(try shown(tabs), ["0", "1", "2"])
     }
+
+    // Moving the active tab with others shows the tab next to it in the
+    // order the bar shows, as closing it would, not its neighbor in the
+    // window's order.
+    func testMovingTheActiveTabWithOthersShowsItsNeighborInTheSortedBar() throws {
+        let tabs = try makeTabs()
+        setStatus("Working", on: tabs[1])
+        setStatus("Done", on: tabs[2])
+        setStatus("Waiting", on: tabs[3])
+        try pick(.status)
+        XCTAssertEqual(try shown(tabs), ["[Waiting]", "3", "[Done]", "2", "[Working]", "1", "[No Status]", "0"],
+                       "precondition")
+        fixture.terminal.tabView().selectTabViewItem(tabs[2].tabViewItem)
+        XCTAssertFalse(iTermAdvancedSettingsModel.moveLeftAfterClosingTab(), "precondition")
+
+        fixture.terminal.moveTabsToNewWindow([tabs[1], tabs[2]])
+
+        let dest = try XCTUnwrap(tabs[2].realParentWindow() as? PseudoTerminal)
+        defer {
+            if let window = dest.window {
+                TerminalWindowTestFixture.noteClosedWindow(window)
+                window.close()
+            }
+        }
+        XCTAssertFalse(dest === fixture.terminal, "The tabs did not move")
+        XCTAssertTrue(try XCTUnwrap(fixture.terminal.tabs()).elementsEqual([tabs[0], tabs[3]], by: ===))
+        // Below 2 in the bar, past 1, which moved too, is 0. Window order
+        // would have picked 3.
+        XCTAssertTrue(fixture.terminal.currentTab() === tabs[0])
+    }
 }
