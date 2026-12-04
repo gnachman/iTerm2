@@ -63,6 +63,9 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, readonly) int normalTextColorsFirstColumn;
 @property (nonatomic, readonly) int normalTextColorsCount;
 @property (nonatomic, readonly) const vector_float4 *normalTextColors;
+// The background colors of the same columns before the driver mixed them toward the cursor's
+// color, in the same order. A column whose background was not recorded is transparent black.
+@property (nonatomic, readonly) const vector_float4 *normalBackgroundColors;
 
 // This is a "frame" cursor, as seen when the view does not have focus.
 @property (nonatomic) BOOL frameOnly;
@@ -93,6 +96,10 @@ NS_ASSUME_NONNULL_BEGIN
 // Columns must be recorded left to right and contiguously, as
 // enumerateBoxCoverageInRowOfWidth:block: visits them.
 - (void)recordNormalTextColor:(vector_float4)color forColumn:(int)x;
+
+// Records the background color of column `x`, one of the columns whose normal text color was
+// recorded, before the driver mixes it toward the cursor's color. Other columns are ignored.
+- (void)recordNormalBackgroundColor:(vector_float4)color forColumn:(int)x;
 @end
 
 @interface iTermMetalIMEInfo : NSObject

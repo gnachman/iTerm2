@@ -57,10 +57,23 @@
 
 @implementation iTermMetalCursorInfo {
     vector_float4 _normalTextColors[iTermBoxCursorMaxColumns];
+    vector_float4 _normalBackgroundColors[iTermBoxCursorMaxColumns];
 }
 
 - (const vector_float4 *)normalTextColors {
     return _normalTextColors;
+}
+
+- (const vector_float4 *)normalBackgroundColors {
+    return _normalBackgroundColors;
+}
+
+- (void)recordNormalBackgroundColor:(vector_float4)color forColumn:(int)x {
+    const int i = x - _normalTextColorsFirstColumn;
+    if (i < 0 || i >= _normalTextColorsCount) {
+        return;
+    }
+    _normalBackgroundColors[i] = color;
 }
 
 - (void)recordNormalTextColor:(vector_float4)color forColumn:(int)x {
@@ -1578,14 +1591,15 @@ panelReservationPoints:(CGFloat)panelReservationPoints {
         const int width = frameData.gridSize.width;
         [cursorInfo enumerateBoxCoverageInRowOfWidth:width block:^(int x, CGFloat coverage) {
             const CGFloat t = coverage * fade;
+            // The cursor's own cell uses the background computed for the cursor; a neighbor the
+            // box is sliding over uses that cell's background. The text renderer decides HDR text
+            // for the column from it, not from the mixed color below.
+            const vector_float4 normalBg = (x == cursorInfo.coord.x) ? cursorInfo.backgroundColor : glyphAttributes[x].backgroundColor;
+            [cursorInfo recordNormalBackgroundColor:normalBg forColumn:x];
             if (t >= 1.0) {
                 glyphAttributes[x].foregroundColor = cursorInfo.textColor;
                 glyphAttributes[x].backgroundColor = cursorBg;
             } else {
-                // The cursor's own cell uses the background computed for the
-                // cursor (as before slides were supported); a neighbor the box
-                // is sliding over uses that cell's background.
-                const vector_float4 normalBg = (x == cursorInfo.coord.x) ? cursorInfo.backgroundColor : glyphAttributes[x].backgroundColor;
                 glyphAttributes[x].backgroundColor = simd_mix(normalBg, cursorBg, simd_make_float4(t, t, t, t));
             }
             glyphAttributes[x].hasUnderlineColor = NO;
@@ -1731,7 +1745,8 @@ panelReservationPoints:(CGFloat)panelReservationPoints {
     [textState setCursorRow:coord.y
                 firstColumn:cursorInfo.normalTextColorsFirstColumn
                       count:enabled ? cursorInfo.normalTextColorsCount : 0
-           normalTextColors:cursorInfo.normalTextColors];
+           normalTextColors:cursorInfo.normalTextColors
+     normalBackgroundColors:cursorInfo.normalBackgroundColors];
 }
 
 // Tells the text renderer how much to brighten this frame's text. Only nonzero

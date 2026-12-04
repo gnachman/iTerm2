@@ -53,6 +53,7 @@ static const size_t iTermNumberOfPIUArrays = iTermASCIITextureAttributesMax * 2;
     int _cursorFirstColumn;
     int _cursorColumnCount;
     vector_float4 _cursorNormalTextColors[iTermBoxCursorMaxColumns];
+    vector_float4 _cursorNormalBackgroundColors[iTermBoxCursorMaxColumns];
 
     // Set per-row to the number of covered columns on the row being added (0
     // when the cursor is not on it).
@@ -452,20 +453,32 @@ static inline vector_float4 iTermPIUTextColor(int visualColumn,
 // iTermTextPIU.hdrEligible for a glyph in `visualColumn`: HDR text only
 // brightens text over a dark cell background, using the same test as
 // -[NSColor isDark], which the legacy renderer applies per background run.
+// In a column a filled box cursor covers, the background in `attributes` has
+// been mixed toward the cursor's color for antialiasing, so the cell's own
+// background, from `cursorNormalBackgroundColors`, decides instead. Otherwise
+// the decision for the whole glyph, including the parts outside the box that
+// are drawn over the cell's own background, would flip partway through a fade.
 static inline float iTermPIUHDREligible(int visualColumn,
+                                        int cursorFirstColumn,
+                                        int cursorColumnCount,
+                                        const vector_float4 *cursorNormalBackgroundColors,
                                         const iTermMetalGlyphAttributes *attributes) {
-    return SIMDPerceivedBrightness(attributes[visualColumn].backgroundColor) < 0.5 ? 1 : 0;
+    const int i = visualColumn - cursorFirstColumn;
+    const vector_float4 background = (i >= 0 && i < cursorColumnCount) ? cursorNormalBackgroundColors[i] : attributes[visualColumn].backgroundColor;
+    return SIMDPerceivedBrightness(background) < 0.5 ? 1 : 0;
 }
 
 - (void)setCursorRow:(int)row
-         firstColumn:(int)firstColumn
-               count:(int)count
-    normalTextColors:(const vector_float4 *)colors {
+           firstColumn:(int)firstColumn
+                 count:(int)count
+      normalTextColors:(const vector_float4 *)colors
+normalBackgroundColors:(const vector_float4 *)backgroundColors {
     _cursorRow = row;
     _cursorFirstColumn = firstColumn;
     _cursorColumnCount = MAX(0, MIN(count, iTermBoxCursorMaxColumns));
     for (int i = 0; i < _cursorColumnCount; i++) {
         _cursorNormalTextColors[i] = colors[i];
+        _cursorNormalBackgroundColors[i] = backgroundColors[i];
     }
 }
 
@@ -506,7 +519,7 @@ static inline float iTermPIUHDREligible(int visualColumn,
 
     iTermMetalGlyphAttributesUnderline underlineStyle = suppressUnderlines ? iTermMetalGlyphAttributesUnderlineNone : attributes[visualColumn].underlineStyle;
     const vector_float4 textColor = iTermPIUTextColor(visualColumn, _cursorFirstColumn, _cursorColumnCountOnRow, _cursorNormalTextColors, attributes);
-    const float hdrEligible = iTermPIUHDREligible(visualColumn, attributes);
+    const float hdrEligible = iTermPIUHDREligible(visualColumn, _cursorFirstColumn, _cursorColumnCountOnRow, _cursorNormalBackgroundColors, attributes);
     if (!suppressUnderlines && inMarkedRange) {
         // Marked range gets a yellow underline.
         underlineStyle = iTermMetalGlyphAttributesUnderlineSingle;
@@ -742,7 +755,7 @@ typedef struct {
         piu->textureOffset = simd_make_float2(origin.x * reciprocal_atlas_size.x,
                                               origin.y * reciprocal_atlas_size.y);
         piu->textColor = iTermPIUTextColor(visualIndex, _cursorFirstColumn, _cursorColumnCountOnRow, _cursorNormalTextColors, attributes);
-        piu->hdrEligible = iTermPIUHDREligible(visualIndex, attributes);
+        piu->hdrEligible = iTermPIUHDREligible(visualIndex, _cursorFirstColumn, _cursorColumnCountOnRow, _cursorNormalBackgroundColors, attributes);
         if (suppressUnderlines) {
             piu->underlineStyle = iTermMetalGlyphAttributesUnderlineNone;
             piu->underlineColor = simd_make_float4(0, 0, 0, 0);

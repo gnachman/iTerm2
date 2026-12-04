@@ -39,12 +39,14 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic) iTermTextHDRInfo hdrTextInfo;
 
 // `count` contiguous visual columns starting at `firstColumn` on `row` are
-// covered by the box cursor. `colors` gives their normal text colors. `count`
-// is clamped to iTermBoxCursorMaxColumns.
+// covered by the box cursor. `colors` gives their normal text colors and
+// `backgroundColors` the cells' own backgrounds, before they were mixed toward
+// the cursor's color. `count` is clamped to iTermBoxCursorMaxColumns.
 - (void)setCursorRow:(int)row
-         firstColumn:(int)firstColumn
-               count:(int)count
-    normalTextColors:(const vector_float4 *)colors;
+           firstColumn:(int)firstColumn
+                 count:(int)count
+      normalTextColors:(const vector_float4 *)colors
+normalBackgroundColors:(const vector_float4 *)backgroundColors;
 
 // Compute underline/strikethrough spans from the attributes array and append to the given data objects.
 // inverseLUT maps visual column -> logical index (from BidiDisplayInfoObjc.inverseLUT).

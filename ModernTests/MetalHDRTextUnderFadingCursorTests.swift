@@ -99,9 +99,13 @@ final class MetalHDRTextUnderFadingCursorTests: MetalCursorDrawingTestCase {
     func renderGlyph(_ kind: GlyphKind,
                      fadeAlpha: CGFloat,
                      cursorColor: RGB = cursor,
-                     hdr: Bool = true) throws -> Rendered {
+                     hdr: Bool = true,
+                     cellPoints: CGSize = MetalCursorDrawingTestCase.cellPoints,
+                     cellPointsWithoutSpacing: CGSize? = nil) throws -> Rendered {
         var options = Options(fadeAlpha: fadeAlpha)
         options.cursorVisible = false
+        options.cellPoints = cellPoints
+        options.cellPointsWithoutSpacing = cellPointsWithoutSpacing
         let frame = try beginFrame(.block, options: options)
         let configuration = frame.configuration
         let frameData = frame.frameData
@@ -162,8 +166,14 @@ final class MetalHDRTextUnderFadingCursorTests: MetalCursorDrawingTestCase {
                                                                  fadeAlpha: fadeAlpha,
                                                                  cellBackground: [Self.background.r, Self.background.g, Self.background.b]))
         textState.cursorTextInfo = cursorInfo
+        // The driver records the column's colors before the cursor changes them.
         var normal = vector(Self.text)
-        textState.setCursorRow(coord.y, firstColumn: coord.x, count: 1, normalTextColors: &normal)
+        var normalBackground = vector(Self.background)
+        textState.setCursorRow(coord.y,
+                               firstColumn: coord.x,
+                               count: 1,
+                               normalTextColors: &normal,
+                               normalBackgroundColors: &normalBackground)
 
         var descriptor = iTermMetalUnderlineDescriptor()
         descriptor.color = simd_make_float4(0, 0, 0, 0)
@@ -312,6 +322,25 @@ final class MetalHDRTextUnderFadingCursorTests: MetalCursorDrawingTestCase {
                 // The underline is 2 pixels tall across the 10 pixels of the cell.
                 assertGlyph(try renderGlyph(kind, fadeAlpha: alpha), has: expected, "\(kind) underline alpha \(alpha)", minimumCount: 20)
             }
+        }
+    }
+
+    // With line spacing of 120% the cursor is the glyphs' height, so the top and bottom of a glyph
+    // that fills its cell lie outside the box, over the cell's own black background. Those pixels
+    // are ordinary HDR text in the text's own color at every alpha, as the legacy renderer draws
+    // them, even when the background mixed toward a white cursor is light: at alpha 1 and 0.6
+    // the mixed background is light, at 0.25 it is dark.
+    func testGlyphOutsideTheBoxOfALightCursorStaysHDRText() throws {
+        let white: RGB = (1, 1, 1)
+        let full = iTermHDRTextBoostedColor(iTermSRGBColor(r: Self.text.r, g: Self.text.g, b: Self.text.b), Self.textGain, Self.headroom)
+        for alpha: CGFloat in [1, 0.6, 0.25] {
+            let rendered = try renderGlyph(.plain,
+                                           fadeAlpha: alpha,
+                                           cursorColor: white,
+                                           cellPoints: CGSize(width: 10, height: 24),
+                                           cellPointsWithoutSpacing: CGSize(width: 10, height: 20))
+            // The 2 rows above and the 2 below the box, 10 pixels each.
+            assertGlyph(rendered, has: (full.r, full.g, full.b), "outside the box at alpha \(alpha)", minimumCount: 40)
         }
     }
 }
