@@ -45,9 +45,9 @@ final class ProfilesKeysGeneralPage: SettingsPage {
                                               defaultValue: "Treat ⌥ as Alt for special keys like arrows",
                                               comment: "Checkbox: when reporting keys like arrows, the option key counts as Alt rather than Meta"),
                       .treatOptionAsAlt)
-                .toolTip(LocalizedStringResource("Settings.Profiles.Keys.TreatOptionAsAltToolTip",
+                .help(LocalizedStringResource("Settings.Profiles.Keys.TreatOptionAsAltHelp",
                                                  defaultValue: "In most key reporting modes, when reporting special keys like arrows, the ⌥ key may act as either Meta or Alt. Prior to version 3.5.6, iTerm2 used Meta. The default changed to Alt because some programs like Emacs expect it.",
-                                                 comment: "Tooltip of the treat option as Alt checkbox")),
+                                                 comment: "Help for the treat option as Alt checkbox")),
         ])
     }
 
@@ -99,11 +99,11 @@ final class ProfilesKeysGeneralPage: SettingsPage {
     // MARK: - Other modifiers
 
     private var otherModifiers: SettingsNode {
-        let toolTip = LocalizedStringResource("Settings.Profiles.Keys.ExtendedModifiersToolTip",
+        let help = LocalizedStringResource("Settings.Profiles.Keys.ExtendedModifiersHelp",
                                               defaultValue: "Some key reporting modes support additional modifiers of Hyper, Meta, and Super. A key mapped to one of them works normally when the current key reporting mode doesn’t support extended modifiers. Refer to the manuals for individual applications to see if they support these modifiers and how to configure them.",
-                                              comment: "Tooltip of the settings that make control, command or fn act as Hyper, Meta or Super")
+                                              comment: "Help for the settings that make control, command or fn act as Hyper, Meta or Super")
         func row(_ title: LocalizedStringResource, _ key: ProfileKey<Int>) -> SettingsNode {
-            .row(title, .popup(key, Self.extendedModifiers).toolTip(toolTip))
+            .row(title, .popup(key, Self.extendedModifiers))
         }
         return .section(LocalizedStringResource("Settings.Profiles.Keys.OtherModifiers",
                                                 defaultValue: "Other Modifiers",
@@ -123,7 +123,7 @@ final class ProfilesKeysGeneralPage: SettingsPage {
             row(LocalizedStringResource("Settings.Profiles.Keys.Function", defaultValue: "fn key:",
                                         comment: "Label for what the fn key acts as"),
                 .functionKey),
-        ])
+        ]).help(help)
     }
 
     static let extendedModifiers: [SettingsPopupItem] = [
@@ -146,21 +146,16 @@ final class ProfilesKeysGeneralPage: SettingsPage {
                                               defaultValue: "Report keys using CSI u",
                                               comment: "Checkbox: keys are reported to apps with the CSI u protocol. CSI u is a protocol's name."),
                       .useLibtickitProtocol)
+                .help(LocalizedStringResource("Settings.Profiles.Keys.CSIuHelp",
+                                              defaultValue: "CSI u is a way of reporting keys to apps that tells apart combinations other modes can’t, such as ⌃I and Tab.",
+                                              comment: "Help for the CSI u checkbox. CSI u is a protocol's name; ⌃I is control-I."),
+                      learnMore: URL(string: "https://iterm2.com/documentation-csiu.html"))
                 .onChange { context in
                     guard (context.value(of: SettingReference(ProfileKey<Bool>.useLibtickitProtocol)) as? Bool) == true else {
                         return
                     }
                     ProfileKeyMappingSettings.offerToRemoveIncompatibleBindings(in: context)
                 },
-            .custom(id: "keys.csiuDocumentation") { _ in
-                SettingsLinkButton(title: String(localized: "Settings.Profiles.Keys.CSIuLearnMore",
-                                                 defaultValue: "Learn About CSI u…",
-                                                 comment: "Button that opens the documentation of the CSI u key reporting protocol"),
-                                   url: URL(string: "https://iterm2.com/documentation-csiu.html")!,
-                                   // Under the checkbox's title, which it's about.
-                                   indent: SettingsFormRenderer.checkboxTitleIndent)
-            }
-            .attachedToPreviousRow(),
             .checkbox(LocalizedStringResource("Settings.Profiles.Keys.AllowModifyOtherKeys",
                                               defaultValue: "Apps can change how keys are reported",
                                               comment: "Checkbox: apps may change the key reporting mode (modifyOtherKeys)"),

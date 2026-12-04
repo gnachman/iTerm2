@@ -103,3 +103,70 @@ final class ProfilesKeysGeneralPageTests: XCTestCase {
         XCTAssertTrue(ProfileKeyMappingSettings.bindingsIncompatibleWithCSIu(profile: [KEY_KEYBOARD_MAP: [:] as [String: Any]]).isEmpty)
     }
 }
+
+/// Help buttons: a ? after the title of a checkbox, a row or a section, as in the classic window.
+final class SettingsHelpButtonTests: XCTestCase {
+    private func helpButtons(in view: NSView) -> [SettingsFormHelpButton] {
+        view.subviews.flatMap { subview -> [SettingsFormHelpButton] in
+            ((subview as? SettingsFormHelpButton).map { [$0] } ?? []) + helpButtons(in: subview)
+        }
+    }
+
+    func testPagesHaveTheirHelpButtons() {
+        let context = FakeSettingsConditionContext()
+        func count(_ page: SettingsPage) -> Int {
+            let form = SettingsFormRenderer(context: context).render(page.define())
+            form.refresh(in: context)
+            return helpButtons(in: form.view).count
+        }
+        // Treat ⌥ as Alt, Other Modifiers, and CSI u.
+        XCTAssertEqual(count(ProfilesKeysGeneralPage()), 3)
+        // Archive, buffer input, and the snippets filter.
+        XCTAssertEqual(count(ProfilesSessionPage()), 3)
+        // The shell integration section.
+        XCTAssertEqual(count(ProfilesTerminalPage()), 1)
+        // The title.
+        XCTAssertEqual(count(ProfilesGeneralPage()), 1)
+    }
+
+    /// A row's help button doesn't push its title onto two lines: the column the stretching
+    /// controls start at leaves room for it.
+    func testHelpButtonLeavesRoomForItsTitle() throws {
+        let context = FakeSettingsConditionContext()
+        let form = SettingsFormRenderer(context: context).render(ProfilesSessionPage().define())
+        let window = NSWindow(contentRect: NSRect(x: -10000, y: -10000, width: 640, height: 2400),
+                              styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = form.view
+        form.refresh(in: context)
+        window.layoutIfNeeded()
+        defer {
+            window.close()
+        }
+        func find(_ view: NSView, _ predicate: (NSView) -> Bool) -> NSView? {
+            if predicate(view) {
+                return view
+            }
+            for subview in view.subviews {
+                if let found = find(subview, predicate) {
+                    return found
+                }
+            }
+            return nil
+        }
+        let title = try XCTUnwrap(find(form.view) { ($0 as? NSTextField)?.stringValue == "Snippets filter" } as? NSTextField)
+        let field = try XCTUnwrap(form.control(for: SettingReference(ProfileKey<[Any]>.snippetsFilter)))
+        let row = try XCTUnwrap(title.superview)
+        let help = try XCTUnwrap(row.subviews.first { $0 is SettingsFormHelpButton })
+        let lineHeight = ceil((title.font ?? .systemFont(ofSize: NSFont.systemFontSize)).boundingRectForFont.height)
+        XCTAssertLessThan(title.frame.height, lineHeight * 1.6, "One line")
+        XCTAssertLessThanOrEqual(help.convert(help.bounds, to: nil).maxX, field.convert(field.bounds, to: nil).minX)
+    }
+
+    /// Help ends with a link to learn more when there's a page for it.
+    func testLearnMoreLink() {
+        let help = SettingsHelp(content: .text("Some help."), learnMore: URL(string: "https://iterm2.com/x.html"))
+        let markdown = SettingsHelpText.markdown(for: help)
+        XCTAssertEqual(markdown, "Some help.\n\n[Learn More](https://iterm2.com/x.html)")
+    }
+}

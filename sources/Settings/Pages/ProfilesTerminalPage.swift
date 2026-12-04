@@ -348,6 +348,10 @@ final class ProfilesTerminalPage: SettingsPage {
             })
             .attachedToPreviousRow(),
         ])
+        .help(LocalizedStringResource("Settings.Profiles.Terminal.ShellIntegrationHelp",
+                                      defaultValue: "To use shell integration features such as Command History, Recent Directories, Select Output of Last Command, and Automatic Profile Switching, your shell must be properly configured.",
+                                      comment: "Help for the shell integration settings"),
+              learnMore: URL(string: "https://iterm2.com/documentation-shell-integration.html"))
     }
 
     // MARK: - tmux

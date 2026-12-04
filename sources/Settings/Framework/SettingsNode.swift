@@ -120,6 +120,33 @@ struct SettingsHelp {
     var learnMore: URL?
 }
 
+enum SettingsHelpText {
+    /// Help as Markdown, with a link to learn more at the end.
+    static func markdown(for help: SettingsHelp) -> String? {
+        var text: String
+        switch help.content {
+        case .text(let resource):
+            text = String(localized: resource)
+        case .markdownResource(let name):
+            guard let url = Bundle(for: SettingsHelpBundleMarker.self).url(forResource: name, withExtension: "md"),
+                  let contents = try? String(contentsOf: url, encoding: .utf8) else {
+                return nil
+            }
+            text = contents
+        }
+        if let learnMore = help.learnMore {
+            let label = String(localized: "Settings.Window.LearnMore",
+                               defaultValue: "Learn More",
+                               comment: "Link at the end of a setting's help to a page with more information")
+            text += "\n\n[\(label)](\(learnMore.absoluteString))"
+        }
+        return text
+    }
+}
+
+/// Finds the bundle help files are in.
+private final class SettingsHelpBundleMarker {}
+
 /// An item in a popup.
 struct SettingsPopupItem {
     enum Value: Equatable {

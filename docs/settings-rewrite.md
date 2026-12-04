@@ -1081,6 +1081,12 @@ exist before the first conversion.
   turning it on with no hotkey asks for one). Framework addition: inlineRefinement(_:enabledWhen:)
   for a synthetic checkbox's inline button. The classic help buttons are tooltips; the classic
   pane's bold and blue modifier labels aren't ported.
+- Help buttons (DECIDED 2026-12-03): the new window shows a node's help (.help) as a ? button
+  after the title of its checkbox, row or section, opening the classic Markdown popover with a
+  Learn More link when there's one. The help buttons turned into tooltips or links while porting
+  (title, shell integration, archive, buffer input, snippets filter, CSI u, extended modifiers,
+  treat option as Alt) are help buttons again. Help on a checkbox with an inline refinement isn't
+  supported yet.
 ## Phase 0b notes (snapshot tool research)
 
 - Panes: PreferencePanel `searchableViewControllers` (PreferencePanel.m:~1432; not in the

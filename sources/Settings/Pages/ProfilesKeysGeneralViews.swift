@@ -3,7 +3,7 @@
 //  iTerm2
 //
 //  The parts of Settings › Profiles › Keys › General that aren't plain controls: settings stored
-//  as key bindings, the hotkey window's sheet, and a link to documentation.
+//  as key bindings, and the hotkey window's sheet.
 //
 
 import AppKit
@@ -149,43 +149,6 @@ enum ProfileKeyMappingSettings {
         iTermKeyMappingRepair.setMitigationDisabled(true, suffix: guid)
         context.set(iTermKeyMappingRepair.repairedKeyMappings(mappings), for: keyMappings)
         NotificationCenter.default.post(name: .keyBindingsChanged, object: nil)
-    }
-}
-
-/// A button that opens a web page, such as documentation.
-final class SettingsLinkButton: NSView, SettingsFormCustomView {
-    private let button = NSButton()
-    private let url: URL
-
-    /// `indent` lines it up with something above, such as a checkbox's title.
-    init(title: String, url: URL, indent: CGFloat = 0) {
-        self.url = url
-        super.init(frame: .zero)
-        translatesAutoresizingMaskIntoConstraints = false
-        button.translatesAutoresizingMaskIntoConstraints = false
-        button.isBordered = false
-        button.title = title
-        button.contentTintColor = .linkColor
-        button.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
-        button.target = self
-        button.action = #selector(open(_:))
-        addSubview(button)
-        NSLayoutConstraint.activate([
-            button.leadingAnchor.constraint(equalTo: leadingAnchor, constant: indent),
-            button.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor),
-            button.topAnchor.constraint(equalTo: topAnchor),
-            button.bottomAnchor.constraint(equalTo: bottomAnchor),
-        ])
-    }
-
-    required init?(coder: NSCoder) {
-        it_fatalError("init(coder:) has not been implemented")
-    }
-
-    func refresh(in context: SettingsNodeContext, enabled: Bool) {}
-
-    @objc private func open(_ sender: Any?) {
-        NSWorkspace.shared.it_open(url, target: nil, style: .tab, window: window)
     }
 }
 

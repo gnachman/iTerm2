@@ -155,7 +155,11 @@ final class ProfilesGeneralPage: SettingsPage {
                              edits: [SettingReference(ProfileKey<Int>.titleComponents),
                                      SettingReference(ProfileKey<[Any]>.titleFunction)]) { _ in
                          TitleComponentsPopUpButton()
-                     }),
+                     })
+                     .help(LocalizedStringResource("Settings.Profiles.General.TitleHelp",
+                                                   defaultValue: "Choose what a session’s title shows: its name, the running job, the working directory, and more, or a title of your own made by a function.",
+                                                   comment: "Help for the title components menu"),
+                           learnMore: URL(string: "https://iterm2.com/documentation-session-title.html")),
                 .checkbox(LocalizedStringResource("Settings.Profiles.General.AllowTitleSetting",
                                                   defaultValue: "Applications in terminal may change the title",
                                                   comment: "Checkbox: whether programs in the session may change its title"),

@@ -254,8 +254,6 @@ struct SettingsFormRenderer {
 
     /// How far refinements are inset from what they refine.
     static let refinementIndent: CGFloat = 20
-    /// From a checkbox's leading edge to its title's text: the box and the gap after it.
-    static let checkboxTitleIndent: CGFloat = 17
     /// A text field for a string.
     static let stringFieldWidth: CGFloat = 320
     /// The least a stretching control is squeezed to by a long title.
@@ -398,7 +396,7 @@ private struct Builder {
         case .section(let title, let children):
             _ = visit(for: node)
             openGroup = nil
-            let group = makeGroup(title: title?.string, in: stack)
+            let group = makeGroup(title: title?.string, in: stack, help: node.help)
             for child in children {
                 addRows(for: child, to: group)
             }
@@ -502,8 +500,14 @@ private struct Builder {
             } else {
                 row.sharedTitle = title
             }
+            // A help button after the title takes room the title's column must leave for it.
+            var helpWidth: CGFloat = 0
+            if let help = rowVisit.node.help ?? built.lazy.compactMap({ $0.visit.node.help }).first {
+                helpWidth = addHelpButton(help, after: title, in: row, title: titleString)
+            }
             if let stretching = built.first(where: { Self.stretches($0) }) {
-                group.aligned.append((control: stretching.control, title: title, rowView: row.view, indent: indent))
+                group.aligned.append((control: stretching.control, title: title, rowView: row.view,
+                                      indent: indent + helpWidth))
             }
             for item in built {
                 if let labels = item.visit.node.sliderLabels {
@@ -532,6 +536,11 @@ private struct Builder {
             item.title = label
             let row = addRow(to: group, title: label, leading: item.control, indent: indent)
             row.items.append(item)
+            if let help = node.help {
+                it_assert(!node.refinements.contains { $0.inline },
+                          "\(Self.name(of: node)): help and an inline refinement on one checkbox aren't supported yet")
+                addHelpButton(help, after: label, in: row, title: title.string)
+            }
             for refinement in node.refinements {
                 if refinement.inline {
                     for child in refinement.children {
@@ -585,6 +594,43 @@ private struct Builder {
             item.hideable = row.view.subviews
             addRefinements(of: node, to: group, indent: indent)
         }
+    }
+
+    /// A ? button that shows `help` in a popover, as the classic window's help buttons do.
+    private func makeHelpButton(_ help: SettingsHelp, title: String) -> NSButton {
+        let button = SettingsFormHelpButton()
+        button.setAccessibilityLabel(String(localized: "Settings.Window.HelpFor",
+                                            defaultValue: "Help for \(title)",
+                                            comment: "VoiceOver name of a help button. The argument is the setting's or section's title."))
+        button.onAction = { [weak context, weak button] in
+            guard let context, let button else {
+                return
+            }
+            (context as? PageContext)?.showHelp(help, from: button)
+        }
+        return button
+    }
+
+    /// Puts a help button just after a title in its row. Returns the room it takes after the
+    /// title.
+    @discardableResult
+    private func addHelpButton(_ help: SettingsHelp, after title: NSTextField, in row: SettingsFormRow,
+                               title string: String) -> CGFloat {
+        let button = makeHelpButton(help, title: string)
+        row.view.addSubview(button)
+        // The title is as wide as its text, so the button follows it closely.
+        title.setContentHuggingPriority(.required, for: .horizontal)
+        var constraints = [
+            button.leadingAnchor.constraint(equalTo: title.trailingAnchor, constant: 4),
+            button.centerYAnchor.constraint(equalTo: title.centerYAnchor),
+        ]
+        if let trailing = row.view.trailing {
+            constraints.append(button.trailingAnchor.constraint(lessThanOrEqualTo: trailing.leadingAnchor, constant: -8))
+        }
+        NSLayoutConstraint.activate(constraints)
+        // Shown and hidden with the row's first control.
+        row.items.first?.hideable.append(button)
+        return 4 + ceil(button.fittingSize.width)
     }
 
     /// Keeps a row's title beside its control's first line, at the top of a row the control makes
@@ -1372,7 +1418,7 @@ private struct Builder {
 
     // MARK: - Layout
 
-    private func makeGroup(title: String?, in stack: NSStackView) -> SettingsFormGroup {
+    private func makeGroup(title: String?, in stack: NSStackView, help: SettingsHelp? = nil) -> SettingsFormGroup {
         let container = NSStackView()
         container.orientation = .vertical
         container.alignment = .leading
@@ -1383,8 +1429,18 @@ private struct Builder {
             header.font = .systemFont(ofSize: NSFont.systemFontSize, weight: .semibold)
             header.lineBreakMode = .byWordWrapping
             header.maximumNumberOfLines = 0
-            container.addArrangedSubview(header)
-            header.widthAnchor.constraint(lessThanOrEqualTo: container.widthAnchor).isActive = true
+            if let help {
+                // The header and its help button, side by side.
+                let line = NSStackView(views: [header, makeHelpButton(help, title: title)])
+                line.orientation = .horizontal
+                line.alignment = .centerY
+                line.spacing = 4
+                container.addArrangedSubview(line)
+                line.widthAnchor.constraint(lessThanOrEqualTo: container.widthAnchor).isActive = true
+            } else {
+                container.addArrangedSubview(header)
+                header.widthAnchor.constraint(lessThanOrEqualTo: container.widthAnchor).isActive = true
+            }
         }
         let box = NSBox()
         box.boxType = .custom
@@ -1623,7 +1679,6 @@ private struct Builder {
             it_fatalError("\(name): \(node.kind) isn't supported in the new Settings window yet")
         }
         var unsupported = [String]()
-        if node.help != nil { unsupported.append("help") }
         if node.allowsUnlistedValue { unsupported.append("allowsUnlistedValue") }
         if node.hasDefaultValue != nil { unsupported.append("hasDefaultValue") }
         if node.binding == nil, node.onChange != nil { unsupported.append("onChange on a node that edits nothing") }
@@ -1819,6 +1874,31 @@ final class SettingsFormTextField: NSTextField, NSTextFieldDelegate {
         }
         willEndEditing?()
         onEndEditing?()
+    }
+}
+
+/// A small round ? button, like the classic window's help buttons.
+final class SettingsFormHelpButton: NSButton {
+    var onAction: (() -> Void)?
+
+    init() {
+        super.init(frame: .zero)
+        bezelStyle = .helpButton
+        title = ""
+        controlSize = .small
+        translatesAutoresizingMaskIntoConstraints = false
+        setContentHuggingPriority(.required, for: .horizontal)
+        setContentCompressionResistancePriority(.required, for: .horizontal)
+        target = self
+        action = #selector(clicked(_:))
+    }
+
+    required init?(coder: NSCoder) {
+        it_fatalError("init(coder:) has not been implemented")
+    }
+
+    @objc private func clicked(_ sender: Any?) {
+        onAction?()
     }
 }
 

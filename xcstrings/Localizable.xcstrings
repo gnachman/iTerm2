@@ -1232418,6 +1232418,270 @@
         }
       }
     },
+    "Settings.Profiles.General.TitleHelp" : {
+      "comment" : "Help for the title components menu",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tria què mostra el títol d’una sessió: el nom, la feina en execució, el directori de treball i més, o un títol propi fet amb una funció."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vyberte, co zobrazuje název relace: její jméno, spuštěnou úlohu, pracovní adresář a další, nebo vlastní název vytvořený funkcí."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vælg, hvad en sessions titel viser: dens navn, det kørende job, arbejdsmappen og mere, eller din egen titel lavet med en funktion."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle, was der Titel einer Sitzung zeigt: ihren Namen, den laufenden Job, das Arbeitsverzeichnis und mehr, oder einen eigenen, mit einer Funktion erstellten Titel."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Επιλέξτε τι δείχνει ο τίτλος μιας συνεδρίας: το όνομά της, την εργασία που εκτελείται, τον κατάλογο εργασίας και άλλα, ή δικό σας τίτλο από μια συνάρτηση."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Choose what a session’s title shows: its name, the running job, the working directory, and more, or a title of your own made by a function."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose what a session’s title shows: its name, the running job, the working directory, and more, or a title of your own made by a function."
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose what a session’s title shows: its name, the running job, the working directory, and more, or a title of your own made by a function."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose what a session’s title shows: its name, the running job, the working directory, and more, or a title of your own made by a function."
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose what a session’s title shows: its name, the running job, the working directory, and more, or a title of your own made by a function."
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose what a session’s title shows: its name, the running job, the working directory, and more, or a title of your own made by a function."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige qué muestra el título de una sesión: su nombre, el trabajo en ejecución, el directorio de trabajo y más, o un título propio creado con una función."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige qué muestra el título de una sesión: su nombre, el trabajo en ejecución, el directorio de trabajo y más, o un título propio creado con una función."
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige qué muestra el título de una sesión: su nombre, el trabajo en ejecución, el directorio de trabajo y más, o un título propio creado con una función."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valitse, mitä istunnon otsikko näyttää: nimen, käynnissä olevan työn, työhakemiston ja muuta, tai funktiolla tehdyn oman otsikon."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez ce qu’affiche le titre d’une session : son nom, la tâche en cours, le répertoire de travail et plus encore, ou un titre personnalisé créé par une fonction."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez ce qu’affiche le titre d’une session : son nom, la tâche en cours, le répertoire de travail et plus encore, ou un titre personnalisé créé par une fonction."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "चुनें कि सत्र का शीर्षक क्या दिखाए: उसका नाम, चल रहा जॉब, कार्य निर्देशिका और अन्य, या किसी फ़ंक्शन से बना आपका अपना शीर्षक।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odaberite što prikazuje naslov sesije: njezin naziv, posao koji se izvodi, radni direktorij i drugo, ili vlastiti naslov napravljen funkcijom."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Válassza ki, mit mutasson a munkamenet címe: a nevét, a futó feladatot, a munkakönyvtárat és egyebeket, vagy egy függvénnyel készített saját címet."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pilih apa yang ditampilkan judul sesi: namanya, tugas yang berjalan, direktori kerja, dan lainnya, atau judul Anda sendiri yang dibuat dengan fungsi."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli cosa mostra il titolo di una sessione: il nome, il job in esecuzione, la directory di lavoro e altro, oppure un titolo personalizzato creato da una funzione."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "セッションのタイトルに表示する内容を選びます。名前、実行中のジョブ、作業ディレクトリなど、または関数で作る独自のタイトルです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "세션 제목에 표시할 내용을 선택합니다. 이름, 실행 중인 작업, 작업 디렉터리 등이나 함수로 만든 사용자 제목입니다."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pilih apa yang ditunjukkan oleh tajuk sesi: namanya, kerja yang sedang berjalan, direktori kerja dan banyak lagi, atau tajuk anda sendiri yang dibuat oleh fungsi."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Velg hva tittelen på en økt viser: navnet, jobben som kjører, arbeidsmappen og mer, eller en egen tittel laget av en funksjon."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kies wat de titel van een sessie toont: de naam, de actieve taak, de werkmap en meer, of een eigen titel gemaakt met een functie."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wybierz, co pokazuje tytuł sesji: jej nazwę, uruchomione zadanie, katalog roboczy i inne, albo własny tytuł utworzony przez funkcję."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escolha o que o título de uma sessão mostra: o nome, a tarefa em execução, o diretório de trabalho e mais, ou um título próprio criado por uma função."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escolha o que o título de uma sessão mostra: o nome, a tarefa em execução, o diretório de trabalho e mais, ou um título próprio criado por uma função."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alegeți ce arată titlul unei sesiuni: numele, jobul în execuție, directorul de lucru și altele, sau un titlu propriu creat de o funcție."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выберите, что показывает заголовок сеанса: имя, выполняемое задание, рабочую папку и другое, или собственный заголовок, созданный функцией."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vyberte, čo zobrazuje názov relácie: jej meno, spustenú úlohu, pracovný adresár a ďalšie, alebo vlastný názov vytvorený funkciou."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Izberite, kaj prikazuje naslov seje: njeno ime, opravilo, ki teče, delovni imenik in drugo, ali lasten naslov, ki ga ustvari funkcija."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Välj vad en sessions titel visar: namnet, jobbet som körs, arbetskatalogen med mera, eller en egen titel gjord av en funktion."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เลือกสิ่งที่ชื่อเซสชันจะแสดง: ชื่อ งานที่กำลังทำ ไดเรกทอรีที่ทำงาน และอื่นๆ หรือชื่อของคุณเองที่สร้างด้วยฟังก์ชัน"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir oturumun başlığında ne görüneceğini seçin: adı, çalışan iş, çalışma dizini ve daha fazlası ya da bir işlevle oluşturulan kendi başlığınız."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Виберіть, що показує заголовок сеансу: назву, запущене завдання, робочу теку тощо або власний заголовок, створений функцією."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chọn nội dung tiêu đề phiên hiển thị: tên, tác vụ đang chạy, thư mục làm việc và nhiều thứ khác, hoặc tiêu đề riêng do một hàm tạo ra."
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择会话标题显示的内容：名称、正在运行的任务、工作目录等，或由函数生成的自定标题。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選擇階段作業標題顯示的內容：名稱、正在執行的工作、工作目錄等，或由函數產生的自訂標題。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择会话标题显示的内容：名称、正在运行的任务、工作目录等，或由函数生成的自定标题。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選擇階段作業標題顯示的內容：名稱、正在執行的工作、工作目錄等，或由函數產生的自訂標題。"
+          }
+        }
+      }
+    },
     "Settings.Profiles.General.TypeBrowser" : {
       "comment" : "Profile type: web browser tabs",
       "extractionState" : "extracted_with_value",
@@ -1234794,266 +1235058,266 @@
         }
       }
     },
-    "Settings.Profiles.Keys.CSIuLearnMore" : {
-      "comment" : "Button that opens the documentation of the CSI u key reporting protocol",
+    "Settings.Profiles.Keys.CSIuHelp" : {
+      "comment" : "Help for the CSI u checkbox. CSI u is a protocol's name; ⌃I is control-I.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Més informació sobre CSI u…"
+            "value" : "CSI u és una manera d’informar les apps de les tecles que distingeix combinacions que altres modes no poden, com ara ⌃I i Tab."
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Další informace o CSI u…"
+            "value" : "CSI u je způsob hlášení kláves aplikacím, který rozliší kombinace, jež jiné režimy nerozliší, například ⌃I a Tab."
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Få mere at vide om CSI u…"
+            "value" : "CSI u er en måde at rapportere taster til apps på, der kan skelne kombinationer, som andre tilstande ikke kan, f.eks. ⌃I og Tab."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mehr über CSI u …"
+            "value" : "CSI u meldet Tasten so an Apps, dass Kombinationen unterscheidbar sind, die andere Modi nicht trennen können, etwa ⌃I und Tab."
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Μάθετε για το CSI u…"
+            "value" : "Το CSI u είναι ένας τρόπος αναφοράς πλήκτρων στις εφαρμογές που ξεχωρίζει συνδυασμούς που άλλες λειτουργίες δεν μπορούν, όπως ⌃I και Tab."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Learn About CSI u…"
+            "value" : "CSI u is a way of reporting keys to apps that tells apart combinations other modes can’t, such as ⌃I and Tab."
           }
         },
         "en-AU" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Learn About CSI u…"
+            "value" : "CSI u is a way of reporting keys to apps that tells apart combinations other modes can’t, such as ⌃I and Tab."
           }
         },
         "en-CA" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Learn About CSI u…"
+            "value" : "CSI u is a way of reporting keys to apps that tells apart combinations other modes can’t, such as ⌃I and Tab."
           }
         },
         "en-GB" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Learn About CSI u…"
+            "value" : "CSI u is a way of reporting keys to apps that tells apart combinations other modes can’t, such as ⌃I and Tab."
           }
         },
         "en-IN" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Learn About CSI u…"
+            "value" : "CSI u is a way of reporting keys to apps that tells apart combinations other modes can’t, such as ⌃I and Tab."
           }
         },
         "en-PH" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Learn About CSI u…"
+            "value" : "CSI u is a way of reporting keys to apps that tells apart combinations other modes can’t, such as ⌃I and Tab."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Más información sobre CSI u…"
+            "value" : "CSI u es una forma de notificar teclas a las apps que distingue combinaciones que otros modos no pueden, como ⌃I y Tab."
           }
         },
         "es-419" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Más información sobre CSI u…"
+            "value" : "CSI u es una forma de notificar teclas a las apps que distingue combinaciones que otros modos no pueden, como ⌃I y Tab."
           }
         },
         "es-US" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Más información sobre CSI u…"
+            "value" : "CSI u es una forma de notificar teclas a las apps que distingue combinaciones que otros modos no pueden, como ⌃I y Tab."
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lisätietoja CSI u:sta…"
+            "value" : "CSI u on tapa raportoida näppäimiä sovelluksille niin, että se erottaa yhdistelmät, joita muut tilat eivät erota, kuten ⌃I ja Sarkain."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En savoir plus sur CSI u…"
+            "value" : "CSI u est une façon de signaler les touches aux apps qui distingue des combinaisons que les autres modes confondent, comme ⌃I et Tab."
           }
         },
         "fr-CA" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En savoir plus sur CSI u…"
+            "value" : "CSI u est une façon de signaler les touches aux apps qui distingue des combinaisons que les autres modes confondent, comme ⌃I et Tab."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "CSI u के बारे में जानें…"
+            "value" : "CSI u ऐप्स को कुंजियाँ रिपोर्ट करने का ऐसा तरीका है जो उन संयोजनों में भेद करता है जिन्हें अन्य मोड नहीं कर पाते, जैसे ⌃I और Tab।"
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Saznajte više o CSI u…"
+            "value" : "CSI u način je prijave tipki aplikacijama koji razlikuje kombinacije koje drugi načini ne mogu, poput ⌃I i Tab."
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "További információ a CSI u-ról…"
+            "value" : "A CSI u a billentyűk olyan jelentése az alkalmazásoknak, amely megkülönbözteti azokat a kombinációkat, amelyeket más módok nem, például a ⌃I-t és a Tabot."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pelajari tentang CSI u…"
+            "value" : "CSI u adalah cara melaporkan tombol ke aplikasi yang membedakan kombinasi yang tidak bisa dibedakan mode lain, seperti ⌃I dan Tab."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ulteriori informazioni su CSI u…"
+            "value" : "CSI u è un modo di segnalare i tasti alle app che distingue combinazioni che altre modalità non distinguono, come ⌃I e Tab."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "CSI uについて…"
+            "value" : "CSI uは、⌃IとTabなど、ほかのモードでは区別できない組み合わせを区別してアプリにキーを報告する方式です。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "CSI u에 관해 알아보기…"
+            "value" : "CSI u는 ⌃I와 Tab처럼 다른 모드가 구별하지 못하는 조합을 구별하여 앱에 키를 보고하는 방식입니다."
           }
         },
         "ms" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ketahui tentang CSI u…"
+            "value" : "CSI u ialah cara melaporkan kekunci kepada apl yang membezakan gabungan yang tidak dapat dibezakan oleh mod lain, seperti ⌃I dan Tab."
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lær om CSI u…"
+            "value" : "CSI u er en måte å rapportere taster til apper på som skiller kombinasjoner andre moduser ikke kan, som ⌃I og Tab."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Meer over CSI u…"
+            "value" : "CSI u is een manier om toetsen aan apps te melden die combinaties onderscheidt die andere modi niet kunnen onderscheiden, zoals ⌃I en Tab."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Więcej o CSI u…"
+            "value" : "CSI u to sposób zgłaszania klawiszy aplikacjom, który rozróżnia kombinacje nierozróżnialne w innych trybach, np. ⌃I i Tab."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Saiba Mais Sobre o CSI u…"
+            "value" : "CSI u é uma forma de relatar teclas aos apps que distingue combinações que outros modos não conseguem, como ⌃I e Tab."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Saber mais sobre CSI u…"
+            "value" : "CSI u é uma forma de comunicar teclas às apps que distingue combinações que outros modos não conseguem, como ⌃I e Tab."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aflați despre CSI u…"
+            "value" : "CSI u este un mod de raportare a tastelor către aplicații care deosebește combinații pe care alte moduri nu le pot deosebi, precum ⌃I și Tab."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Подробнее о CSI u…"
+            "value" : "CSI u: способ передачи клавиш приложениям, который различает сочетания, неразличимые в других режимах, например ⌃I и Tab."
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ďalšie informácie o CSI u…"
+            "value" : "CSI u je spôsob hlásenia klávesov aplikáciám, ktorý rozlíši kombinácie, ktoré iné režimy nerozlíšia, napríklad ⌃I a Tab."
           }
         },
         "sl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Več o CSI u…"
+            "value" : "CSI u je način sporočanja tipk aplikacijam, ki razlikuje kombinacije, ki jih drugi načini ne morejo, na primer ⌃I in Tab."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Läs om CSI u…"
+            "value" : "CSI u är ett sätt att rapportera tangenter till appar som skiljer på kombinationer som andra lägen inte kan, till exempel ⌃I och Tabb."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "เรียนรู้เกี่ยวกับ CSI u…"
+            "value" : "CSI u เป็นวิธีรายงานปุ่มให้แอปที่แยกชุดปุ่มที่โหมดอื่นแยกไม่ได้ เช่น ⌃I กับ Tab"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "CSI u Hakkında Bilgi Edinin…"
+            "value" : "CSI u, tuşları uygulamalara diğer kiplerin ayırt edemediği bileşimleri (örneğin ⌃I ve Sekme) ayırt edecek şekilde bildirme yöntemidir."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Докладніше про CSI u…"
+            "value" : "CSI u: спосіб передавання клавіш програмам, що розрізняє поєднання, які інші режими не розрізняють, наприклад ⌃I і Tab."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tìm hiểu về CSI u…"
+            "value" : "CSI u là cách báo phím cho ứng dụng giúp phân biệt các tổ hợp mà chế độ khác không thể, chẳng hạn ⌃I và Tab."
           }
         },
         "yue-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "了解 CSI u…"
+            "value" : "CSI u 是一种向应用报告按键的方式，能区分其他模式无法区分的组合，例如 ⌃I 和 Tab。"
           }
         },
         "zh-HK" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "了解 CSI u⋯"
+            "value" : "CSI u 是一種向 App 報告按鍵的方式，能區分其他模式無法區分的組合，例如 ⌃I 和 Tab。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "了解 CSI u…"
+            "value" : "CSI u 是一种向应用报告按键的方式，能区分其他模式无法区分的组合，例如 ⌃I 和 Tab。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "了解 CSI u⋯"
+            "value" : "CSI u 是一種向 App 報告按鍵的方式，能區分其他模式無法區分的組合，例如 ⌃I 和 Tab。"
           }
         }
       }
@@ -1235586,8 +1235850,8 @@
         }
       }
     },
-    "Settings.Profiles.Keys.ExtendedModifiersToolTip" : {
-      "comment" : "Tooltip of the settings that make control, command or fn act as Hyper, Meta or Super",
+    "Settings.Profiles.Keys.ExtendedModifiersHelp" : {
+      "comment" : "Help for the settings that make control, command or fn act as Hyper, Meta or Super",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
@@ -1241922,8 +1242186,8 @@
         }
       }
     },
-    "Settings.Profiles.Keys.TreatOptionAsAltToolTip" : {
-      "comment" : "Tooltip of the treat option as Alt checkbox",
+    "Settings.Profiles.Keys.TreatOptionAsAltHelp" : {
+      "comment" : "Help for the treat option as Alt checkbox",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
@@ -1243242,8 +1243506,8 @@
         }
       }
     },
-    "Settings.Profiles.Session.ArchiveToolTip" : {
-      "comment" : "Tooltip of the archive checkbox",
+    "Settings.Profiles.Session.ArchiveHelp" : {
+      "comment" : "Help for the archive checkbox",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
@@ -1244298,8 +1244562,8 @@
         }
       }
     },
-    "Settings.Profiles.Session.BufferInputToolTip" : {
-      "comment" : "Tooltip of the buffer input checkbox",
+    "Settings.Profiles.Session.BufferInputHelp" : {
+      "comment" : "Help for the buffer input checkbox",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
@@ -1262898,8 +1263162,8 @@
         }
       }
     },
-    "Settings.Profiles.Session.SnippetsFilterToolTip" : {
-      "comment" : "Tooltip of the snippets filter",
+    "Settings.Profiles.Session.SnippetsFilterHelp" : {
+      "comment" : "Help for the snippets filter",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
@@ -1284806,6 +1285070,270 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Shell 整合"
+          }
+        }
+      }
+    },
+    "Settings.Profiles.Terminal.ShellIntegrationHelp" : {
+      "comment" : "Help for the shell integration settings",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per usar funcions de la integració amb l’intèrpret d’ordres, com ara Historial d’ordres, Directoris recents, Selecciona la sortida de l’última ordre i Canvi automàtic de perfil, l’intèrpret d’ordres ha d’estar ben configurat."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chcete-li používat funkce integrace shellu, jako je historie příkazů, nedávné adresáře, výběr výstupu posledního příkazu a automatické přepínání profilů, musí být váš shell správně nakonfigurován."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For at bruge shell-integrationsfunktioner som Kommandohistorik, Seneste mapper, Vælg output fra sidste kommando og Automatisk profilskift skal din shell være konfigureret korrekt."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um Shell-Integrationsfunktionen wie Befehlsverlauf, Letzte Verzeichnisse, Ausgabe des letzten Befehls auswählen und Automatischer Profilwechsel zu nutzen, muss Ihre Shell richtig konfiguriert sein."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Για να χρησιμοποιήσετε λειτουργίες της ενσωμάτωσης κελύφους, όπως Ιστορικό εντολών, Πρόσφατοι κατάλογοι, Επιλογή εξόδου της τελευταίας εντολής και Αυτόματη εναλλαγή προφίλ, το κέλυφός σας πρέπει να είναι σωστά διαμορφωμένο."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "To use shell integration features such as Command History, Recent Directories, Select Output of Last Command, and Automatic Profile Switching, your shell must be properly configured."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To use shell integration features such as Command History, Recent Directories, Select Output of Last Command, and Automatic Profile Switching, your shell must be properly configured."
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To use shell integration features such as Command History, Recent Directories, Select Output of Last Command, and Automatic Profile Switching, your shell must be properly configured."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To use shell integration features such as Command History, Recent Directories, Select Output of Last Command, and Automatic Profile Switching, your shell must be properly configured."
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To use shell integration features such as Command History, Recent Directories, Select Output of Last Command, and Automatic Profile Switching, your shell must be properly configured."
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To use shell integration features such as Command History, Recent Directories, Select Output of Last Command, and Automatic Profile Switching, your shell must be properly configured."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para usar funciones de la integración con el shell, como Historial de comandos, Directorios recientes, Seleccionar salida del último comando y Cambio automático de perfil, tu shell debe estar configurado correctamente."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para usar funciones de la integración con el shell, como Historial de comandos, Directorios recientes, Seleccionar salida del último comando y Cambio automático de perfil, tu shell debe estar configurado correctamente."
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para usar funciones de la integración con el shell, como Historial de comandos, Directorios recientes, Seleccionar salida del último comando y Cambio automático de perfil, tu shell debe estar configurado correctamente."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jotta voit käyttää komentotulkki-integraation ominaisuuksia, kuten komentohistoriaa, äskeisiä hakemistoja, viimeisen komennon tulosteen valintaa ja automaattista profiilinvaihtoa, komentotulkki on määritettävä oikein."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour utiliser les fonctionnalités de l’intégration du shell, comme l’historique des commandes, les répertoires récents, Sélectionner la sortie de la dernière commande et le changement automatique de profil, votre shell doit être correctement configuré."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour utiliser les fonctionnalités de l’intégration de la coque logicielle, comme l’historique des commandes, les répertoires récents, Sélectionner la sortie de la dernière commande et le changement automatique de profil, votre coque logicielle doit être correctement configurée."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कमांड हिस्ट्री, हालिया डाइरेक्टरी, पिछली कमांड का आउटपुट चुनें और स्वचालित प्रोफ़ाइल स्विचिंग जैसी शेल इंटीग्रेशन सुविधाओं का उपयोग करने के लिए, आपका शेल सही ढंग से कॉन्फ़िगर होना चाहिए।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Za korištenje značajki integracije ljuske, kao što su Povijest naredbi, Nedavni direktoriji, Odaberi izlaz zadnje naredbe i Automatsko prebacivanje profila, ljuska mora biti ispravno konfigurirana."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A shellintegráció funkcióinak, például a Parancselőzmények, a Legutóbbi könyvtárak, az Utolsó parancs kimenetének kijelölése és az Automatikus profilváltás használatához a shellt megfelelően be kell állítani."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Untuk menggunakan fitur integrasi shell seperti Riwayat Perintah, Direktori Terbaru, Pilih Output Perintah Terakhir, dan Pengalihan Profil Otomatis, shell Anda harus dikonfigurasi dengan benar."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per usare le funzioni di integrazione shell come Cronologia comandi, Directory recenti, Seleziona output dell’ultimo comando e Cambio automatico del profilo, la tua shell deve essere configurata correttamente."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コマンド履歴、最近使用したディレクトリ、直前のコマンドの出力を選択、自動プロファイル切り替えなどのShell Integration機能を使用するには、シェルが正しく設定されている必要があります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "명령 기록, 최근 디렉토리, 마지막 명령의 출력 선택, 자동 프로파일 전환 같은 셸 통합 기능을 사용하려면 셸이 올바르게 구성되어 있어야 합니다."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Untuk menggunakan ciri integrasi cangkerang seperti Sejarah Perintah, Direktori Terbaharu, Pilih Output Perintah Terakhir dan Penukaran Profil Automatik, cangkerang anda mesti dikonfigurasikan dengan betul."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For å bruke skallintegreringsfunksjoner som Kommandohistorikk, Nylige mapper, Marker utdata fra siste kommando og Automatisk profilbytte må skallet ditt være riktig konfigurert."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Om functies van de shell-integratie te gebruiken, zoals Commandogeschiedenis, Recente mappen, Selecteer uitvoer van laatste commando en Automatisch profiel wisselen, moet je shell correct zijn geconfigureerd."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aby korzystać z funkcji integracji z powłoką, takich jak Historia poleceń, Ostatnie katalogi, Zaznacz wyjście ostatniego polecenia i Automatyczne przełączanie profili, powłoka musi być prawidłowo skonfigurowana."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para usar recursos do Shell Integration, como Histórico de comandos, Diretórios recentes, Selecionar a saída do último comando e Troca automática de perfil, seu shell precisa estar configurado corretamente."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para usar funcionalidades do Shell Integration, como Histórico de comandos, Diretórios recentes, Selecionar a saída do último comando e Troca automática de perfil, o seu shell tem de estar configurado corretamente."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pentru a folosi funcții de integrare shell precum Istoric comenzi, Directoare recente, Selectarea ieșirii ultimei comenzi și Comutare automată a profilului, shellul dvs. trebuie să fie configurat corect."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чтобы использовать функции интеграции с оболочкой, такие как история команд, недавние папки, выбор вывода последней команды и автоматическое переключение профилей, ваша оболочка должна быть правильно настроена."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ak chcete používať funkcie integrácie shellu, ako História príkazov, Nedávne adresáre, Vybrať výstup posledného príkazu a Automatické prepínanie profilov, musí byť váš shell správne nakonfigurovaný."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Če želite uporabljati funkcije integracije lupine, kot so Zgodovina ukazov, Nedavni imeniki, Izberi izhod zadnjega ukaza in Samodejno preklapljanje profilov, mora biti vaša lupina pravilno nastavljena."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "För att använda skalintegreringsfunktioner som Kommandohistorik, Senaste kataloger, Markera utdata från senaste kommandot och Automatiskt profilbyte måste ditt skal vara korrekt konfigurerat."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หากต้องการใช้คุณสมบัติการผสานรวมเชลล์ เช่น ประวัติคำสั่ง ไดเรกทอรีล่าสุด เลือกข้อมูลออกของคำสั่งล่าสุด และการสลับโปรไฟล์อัตโนมัติ ต้องกำหนดค่าเชลล์ของคุณให้ถูกต้อง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Komut Geçmişi, Son Dizinler, Son Komutun Çıktısını Seç ve Otomatik Profil Değiştirme gibi kabuk entegrasyonu özelliklerini kullanmak için kabuğunuzun doğru yapılandırılmış olması gerekir."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Щоб користуватися функціями інтеграції з командним процесором, як-от «Історія команд», «Недавні каталоги», «Вибрати вивід останньої команди» й «Автоматичне перемикання профілів», ваш командний процесор має бути правильно налаштований."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Để dùng các tính năng tích hợp shell như Lịch sử lệnh, Thư mục gần đây, Chọn đầu ra của lệnh cuối và Tự động chuyển hồ sơ, shell của bạn phải được cấu hình đúng cách."
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要使用命令历史记录、最近使用的目录、选择上一条命令的输出和自动切换描述文件等Shell集成功能，必须正确配置你的shell。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如要使用 Shell 整合功能，例如指令歷史記錄、最近的目錄、選擇上一個指令的輸出，以及自動切換描述檔，必須正確設定你的 shell。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要使用 Shell 集成功能（如命令历史、最近的目录、选择最后一条命令的输出以及自动配置文件切换），你的 shell 必须正确配置。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "若要使用 Shell 整合功能，例如指令歷史記錄、最近的目錄、選取上一個指令的輸出，以及自動切換描述檔，必須正確設定你的 shell。"
           }
         }
       }
@@ -1331801,6 +1332329,534 @@
         }
       },
       "extractionState" : "extracted_with_value"
+    },
+    "Settings.Window.HelpFor" : {
+      "comment" : "VoiceOver name of a help button. The argument is the setting's or section's title.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajuda sobre %@"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nápověda k %@"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hjælp til %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hilfe zu %@"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Βοήθεια για %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Help for %@"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Help for %@"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Help for %@"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Help for %@"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Help for %@"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Help for %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ayuda sobre %@"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ayuda sobre %@"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ayuda sobre %@"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohje: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aide sur %@"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aide sur %@"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ के लिए सहायता"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pomoć za %@"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Súgó: %@"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bantuan untuk %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aiuto per %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@のヘルプ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 도움말"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bantuan untuk %@"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hjelp for %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Help bij %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pomoc: %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajuda para %@"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajuda para %@"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajutor pentru %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Справка: %@"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pomocník k %@"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pomoč za %@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hjälp för %@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ความช่วยเหลือสำหรับ %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Yardımı"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Довідка: %@"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trợ giúp cho %@"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@帮助"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@輔助說明"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@帮助"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@輔助說明"
+          }
+        }
+      }
+    },
+    "Settings.Window.LearnMore" : {
+      "comment" : "Link at the end of a setting's help to a page with more information",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Més informació"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Další informace"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Læs mere"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mehr erfahren"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Μάθετε περισσότερα"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Learn More"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Learn More"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Learn More"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Learn More"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Learn More"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Learn More"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Más información"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtén detalles"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtén detalles"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lisätietoja"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En savoir plus"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En savoir plus"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अधिक जानें"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saznajte više"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bővebben"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lebih Lanjut"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ulteriori informazioni"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "詳細情報"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "더 알아보기"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ketahui Lebih Lanjut"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finn ut mer"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meer informatie"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Więcej informacji"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saiba mais"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saiba mais"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aflați mai multe"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подробнее"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Viac informácií"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Več o tem"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Läs mer"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เรียนรู้เพิ่มเติม"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daha Fazla Bilgi"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Докладніше"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tìm hiểu thêm"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "进一步了解"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "進一步了解"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "了解更多"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "進一步了解"
+          }
+        }
+      }
     },
     "Settings.Window.PathSeparator" : {
       "comment" : "Between the parts of a path to a page in Settings, as in “Pointer › General”",

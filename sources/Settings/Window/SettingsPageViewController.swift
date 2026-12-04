@@ -439,8 +439,14 @@ extension SettingsPageViewController: PageContext {
         revealHandler?(.node(nodeIdentifier))
     }
 
+    /// Shows help in a popover by its button, as the classic window's help buttons do. A page
+    /// to learn more is linked at the end.
     func showHelp(_ help: SettingsHelp, from view: NSView) {
-        it_fatalError("Help isn't supported in the new Settings window yet")
+        guard view.window != nil, let markdown = SettingsHelpText.markdown(for: help) else {
+            DLog("No help text for \(help)")
+            return
+        }
+        view.it_showInformativeMessage(withMarkdown: markdown)
     }
 
     func open(_ url: URL) {

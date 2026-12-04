@@ -207,9 +207,9 @@ final class ProfilesSessionPage: SettingsPage {
                                               defaultValue: "Archive sessions on closure",
                                               comment: "Checkbox: a closed session is saved so it can be viewed later"),
                       .archiveOnClosure)
-                .toolTip(LocalizedStringResource("Settings.Profiles.Session.ArchiveToolTip",
+                .help(LocalizedStringResource("Settings.Profiles.Session.ArchiveHelp",
                                                  defaultValue: "When a session is archived, a full-fidelity copy of it gets saved to disk. You can view archives under the menu item Shell › Archives.",
-                                                 comment: "Tooltip of the archive checkbox"))
+                                                 comment: "Help for the archive checkbox"))
                 .enabled(when: !.editingCurrentSession)
                 .onChange { context in
                     // Archiving with no folder would write to the root of the startup volume.
@@ -425,9 +425,9 @@ final class ProfilesSessionPage: SettingsPage {
                                               defaultValue: "Buffer input by default",
                                               comment: "Checkbox: what's typed into a new session is held until buffering stops"),
                       .bufferInputByDefault)
-                .toolTip(LocalizedStringResource("Settings.Profiles.Session.BufferInputToolTip",
+                .help(LocalizedStringResource("Settings.Profiles.Session.BufferInputHelp",
                                                  defaultValue: "When enabled, anything you type just after creating a session with this profile will be stored to be sent later. In order to stop buffering, you may either select the menu item Shell › Toggle Buffer Input, or you can add a Trigger with the action “Buffer Input…” configured to “Stop Buffering Input” to allow buffered input to be sent and keyboard interaction to work normally.",
-                                                 comment: "Tooltip of the buffer input checkbox"))
+                                                 comment: "Help for the buffer input checkbox"))
                 .enabled(when: !.editingCurrentSession),
             .label(LocalizedStringResource("Settings.Profiles.Session.BufferWarning",
                                            defaultValue: "⚠️ You may want a trigger to stop buffering.",
@@ -441,9 +441,9 @@ final class ProfilesSessionPage: SettingsPage {
                                          defaultValue: "Snippets filter:",
                                          comment: "Label for tags that limit which snippets a session offers"),
                  .tokenField(.snippetsFilter)
-                    .toolTip(LocalizedStringResource("Settings.Profiles.Session.SnippetsFilterToolTip",
+                    .help(LocalizedStringResource("Settings.Profiles.Session.SnippetsFilterHelp",
                                                      defaultValue: "While this session has keyboard focus, the available Snippets will be limited to those containing all the tags listed in this field.",
-                                                     comment: "Tooltip of the snippets filter"))
+                                                     comment: "Help for the snippets filter"))
                     .onBuild { view, _ in
                         // The tags snippets have.
                         (view as? SettingsFormTokenField)?.completions = {
