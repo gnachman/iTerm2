@@ -1,6 +1,8 @@
 # When the cursor guide is drawn above the text, the GPU renderer draws it over the block cursor and the legacy renderer under it
 
-**Where:** `sources/MetalRenderer/iTermMetalDriver.m`, the drawing order after the text (the cursor guide near line 1207, after the images over the text, the marks and the block characters) and `-drawCursorBeforeTextWithFrameData:` (near line 2484, called near line 2606); `sources/Drawing/iTermTextDrawingHelper.m`, `-drawRanges:...`, which draws the guide above the text (near line 579) and then the block cursor (near line 590).
+**Waiting on the owner:** when the cursor guide is drawn above the text, which should the cursor's cell show: the block cursor untinted, as the legacy renderer draws it (on the GPU this needs the guide clipped out of the cursor's cell, or the cell drawn again after the guide), or tinted by the guide like the rest of the row, as the GPU renderer draws it (the legacy renderer would draw the guide after the block cursor)?
+
+**Where:** `sources/MetalRenderer/iTermMetalDriver.m`, the drawing order after the text (the cursor guide near line 1208, after the images over the text, the marks and the block characters) and `-drawCursorBeforeTextWithFrameData:` (near line 2495, called near line 2696); `sources/Drawing/iTermTextDrawingHelper.m`, `-drawRanges:...`, which draws the guide above the text (near line 647) and then the block cursor (near line 662).
 
 **What happens:** the cursor guide (Highlight Cursor Line) is normally drawn under the text. With native Powerline glyphs on and a guide color whose alpha is at or below `iTermCursorGuideAlphaThreshold`, both renderers draw it above the text instead. In that case, in the cursor's cell:
 - the GPU renderer draws the guide's tint over the filled block cursor and its character;
@@ -12,8 +14,8 @@ So the cursor's cell has a different tint in the two renderers. Underline and ba
 
 **How to see it:** turn on native Powerline glyphs and Highlight Cursor Line with a translucent guide color below the threshold, use a block cursor, and compare the cursor's cell with the GPU renderer on and off. Seen by reading the code; not run.
 
-**Suggested fix:** decide which order is meant. To match the legacy renderer, the GPU renderer would draw the guide above the text but before the block cursor's cell, for example by clipping the guide out of the cursor's cell or drawing the cursor's cell again after it; to match the GPU renderer, the legacy renderer would draw the guide after the block cursor.
+**Suggested fix:** once the owner has chosen the order (above), to match the legacy renderer the GPU renderer would draw the guide above the text but before the block cursor's cell, for example by clipping the guide out of the cursor's cell or drawing the cursor's cell again after it; to match the GPU renderer, the legacy renderer would draw the guide after the block cursor.
 
 **Found:** 2026-12-02, in the reviews of the cursor layering work for kitty graphics images, which extends the same order to images redrawn over the block cursor.
 
-**Checked against the tree:** 2026-12-03, on master: both drawing orders and the conditions for drawing the guide above the text (`shouldDrawCursorGuideBelowText` in both renderers). The cursor layering work, pending, moves these lines and keeps the order.
+**Checked against the tree:** 2026-12-03, on master, after the cursor layering work for kitty graphics images landed: both drawing orders and the conditions for drawing the guide above the text (`shouldDrawCursorGuideBelowText` in both renderers). The layering work moved these lines and kept the order.
