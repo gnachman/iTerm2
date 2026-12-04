@@ -45,7 +45,7 @@ enum SettingsNavigation {
             .page(ProfilesTerminalPage.self).visible(when: .profileType(.terminal)),
             .page(ProfilesSessionPage.self),
             .category("profiles.keys", LocalizedStringResource("Settings.Navigation.Profiles.Keys", defaultValue: "Keys", comment: "Title of Profiles › Keys in the Settings sidebar"), [
-                classic("profiles.keys.general", LocalizedStringResource("Settings.Navigation.Profiles.Keys.General", defaultValue: "General", comment: "Title of Profiles › Keys › General in the Settings sidebar"), .setting("Has Hotkey")),
+                .page(ProfilesKeysGeneralPage.self),
                 classic("profiles.keys.keyBindings", LocalizedStringResource("Settings.Navigation.Profiles.Keys.KeyBindings", defaultValue: "Key Bindings", comment: "Title of Profiles › Keys › Key Bindings in the Settings sidebar"), .pane(.profiles)),
             ]),
             classic("profiles.advanced", LocalizedStringResource("Settings.Navigation.Profiles.Advanced", defaultValue: "Advanced", comment: "Title of Profiles › Advanced in the Settings sidebar"), .setting("Snippets Filter")),

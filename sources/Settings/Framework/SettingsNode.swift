@@ -693,6 +693,12 @@ extension SettingsNode {
         with { $0.refinements.append(Refinement(condition: nil, conditionValueType: nil, children: [control], inline: true)) }
     }
 
+    /// An inline refinement enabled only when `condition` holds (for a synthetic checkbox, whose
+    /// state isn't a stored setting).
+    func inlineRefinement(_ control: SettingsNode, enabledWhen condition: SettingsCondition) -> Self {
+        with { $0.refinements.append(Refinement(condition: condition, conditionValueType: nil, children: [control], inline: true)) }
+    }
+
     /// Settings that refine this checkbox, enabled only when it's on.
     func refinedBy(_ children: [SettingsNode]) -> Self {
         with { $0.refinements.append(Refinement(condition: nil, conditionValueType: nil, children: children)) }

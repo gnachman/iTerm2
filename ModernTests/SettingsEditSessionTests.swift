@@ -150,14 +150,14 @@ final class SettingsEditSessionTests: XCTestCase, iTermObject {
         var opened = [SettingsClassicLocation]()
         controller.openClassic = { opened.append($0) }
         controller.edit(profileGuid: terminalGuid, selectGeneral: true)
-        for path in [["profiles.advanced"], ["profiles.keys", "profiles.keys.general"]] {
+        for path in [["profiles.advanced"], ["profiles.keys", "profiles.keys.keyBindings"]] {
             controller.select(identifierPath: path)
             let placeholder = try XCTUnwrap(controller.content.shown as? SettingsPlaceholderViewController)
             _ = placeholder.view
             placeholder.button?.performClick(nil)
         }
         XCTAssertEqual(opened, [.inProfile(terminalGuid, .setting("Snippets Filter")),
-                                .inProfile(terminalGuid, .setting("Has Hotkey"))])
+                                .inProfile(terminalGuid, .pane(.profiles))])
     }
 
     /// Edit Session commands open the new window. Following the current session updates a

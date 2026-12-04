@@ -254,6 +254,8 @@ struct SettingsFormRenderer {
 
     /// How far refinements are inset from what they refine.
     static let refinementIndent: CGFloat = 20
+    /// From a checkbox's leading edge to its title's text: the box and the gap after it.
+    static let checkboxTitleIndent: CGFloat = 17
     /// A text field for a string.
     static let stringFieldWidth: CGFloat = 320
     /// The least a stretching control is squeezed to by a long title.
@@ -527,7 +529,10 @@ private struct Builder {
             for refinement in node.refinements {
                 if refinement.inline {
                     for child in refinement.children {
-                        addInline(child, after: label, in: row, accessibilityLabel: title.string)
+                        // A control that edits something takes the checkbox's title; a button
+                        // or popover names itself.
+                        addInline(child, after: label, in: row,
+                                  accessibilityLabel: child.binding != nil ? title.string : nil)
                     }
                 } else {
                     for child in refinement.children {
@@ -639,7 +644,7 @@ private struct Builder {
 
     /// Puts a control just after a checkbox's title, in the checkbox's row.
     private mutating func addInline(_ node: SettingsNode, after title: NSTextField, in row: SettingsFormRow,
-                                    accessibilityLabel: String) {
+                                    accessibilityLabel: String?) {
         checkSupported(node)
         let item = makeItem(for: node, accessibilityLabel: accessibilityLabel)
         let control = item.control

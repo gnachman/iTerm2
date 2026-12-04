@@ -1073,6 +1073,14 @@ exist before the first conversion.
   computed as the classic pane does; iTermTheme's tab color argument is now nullable, as callers
   already passed nil). The classic help buttons are tooltips. Edit Session can't change logging,
   archiving, locked panes or buffered input; tmux sessions can't change the status bar.
+- Profiles › Keys › General (new window only; Key Bindings stays classic for now). Option keys
+  (with “Apps can change this” refining each), control/command/fn as Hyper, Meta or Super, key
+  reporting (turning on CSI u offers to remove preset bindings that conflict with it, with a link
+  to its documentation), delete sends ^H (stored as a key binding, a synthetic checkbox), movement
+  keys, repairing damaged bindings when there are some, and the hotkey window (the classic sheet;
+  turning it on with no hotkey asks for one). Framework addition: inlineRefinement(_:enabledWhen:)
+  for a synthetic checkbox's inline button. The classic help buttons are tooltips; the classic
+  pane's bold and blue modifier labels aren't ported.
 ## Phase 0b notes (snapshot tool research)
 
 - Panes: PreferencePanel `searchableViewControllers` (PreferencePanel.m:~1432; not in the
