@@ -19,7 +19,9 @@ final class ProfilesTriggersPage: SettingsPage {
 
     func define() -> [SettingsNode] {
         [
-            .section([
+            .section(LocalizedStringResource("Settings.Profiles.Triggers.Section",
+                                             defaultValue: "Triggers",
+                                             comment: "Header of the list of triggers"), [
                 .custom(id: "triggers.editor", edits: TriggersEditor.edited) { context in
                     TriggersEditor(context: context)
                 },
@@ -29,12 +31,18 @@ final class ProfilesTriggersPage: SettingsPage {
                                           comment: "Help for triggers"),
                   learnMore: URL(string: "https://iterm2.com/documentation-triggers.html")),
             .section([
+                // In the classic panel, beside the list's controls: too long for them in many
+                // languages.
+                .checkbox(LocalizedStringResource("Settings.Profiles.Triggers.InterpolatedStrings",
+                                                  defaultValue: "Use interpolated strings for parameters",
+                                                  comment: "Checkbox: trigger parameters are interpolated strings (with \\(expressions))"),
+                          .triggersUseInterpolatedStrings),
                 .checkbox(LocalizedStringResource("Settings.Profiles.Triggers.InteractiveApps",
                                                   defaultValue: "Enabled in interactive apps",
                                                   comment: "Checkbox: triggers also run while a full-screen app (like an editor) is running"),
-                          .enableTriggersInInteractiveApps),
-            ])
-            .visible(when: .profileType(.terminal)),
+                          .enableTriggersInInteractiveApps)
+                    .visible(when: .profileType(.terminal)),
+            ]),
         ]
     }
 }
@@ -52,13 +60,16 @@ final class TriggersEditor: NSView, SettingsFormCustomView, SettingsFormStretchi
     private var lastStored: NSArray?
     private var shownGuid: String?
     private var shownBrowserMode: Bool?
+    private var shownInterpolated: Bool?
 
     init(context: SettingsNodeContext) {
         self.context = context
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
-        heightAnchor.constraint(equalToConstant: 620).isActive = true
+        heightConstraint.isActive = true
     }
+
+    private lazy var heightConstraint = heightAnchor.constraint(equalToConstant: 560)
 
     required init?(coder: NSCoder) {
         it_fatalError("init(coder:) has not been implemented")
@@ -92,6 +103,7 @@ final class TriggersEditor: NSView, SettingsFormCustomView, SettingsFormStretchi
 
     private var content: NSView?
     private var adapted = false
+    private var panelLayout: EmbeddedPanelLayout?
 
     override func layout() {
         super.layout()
@@ -101,34 +113,92 @@ final class TriggersEditor: NSView, SettingsFormCustomView, SettingsFormStretchi
         content.frame = bounds
         if !adapted {
             adapted = true
-            Self.adapt(content)
+            adapt(content)
+        }
+        panelLayout?.layout(in: self)
+        // The note that nothing is selected, in the middle of the short space left for it,
+        // wrapping if it must.
+        if let note = controller?.value(forKey: "_noTriggerSelected") as? NSTextField, let detail = note.superview {
+            note.lineBreakMode = .byWordWrapping
+            note.maximumNumberOfLines = 0
+            note.cell?.wraps = true
+            note.cell?.isScrollable = false
+            let width = max(0, detail.bounds.width - 2 * EmbeddedPanelLayout.margin)
+            let height = ceil(note.cell?.cellSize(forBounds: NSRect(x: 0, y: 0, width: width, height: 1000)).height ?? note.frame.height)
+            note.frame = NSRect(x: EmbeddedPanelLayout.margin,
+                                y: max(0, round((detail.bounds.height - height) / 2)),
+                                width: width,
+                                height: height)
         }
     }
 
-    /// The panel was made for a sheet: it has its own title and a Close button, and shows the
-    /// triggers beside the selected one, which a page is too narrow for.
-    private static func adapt(_ content: NSView) {
-        guard let split = content.subviews.compactMap({ $0 as? NSSplitView }).first else {
+    /// The panel was made for a sheet: it has its own title and Close button, and shows the
+    /// triggers beside the selected one.
+    private func adapt(_ content: NSView) {
+        guard let split = content.subviews.compactMap({ $0 as? NSSplitView }).first,
+              split.subviews.count == 2 else {
             DLog("The triggers panel has no split view")
             return
         }
-        for view in content.subviews {
-            if let button = view as? NSButton,
-               button.action == NSSelectorFromString("closeTriggersSheet:") || button.bezelStyle == .helpButton {
-                // The page has its own help.
+        var bar = [NSView]()
+        for view in content.subviews where view !== split {
+            if let button = view as? NSButton, button.action == NSSelectorFromString("closeTriggersSheet:") {
                 button.isHidden = true
             } else if let label = view as? NSTextField, !label.isEditable, label.frame.minY >= split.frame.maxY {
                 // The panel's title. The page has its own.
                 label.isHidden = true
+            } else if let button = view as? NSButton,
+                      button.bezelStyle == .helpButton || button.action == #selector(TriggerController.toggleUseInterpolatedStrings(_:)) {
+                // The page has these: help beside the section's title, and the checkbox below.
+                button.isHidden = true
+            } else if !view.isHidden {
+                bar.append(view)
             }
         }
-        split.isVertical = false
-        // Up to where the title was.
-        var frame = split.frame
-        frame.size.height = content.bounds.height - frame.minY - 10
-        split.frame = frame
-        split.adjustSubviews()
-        split.setPosition(frame.height * 0.45, ofDividerAt: 0)
+        let list = split.subviews[0]
+        let detail = split.subviews[1]
+        let layout = EmbeddedPanelLayout(content: content, list: list, listHeight: 200,
+                                         detail: detail, detailInset: EmbeddedPanelLayout.margin, bar: bar)
+        split.removeFromSuperview()
+        panelLayout = layout
+        heightConstraint.constant = layout.height
+        NotificationCenter.default.addObserver(self, selector: #selector(selectionDidChange(_:)),
+                                               name: NSTableView.selectionDidChangeNotification,
+                                               object: list.subviews.lazy.compactMap { ($0 as? NSClipView)?.documentView }.first)
+        updateHeightSoon()
+    }
+
+    /// When nothing (or more than one) is selected: room for the note that says so.
+    private static let emptyDetailHeight: CGFloat = 60
+
+    @objc private func selectionDidChange(_ notification: Notification) {
+        updateHeightSoon()
+    }
+
+    /// The selected trigger's editor changes once the panel has handled the change.
+    private func updateHeightSoon() {
+        DispatchQueue.main.async { [weak self] in
+            self?.updateHeight()
+        }
+    }
+
+    /// As tall as the selected trigger's editor, which depends on its action.
+    private func updateHeight() {
+        guard let panelLayout else {
+            return
+        }
+        var height = Self.emptyDetailHeight
+        if let editor = (controller?.value(forKey: "_detailViewController") as? NSViewController)?.view,
+           !editor.isHidden {
+            height = max(height, ceil(editor.fittingSize.height))
+        }
+        guard height != panelLayout.detailHeight else {
+            return
+        }
+        DLog("Triggers editor detail height \(height)")
+        panelLayout.detailHeight = height
+        heightConstraint.constant = panelLayout.height
+        needsLayout = true
     }
 
     func refresh(in context: SettingsNodeContext, enabled: Bool) {
@@ -143,16 +213,27 @@ final class TriggersEditor: NSView, SettingsFormCustomView, SettingsFormStretchi
             clearUndo(window?.undoManager)
             shownGuid = guid
             lastStored = nil
+            shownInterpolated = context.value(of: Self.edited[1]) as? Bool ?? false
             controller?.guid = guid
             controller?.windowWillOpen()
+            updateHeightSoon()
             return
         }
         // Another change (undo, a script, another window): show it. The editor's own changes
         // are already shown.
+        // The checkbox for this is the page's: the panel's own (hidden) one makes new triggers'
+        // default parameters.
+        let interpolated = context.value(of: Self.edited[1]) as? Bool ?? false
+        if interpolated != shownInterpolated {
+            shownInterpolated = interpolated
+            controller?.updateUseInterpolatedStringParametersState()
+            controller?.profileDidChange()
+        }
         let stored = context.value(of: Self.edited[0]) as? NSArray
         if stored != lastStored {
             lastStored = stored
             controller?.profileDidChange()
+            updateHeightSoon()
         }
     }
 
@@ -209,6 +290,8 @@ final class TriggersEditor: NSView, SettingsFormCustomView, SettingsFormStretchi
 
     func triggerChanged(_ controller: TriggerController, newValue value: [Any]) {
         store(value, for: Self.edited[0])
+        // A different action has different parameters.
+        updateHeightSoon()
     }
 
     func triggerSetUseInterpolatedStrings(_ useInterpolatedStrings: Bool) {

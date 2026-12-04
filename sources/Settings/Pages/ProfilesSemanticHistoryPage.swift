@@ -93,6 +93,8 @@ final class SemanticHistoryEditor: NSView, SettingsFormCustomView, SettingsFormS
                                             defaultValue: "Semantic history action",
                                             comment: "VoiceOver name of the semantic history action menu"))
         text.translatesAutoresizingMaskIntoConstraints = false
+        text.lineBreakMode = .byTruncatingTail
+        text.cell?.isScrollable = true
         caveat.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
         caveat.textColor = .secondaryLabelColor
         caveat.isSelectable = true
@@ -102,7 +104,15 @@ final class SemanticHistoryEditor: NSView, SettingsFormCustomView, SettingsFormS
         choice.orientation = .horizontal
         choice.spacing = 8
         choice.detachesHiddenViews = true
-        let stack = NSStackView(views: [choice, text, caveat])
+        // The text (a URL or a command) can be long: it expands, as other text fields do.
+        let expand = SettingsFormFirstLineHolder(SettingsFormExpandButton(field: text),
+                                                 lineHeight: text.intrinsicContentSize.height)
+        let textRow = NSStackView(views: [text, expand])
+        textRow.orientation = .horizontal
+        textRow.alignment = .top
+        textRow.spacing = 4
+        self.textRow = textRow
+        let stack = NSStackView(views: [choice, textRow, caveat])
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 8
@@ -114,9 +124,14 @@ final class SemanticHistoryEditor: NSView, SettingsFormCustomView, SettingsFormS
             stack.trailingAnchor.constraint(equalTo: trailingAnchor),
             stack.topAnchor.constraint(equalTo: topAnchor),
             stack.bottomAnchor.constraint(equalTo: bottomAnchor),
-            text.widthAnchor.constraint(equalTo: stack.widthAnchor),
+            textRow.widthAnchor.constraint(equalTo: stack.widthAnchor),
             caveat.widthAnchor.constraint(equalTo: stack.widthAnchor),
         ])
+        // As wide as the row allows, whatever the explanation's length.
+        let wide = widthAnchor.constraint(equalToConstant: 10_000)
+        // Above the explanation's hugging, below what keeps the row in the page.
+        wide.priority = .defaultLow + 1
+        wide.isActive = true
         // The controller's outlets, as the classic window's nib connects them.
         controller.setValue(action, forKey: "action_")
         controller.setValue(editors, forKey: "editors_")
@@ -124,7 +139,14 @@ final class SemanticHistoryEditor: NSView, SettingsFormCustomView, SettingsFormS
         controller.setValue(caveat, forKey: "caveat_")
         controller.delegate = self
         controller.awakeFromNib()
+        // The controller hides the field for actions without text; its expand button goes too.
+        textHidden = text.observe(\.isHidden, options: [.initial]) { [weak self] text, _ in
+            self?.textRow?.isHidden = text.isHidden
+        }
     }
+
+    private var textRow: NSStackView?
+    private var textHidden: NSKeyValueObservation?
 
     required init?(coder: NSCoder) {
         it_fatalError("init(coder:) has not been implemented")

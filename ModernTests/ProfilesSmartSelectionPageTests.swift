@@ -59,5 +59,20 @@ final class ProfilesSmartSelectionPageTests: XCTestCase {
             $0.action == #selector(SmartSelectionController.closeSmartSelectionSheet(_:))
         }
         XCTAssertTrue(close?.isHidden ?? true)
+
+        // The rules' controls just under them, then a divider; the playground as wide as the rules.
+        let add = try XCTUnwrap(all(editor).compactMap { $0 as? NSButton }.first { $0.action == #selector(SmartSelectionController.addRule(_:)) })
+        let separator = try XCTUnwrap(all(editor).compactMap { $0 as? NSBox }.first { $0.boxType == .separator && $0.superview === table.enclosingScrollView?.superview })
+        XCTAssertLessThan(add.convert(add.bounds, to: editor).maxY, tableFrame.minY)
+        XCTAssertGreaterThan(add.convert(add.bounds, to: editor).minY, separator.convert(separator.bounds, to: editor).maxY)
+        XCTAssertGreaterThanOrEqual(separator.convert(separator.bounds, to: editor).minY, detailFrame.maxY)
+        let playground = try XCTUnwrap((editor.smartSelectionController.value(forKey: "_playgroundTextView") as? NSView)?.enclosingScrollView)
+        XCTAssertEqual(playground.convert(playground.bounds, to: editor).width, tableFrame.width, accuracy: 3)
+        let help = try XCTUnwrap(all(editor).compactMap { $0 as? NSButton }.first { $0.bezelStyle == .helpButton })
+        XCTAssertTrue(help.isHidden, "The help is beside the section's title")
+        let log = try XCTUnwrap(all(editor).compactMap { $0 as? NSButton }.first { $0.action == #selector(SmartSelectionController.logDebugInfoChanged(_:)) })
+        XCTAssertTrue(log.isHidden, "The checkbox is the page's, in Debugging")
+        XCTAssertEqual(all(controller.view).filter { $0 is SettingsFormHelpButton }.count, 1)
+        XCTAssertNotNil(controller.form?.control(forNodeIdentifier: "smartSelection.logging"))
     }
 }

@@ -46,6 +46,10 @@ extern NSString *const kStatusTextComboBoxIdentifier;
 // The window the panel's content is shown in, when it's moved out of the panel into another
 // window (the new Settings window's page). Sheets and alerts go there. Nil: the panel.
 @property (nonatomic, weak) NSWindow *hostWindow;
+// Shows the stored “use interpolated strings” setting in the panel's checkbox, for one changed
+// elsewhere.
+- (void)updateUseInterpolatedStringParametersState;
+- (IBAction)toggleUseInterpolatedStrings:(id)sender;
 
 - (instancetype)initInBrowserMode:(BOOL)browserMode;
 + (NSArray<Class> *)triggerClassesForTerminal:(BOOL)terminal;

@@ -585,6 +585,12 @@ static NSString *iTermLocalizedSmartSelectionNote(NSString *note) {
                                               forKey:kLogDebugInfoKey];
 }
 
++ (void)setLogDebugInfo:(BOOL)logDebugInfo {
+    // Stored as the checkbox's state, as -logDebugInfoChanged: stores it.
+    [[iTermUserDefaults userDefaults] setObject:@(logDebugInfo ? NSControlStateValueOn : NSControlStateValueOff)
+                                         forKey:kLogDebugInfoKey];
+}
+
 + (BOOL)logDebugInfo {
     NSNumber *n = [[iTermUserDefaults userDefaults] valueForKey:kLogDebugInfoKey];
     if (n) {

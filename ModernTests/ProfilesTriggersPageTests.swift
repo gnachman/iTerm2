@@ -47,8 +47,7 @@ final class ProfilesTriggersPageTests: XCTestCase {
             view.subviews + view.subviews.flatMap(all)
         }
         let views = all(editor)
-        let split = try XCTUnwrap(views.compactMap { $0 as? NSSplitView }.first)
-        XCTAssertFalse(split.isVertical, "Stacked: the page is too narrow to put them side by side")
+        XCTAssertNil(views.compactMap { $0 as? NSSplitView }.first, "Stacked, not side by side")
         let close = views.compactMap { $0 as? NSButton }.first { $0.action == NSSelectorFromString("closeTriggersSheet:") }
         XCTAssertTrue(close?.isHidden ?? true)
     }
@@ -96,14 +95,44 @@ final class ProfilesTriggersPageTests: XCTestCase {
         XCTAssertFalse(undoManager.canUndo, "Another profile's edits aren't undone here")
     }
 
-    /// The help is shown though the section has no title.
-    func testHelpButtonWithoutSectionTitle() throws {
-        let context = FakeSettingsConditionContext()
-        let form = SettingsFormRenderer(context: context).render(ProfilesTriggersPage().define())
+    /// The list, its controls just under it (with the panel's help button), a divider, and the
+    /// selected trigger's editor.
+    func testLayout() throws {
+        let (controller, editor) = try show(makeModel())
+        let window = NSWindow(contentRect: NSRect(x: -10000, y: -10000, width: 514, height: 1400),
+                              styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = controller.view
+        window.layoutIfNeeded()
+        defer {
+            window.close()
+        }
         func all(_ view: NSView) -> [NSView] {
             view.subviews + view.subviews.flatMap(all)
         }
-        XCTAssertEqual(all(form.view).filter { $0 is SettingsFormHelpButton }.count, 1)
+        func frame(_ view: NSView) -> NSRect {
+            view.convert(view.bounds, to: editor)
+        }
+        let views = all(editor)
+        let table = try XCTUnwrap(editor.triggerController?.tableView)
+        let list = try XCTUnwrap(table.enclosingScrollView)
+        let add = try XCTUnwrap(views.compactMap { $0 as? NSButton }.first { $0.action == NSSelectorFromString("addTrigger:") })
+        let panelHelp = try XCTUnwrap(views.compactMap { $0 as? NSButton }.first { $0.bezelStyle == .helpButton })
+        let panelCheckbox = try XCTUnwrap(views.compactMap { $0 as? NSButton }.first {
+            $0.action == #selector(TriggerController.toggleUseInterpolatedStrings(_:))
+        })
+        let separator = try XCTUnwrap(views.compactMap { $0 as? NSBox }.first { $0.boxType == .separator })
+        XCTAssertTrue(panelHelp.isHidden, "The help is beside the section's title")
+        XCTAssertTrue(panelCheckbox.isHidden, "The checkbox is the page's, below")
+        func allViews(_ view: NSView) -> [NSView] {
+            view.subviews + view.subviews.flatMap(allViews)
+        }
+        XCTAssertEqual(allViews(controller.view).filter { $0 is SettingsFormHelpButton }.count, 1)
+        XCTAssertNotNil(controller.form?.control(for: SettingReference(ProfileKey<Bool>.triggersUseInterpolatedStrings)))
+        XCTAssertEqual(frame(list).height, 200, accuracy: 1, "The list isn't collapsed")
+        XCTAssertGreaterThan(frame(list).width, 300)
+        XCTAssertLessThan(frame(add).maxY, frame(list).minY)
+        XCTAssertGreaterThan(frame(add).minY, frame(separator).maxY, "The controls are just under the list")
     }
 
     /// Triggers in interactive apps is for terminal profiles.

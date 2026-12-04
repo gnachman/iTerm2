@@ -57,6 +57,7 @@ extern const double SmartSelectionVeryHighPrecision;
 @property (nonatomic, weak) NSWindow *hostWindow;
 
 + (BOOL)logDebugInfo;
++ (void)setLogDebugInfo:(BOOL)logDebugInfo;
 + (double)precisionInRule:(NSDictionary *)rule;
 + (NSArray<NSDictionary<NSString *, id> *> *)actionsInRule:(NSDictionary *)rule;
 + (NSString *)regexInRule:(NSDictionary *)rule;

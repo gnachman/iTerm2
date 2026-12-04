@@ -20,7 +20,9 @@ final class ProfilesSmartSelectionPage: SettingsPage {
 
     func define() -> [SettingsNode] {
         [
-            .section([
+            .section(LocalizedStringResource("Settings.Profiles.SmartSelection.Rules",
+                                             defaultValue: "Rules",
+                                             comment: "Header of the smart selection rules"), [
                 .custom(id: "smartSelection.editor", edits: [SmartSelectionEditor.setting]) { context in
                     SmartSelectionEditor(context: context)
                 },
@@ -29,28 +31,33 @@ final class ProfilesSmartSelectionPage: SettingsPage {
                                           defaultValue: "Quadruple-clicking selects the text around the click that best matches one of these rules, like a URL, an email address or a file path. A rule’s actions are offered in the context menu when you right-click text it matches.",
                                           comment: "Help for smart selection"),
                   learnMore: URL(string: "https://iterm2.com/smartselection.html")),
+            // In the classic panel, beside the rules' controls: too long for them in many
+            // languages.
+            .section(LocalizedStringResource("Settings.Profiles.SmartSelection.Debugging",
+                                             defaultValue: "Debugging",
+                                             comment: "Header of settings for debugging smart selection"), [
+                // Not a profile setting: it's for every profile, stored locally.
+                .checkbox(LocalizedStringResource("Settings.Profiles.SmartSelection.Logging",
+                                                  defaultValue: "Log debug info to Console.app",
+                                                  comment: "Checkbox: smart selection explains what it matched in Console.app"),
+                          synthetic: "smartSelection.logging",
+                          get: { _ in SmartSelectionController.logDebugInfo() },
+                          set: { _, on in SmartSelectionController.setLogDebugInfo(on) }),
+            ]),
         ]
     }
 }
 
-/// The classic smart selection panel, in the page: the rules above and the one selected below
-/// (the classic sheet shows them side by side, which a page is too narrow for).
+/// The classic smart selection panel, in the page (see EmbeddedPanelLayout): the rules with
+/// their controls, and the selected rule and the playground below.
 final class SmartSelectionEditor: NSView, SettingsFormCustomView, SettingsFormStretchingView, SmartSelectionDelegate {
     static let setting = SettingReference(scope: .profile, name: KEY_SMART_SELECTION_RULES)
-    /// The panel's margin: its views are 20 points from its edges.
-    private static let margin: CGFloat = 20
-    private static let rulesHeight: CGFloat = 220
-    private static let gap: CGFloat = 12
+    private static let rulesHeight: CGFloat = 200
 
     private weak var context: SettingsNodeContext?
     private let controller = SmartSelectionController(windowNibName: "SmartSelectionPanel")
     private var content: NSView?
-    private var rules: NSView?
-    /// The selected rule's views, moved into one view to keep their places relative to each
-    /// other.
-    private var detail: NSView?
-    /// Below the rules: the add, remove, Load Defaults and logging controls.
-    private var bottomHeight: CGFloat = 0
+    private var panelLayout: EmbeddedPanelLayout?
     private var shownGuid: String?
 
     init(context: SettingsNodeContext) {
@@ -59,8 +66,7 @@ final class SmartSelectionEditor: NSView, SettingsFormCustomView, SettingsFormSt
         translatesAutoresizingMaskIntoConstraints = false
         controller.delegate = self
         loadPanel()
-        let detailHeight = detail?.frame.height ?? 0
-        heightAnchor.constraint(equalToConstant: Self.rulesHeight + Self.gap + detailHeight + bottomHeight).isActive = true
+        heightAnchor.constraint(equalToConstant: panelLayout?.height ?? 0).isActive = true
     }
 
     required init?(coder: NSCoder) {
@@ -81,52 +87,84 @@ final class SmartSelectionEditor: NSView, SettingsFormCustomView, SettingsFormSt
             DLog("The smart selection panel has no rules table")
             return
         }
-        // The panel's views: the rules on the left, the selected rule on the right, and controls
-        // along the bottom. The sheet's title, Close and help buttons give way to the page's.
+        // The panel's views: the rules on the left with their controls under them, the selected
+        // rule and the playground on the right. The sheet's title and Close give way to the
+        // page's.
         var detailViews = [NSView]()
-        var bottomTop: CGFloat = 0
+        var bar = [NSView]()
         for view in content.subviews where view !== rules {
             if let button = view as? NSButton,
-               [NSSelectorFromString("closeSmartSelectionSheet:"), #selector(SmartSelectionController.help(_:))].contains(button.action) {
+               [#selector(SmartSelectionController.help(_:)), #selector(SmartSelectionController.logDebugInfoChanged(_:))].contains(button.action) {
+                // The page has these: help beside the section's title, and the checkbox below.
+                button.isHidden = true
+            } else if let button = view as? NSButton, button.action == NSSelectorFromString("closeSmartSelectionSheet:") {
                 button.isHidden = true
             } else if view.frame.minY >= rules.frame.maxY {
+                // The title.
                 view.isHidden = true
             } else if view.frame.minX >= rules.frame.maxX {
                 detailViews.append(view)
-            } else {
-                bottomTop = max(bottomTop, view.frame.maxY)
+            } else if !view.isHidden {
+                bar.append(view)
             }
         }
-        bottomHeight = bottomTop + Self.gap
+        // The selected rule's views, in one view that keeps their places, all as wide as the
+        // rules: the form's fields stretch, and the controls after them go to its right edge.
+        let form = controller.value(forKey: "_detailView") as? NSView
+        form?.autoresizesSubviews = true
+        let stretching = [controller.value(forKey: "_nameTextField") as? NSView,
+                          (controller.value(forKey: "_regexTextView") as? NSView)?.enclosingScrollView,
+                          controller.value(forKey: "_precisionButton") as? NSView]
+        for view in stretching.compactMap({ $0 }) {
+            view.autoresizingMask.remove([.minXMargin, .maxXMargin])
+            view.autoresizingMask.insert(.width)
+        }
+        // The nib puts these bezels a few points past the fields' edge; line them up with it.
+        if let precision = controller.value(forKey: "_precisionButton") as? NSView {
+            precision.frame.size.width -= 4
+        }
+        if let actions = controller.value(forKey: "_actionsButton") as? NSButton {
+            actions.frame.origin.x -= 7
+            // Wide enough for its title in every language, keeping its right edge.
+            let width = max(actions.frame.width, ceil(actions.cell?.cellSize.width ?? 0))
+            actions.frame.origin.x -= width - actions.frame.width
+            actions.frame.size.width = width
+        }
+        // Ends with “…” when a translation is longer than the playground is wide.
+        if let label = controller.value(forKey: "_playgroundResultLabel") as? NSTextField {
+            label.lineBreakMode = .byTruncatingTail
+            label.cell?.truncatesLastVisibleLine = true
+        }
+        for key in ["_visualizationButton", "_actionsButton"] {
+            if let view = controller.value(forKey: key) as? NSView {
+                view.autoresizingMask.remove(.maxXMargin)
+                view.autoresizingMask.insert(.minXMargin)
+            }
+        }
         let union = detailViews.map(\.frame).reduce(NSRect.null) { $0.union($1) }
         let detail = NSView(frame: union)
+        detail.autoresizesSubviews = true
         for view in detailViews {
             view.removeFromSuperview()
             view.frame = view.frame.offsetBy(dx: -union.minX, dy: -union.minY)
+            view.autoresizingMask.remove([.minXMargin, .maxXMargin])
+            view.autoresizingMask.insert(.width)
             detail.addSubview(view)
         }
         content.addSubview(detail)
         addSubview(content)
         self.content = content
-        self.rules = rules
-        self.detail = detail
+        panelLayout = EmbeddedPanelLayout(content: content, list: rules, listHeight: Self.rulesHeight,
+                                          detail: detail, detailInset: form?.frame.minX ?? 0, bar: bar)
     }
 
     override func layout() {
         super.layout()
-        guard let content, let rules, let detail, bounds.width > 0 else {
+        guard let content, bounds.width > 0 else {
             return
         }
-        // The panel's margins on the left and right fall outside the page's column.
-        content.frame = NSRect(x: -Self.margin, y: 0, width: bounds.width + 2 * Self.margin, height: bounds.height)
-        let width = bounds.width
-        // The rule's views start 2 points left of their box, like the table's.
-        let detailInset = (detail.subviews.map(\.frame.minX).min() ?? 0)
-        detail.frame.origin = NSPoint(x: Self.margin - detailInset, y: bottomHeight)
-        rules.frame = NSRect(x: Self.margin,
-                             y: detail.frame.maxY + Self.gap,
-                             width: width,
-                             height: bounds.height - detail.frame.maxY - Self.gap)
+        content.frame = bounds
+        panelLayout?.layout(in: self)
     }
 
     func refresh(in context: SettingsNodeContext, enabled: Bool) {
