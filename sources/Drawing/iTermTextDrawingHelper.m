@@ -3724,7 +3724,7 @@ static void iTermSetFullOpacityInCurrentContext(void) {
     if (coord.y < 0 || coord.y >= _gridSize.height) {
         return NO;
     }
-    const NSRect rect = [self cursorRectWithoutUpdatingFindCursorForCoord:coord];
+    const NSRect rect = [self cursorRectWithoutUpdatingFindCursorForCoord:coord logicalColumn:_cursorCoord.x];
     iTermCursor *cursor = [iTermCursor cursorOfType:_cursorType];
     NSRect partRect = rect;
     switch (part) {
@@ -4342,7 +4342,7 @@ iTermKittyPlaceholderDrawInstructions iTermKittyPlaceholderDrawInstructionsForSp
 
 - (NSRect)cursorFrameForSolidRectangle {
     const VT100GridCoord coord = [self coordinateByTransformingScreenCoordinateForRTL:_cursorCoord];
-    const iTermCursorInfo cursorInfo = [self cursorInfoForCoord:coord];
+    const iTermCursorInfo cursorInfo = [self cursorInfoForCoord:coord logicalColumn:_cursorCoord.x];
     return [[iTermCursor cursorOfType:_cursorType] frameForSolidRectangle:cursorInfo.rect];
 }
 
@@ -4386,19 +4386,27 @@ typedef struct {
     screen_char_t screenChar;
 } iTermCursorInfo;
 
-- (iTermCursorInfo)cursorInfoForCoord:(VT100GridCoord)cursorCoord {
-    const iTermCursorInfo info = [self cursorInfoWithoutUpdatingFindCursorForCoord:cursorCoord];
+// `cursorCoord` is where the cursor is displayed and `logicalColumn` is the column of its cell in
+// the line as it is stored. They differ on a line with right-to-left text.
+- (iTermCursorInfo)cursorInfoForCoord:(VT100GridCoord)cursorCoord logicalColumn:(int)logicalColumn {
+    const iTermCursorInfo info = [self cursorInfoWithoutUpdatingFindCursorForCoord:cursorCoord
+                                                                     logicalColumn:logicalColumn];
     // Update the "find cursor" view.
     [self.delegate drawingHelperUpdateFindCursorView];
     return info;
 }
 
-// The cursor's rect at `cursorCoord`, covering both cells of a double-width character.
-- (NSRect)cursorRectWithoutUpdatingFindCursorForCoord:(VT100GridCoord)cursorCoord {
-    return [self cursorInfoWithoutUpdatingFindCursorForCoord:cursorCoord].rect;
+// The cursor's rect at `cursorCoord`, covering both cells when the character at `logicalColumn`
+// is double width.
+- (NSRect)cursorRectWithoutUpdatingFindCursorForCoord:(VT100GridCoord)cursorCoord logicalColumn:(int)logicalColumn {
+    return [self cursorInfoWithoutUpdatingFindCursorForCoord:cursorCoord logicalColumn:logicalColumn].rect;
 }
 
-- (iTermCursorInfo)cursorInfoWithoutUpdatingFindCursorForCoord:(VT100GridCoord)cursorCoord {
+// The rect is at `cursorCoord`, where the cursor is displayed. The character, which decides
+// whether the rect is two cells wide, is read at `logicalColumn`, because the line is stored in
+// logical order.
+- (iTermCursorInfo)cursorInfoWithoutUpdatingFindCursorForCoord:(VT100GridCoord)cursorCoord
+                                                 logicalColumn:(int)logicalColumn {
     // Get the character that's under the cursor.
     const screen_char_t *theLine;
     const int absoluteLine = cursorCoord.y + _numberOfScrollbackLines;
@@ -4409,7 +4417,7 @@ typedef struct {
     }
     iTermImmutableMetadata metadata = [self.delegate drawingHelperMetadataOnLine:absoluteLine];
     BOOL isDoubleWidth;
-    screen_char_t screenChar = [self charForCursorAtColumn:cursorCoord.x
+    screen_char_t screenChar = [self charForCursorAtColumn:logicalColumn
                                                     inLine:theLine
                                              lineAttribute:metadata.lineAttribute
                                                doubleWidth:&isDoubleWidth];
@@ -4553,7 +4561,8 @@ typedef struct {
         // character from another logical column. That character decides what color it fades
         // from.
         const VT100GridCoord coord = [self coordinateByTransformingScreenCoordinateForRTL:_cursorCoord];
-        const iTermCursorInfo info = [self cursorInfoWithoutUpdatingFindCursorForCoord:coord];
+        const iTermCursorInfo info = [self cursorInfoWithoutUpdatingFindCursorForCoord:coord
+                                                                         logicalColumn:_cursorCoord.x];
         const int row = coord.y + _numberOfScrollbackLines;
         iTermBidiDisplayInfo *bidiInfo = [self.delegate drawingHelperBidiInfoForLine:row];
         _leftOutCursorCellLogicalColumn = [iTermBidiDisplayInfo logicalColumnForVisualColumn:coord.x info:bidiInfo];
@@ -4632,7 +4641,10 @@ typedef struct {
              virtualOffset:(CGFloat)virtualOffset {
     const VT100GridCoord cursorCoord = coordIsLogical ? [self coordinateByTransformingScreenCoordinateForRTL:nominalCursorCoord] : nominalCursorCoord;
     _cursorCellBackgroundColor = backgroundColor;
-    const iTermCursorInfo cursorInfo = [self cursorInfoForCoord:cursorCoord];
+    // On a line with right-to-left text the cursor is displayed at another column than its cell
+    // is stored at. The box goes where it is displayed; its character is the cell's own.
+    const iTermCursorInfo cursorInfo = [self cursorInfoForCoord:cursorCoord
+                                                  logicalColumn:coordIsLogical ? nominalCursorCoord.x : cursorCoord.x];
     NSColor *cursorColor = [self cursorColorWithOutline:outline];
 
     // The HDR cursor hint forces a bright HDR-white cursor when it applies (the

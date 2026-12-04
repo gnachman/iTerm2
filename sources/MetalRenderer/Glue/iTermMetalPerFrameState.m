@@ -120,6 +120,10 @@ typedef struct {
 
     // Cursor
     BOOL _cursorVisible;
+    // The column of the cursor's own cell in the line as it is stored. On a line with
+    // right-to-left text this differs from _cursorInfo.coord.x, the column where the cell is
+    // displayed.
+    int _cursorLogicalColumn;
     BOOL _cursorBlinking;
     iTermMetalCursorInfo *_cursorInfo;
     NSTimeInterval _timeSinceCursorMoved;
@@ -409,7 +413,8 @@ typedef struct {
     _cursorInfo.copyModeCursorCoord = VT100GridCoordMake(visualCopyModeCursorCoord.x,
                                                          visualCopyModeCursorCoord.y - _visibleRange.start.y);
     _cursorInfo.copyModeCursorSelecting = drawingHelper.copyModeSelecting;
-    VT100GridCoord cursorCoord = [drawingHelper coordinateByTransformingScreenCoordinateForRTL:VT100GridCoordMake(textView.dataSource.cursorX - 1,
+    _cursorLogicalColumn = textView.dataSource.cursorX - 1;
+    VT100GridCoord cursorCoord = [drawingHelper coordinateByTransformingScreenCoordinateForRTL:VT100GridCoordMake(_cursorLogicalColumn,
                                                                                                                   textView.dataSource.cursorY - 1)];
     cursorCoord.y -= offset;
     _cursorInfo.coord = cursorCoord;
@@ -478,15 +483,17 @@ typedef struct {
             _cursorInfo.cursorColor = [[NSColor whiteColor] colorUsingColorSpace:[NSColorSpace sRGBColorSpace]];
         }
         {
+            // The line is stored in logical order, so the cursor's own character is at its
+            // logical column. The box is drawn at the visual column, _cursorInfo.coord.x.
+            const int column = _cursorLogicalColumn;
             const screen_char_t *const line = _rows[_cursorInfo.coord.y]->_screenCharLine.line;
-            const screen_char_t screenChar = _cursorInfo.coord.x < _rows[_cursorInfo.coord.y]->_screenCharLine.length ? line[_cursorInfo.coord.x] : (screen_char_t){0};
-            
+            const screen_char_t screenChar = (column >= 0 && column < _rows[_cursorInfo.coord.y]->_screenCharLine.length) ? line[column] : (screen_char_t){0};
+
             if (ScreenCharIsDWC_RIGHT(screenChar) || ScreenCharIsDWL_SPACER(screenChar)) {
                 _cursorInfo.doubleWidth = NO;
             } else if (iTermLineAttributeIsDoubleWidth(_rows[_cursorInfo.coord.y]->_screenCharLine.metadata.lineAttribute)) {
                 _cursorInfo.doubleWidth = YES;
             } else if (screenChar.code) {
-                const int column = _cursorInfo.coord.x;
                 _cursorInfo.doubleWidth = (column < _configuration->_gridSize.width - 1) &&
                     ScreenCharIsDWC_RIGHT(line[column + 1]);
             } else {
@@ -494,8 +501,8 @@ typedef struct {
             }
             iTermMetalPerFrameStateRow *row = _rows[_cursorInfo.coord.y];
             _cursorInfo.backgroundColor = [self backgroundColorForCharacter:screenChar
-                                                                   selected:[row->_selectedIndexSet containsIndex:_cursorInfo.coord.x]
-                                                                  findMatch:row->_matches && CheckFindMatchAtIndex(row->_matches, _cursorInfo.coord.x)];
+                                                                   selected:[row->_selectedIndexSet containsIndex:column]
+                                                                  findMatch:row->_matches && CheckFindMatchAtIndex(row->_matches, column)];
             if (_cursorInfo.type == CURSOR_BOX) {
                 _cursorInfo.shouldDrawText = YES;
                 iTermSmartCursorColor *smartCursorColor = nil;
@@ -2852,7 +2859,7 @@ static int iTermEmitGlyphsAndSetAttributes(iTermMetalPerFrameState *self,
 #pragma mark - iTermSmartCursorColorDelegate
 
 - (iTermCursorNeighbors)cursorNeighbors {
-    return [iTermSmartCursorColor neighborsForCursorAtCoord:_cursorInfo.coord
+    return [iTermSmartCursorColor neighborsForCursorAtCoord:VT100GridCoordMake(_cursorLogicalColumn, _cursorInfo.coord.y)
                                                    gridSize:_configuration->_gridSize
                                                  lineSource:^const screen_char_t *(int y) {
         const int i = y + self->_numberOfScrollbackLines - self->_visibleRange.start.y;

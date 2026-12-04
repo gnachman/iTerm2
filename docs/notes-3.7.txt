@@ -798,3 +798,7 @@ Bug Fixes:
   the key at a password prompt, or the colors of
   the character under it. Only the copy mode
   cursor is drawn now.
+- On lines with right-to-left text, the cursor
+  could take its look (its width and its smart
+  cursor color) from a different character
+  than the one under it.
