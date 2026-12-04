@@ -1311,6 +1311,38 @@ final class KittyGraphicsReplyTests: XCTestCase {
         assertImageUnchanged(controller)
     }
 
+    // kitty looks up the image a chunked frame is for at each chunk. Once the image is freed
+    // between chunks other than by a delete command (here by clearing the placements, which frees
+    // the images left with none), each later chunk is refused as naming an image that does not
+    // exist, with its own keys, so a chunk that names no image gets no reply, and the frame stays
+    // in progress: even its last chunk is not answered with the frame's keys.
+    func testChunksOfAFrameWhoseImageWasFreedAreRefusedAsNamingNoImage() {
+        let (controller, delegate) = makeControllerWithPlacedImage()
+        run(controller, "a=f,i=5,f=32,s=2,v=2,m=1;" + bluePixelChunks[0])
+        controller.clearPlacements(onScreenOnly: false, screenTop: 0)
+        XCTAssertEqual(controller.storedImageCount, 0)
+        run(controller, "m=1;" + bluePixelChunks[1])
+        run(controller, "m=0;" + bluePixelChunks[2])
+        XCTAssertEqual(delegate.reports, [])
+        run(controller, "a=f,i=5,m=0;" + bluePixelChunks[2])
+        XCTAssertEqual(delegate.reports,
+                       [reply("i=5;ENOENT:Animation command refers to non-existent image with id: 5 and number: 0")])
+    }
+
+    // An explicit a=t chunk sending data directly goes, in kitty, to the image loader, which
+    // finds the image of the frame in progress gone, ends the frame and replies with the
+    // frame's first chunk's keys. The next chunk is then a transmission of its own with no
+    // size, refused without a reply.
+    func testExplicitTransmitChunkOfAFrameWhoseImageWasFreedEndsTheFrame() {
+        let (controller, delegate) = makeControllerWithPlacedImage()
+        run(controller, "a=f,i=5,f=32,s=2,v=2,m=1;" + bluePixelChunks[0])
+        controller.clearPlacements(onScreenOnly: false, screenTop: 0)
+        run(controller, "a=t,m=1;" + bluePixelChunks[1])
+        run(controller, "m=0;" + bluePixelChunks[2])
+        XCTAssertEqual(delegate.reports,
+                       [reply("i=5,r=2;EILSEQ:More payload loading refers to non-existent image")])
+    }
+
     // An animation control command during a chunked frame acts, in kitty, on the image being
     // loaded, whatever image it names, without a reply; the frame goes on.
     func testAnimationControlDuringAChunkedFrameGetsNoReply() {

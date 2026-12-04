@@ -442,6 +442,9 @@ class KittyImageCommand: NSObject {
         case compose = "c"  // compose animation frames
     }
     var action: Action  // a
+    // Whether the command had an a key. A command without one is parsed as a=t, but kitty
+    // routes it differently while an animation frame is being loaded.
+    let hasActionKey: Bool
     var payload: String
 
     // Whether the command asks to draw an image on the screen: a=T or a=p without U=1. A virtual
@@ -843,6 +846,7 @@ class KittyImageCommand: NSObject {
             default: .transmit  // a=t, or no a key
             }
         self.action = action
+        self.hasActionKey = keys.a != 0
 
         let category: Category =
             switch action {

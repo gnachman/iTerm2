@@ -3233,6 +3233,30 @@ class KittyImageController: NSObject {
         case unloaded(identifier: UInt32)
     }
 
+    // The sequence (see Image.sequence) of the image that an animation command names by its id or,
+    // when the id is 0, by its number, stored or left without data by a retransmission. The
+    // caller has made sure that it exists; -1 stands for none.
+    private func sequenceOfNamedImage(identifier: UInt32, number: UInt32) -> Int {
+        if identifier != 0 {
+            return _images.peek(UInt64(identifier))?.sequence ?? unloadedImages[identifier]?.sequence ?? -1
+        }
+        switch newestImage(withNumber: number) {
+        case .stored(let key):
+            return _images.peek(key)?.sequence ?? -1
+        case .unloaded(let identifier):
+            return unloadedImages[identifier]?.sequence ?? -1
+        case nil:
+            return -1
+        }
+    }
+
+    // Whether an image with the given sequence is stored or left without data by a
+    // retransmission.
+    private func imageExists(withSequence sequence: Int) -> Bool {
+        return _images.contains { $0.1.sequence == sequence } ||
+            unloadedImages.values.contains { $0.sequence == sequence }
+    }
+
     // The newest image with the given image number, or nil if no image has it. As in kitty, an
     // image left without data by a retransmission still has its number and can be the newest.
     private func newestImage(withNumber number: UInt32) -> NumberedImage? {
@@ -3501,6 +3525,10 @@ class KittyImageController: NSObject {
         var number: UInt32
         var frameNumber: UInt32
         var q: UInt32
+        var placement: UInt32
+        // The sequence of the image the frame is for (see Image.sequence), which identifies it
+        // while it exists, with or without data.
+        var imageSequence: Int
         // The bytes of data the frame's chunks have sent so far, and the most they may send
         // (see frameDataCapacity(_:)).
         var received: Int
@@ -3609,6 +3637,9 @@ class KittyImageController: NSObject {
                                                 number: command.number,
                                                 frameNumber: Self.resolvedFrameNumber(command.r),
                                                 q: command.q,
+                                                placement: command.placement,
+                                                imageSequence: sequenceOfNamedImage(identifier: command.identifier,
+                                                                                    number: command.number),
                                                 received: decodedPayload.count,
                                                 capacity: capacity)
             return
@@ -3730,6 +3761,33 @@ class KittyImageController: NSObject {
             // it came, so it names the frame number (r=) only for an a=f command.
             RLog("continueRefusedFrameLoad: ERROR - both i and I specified")
             respondToDisplay(error: Self.bothIdAndNumberError,
+                             identifier: chunk.identifier,
+                             imageNumber: chunk.number,
+                             placement: chunk.placement,
+                             frameNumber: chunk.isFrameCommand ? chunk.frameNumber : 0,
+                             q: chunk.q)
+            return true
+        }
+        if !imageExists(withSequence: pending.imageSequence) && command.hasActionKey && !chunk.isFrameCommand {
+            // An explicit a=t goes, in kitty, to the image loader rather than the frame loader.
+            // It finds the image gone, ends the frame and replies with the first chunk's keys
+            // and the chunk's quiet level when nonzero.
+            RLog("continueRefusedFrameLoad: ERROR - an a=t chunk for a frame whose image no longer exists")
+            refusedFrameLoad = nil
+            respondToDisplay(error: "EILSEQ:More payload loading refers to non-existent image",
+                             identifier: pending.identifier,
+                             imageNumber: pending.number,
+                             placement: pending.placement,
+                             frameNumber: pending.frameNumber,
+                             q: chunk.q != 0 ? chunk.q : pending.q)
+            return true
+        }
+        if !imageExists(withSequence: pending.imageSequence) {
+            // kitty looks up the image being loaded at each chunk. Once the image is gone, each
+            // chunk is refused as naming an image that does not exist, with the chunk's own keys,
+            // so a chunk that names no image gets no reply, and the frame stays in progress.
+            RLog("continueRefusedFrameLoad: ERROR - the image the frame is for no longer exists")
+            respondToDisplay(error: "ENOENT:Animation command refers to non-existent image with id: \(chunk.identifier) and number: \(chunk.number)",
                              identifier: chunk.identifier,
                              imageNumber: chunk.number,
                              placement: chunk.placement,
