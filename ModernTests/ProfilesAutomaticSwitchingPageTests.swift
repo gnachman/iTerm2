@@ -42,7 +42,8 @@ final class ProfilesAutomaticSwitchingPageTests: XCTestCase {
         }
         XCTAssertEqual(editor.shownRules, ["example.com"])
         editor.addRule()
-        XCTAssertEqual(rules(model), ["example.com", ""])
+        XCTAssertEqual(rules(model), ["example.com"], "An empty rule isn't stored while it's added")
+        XCTAssertEqual(editor.shownRules, ["example.com", ""])
         editor.commit("user@host", at: 1)
         XCTAssertEqual(rules(model), ["example.com", "user@host"])
         editor.addRule()

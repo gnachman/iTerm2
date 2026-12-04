@@ -153,9 +153,50 @@ final class AutomaticSwitchingRulesEditor: NSView, SettingsFormCustomView, Setti
         buttons.setEnabled(table.isEnabled && table.selectedRow >= 0, forSegment: Segment.remove.rawValue)
     }
 
+    /// Stores the rules but an empty one being added, which is kept only once it's given a rule.
     private func store() {
-        DLog("Store automatic profile switching rules: \(rules)")
-        context?.set(rules, for: setting)
+        let nonempty = rules.filter { !$0.isEmpty }
+        DLog("Store automatic profile switching rules: \(nonempty)")
+        context?.set(nonempty, for: setting)
+    }
+
+    /// Editing ended without a change (Return or Escape on a new rule): an empty rule goes.
+    @objc private func textDidEndEditing(_ notification: Notification) {
+        guard let editor = notification.object as? NSView, editor.isDescendant(of: table) else {
+            return
+        }
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.table.editedRow < 0, self.rules.contains(where: \.isEmpty) else {
+                return
+            }
+            self.rules.removeAll { $0.isEmpty }
+            self.table.reloadData()
+            self.updateRemoveEnabled()
+        }
+    }
+
+    /// Escape while editing a rule leaves it as it was (and an empty new one goes).
+    override func cancelOperation(_ sender: Any?) {
+        guard table.editedRow >= 0 else {
+            super.cancelOperation(sender)
+            return
+        }
+        table.abortEditing()
+        window?.makeFirstResponder(table)
+        if rules.contains(where: \.isEmpty) {
+            rules.removeAll { $0.isEmpty }
+            table.reloadData()
+            updateRemoveEnabled()
+        }
+    }
+
+    override func viewWillMove(toWindow newWindow: NSWindow?) {
+        super.viewWillMove(toWindow: newWindow)
+        NotificationCenter.default.removeObserver(self, name: NSText.didEndEditingNotification, object: nil)
+        if newWindow != nil {
+            NotificationCenter.default.addObserver(self, selector: #selector(textDidEndEditing(_:)),
+                                                   name: NSText.didEndEditingNotification, object: nil)
+        }
     }
 
     @objc private func buttonClicked(_ sender: NSSegmentedControl) {
@@ -174,7 +215,6 @@ final class AutomaticSwitchingRulesEditor: NSView, SettingsFormCustomView, Setti
         window?.makeFirstResponder(nil)
         removeEmptyRules()
         rules.append("")
-        store()
         table.reloadData()
         let row = rules.count - 1
         adding = true
@@ -202,7 +242,6 @@ final class AutomaticSwitchingRulesEditor: NSView, SettingsFormCustomView, Setti
             return
         }
         rules.removeAll { $0.isEmpty }
-        store()
         table.reloadData()
     }
 
