@@ -13611,7 +13611,9 @@ typedef NS_ENUM(NSUInteger, PTYSessionTmuxReport) {
         case KEY_ACTION_SET_PROFILE: {
             Profile *newProfile = [[ProfileModel sharedInstance] bookmarkWithGuid:action.parameter];
             if (newProfile) {
-                [self setProfile:newProfile preservingName:YES];
+                // A session renamed for itself alone keeps that name; any
+                // other session takes the new profile's name.
+                [self setProfile:newProfile preservingName:self.hasNameOfItsOwn];
             }
             break;
         }

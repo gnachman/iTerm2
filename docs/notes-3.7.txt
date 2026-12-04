@@ -886,3 +886,8 @@ Bug Fixes:
   file were lost when iTerm2 quit unless some
   other profile setting changed first. They are
   now saved right away.
+- A key bound to Change Profile left the
+  session with the old profile’s name. A session
+  you have not renamed now takes the new
+  profile’s name, as Open Quickly’s Change
+  Profile does.
