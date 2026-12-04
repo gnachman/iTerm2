@@ -63,4 +63,34 @@ final class AIProviderPresetTests: XCTestCase {
         XCTAssertTrue(p.url.hasSuffix("/v1/chat/completions"))
         XCTAssertEqual(p.api, .chatCompletions)
     }
+
+    // AI/ML API is an OpenAI-compatible gateway: it must post Chat Completions
+    // over HTTPS to its own host, and its model list must be found beside it.
+    func test_aimlapiPreset_targetsItsOwnHostWithChatCompletions() throws {
+        let p = try preset(named: "AI/ML API")
+        let url = try XCTUnwrap(URL(string: p.url))
+        XCTAssertEqual(url.scheme, "https")
+        XCTAssertEqual(url.host, "api.aimlapi.com")
+        XCTAssertEqual(url.path, "/v1/chat/completions")
+        XCTAssertEqual(p.api, .chatCompletions)
+        XCTAssertFalse(p.dynamicModels)
+        XCTAssertTrue(p.functionCalling)
+        XCTAssertTrue(p.streaming)
+        XCTAssertFalse(p.placeholderModelName.isEmpty)
+        XCTAssertEqual(AIModelListDiscovery.modelsURL(fromEndpoint: p.url, api: p.api)?.absoluteString,
+                       "https://api.aimlapi.com/v1/models")
+    }
+
+    // Choosing the gateway preset must not route a first-party vendor's stored
+    // key to it: under Automatic every vendor key is withheld at this host.
+    func test_aimlapiPreset_automaticSendsNoVendorKey() throws {
+        let p = try preset(named: "AI/ML API")
+        for vendor in AIModelCredential.selectableVendors {
+            XCTAssertEqual(AITermController.apiKeyPolicy(url: p.url,
+                                                         api: p.api,
+                                                         credential: .automatic,
+                                                         keyVendor: vendor),
+                           .placeholder(.unrecognizedHost), "\(vendor)")
+        }
+    }
 }

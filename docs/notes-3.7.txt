@@ -176,6 +176,11 @@ Improvements:
   5.2. GPT-6.2 Astra is now the recommended
   OpenAI model and Gemini 4 Neon the
   recommended Gemini model.
+- The AI model editor’s presets include
+  AI/ML API, an OpenAI-compatible gateway.
+  Pick it, type a model name such as
+  openai/gpt-4.1-mini, and give the model your
+  AI/ML API key.
 - On macOS 27 the tab bar matches the system’s
   own window tabs, as in Terminal: the selected
   tab is darker than the bar in dark mode and
