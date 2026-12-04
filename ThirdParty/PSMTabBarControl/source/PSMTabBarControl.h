@@ -79,7 +79,8 @@ extern PSMTabBarControlOptionKey PSMTabBarControlOptionPUAFontProvider;  // id<P
 - (void)tabView:(NSTabView *)tabView willRemoveTabViewItem:(NSTabViewItem *)tabViewItem;
 - (void)tabView:(NSTabView *)tabView willAddTabViewItem:(NSTabViewItem *)tabViewItem;
 - (void)tabView:(NSTabView *)tabView willInsertTabViewItem:(NSTabViewItem *)tabViewItem atIndex:(int)index;
-- (void)tabView:(NSTabView *)tabView doubleClickTabViewItem:(NSTabViewItem *)tabViewItem;
+// See PSMTabBarControlDelegate.
+- (void)tabView:(NSTabView *)tabView doubleClickTabViewItem:(NSTabViewItem *)tabViewItem fromSelectionToggle:(BOOL)fromSelectionToggle;
 - (NSDragOperation)tabView:(NSTabView *)tabView draggingEnteredTabBarForSender:(id<NSDraggingInfo>)sender;
 - (BOOL)tabView:(NSTabView *)tabView shouldAcceptDragFromSender:(id<NSDraggingInfo>)sender;
 - (nullable NSTabViewItem *)tabView:(NSTabView *)tabView unknownObjectWasDropped:(id <NSDraggingInfo>)sender;
@@ -205,7 +206,10 @@ extern PSMTabBarControlOptionKey PSMTabBarControlOptionPUAFontProvider;  // id<P
 // iTerm add-on
 - (void)setTabColor:(nullable NSColor *)aColor forTabViewItem:(NSTabViewItem *) tabViewItem;
 - (nullable NSColor*)tabColorForTabViewItem:(NSTabViewItem*)tabViewItem;
-- (void)tabView:(NSTabView *)tabView doubleClickTabViewItem:(NSTabViewItem *)tabViewItem;
+// `fromSelectionToggle` is YES for a Cmd-double-click: its first click toggled
+// the tab in the multiple selection, and the bar has already put the selection
+// back as it was, whether or not Cmd is still down.
+- (void)tabView:(NSTabView *)tabView doubleClickTabViewItem:(NSTabViewItem *)tabViewItem fromSelectionToggle:(BOOL)fromSelectionToggle;
 - (void)tabViewDoubleClickTabBar:(NSTabView *)tabView;
 - (void)setModifier:(int)mask;
 - (void)fillPath:(NSBezierPath*)path;
@@ -331,16 +335,23 @@ extern const CGFloat PSMTabBarProgressBarHeight;
 // -addTabViewItem: sets up.
 - (NSMutableArray *)cells;
 
-// Multiple selection. Shift-clicking a tab selects every tab from the anchor
-// (the tab that was active when the selection began) through the clicked tab,
-// and makes the clicked tab active, as in Chrome. Any other change of the
-// active tab, a click without Shift, or moving a tab ends it. Collapsing a
-// group deselects its tabs.
+// Multiple selection. Shift-clicking a tab selects every tab from the active
+// tab through the clicked tab. Cmd-clicking a tab in the key window adds it to
+// the selection or takes it out; in a background window it just switches tabs.
+// Neither changes the active tab. A Shift-clicked range always includes it, but
+// Cmd-clicking it takes it out of the selection (or puts it back) while it
+// stays the tab on show. A new selection starts from the active tab. A
+// Cmd-double-click is a double-click and leaves the selection as it was. Any
+// change of the active tab, a click without Shift or Cmd, moving a tab, or
+// fewer than two selected tabs ends it. Collapsing a group deselects its tabs.
 //
-// The selected tabs in bar order, including the active tab. Empty unless at
-// least two tabs are selected. A tab in the overflow menu or hidden in a
-// collapsed group never counts, so it is never acted on unseen.
+// The selected tabs in bar order, which may or may not include the active tab.
+// Empty unless at least two tabs are selected. A tab in the overflow menu or
+// hidden in a collapsed group never counts, so it is never acted on unseen.
 @property(nonatomic, readonly) NSArray<NSTabViewItem *> *multiSelectedTabViewItems;
+// The cells drawn with the selection tint: every selected tab in view, the
+// active tab included when it is selected. Public for tests.
+@property(nonatomic, readonly) NSArray<PSMTabBarCell *> *multiSelectionTintedCells;
 - (void)clearTabMultiSelection;
 // The tab cells from `anchor` through `target` inclusive, in bar order, leaving
 // out group chips, placeholders, and cells not drawn in the bar. Empty if either
@@ -409,6 +420,10 @@ extern const CGFloat PSMTabBarProgressBarHeight;
 // For tests: the multiple selection. Setting it replaces the selection with
 // `items` without clicking; reading it gives multiSelectedTabViewItems.
 @property(nonatomic, copy) NSArray<NSTabViewItem *> *multiSelectedTabViewItemsForTesting;
+// For tests: whether the bar's window counts as key, which decides whether a
+// Cmd-click toggles a tab in the multiple selection, when not nil. A test host
+// that isn't the active app has no key window.
+@property(nonatomic, retain, nullable) NSNumber *windowIsKeyForTesting;
 // The pointer entered, moved, clicked, dragged, or scrolled over the bar.
 - (void)pointerDidMove;
 // The idle check. Public for tests.

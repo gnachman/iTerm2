@@ -167,15 +167,18 @@ static const NSTimeInterval PSMTabBarSpringLoadingDelay = 0.6;
     // The tab a tab switcher has highlighted, drawn with an outline.
     __weak NSTabViewItem *_previewedTabViewItem;
 
-    // Multiple selection made by Shift-clicking (see -multiSelectedTabViewItems).
-    // The table holds its tabs weakly and has no order; bar order comes from
-    // _cells. The anchor is the end of the range that stays put while Shift-clicks
-    // move the other end. Both are emptied when the selection ends.
+    // Multiple selection made by Shift- and Cmd-clicking (see
+    // -multiSelectedTabViewItems). The table holds its tabs weakly and has no
+    // order; bar order comes from _cells. Emptied when the selection ends.
     NSHashTable<NSTabViewItem *> *_multiSelection;
-    __weak NSTabViewItem *_multiSelectionAnchor;
-    // Set while a Shift-click changes the active tab, so -tabView:didSelectTabViewItem:
-    // knows not to end the selection it is extending.
-    BOOL _extendingMultiSelection;
+    // Whether the last mouse-down was a Cmd-click that toggles a tab in the
+    // multiple selection, decided then so the mouse-up agrees with it.
+    BOOL _mouseDownTogglesTabSelection;
+    // The selection before the last Cmd-click toggled _toggledTabViewItem, so
+    // the second click of a Cmd-double-click can undo the first click's toggle
+    // (see -undoTabMultiSelectionToggleOf:). Forgotten on the next single click.
+    __weak NSTabViewItem *_toggledTabViewItem;
+    NSHashTable<NSTabViewItem *> *_multiSelectionBeforeToggle;
 
     // The tab a drag is resting over, which will be selected if it stays there. Not retained: it
     // is checked against _cells before use.
@@ -494,6 +497,8 @@ static const NSTimeInterval PSMTabBarSpringLoadingDelay = 0.6;
     [_displayOrder release];
     [_pointerIsHoldingTabsForTesting release];
     [_pointerIsInsideForTesting release];
+    [_windowIsKeyForTesting release];
+    [_multiSelectionBeforeToggle release];
     [_pressedMouseButtonsForTesting release];
     [_pointerClockForTesting release];
     [_pointerIdleTimerSchedulerForTesting release];
@@ -4335,6 +4340,10 @@ typedef struct {
 
     // keep for dragging
     [self setLastMouseDownEvent:theEvent];
+    _mouseDownTogglesTabSelection = [self eventTogglesTabSelection:theEvent];
+    if (theEvent.clickCount == 1) {
+        [self forgetTabMultiSelectionToggle];
+    }
     // what cell?
     NSPoint mousePt = [self convertPoint:[theEvent locationInWindow] fromView:nil];
     NSRect frame = [self frame];
@@ -4369,7 +4378,9 @@ typedef struct {
                 [self setPreDragSelectedTabViewItem:(cell.state != NSControlStateValueOn
                                                      ? self.tabView.selectedTabViewItem
                                                      : nil)];
-                if (_selectsTabsOnMouseDown && plainClick) {
+                // A Cmd-click toggles the tab in the multiple selection. That
+                // isn't idempotent, so it happens once, on the way up.
+                if (_selectsTabsOnMouseDown && plainClick && !_mouseDownTogglesTabSelection) {
                     // _preDragSelectedTabIndex drives restoring the selection if the
                     // drag is cancelled -- a select-on-mouse-down concern only, so it
                     // stays gated on that setting (unlike the item above).
@@ -4631,13 +4642,24 @@ typedef struct {
                 // goes down, so letting go of Shift before the button doesn't
                 // turn a Shift-click into a plain one on the way up.
                 NSEvent *const downEvent = [self lastMouseDownEvent] ?: theEvent;
+                if (_mouseDownTogglesTabSelection) {
+                    [self toggleTabMultiSelectionForCell:cell];
+                    return;
+                }
                 [self tabClick:cell extendingSelection:[self eventExtendsTabSelection:downEvent]];
                 return;
             }
 
-            case 2:
-                [self tabDoubleClick:cell];
+            case 2: {
+                // A Cmd-double-click is a double-click. If its first click
+                // toggled this tab, put the selection back. That click decides,
+                // not this one, so letting go of Cmd before the second click
+                // still undoes the toggle, and the delegate is told so it can
+                // leave the selection and the tab on show alone.
+                const BOOL fromSelectionToggle = [self undoTabMultiSelectionToggleOf:cell.representedObject];
+                [self tabDoubleClick:cell fromSelectionToggle:fromSelectionToggle];
                 return;
+            }
 
             default:
                 return;
@@ -5073,8 +5095,25 @@ static CFAbsoluteTime gDragMoveFirstTime = 0;
     return (event.modifierFlags & NSEventModifierFlagShift) != 0;
 }
 
+// Cmd-click adds a tab to the multiple selection or takes it out. With Shift as
+// well it is a Shift-click. In a window that isn't key, Cmd-click is how macOS
+// clicks without raising the window, so there it stays a plain tab switch.
+- (BOOL)eventTogglesTabSelection:(NSEvent *)event {
+    const NSEventModifierFlags flags = event.modifierFlags;
+    return ((flags & NSEventModifierFlagCommand) != 0 &&
+            (flags & NSEventModifierFlagShift) == 0 &&
+            [self windowIsKey]);
+}
+
+- (BOOL)windowIsKey {
+    if (_windowIsKeyForTesting) {
+        return _windowIsKeyForTesting.boolValue;
+    }
+    return self.window.isKeyWindow;
+}
+
 // A click on a tab. A plain click selects just that tab. A Shift-click selects
-// the range from the anchor through it (see -extendTabMultiSelectionToCell:).
+// the range from the active tab through it (see -extendTabMultiSelectionToCell:).
 // With select-on-mouse-down a click arrives here twice, on the down and on the
 // up; both handlers are idempotent, so the second does nothing new.
 - (void)tabClick:(PSMTabBarCell *)cell extendingSelection:(BOOL)extend {
@@ -5115,7 +5154,6 @@ static CFAbsoluteTime gDragMoveFirstTime = 0;
 }
 
 - (void)clearTabMultiSelection {
-    _multiSelectionAnchor = nil;
     if (_multiSelection.count == 0) {
         return;
     }
@@ -5127,19 +5165,8 @@ static CFAbsoluteTime gDragMoveFirstTime = 0;
     return [self multiSelectedTabViewItems];
 }
 
-// A selection set this way has no Shift-click anchor, so the next Shift-click
-// anchors at the active tab.
 - (void)setMultiSelectedTabViewItemsForTesting:(NSArray<NSTabViewItem *> *)items {
-    _multiSelectionAnchor = nil;
-    if (!_multiSelection) {
-        _multiSelection = [[NSHashTable weakObjectsHashTable] retain];
-    }
-    [_multiSelection removeAllObjects];
-    for (NSTabViewItem *item in items) {
-        [_multiSelection addObject:item];
-    }
-    [self update];
-    [self setNeedsDisplay:YES];
+    [self setTabMultiSelection:items];
 }
 
 // A real tab the user can see and click: not a group chip, not a drag
@@ -5182,22 +5209,18 @@ static CFAbsoluteTime gDragMoveFirstTime = 0;
     return nil;
 }
 
-// Shift-click on `cell`: select every tab from the anchor through `cell` and make
-// `cell` the active tab. The anchor is kept across Shift-clicks, so a second one
-// grows or shrinks the range from the same end. It is the active tab when no
-// selection is under way, or when the old anchor can no longer be seen.
+// Shift-click on `cell`: select every tab from the active tab through `cell`.
+// The active tab stays as it is, so it is always one end of the range and a
+// second Shift-click grows or shrinks the range from it.
 - (void)extendTabMultiSelectionToCell:(PSMTabBarCell *)cell {
-    PSMTabBarCell *anchorCell = [self cellForTabViewItem:_multiSelectionAnchor];
-    if (!anchorCell || ![self cellIsSelectableTab:anchorCell]) {
-        anchorCell = [self cellForTabViewItem:_tabView.selectedTabViewItem];
-    }
+    PSMTabBarCell *anchorCell = [self cellForTabViewItem:_tabView.selectedTabViewItem];
     NSArray<PSMTabBarCell *> *range = nil;
-    if (anchorCell && [self cellIsSelectableTab:cell]) {
+    if (anchorCell && [self cellIsSelectableTab:anchorCell] && [self cellIsSelectableTab:cell]) {
         range = [self selectableTabCellsFromCell:anchorCell toCell:cell];
     }
     if (range.count < 2) {
-        // Nothing to extend from (or Shift-clicking the anchor itself), so this
-        // is an ordinary click.
+        // Nothing to extend from (or Shift-clicking the active tab itself), so
+        // this is an ordinary click.
         [self clearTabMultiSelection];
         [_tabView selectTabViewItem:[cell representedObject]];
         return;
@@ -5209,39 +5232,115 @@ static CFAbsoluteTime gDragMoveFirstTime = 0;
     for (PSMTabBarCell *member in range) {
         [_multiSelection addObject:member.representedObject];
     }
-    _multiSelectionAnchor = anchorCell.representedObject;
-    DLog(@"Multiple selection now %@ anchored at %@", [self multiSelectedTabViewItems], _multiSelectionAnchor);
-
-    _extendingMultiSelection = YES;
-    [_tabView selectTabViewItem:[cell representedObject]];
-    _extendingMultiSelection = NO;
-    if (_tabView.selectedTabViewItem != [cell representedObject]) {
-        // The delegate refused the switch, so don't leave a selection whose
-        // active tab isn't the one that was clicked.
-        DLog(@"Selecting %@ was refused; ending the multiple selection", [cell representedObject]);
-        [self clearTabMultiSelection];
-    }
+    DLog(@"Multiple selection now %@ anchored at %@", [self multiSelectedTabViewItems], anchorCell.representedObject);
     [self setNeedsDisplay:YES];
 }
 
-// Tint the selected tabs other than the active one, which already looks
-// selected. Drawn over the cells, in the shape the style gives a tab, so it works
-// with every style without each one knowing about multiple selection.
-- (void)drawMultiSelectionHighlights {
-    NSArray<NSTabViewItem *> *items = [self multiSelectedTabViewItems];
-    if (items.count == 0) {
+// Cmd-click on `cell`: add it to the multiple selection or take it out (see
+// iTermTabMultiSelectionToggle for the rules). The active tab stays the tab on
+// show, even when the click takes it out of the selection.
+- (void)toggleTabMultiSelectionForCell:(PSMTabBarCell *)cell {
+    if (![self cellIsSelectableTab:cell]) {
         return;
     }
-    NSTabViewItem *activeItem = _tabView.selectedTabViewItem;
-    NSColor *fillColor = [[NSColor controlAccentColor] colorWithAlphaComponent:0.25];
-    for (PSMTabBarCell *cell in _cells) {
-        NSTabViewItem *item = cell.representedObject;
-        if (item == activeItem ||
-            ![items containsObject:item] ||
-            ![self cellIsSelectableTab:cell] ||
-            NSIsEmptyRect(cell.frame)) {
-            continue;
+    NSMutableArray<NSTabViewItem *> *barOrder = [NSMutableArray array];
+    for (PSMTabBarCell *candidate in _cells) {
+        if ([self cellIsSelectableTab:candidate]) {
+            [barOrder addObject:candidate.representedObject];
         }
+    }
+    NSArray<NSTabViewItem *> *const shown = [self multiSelectedTabViewItems];
+    NSArray<NSTabViewItem *> *selection =
+        (NSArray<NSTabViewItem *> *)[iTermTabMultiSelectionToggle selectionAfterToggling:cell.representedObject
+                                                                                 barOrder:barOrder
+                                                                                selection:shown
+                                                                                   active:_tabView.selectedTabViewItem];
+    if (!selection) {
+        return;
+    }
+    if (shown.count > 0 && selection.count > 0) {
+        // The selection lasts, so tabs in it that are out of view (in the
+        // overflow menu) stay in it and are selected again when they are back.
+        NSMutableArray<NSTabViewItem *> *kept = [[selection mutableCopy] autorelease];
+        for (NSTabViewItem *item in _multiSelection) {
+            if (![shown containsObject:item] && ![kept containsObject:item]) {
+                [kept addObject:item];
+            }
+        }
+        selection = kept;
+    }
+    [self rememberTabMultiSelectionBeforeToggling:cell.representedObject];
+    [self setTabMultiSelection:selection];
+    DLog(@"Cmd-click on %@: multiple selection now %@", cell.representedObject, [self multiSelectedTabViewItems]);
+}
+
+- (void)setTabMultiSelection:(id<NSFastEnumeration>)items {
+    if (!_multiSelection) {
+        _multiSelection = [[NSHashTable weakObjectsHashTable] retain];
+    }
+    [_multiSelection removeAllObjects];
+    for (NSTabViewItem *item in items) {
+        [_multiSelection addObject:item];
+    }
+    [self update];
+    [self setNeedsDisplay:YES];
+}
+
+- (void)rememberTabMultiSelectionBeforeToggling:(NSTabViewItem *)item {
+    [self forgetTabMultiSelectionToggle];
+    _toggledTabViewItem = item;
+    _multiSelectionBeforeToggle = [[NSHashTable weakObjectsHashTable] retain];
+    for (NSTabViewItem *selected in _multiSelection) {
+        [_multiSelectionBeforeToggle addObject:selected];
+    }
+}
+
+- (void)forgetTabMultiSelectionToggle {
+    _toggledTabViewItem = nil;
+    [_multiSelectionBeforeToggle release];
+    _multiSelectionBeforeToggle = nil;
+}
+
+// Put the multiple selection back as it was before the last Cmd-click toggled
+// `item`. Does nothing and returns NO if that click toggled another tab.
+- (BOOL)undoTabMultiSelectionToggleOf:(NSTabViewItem *)item {
+    if (!item || _toggledTabViewItem != item) {
+        return NO;
+    }
+    NSHashTable<NSTabViewItem *> *before = [[_multiSelectionBeforeToggle retain] autorelease];
+    [self forgetTabMultiSelectionToggle];
+    [self setTabMultiSelection:before];
+    DLog(@"Cmd-double-click on %@: multiple selection back to %@", item, [self multiSelectedTabViewItems]);
+    return YES;
+}
+
+- (NSArray<PSMTabBarCell *> *)multiSelectionTintedCells {
+    NSArray<NSTabViewItem *> *items = [self multiSelectedTabViewItems];
+    if (items.count == 0) {
+        return @[];
+    }
+    NSMutableArray<PSMTabBarCell *> *result = [NSMutableArray array];
+    for (PSMTabBarCell *cell in _cells) {
+        if ([items containsObject:cell.representedObject] &&
+            [self cellIsSelectableTab:cell] &&
+            !NSIsEmptyRect(cell.frame)) {
+            [result addObject:cell];
+        }
+    }
+    return result;
+}
+
+// Tint the selected tabs, the active one too when it is selected, so an active
+// tab in the selection looks different from one left out of it. Drawn over the
+// cells, in the shape the style gives a tab, so it works with every style
+// without each one knowing about multiple selection.
+- (void)drawMultiSelectionHighlights {
+    NSArray<PSMTabBarCell *> *cells = [self multiSelectionTintedCells];
+    if (cells.count == 0) {
+        return;
+    }
+    NSColor *fillColor = [[NSColor controlAccentColor] colorWithAlphaComponent:0.25];
+    for (PSMTabBarCell *cell in cells) {
         NSBezierPath *path = nil;
         if ([_style respondsToSelector:@selector(previewOutlinePathForTabCell:lineWidth:)]) {
             path = [_style previewOutlinePathForTabCell:cell lineWidth:0];
@@ -5254,9 +5353,9 @@ static CFAbsoluteTime gDragMoveFirstTime = 0;
     }
 }
 
-- (void)tabDoubleClick:(id)sender {
-    if ([[self delegate] respondsToSelector:@selector(tabView:doubleClickTabViewItem:)]) {
-        [[self delegate] tabView:[self tabView] doubleClickTabViewItem:[sender representedObject]];
+- (void)tabDoubleClick:(id)sender fromSelectionToggle:(BOOL)fromSelectionToggle {
+    if ([[self delegate] respondsToSelector:@selector(tabView:doubleClickTabViewItem:fromSelectionToggle:)]) {
+        [[self delegate] tabView:[self tabView] doubleClickTabViewItem:[sender representedObject] fromSelectionToggle:fromSelectionToggle];
     }
 }
 
@@ -5683,11 +5782,9 @@ static CFAbsoluteTime gDragMoveFirstTime = 0;
 - (void)tabView:(NSTabView *)aTabView didSelectTabViewItem:(NSTabViewItem *)tabViewItem {
     // here's a weird one - this message is sent before the "aDidChangeNumberOfTabViewItems"
     // message, thus I can end up updating when there are no cells, if no tabs were (yet) present
-    if (!_extendingMultiSelection) {
-        // Selecting a tab any other way (a key, a menu, closing the active tab)
-        // ends a multiple selection, as a plain click does.
-        [self clearTabMultiSelection];
-    }
+    // Selecting a tab any other way (a key, a menu, closing the active tab)
+    // ends a multiple selection, as a plain click does.
+    [self clearTabMultiSelection];
     if ([_cells count] > 0) {
         _keepSelectedTabInView = YES;
         [self update];
@@ -5699,7 +5796,7 @@ static CFAbsoluteTime gDragMoveFirstTime = 0;
     NSAccessibilityPostNotification(self, NSAccessibilityValueChangedNotification);
 }
 
-- (void)tabView:(NSTabView *)tabView doubleClickTabViewItem:(NSTabViewItem *)tabViewItem {
+- (void)tabView:(NSTabView *)tabView doubleClickTabViewItem:(NSTabViewItem *)tabViewItem fromSelectionToggle:(BOOL)fromSelectionToggle {
 }
 
 - (BOOL)tabView:(NSTabView *)aTabView shouldSelectTabViewItem:(NSTabViewItem *)tabViewItem {
