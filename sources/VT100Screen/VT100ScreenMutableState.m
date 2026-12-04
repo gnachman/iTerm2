@@ -2416,6 +2416,35 @@ void VT100ScreenEraseCell(screen_char_t *sct,
     self.scrollbackOverflow = 0;
 }
 
+// Locations kept as resilient coordinates, such as a prompt mark's prompt range, command range and
+// output start, move only when a notification tells them to. Clearing `history` lines of
+// scrollback lowers the absolute line number of every screen row by that many, so this moves them
+// up by the same amount. A location that was in the cleared scrollback refers to no text any more
+// and becomes invalid.
+//
+// Both threads' pools are told: the mutation thread's now, and the main thread's in a side effect.
+// Side effects run in order with the ones that keep the main thread's copies of the marks up to
+// date, so the main thread's copies are moved after every earlier change has reached them and
+// before any mark added after this clear is bound to that pool.
+- (void)moveResilientCoordinatesUpAfterClearingScrollbackLines:(int)history {
+    if (history <= 0) {
+        return;
+    }
+    const long long firstScreenAbsLineBefore = self.cumulativeScrollbackOverflow + history;
+    VT100GridAbsCoord (^converter)(VT100GridAbsCoord) = ^VT100GridAbsCoord(VT100GridAbsCoord coord) {
+        if (coord.y < firstScreenAbsLineBefore) {
+            return VT100GridAbsCoordInvalid;
+        }
+        return VT100GridAbsCoordMake(coord.x, coord.y - history);
+    };
+    [iTermRCResizeNotification postWithGuid:self.uniqueIdentifier converter:converter];
+    // That moved resilient coordinates in the tree's marks, which the tree can't see.
+    [self.mutableIntervalTree noteContentsChanged];
+    [self addSideEffect:^(id<VT100ScreenDelegate> delegate) {
+        [delegate screenResizeResilientCoordinates:converter];
+    } name:@"move resilient coordinates after clearing scrollback"];
+}
+
 - (void)clearScrollbackBuffer {
     const int history = self.numberOfScrollbackLines;
     const long long kittyScreenTopBefore = self.kittyScreenTopAbsLine;
@@ -2446,6 +2475,7 @@ void VT100ScreenEraseCell(screen_char_t *sct,
 
     [self.linebuffer clear];
     [self moveCommandCoordinatesUpAfterClearingScrollbackLines:history];
+    [self moveResilientCoordinatesUpAfterClearingScrollbackLines:history];
     // The screen's lines moved up by the number of lines that were in history. Both screens'
     // kitty placements on them move along, and those in history are removed.
     [_primaryKittyImageController scrollbackWasClearedWithScreenTop:kittyScreenTopBefore lineCount:history];

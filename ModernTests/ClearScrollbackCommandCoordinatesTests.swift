@@ -251,4 +251,115 @@ final class ClearScrollbackCommandCoordinatesTests: XCTestCase {
         })
         XCTAssertEqual(line, -1)
     }
+
+    // MARK: - Locations kept in marks
+
+    /// The prompt mark in the interval tree whose command has been run, and the absolute line its
+    /// interval starts on.
+    private func commandMark(_ screen: VT100Screen) -> (VT100ScreenMark, Int64)? {
+        var result: (VT100ScreenMark, Int64)?
+        screen.performBlock(joinedThreads: { _, ms, _ in
+            for obj in ms.intervalTree.allObjects() {
+                guard let mark = obj as? VT100ScreenMark,
+                      mark.isPrompt,
+                      mark.fullCommand != nil,
+                      let interval = mark.entry?.interval else {
+                    continue
+                }
+                result = (mark, ms.absCoordRange(for: interval).start.y)
+            }
+        })
+        return result
+    }
+
+    /// A command “ls” at a prompt on absolute line 6 printed “out” and finished, and a new prompt
+    /// followed. The screen then shows L5, the command, its output and the new prompt, with L0
+    /// through L4 in the scrollback. Clearing the scrollback moves the command's mark up by five
+    /// lines, and the prompt range, command range and output start kept in the mark must move up
+    /// with it.
+    func testClearingScrollbackMovesTheLocationsKeptInMarks() {
+        // This delegate passes resilient coordinate moves on to the main thread's copies of the
+        // marks as the session does, and records them.
+        let recorder = ResizeRecordingDelegate()
+        session = recorder
+        let screen = makeScreenWithThreeLinesOfScrollback()
+        feed(screen, "\u{1b}]133;A\u{07}$ \u{1b}]133;B\u{07}ls\u{1b}]133;C\u{07}\r\nout\r\n" +
+             "\u{1b}]133;D;0\u{07}\u{1b}]133;A\u{07}$ \u{1b}]133;B\u{07}")
+        guard let (markBefore, lineBefore) = commandMark(screen) else {
+            XCTFail("precondition: no mark with a command")
+            return
+        }
+        XCTAssertEqual(lineBefore, 6, "precondition")
+        XCTAssertTrue(VT100GridAbsCoordRangeEquals(markBefore.promptRange, VT100GridAbsCoordRangeMake(0, 6, 2, 6)),
+                      "precondition: " + VT100GridAbsCoordRangeDescription(markBefore.promptRange))
+        XCTAssertEqual(markBefore.commandRange.start.y, 6, "precondition")
+        XCTAssertEqual(markBefore.outputStart.y, 7, "precondition")
+        var history: Int32 = -1
+        screen.performBlock(joinedThreads: { _, ms, _ in
+            history = ms.numberOfScrollbackLines
+        })
+        XCTAssertEqual(history, 5, "precondition")
+        let convertersBefore = recorder.converters.count
+
+        clearScrollback(screen)
+
+        guard let (mark, line) = commandMark(screen) else {
+            XCTFail("The mark with the command is on the screen and must survive")
+            return
+        }
+        XCTAssertEqual(line, 1, "the mark moved up with its line")
+        XCTAssertTrue(VT100GridAbsCoordRangeEquals(mark.promptRange, VT100GridAbsCoordRangeMake(0, 1, 2, 1)),
+                      "prompt range: " + VT100GridAbsCoordRangeDescription(mark.promptRange))
+        XCTAssertEqual(mark.commandRange.start.x, 2)
+        XCTAssertEqual(mark.commandRange.start.y, 1,
+                       "command range: " + VT100GridAbsCoordRangeDescription(mark.commandRange))
+        XCTAssertEqual(mark.commandRange.end.y, 1,
+                       "command range: " + VT100GridAbsCoordRangeDescription(mark.commandRange))
+        XCTAssertEqual(mark.outputStart.x, 0)
+        XCTAssertEqual(mark.outputStart.y, 2)
+
+        // The main thread's copy of the mark, which the session reads, must have moved exactly
+        // once too.
+        var mainPromptRange = VT100GridAbsCoordRangeMake(-2, -2, -2, -2)
+        var mainCommandRange = VT100GridAbsCoordRangeMake(-2, -2, -2, -2)
+        var mainOutputStart = VT100GridAbsCoord(x: -2, y: -2)
+        screen.performBlock(joinedThreads: { _, _, _ in
+            let copy: any VT100ScreenMarkReading = mark.doppelganger()
+            mainPromptRange = copy.promptRange
+            mainCommandRange = copy.commandRange
+            mainOutputStart = copy.outputStart
+        })
+        XCTAssertTrue(VT100GridAbsCoordRangeEquals(mainPromptRange, VT100GridAbsCoordRangeMake(0, 1, 2, 1)),
+                      "main thread prompt range: " + VT100GridAbsCoordRangeDescription(mainPromptRange))
+        XCTAssertEqual(mainCommandRange.start.x, 2)
+        XCTAssertEqual(mainCommandRange.start.y, 1,
+                       "main thread command range: " + VT100GridAbsCoordRangeDescription(mainCommandRange))
+        XCTAssertEqual(mainCommandRange.end.y, 1,
+                       "main thread command range: " + VT100GridAbsCoordRangeDescription(mainCommandRange))
+        XCTAssertEqual(mainOutputStart.x, 0)
+        XCTAssertEqual(mainOutputStart.y, 2)
+
+        // The session reads its marks from the main thread's copies, whose resilient coordinates
+        // are moved by the converter handed to the delegate. Line 8 was the screen's last line and
+        // is now line 3; line 4 was in the cleared scrollback.
+        XCTAssertEqual(recorder.converters.count, convertersBefore + 1, "the main thread's copies are moved once")
+        if recorder.converters.count > convertersBefore, let convert = recorder.converters.last {
+            let moved = convert(VT100GridAbsCoord(x: 2, y: 8))
+            XCTAssertEqual(moved.x, 2)
+            XCTAssertEqual(moved.y, 3)
+            XCTAssertFalse(VT100GridAbsCoordIsValid(convert(VT100GridAbsCoord(x: 0, y: 4))),
+                           "a location in the cleared scrollback becomes invalid")
+        }
+    }
+}
+
+/// Records the converters that move the resilient coordinates of the main thread's copies of the
+/// marks, and passes them on as the session does.
+private final class ResizeRecordingDelegate: SpyingScreenDelegate {
+    private(set) var converters = [(VT100GridAbsCoord) -> VT100GridAbsCoord]()
+
+    override func screenResizeResilientCoordinates(_ convert: @escaping (VT100GridAbsCoord) -> VT100GridAbsCoord) {
+        converters.append(convert)
+        super.screenResizeResilientCoordinates(convert)
+    }
 }

@@ -919,3 +919,7 @@ Bug Fixes:
   Mark, started inside a command line that
   wrapped onto several rows, showed the start
   of that line twice.
+- After the scrollback was cleared, the Python
+  API’s information about a prompt still on
+  the screen gave the wrong lines for its
+  prompt, command and output.
