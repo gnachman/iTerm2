@@ -17,6 +17,7 @@ NS_ASSUME_NONNULL_BEGIN
 @class VT100Screen;
 @class iTermAttributedStringBuilder;
 @class iTermColorMap;
+@class iTermExternalAttribute;
 @class iTermFontTable;
 @class iTermImageWrapper;
 @class iTermRowOutputCache;
@@ -87,5 +88,12 @@ iTermCursorNeighbors iTermMetalCursorNeighbors(VT100GridCoord visibleCoord,
                                                VT100GridSize gridSize,
                                                int numberOfVisibleRows,
                                                const screen_char_t *(^NS_NOESCAPE lineForVisibleRow)(int));
+
+// `c` with its background color replaced by the variant of its dual-mode background (kept in
+// its external attribute, `ea`) for the current appearance, dark when `darkMode` is YES. A cell
+// without a dual-mode background is returned unchanged. Exposed for testing.
+screen_char_t iTermMetalCellWithResolvedBackground(screen_char_t c,
+                                                   iTermExternalAttribute *_Nullable ea,
+                                                   BOOL darkMode);
 
 NS_ASSUME_NONNULL_END

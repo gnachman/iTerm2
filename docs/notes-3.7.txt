@@ -941,3 +941,10 @@ Bug Fixes:
 - With the GPU renderer and Smart Cursor Color
   on, a block cursor took its color from the
   wrong rows while the view was scrolled back.
+- With the GPU renderer on, in dark mode, a
+  cell whose background has separate light and
+  dark mode colors was treated as having its
+  light color under the cursor: the password
+  key could be drawn for a light background,
+  and the letter under a fading block cursor
+  could get light fringes.
