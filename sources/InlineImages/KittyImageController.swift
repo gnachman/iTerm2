@@ -561,6 +561,7 @@ class KittyImageController: NSObject {
     @objc(scrollbackDidDropLinesWithFirstRetainedAbsLine:)
     func scrollbackDidDropLines(firstRetainedAbsLine: Int64) {
         self.firstRetainedAbsLine = firstRetainedAbsLine
+        scrollbackLinesWritten?.prune(below: firstRetainedAbsLine)
         if let lowestPrunableBottomRow, lowestPrunableBottomRow < firstRetainedAbsLine {
             cachedDraws = nil
         }
@@ -623,6 +624,7 @@ class KittyImageController: NSObject {
     @objc(screenWasHiddenWithScreenTop:)
     func screenWasHidden(screenTop: Int64) {
         hiddenScreenTop = screenTop
+        scrollbackLinesWritten?.close(at: screenTop)
     }
 
     // Called when this store's screen is shown again.
@@ -630,6 +632,124 @@ class KittyImageController: NSObject {
     func screenWasShown(screenTop: Int64) {
         catchUp(screenTop: screenTop)
         hiddenScreenTop = nil
+        scrollbackLinesWritten?.open(at: screenTop)
+    }
+
+    // The absolute lines of the shared scrollback that this store's screen wrote: the lines that
+    // entered the scrollback while it was shown. Only the alternate screen's store keeps one (see
+    // recordsScrollbackLinesItWrites): its lines go into the scrollback only when the user asked
+    // for it, and every other scrollback line is the main screen's. It lets Unicode placeholder
+    // cells on those lines be looked up in the store whose image ids they name. Like the
+    // placements, it moves with lines that are removed or replaced, but not with a reflow of the
+    // text for a new width.
+    private var scrollbackLinesWritten: ScrollbackLineRecord?
+
+    // Whether this store records the scrollback lines its screen writes (see
+    // scrollbackLinesWritten). Set for the alternate screen's store.
+    @objc var recordsScrollbackLinesItWrites: Bool {
+        get {
+            return scrollbackLinesWritten != nil
+        }
+        set {
+            if !newValue {
+                scrollbackLinesWritten = nil
+            } else if scrollbackLinesWritten == nil {
+                scrollbackLinesWritten = ScrollbackLineRecord()
+            }
+        }
+    }
+
+    // The number of finished ranges in the record of the lines this store's screen wrote. Used by
+    // tests.
+    var recordedScrollbackRangeCount: Int {
+        return scrollbackLinesWritten?.closedRangeCount ?? 0
+    }
+
+    // Called when the text from absolute line `line` to the end was erased, the scrollback after
+    // it included, while this store's screen is shown.
+    @objc(scrollbackLinesWereErasedFromLine:)
+    func scrollbackLinesWereErased(from line: Int64) {
+        scrollbackLinesWritten?.truncate(from: line)
+    }
+
+    // Called while this store's screen is shown when its top moved from absolute line `oldTop` to
+    // `newTop` without this screen writing the lines between, as when making the window shorter
+    // moves the other screen's lines into the scrollback. Lines that left the scrollback when the
+    // top moved up are forgotten.
+    @objc(screenTopMovedWithoutWritingFrom:to:)
+    func screenTopMovedWithoutWriting(from oldTop: Int64, to newTop: Int64) {
+        guard var record = scrollbackLinesWritten, oldTop != newTop else {
+            return
+        }
+        record.close(at: oldTop)
+        if newTop < oldTop {
+            record.truncate(from: newTop)
+        }
+        record.open(at: newTop)
+        scrollbackLinesWritten = record
+    }
+
+    // Whether any virtual placement is stored.
+    @objc var hasVirtualPlacements: Bool {
+        return placements.count > nonVirtualPlacementCount
+    }
+
+    private struct LineSetKey: Equatable {
+        var generation: Int
+        var thisScreenIsShown: Bool
+        var screenTop: Int64
+        var firstLine: Int64
+    }
+
+    // The line set last made by scrollbackLinesOfTheScreenNotShown(...), reused while its inputs
+    // are unchanged, so that synchronizing the state allocates nothing.
+    private var cachedLineSet: (key: LineSetKey, lines: KittyLineSet)?
+
+    // The lines of the scrollback, from `firstLine` to the screen's top `screenTop`, that the screen
+    // not shown wrote, judged by this store's record of the lines its own screen wrote. With
+    // `thisScreenIsShown` they are the lines this screen did not write; otherwise those it wrote.
+    // Nil when this store keeps no record.
+    @objc(scrollbackLinesOfTheScreenNotShownWithThisScreenShown:screenTop:firstLine:)
+    func scrollbackLinesOfTheScreenNotShown(thisScreenIsShown: Bool,
+                                            screenTop: Int64,
+                                            firstLine: Int64) -> KittyLineSet? {
+        guard let record = scrollbackLinesWritten else {
+            return nil
+        }
+        let key = LineSetKey(generation: record.generation,
+                             thisScreenIsShown: thisScreenIsShown,
+                             screenTop: screenTop,
+                             firstLine: firstLine)
+        if let cachedLineSet, cachedLineSet.key == key {
+            return cachedLineSet.lines
+        }
+        let lines = KittyLineSet(ranges: record.ranges(screenTop: screenTop),
+                                 inverted: thisScreenIsShown,
+                                 limit: firstLine..<max(firstLine, screenTop))
+        cachedLineSet = (key, lines)
+        return lines
+    }
+
+    // The marked copies last made by virtualDrawsOfTheScreenNotShown(), with the drawsBuildCount
+    // of the draws they were made from.
+    private var cachedVirtualDrawsOfTheScreenNotShown: (buildCount: Int, draws: [iTermKittyImageDraw])?
+
+    // Copies of the draws of this store's virtual placements, marked as belonging to the screen
+    // not shown, for the renderers to find the images that Unicode placeholder cells in the
+    // scrollback name when this store's screen wrote those lines. The copies are made again only
+    // when the draws are built again.
+    @objc(virtualDrawsOfTheScreenNotShown)
+    func virtualDrawsOfTheScreenNotShown() -> [iTermKittyImageDraw] {
+        guard hasVirtualPlacements else {
+            return []
+        }
+        let current = draws()
+        if let cached = cachedVirtualDrawsOfTheScreenNotShown, cached.buildCount == drawsBuildCount {
+            return cached.draws
+        }
+        let marked = current.filter(\.virtual).map { $0.markedAsFromHiddenScreen() }
+        cachedVirtualDrawsOfTheScreenNotShown = (drawsBuildCount, marked)
+        return marked
     }
 
     // While this store's screen is hidden, moves the placements on that screen (those ending at
@@ -723,6 +843,9 @@ class KittyImageController: NSObject {
     // ending at `end` or later move up with their text.
     @objc(linesWereRemovedFrom:to:)
     func linesWereRemoved(from start: Int64, to end: Int64) {
+        if end > start {
+            scrollbackLinesWritten?.linesWereRemoved(from: start, to: end)
+        }
         guard end > start, let cellSize = usableCellSize else {
             return
         }
@@ -779,6 +902,9 @@ class KittyImageController: NSObject {
     // Returns nil when no placement was taken.
     @objc(linesWereReplacedFrom:to:lineCount:)
     func linesWereReplaced(from start: Int64, to end: Int64, lineCount: Int64) -> NSObject? {
+        if end > start {
+            scrollbackLinesWritten?.linesWereReplaced(from: start, to: end, lineCount: lineCount)
+        }
         guard end > start, let cellSize = usableCellSize else {
             return nil
         }
@@ -4392,6 +4518,11 @@ class iTermKittyImageDraw: NSObject {
     // of those cells, taken separately, and KittyPlaceholderAnchors gives it its place on the
     // screen.
     @objc let anchorRefId: Int
+    // Whether this is a virtual placement of the screen not in use, given to the renderers only
+    // so that placeholder cells in the scrollback that screen wrote can show it (see
+    // KittyPlaceholderDrawIndex). Such a draw is never drawn on its own and never anchors a
+    // relative placement, since refIds are unique only within one screen's store.
+    @objc fileprivate(set) var fromHiddenScreen = false
 
     // `cellSize` is in pixels. `anchorRefId` is as for the property.
     fileprivate init?(placement: KittyImageController.Placement,
@@ -4462,6 +4593,7 @@ class iTermKittyImageDraw: NSObject {
         placementSize = other.placementSize
         imageUniqueID = other.imageUniqueID
         textureIdentifier = other.textureIdentifier
+        fromHiddenScreen = other.fromHiddenScreen
     }
 
     // A copy that draws only the part of this draw above `maxY`, with the matching part of the
@@ -4477,6 +4609,13 @@ class iTermKittyImageDraw: NSObject {
                                   y: sourceFrame.minY + sourceFrame.height * bottomFraction,
                                   width: sourceFrame.width,
                                   height: sourceFrame.height * (1 - bottomFraction))
+        return copy
+    }
+
+    // A copy of this draw marked as belonging to the screen not shown (see fromHiddenScreen).
+    fileprivate func markedAsFromHiddenScreen() -> iTermKittyImageDraw {
+        let copy = iTermKittyImageDraw(copying: self, anchorRefId: anchorRefId)
+        copy.fromHiddenScreen = true
         return copy
     }
 
@@ -4783,5 +4922,170 @@ class KittyCursorLayering: NSObject {
 extension iTermKittyImageDraw {
     override var description: String {
         return "<iTermKittyImageDraw: \(it_addressString) dest=\(destinationFrame) source=\(sourceFrame) index=\(index) zIndex=\(zIndex) virtual=\(virtual) placement=\(placementID) image=\(imageID) placementSize=\(placementSize) imageUniqueID=\(imageUniqueID)>"
+    }
+}
+
+// Absolute line ranges of the scrollback, kept sorted, without overlaps, and moved as lines are
+// removed or replaced. While the screen is shown, `openStart` is the screen's top when it was
+// shown; the lines from there to the screen's current top form a range that is still growing.
+private struct ScrollbackLineRecord {
+    private var closed = [Range<Int64>]() {
+        didSet {
+            generation += 1
+        }
+    }
+    private var openStart: Int64? {
+        didSet {
+            generation += 1
+        }
+    }
+    // Changes whenever the record changes, so that what is made from it can be reused until then.
+    private(set) var generation = 0
+
+    var closedRangeCount: Int {
+        return closed.count
+    }
+
+    mutating func open(at screenTop: Int64) {
+        openStart = screenTop
+    }
+
+    mutating func close(at screenTop: Int64) {
+        if let openStart, screenTop > openStart {
+            add(openStart..<screenTop)
+        }
+        openStart = nil
+    }
+
+    // The ranges, including the one still growing, which ends at `screenTop`, sorted and without
+    // overlaps.
+    func ranges(screenTop: Int64) -> [Range<Int64>] {
+        guard let openStart, screenTop > openStart else {
+            return closed
+        }
+        return Self.normalized(closed + [openStart..<screenTop])
+    }
+
+    private mutating func add(_ range: Range<Int64>) {
+        closed.append(range)
+        normalize()
+    }
+
+    private mutating func normalize() {
+        closed = Self.normalized(closed)
+    }
+
+    private static func normalized(_ ranges: [Range<Int64>]) -> [Range<Int64>] {
+        let sorted = ranges.filter { !$0.isEmpty }.sorted { $0.lowerBound < $1.lowerBound }
+        var result = [Range<Int64>]()
+        for range in sorted {
+            if let last = result.last, range.lowerBound <= last.upperBound {
+                result[result.count - 1] = last.lowerBound..<max(last.upperBound, range.upperBound)
+            } else {
+                result.append(range)
+            }
+        }
+        return result
+    }
+
+    // The lines from `start` up to but not including `end` were removed and those after them
+    // moved up.
+    mutating func linesWereRemoved(from start: Int64, to end: Int64) {
+        let count = end - start
+        closed = closed.flatMap { range -> [Range<Int64>] in
+            var parts = [Range<Int64>]()
+            if range.lowerBound < start {
+                parts.append(range.lowerBound..<min(range.upperBound, start))
+            }
+            if range.upperBound > end {
+                parts.append((max(range.lowerBound, end) - count)..<(range.upperBound - count))
+            }
+            return parts
+        }
+        normalize()
+        if let openStart {
+            self.openStart = openStart >= end ? openStart - count : min(openStart, start)
+        }
+    }
+
+    // The lines from `start` up to but not including `end` were replaced by `lineCount` lines and
+    // those after them moved by the difference. The new lines belong to the record when the first
+    // replaced line did, as a fold keeps the first line's text.
+    mutating func linesWereReplaced(from start: Int64, to end: Int64, lineCount: Int64) {
+        let delta = lineCount - (end - start)
+        let firstLineWasRecorded = closed.contains { $0.contains(start) }
+        closed = closed.flatMap { range -> [Range<Int64>] in
+            var parts = [Range<Int64>]()
+            if range.lowerBound < start {
+                parts.append(range.lowerBound..<min(range.upperBound, start))
+            }
+            if range.upperBound > end {
+                parts.append((max(range.lowerBound, end) + delta)..<(range.upperBound + delta))
+            }
+            return parts
+        }
+        if firstLineWasRecorded {
+            closed.append(start..<(start + lineCount))
+        }
+        normalize()
+        if let openStart {
+            self.openStart = openStart >= end ? openStart + delta : min(openStart, start)
+        }
+    }
+
+    // The lines from `line` on were erased.
+    mutating func truncate(from line: Int64) {
+        closed = closed.compactMap { range in
+            range.lowerBound < line ? range.lowerBound..<min(range.upperBound, line) : nil
+        }
+        if let openStart {
+            self.openStart = min(openStart, line)
+        }
+    }
+
+    // Lines before `line` left the scrollback.
+    mutating func prune(below line: Int64) {
+        guard let first = closed.first, first.lowerBound < line else {
+            return
+        }
+        closed = closed.compactMap { range in
+            range.upperBound > line ? max(range.lowerBound, line)..<range.upperBound : nil
+        }
+    }
+}
+
+// A set of absolute line numbers: the lines within `limit` that are in `ranges`, or, when
+// `inverted`, those within `limit` that are not. `ranges` is sorted and its ranges do not
+// overlap.
+@objc(iTermKittyLineSet)
+final class KittyLineSet: NSObject {
+    let ranges: [Range<Int64>]
+    let inverted: Bool
+    let limit: Range<Int64>
+
+    init(ranges: [Range<Int64>], inverted: Bool, limit: Range<Int64>) {
+        self.ranges = ranges
+        self.inverted = inverted
+        self.limit = limit
+    }
+
+    @objc(containsLine:)
+    func contains(_ line: Int64) -> Bool {
+        guard limit.contains(line) else {
+            return false
+        }
+        // The first range that ends after `line`.
+        var low = 0
+        var high = ranges.count
+        while low < high {
+            let middle = (low + high) / 2
+            if ranges[middle].upperBound <= line {
+                low = middle + 1
+            } else {
+                high = middle
+            }
+        }
+        let inRanges = low < ranges.count && ranges[low].contains(line)
+        return inRanges != inverted
     }
 }

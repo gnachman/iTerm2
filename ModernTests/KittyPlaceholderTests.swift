@@ -43,13 +43,14 @@ final class KittyPlaceholderTests: XCTestCase {
 
     private static let cellSize = NSSize(width: 14, height: 34)
 
-    private func makeScreen() -> VT100Screen {
+    private func makeScreen(configure: (VT100MutableScreenConfiguration) -> Void = { _ in }) -> VT100Screen {
         let config = VT100MutableScreenConfiguration()
         config.sessionGuid = "KittyPlaceholderTests"
         config.cellSize = Self.cellSize
         config.backingScaleFactor = 1
         config.maxScrollbackLines = 1000
         config.unicodeVersion = 9
+        configure(config)
         config.isDirty = true
         let screen = VT100Screen()
         session.screen = screen
@@ -671,5 +672,258 @@ final class KittyPlaceholderTests: XCTestCase {
             origins = positioned.filter { $0.imageID == 3402 }.map(\.destinationFrame.origin)
         })
         XCTAssertEqual(origins, [NSPoint(x: 10 * 14, y: 506 * 34)])
+    }
+
+    // MARK: - Placeholders in the scrollback shared by both screens
+
+    // The screen's top line, absolute.
+    private func screenTop(_ screen: VT100Screen) -> Int64 {
+        var top = Int64(0)
+        screen.performBlock(joinedThreads: { _, mutableState, _ in
+            top = Int64(mutableState.numberOfScrollbackLines) + mutableState.cumulativeScrollbackOverflow
+        })
+        return top
+    }
+
+    // The virtual placement a renderer finds for placeholder cells of `imageID` on absolute line
+    // `absLine`, as both renderers look it up.
+    private func placeholderDraw(_ screen: VT100Screen, imageID: UInt32, absLine: Int64) -> iTermKittyImageDraw? {
+        var result: iTermKittyImageDraw?
+        screen.performBlock(joinedThreads: { _, mutableState, _ in
+            let index = KittyPlaceholderDrawIndex(draws: mutableState.kittyImageDraws,
+                                                  hiddenScreenLines: mutableState.kittyPlaceholderLinesOfHiddenScreen)
+            result = index.draw(imageID: imageID, placementID: 0, absLine: absLine)
+        })
+        return result
+    }
+
+    // Placeholder cells of the main screen's image that scrolled into the scrollback name the main
+    // screen's image while the alternate screen is shown, and the alternate screen's image with
+    // the same id is shown only by placeholders on the alternate screen.
+    func testMainScreenPlaceholdersInTheScrollbackShowItsImageWhileTheAlternateScreenIsShown() {
+        let screen = makeScreen()
+        transmit(screen, 3701)
+        feed(screen, kitty("a=p,i=3701,U=1,c=4,r=2,q=2") + block(2, 1, image: 3701))
+        let mainLine = screenTop(screen) + 1
+        feed(screen, goto(44, 1) + String(repeating: "\n", count: 50))
+        feed(screen, "\u{1b}[?1049h")
+        transmit(screen, 3701, columns: 2, rows: 1)
+        feed(screen, kitty("a=p,i=3701,U=1,c=2,r=1,q=2"))
+        XCTAssertEqual(placeholderDraw(screen, imageID: 3701, absLine: mainLine)?.placementSize,
+                       VT100GridSize(width: 4, height: 2))
+        XCTAssertEqual(placeholderDraw(screen, imageID: 3701, absLine: screenTop(screen) + 3)?.placementSize,
+                       VT100GridSize(width: 2, height: 1))
+    }
+
+    // Placeholder cells that the alternate screen wrote into the scrollback name the alternate
+    // screen's image after the main screen is shown again, and those of the main screen still
+    // name the main screen's image.
+    func testAlternateScreenPlaceholdersInTheScrollbackShowItsImageAfterLeavingIt() {
+        let screen = makeScreen { config in
+            config.saveToScrollbackInAlternateScreen = true
+        }
+        transmit(screen, 3702)
+        feed(screen, kitty("a=p,i=3702,U=1,c=4,r=2,q=2") + block(2, 1, image: 3702))
+        let mainLine = screenTop(screen) + 1
+        feed(screen, goto(44, 1) + String(repeating: "\n", count: 50))
+        feed(screen, "\u{1b}[?1049h")
+        transmit(screen, 3702, columns: 2, rows: 1)
+        feed(screen, kitty("a=p,i=3702,U=1,c=2,r=1,q=2") + block(2, 1, image: 3702, rows: 1, columns: 2))
+        let alternateLine = screenTop(screen) + 1
+        feed(screen, goto(44, 1) + String(repeating: "\n", count: 50))
+        feed(screen, "\u{1b}[?1049l")
+        XCTAssertEqual(placeholderDraw(screen, imageID: 3702, absLine: alternateLine)?.placementSize,
+                       VT100GridSize(width: 2, height: 1))
+        XCTAssertEqual(placeholderDraw(screen, imageID: 3702, absLine: mainLine)?.placementSize,
+                       VT100GridSize(width: 4, height: 2))
+    }
+
+    // MARK: - Which screen wrote a scrollback line
+
+    // Makes virtual placement `id` on the shown screen: 4x2 cells on the main screen, 2x1 cells
+    // on the alternate screen, so a lookup's size tells which store answered.
+    private func virtualPlacement(_ screen: VT100Screen, _ id: UInt32, alternate: Bool) {
+        if alternate {
+            transmit(screen, id, columns: 2, rows: 1)
+            feed(screen, kitty("a=p,i=\(id),U=1,c=2,r=1,q=2"))
+        } else {
+            transmit(screen, id)
+            feed(screen, kitty("a=p,i=\(id),U=1,c=4,r=2,q=2"))
+        }
+    }
+
+    private static let mainSize = VT100GridSize(width: 4, height: 2)
+    private static let alternateSize = VT100GridSize(width: 2, height: 1)
+
+    // Line feeds at the bottom of the 44-row screen that move `count` lines into the scrollback.
+    private func scroll(_ count: Int) -> String {
+        return goto(44, 1) + String(repeating: "\n", count: count)
+    }
+
+    private func size(_ screen: VT100Screen, _ id: UInt32, _ absLine: Int64) -> VT100GridSize? {
+        return placeholderDraw(screen, imageID: id, absLine: absLine)?.placementSize
+    }
+
+    // Lines the alternate screen saved and that ED 3 then erased are not the alternate screen's
+    // any more: the main screen's placeholders written later at the same absolute lines show
+    // the main screen's image.
+    func testScrollbackLinesErasedByED3AreNoLongerTheAlternateScreens() {
+        let screen = makeScreen { config in
+            config.saveToScrollbackInAlternateScreen = true
+            config.clearScrollbackAllowed = true
+        }
+        virtualPlacement(screen, 3801, alternate: false)
+        feed(screen, "\u{1b}[?1049h")
+        virtualPlacement(screen, 3801, alternate: true)
+        feed(screen, scroll(50) + "\u{1b}[?1049l\u{1b}[3J")
+        XCTAssertEqual(screenTop(screen), 0)
+        feed(screen, block(2, 1, image: 3801) + scroll(50))
+        XCTAssertEqual(size(screen, 3801, 1), Self.mainSize)
+    }
+
+    // A range of lines the alternate screen wrote is forgotten once its lines have left the
+    // scrollback.
+    func testRecordForgetsLinesThatLeftTheScrollback() {
+        let screen = makeScreen { config in
+            config.saveToScrollbackInAlternateScreen = true
+            config.maxScrollbackLines = 20
+        }
+        feed(screen, "\u{1b}[?1049h" + scroll(30) + "\u{1b}[?1049l")
+        feed(screen, scroll(30) + "\u{1b}[?1049h" + scroll(60))
+        screen.performBlock(joinedThreads: { _, mutableState, _ in
+            XCTAssertEqual(mutableState.kittyImageController.recordedScrollbackRangeCount, 0)
+        })
+    }
+
+    // Clearing from a line to the end while the alternate screen is shown forgets the lines it
+    // wrote there, so the main screen's placeholders written later at those absolute lines show
+    // the main screen's image.
+    func testClearingToTheEndForgetsTheAlternateScreensLines() {
+        let screen = makeScreen { config in
+            config.saveToScrollbackInAlternateScreen = true
+        }
+        virtualPlacement(screen, 3802, alternate: false)
+        feed(screen, "\u{1b}[?1049h" + scroll(50) + "\u{1b}[?1049l" + "x\r\n" + "\u{1b}[?1049h")
+        virtualPlacement(screen, 3802, alternate: true)
+        screen.performBlock(joinedThreads: { _, mutableState, _ in
+            mutableState.clearFromAbsoluteLine(toEnd: 0)
+        })
+        feed(screen, "\u{1b}[?1049l")
+        let top = screenTop(screen)
+        feed(screen, block(2, 1, image: 3802) + scroll(60))
+        XCTAssertEqual(size(screen, 3802, top + 1), Self.mainSize)
+    }
+
+    // Main screen lines [0, 60) and alternate screen lines [60, 110) in the scrollback, with
+    // the alternate screen's placeholders on absolute line 79.
+    private func mainThenAlternateLines(_ screen: VT100Screen, _ id: UInt32) {
+        virtualPlacement(screen, id, alternate: false)
+        feed(screen, scroll(60) + "\u{1b}[?1049h")
+        virtualPlacement(screen, id, alternate: true)
+        feed(screen, block(20, 1, image: id, rows: 1, columns: 2) + scroll(50) + "\u{1b}[?1049l")
+    }
+
+    // A fold of the main screen's lines above the alternate screen's moves the record with the
+    // lines, and a fold across the boundary between the two screens' lines belongs to the
+    // screen that wrote its first line.
+    func testFoldsMoveTheRecordOfTheAlternateScreensLines() {
+        let configure: (VT100MutableScreenConfiguration) -> Void = { $0.saveToScrollbackInAlternateScreen = true }
+        let screen = makeScreen(configure: configure)
+        mainThenAlternateLines(screen, 3803)
+        XCTAssertEqual(size(screen, 3803, 79), Self.alternateSize)
+        screen.foldAbsLineRange(NSRange(location: 5, length: 9))
+        screen.waitForQueuedTokensForTesting()
+        // The alternate screen's lines [60, 110) moved up 9 lines to [51, 101).
+        XCTAssertEqual(size(screen, 3803, 70), Self.alternateSize, "moved up with its line")
+        XCTAssertEqual(size(screen, 3803, 55), Self.alternateSize, "an alternate screen line that moved up")
+        XCTAssertEqual(size(screen, 3803, 50), Self.mainSize, "a main screen line")
+
+        let across = makeScreen(configure: configure)
+        mainThenAlternateLines(across, 3804)
+        across.foldAbsLineRange(NSRange(location: 55, length: 9))
+        across.waitForQueuedTokensForTesting()
+        XCTAssertEqual(size(across, 3804, 55), Self.mainSize, "the fold's line, whose first line was the main screen's")
+        // The alternate screen's lines after the fold, [65, 110), moved up 9 lines to [56, 101).
+        XCTAssertEqual(size(across, 3804, 58), Self.alternateSize, "an alternate screen line after the fold")
+    }
+
+    // Several visits to the alternate screen each record their own lines.
+    func testSeveralVisitsToTheAlternateScreenEachRecordTheirLines() {
+        let screen = makeScreen { config in
+            config.saveToScrollbackInAlternateScreen = true
+        }
+        virtualPlacement(screen, 3805, alternate: false)
+        feed(screen, block(2, 1, image: 3805) + scroll(60) + "\u{1b}[?1049h")
+        virtualPlacement(screen, 3805, alternate: true)
+        feed(screen, scroll(50) + "\u{1b}[?1049l")
+        feed(screen, block(2, 1, image: 3805) + scroll(50) + "\u{1b}[?1049h")
+        virtualPlacement(screen, 3805, alternate: true)
+        feed(screen, scroll(50) + "\u{1b}[?1049l")
+        XCTAssertEqual(size(screen, 3805, 1), Self.mainSize)
+        XCTAssertEqual(size(screen, 3805, 80), Self.alternateSize)
+        XCTAssertEqual(size(screen, 3805, 111), Self.mainSize)
+        XCTAssertEqual(size(screen, 3805, 180), Self.alternateSize)
+    }
+
+    // Making the window shorter while the alternate screen is shown moves main screen lines into
+    // the scrollback; they stay the main screen's.
+    func testMainScreenLinesPushedIntoTheScrollbackByAResizeStayTheMainScreens() {
+        let screen = makeScreen { config in
+            config.saveToScrollbackInAlternateScreen = true
+        }
+        virtualPlacement(screen, 3806, alternate: false)
+        feed(screen, block(2, 1, image: 3806) + goto(41, 1) + "x\u{1b}[?1049h")
+        virtualPlacement(screen, 3806, alternate: true)
+        screen.size = VT100GridSizeMake(196, 20)
+        XCTAssertGreaterThan(screenTop(screen), 2)
+        XCTAssertEqual(size(screen, 3806, 1), Self.mainSize)
+    }
+
+    // A session restored with the alternate screen in use records the lines that screen saves
+    // afterwards.
+    func testRestoredAlternateScreenRecordsItsLines() {
+        let original = makeScreen()
+        feed(original, "\u{1b}[?1049h")
+        let encoder = iTermMutableDictionaryEncoderAdapter.encoder()
+        var linesDropped = Int32(0)
+        original.encodeContents(encoder, linesDropped: &linesDropped, unlimited: true)
+        let screen = makeScreen { config in
+            config.saveToScrollbackInAlternateScreen = true
+        }
+        screen.restore(from: (encoder.mutableDictionary as? [AnyHashable: Any])!,
+                       includeRestorationBanner: false,
+                       reattached: true,
+                       isArchive: false,
+                       largeContentProvider: nil)
+        virtualPlacement(screen, 3807, alternate: true)
+        let top = screenTop(screen)
+        feed(screen, block(2, 1, image: 3807, rows: 1, columns: 2) + scroll(50) + "\u{1b}[?1049l")
+        virtualPlacement(screen, 3807, alternate: false)
+        XCTAssertEqual(size(screen, 3807, top + 1), Self.alternateSize)
+    }
+
+    // Without virtual placements on the screen not shown there is nothing for placeholders to
+    // look up there, so no line set is made, and while nothing changes the same line set and
+    // draws are reused on every synchronization.
+    func testHiddenScreenLookupCostsNothingWithoutVirtualPlacementsAndIsReused() {
+        let screen = makeScreen { config in
+            config.saveToScrollbackInAlternateScreen = true
+        }
+        feed(screen, "\u{1b}[?1049h" + scroll(10) + "\u{1b}[?1049l")
+        screen.performBlock(joinedThreads: { _, mutableState, _ in
+            XCTAssertNil(mutableState.kittyPlaceholderLinesOfHiddenScreen)
+        })
+        feed(screen, "\u{1b}[?1049h")
+        virtualPlacement(screen, 3808, alternate: true)
+        feed(screen, "\u{1b}[?1049l")
+        screen.performBlock(joinedThreads: { _, mutableState, _ in
+            let first = mutableState.kittyPlaceholderLinesOfHiddenScreen
+            let firstDraws = mutableState.kittyImageDraws.filter(\.fromHiddenScreen)
+            XCTAssertNotNil(first)
+            XCTAssertTrue(first === mutableState.kittyPlaceholderLinesOfHiddenScreen)
+            let again = mutableState.kittyImageDraws.filter(\.fromHiddenScreen)
+            XCTAssertEqual(firstDraws.count, 1)
+            XCTAssertTrue(firstDraws.first === again.first)
+        })
     }
 }

@@ -14,7 +14,13 @@ class KittyPlaceholderDrawIndex: NSObject {
         let placementID: UInt32
     }
 
+    // The virtual placements of the screen in use.
     private var draws = [Key: iTermKittyImageDraw]()
+    // The virtual placements of the screen not in use (see iTermKittyImageDraw.fromHiddenScreen).
+    private var hiddenScreenDraws = [Key: iTermKittyImageDraw]()
+    // The lines of the scrollback that the screen not in use wrote, whose placeholder cells name
+    // that screen's images.
+    private let hiddenScreenLines: KittyLineSet?
 
     // Finds the virtual placement that Unicode placeholder cells show, as kitty's
     // grman_put_cell_image does. Placeholders that name a placement id show the image's virtual
@@ -22,18 +28,48 @@ class KittyPlaceholderDrawIndex: NSObject {
     // one of the image's virtual placements: kitty takes the first in its own unordered table,
     // and this takes the first in the order of `draws`.
     @objc(initWithDraws:)
-    init(draws: [iTermKittyImageDraw]) {
+    convenience init(draws: [iTermKittyImageDraw]) {
+        self.init(draws: draws, hiddenScreenLines: nil)
+    }
+
+    // `hiddenScreenLines` are the lines whose placeholders name the images of the screen not in
+    // use, whose virtual placements are the draws marked fromHiddenScreen.
+    @objc(initWithDraws:hiddenScreenLines:)
+    init(draws: [iTermKittyImageDraw], hiddenScreenLines: KittyLineSet?) {
+        self.hiddenScreenLines = hiddenScreenLines
+        super.init()
         for draw in draws.reversed() where draw.virtual {
-            if draw.placementID != 0 {
-                self.draws[Key(imageID: draw.imageID, placementID: draw.placementID)] = draw
+            if draw.fromHiddenScreen {
+                Self.add(draw, to: &hiddenScreenDraws)
+            } else {
+                Self.add(draw, to: &self.draws)
             }
-            self.draws[Key(imageID: draw.imageID, placementID: 0)] = draw
         }
     }
 
+    private static func add(_ draw: iTermKittyImageDraw, to dictionary: inout [Key: iTermKittyImageDraw]) {
+        if draw.placementID != 0 {
+            dictionary[Key(imageID: draw.imageID, placementID: draw.placementID)] = draw
+        }
+        dictionary[Key(imageID: draw.imageID, placementID: 0)] = draw
+    }
+
+    // The virtual placement that placeholders on the screen in use show.
     @objc(drawForImageID:placementID:)
     func draw(imageID: UInt32, placementID: UInt32) -> iTermKittyImageDraw? {
         return draws[Key(imageID: imageID, placementID: placementID)]
+    }
+
+    // The virtual placement that placeholders on absolute line `absLine` show: one of the
+    // screen not in use when that screen wrote the line into the scrollback, and otherwise one of
+    // the screen in use.
+    @objc(drawForImageID:placementID:absLine:)
+    func draw(imageID: UInt32, placementID: UInt32, absLine: Int64) -> iTermKittyImageDraw? {
+        let key = Key(imageID: imageID, placementID: placementID)
+        if hiddenScreenLines?.contains(absLine) == true {
+            return hiddenScreenDraws[key]
+        }
+        return draws[key]
     }
 }
 
@@ -151,7 +187,10 @@ final class KittyPlaceholderAnchors: NSObject {
                  externalAttributes: iTermExternalAttributeIndexReading?,
                  absLine: Int64) {
         Self.enumerateRuns(inLine: line, width: width, externalAttributes: externalAttributes) { run in
-            guard let draw = index?.draw(imageID: run.imageID, placementID: run.placementID) else {
+            // A virtual placement of the screen not shown never anchors a relative placement:
+            // refIds are unique only within one screen's store.
+            guard let draw = index?.draw(imageID: run.imageID, placementID: run.placementID, absLine: absLine),
+                  !draw.fromHiddenScreen else {
                 return
             }
             addRun(draw: draw,
@@ -190,7 +229,7 @@ final class KittyPlaceholderAnchors: NSObject {
             return draws
         }
         let anchors = KittyPlaceholderAnchors(index: nil, cellSize: cellSize)
-        for run in runs {
+        for run in runs where !run.draw.fromHiddenScreen {
             for row in 0..<run.rowCount {
                 anchors.addRun(draw: run.draw,
                                line: firstVisibleAbsLine + Int64(run.destCoord.y) + Int64(row),

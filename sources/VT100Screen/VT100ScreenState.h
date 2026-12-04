@@ -52,6 +52,7 @@ extern NSString *const kScreenStateProgressKey;
 extern NSString *const kScreenStateOpenAidStackKey;
 
 @class IntervalTree;
+@class iTermKittyLineSet;
 @class iTermMutableArrayOfWeakObjects;
 @class iTermOrderEnforcer;
 @class iTermResilientCoordinateRange;
@@ -198,6 +199,10 @@ extern NSString *const kScreenStateOpenAidStackKey;
 @property (nonatomic, readonly, copy) NSDictionary<NSString *, NSNumber *> *blockStartAbsLine;
 @property (nonatomic, readonly) NSInteger blocksGeneration;
 @property (nonatomic, readonly, copy) NSArray<iTermKittyImageDraw *> *kittyImageDraws;
+// The scrollback lines whose kitty Unicode placeholders name the images of the screen not in
+// use, or nil when there is no alternate screen or the screen not in use has no virtual
+// placement.
+@property (nonatomic, readonly, nullable) iTermKittyLineSet *kittyPlaceholderLinesOfHiddenScreen;
 @property (nonatomic, readonly) VT100ScreenProgress progress;
 // OSC 133 aid stack — readonly view for the encoder. See VT100ScreenMutableState's
 // openAidStack for the full invariant.
@@ -255,6 +260,7 @@ extern NSString *const kScreenStateOpenAidStackKey;
 @property (nonatomic, readwrite, copy) NSMutableDictionary<NSString *, NSNumber *> *blockStartAbsLine;
 @property (nonatomic, readwrite) NSInteger blocksGeneration;
 @property (nonatomic, copy, readwrite) NSArray<iTermKittyImageDraw *> *kittyImageDraws;
+@property (nonatomic, strong, readwrite, nullable) iTermKittyLineSet *kittyPlaceholderLinesOfHiddenScreen;
 @property (nonatomic, readwrite) VT100ScreenProgress progress;
 
 @end

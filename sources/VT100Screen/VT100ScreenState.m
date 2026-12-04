@@ -136,6 +136,7 @@ NSString *VT100ScreenTerminalStateKeyPath = @"Path";
 @synthesize config = _config;
 @synthesize exfiltratedEnvironment = _exfiltratedEnvironment;
 @synthesize kittyImageDraws = _kittyImageDraws;
+@synthesize kittyPlaceholderLinesOfHiddenScreen = _kittyPlaceholderLinesOfHiddenScreen;
 @synthesize promptStateDictionary = _promptStateDictionary;
 @synthesize namedMarks = _namedMarks;
 @synthesize blockStartAbsLine = _blockStartAbsLine;
@@ -273,6 +274,7 @@ NSString *VT100ScreenTerminalStateKeyPath = @"Path";
     _config = source.config;
     _exfiltratedEnvironment = [source.exfiltratedEnvironment copy];
     _kittyImageDraws = [source.kittyImageDraws copy];
+    _kittyPlaceholderLinesOfHiddenScreen = source.kittyPlaceholderLinesOfHiddenScreen;
     _promptStateDictionary = [source.promptStateDictionary copy];
     if (source.blocksGeneration > _blocksGeneration) {
         _blocksGeneration = source.blocksGeneration;

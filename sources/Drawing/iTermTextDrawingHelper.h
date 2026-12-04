@@ -26,6 +26,7 @@
 @protocol iTermExternalAttributeIndexReading;
 @class iTermFindOnPageHelper;
 @class iTermKittyImageDraw;
+@class iTermKittyLineSet;
 @class iTermOffscreenCommandLine;
 @class iTermRectArray;
 @class iTermSelection;
@@ -498,7 +499,12 @@ extern const CGFloat iTermCursorGuideAlphaThreshold;
 
 // Color for shade over deselected commands
 @property (nonatomic, readonly) NSColor *shadeColor;
-@property (nonatomic, copy) NSArray<iTermKittyImageDraw *> *kittyImageDraws;
+@property (nonatomic, readonly, copy) NSArray<iTermKittyImageDraw *> *kittyImageDraws;
+
+// Sets the kitty image draws, and the scrollback lines whose Unicode placeholders name the images
+// of the screen not shown (nil when there are none), from which the placeholder index is built.
+- (void)setKittyImageDraws:(NSArray<iTermKittyImageDraw *> *)kittyImageDraws
+placeholderLinesOfHiddenScreen:(iTermKittyLineSet *)placeholderLinesOfHiddenScreen;
 @property (nonatomic, copy) NSIndexSet *folds;
 @property (nonatomic, readonly) iTermAttributedStringBuilder *attributedStringBuilder;
 @property (nonatomic) CGFloat rightExtra;

@@ -279,7 +279,8 @@ typedef struct {
 - (void)loadImagesFromTextView:(PTYTextView *)textView {
     _kittyImageDraws = [textView.dataSource.kittyImageDraws copy];
     if (_kittyImageDraws.count) {
-        _kittyPlaceholderDrawIndex = [[iTermKittyPlaceholderDrawIndex alloc] initWithDraws:_kittyImageDraws];
+        _kittyPlaceholderDrawIndex = [[iTermKittyPlaceholderDrawIndex alloc] initWithDraws:_kittyImageDraws
+                                                                         hiddenScreenLines:textView.dataSource.kittyPlaceholderLinesOfHiddenScreen];
     }
     DLog(@"loadImagesFromTextView: loaded %lu kitty image draws", (unsigned long)_kittyImageDraws.count);
     for (iTermKittyImageDraw *draw in _kittyImageDraws) {
@@ -1435,6 +1436,7 @@ NS_INLINE int iTermGlyphKeyEmitDecomposed(iTermCachedGlyphKeysBuffer *buf,
 NS_INLINE void iTermGlyphKeyEmitImage(const screen_char_t *const line,
                                       int logicalIndex,
                                       int row,
+                                      long long absLine,
                                       iTermExternalAttribute *ea,
                                       iTermKittyPlaceholderScanner *kittyPlaceholderScannerPtr,
                                       NSMutableArray<iTermKittyImageRun *> *kittyImageRuns,
@@ -1448,7 +1450,8 @@ NS_INLINE void iTermGlyphKeyEmitImage(const screen_char_t *const line,
             DLog(@"Metal: decoded virtual placeholder at logicalIndex=%d row=%d: imageID=%u (0x%x) placementID=%u sourceRow=%d sourceCol=%d startsRun=%d",
                  logicalIndex, row, cell.imageID, cell.imageID, cell.placementID, cell.imageRow, cell.imageColumn, (int)cell.startsRun);
             iTermKittyImageDraw *draw = [kittyPlaceholderDrawIndex drawForImageID:cell.imageID
-                                                                      placementID:cell.placementID];
+                                                                      placementID:cell.placementID
+                                                                          absLine:absLine];
             const VT100GridCoord source = VT100GridCoordMake(cell.imageColumn, cell.imageRow);
             const VT100GridCoord dest = VT100GridCoordMake(logicalIndex, row);
             // A cell that continues a run is in the next column and shows the next column of the
@@ -1917,6 +1920,7 @@ static int iTermEmitGlyphsAndSetAttributes(iTermMetalPerFrameState *self,
             iTermGlyphKeyEmitImage(line,
                                    logicalIndex,
                                    row,
+                                   self->_firstVisibleAbsoluteLineNumber + row,
                                    ea,
                                    &kittyPlaceholderScanner,
                                    kittyImageRuns,

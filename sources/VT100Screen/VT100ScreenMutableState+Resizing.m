@@ -1414,6 +1414,7 @@ static void SwapInt(int *a, int *b) {
 
     const BOOL couldHaveSelection = hasView && selection.hasSelection;
     const int usedHeight = [self.currentGrid numberOfLinesUsed];
+    const long long kittyScreenTopBefore = self.kittyScreenTopAbsLine;
 
     VT100Grid *copyOfAltGrid = [self.altGrid copy];
     LineBuffer *realLineBuffer = self.linebuffer;
@@ -1629,6 +1630,12 @@ static void SwapInt(int *a, int *b) {
                    newTop:newTop
                  delegate:delegate];
     [altScreenLineBuffer endResizing];
+    if (wasShowingAltScreen) {
+        // A resize while the alternate screen is shown moves lines into or out of the scrollback
+        // without the alternate screen writing them.
+        [self.kittyImageController screenTopMovedWithoutWritingFrom:kittyScreenTopBefore
+                                                                 to:self.kittyScreenTopAbsLine];
+    }
     self.commandStartCoord = [self startCoordOfCurrentCommand];
     [self sanityCheckIntervalsFrom:oldSize note:@"post-hoc"];
     DLog(@"After:\n%@", [self.currentGrid compactLineDumpWithContinuationMarks]);

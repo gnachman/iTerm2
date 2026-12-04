@@ -2083,7 +2083,8 @@ static NSString *iTermStringForEventPhase(NSEventPhase eventPhase) {
     helper.blend = MIN(MAX(0.05, [_delegate textViewBlend]), 1);
     helper.colorMap = _colorMap;
     helper.fontTable = self.fontTable;
-    helper.kittyImageDraws = [self.dataSource kittyImageDraws];
+    [helper setKittyImageDraws:[self.dataSource kittyImageDraws]
+placeholderLinesOfHiddenScreen:[self.dataSource kittyPlaceholderLinesOfHiddenScreen]];
     helper.marginColor = _marginColor;
     helper.extraMargins = forOffscreen ? NSEdgeInsetsZero : self.delegate.textViewExtraMargins;
 

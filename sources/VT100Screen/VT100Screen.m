@@ -983,6 +983,10 @@ ofCapturedOutput:(id<CapturedOutputReading>)capturedOutput
     return [_state kittyImageDraws];
 }
 
+- (iTermKittyLineSet *)kittyPlaceholderLinesOfHiddenScreen {
+    return [_state kittyPlaceholderLinesOfHiddenScreen];
+}
+
 - (NSInteger)numberOfCellsUsedInRange:(VT100GridRange)range {
     VT100GridRange historyRange;
     VT100GridRange screenRange;

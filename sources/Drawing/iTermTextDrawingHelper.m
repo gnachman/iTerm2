@@ -3611,9 +3611,11 @@ void iTermKittyPlaceholderScannerAddCellsBefore(iTermKittyPlaceholderScanner *sc
     }];
 }
 
-- (void)setKittyImageDraws:(NSArray<iTermKittyImageDraw *> *)kittyImageDraws {
+- (void)setKittyImageDraws:(NSArray<iTermKittyImageDraw *> *)kittyImageDraws
+placeholderLinesOfHiddenScreen:(iTermKittyLineSet *)placeholderLinesOfHiddenScreen {
     _kittyImageDraws = [kittyImageDraws copy];
-    _kittyPlaceholderDrawIndex = _kittyImageDraws.count ? [[iTermKittyPlaceholderDrawIndex alloc] initWithDraws:_kittyImageDraws] : nil;
+    _kittyPlaceholderDrawIndex = _kittyImageDraws.count ? [[iTermKittyPlaceholderDrawIndex alloc] initWithDraws:_kittyImageDraws
+                                                                                               hiddenScreenLines:placeholderLinesOfHiddenScreen] : nil;
     _positionedKittyImageDraws = _kittyImageDraws;
 }
 
@@ -3909,7 +3911,10 @@ iTermKittyPlaceholderDrawInstructions iTermKittyPlaceholderDrawInstructionsForSp
     DLog(@"drawKittyImageInPlaceholderWithCoord: sourceCoord=(%d,%d) destCoord=(%d,%d) point=%@ imageID=%u (0x%x) placementID=%u",
          sourceCoord.x, sourceCoord.y, destCoord.x, destCoord.y, NSStringFromPoint(point), imageID, imageID, placementID);
     // Look up the placement
-    iTermKittyImageDraw *draw = [_kittyPlaceholderDrawIndex drawForImageID:imageID placementID:placementID];
+    // destCoord's y is the line number counted from the first line still in the scrollback.
+    iTermKittyImageDraw *draw = [_kittyPlaceholderDrawIndex drawForImageID:imageID
+                                                               placementID:placementID
+                                                                   absLine:destCoord.y + _totalScrollbackOverflow];
     if (!draw) {
         DLog(@"drawKittyImageInPlaceholderWithCoord: NO DRAW FOUND for imageID=%u placementID=%u", imageID, placementID);
         return;

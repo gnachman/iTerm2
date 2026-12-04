@@ -381,7 +381,8 @@ class LegacyCursorDrawingTestCase: XCTestCase {
         helper.highlightedBlockLineRange = NSRange(location: NSNotFound, length: 0)
         helper.copyModeCursorCoord = VT100GridCoord(x: -1, y: -1)
         helper.dropLine = -1
-        helper.kittyImageDraws = images ? (screen.kittyImageDraws() ?? []) : []
+        helper.setKittyImageDraws(images ? (screen.kittyImageDraws() ?? []) : [],
+                                  placeholderLinesOfHiddenScreen: images ? screen.kittyPlaceholderLinesOfHiddenScreen() : nil)
         helper.isCursorVisible = options.cursorVisible
         helper.cursorType = cursor.type
         helper.cursorCoord = VT100GridCoord(x: options.cursorColumn ?? Self.cursorCoord.x, y: Self.cursorCoord.y)

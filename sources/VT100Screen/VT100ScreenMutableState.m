@@ -234,6 +234,9 @@ static BOOL sOSC7DisabledWarningShown;
         _primaryKittyImageController.delegate = self;
         _alternateKittyImageController = [[iTermKittyImageController alloc] init];
         _alternateKittyImageController.delegate = self;
+        // Every scrollback line the alternate screen did not write is the main screen's, so only
+        // the alternate screen's store records the lines its screen writes.
+        _alternateKittyImageController.recordsScrollbackLinesItWrites = YES;
     }
     return self;
 }
@@ -2589,6 +2592,7 @@ void VT100ScreenEraseCell(screen_char_t *sct,
     // The text from absLine to the end goes, and with it the kitty placements on it. The history
     // after absLine goes too, so the other screen's grid moves up to absLine.
     [self.kittyImageController removePlacementsEndingAtOrBelow:absLine];
+    [self.kittyImageController scrollbackLinesWereErasedFromLine:absLine];
     [self.hiddenKittyImageController catchUpWithScreenTop:firstScreenAbsLine];
     [self.hiddenKittyImageController linesWereRemovedFrom:absLine to:firstScreenAbsLine];
     [self clearGridFromLineToEnd:MAX(0, absLine - firstScreenAbsLine)];
@@ -7773,6 +7777,11 @@ lengthExcludingInBandSignaling:data.length
             DLog(@"------------ end -----------");
         }
     }
+    if (self.currentGrid == self.altGrid) {
+        // The alternate screen is in use without having been switched to, so its store starts
+        // recording the scrollback lines it writes from here.
+        [_alternateKittyImageController screenWasShownWithScreenTop:self.kittyScreenTopAbsLine];
+    }
 }
 
 - (dispatch_queue_t)queueForTesting {
@@ -9848,16 +9857,32 @@ launchCoprocessWithCommand:(NSString *)command
     // alternate screen saves its lines, the alternate screen's too. So the other screen's
     // non-virtual placements in the scrollback (cut at the screen's top when they cross it) are
     // drawn too, while those on that screen itself are not. Only these draws are shared:
-    // commands and ids stay with each screen's own store. Not drawn: the other screen's Unicode
-    // placeholder images in the scrollback: a placeholder cell names only an image id, which is
-    // looked up in the shown screen's store, so it draws that store's image with the id, if any.
+    // commands and ids stay with each screen's own store. The other screen's virtual placements
+    // are given too, marked as such, so that Unicode placeholder cells on the scrollback lines
+    // that screen wrote (see -kittyPlaceholderLinesOfHiddenScreen) show its images. Placements
+    // relative to its virtual placements are not drawn.
     const long long screenTop = self.kittyScreenTopAbsLine;
     [hiddenStore catchUpWithScreenTop:screenTop];
     NSArray<iTermKittyImageDraw *> *history = [hiddenStore drawsAbove:screenTop];
-    if (history.count == 0) {
+    NSArray<iTermKittyImageDraw *> *hiddenVirtual = hiddenStore.hasVirtualPlacements ? [hiddenStore virtualDrawsOfTheScreenNotShown] : @[];
+    if (history.count == 0 && hiddenVirtual.count == 0) {
         return draws;
     }
-    return [history arrayByAddingObjectsFromArray:draws];
+    return [[history arrayByAddingObjectsFromArray:hiddenVirtual] arrayByAddingObjectsFromArray:draws];
+}
+
+// The scrollback lines that the screen not shown wrote, whose kitty Unicode placeholder cells
+// name that screen's images. The alternate screen's store records the lines it wrote; every
+// other scrollback line was written by the main screen. Nil when the screen not shown has no
+// virtual placement, since then no placeholder can show one of its images. This runs on every
+// synchronization of the state, so it allocates nothing while nothing changed.
+- (iTermKittyLineSet *)kittyPlaceholderLinesOfHiddenScreen {
+    if (self.altGrid == nil || !self.hiddenKittyImageController.hasVirtualPlacements) {
+        return nil;
+    }
+    return [_alternateKittyImageController scrollbackLinesOfTheScreenNotShownWithThisScreenShown:self.currentGrid == self.altGrid
+                                                                                       screenTop:self.kittyScreenTopAbsLine
+                                                                                       firstLine:self.cumulativeScrollbackOverflow];
 }
 
 - (VT100GridAbsCoord)kittyImageControllerCursorCoord {
