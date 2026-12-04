@@ -3152,11 +3152,12 @@ class PSMTahoeDarkTabStyle: PSMTahoeTabStyle {
                                                  backgroundColor: NSColor?,
                                                  windowIsMainAndAppIsActive mainAndActive: Bool) -> NSColor {
         if #available(macOS 27, *) {
-            // Measured from macOS 27 system window tabs: only the selected
-            // title is bright in an active window.
+            // Measured from macOS 27 system window tabs. In an active window,
+            // the non-selected title (176) matches Terminal.app, measured in
+            // P3. Screenshots on an XDR display read darker unless converted.
             let value: CGFloat = switch (mainAndActive, selected) {
             case (true, true): 235
-            case (true, false): 105
+            case (true, false): 176
             case (false, true): 98
             case (false, false): 113
             }
