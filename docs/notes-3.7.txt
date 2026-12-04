@@ -876,3 +876,9 @@ Bug Fixes:
   the stop icon in the menu bar never appeared.
   It now appears below the icon, and its
   wording is corrected.
+- When a program moved the cursor above a
+  fold of command output to repaint, a kitty
+  graphics image on the fold’s line could be
+  left half in the scrollback and half on the
+  screen. It now goes into the scrollback
+  whole with the fold.

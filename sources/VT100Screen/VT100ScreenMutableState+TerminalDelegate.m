@@ -597,11 +597,22 @@ typedef struct {
     }
     // Scroll the fold (and everything above it) into history. Mirrors the accounting in
     // scrollScreenIntoHistory; the fold mark rides along at its absolute position and stays valid.
-    const int linesToScroll = bottommostFoldRow + 1;
+    // A kitty image that starts on or above the fold's row goes into history whole with it, so the
+    // rows it covers below the fold go too, up to a screen's height. An image that would still
+    // reach the screen after a screen's height of rows has moved, because it extends below the
+    // screen's last row, is deleted as if it had scrolled out of history, as when the screen is
+    // saved above a command's output.
+    iTermKittyImageController *kittyStore = self.kittyImageController;
+    const long long lastKittyImageLine = [kittyStore lastLineOfPlacementsStartingAtOrAbove:_bottommostFoldAbsLine];
+    const long long rowsThroughKittyImages = MIN((long long)self.currentGrid.size.height,
+                                                 lastKittyImageLine - gridTopAbs + 1);
+    const int linesToScroll = (int)MAX((long long)bottommostFoldRow + 1, rowsThroughKittyImages);
     for (int i = 0; i < linesToScroll; i++) {
         [self incrementOverflowBy:[self.currentGrid scrollWholeScreenUpIntoLineBuffer:self.linebuffer
                                                                   unlimitedScrollback:self.unlimitedScrollback]];
     }
+    [kittyStore removePlacementsStartingAtOrAbove:_bottommostFoldAbsLine
+                                  endingAtOrBelow:self.kittyScreenTopAbsLine];
     // The fold (and any above it) is now in history. Recompute on the next cursor move.
     _foldCacheDirty = YES;
     [self setNeedsRedraw];

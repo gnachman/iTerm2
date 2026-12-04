@@ -1312,4 +1312,35 @@ final class KittyScreenStateTests: XCTestCase {
             XCTAssertEqual(mutableState.kittyImageController.storedImageCount, 0)
         }
     }
+
+    // Without shell integration, moving the cursor above a fold on the screen moves the fold and
+    // the rows above it into the scrollback. Lines 3 to 5 are folded into row 3, then an image is
+    // put on the fold's row with `keys` and another, 1322, on row 12, below the fold. The cursor
+    // reaches the fold's row with CUU, which does not save the screen, unlike CUP.
+    private func moveCursorAboveFoldWithImageOnIt(_ screen: VT100Screen, keys: String) {
+        feed(screen, (1...16).map { "line \($0)" }.joined(separator: "\r\n"))
+        fold(screen, NSRange(location: 2, length: 2))
+        feed(screen, "\u{1b}[20;1H\u{1b}[17A" + kitty(keys, payload: Self.fourByTwo) + put(1322, row: 12))
+        feed(screen, "\u{1b}[H")
+    }
+
+    // An image that starts on the fold's row and reaches below it goes into the scrollback whole
+    // with the fold, so the rows below the image move up too. The image wholly below the fold
+    // stays beside its text.
+    func testSavingTheScreenAboveAFoldMovesAnImageStartingOnTheFoldIntoTheScrollbackWhole() {
+        let screen = makeScreen()
+        moveCursorAboveFoldWithImageOnIt(screen, keys: "a=T,f=32,s=56,v=68,i=1320,C=1,q=2,r=4")
+        XCTAssertEqual(drawn(screen), [image(1320, rows: -3...0), image(1322, rows: 6...7)])
+        XCTAssertEqual(row(of: "line 9", in: screen), 1)
+    }
+
+    // An image on the fold's row that is taller than the screen cannot go into the scrollback
+    // whole, since at most a screen's worth of rows moves, so its placement is deleted, as when the
+    // screen is saved above a command's output, and its image, which has an id, stays stored.
+    func testSavingTheScreenAboveAFoldDeletesAnImageTallerThanTheScreenStartingOnTheFold() {
+        let screen = makeScreen()
+        moveCursorAboveFoldWithImageOnIt(screen, keys: "a=T,f=32,s=56,v=68,i=1321,C=1,q=2,r=25")
+        XCTAssertEqual(drawn(screen), [image(1322, rows: -8...(-7))])
+        XCTAssertEqual(putReply(screen, 1321), ok(1321))
+    }
 }

@@ -975,6 +975,53 @@ class KittyImageController: NSObject {
         }
     }
 
+    // The non-virtual placements drawn where their own rows are, with the absolute lines of the
+    // first and last rows their drawn frames cover, as -lastGridLineWithKittyImage counts them.
+    // A placement relative to a virtual placement is left out, since only a renderer knows where
+    // it is drawn.
+    private func drawnLineRanges() -> [(refId: Int, lines: ClosedRange<Int64>)] {
+        guard let cellSize = usableCellSize else {
+            return []
+        }
+        return draws().compactMap { draw in
+            let frame = draw.destinationFrame
+            guard !draw.virtual, draw.anchorRefId == 0, frame.height > 0 else {
+                return nil
+            }
+            let first = Int64(floor(frame.minY / cellSize.height))
+            let last = Int64(floor((frame.maxY - 1) / cellSize.height))
+            return (draw.refId, first...max(first, last))
+        }
+    }
+
+    // The last absolute line covered by a non-virtual placement whose drawn frame starts at or
+    // above absolute line `line`, or -1 when there is none. Used to find how far the screen must
+    // move into the scrollback to take whole the images that start on or above a line.
+    @objc(lastLineOfPlacementsStartingAtOrAbove:)
+    func lastLine(ofPlacementsStartingAtOrAbove line: Int64) -> Int64 {
+        return drawnLineRanges().reduce(Int64(-1)) { result, entry in
+            entry.lines.lowerBound <= line ? max(result, entry.lines.upperBound) : result
+        }
+    }
+
+    // Removes, as if they had scrolled out of the scrollback, the non-virtual placements whose
+    // drawn frame starts at or above absolute line `line` and whose last row is at or below
+    // absolute line `bottom`: after the screen moved into the scrollback through the images that
+    // start on or above `line`, those that would still reach the screen, whose top is `bottom`,
+    // because they extend below the screen's last row.
+    @objc(removePlacementsStartingAtOrAbove:endingAtOrBelow:)
+    func removePlacements(startingAtOrAbove line: Int64, endingAtOrBelow bottom: Int64) {
+        let refIds = Set(drawnLineRanges().filter { entry in
+            entry.lines.lowerBound <= line && entry.lines.upperBound >= bottom
+        }.map(\.refId))
+        guard !refIds.isEmpty else {
+            return
+        }
+        if removePlacementsAsIfScrolledOut({ refIds.contains($0.refId) }) {
+            delegate?.kittyImageControllerPlacementsDidChange()
+        }
+    }
+
     // Removes the non-virtual placements that pass `test` and, as when placements scroll out of
     // the scrollback, frees the images with no id left with no placements. Returns whether any
     // placement was removed.
