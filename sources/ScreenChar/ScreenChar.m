@@ -615,6 +615,16 @@ void StringToScreenChars(NSString *s,
                     composedOrNonBmpChar = [composedOrNonBmpChar substringToIndex:kMaxParts - 1];
                 }
             }
+            if (!spacingCombiningMark &&
+                aggressiveBaseCharacterDetection &&
+                iTermIsSpacingCombiningMark([composedOrNonBmpChar longCharacterAtIndex:0])) {
+                // enumerateComposedCharacters: starts a new cell at a spacing mark. The cell arrives
+                // here instead of in the lone-mark case above when the rest of its cluster comes
+                // with it (a nonspacing mark after it, as in हाँ) or when the mark is a surrogate
+                // pair (Brahmi U+11000, Kaithi U+110B0). Either way it must be flagged so its
+                // predecessor draws it.
+                spacingCombiningMark = YES;
+            }
             SetComplexCharInScreenChar(buf + j, composedOrNonBmpChar, normalization, spacingCombiningMark);
             NSInteger next = 1;
             UTF32Char baseChar = [composedOrNonBmpChar characterAtIndex:0];

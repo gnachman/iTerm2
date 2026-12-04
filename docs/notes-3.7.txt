@@ -1306,3 +1306,8 @@ Bug Fixes:
   the cursor color often, because iTerm2 turned
   the GPU renderer off for a moment each time.
   Fixed. Issue 13281.
+- A vowel sign followed by another mark, as in
+  Hindi “जहाँ”, was drawn apart from its letter
+  with dotted circles. So were many vowel signs
+  in Kaithi, Sharada, Grantha and similar
+  scripts.
