@@ -193,3 +193,26 @@ extension RetrospectiveLogPrivacyTests {
                       "The cancellation is still logged")
     }
 }
+
+// MARK: - Notification clicks
+
+extension RetrospectiveLogPrivacyTests {
+    // A click on a notification logs the keys of its user info but not the
+    // values, which can hold a URL or a web page's origin.
+    @MainActor
+    func testANotificationClickDoesNotLogItsUserInfo() throws {
+        let controller = try XCTUnwrap(iTermNotificationController.sharedInstance())
+        let origin = "https://" + uniqueValue("private-origin") + ".example"
+        let userInfo: [AnyHashable: Any] = [
+            "origin": origin,
+            iTermBrowserNotificationHandler.webNotificationUserInfoKey: true,
+            iTermBrowserNotificationHandler.notificationIDUserInfoKey: "iterm_notification_test_1",
+            // No session has this ID, so the click reveals nothing.
+            iTermNotificationController.sessionStableIDUserInfoKey: uniqueValue("no-such-session")
+        ]
+        controller.notificationWasClicked(userInfo)
+        let log = iTermRetrospectiveLogString() ?? ""
+        XCTAssertFalse(log.contains(origin))
+        XCTAssertTrue(log.contains("notificationWasClicked:[keys: "), "The click is still logged")
+    }
+}

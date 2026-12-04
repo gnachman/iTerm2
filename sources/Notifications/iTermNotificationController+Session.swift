@@ -70,6 +70,82 @@ extension iTermNotificationController {
         return [Self.sessionStableIDUserInfoKey: session.stableID]
     }
 
+    // Every notification category the app has registered, by identifier.
+    // Guarded by categoriesLock.
+    private static var registeredCategories = [String: UNNotificationCategory]()
+    private static let categoriesLock = NSLock()
+
+    // Registers `category` with the user notification center, replacing a
+    // registered category with the same identifier. The center's
+    // setNotificationCategories replaces the whole set, so each registration
+    // passes every category registered so far. May be called on any thread.
+    @objc(registerNotificationCategory:)
+    static func register(_ category: UNNotificationCategory) {
+        categoriesLock.lock()
+        defer {
+            categoriesLock.unlock()
+        }
+        registeredCategories[category.identifier] = category
+        UNUserNotificationCenter.current().setNotificationCategories(Set(registeredCategories.values))
+    }
+
+    // Registers the category that notifications posted by web pages belong
+    // to, whose dismissals the user notification center reports.
+    @objc
+    static func registerWebNotificationCategory() {
+        register(iTermBrowserNotificationHandler.notificationCategory)
+    }
+
+    // The identifiers of the registered categories. Tests read it.
+    static var registeredCategoryIdentifiers: Set<String> {
+        categoriesLock.lock()
+        defer {
+            categoriesLock.unlock()
+        }
+        return Set(registeredCategories.keys)
+    }
+
+    // When this is set, a dismissal of a notification hands the
+    // notification's user info to it instead of telling a web page. Tests
+    // set it, and it is read only on the main thread. Nil by default.
+    @objc static var dismissalHandlerForTesting: (([AnyHashable: Any]) -> Void)?
+
+    // Handles the user's response to a notification: a dismissal, which only
+    // a category with the custom dismiss action reports, or a click or an
+    // action button.
+    @MainActor
+    @objc(handleResponseWithActionIdentifier:userInfo:)
+    func handleResponse(withActionIdentifier actionIdentifier: String,
+                        userInfo: [AnyHashable: Any]) {
+        if actionIdentifier == UNNotificationDismissActionIdentifier {
+            notificationWasDismissed(userInfo)
+        } else {
+            notificationWasClicked(userInfo)
+        }
+    }
+
+    // If a web page in a browser session posted the notification with this
+    // user info, tells the page that the user dismissed it, so that the page
+    // runs the notification's close handlers. Does nothing for any other
+    // notification. A dismissal reveals no session.
+    @MainActor
+    @objc(notificationWasDismissed:)
+    func notificationWasDismissed(_ userInfo: [AnyHashable: Any]) {
+        if let handler = Self.dismissalHandlerForTesting {
+            handler(userInfo)
+            return
+        }
+        guard userInfo[iTermBrowserNotificationHandler.webNotificationUserInfoKey] as? Bool == true,
+              let notificationID = userInfo[iTermBrowserNotificationHandler.notificationIDUserInfoKey] as? String else {
+            return
+        }
+        guard let browserViewController = session(forClickContext: userInfo)?.view?.browserViewController else {
+            DLog("No browser session for dismissed web notification \(notificationID)")
+            return
+        }
+        browserViewController.webNotificationWasDismissed(id: notificationID)
+    }
+
     // If a web page in a browser session posted the notification with this
     // user info, passes the click to the page, which then runs the
     // notification's click handlers. Does nothing for any other notification.

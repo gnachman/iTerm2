@@ -197,12 +197,21 @@ Things only the owner can do, noted on 2026-11-20 at his request.
    shared identifiers and replaced each other was fixed on 2026-12-03
    (test:
    `testWebPageNotificationsFromDifferentSessionsAndPageLoadsHaveDistinctIdentifiers`
-   in `iTermNotificationControllerClickTests`). What remains is in
-   [bugs/2-wrong-behavior-web-page-notification-clicks-miss-iframes-and-dismissals-miss-the-page.md](bugs/2-wrong-behavior-web-page-notification-clicks-miss-iframes-and-dismissals-miss-the-page.md):
-   a click on an iframe's notification never runs the iframe's handler,
-   dismissing a banner never fires the page's `close` event, and a
-   banner from before a reload now stays and its click runs nothing.
-   Nothing is blocked meanwhile; it needs a test VM of your choosing.
+   in `iTermNotificationControllerClickTests`). The iframe and dismissal
+   bug was fixed on 2026-12-05 (tests: `WebNotificationFrameTests`): an
+   iframe with the page's origin gets its permission answer and may post,
+   a cross-origin iframe is refused, a click runs the posting frame's
+   handler, and dismissing a banner runs the page's close handler. Web
+   notifications now use a category that reports dismissals, so the
+   banners a page posted are removed from Notification Center when its
+   main frame commits a navigation, when its web view is torn down, and
+   when the app quits normally. The quit-time removal is best effort,
+   because removeDeliveredNotifications is asynchronous. Still owed by
+   hand: post a web notification, quit iTerm2 normally within 30 seconds
+   (and, separately, kill it with kill -9), then clear the banner in
+   Notification Center, and see whether macOS launches iTerm2. Dismissal
+   from Notification Center was also not checked by hand. Nothing is
+   blocked meanwhile; it needs a test VM of your choosing.
 
 ## Needs a decision
 

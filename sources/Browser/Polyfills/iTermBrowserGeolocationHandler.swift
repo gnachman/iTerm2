@@ -103,7 +103,7 @@ class iTermBrowserGeolocationHandler: NSObject {
             pendingPermissionRequests[origin] = continuation
             if let existingContinuation {
                 existingContinuation.resume(returning: false)
-                RLog("Cancelled existing permission request from origin: \(origin)")
+                RLog("Cancelled existing permission request from origin: \(redacted: origin)")
             }
             
 
@@ -194,7 +194,8 @@ class iTermBrowserGeolocationHandler: NSObject {
         do {
             _ = try await webView.safelyEvaluateJavaScript(iife(jsCode), in: frame, contentWorld: .page)
         } catch {
-            RLog("Error pushing geolocation permission state: \(error)")
+            // The error's user info can hold the frame's URL.
+            RLog("Error pushing geolocation permission state: \(redacted: error, or: (error as NSError).code)")
         }
     }
 
@@ -334,7 +335,8 @@ extension iTermBrowserGeolocationHandler {
         do {
             _ = try await webView.safelyEvaluateJavaScript(iife(jsCode), in: frame, contentWorld: .page)
         } catch {
-            RLog("Error sending position success: \(error)")
+            // The error's user info can hold the frame's URL.
+            RLog("Error sending position success: \(redacted: error, or: (error as NSError).code)")
         }
     }
 
@@ -347,7 +349,8 @@ extension iTermBrowserGeolocationHandler {
         do {
             _ = try await webView.safelyEvaluateJavaScript(iife(jsCode), in: frame, contentWorld: .page)
         } catch {
-            RLog("Error sending position error: \(error)")
+            // The error's user info can hold the frame's URL.
+            RLog("Error sending position error: \(redacted: error, or: (error as NSError).code)")
         }
     }
 
@@ -416,7 +419,7 @@ extension iTermBrowserGeolocationHandler: CLLocationManagerDelegate {
             let authorized = systemAuthorizationStatus == .systemAuthorized
             for (origin, continuation) in requests {
                 continuation.resume(returning: authorized)
-                RLog("Authorization result for \(origin): \(authorized)")
+                RLog("Authorization result for \(redacted: origin): \(authorized)")
             }
         }
     }

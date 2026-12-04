@@ -260,6 +260,7 @@ extension iTermBrowserViewController {
 
     @objc
     func terminate() {
+        browserManager.webViewWillBeTornDown()
         browserManager.webView.stopLoading()
         browserManager.webView.loadHTMLString("", baseURL: URL(string: "about:empty"))
         browserManager.webView.navigationDelegate = nil
@@ -523,6 +524,12 @@ extension iTermBrowserViewController {
     // Tells the page that the user clicked a notification that the page posted.
     func webNotificationWasClicked(id notificationID: String) {
         browserManager.webNotificationWasClicked(id: notificationID)
+    }
+
+    // Tells the page that the user dismissed a notification that the page
+    // posted.
+    func webNotificationWasDismissed(id notificationID: String) {
+        browserManager.webNotificationWasDismissed(id: notificationID)
     }
 
     @objc func loadURL(_ urlString: String) {

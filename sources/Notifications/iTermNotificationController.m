@@ -34,6 +34,7 @@
 #import "iTerm2SharedARC-Swift.h"
 #import "iTermAdvancedSettingsModel.h"
 #import "NSImage+iTerm.h"
+#import "NSObject+iTerm.h"
 #import "NSWorkspace+iTerm.h"
 #import "PreferencePanel.h"
 #import "PseudoTerminal.h"
@@ -41,7 +42,6 @@
 #import "PTYTab.h"
 
 @interface iTermNotificationController ()
-- (void)notificationWasClicked:(id)clickContext;
 - (void)ensureNotificationPermissionsWithCompletion:(void (^)(BOOL granted))completion;
 @property (nonatomic, strong) NSMutableArray<void (^)(BOOL granted)> *pendingPermissionCompletions;
 @property (nonatomic, assign) BOOL checkingPermissions;
@@ -63,6 +63,10 @@
     if (self) {
         // Register as delegate for notification center
         [UNUserNotificationCenter currentNotificationCenter].delegate = self;
+        // The category of web page notifications is registered here, before
+        // any page can post one, so that the user dismissing even the first
+        // one is reported.
+        [iTermNotificationController registerWebNotificationCategory];
         _pendingPermissionCompletions = [NSMutableArray array];
         _checkingPermissions = NO;
     }
@@ -330,7 +334,7 @@
                                                                                        actions:@[action]
                                                                              intentIdentifiers:@[]
                                                                                        options:UNNotificationCategoryOptionNone];
-            [[UNUserNotificationCenter currentNotificationCenter] setNotificationCategories:[NSSet setWithObject:category]];
+            [iTermNotificationController registerNotificationCategory:category];
             content.categoryIdentifier = @"actionable";
         }
         
@@ -351,7 +355,13 @@
 
 
 - (void)notificationWasClicked:(id)clickContext {
-    RLog(@"notificationWasClicked:%@", clickContext);
+    // The user info can hold a URL or a web page's origin, so only its keys
+    // go to the retrospective log.
+    NSDictionary *clickDictionary = [NSDictionary castFrom:clickContext];
+    RLog(@"notificationWasClicked:%@",
+         RLogRedact(clickContext,
+                    [NSString stringWithFormat:@"[keys: %@]",
+                     [[clickDictionary.allKeys valueForKey:@"description"] componentsJoinedByString:@", "]]));
 
     NSString *callbackName = clickContext[@"CallbackNotificationName"];
     NSDictionary *callbackUserInfo = clickContext[@"CallbackUserInfo"];
@@ -392,7 +402,8 @@
 - (void)userNotificationCenter:(UNUserNotificationCenter *)center
 didReceiveNotificationResponse:(UNNotificationResponse *)response
          withCompletionHandler:(void (^)(void))completionHandler {
-    [self notificationWasClicked:response.notification.request.content.userInfo];
+    [self handleResponseWithActionIdentifier:response.actionIdentifier
+                                    userInfo:response.notification.request.content.userInfo];
     completionHandler();
 }
 

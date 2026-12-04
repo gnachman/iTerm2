@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>waiting</title>
+<script>
+// The page and its iframes talk only with postMessage, because a sandboxed
+// iframe has an origin of its own and cannot reach this page's objects.
+
+// Answers from the frames: a reply to a request to post goes to the waiting
+// promise, and an event (a click or close handler that ran) becomes the
+// document title, which the test watches.
+const pendingReplies = [];
+window.addEventListener('message', event => {
+    if (event.data && event.data.reply !== undefined) {
+        const resolve = pendingReplies.shift();
+        if (resolve) {
+            resolve(event.data.reply);
+        }
+    } else if (event.data && event.data.event !== undefined) {
+        document.title = event.data.event;
+    }
+});
+
+// Adds an iframe whose document is the frame-source template. A frame given
+// its document with srcdoc has this page's origin. With `sandboxed` true, the
+// frame is sandboxed without allow-same-origin, which gives it an opaque
+// origin of its own, like content embedded from another site. Resolves when
+// the frame has loaded.
+function addFrame(sandboxed) {
+    return new Promise(resolve => {
+        const frame = document.createElement('iframe');
+        if (sandboxed) {
+            frame.setAttribute('sandbox', 'allow-scripts');
+        }
+        frame.onload = () => resolve('loaded');
+        frame.srcdoc = document.getElementById('frame-source').innerHTML;
+        document.body.appendChild(frame);
+    });
+}
+
+// Asks the iframe to post a notification and resolves with its reply: the
+// notification's ID, or the permission if it was not granted.
+function postNotificationFromFrame() {
+    return new Promise(resolve => {
+        pendingReplies.push(resolve);
+        document.querySelector('iframe').contentWindow.postMessage('post', '*');
+    });
+}
+
+// Like postNotificationFromFrame, but resolves with a note instead if the
+// frame has not replied within `milliseconds`, as happens when its
+// permission request is never answered.
+function postNotificationFromFrameWithin(milliseconds) {
+    return Promise.race([
+        postNotificationFromFrame(),
+        new Promise(resolve => setTimeout(() => resolve('no answer to the permission request'), milliseconds))
+    ]);
+}
+
+// Asks the iframe to close the notification it posted last, as a page does
+// when it calls close().
+function closeNotificationInFrame() {
+    document.querySelector('iframe').contentWindow.postMessage('close', '*');
+}
+
+// Resolves with "granted" as soon as Notification.permission is "granted",
+// or with its value after `milliseconds`.
+function waitForGrantedPermission(milliseconds) {
+    return new Promise(resolve => {
+        const giveUp = setTimeout(() => resolve(Notification.permission), milliseconds);
+        const check = () => {
+            if (Notification.permission === 'granted') {
+                clearTimeout(giveUp);
+                resolve('granted');
+            } else {
+                setTimeout(check, 50);
+            }
+        };
+        check();
+    });
+}
+</script>
+</head>
+<body>
+<template id="frame-source">
+<script>
+// Asks for notification permission and posts one notification. Its click
+// and close handlers report to the parent page which ran, with the
+// notification's ID. A close is marked with whether it came before the
+// page's own automatic close, which happens 30 seconds after posting.
+let lastNotification = null;
+async function postFrameNotification() {
+    const permission = await Notification.requestPermission();
+    if (permission !== 'granted') {
+        return 'permission ' + permission;
+    }
+    const postedAt = Date.now();
+    const notification = new Notification('Frame title', { body: 'Frame body' });
+    const id = notification._iTermNotificationId;
+    lastNotification = notification;
+    notification.onclick = () => {
+        parent.postMessage({ event: 'frame onclick ' + id }, '*');
+    };
+    notification.onclose = () => {
+        const when = Date.now() - postedAt < 25000 ? 'before' : 'after';
+        parent.postMessage({ event: 'frame onclose ' + id + ' ' + when + ' auto-close' }, '*');
+    };
+    return id;
+}
+window.addEventListener('message', async event => {
+    if (event.data === 'post') {
+        let reply;
+        try {
+            reply = await postFrameNotification();
+        } catch (error) {
+            reply = 'error ' + error.name;
+        }
+        parent.postMessage({ reply: reply }, '*');
+    } else if (event.data === 'close' && lastNotification) {
+        lastNotification.close();
+    }
+});
+</script>
+</template>
+Web notification frame test
+</body>
+</html>

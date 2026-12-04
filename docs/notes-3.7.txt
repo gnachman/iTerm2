@@ -894,3 +894,13 @@ Bug Fixes:
 - Making text smaller could make a special
   exception font with its own size suddenly
   large. Its size now stops at 2 points.
+- In a browser session, an iframe could not
+  post notifications, because its request for
+  permission never got an answer. It now can if
+  it is from the page’s own site, and a click on
+  its notification runs its handler; an iframe
+  from another site is refused, as in other
+  browsers. Dismissing a web page’s notification
+  now runs the page’s close handler, and a page
+  that was already allowed to post notifications
+  is told so when it loads.

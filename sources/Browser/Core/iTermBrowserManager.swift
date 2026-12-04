@@ -98,7 +98,7 @@ class iTermBrowserManager: NSObject, WKURLSchemeHandler, WKScriptMessageHandler 
     private(set) var favicon: NSImage?
     private var _findManager = iTermBrowserFindManager.create()
     private var adblockManager: iTermBrowserAdblockManager?
-    private var notificationHandler: iTermBrowserNotificationHandler?
+    private(set) var notificationHandler: iTermBrowserNotificationHandler?
     private var hoverLinkHandler = iTermBrowserHoverLinkHandler()
     private(set) var copyModeHandler = iTermBrowserCopyModeHandler.create()
     let passwordWriter = iTermBrowserPasswordWriter()
@@ -568,7 +568,7 @@ class iTermBrowserManager: NSObject, WKURLSchemeHandler, WKScriptMessageHandler 
         let containsOrigin = await checkWebViewContainsOrigin(origin)
         
         if containsOrigin {
-            RLog("Reloading browser session \(sessionGuid) due to revoked permission for origin: \(origin)")
+            RLog("Reloading browser session \(sessionGuid) due to revoked permission for origin: \(redacted: origin)")
             reload()
         }
     }
@@ -667,6 +667,19 @@ class iTermBrowserManager: NSObject, WKURLSchemeHandler, WKScriptMessageHandler 
     // Tells the page that the user clicked a notification that the page posted.
     func webNotificationWasClicked(id notificationID: String) {
         notificationHandler?.notificationWasClicked(id: notificationID, webView: webView)
+    }
+
+    // Tells the page that the user dismissed a notification that the page
+    // posted.
+    func webNotificationWasDismissed(id notificationID: String) {
+        notificationHandler?.notificationWasDismissed(id: notificationID, webView: webView)
+    }
+
+    // Forgets which frames posted the page's notifications and removes those
+    // notifications from Notification Center, because the web view and all
+    // its frames are about to go away.
+    func webViewWillBeTornDown() {
+        notificationHandler?.forgetPostingFrames()
     }
 
     func loadURL(_ urlString: String) {
@@ -1300,6 +1313,11 @@ extension iTermBrowserManager: WKNavigationDelegate {
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
         basicAuth.didCommit(navigation)
 
+        // The old page's frames are gone, so nothing can handle a click on or
+        // a dismissal of the notifications it posted. Forget which frames
+        // posted them and remove them from Notification Center.
+        notificationHandler?.forgetPostingFrames()
+
         // URL is now committed, update UI
         notifyDelegateOfUpdates()
         
@@ -1343,13 +1361,18 @@ extension iTermBrowserManager: WKNavigationDelegate {
             delegate?.browserManager(self, didUpdateBackgroundColor: color)
         }
 
-        // Update permission states for geolocation
+        // Update permission states for geolocation and notifications
         if let url = webView.url {
             let originString = iTermBrowserPermissionManager.normalizeOrigin(from: url)
             Task {
                 await iTermBrowserGeolocationHandler.instance(for: user)?.updatePermissionState(
                     for: originString,
                     webView: self.webView)
+            }
+            if let notificationHandler {
+                Task {
+                    await notificationHandler.updatePermissionState(for: originString, webView: self.webView)
+                }
             }
         }
 
