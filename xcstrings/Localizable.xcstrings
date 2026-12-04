@@ -1184106,270 +1184106,6 @@
         }
       }
     },
-    "Settings.Navigation.Profiles.Advanced" : {
-      "comment" : "Title of Profiles › Advanced in the Settings sidebar",
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Avançat"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pokročilé"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Avanceret"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Erweitert"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Προηγμένα"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Advanced"
-          }
-        },
-        "en-AU" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Advanced"
-          }
-        },
-        "en-CA" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Advanced"
-          }
-        },
-        "en-GB" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Advanced"
-          }
-        },
-        "en-IN" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Advanced"
-          }
-        },
-        "en-PH" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Advanced"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Avanzado"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Avanzado"
-          }
-        },
-        "es-US" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Avanzado"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lisävalinnat"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Avancé"
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Avancé"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "एडवांस"
-          }
-        },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Napredno"
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Haladó"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lanjutan"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Avanzate"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "詳細"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "고급"
-          }
-        },
-        "ms" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lanjutan"
-          }
-        },
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Avansert"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Geavanceerd"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zaawansowane"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Avançado"
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Avançado"
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Avansat"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Дополнительно"
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rozšírené"
-          }
-        },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Napredno"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Avancerat"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ขั้นสูง"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gelişmiş"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Додатково"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nâng cao"
-          }
-        },
-        "yue-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "高级"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "進階"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "高级"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "進階"
-          }
-        }
-      }
-    },
     "Settings.Navigation.Profiles.AutomaticSwitching" : {
       "comment" : "Title of Profiles › Automatic Switching (automatic profile switching rules) in the Settings sidebar",
       "extractionState" : "extracted_with_value",
@@ -1186478,6 +1186214,270 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "工作階段"
+          }
+        }
+      }
+    },
+    "Settings.Navigation.Profiles.SmartSelection" : {
+      "comment" : "Title of Profiles › Smart Selection in the Settings sidebar",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Smart Selection"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selecció intel·ligent"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chytrý výběr"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Smart markering"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intelligente Auswahl"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Έξυπνη επιλογή"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Smart Selection"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Smart Selection"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Smart Selection"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Smart Selection"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Smart Selection"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selección inteligente"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selección inteligente"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selección inteligente"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Älykäs valinta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sélection intelligente"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sélection intelligente"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "स्मार्ट चयन"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pametni odabir"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intelligens kijelölés"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pilihan Pintar"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selezione intelligente"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スマート選択"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "스마트 선택"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pilihan Pintar"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Smart markering"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slimme selectie"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inteligentne zaznaczanie"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seleção inteligente"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seleção inteligente"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selecție inteligentă"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Умное выделение"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inteligentný výber"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pametni izbor"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Smart markering"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การเลือกอัจฉริยะ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Akıllı Seçim"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Розумний вибір"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chọn thông minh"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "智能选择"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "智慧型選取"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "智能选择"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "智慧型選取"
           }
         }
       }
@@ -1273718,6 +1273718,270 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "若工作階段在啟動後立即結束，且已啟用此設定，則保持其打開，以便查看發生了什麼問題。"
+          }
+        }
+      }
+    },
+    "Settings.Profiles.SmartSelection.Help" : {
+      "comment" : "Help for smart selection",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Quadruple-clicking selects the text around the click that best matches one of these rules, like a URL, an email address or a file path. A rule’s actions are offered in the context menu when you right-click text it matches."
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fer quatre clics selecciona el text al voltant del clic que millor coincideix amb una d’aquestes regles, com ara un URL, una adreça electrònica o un camí de fitxer. Les accions d’una regla s’ofereixen al menú contextual quan feu clic amb el botó dret sobre text que hi coincideix."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Čtyřnásobné kliknutí vybere text kolem místa kliknutí, který nejlépe odpovídá některému z těchto pravidel, například URL, e-mailovou adresu nebo cestu k souboru. Akce pravidla se nabízejí v místní nabídce, když klepnete pravým tlačítkem na text, kterému odpovídá."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Et firedobbelt klik vælger den tekst omkring klikket, der passer bedst til en af disse regler, f.eks. en URL, en e-mailadresse eller en filsti. En regels handlinger tilbydes i genvejsmenuen, når du højreklikker på tekst, den passer til."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Vierfachklick wählt den Text um die Klickstelle aus, der am besten zu einer dieser Regeln passt, etwa eine URL, eine E-Mail-Adresse oder einen Dateipfad. Die Aktionen einer Regel werden im Kontextmenü angeboten, wenn du mit der rechten Maustaste auf passenden Text klickst."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Με τετραπλό κλικ επιλέγεται το κείμενο γύρω από το κλικ που ταιριάζει καλύτερα σε έναν από αυτούς τους κανόνες, όπως ένα URL, μια διεύθυνση email ή μια διαδρομή αρχείου. Οι ενέργειες ενός κανόνα προσφέρονται στο μενού συντόμευσης όταν κάνετε δεξί κλικ σε κείμενο που ταιριάζει."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al hacer cuatro clics se selecciona el texto alrededor del clic que mejor coincide con una de estas reglas, como una URL, una dirección de correo electrónico o una ruta de archivo. Las acciones de una regla se ofrecen en el menú contextual al hacer clic derecho en un texto que coincide con ella."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al hacer cuatro clics se selecciona el texto alrededor del clic que mejor coincide con una de estas reglas, como una URL, una dirección de correo electrónico o una ruta de archivo. Las acciones de una regla se ofrecen en el menú contextual al hacer clic derecho en un texto que coincide con ella."
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al hacer cuatro clics se selecciona el texto alrededor del clic que mejor coincide con una de estas reglas, como una URL, una dirección de correo electrónico o una ruta de archivo. Las acciones de una regla se ofrecen en el menú contextual al hacer clic derecho en un texto que coincide con ella."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nelinkertainen osoitus valitsee osoituskohdan ympäriltä tekstin, joka vastaa parhaiten jotakin näistä säännöistä, kuten URL-osoitteen, sähköpostiosoitteen tai tiedostopolun. Säännön toiminnot tarjotaan pikavalikossa, kun napsautat sitä vastaavaa tekstiä hiiren oikealla painikkeella."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un quadruple-clic sélectionne le texte autour du clic qui correspond le mieux à l’une de ces règles, comme une URL, une adresse e-mail ou un chemin de fichier. Les actions d’une règle sont proposées dans le menu contextuel lorsque vous faites un clic droit sur un texte qu’elle reconnaît."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un quadruple-clic sélectionne le texte autour du clic qui correspond le mieux à l’une de ces règles, comme une URL, une adresse courriel ou un chemin de fichier. Les actions d’une règle sont proposées dans le menu contextuel lorsque vous faites un clic droit sur un texte qu’elle reconnaît."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "चार बार क्लिक करने पर क्लिक के आस-पास का वह टेक्स्ट चुना जाता है जो इनमें से किसी नियम से सबसे अच्छा मेल खाता है, जैसे URL, ईमेल पता या फ़ाइल पथ। जिस टेक्स्ट से कोई नियम मेल खाता है उस पर राइट-क्लिक करने पर उस नियम की क्रियाएँ संदर्भ मेनू में दिखती हैं।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Četverostruki klik odabire tekst oko mjesta klika koji najbolje odgovara jednom od ovih pravila, poput URL-a, adrese e-pošte ili putanje datoteke. Radnje pravila nude se u kontekstnom izborniku kada desnom tipkom kliknete tekst kojem odgovara."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Négyszeres kattintással a kattintás körüli szöveg jelölődik ki, amely a legjobban illeszkedik valamelyik szabályhoz, például egy URL, e-mail-cím vagy fájlútvonal. Egy szabály műveletei a helyi menüben jelennek meg, ha jobb gombbal a hozzá illeszkedő szövegre kattint."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klik empat kali memilih teks di sekitar klik yang paling cocok dengan salah satu aturan ini, seperti URL, alamat email, atau jalur file. Tindakan suatu aturan ditawarkan di menu konteks saat Anda mengeklik kanan teks yang cocok dengannya."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un quadruplo clic seleziona il testo attorno al clic che corrisponde meglio a una di queste regole, come un URL, un indirizzo email o un percorso di file. Le azioni di una regola sono proposte nel menu contestuale quando fai clic destro su un testo che vi corrisponde."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "4回クリックすると、クリック位置の周りでこれらのルールのいずれかに最もよく一致するテキスト（URL、メールアドレス、ファイルパスなど）が選択されます。ルールに一致するテキストを右クリックすると、そのルールのアクションがコンテキストメニューに表示されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "네 번 클릭하면 클릭한 위치 주변에서 이 규칙 중 하나와 가장 잘 일치하는 텍스트(URL, 이메일 주소, 파일 경로 등)가 선택됩니다. 규칙과 일치하는 텍스트를 오른쪽 클릭하면 컨텍스트 메뉴에 해당 규칙의 동작이 표시됩니다."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klik empat kali memilih teks di sekitar klik yang paling sepadan dengan salah satu peraturan ini, seperti URL, alamat e-mel atau laluan fail. Tindakan sesuatu peraturan ditawarkan dalam menu konteks apabila anda mengklik kanan teks yang sepadan dengannya."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Et firedobbelt klikk merker teksten rundt klikket som passer best med en av disse reglene, for eksempel en URL, en e-postadresse eller en filbane. En regels handlinger tilbys i kontekstmenyen når du høyreklikker på tekst den passer med."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Met viermaal klikken selecteer je de tekst rond de klik die het best overeenkomt met een van deze regels, zoals een URL, een e-mailadres of een bestandspad. De acties van een regel worden aangeboden in het contextuele menu wanneer je met de rechtermuisknop klikt op tekst die ermee overeenkomt."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Czterokrotne kliknięcie zaznacza tekst wokół kliknięcia, który najlepiej pasuje do jednej z tych reguł, na przykład URL, adres e-mail lub ścieżkę pliku. Akcje reguły są dostępne w menu kontekstowym po kliknięciu prawym przyciskiem pasującego do niej tekstu."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clicar quatro vezes seleciona o texto ao redor do clique que melhor corresponde a uma destas regras, como uma URL, um endereço de e-mail ou um caminho de arquivo. As ações de uma regra são oferecidas no menu de contexto ao clicar com o botão direito em um texto que corresponde a ela."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clicar quatro vezes seleciona o texto à volta do clique que melhor corresponde a uma destas regras, como um URL, um endereço de e-mail ou um caminho de ficheiro. As ações de uma regra são apresentadas no menu de contexto ao clicar com o botão direito num texto que lhe corresponde."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un clic de patru ori selectează textul din jurul clicului care se potrivește cel mai bine uneia dintre aceste reguli, cum ar fi un URL, o adresă de e-mail sau o cale de fișier. Acțiunile unei reguli sunt oferite în meniul contextual când faceți clic dreapta pe un text care i se potrivește."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Четырёхкратный щелчок выделяет текст вокруг места щелчка, который лучше всего соответствует одному из этих правил, например URL, адрес электронной почты или путь к файлу. Действия правила предлагаются в контекстном меню при щелчке правой кнопкой по соответствующему ему тексту."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Štvornásobné kliknutie vyberie text okolo miesta kliknutia, ktorý najlepšie zodpovedá niektorému z týchto pravidiel, napríklad URL, e-mailovú adresu alebo cestu k súboru. Akcie pravidla sa ponúkajú v kontextovej ponuke, keď kliknete pravým tlačidlom na text, ktorému zodpovedá."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Štirikratni klik izbere besedilo okoli mesta klika, ki se najbolje ujema z enim od teh pravil, na primer URL, e-poštni naslov ali pot do datoteke. Dejanja pravila so na voljo v kontekstnem meniju, ko z desno tipko kliknete besedilo, s katerim se ujema."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ett fyrdubbelklick markerar den text runt klicket som bäst matchar en av dessa regler, till exempel en URL, en e-postadress eller en filsökväg. En regels åtgärder visas i kontextmenyn när du högerklickar på text som den matchar."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การคลิกสี่ครั้งจะเลือกข้อความรอบจุดที่คลิกซึ่งตรงกับกฎข้อใดข้อหนึ่งเหล่านี้มากที่สุด เช่น URL ที่อยู่อีเมล หรือพาธไฟล์ การทำงานของกฎจะแสดงในเมนูบริบทเมื่อคุณคลิกขวาที่ข้อความที่ตรงกับกฎนั้น"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dört kez tıklamak, tıklanan yerin çevresinde bu kurallardan birine en iyi uyan metni seçer; örneğin bir URL, e-posta adresi veya dosya yolu. Bir kuralın eylemleri, ona uyan metne sağ tıkladığınızda bağlam menüsünde sunulur."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чотирикратне клацання виділяє текст навколо місця клацання, який найкраще відповідає одному з цих правил, наприклад URL, адресу електронної пошти або шлях до файлу. Дії правила пропонуються в контекстному меню, коли ви клацаєте правою кнопкою на відповідному тексті."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bấm bốn lần sẽ chọn văn bản quanh vị trí bấm khớp nhất với một trong các quy tắc này, chẳng hạn URL, địa chỉ email hoặc đường dẫn tệp. Các hành động của một quy tắc được đưa ra trong menu ngữ cảnh khi bạn bấm chuột phải vào văn bản khớp với quy tắc đó."
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连按四次会选中点按位置周围最符合其中一条规则的文本，例如 URL、电子邮件地址或文件路径。右键点按与某条规则匹配的文本时，上下文菜单中会提供该规则的操作。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "連按四次會選取點按位置周圍最符合其中一條規則的文字，例如 URL、電郵地址或檔案路徑。右鍵點按與某條規則相符的文字時，快速選單中會提供該規則的動作。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连按四次会选中点按位置周围最符合其中一条规则的文本，例如 URL、电子邮件地址或文件路径。右键点按与某条规则匹配的文本时，上下文菜单中会提供该规则的操作。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "連按四次會選取點按位置周圍最符合其中一條規則的文字，例如 URL、電子郵件地址或檔案路徑。右鍵點按與某條規則相符的文字時，快速選單中會提供該規則的動作。"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quadruple-clicking selects the text around the click that best matches one of these rules, like a URL, an email address or a file path. A rule’s actions are offered in the context menu when you right-click text it matches."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quadruple-clicking selects the text around the click that best matches one of these rules, like a URL, an email address or a file path. A rule’s actions are offered in the context menu when you right-click text it matches."
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quadruple-clicking selects the text around the click that best matches one of these rules, like a URL, an email address or a file path. A rule’s actions are offered in the context menu when you right-click text it matches."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quadruple-clicking selects the text around the click that best matches one of these rules, like a URL, an email address or a file path. A rule’s actions are offered in the context menu when you right-click text it matches."
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quadruple-clicking selects the text around the click that best matches one of these rules, like a URL, an email address or a file path. A rule’s actions are offered in the context menu when you right-click text it matches."
           }
         }
       }

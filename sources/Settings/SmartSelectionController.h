@@ -52,6 +52,9 @@ extern const double SmartSelectionVeryHighPrecision;
 @property (nonatomic) BOOL hasSelection;
 @property (nonatomic, weak) IBOutlet id<SmartSelectionDelegate> delegate;
 @property (nonatomic, readonly) NSArray<NSDictionary *> *rules;
+// The window the panel's content is shown in, when it's moved out of the panel into another
+// window (the new Settings window's page). Sheets and alerts go there. Nil: the panel.
+@property (nonatomic, weak) NSWindow *hostWindow;
 
 + (BOOL)logDebugInfo;
 + (double)precisionInRule:(NSDictionary *)rule;
@@ -64,6 +67,11 @@ extern const double SmartSelectionVeryHighPrecision;
 - (IBAction)help:(id)sender;
 - (IBAction)logDebugInfoChanged:(id)sender;
 - (IBAction)editActions:(id)sender;
+- (IBAction)closeSmartSelectionSheet:(id)sender;
+- (IBAction)undo:(id)sender;
+- (IBAction)redo:(id)sender;
+- (BOOL)validateMenuItem:(NSMenuItem *)menuItem;
 - (void)windowWillOpen;
+- (void)reloadData;
 
 @end

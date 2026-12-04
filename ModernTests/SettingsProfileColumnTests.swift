@@ -245,11 +245,11 @@ final class SettingsProfileColumnTests: XCTestCase {
         let controller = makeController(makeModel())
         var opened = [SettingsClassicLocation]()
         controller.openClassic = { opened.append($0) }
-        controller.select(identifierPath: ["profiles", "profiles.advanced"])
+        controller.select(identifierPath: ["profiles", "profiles.keys", "profiles.keys.keyBindings"])
         let placeholder = try XCTUnwrap(controller.content.shown as? SettingsPlaceholderViewController)
         _ = placeholder.view
         placeholder.button?.performClick(nil)
-        XCTAssertEqual(opened, [.inProfile(terminalGuid, .setting("Snippets Filter"))])
+        XCTAssertEqual(opened, [.inProfile(terminalGuid, .pane(.profiles))])
     }
 
     /// Choosing a profile with the keyboard keeps focus in the list; text being edited on the

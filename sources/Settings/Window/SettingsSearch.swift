@@ -51,7 +51,16 @@ final class ClassicSettingsSearch: SettingsSearching {
         "ProfilesTerminalPreferencesViewController": ["profiles", "profiles.terminal"],
         "ProfilesSessionPreferencesViewController": ["profiles", "profiles.session"],
         "ProfilesKeysPreferencesViewController": ["profiles", "profiles.keys"],
-        "ProfilesAdvancedPreferencesViewController": ["profiles", "profiles.advanced"],
+        "ProfilesAdvancedPreferencesViewController": ["profiles"],
+    ]
+
+    /// Classic Profiles › Advanced controls that have pages of their own in the new window, by
+    /// their search index identifiers, with the page's node for each.
+    static let movedClassicDocuments = [
+        "NoUserDefaultTriggers": "triggers.editor",
+        "NoUserDefaultSmartSelection": "smartSelection.editor",
+        "NoUserDefaultAutomaticProfileSwitching": "automaticSwitching.rules",
+        "NoUserDefaultSemanticHistory": "semanticHistory.editor",
     ]
 
     /// The types of profile whose settings are found (as the classic window finds those of the
@@ -94,7 +103,7 @@ final class ClassicSettingsSearch: SettingsSearching {
     /// Where a document is in the navigation, or nil if it can't be found (which a test checks
     /// doesn't happen).
     func result(for document: iTermPreferencesSearchDocument, in panel: PreferencePanel) -> SettingsSearchResult? {
-        if let (location, binding) = convertedPage(for: document.identifier) {
+        if let (location, binding) = convertedPage(for: Self.movedClassicDocuments[document.identifier] ?? document.identifier) {
             return SettingsSearchResult(title: document.displayName,
                                         identifierPath: location.identifierPath,
                                         key: document.identifier,
@@ -129,6 +138,9 @@ final class ClassicSettingsSearch: SettingsSearching {
         var result = [String: (SettingsCategory.Location, String)]()
         for location in tree.flatMap(\.pages) {
             location.page.init().define().walk { visit in
+                if case .custom = visit.node.kind, let id = visit.node.identifier, result[id] == nil {
+                    result[id] = (location, id)
+                }
                 guard let binding = visit.node.binding else {
                     return
                 }

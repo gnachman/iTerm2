@@ -184,7 +184,8 @@ final class SettingsSearchTests: XCTestCase {
         }
         // Places below the top level are matched by title (the top level is placed by pane).
         // Places split out of the classic Advanced tab have no classic tab of their own.
-        let newPlaces: Set<String> = [ProfilesAutomaticSwitchingPage.identifier, ProfilesTriggersPage.identifier, ProfilesSemanticHistoryPage.identifier]
+        let newPlaces: Set<String> = [ProfilesAutomaticSwitchingPage.identifier, ProfilesTriggersPage.identifier,
+                                      ProfilesSemanticHistoryPage.identifier, ProfilesSmartSelectionPage.identifier]
         var mismatches = [String]()
         func check(_ places: [SettingsCategory], depth: Int) {
             for place in places {

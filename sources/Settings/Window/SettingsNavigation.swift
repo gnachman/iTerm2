@@ -49,9 +49,9 @@ enum SettingsNavigation {
                 classic("profiles.keys.keyBindings", LocalizedStringResource("Settings.Navigation.Profiles.Keys.KeyBindings", defaultValue: "Key Bindings", comment: "Title of Profiles › Keys › Key Bindings in the Settings sidebar"), .pane(.profiles)),
             ]),
             .page(ProfilesTriggersPage.self),
+            .page(ProfilesSmartSelectionPage.self).visible(when: .profileType(.terminal)),
             .page(ProfilesSemanticHistoryPage.self).visible(when: .profileType(.terminal)),
             .page(ProfilesAutomaticSwitchingPage.self).visible(when: .profileType(.terminal)),
-            classic("profiles.advanced", LocalizedStringResource("Settings.Navigation.Profiles.Advanced", defaultValue: "Advanced", comment: "Title of Profiles › Advanced in the Settings sidebar"), .setting("Snippets Filter")),
         ]),
         .category("keys", LocalizedStringResource("Settings.Navigation.Keys", defaultValue: "Keys", comment: "Title of the Keys category in the Settings sidebar"), icon: .keyboard, [
             classic("keys.keyBindings", LocalizedStringResource("Settings.Navigation.Keys.KeyBindings", defaultValue: "Key Bindings", comment: "Title of Keys › Key Bindings in the Settings sidebar"), .setting("LanguageAgnosticKeyBindings")),
@@ -104,9 +104,9 @@ enum SettingsNavigation {
         "profiles.session": .menubarRectangle,
         "profiles.keys": .keyboard,
         ProfilesAutomaticSwitchingPage.identifier: .arrowTriangleSwap,
-        "profiles.advanced": .wrenchAndScrewdriver,
         ProfilesTriggersPage.identifier: .bolt,
         ProfilesSemanticHistoryPage.identifier: .cursorarrowClick2,
+        ProfilesSmartSelectionPage.identifier: .textCursor,
     ]
 
     /// A place under Profiles is found by a setting every profile type it's for has (so the
