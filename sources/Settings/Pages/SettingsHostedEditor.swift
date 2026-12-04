@@ -52,6 +52,14 @@ final class SettingsHostedEditor: NSView, SettingsFormCustomView, SettingsFormSt
         }
     }
 
+    override func viewWillMove(toWindow newWindow: NSWindow?) {
+        if newWindow == nil {
+            // The editor's undo is for what it shows: not to be done from another page.
+            window?.undoManager?.removeAllActions(withTarget: viewController)
+        }
+        super.viewWillMove(toWindow: newWindow)
+    }
+
     func refresh(in context: SettingsNodeContext, enabled: Bool) {
         // Most editors show their own model and keep themselves up to date.
         lastContext = context
@@ -141,3 +149,31 @@ final class WorkgroupsPage: SettingsPage {
         ]
     }
 }
+
+/// Settings › Arrangements › Arrangements: saved window arrangements, a preview of the one
+/// selected, and which opens by default. The classic Arrangements tab's editor
+/// (WindowArrangementsEditor.xib), in the new window.
+final class ArrangementsPage: SettingsPage {
+    static let identifier = "arrangements.arrangements"
+    static let title = LocalizedStringResource("Settings.Navigation.Arrangements.Arrangements",
+                                               defaultValue: "Arrangements",
+                                               comment: "Title of Arrangements › Arrangements in the Settings sidebar")
+    static let scope = SettingReference.Scope.global
+
+    init() {}
+
+    func define() -> [SettingsNode] {
+        [
+            .section([
+                .custom(id: "arrangements.editor") { _ in
+                    let controller = WindowArrangements()
+                    return SettingsHostedEditor(viewController: controller) { container in
+                        controller.loadEditor(intoContainer: container)
+                    }
+                }
+                .fillsHeight(minimum: 300),
+            ]),
+        ]
+    }
+}
+

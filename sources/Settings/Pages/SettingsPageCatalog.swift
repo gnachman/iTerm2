@@ -33,6 +33,7 @@ enum SettingsPageCatalog {
         WorkgroupsPage.self,
         ProfilesKeyBindingsPage.self,
         KeysKeyBindingsPage.self,
+        ArrangementsPage.self,
     ]
 
     static func page(identifier: String) -> SettingsPage.Type? {

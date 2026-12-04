@@ -67,6 +67,62 @@ final class SettingsHostedEditorTests: XCTestCase {
         XCTAssertNotNil(all(editor).first { $0 is NSTableView })
     }
 
+    /// Arrangements: the classic editor's XIB, loaded by a WindowArrangements of the page's own,
+    /// filling the page with its list and preview.
+    func testArrangements() throws {
+        let (controller, window) = show(ArrangementsPage(), height: 700)
+        defer {
+            window.close()
+        }
+        let editor = try XCTUnwrap(controller.form?.control(forNodeIdentifier: "arrangements.editor") as? SettingsHostedEditor)
+        XCTAssertGreaterThan(editor.frame.height, 500)
+        let arrangements = try XCTUnwrap(editor.viewController as? WindowArrangements)
+        let table = try XCTUnwrap(arrangements.value(forKey: "tableView_") as? NSTableView)
+        XCTAssertTrue(table.isDescendant(of: editor))
+        let preview = try XCTUnwrap(arrangements.value(forKey: "previewView_") as? NSView)
+        XCTAssertLessThanOrEqual(preview.convert(preview.bounds, to: editor).maxX, editor.bounds.width + 1, "The preview fits")
+        XCTAssertGreaterThan(table.enclosingScrollView!.frame.height, 400, "The list is as tall as the page allows")
+        // The preview grows with the page.
+        let before = preview.frame.size
+        window.setContentSize(NSSize(width: 785, height: 900))
+        window.layoutIfNeeded()
+        window.layoutIfNeeded()
+        XCTAssertEqual(preview.frame.height, before.height + 200, accuracy: 2, "The preview grows with the page")
+    }
+
+    /// Leaving the page forgets the editor's undo: it isn't for another page.
+    func testUndoIsForgottenWhenLeavingThePage() throws {
+        let (controller, window) = show(ActionsPage(), height: 700)
+        defer {
+            window.close()
+        }
+        let editor = try XCTUnwrap(controller.form?.control(forNodeIdentifier: "actions.editor") as? SettingsHostedEditor)
+        let undoManager = try XCTUnwrap(window.undoManager)
+        undoManager.groupsByEvent = false
+        undoManager.beginUndoGrouping()
+        undoManager.registerUndo(withTarget: editor.viewController) { _ in }
+        undoManager.endUndoGrouping()
+        XCTAssertTrue(undoManager.canUndo)
+        window.contentView = nil
+        XCTAssertFalse(undoManager.canUndo)
+    }
+
+    /// The classic window's Arrangements tab loads the same editor.
+    func testClassicArrangementsTab() throws {
+        let model = SettingsTestPanel.makeProfileModel()
+        let connected: Bool = SettingsTestPanel.withPanel(profileModel: model) { panel in
+            let arrangements = panel.arrangements()
+            guard let table = arrangements.value(forKey: "tableView_") as? NSView else {
+                return false
+            }
+            guard let container = arrangements.value(forKey: "_arrangementsContainer") as? NSView else {
+                return false
+            }
+            return table.isDescendant(of: container)
+        }
+        XCTAssertTrue(connected)
+    }
+
     /// Not shorter than its minimum: the page scrolls instead.
     func testMinimumHeight() throws {
         let (controller, window) = show(ActionsPage(), height: 150)

@@ -65,7 +65,7 @@ enum SettingsNavigation {
             classic("pointer.bindings", LocalizedStringResource("Settings.Navigation.Pointer.Bindings", defaultValue: "Bindings", comment: "Title of Pointer › Bindings in the Settings sidebar"), .pane(.pointer)),
         ]),
         .category("arrangements", LocalizedStringResource("Settings.Navigation.Arrangements", defaultValue: "Arrangements", comment: "Title of the Arrangements category in the Settings sidebar"), icon: .rectangle3Group, [
-            classic("arrangements.arrangements", LocalizedStringResource("Settings.Navigation.Arrangements.Arrangements", defaultValue: "Arrangements", comment: "Title of Arrangements › Arrangements in the Settings sidebar"), .pane(.arrangements)),
+            .page(ArrangementsPage.self),
             .page(WorkgroupsPage.self),
         ]),
         // The classic window's Shortcuts pane has these as tabs.

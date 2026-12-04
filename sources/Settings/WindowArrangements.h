@@ -16,6 +16,11 @@
 
 + (WindowArrangements *)sharedInstance;
 
+// Loads the arrangements editor (the list of arrangements, a preview and buttons, in
+// WindowArrangementsEditor.xib) into `container`, filling it. The classic Settings window's
+// instance does this itself; the new window's page makes its own instance and calls this.
+- (void)loadEditorIntoContainer:(NSView *)container;
+
 + (int)count;
 
 + (void)setArrangement:(NSArray *)arrangement withName:(NSString *)name;
