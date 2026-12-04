@@ -812,3 +812,10 @@ Bug Fixes:
   then jumped to its regular weight. It is now
   bold only while the cursor is brighter than
   white.
+- If you set a coprocess to run when files are
+  dropped into a terminal window, dropping files
+  into a remote session showed the Paste File
+  dialog instead of running it. The Paste File
+  dialog also offers to run that coprocess now.
+  Issue 13254. Thanks to ChristmasZCY for the
+  fix.
