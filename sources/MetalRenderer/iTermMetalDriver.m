@@ -1706,6 +1706,16 @@ panelReservationPoints:(CGFloat)panelReservationPoints {
         info.color = cursorInfo.boxTextColor;
         info.color.w = 1;
         info.enabled = 1;
+        // The character on an opaque cursor is not HDR text. While the cursor fades with
+        // Smooth Blink, the boost comes back as the cursor fades out. Whether it may be boosted
+        // is decided against the cell's own background, as for the same character without a
+        // cursor (iTermPIUHDREligible), so the decision does not change during the fade.
+        // This reads the HDR info, so -configureHDRTextForTextState:frameData: runs first.
+        const vector_float4 cellBackground = cursorInfo.backgroundColor;
+        const CGFloat cellComponents[3] = { cellBackground.x, cellBackground.y, cellBackground.z };
+        info.hdrGain = [iTermHDRTextUnderFadingCursor gainForTextGain:textState.hdrTextInfo.gain
+                                                            fadeAlpha:cursorInfo.fadeAlpha
+                                                       cellBackground:cellComponents];
     }
     textState.cursorTextInfo = info;
     [textState setCursorRow:coord.y
@@ -1769,10 +1779,10 @@ panelReservationPoints:(CGFloat)panelReservationPoints {
 
     iTermMetalIMEInfo *imeInfo = frameData.perFrameState.imeInfo;
 
+    [self configureHDRTextForTextState:textState frameData:frameData];
     [self configureCursorTextForTextState:textState
                                 frameData:frameData
                  drawOffscreenCommandLine:drawOffscreenCommandLine.boolValue];
-    [self configureHDRTextForTextState:textState frameData:frameData];
     textState.suppressedTopHeight = suppressedTopHeight;
     [frameData.rows enumerateObjectsUsingBlock:^(iTermMetalRowData * _Nonnull rowData, NSUInteger idx, BOOL * _Nonnull stop) {
         NSRange markedRangeOnLine = NSMakeRange(NSNotFound, 0);

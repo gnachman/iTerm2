@@ -47,20 +47,37 @@ static float3 iTermLinearToSRGB(float3 linear) {
 // "3x" means three times the light, like the HDR cursor's brightness. If the
 // brightest channel would pass the display's headroom, the whole color is scaled
 // down together instead of letting that channel clip, so the hue stays the same.
-// `eligible` is the glyph's iTermTextPIU.hdrEligible; 0 (a light cell background)
-// leaves the color unchanged.
-static float3 iTermHDRBoostTextColor(float3 encoded, float eligible, constant iTermTextHDRInfo *hdrInfo) {
-    const float gain = hdrInfo->gain;
-    if (gain <= 1.0 || eligible == 0.0) {
+// A gain of 1 or less leaves the color unchanged.
+static float3 iTermHDRBoostTextColorByGain(float3 encoded, float gain, float headroom) {
+    if (gain <= 1.0) {
         return encoded;
     }
     const float3 linear = iTermSRGBToLinear(encoded);
     const float peak = max(linear.x, max(linear.y, linear.z));
     float effectiveGain = gain;
     if (peak > 0.0) {
-        effectiveGain = min(gain, max(1.0, hdrInfo->headroom / peak));
+        effectiveGain = min(gain, max(1.0, headroom / peak));
     }
     return iTermLinearToSRGB(linear * effectiveGain);
+}
+
+// Brightens a text color outside a filled box cursor by the pane's HDR text gain.
+// `eligible` is the glyph's iTermTextPIU.hdrEligible; 0 (a light cell background)
+// leaves the color unchanged.
+static float3 iTermHDRBoostTextColor(float3 encoded, float eligible, constant iTermTextHDRInfo *hdrInfo) {
+    if (eligible == 0.0) {
+        return encoded;
+    }
+    return iTermHDRBoostTextColorByGain(encoded, hdrInfo->gain, hdrInfo->headroom);
+}
+
+// Brightens a text color inside a filled box cursor by iTermTextCursorInfo.hdrGain. The
+// driver sets that gain to 1 when text over the cursor cell's own background would not be
+// HDR text, so this needs no per-glyph eligibility test.
+static float3 iTermHDRBoostCursorTextColor(float3 encoded,
+                                           constant iTermTextCursorInfo *cursorInfo,
+                                           constant iTermTextHDRInfo *hdrInfo) {
+    return iTermHDRBoostTextColorByGain(encoded, cursorInfo->hdrGain, hdrInfo->headroom);
 }
 
 // Is a fragment at `gridPosition` inside the cell under a filled box cursor?
@@ -381,6 +398,7 @@ iTermTextFragmentShaderMonochrome(iTermTextVertexFunctionOutputMonochrome in [[s
     if (iTermTextIsUnderCursor(in.gridPosition, cursorInfo)) {
         result = cursorInfo->color;
         alphaVector = iTermAlphaVectorForTextColor(result);
+        result.xyz = iTermHDRBoostCursorTextColor(result.xyz, cursorInfo, hdrInfo);
     } else {
         result.xyz = iTermHDRBoostTextColor(result.xyz, in.hdrEligible, hdrInfo);
     }
@@ -446,7 +464,9 @@ iTermTextFragmentShaderMonochromeUnderlinedEmoji(iTermTextVertexFunctionOutput i
     // The emoji keeps its own colors, but its underline is text-colored and
     // gets the HDR boost, as in MonochromeUnderlined.
     float4 underlineColor = in.underlineColor;
-    if (!iTermTextIsUnderCursor(in.gridPosition, cursorInfo)) {
+    if (iTermTextIsUnderCursor(in.gridPosition, cursorInfo)) {
+        underlineColor.xyz = iTermHDRBoostCursorTextColor(underlineColor.xyz, cursorInfo, hdrInfo);
+    } else {
         underlineColor.xyz = iTermHDRBoostTextColor(underlineColor.xyz, in.hdrEligible, hdrInfo);
     }
     float4 result = mix(textureColor,
@@ -516,6 +536,8 @@ iTermTextFragmentShaderMonochromeUnderlined(iTermTextVertexFunctionOutput in [[s
     if (iTermTextIsUnderCursor(in.gridPosition, cursorInfo)) {
         recoloredTextColor = cursorInfo->color;
         alphaVector = iTermAlphaVectorForTextColor(recoloredTextColor);
+        recoloredTextColor.xyz = iTermHDRBoostCursorTextColor(recoloredTextColor.xyz, cursorInfo, hdrInfo);
+        underlineColor.xyz = iTermHDRBoostCursorTextColor(underlineColor.xyz, cursorInfo, hdrInfo);
     } else {
         recoloredTextColor.xyz = iTermHDRBoostTextColor(recoloredTextColor.xyz, in.hdrEligible, hdrInfo);
         underlineColor.xyz = iTermHDRBoostTextColor(underlineColor.xyz, in.hdrEligible, hdrInfo);

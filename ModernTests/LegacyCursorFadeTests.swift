@@ -404,6 +404,73 @@ class LegacyCursorFadeTests: LegacyCursorDrawingTestCase {
                     "alpha 0.002 against no cursor")
     }
 
+    // Between the ends of the fade, the character under a fading cursor with HDR Text has the
+    // color MetalHDRTextUnderFadingCursorTests holds the GPU renderer to for the same colors,
+    // gain and headroom: the mix of the text's and the cursor text's colors by the fade alpha,
+    // boosted by a gain that grows from 1 at alpha 1 to the text's gain as the alpha nears 0.
+    func testHDRTextBoostGrowsDuringTheFade() {
+        let screen = screen(withTextAtCursor: "\u{25A0}")
+        for (alpha, pinned) in MetalHDRTextUnderFadingCursorTests.pinnedCharacters {
+            let expected = MetalHDRTextUnderFadingCursorTests.expectedCharacter(alpha: alpha)
+            XCTAssertTrue(Self.close(expected, pinned, 0.002), "alpha \(alpha): \(expected), not \(pinned)")
+            let rendered = renderExtended(screen, cursor: .block, options: Options(fadeAlpha: alpha, hdrText: true))
+            let cell = cursorCell()
+            let matching = cell.filter { Self.close(rendered($0), expected, 0.02) }
+            let brightest = cell.map(rendered).max { $0.r + $0.b < $1.r + $1.b }.map { "\($0)" } ?? "missing"
+            XCTAssertGreaterThan(matching.count, 3, "alpha \(alpha): no part of the character is \(expected); the brightest pixel is \(brightest)")
+        }
+    }
+
+    // Whether HDR Text may brighten the character under a fading cursor is decided against the
+    // cell's own background, as for text without a cursor, and not against the background mixed
+    // toward the cursor's color. Under a white cursor over a black cell the character is boosted
+    // by the same growing gain as under a green one, so its brightness has no step partway
+    // through the fade: the colors are the ones MetalHDRTextUnderFadingCursorTests pins.
+    func testHDRTextUnderAWhiteCursorGrowsThroughTheFade() {
+        let screen = screen(withTextAtCursor: "\u{25A0}")
+        let white = NSColor(srgbRed: 1, green: 1, blue: 1, alpha: 1)
+        let cell = cursorCell()
+        for (alpha, pinned) in MetalHDRTextUnderFadingCursorTests.pinnedCharacters where alpha < 1 {
+            let rendered = renderExtended(screen, cursor: .block, options: Options(fadeAlpha: alpha, hdrText: true, cursorColor: white))
+            let matching = cell.filter { Self.close(rendered($0), pinned, 0.02) }
+            let brightest = cell.map(rendered).max { $0.r + $0.b < $1.r + $1.b }.map { "\($0)" } ?? "missing"
+            XCTAssertGreaterThan(matching.count, 3, "alpha \(alpha): no part of the character is \(pinned); the brightest pixel is \(brightest)")
+        }
+        // Neither end of the fade jumps: the renderer stops drawing the cursor at alpha 0.001.
+        var hidden = Options(hdrText: true, cursorColor: white)
+        hidden.cursorVisible = false
+        let none = renderExtended(screen, cursor: .block, options: hidden)
+        let nearlyGone = renderExtended(screen, cursor: .block, options: Options(fadeAlpha: 0.002, hdrText: true, cursorColor: white))
+        let steady = renderExtended(screen, cursor: .block, options: Options(fadeAlpha: 1, hdrText: true, cursorColor: white))
+        let nearlySteady = renderExtended(screen, cursor: .block, options: Options(fadeAlpha: 0.999, hdrText: true, cursorColor: white))
+        let worstAtTheEnd = cell.map { Self.difference(nearlyGone($0), none($0)) }.max() ?? 0
+        let worstAtTheStart = cell.map { Self.difference(nearlySteady($0), steady($0)) }.max() ?? 0
+        XCTAssertLessThan(worstAtTheEnd, 0.02, "alpha 0.002 against no cursor")
+        XCTAssertLessThan(worstAtTheStart, 0.02, "alpha 0.999 against the steady cursor")
+    }
+
+    // With Smart Cursor Color the cursor's fill comes from the character, and the boost of the
+    // character under the fading cursor still depends only on the cell's own background: at
+    // alpha 0.75 its solid pixels are their color without HDR Text boosted by a gain of 1.75.
+    func testHDRTextUnderAFadingSmartCursor() {
+        let screen = screen(withTextAtCursor: "\u{25A0}")
+        let alpha: CGFloat = 0.75
+        let plain = renderExtended(screen, cursor: .block, options: Options(fadeAlpha: alpha, smartCursorColor: true))
+        let hdr = renderExtended(screen, cursor: .block, options: Options(fadeAlpha: alpha, hdrText: true, smartCursorColor: true))
+        let gain = 1 + (Self.hdrHeadroom - 1) * (1 - alpha)
+        XCTAssertEqual(gain, 1.75, accuracy: 1e-9)
+        // The square's solid pixels are the ones it covers fully: white with no cursor.
+        let none = renderExtended(screen, cursor: .block, options: Options(cursorVisible: false))
+        let solid = cursorCell().filter { none($0).r > 0.995 }
+        XCTAssertGreaterThan(solid.count, 3)
+        for pixel in solid {
+            let unboosted = plain(pixel)
+            let boosted = iTermHDRTextBoostedColor(iTermSRGBColor(r: unboosted.r, g: unboosted.g, b: unboosted.b), gain, Self.hdrHeadroom)
+            let expected: RGB = (boosted.r, boosted.g, boosted.b)
+            XCTAssertTrue(Self.close(hdr(pixel), expected, 0.02), "\(pixel) is \(hdr(pixel)), not \(expected), from \(unboosted)")
+        }
+    }
+
     private func assertCellsMatch(_ a: NSBitmapImageRep,
                                   _ b: NSBitmapImageRep,
                                   _ label: String,

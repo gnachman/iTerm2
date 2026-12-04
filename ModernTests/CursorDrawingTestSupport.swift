@@ -285,6 +285,10 @@ class LegacyCursorDrawingTestCase: XCTestCase {
         var blinking = false
         // The cursor's column, or nil for cursorCoord's.
         var cursorColumn: Int32?
+        // The cursor's color, or nil for cursorColor (darkCursorColor with darkCursor).
+        var cursorColor: NSColor?
+        // Smart Cursor Color, which picks the cursor's colors from the character under it.
+        var smartCursorColor = false
     }
 
     // The headroom the HDR tests give the display, and the HDR white both renderers then draw.
@@ -334,7 +338,7 @@ class LegacyCursorDrawingTestCase: XCTestCase {
         colorMap.setColor(.black, forKey: kColorMapBackground)
         colorMap.setColor(options.foreground, forKey: kColorMapForeground)
         colorMap.minimumContrast = options.minimumContrast
-        colorMap.setColor(options.darkCursor ? Self.darkCursorColor : Self.cursorColor, forKey: kColorMapCursor)
+        colorMap.setColor(options.cursorColor ?? (options.darkCursor ? Self.darkCursorColor : Self.cursorColor), forKey: kColorMapCursor)
         colorMap.setColor(options.cursorTextColor, forKey: kColorMapCursorText)
         colorMap.setColor(Self.selectionColor, forKey: kColorMapSelection)
         colorMap.setColor(Self.selectedTextColor, forKey: kColorMapSelectedText)
@@ -408,6 +412,7 @@ class LegacyCursorDrawingTestCase: XCTestCase {
         if options.blinking {
             helper.cursorBlinking = true
         }
+        helper.useSmartCursorColor = options.smartCursorColor
         if let headroom = options.hdrHeadroom {
             helper.hdrCursorEnabled = true
             (helper as? FadingHelper)?.headroom = headroom

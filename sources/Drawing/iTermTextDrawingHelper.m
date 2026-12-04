@@ -169,6 +169,11 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
     // text) and the display's potential headroom. Set by -updateHDRTextGain.
     CGFloat _hdrTextGain;
     CGFloat _hdrTextHeadroom;
+    // YES while -drawCharacterAt:... draws the character on a filled block cursor. That method
+    // has already chosen the HDR text gain for the cursor's cell, so
+    // -drawMultipartAttributedString:... must not reset it to 1 because the color the character
+    // is drawn over (the cell's background mixed toward the cursor's fill) is light.
+    BOOL _hdrTextGainDecidedForCursorCell;
 
     // Last position of blinking cursor
     VT100GridCoord _oldCursorPosition;
@@ -2235,7 +2240,7 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
     // background (a selection, reverse video, or an app-painted color), as the
     // GPU renderer does per cell.
     const CGFloat savedHDRTextGain = _hdrTextGain;
-    if (_hdrTextGain > 1 && backgroundColor && !backgroundColor.isDark) {
+    if (_hdrTextGain > 1 && backgroundColor && !backgroundColor.isDark && !_hdrTextGainDecidedForCursorCell) {
         _hdrTextGain = 1;
     }
     const NSPoint point = initialPoint;
@@ -5416,10 +5421,12 @@ static CGRect iTermHDRTextGlyphBounds(CTFontRef font,
                           fillColor:(NSColor *)fillColor
                       virtualOffset:(CGFloat)virtualOffset {
     NSColor *displayedColor = [self displayedTextColorOfCursorCell] ?: cursorTextColor;
-    // Thin strokes and the HDR text check are decided against what is under the glyph: the cell's
-    // background mixed toward the fill by the fade alpha. At alpha 1 that is what the character on
-    // a cursor that does not fade is decided against (the fill, or nothing for a smart cursor,
-    // which counts as black), and near alpha 0 the cell's background, as in the text pass.
+    // Thin strokes are decided against what is under the glyph: the cell's background mixed
+    // toward the fill by the fade alpha. At alpha 1 that is what the character on a cursor that
+    // does not fade is decided against (the fill, or nothing for a smart cursor, which counts as
+    // black), and near alpha 0 the cell's background, as in the text pass. The HDR text gain is
+    // decided against the cell's own background instead (see
+    // -hdrTextGainForFadingCursorCharacterWithTextGain:).
     NSColor *fill = fillColor ?: [NSColor colorWithSRGBRed:0 green:0 blue:0 alpha:1];
     NSColor *under = (_cursorCellProcessedBackgroundColorForText ?
                       iTermColorMovedTowardColor(_cursorCellProcessedBackgroundColorForText, fill, _cursorFadeAlpha) :
@@ -5486,8 +5493,11 @@ static CGRect iTermHDRTextGlyphBounds(CTFontRef font,
 }
 
 // Draws the character at `coord` clipped to its cell. With `cursorStyle` it is the character on
-// a filled cursor: not HDR text, bold for an HDR cursor, and mixed with a copy drawn under it
-// while the cursor fades over a kitty image.
+// a filled cursor: drawn in the cursor's text color, bold for an HDR cursor, and mixed with a
+// copy drawn under it while the cursor fades over a kitty image. On a cursor that does not fade
+// in place it is not HDR text; on a block cursor fading in place its HDR text gain grows as the
+// cursor fades out (see -hdrTextGainForFadingCursorCharacterWithTextGain:), as in the GPU
+// renderer.
 - (void)drawCharacterAt:(VT100GridCoord)coord
             doubleWidth:(BOOL)doubleWidth
           overrideColor:(NSColor *)overrideColor
@@ -5507,13 +5517,17 @@ processedBackgroundColor:(NSColor *)processedBackgroundColor
         // source-over makes the two mix.
         context.compositingOperation = NSCompositingOperationSourceOver;
     }
-    // The character on a filled cursor takes the cursor's text color and is not
-    // HDR text, as in the GPU renderer.
+    // The character on a filled cursor takes the cursor's text color. On a cursor that does not
+    // fade in place it is not HDR text; on a block cursor fading in place its gain grows as the
+    // cursor fades out (see -hdrTextGainForFadingCursorCharacterWithTextGain:), as in the GPU
+    // renderer.
     const CGFloat savedHDRTextGain = _hdrTextGain;
+    const BOOL savedGainDecided = _hdrTextGainDecidedForCursorCell;
     if (cursorStyle) {
-        // A fading cursor's character gets the text's boost back as the cursor fades out, so
-        // that it joins the text pass's character at alpha 0.
-        _hdrTextGain = [self cursorCharacterFadesInPlace] ? 1 + (savedHDRTextGain - 1) * (1 - _cursorFadeAlpha) : 1;
+        _hdrTextGain = ([self cursorCharacterFadesInPlace] ?
+                        [self hdrTextGainForFadingCursorCharacterWithTextGain:savedHDRTextGain] :
+                        1);
+        _hdrTextGainDecidedForCursorCell = YES;
     }
 
     int row = coord.y + _numberOfScrollbackLines;
@@ -5582,7 +5596,25 @@ processedBackgroundColor:(NSColor *)processedBackgroundColor
         free(boldLine);
     }
     _hdrTextGain = savedHDRTextGain;
+    _hdrTextGainDecidedForCursorCell = savedGainDecided;
     [context restoreGraphicsState];
+}
+
+// The HDR text gain for the character on a block cursor fading in place. Whether it may be boosted
+// is decided against the cell's own background, as -drawMultipartAttributedString:... decides
+// it for the same character without a cursor (where a run with no background color counts as
+// dark), so the decision does not change during the fade.
+- (CGFloat)hdrTextGainForFadingCursorCharacterWithTextGain:(CGFloat)textGain {
+    NSColor *background = [_cursorCellProcessedBackgroundColorForText colorUsingColorSpace:[NSColorSpace genericRGBColorSpace]];
+    // With no background color every component reads as 0, so the cell counts as black.
+    const CGFloat components[3] = {
+        background.redComponent,
+        background.greenComponent,
+        background.blueComponent
+    };
+    return [iTermHDRTextUnderFadingCursor gainForTextGain:textGain
+                                                fadeAlpha:_cursorFadeAlpha
+                                           cellBackground:components];
 }
 
 + (BOOL)cursorUsesBackgroundColorForScreenChar:(screen_char_t)screenChar

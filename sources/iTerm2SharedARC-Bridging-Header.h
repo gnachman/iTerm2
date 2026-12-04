@@ -95,6 +95,8 @@
 #import "iTermMetalCellRenderer.h"
 #import "iTermCursorRenderer.h"
 #import "iTermCursorGuideRenderer.h"
+#import "iTermTextRenderer.h"
+#import "iTermTextRendererTransientState.h"
 #import "iTermMigrationHelper.h"
 #import "iTermMouseCursor.h"
 #import "iTermNaggingController.h"
