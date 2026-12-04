@@ -149,6 +149,14 @@ final class TabMultiSelectionWindowTests: XCTestCase {
         let window = try XCTUnwrap(fixture?.window)
         let sheet = try XCTUnwrap(window.attachedSheet, "No title sheet is open")
         window.endSheet(sheet, returnCode: returnCode)
+        // iTermWarning runs its completion on a later pass of the main queue,
+        // once the sheet is gone. The main queue is FIFO, so this block runs
+        // after it.
+        let completionRan = expectation(description: "Title sheet completion ran")
+        DispatchQueue.main.async {
+            completionRan.fulfill()
+        }
+        wait(for: [completionRan], timeout: 10)
     }
 
     private func titleOverride(of tab: PTYTab) -> String? {

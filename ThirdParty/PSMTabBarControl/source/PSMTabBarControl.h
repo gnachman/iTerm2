@@ -420,9 +420,10 @@ extern const CGFloat PSMTabBarProgressBarHeight;
 // For tests: the multiple selection. Setting it replaces the selection with
 // `items` without clicking; reading it gives multiSelectedTabViewItems.
 @property(nonatomic, copy) NSArray<NSTabViewItem *> *multiSelectedTabViewItemsForTesting;
-// For tests: whether the bar's window counts as key, which decides whether a
-// Cmd-click toggles a tab in the multiple selection, when not nil. A test host
-// that isn't the active app has no key window.
+// For tests: whether the tabs' window counts as key (or main in the active
+// app), which decides whether a Cmd-click toggles a tab in the multiple
+// selection, when not nil. A test host that isn't the active app has no key
+// window.
 @property(nonatomic, retain, nullable) NSNumber *windowIsKeyForTesting;
 // The pointer entered, moved, clicked, dragged, or scrolled over the bar.
 - (void)pointerDidMove;

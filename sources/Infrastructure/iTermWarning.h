@@ -328,6 +328,8 @@ typedef void(^iTermWarningActionBlock)(iTermWarningSelection);
 
 @property(nonatomic, retain) NSWindow * _Nullable window;
 @property(nonatomic, retain) NSView * _Nullable initialFirstResponder;
+// The alert window's appearance, when it shouldn't follow the system's.
+@property(nonatomic, retain) NSAppearance * _Nullable appearance;
 
 // Set to YES when this warning is being shown because "always show alerts with remembered selections" is on (a checkbox in the Suppressed Alerts panel).
 @property(nonatomic) BOOL shownDueToRememberedAlertsMode;

@@ -763,6 +763,9 @@ static BOOL iTermWarningViewHasSelectableText(NSView *view) {
             alert.window.initialFirstResponder = _initialFirstResponder;
         }
     }
+    if (_appearance) {
+        alert.window.appearance = _appearance;
+    }
     if (_showHelpBlock) {
         alert.showsHelp = YES;
         alert.delegate = self;

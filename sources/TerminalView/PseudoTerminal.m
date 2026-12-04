@@ -10217,10 +10217,10 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
 }
 
 - (void)openEditTabTitleWindowForTab:(PTYTab *)tab {
-    NSAlert *alert = [[[NSAlert alloc] init] autorelease];
-    alert.messageText = NSLocalizedStringWithDefaultValue(@"PseudoTerminal.SetTabTitle", nil, [NSBundle mainBundle], @"Set Tab Title", @"Title of the dialog for setting a tab title");
-    alert.informativeText = NSLocalizedStringWithDefaultValue(@"PseudoTerminal.TabTitleHelp", nil, [NSBundle mainBundle], @"If this is empty, the tab takes the active session’s title. Variables and function calls enclosed in \\(…) will be replaced with their evaluation. This interpolated string is evaluated in the tab’s context.", @"Explanatory text in the set-tab-title dialog");
     NSTextField *titleTextField = [[[NSTextField alloc] initWithFrame:NSMakeRect(0, 0, 400, 24 * 3)] autorelease];
+    // A sheet whose window closed never calls its completion, so drop any
+    // delegate an earlier sheet left behind.
+    [self releaseTabTitleTextFieldDelegate];
     _currentTabTitleTextFieldDelegate = [[iTermFunctionCallTextFieldDelegate alloc] initWithPathSource:[iTermVariableHistory pathSourceForContext:iTermVariablesSuggestionContextTab]
                                                                                            passthrough:nil
                                                                                          functionsOnly:NO];
@@ -10230,28 +10230,39 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
     titleTextField.editable = YES;
     titleTextField.selectable = YES;
     titleTextField.stringValue = tab.variablesScope.tabTitleOverrideFormat ?: @"";
-    alert.accessoryView = titleTextField;
-    [alert addButtonWithTitle:iTermLocalizedOK()];
-    [alert addButtonWithTitle:iTermLocalizedCancel()];
+
+    iTermWarning *warning = [[[iTermWarning alloc] init] autorelease];
+    warning.heading = NSLocalizedStringWithDefaultValue(@"PseudoTerminal.SetTabTitle", nil, [NSBundle mainBundle], @"Set Tab Title", @"Title of the dialog for setting a tab title");
+    warning.title = NSLocalizedStringWithDefaultValue(@"PseudoTerminal.TabTitleHelp", nil, [NSBundle mainBundle], @"If this is empty, the tab takes the active session’s title. Variables and function calls enclosed in \\(…) will be replaced with their evaluation. This interpolated string is evaluated in the tab’s context.", @"Explanatory text in the set-tab-title dialog");
+    warning.actionLabels = @[ iTermLocalizedOK(), iTermLocalizedCancel() ];
+    warning.cancelLabel = iTermLocalizedCancel();
+    warning.warningType = kiTermWarningTypePersistent;
+    warning.accessory = titleTextField;
+    warning.initialFirstResponder = titleTextField;
+    warning.remoteInputs = @[ [iTermWarningRemoteInput textInputWithIdentifier:@"title"  // Localization unneeded
+                                                                         label:nil
+                                                                     textField:titleTextField] ];
+    warning.window = self.window;
+    warning.sessionGuid = tab.activeSession.guid;
     BOOL isDark;
     if ((iTermPreferencesTabStyle)[iTermPreferences intForKey:kPreferenceKeyTabStyle] == TAB_STYLE_MINIMAL) {
         isDark = self.minimalTabStyleBackgroundColor.isDark;
     } else {
         isDark = [self.window.effectiveAppearance bestMatchFromAppearancesWithNames:@[NSAppearanceNameDarkAqua, NSAppearanceNameAqua]] == NSAppearanceNameDarkAqua;
     }
-    alert.window.appearance = [NSAppearance appearanceNamed:isDark ? NSAppearanceNameDarkAqua : NSAppearanceNameAqua];
+    warning.appearance = [NSAppearance appearanceNamed:isDark ? NSAppearanceNameDarkAqua : NSAppearanceNameAqua];
     __weak __typeof(self) weakSelf = self;
     [NSApp activateIgnoringOtherApps:YES];
-    [alert beginSheetModalForWindow:self.window completionHandler:^(NSModalResponse returnCode) {
+    [warning runModalAsync:^(iTermWarningSelection selection, iTermWarning *finishedWarning) {
         [weakSelf releaseTabTitleTextFieldDelegate];
         // Nothing to rename if the tab closed while the sheet was open.
-        if (returnCode == NSAlertFirstButtonReturn && [weakSelf.tabs containsObject:tab]) {
+        if (selection == kiTermWarningSelection0 && [weakSelf.tabs containsObject:tab]) {
+            [titleTextField validateEditing];
             // Show the tab being renamed.
             [weakSelf endTabBarSearchIfTabIsHidden:tab];
             [weakSelf setTitle:titleTextField.stringValue ofTab:tab];
         }
     }];
-    [titleTextField.window makeFirstResponder:titleTextField];
 }
 
 - (void)releaseTabTitleTextFieldDelegate {
