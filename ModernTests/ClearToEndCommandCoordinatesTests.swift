@@ -190,6 +190,19 @@ final class ClearToEndCommandCoordinatesTests: XCTestCase {
         return result
     }
 
+    /// The prompt range kept inside the only prompt mark in the interval tree.
+    private func promptMarkPromptRange(_ screen: VT100Screen) -> VT100GridAbsCoordRange {
+        var result = VT100GridAbsCoordRangeMake(-2, -2, -2, -2)
+        screen.performBlock(joinedThreads: { _, ms, _ in
+            let marks = ms.intervalTree.allObjects().compactMap { $0 as? VT100ScreenMark }.filter { $0.isPrompt }
+            XCTAssertEqual(marks.count, 1)
+            if let mark = marks.first {
+                result = mark.promptRange
+            }
+        })
+        return result
+    }
+
     /// The prompt is on row 4 and the command wraps onto row 5, where the cursor is. Clearing from
     /// line 1 puts the wrapped line back on rows 1 and 2, so the prompt's text moves up by three
     /// rows, not by the four rows between the cursor and line 1. The prompt mark and every location
@@ -226,24 +239,237 @@ final class ClearToEndCommandCoordinatesTests: XCTestCase {
     }
 
     /// The prompt is on row 3 and the command wraps onto rows 4 and 5, with the cursor on row 5.
-    /// Clearing from line 4, inside the wrapped line, puts the whole wrapped line back starting at
-    /// line 4 and leaves rows up to 3 alone, so the prompt mark on row 3 must stay where it is.
-    func testClearingToEndFromInsideTheCursorsWrappedLineLeavesThePromptMarkAlone() {
+    /// Clearing from line 4, inside the wrapped line, must keep the line being typed once, where it
+    /// is: the lines from line 4 on that are not part of it go, and the line's first row stays. The
+    /// prompt mark, the command start and the prompt range stay on row 3 with the kept text.
+    func testClearingToEndFromInsideTheCursorsWrappedLineKeepsTheLineOnce() {
         let screen = makeScreen(lines: ["A", "B", "C"])
         typePromptAndCommand(screen, "echo hello")
         screen.performBlock(joinedThreads: { _, ms, _ in
             XCTAssertEqual(ms.currentGrid.cursor.y, 5, "precondition: the command wrapped twice")
         })
         XCTAssertEqual(promptMarkLines(screen), [3], "precondition")
+        XCTAssertTrue(VT100GridAbsCoordRangeEquals(promptMarkPromptRange(screen), VT100GridAbsCoordRangeMake(0, 3, 2, 3)),
+                      "precondition: " + VT100GridAbsCoordRangeDescription(promptMarkPromptRange(screen)))
 
         var commandStart = VT100GridAbsCoord(x: -2, y: -2)
+        var promptRange = VT100GridAbsCoordRangeMake(-2, -2, -2, -2)
+        var promptLine: Int64 = -2
+        var cursor = VT100GridCoord(x: -2, y: -2)
         screen.performBlock(joinedThreads: { _, ms, _ in
             ms.clearFromAbsoluteLine(toEnd: 4)
             commandStart = ms.commandStartCoord
+            promptRange = ms.currentPromptRange
+            promptLine = ms.lastPromptLine
+            cursor = ms.currentGrid.cursor
         })
         screen.waitForQueuedTokensForTesting()
-        XCTAssertEqual(promptMarkLines(screen), [3], "the prompt mark is above the removed lines")
+        XCTAssertEqual(screen.compactLineDumpWithHistory(),
+                       ["A....",
+                        "B....",
+                        "C....",
+                        "$ ech",
+                        "o hel",
+                        "lo..."].joined(separator: "\n"),
+                       "the line being typed appears once, where it was")
+        XCTAssertEqual(cursor.x, 2)
+        XCTAssertEqual(cursor.y, 5, "the cursor stays after the command")
+        XCTAssertEqual(promptMarkLines(screen), [3], "the prompt mark stays on the prompt's row")
+        let markPromptRange = promptMarkPromptRange(screen)
+        XCTAssertEqual(markPromptRange.start.x, 0, VT100GridAbsCoordRangeDescription(markPromptRange))
+        XCTAssertEqual(markPromptRange.start.y, 3,
+                       "the prompt range kept in the mark still starts at the prompt: " +
+                       VT100GridAbsCoordRangeDescription(markPromptRange))
+        XCTAssertEqual(commandStart.x, 2)
+        XCTAssertEqual(commandStart.y, 3, "the command starts after the prompt, on row 3")
+        XCTAssertEqual(promptRange.start.y, 3, VT100GridAbsCoordRangeDescription(promptRange))
+        XCTAssertEqual(promptRange.end.y, 3, VT100GridAbsCoordRangeDescription(promptRange))
+        XCTAssertEqual(promptLine, 3)
+    }
+
+    /// The same with history above the screen, so the absolute line numbers differ from the screen
+    /// rows: the prompt is on absolute line 5 (row 3) and the command wraps onto lines 6 and 7.
+    /// Clearing from line 6 keeps the line being typed once, starting on line 5.
+    func testClearingToEndFromInsideTheCursorsWrappedLineWithHistory() {
+        let screen = makeScreen(lines: ["A", "B", "C", "D", "E"])
+        typePromptAndCommand(screen, "echo hello")
+        var firstScreenLine: Int64 = -1
+        screen.performBlock(joinedThreads: { _, ms, _ in
+            XCTAssertEqual(ms.numberOfScrollbackLines, 2, "precondition: two lines scrolled into history")
+            XCTAssertEqual(ms.currentGrid.cursor.y, 5, "precondition")
+            firstScreenLine = Int64(ms.numberOfScrollbackLines) + ms.cumulativeScrollbackOverflow
+        })
+        XCTAssertEqual(promptMarkLines(screen), [5], "precondition")
+
+        screen.performBlock(joinedThreads: { _, ms, _ in
+            ms.clearFromAbsoluteLine(toEnd: firstScreenLine + 4)
+        })
+        screen.waitForQueuedTokensForTesting()
+        XCTAssertEqual(screen.compactLineDumpWithHistory(),
+                       ["A....",
+                        "B....",
+                        "C....",
+                        "D....",
+                        "E....",
+                        "$ ech",
+                        "o hel",
+                        "lo..."].joined(separator: "\n"))
+        XCTAssertEqual(promptMarkLines(screen), [5])
+    }
+
+    /// The prompt is on absolute line 5 and the command wraps over seven rows, so the prompt's row
+    /// has scrolled into the scrollback while the rest of the line is on the screen. Clearing from
+    /// line 7, the screen's second row, removes the line's first row from the scrollback and puts
+    /// the whole line back from there, so nothing visible changes.
+    func testClearingToEndFromInsideTheCursorsWrappedLineThatStartsInTheScrollback() {
+        let screen = makeScreen(lines: ["A", "B", "C", "D", "E"])
+        typePromptAndCommand(screen, "echo " + String(repeating: "x", count: 27))
+        let expected = ["A....",
+                        "B....",
+                        "C....",
+                        "D....",
+                        "E....",
+                        "$ ech",
+                        "o xxx",
+                        "xxxxx",
+                        "xxxxx",
+                        "xxxxx",
+                        "xxxxx",
+                        "xxxx."].joined(separator: "\n")
+        XCTAssertEqual(screen.compactLineDumpWithHistory(), expected, "precondition")
+        screen.performBlock(joinedThreads: { _, ms, _ in
+            XCTAssertEqual(ms.numberOfScrollbackLines, 6, "precondition: the prompt's row is in the scrollback")
+            XCTAssertEqual(ms.cumulativeScrollbackOverflow, 0, "precondition")
+        })
+        XCTAssertEqual(promptMarkLines(screen), [5], "precondition")
+
+        var commandStart = VT100GridAbsCoord(x: -2, y: -2)
+        var promptRange = VT100GridAbsCoordRangeMake(-2, -2, -2, -2)
+        var promptLine: Int64 = -2
+        var cursor = VT100GridCoord(x: -2, y: -2)
+        var scrollbackLines: Int32 = -2
+        screen.performBlock(joinedThreads: { _, ms, _ in
+            ms.clearFromAbsoluteLine(toEnd: 7)
+            commandStart = ms.commandStartCoord
+            promptRange = ms.currentPromptRange
+            promptLine = ms.lastPromptLine
+            cursor = ms.currentGrid.cursor
+            scrollbackLines = ms.numberOfScrollbackLines
+        })
+        screen.waitForQueuedTokensForTesting()
+        XCTAssertEqual(screen.compactLineDumpWithHistory(), expected,
+                       "the line being typed appears once, where it was")
+        XCTAssertEqual(scrollbackLines, 6)
+        XCTAssertEqual(cursor.x, 4)
+        XCTAssertEqual(cursor.y, 5, "the cursor stays after the command")
+        XCTAssertEqual(promptMarkLines(screen), [5], "the prompt mark stays on the prompt's row")
+        let markPromptRange = promptMarkPromptRange(screen)
+        XCTAssertEqual(markPromptRange.start.x, 0, VT100GridAbsCoordRangeDescription(markPromptRange))
+        XCTAssertEqual(markPromptRange.start.y, 5, VT100GridAbsCoordRangeDescription(markPromptRange))
+        XCTAssertEqual(commandStart.x, 2)
+        XCTAssertEqual(commandStart.y, 5)
+        XCTAssertEqual(promptRange.start.y, 5, VT100GridAbsCoordRangeDescription(promptRange))
+        XCTAssertEqual(promptRange.end.y, 5, VT100GridAbsCoordRangeDescription(promptRange))
+        XCTAssertEqual(promptLine, 5)
+    }
+
+    /// The user moved the cursor two columns left within the command, which wraps onto rows 4 and
+    /// 5. Clearing from line 4 keeps the line where it is, and the cursor must stay where the
+    /// shell's line editor thinks it is, not move to the end of the restored text.
+    func testClearingToEndFromInsideTheCursorsWrappedLineKeepsTheCursorsColumn() {
+        let screen = makeScreen(lines: ["A", "B", "C"])
+        typePromptAndCommand(screen, "echo hello!!")
+        feed(screen, "\u{1b}[2D")
+        screen.performBlock(joinedThreads: { _, ms, _ in
+            XCTAssertEqual(ms.currentGrid.cursor.x, 2, "precondition")
+            XCTAssertEqual(ms.currentGrid.cursor.y, 5, "precondition")
+        })
+        var cursor = VT100GridCoord(x: -2, y: -2)
+        screen.performBlock(joinedThreads: { _, ms, _ in
+            ms.clearFromAbsoluteLine(toEnd: 4)
+            cursor = ms.currentGrid.cursor
+        })
+        screen.waitForQueuedTokensForTesting()
+        XCTAssertEqual(screen.compactLineDumpWithHistory(),
+                       ["A....", "B....", "C....", "$ ech", "o hel", "lo!!."].joined(separator: "\n"))
+        XCTAssertEqual(cursor.x, 2)
+        XCTAssertEqual(cursor.y, 5)
+    }
+
+    /// The same when the line moves up: the command wraps onto rows 4 and 5 with the cursor moved
+    /// two columns left on row 5. Clearing from line 1 puts the line back on rows 1 and 2, and the
+    /// cursor moves up with its text.
+    func testClearingToEndAboveTheCursorsWrappedLineKeepsTheCursorsColumn() {
+        let screen = makeScreen()
+        typePromptAndCommand(screen, "echo hi")
+        feed(screen, "\u{1b}[2D")
+        screen.performBlock(joinedThreads: { _, ms, _ in
+            XCTAssertEqual(ms.currentGrid.cursor.x, 2, "precondition")
+            XCTAssertEqual(ms.currentGrid.cursor.y, 5, "precondition")
+        })
+        var cursor = VT100GridCoord(x: -2, y: -2)
+        screen.performBlock(joinedThreads: { _, ms, _ in
+            ms.clearFromAbsoluteLine(toEnd: 1)
+            cursor = ms.currentGrid.cursor
+        })
+        screen.waitForQueuedTokensForTesting()
+        XCTAssertEqual(cursor.x, 2)
+        XCTAssertEqual(cursor.y, 2)
+    }
+
+    /// The prompt and command fill row 3 exactly, “x” wrapped onto row 4 and was then erased with a
+    /// backspace and EL, so the cursor is at the start of the empty row 4 and row 3 still ends with
+    /// a soft wrap. Clearing from line 4 must leave the screen as it was: a character typed next
+    /// continues the same logical line.
+    func testClearingToEndWithTheCursorOnTheEmptyRowAfterAWrapKeepsTheWrap() {
+        let screen = makeScreen(lines: ["A", "B", "C"])
+        typePromptAndCommand(screen, "abc")
+        feed(screen, "x\u{08}\u{1b}[K")
+        screen.performBlock(joinedThreads: { _, ms, _ in
+            XCTAssertEqual(ms.currentGrid.cursor.x, 0, "precondition")
+            XCTAssertEqual(ms.currentGrid.cursor.y, 4, "precondition")
+        })
+        screen.performBlock(joinedThreads: { _, ms, _ in
+            ms.clearFromAbsoluteLine(toEnd: 4)
+        })
+        screen.waitForQueuedTokensForTesting()
+        feed(screen, "y")
+        XCTAssertEqual(screen.compactLineDumpWithHistory(),
+                       ["A....", "B....", "C....", "$ abc", "y....", "....."].joined(separator: "\n"))
+        var wrapped = false
+        var commandStart = VT100GridAbsCoord(x: -2, y: -2)
+        screen.performBlock(joinedThreads: { _, ms, _ in
+            wrapped = ms.currentGrid.screenChars(atLineNumber: 3)[5].code == unichar(EOL_SOFT)
+            commandStart = ms.commandStartCoord
+        })
+        XCTAssertTrue(wrapped, "row 3 still wraps softly onto row 4, so “$ abcy” is one line")
         XCTAssertEqual(commandStart.x, 2)
         XCTAssertEqual(commandStart.y, 3)
+    }
+
+    /// The command wraps over seven rows from absolute line 5, so putting it back from the top of
+    /// the screen scrolls one row into the scrollback. The user moved the cursor two columns left
+    /// on the last row; it must end up there again, two columns left of the text's end, which
+    /// needs the rows scrolled by the append taken into account.
+    func testClearingToEndKeepsTheCursorsColumnWhenPuttingTheLineBackScrolls() {
+        let screen = makeScreen(lines: ["A", "B", "C", "D", "E"])
+        typePromptAndCommand(screen, "echo " + String(repeating: "x", count: 27))
+        feed(screen, "\u{1b}[2D")
+        screen.performBlock(joinedThreads: { _, ms, _ in
+            XCTAssertEqual(ms.numberOfScrollbackLines, 6, "precondition")
+            XCTAssertEqual(ms.currentGrid.cursor.x, 2, "precondition")
+            XCTAssertEqual(ms.currentGrid.cursor.y, 5, "precondition")
+        })
+        var cursor = VT100GridCoord(x: -2, y: -2)
+        var scrollbackLines: Int32 = -2
+        screen.performBlock(joinedThreads: { _, ms, _ in
+            ms.clearFromAbsoluteLine(toEnd: 7)
+            cursor = ms.currentGrid.cursor
+            scrollbackLines = ms.numberOfScrollbackLines
+        })
+        screen.waitForQueuedTokensForTesting()
+        XCTAssertEqual(scrollbackLines, 6, "putting the line back scrolled its first row into the scrollback")
+        XCTAssertEqual(cursor.x, 2)
+        XCTAssertEqual(cursor.y, 5)
     }
 }

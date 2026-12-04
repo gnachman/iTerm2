@@ -915,3 +915,7 @@ Bug Fixes:
   and once every color a program can reset
   has been reset, the profile’s colors and
   setting are back.
+- Clear to Start of Selection or Clear to Last
+  Mark, started inside a command line that
+  wrapped onto several rows, showed the start
+  of that line twice.

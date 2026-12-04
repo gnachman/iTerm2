@@ -2577,12 +2577,21 @@ void VT100ScreenEraseCell(screen_char_t *sct,
     const VT100GridCoord cursorCoord = VT100GridCoordMake(self.currentGrid.cursor.x,
                                                           self.currentGrid.cursor.y + self.numberOfScrollbackLines);
     const long long totalScrollbackOverflow = self.cumulativeScrollbackOverflow;
-    const long long absLine = MAX(totalScrollbackOverflow, unsafeAbsLine);
     const VT100GridAbsCoord absCursorCoord = VT100GridAbsCoordFromCoord(cursorCoord, totalScrollbackOverflow);
     iTermTextExtractor *extractor = [[iTermTextExtractor alloc] initWithDataSource:self];
     const VT100GridWindowedRange cursorLineRange = [extractor rangeForWrappedLineEncompassing:cursorCoord
                                                                          respectContinuations:YES
                                                                                      maxChars:100000];
+    // When the cursor is among the removed lines, its whole wrapped line is put back where the
+    // removal begins. If that line starts above the first removed line, its first rows would stay
+    // and the whole line would be written again below them, showing part of it twice. The line
+    // holding the cursor must appear exactly once and in full, so in that case the removal begins
+    // at the line's first row and the line is put back where it was.
+    const long long requestedAbsLine = MAX(totalScrollbackOverflow, unsafeAbsLine);
+    const long long cursorLineStartAbsLine = cursorLineRange.coordRange.start.y + totalScrollbackOverflow;
+    const BOOL clearingFromInsideCursorLine = (cursorLineStartAbsLine < requestedAbsLine &&
+                                               absCursorCoord.y >= requestedAbsLine);
+    const long long absLine = clearingFromInsideCursorLine ? cursorLineStartAbsLine : requestedAbsLine;
     ScreenCharArray *savedLine = [extractor combinedLinesInRange:NSMakeRange(cursorLineRange.coordRange.start.y,
                                                                              cursorLineRange.coordRange.end.y - cursorLineRange.coordRange.start.y + 1)];
     savedLine = [savedLine screenCharArrayByRemovingTrailingNullsAndHardNewline];
@@ -2607,8 +2616,8 @@ void VT100ScreenEraseCell(screen_char_t *sct,
                                                                                 exceptCoordRange:cursorLineRange.coordRange];
     // When the cursor was among the removed lines, its wrapped line is put back starting at
     // absLine, so the text of that line moves up by the distance from the line's first row to
-    // absLine. When the wrapped line starts above absLine, its first rows are not removed, so the
-    // marks on it stay where they are.
+    // absLine. absLine is never below the first row of the cursor's wrapped line while the cursor
+    // is among the removed lines (see above), so this distance is never negative then.
     const BOOL keptCursorLine = absCursorCoord.y >= absLine;
     const long long keptLineShift = cursorLineRange.coordRange.start.y + totalScrollbackOverflow - absLine;
     if (keptCursorLine) {
@@ -2621,7 +2630,9 @@ void VT100ScreenEraseCell(screen_char_t *sct,
         }
 
         // Cursor was among the cleared lines. Restore the line content.
-        self.currentGrid.cursor = VT100GridCoordMake(0, absLine - totalScrollbackOverflow - self.numberOfScrollbackLines);
+        const int restoredLineStartRow = absLine - totalScrollbackOverflow - self.numberOfScrollbackLines;
+        const long long absLinesAboveScreenBeforeAppend = self.numberOfScrollbackLines + self.cumulativeScrollbackOverflow;
+        self.currentGrid.cursor = VT100GridCoordMake(0, restoredLineStartRow);
         [self appendScreenChars:savedLine.line
                          length:savedLine.length
          externalAttributeIndex:iTermImmutableMetadataGetExternalAttributesIndex(savedLine.metadata)
@@ -2629,6 +2640,30 @@ void VT100ScreenEraseCell(screen_char_t *sct,
                        rtlFound:savedLine.metadata.rtlFound
                      imageFound:savedLine.metadata.imageFound
                   lineAttribute:savedLine.metadata.lineAttribute];
+        // Appending leaves the cursor after the restored text, but the shell's line editor still
+        // has it where it was within the line, which differs when the user moved it left. Put it
+        // back at the same row of the line and the same column. Rows that scrolled off the top
+        // while the line was appended move the line's first row up by as many rows.
+        const long long rowsScrolledByAppend =
+            self.numberOfScrollbackLines + self.cumulativeScrollbackOverflow - absLinesAboveScreenBeforeAppend;
+        const long long cursorRow = restoredLineStartRow - rowsScrolledByAppend + (cursorCoord.y - cursorLineRange.coordRange.start.y);
+        const int lastRestoredRow = self.currentGrid.cursor.y;
+        if (cursorRow > lastRestoredRow) {
+            // The cursor was on a row after the line's last character, which happens when the
+            // text filled its last row exactly and the line had wrapped onto the cursor's row.
+            // The restored text ends in the pending-wrap position without a soft wrap, so mark
+            // the rows up to the cursor's as wrapping, as they were before, so that what is
+            // typed next continues the same line. A last row that is not full did not wrap, so
+            // then the cursor stays after the text.
+            if (cursorRow < self.height && self.currentGrid.cursor.x >= self.width) {
+                for (int row = lastRestoredRow; row < cursorRow; row++) {
+                    [self.currentGrid setContinuationMarkOnLine:row to:EOL_SOFT];
+                }
+                self.currentGrid.cursor = VT100GridCoordMake(cursorCoord.x, (int)cursorRow);
+            }
+        } else if (cursorRow >= 0) {
+            self.currentGrid.cursor = VT100GridCoordMake(cursorCoord.x, (int)cursorRow);
+        }
 
         // Restore marks on that line.
         const long long numberOfLinesRemoved = keptLineShift;
@@ -2671,6 +2706,12 @@ void VT100ScreenEraseCell(screen_char_t *sct,
                                                     upBy:MAX(0, keptLineShift)];
     [self reloadMarkCache];
 
+    // Locations from this line on lost their text. When the removal began at the first row of the
+    // cursor's wrapped line only to put that line back where it was, the line's text did not move,
+    // so only the locations below it are lost.
+    const long long firstLostAbsLine =
+        clearingFromInsideCursorLine ? cursorLineRange.coordRange.end.y + totalScrollbackOverflow + 1 : absLine;
+
     // Post immediately for mutation-thread ResilientCoordinates.
     {
         const long long overflow = self.cumulativeScrollbackOverflow;
@@ -2680,7 +2721,7 @@ void VT100ScreenEraseCell(screen_char_t *sct,
                 return VT100GridAbsCoordRangeFromCoordRange(range, overflow);
             };
         [iTermRCClearToEndNotification postWithGuid:self.uniqueIdentifier
-                                               absY:absLine
+                                               absY:firstLostAbsLine
                                   intervalConverter:intervalConverter];
         // That moved resilient coordinates in the tree's marks, which the tree can't see.
         [self.mutableIntervalTree noteContentsChanged];
@@ -2688,7 +2729,7 @@ void VT100ScreenEraseCell(screen_char_t *sct,
 
     [self addSideEffect:^(id<VT100ScreenDelegate>  _Nonnull delegate) {
         [delegate screenRemoveSelection];
-        [delegate screenDidClearFromAbsoluteLineToEnd:absLine];
+        [delegate screenDidClearFromAbsoluteLineToEnd:firstLostAbsLine];
     } name:@"really clear from absline to end 2"];
     [self setNeedsRedraw];
 }
