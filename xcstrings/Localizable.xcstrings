@@ -1175658,16 +1175658,1330 @@
       },
       "extractionState" : "extracted_with_value"
     },
-    "Settings.Navigation.Actions" : {
-      "comment" : "Title of the Actions page (actions that key bindings, triggers and the like can run) in the Settings sidebar",
+    "Settings.Keys.KeyBindings.LanguageAgnostic" : {
+      "comment" : "Checkbox: key bindings match the key pressed, whatever character the input language makes it type",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Actions"
+            "value" : "Interpret key bindings based on physical key, ignoring input language"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interpreta les assignacions de tecles segons la tecla física, ignorant l’idioma d’entrada"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interpretovat přiřazení kláves podle fyzické klávesy bez ohledu na vstupní jazyk"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fortolk tastetildelinger ud fra den fysiske tast og ignorer inputsprog"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tastenkombinationen anhand der physischen Taste interpretieren, unabhängig von der Eingabesprache"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ερμηνεία των αντιστοιχίσεων πλήκτρων με βάση το φυσικό πλήκτρο, αγνοώντας τη γλώσσα εισόδου"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interpret key bindings based on physical key, ignoring input language"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interpret key bindings based on physical key, ignoring input language"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interpret key bindings based on physical key, ignoring input language"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interpret key bindings based on physical key, ignoring input language"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interpret key bindings based on physical key, ignoring input language"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interpretar las asignaciones de teclas según la tecla física, ignorando el idioma de entrada"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interpretar las asignaciones de teclas según la tecla física, ignorando el idioma de entrada"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interpretar las asignaciones de teclas según la tecla física, ignorando el idioma de entrada"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tulkitse näppäinmääritykset fyysisen näppäimen mukaan syöttökieltä huomioimatta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interpréter les associations de touches d’après la touche physique, sans tenir compte de la langue de saisie"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interpréter les associations de touches d’après la touche physique, sans tenir compte de la langue de saisie"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इनपुट भाषा नज़रअंदाज़ करके, भौतिक की के आधार पर की मैपिंग समझें"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tumači dodjele tipki prema fizičkoj tipki, zanemarujući jezik unosa"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Billentyű-hozzárendelések értelmezése a fizikai billentyű alapján, a beviteli nyelv figyelmen kívül hagyásával"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tafsirkan pemetaan tombol berdasarkan tombol fisik, abaikan bahasa input"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interpreta le associazioni tasti in base al tasto fisico, ignorando la lingua di input"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "入力言語を無視して、物理キーに基づきキーバインディングを解釈する"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "입력 언어를 무시하고 물리적 키를 기준으로 키 바인딩 해석"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tafsirkan pemetaan kekunci berdasarkan kekunci fizikal, mengabaikan bahasa input"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tolk tastetilordninger ut fra den fysiske tasten, uavhengig av inndataspråk"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interpreteer toetstoewijzingen op basis van de fysieke toets, ongeacht de invoertaal"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interpretuj przypisania klawiszy na podstawie klawisza fizycznego, ignorując język wprowadzania"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interpretar associações de teclas com base na tecla física, ignorando o idioma de entrada"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interpretar associações de teclas com base na tecla física, ignorando o idioma de entrada"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interpretați asocierile de taste pe baza tastei fizice, ignorând limba de introducere"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Интерпретировать привязки клавиш по физической клавише, игнорируя язык ввода"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interpretovať priradenia klávesov podľa fyzického klávesu, bez ohľadu na vstupný jazyk"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Razlagaj dodelitve tipk glede na fizično tipko in prezri vhodni jezik"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tolka tangentkopplingar utifrån den fysiska tangenten och ignorera indataspråket"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตีความการกำหนดปุ่มตามปุ่มจริง โดยไม่สนใจภาษาที่ป้อน"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tuş atamalarını girdi dilini yok sayarak fiziksel tuşa göre yorumla"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Інтерпретувати призначення клавіш за фізичною клавішею, ігноруючи мову вводу"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diễn giải gán phím theo phím vật lý, bỏ qua ngôn ngữ nhập"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "根据物理按键解释按键映射，忽略输入语言"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "依實體按鍵解讀按鍵對應，忽略輸入語言"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按物理按键解释按键绑定，忽略输入语言"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "依實體按鍵解讀按鍵對應，忽略輸入語言"
+          }
+        }
+      }
+    },
+    "Settings.Keys.KeyBindings.Leader" : {
+      "comment" : "Label of the leader: a keystroke that acts like a modifier in key bindings",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Leader:"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drecera de prefix:"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Předponová zkratka:"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Præfiksgenvej:"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leader-Taste:"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Επικεφαλής:"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leader:"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leader:"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leader:"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leader:"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leader:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Líder:"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Líder:"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Líder:"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Etuliite:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raccourci préfixe :"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raccourci préfixe :"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "प्रीफ़िक्स शॉर्टकट :"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prefiksni prečac:"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Előtag-billentyűparancs:"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pemimpin:"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abbreviazione prefisso:"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リーダー:"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "리더:"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ketua:"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prefiks-snarvei:"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leider:"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skrót prefiksowy:"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leader:"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leader:"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scurtătură prefix:"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Клавиша Leader:"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prefixová skratka:"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Predponska bližnjica:"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prefixkortkommando:"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ปุ่มลัดนำหน้า:"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Önek kısayolu:"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Префіксне скорочення:"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiền tố:"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前缀快捷键："
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主導者："
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leader："
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主導者："
+          }
+        }
+      }
+    },
+    "Settings.Keys.KeyBindings.LeaderHelp" : {
+      "comment" : "Help explaining the leader key",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The leader behaves like a modifier key, such as Command or Option, but is a separate keystroke. It can be used in key bindings. For example, if you set the leader to ⌘b then you could bind an action to the two-keystroke sequence “⌘b x”. ⌘b is the recommended leader and that keystroke will not be used for other purposes in the future."
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La drecera de prefix es comporta com una tecla de modificació, com Ordre o Opció, però és una pulsació independent. Es pot fer servir en assignacions de tecles. Per exemple, si defineixes la drecera de prefix com a ⌘b, podries assignar una acció a la seqüència de dues pulsacions “⌘b x”. ⌘b és la drecera de prefix recomanada i aquesta combinació no s’utilitzarà per a altres finalitats en el futur."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Předponová zkratka se chová jako modifikační klávesa, například Command nebo Option, ale je to samostatný stisk. Lze ji použít v přiřazení kláves. Pokud například nastavíte předponovou zkratku na ⌘b, můžete akci přiřadit dvoustiskovou sekvenci „⌘b x“. ⌘b je doporučená předponová zkratka a tento stisk nebude v budoucnu použit k jiným účelům."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Præfiksgenvejen fungerer som en kombitast, f.eks. Kommando eller Alternativ, men er et separat tastetryk. Den kan bruges i tastetildelinger. Hvis du f.eks. angiver præfiksgenvejen til ⌘b, kan du knytte en handling til sekvensen af to tastetryk “⌘b x”. ⌘b er den anbefalede præfiksgenvej, og dette tastetryk bliver ikke brugt til andre formål i fremtiden."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Leader verhält sich wie eine Modifikatortaste, etwa Befehl oder Option, ist aber eine eigene Tastenkombination. Er kann in Tastenzuordnungen verwendet werden. Wenn Sie den Leader beispielsweise auf ⌘b festlegen, können Sie eine Aktion an die zweiteilige Tastenfolge „⌘b x“ binden. ⌘b ist der empfohlene Leader, und diese Tastenkombination wird in Zukunft nicht für andere Zwecke verwendet."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το πρόθεμα συμπεριφέρεται σαν πλήκτρο τροποποίησης, όπως το Command ή το Option, αλλά είναι ξεχωριστό πάτημα πλήκτρων. Μπορεί να χρησιμοποιηθεί σε αντιστοιχίσεις πλήκτρων. Για παράδειγμα, αν ορίσετε ως πρόθεμα το ⌘b, μπορείτε να αντιστοιχίσετε μια ενέργεια στην ακολουθία δύο πατημάτων «⌘b x». Το ⌘b είναι το προτεινόμενο πρόθεμα και αυτό το πάτημα πλήκτρων δεν θα χρησιμοποιηθεί για άλλους σκοπούς στο μέλλον."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The leader behaves like a modifier key, such as Command or Option, but is a separate keystroke. It can be used in key bindings. For example, if you set the leader to ⌘b then you could bind an action to the two-keystroke sequence “⌘b x”. ⌘b is the recommended leader and that keystroke will not be used for other purposes in the future."
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The leader behaves like a modifier key, such as Command or Option, but is a separate keystroke. It can be used in key bindings. For example, if you set the leader to ⌘b then you could bind an action to the two-keystroke sequence “⌘b x”. ⌘b is the recommended leader and that keystroke will not be used for other purposes in the future."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The leader behaves like a modifier key, such as Command or Option, but is a separate keystroke. It can be used in key bindings. For example, if you set the leader to ⌘b then you could bind an action to the two-keystroke sequence “⌘b x”. ⌘b is the recommended leader and that keystroke will not be used for other purposes in the future."
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The leader behaves like a modifier key, such as Command or Option, but is a separate keystroke. It can be used in key bindings. For example, if you set the leader to ⌘b then you could bind an action to the two-keystroke sequence “⌘b x”. ⌘b is the recommended leader and that keystroke will not be used for other purposes in the future."
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The leader behaves like a modifier key, such as Command or Option, but is a separate keystroke. It can be used in key bindings. For example, if you set the leader to ⌘b then you could bind an action to the two-keystroke sequence “⌘b x”. ⌘b is the recommended leader and that keystroke will not be used for other purposes in the future."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El líder se comporta como una tecla modificadora, como Comando u Opción, pero es una pulsación independiente. Se puede usar en asignaciones de teclas. Por ejemplo, si estableces el líder en ⌘b, podrías asignar una acción a la secuencia de dos pulsaciones “⌘b x”. ⌘b es el líder recomendado y esa combinación no se usará para otros fines en el futuro."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El líder se comporta como una tecla modificadora, como Comando u Opción, pero es una presión de tecla independiente. Se puede usar en asignaciones de teclas. Por ejemplo, si estableces el líder en ⌘b, podrías asignar una acción a la secuencia de dos presiones de tecla “⌘b x”. ⌘b es el líder recomendado y esa combinación no se usará para otros fines en el futuro."
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El líder se comporta como una tecla modificadora, como Comando u Opción, pero es una presión de tecla independiente. Se puede usar en asignaciones de teclas. Por ejemplo, si estableces el líder en ⌘b, podrías asignar una acción a la secuencia de dos presiones de tecla “⌘b x”. ⌘b es el líder recomendado y esa combinación no se usará para otros fines en el futuro."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Etuliiteoikotie toimii kuten muuntonäppäin, esimerkiksi komento tai optio, mutta se on erillinen näppäinpainallus. Sitä voi käyttää näppäinmäärityksissä. Jos esimerkiksi asetat etuliiteoikotieksi ⌘b, voit sitoa toiminnon kahden painalluksen sarjaan ”⌘b x”. Suositeltu etuliiteoikotie on ⌘b, eikä sitä oteta jatkossa muuhun käyttöön."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le raccourci préfixe se comporte comme une touche modificatrice, telle que Commande ou Option, mais c’est une frappe distincte. Il peut être utilisé dans les associations de touches. Par exemple, si vous définissez le raccourci préfixe sur ⌘b, vous pouvez associer une action à la séquence de deux frappes « ⌘b x ». ⌘b est le raccourci préfixe recommandé et cette frappe ne sera pas utilisée à d’autres fins à l’avenir."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le raccourci préfixe se comporte comme une touche modificatrice, telle que Commande ou Option, mais c’est une frappe distincte. Il peut être utilisé dans les associations de touches. Par exemple, si vous définissez le raccourci préfixe sur ⌘b, vous pouvez associer une action à la séquence de deux frappes « ⌘b x ». ⌘b est le raccourci préfixe recommandé et cette frappe ne sera pas utilisée à d’autres fins à l’avenir."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "लीडर एक मॉडिफ़ायर-की (जैसे कमांड या ऑप्शन) की तरह काम करता है, लेकिन यह अलग कीस्ट्रोक है। इसे की मैपिंग में उपयोग किया जा सकता है। उदाहरण के लिए, यदि आप लीडर को ⌘b पर सेट करते हैं, तो आप दो कीस्ट्रोक वाले क्रम “⌘b x” से कोई क्रिया जोड़ सकते हैं। ⌘b अनुशंसित लीडर है और भविष्य में इस कीस्ट्रोक का उपयोग किसी और काम के लिए नहीं किया जाएगा।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prefiksni prečac ponaša se poput tipke modifikatora, kao što su Command ili Option, ali je zasebna tipka. Može se koristiti u dodjelama tipki. Na primjer, ako postavite prefiksni prečac na ⌘b, možete dodijeliti radnju slijedu od dvije tipke “⌘b x”. ⌘b je preporučeni prefiksni prečac i ta se kombinacija tipki ubuduće neće koristiti u druge svrhe."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az előtag-billentyűparancs úgy viselkedik, mint egy módosítóbillentyű (például a Command vagy az Option), de külön billentyűleütés. Használható billentyű-hozzárendelésekben. Ha például az előtag-billentyűparancsot ⌘b értékre állítja, egy műveletet hozzárendelhet a „⌘b x” kétlépéses sorozathoz. A ⌘b az ajánlott előtag-billentyűparancs, és a jövőben más célra nem lesz használva."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pintasan awalan berperilaku seperti tombol pengubah, misalnya Command atau Option, tetapi merupakan penekanan tombol tersendiri. Pintasan awalan dapat digunakan dalam pemetaan tombol. Misalnya, jika Anda menetapkan pintasan awalan ke ⌘b, Anda dapat mengaitkan tindakan dengan urutan dua penekanan tombol “⌘b x”. ⌘b adalah pintasan awalan yang direkomendasikan dan penekanan tombol itu tidak akan digunakan untuk keperluan lain di masa mendatang."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’abbreviazione prefisso si comporta come un tasto modificatore, come Comando od Opzione, ma è una pressione di tasto separata. Può essere usata nelle associazioni tasti. Ad esempio, se imposti l’abbreviazione prefisso su ⌘b, puoi associare un’azione alla sequenza di due pressioni “⌘b x”. ⌘b è l’abbreviazione prefisso consigliata e quella combinazione non verrà usata per altri scopi in futuro."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リーダーはCommandやOptionなどの修飾キーのように動作しますが、独立したキーストロークです。キーバインドで使用できます。たとえば、リーダーを⌘bに設定すると、「⌘b x」という2回のキーストロークのシーケンスにアクションをバインドできます。⌘bが推奨されるリーダーで、このキーストロークは今後他の用途には使用されません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "리더는 Command나 Option 같은 보조 키처럼 동작하지만 별도의 키 입력입니다. 키 바인딩에 사용할 수 있습니다. 예를 들어 리더를 ⌘b로 설정하면 두 번의 키 입력 시퀀스 “⌘b x”에 동작을 할당할 수 있습니다. ⌘b가 권장되는 리더이며, 이 키 입력은 앞으로 다른 용도로 사용되지 않습니다."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ketua berfungsi seperti kekunci pengubah suai, seperti Command atau Option, tetapi merupakan tekanan kekunci yang berasingan. Ia boleh digunakan dalam pemetaan kekunci. Contohnya, jika anda menetapkan ketua kepada ⌘b, anda boleh mengikat tindakan pada jujukan dua tekanan kekunci “⌘b x”. ⌘b ialah ketua yang disyorkan dan tekanan kekunci itu tidak akan digunakan untuk tujuan lain pada masa hadapan."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prefiks-snarveien fungerer som en spesialtast, for eksempel Kommando eller Tilvalg, men er en egen tastekombinasjon. Den kan brukes i tastetilordninger. Hvis du for eksempel setter prefiks-snarveien til ⌘b, kan du tilordne en handling til sekvensen «⌘b x». ⌘b anbefales, og den kombinasjonen blir ikke brukt til andre formål i framtiden."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De prefixtoets werkt als een speciale toets, zoals Command of Option, maar is een aparte toetsaanslag. Je kunt deze gebruiken in toetstoewijzingen. Als je de prefixtoets bijvoorbeeld instelt op ⌘b, kun je een actie koppelen aan de reeks van twee toetsaanslagen ‘⌘b x’. ⌘b is de aanbevolen prefixtoets en deze toetscombinatie wordt in de toekomst niet voor andere doeleinden gebruikt."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skrót prefiksowy zachowuje się jak klawisz modyfikujący, np. Command lub Option, ale jest osobnym naciśnięciem klawiszy. Można go używać w przypisaniach klawiszy. Na przykład jeśli ustawisz skrót prefiksowy ⌘b, możesz przypisać akcję do dwuetapowej sekwencji „⌘b x”. ⌘b jest zalecanym skrótem prefiksowym i ta kombinacja nie będzie w przyszłości używana do innych celów."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O leader se comporta como uma tecla modificadora, como Command ou Option, mas é uma tecla separada. Ele pode ser usado em associações de teclas. Por exemplo, se você definir o leader como ⌘b, poderá associar uma ação à sequência de duas teclas “⌘b x”. ⌘b é o leader recomendado e essa tecla não será usada para outros fins no futuro."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O leader comporta-se como uma tecla modificadora, como Command ou Option, mas é uma tecla separada. Pode ser usado em associações de teclas. Por exemplo, se definir o leader como ⌘b, poderá associar uma ação à sequência de duas teclas “⌘b x”. ⌘b é o leader recomendado e essa tecla não será usada para outros fins no futuro."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scurtătura prefix se comportă ca o tastă modificator, precum Comandă sau Opțiune, dar este o apăsare separată de tastă. Poate fi folosită în asocieri de taste. De exemplu, dacă setați scurtătura prefix la ⌘b, puteți asocia o acțiune secvenței de două apăsări „⌘b x”. ⌘b este scurtătura prefix recomandată și această combinație nu va fi folosită în alte scopuri în viitor."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Лидер ведёт себя как модификатор, например Command или Option, но представляет собой отдельное нажатие клавиши. Его можно использовать в сочетаниях клавиш. Например, если назначить лидером ⌘b, можно привязать действие к последовательности из двух нажатий «⌘b x». ⌘b — рекомендуемый лидер, и это сочетание клавиш не будет использоваться для других целей в будущем."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prefixová skratka sa správa ako modifikačný kláves, napríklad Command alebo Option, ale je to samostatné stlačenie. Možno ju použiť v priradeniach klávesov. Ak napríklad nastavíte prefixovú skratku na ⌘b, môžete priradiť akciu dvojstlačovej sekvencii „⌘b x“. ⌘b je odporúčaná prefixová skratka a toto stlačenie sa v budúcnosti nebude používať na iné účely."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Predponska bližnjica se obnaša kot modifikacijska tipka, na primer Command ali Option, vendar je ločen pritisk tipke. Uporabite jo lahko v dodelitvah tipk. Če na primer nastavite predponsko bližnjico ⌘b, lahko dejanje dodelite zaporedju dveh pritiskov »⌘b x«. ⌘b je priporočena predponska bližnjica in te kombinacije tipk v prihodnje ne bomo uporabili za druge namene."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prefixkortkommandot fungerar som en modifierartangent, till exempel kommando eller alternativ, men är ett separat tangenttryck. Det kan användas i tangentkopplingar. Om du till exempel ställer in prefixkortkommandot på ⌘b kan du koppla en åtgärd till tangentföljden ”⌘b x”. ⌘b är det rekommenderade prefixkortkommandot och kommer inte att användas för andra ändamål i framtiden."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ปุ่มลัดนำหน้าทำงานเหมือนปุ่มปรับค่า เช่น Command หรือ Option แต่เป็นการกดปุ่มแยกต่างหาก สามารถใช้ในการกำหนดปุ่มได้ ตัวอย่างเช่น หากคุณตั้งปุ่มลัดนำหน้าเป็น ⌘b คุณก็สามารถกำหนดการดำเนินการให้กับลำดับการกดสองครั้ง “⌘b x” ได้ ⌘b เป็นปุ่มลัดนำหน้าที่แนะนำ และจะไม่มีการใช้การกดปุ่มนี้เพื่อวัตถุประสงค์อื่นในอนาคต"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Önek kısayolu, Command veya Option gibi bir değiştirici tuş gibi davranır ancak ayrı bir tuş vuruşudur. Tuş atamalarında kullanılabilir. Örneğin önek kısayolunu ⌘b olarak ayarlarsanız, bir eylemi “⌘b x” iki tuş vuruşluk dizisine atayabilirsiniz. ⌘b önerilen önek kısayoludur ve bu tuş vuruşu gelecekte başka amaçlarla kullanılmayacaktır."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Префіксне скорочення поводиться як клавіша-модифікатор, наприклад Command чи Option, але це окреме натискання. Його можна використовувати в призначеннях клавіш. Наприклад, якщо задати префіксним скороченням ⌘b, дію можна призначити послідовності з двох натискань «⌘b x». Рекомендовано ⌘b: надалі це натискання не використовуватиметься для інших цілей."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phím tiền tố hoạt động giống như phím bổ trợ, chẳng hạn Command hoặc Option, nhưng là một lần nhấn phím riêng. Bạn có thể dùng nó trong gán phím. Ví dụ, nếu bạn đặt phím tiền tố là ⌘b thì có thể gán một tác vụ cho chuỗi hai lần nhấn phím “⌘b x”. ⌘b là phím tiền tố được khuyên dùng và tổ hợp phím này sẽ không được dùng cho mục đích khác trong tương lai."
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前缀快捷键的作用类似于Command或Option等修饰键，但它是一个独立的按键。它可用于按键映射。例如，如果你将前缀快捷键设为⌘b，就可以将某个操作绑定到“⌘b x”这样的两键序列。建议使用⌘b作为前缀快捷键，该按键日后不会另作他用。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前置快捷鍵的行為類似變更鍵（例如 Command 或 Option），但它是獨立的按鍵。它可用於按鍵對應。例如，如將前置快捷鍵設為 ⌘b，就可以將動作綁定至「⌘b x」這個雙按鍵序列。建議使用 ⌘b 作為前置快捷鍵，且該按鍵日後不會用於其他用途。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leader 键的行为类似修饰键（如 Command 或 Option），但它是一个独立的按键。它可用于按键绑定。例如，如果你将 leader 设置为 ⌘b，则可以将某个操作绑定到“⌘b x”这个双按键序列。⌘b 是推荐的 leader，且该按键将来不会用于其他用途。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前置快速鍵的行為類似變更鍵（例如 Command 或 Option），但它是獨立的按鍵。它可用於按鍵對應。例如，若將前置快速鍵設為 ⌘b，就可以將動作綁定至「⌘b x」這個雙按鍵序列。建議使用 ⌘b 作為前置快速鍵，且該按鍵日後不會用於其他用途。"
+          }
+        }
+      }
+    },
+    "Settings.Keys.KeyBindings.LeaderName" : {
+      "comment" : "VoiceOver name of the field that records the leader keystroke",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Leader"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drecera de prefix"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Předponová zkratka"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Præfiksgenvej"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leader-Taste"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Επικεφαλής"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leader"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leader"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leader"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leader"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leader"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Líder"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Líder"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Líder"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Etuliite"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raccourci préfixe"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raccourci préfixe"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "प्रीफ़िक्स शॉर्टकट"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prefiksni prečac"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Előtag-billentyűparancs"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pemimpin"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abbreviazione prefisso"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リーダー"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "리더"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ketua"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prefiks-snarvei"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leider"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skrót prefiksowy"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leader"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leader"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scurtătură prefix"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Клавиша Leader"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prefixová skratka"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Predponska bližnjica"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prefixkortkommando"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ปุ่มลัดนำหน้า"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Önek kısayolu"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Префіксне скорочення"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiền tố"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前缀快捷键"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主導者"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leader"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主導者"
+          }
+        }
+      }
+    },
+    "Settings.Keys.KeyBindings.Repair" : {
+      "comment" : "Button that fixes key bindings an old bug broke",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Repair Broken Bindings"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repara les assignacions trencades"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opravit neplatná přiřazení"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reparer ødelagte tastetildelinger"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fehlerhafte Zuordnungen reparieren"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Επιδιόρθωση κατεστραμμένων αντιστοιχίσεων"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repair Broken Bindings"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repair Broken Bindings"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repair Broken Bindings"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repair Broken Bindings"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repair Broken Bindings"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reparar asignaciones rotas"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reparar asignaciones rotas"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reparar asignaciones rotas"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Korjaa rikkinäiset määritykset"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réparer les associations défectueuses"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réparer les associations défectueuses"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "टूटी हुई की मैपिंग ठीक करें"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Popravi neispravne dodjele"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hibás hozzárendelések javítása"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perbaiki Pemetaan yang Rusak"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripara associazioni non valide"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "壊れたバインディングを修復"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "깨진 바인딩 복구"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baiki Pemetaan Rosak"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reparer ødelagte tilordninger"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Herstel kapotte toewijzingen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Napraw uszkodzone przypisania"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reparar associações quebradas"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reparar associações danificadas"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reparați asocierile defecte"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Исправить неработающие привязки"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opraviť poškodené priradenia"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Popravi pokvarjene dodelitve"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reparera trasiga kopplingar"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ซ่อมแซมการกำหนดปุ่มที่เสีย"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bozuk Tuş Atamalarını Onar"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Виправити пошкоджені призначення"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sửa các gán phím bị hỏng"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "修复损坏的按键映射"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "修復損壞的按鍵對應"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "修复损坏的绑定"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "修復損壞的按鍵對應"
+          }
+        }
+      }
+    },
+    "Settings.Navigation.Actions" : {
+      "comment" : "Title of the Actions page (actions that key bindings, triggers and the like can run) in the Settings sidebar",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1175696,6 +1177010,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ενέργειες"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Actions"
           }
         },
         "en-AU" : {
@@ -1188070,12 +1189390,6 @@
       "comment" : "Title of the Snippets page (saved text to send) in the Settings sidebar",
       "extractionState" : "extracted_with_value",
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Snippets"
-          }
-        },
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1188104,6 +1189418,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Αποσπάσματα"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Snippets"
           }
         },
         "en-AU" : {

@@ -64,4 +64,25 @@ final class ProfilesKeyBindingsPageTests: XCTestCase {
         }
         XCTAssertNil(weakEditor)
     }
+
+    /// Keys › Key Bindings: the leader, the physical-key checkbox, and the global editor (with
+    /// Touch Bar items), filling the page.
+    func testGlobalPage() throws {
+        XCTAssertEqual(KeysKeyBindingsPage().define().validate(), [])
+        let controller = SettingsPageViewController(page: KeysKeyBindingsPage())
+        let window = NSWindow(contentRect: NSRect(x: -10000, y: -10000, width: 785, height: 900),
+                              styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = controller.view
+        window.layoutIfNeeded()
+        window.layoutIfNeeded()
+        defer {
+            window.close()
+        }
+        XCTAssertNotNil(controller.form?.control(forNodeIdentifier: "keys.leader") as? LeaderField)
+        XCTAssertNotNil(controller.form?.control(for: SettingReference(GlobalKey<Bool>.languageAgnosticKeyBindings)))
+        let editor = try XCTUnwrap(controller.form?.control(forNodeIdentifier: "keys.keyBindings.editor") as? SettingsHostedEditor)
+        XCTAssertTrue(editor.owner is GlobalKeyMappingDelegate)
+        XCTAssertGreaterThan(editor.frame.height, 400)
+    }
 }

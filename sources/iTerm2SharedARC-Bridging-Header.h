@@ -376,6 +376,7 @@
 #import "iTermActionsEditingViewController.h"
 #import "iTermSnippetsEditingViewController.h"
 #import "iTermKeyMappingViewController.h"
+#import "iTermTouchbarMappings.h"
 #import "iTermSyntheticConfParser+Private.h"
 #import "iTermTermkeyKeyMapper.h"
 #import "iTermThreadSafety.h"

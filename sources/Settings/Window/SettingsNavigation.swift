@@ -54,7 +54,7 @@ enum SettingsNavigation {
             .page(ProfilesAutomaticSwitchingPage.self).visible(when: .profileType(.terminal)),
         ]),
         .category("keys", LocalizedStringResource("Settings.Navigation.Keys", defaultValue: "Keys", comment: "Title of the Keys category in the Settings sidebar"), icon: .keyboard, [
-            classic("keys.keyBindings", LocalizedStringResource("Settings.Navigation.Keys.KeyBindings", defaultValue: "Key Bindings", comment: "Title of Keys › Key Bindings in the Settings sidebar"), .setting("LanguageAgnosticKeyBindings")),
+            .page(KeysKeyBindingsPage.self),
             classic("keys.navigationShortcuts", LocalizedStringResource("Settings.Navigation.Keys.NavigationShortcuts", defaultValue: "Navigation Shortcuts", comment: "Title of Keys › Navigation Shortcuts in the Settings sidebar"), .setting("SwitchPaneModifier")),
             classic("keys.hotkey", LocalizedStringResource("Settings.Navigation.Keys.Hotkey", defaultValue: "Hotkey", comment: "Title of Keys › Hotkey in the Settings sidebar"), .setting("Hotkey")),
             classic("keys.remapModifiers", LocalizedStringResource("Settings.Navigation.Keys.RemapModifiers", defaultValue: "Remap Modifiers", comment: "Title of Keys › Remap Modifiers in the Settings sidebar"), .setting("FunctionKey")),
