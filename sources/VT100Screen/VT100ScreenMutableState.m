@@ -3632,9 +3632,14 @@ void VT100ScreenEraseCell(screen_char_t *sct,
 
 // A fold or porthole mark removed for good will never restore its lines, so the kitty image
 // placements it holds are let go, and their images are freed as images without placements are.
-// Call this only from the same permanent removal sites as
-// -reclaimPortholesCarriedByPermanentlyRemovedFold:.
+// A fold also holds the marks of the lines it replaced, among them other folds and portholes,
+// which go with it, so their placements are let go too. Call this only from the same permanent
+// removal sites as -reclaimPortholesCarriedByPermanentlyRemovedFold:.
 - (void)releaseKittyPlacementsOfPermanentlyRemovedMark:(id<IntervalTreeObject>)obj {
+    iTermFoldMark *foldMark = [iTermFoldMark castFrom:obj];
+    for (iTermSavedIntervalTreeObject *saved in foldMark.savedITOs) {
+        [self releaseKittyPlacementsOfPermanentlyRemovedMark:saved.object];
+    }
     if (![obj conformsToProtocol:@protocol(iTermWidthSavingMark)]) {
         return;
     }
@@ -5922,11 +5927,13 @@ ofCapturedOutput:(id<CapturedOutputReading>)capturedOutput
     }
     [self addSavedIntervalTreeObjects:savedITOs baseLine:range.start.y];
     // Put back the kitty image placements that were on the lines this mark replaced. Replacing
-    // the fold's single line with the restored lines also took off any placements that started
-    // on that line. No mark keeps them, so they are dropped.
+    // the mark's own line with the restored lines also took off the placements put on that line
+    // while the lines were replaced; they go back on the same line, now the first restored one.
+    NSArray<NSObject *> *takenFromMarkLine = _kittyPlacementsTakenByLastReplacement;
     _kittyPlacementsTakenByLastReplacement = nil;
     id<iTermWidthSavingMark> savingMark = [mark conformsToProtocol:@protocol(iTermWidthSavingMark)] ? (id<iTermWidthSavingMark>)mark : nil;
-    for (NSObject *saved in savingMark.kittySavedPlacements) {
+    NSArray<NSObject *> *savedSets = [savingMark.kittySavedPlacements ?: @[] arrayByAddingObjectsFromArray:takenFromMarkLine ?: @[]];
+    for (NSObject *saved in savedSets) {
         for (iTermKittyImageController *store in @[ _primaryKittyImageController, _alternateKittyImageController ]) {
             [store restoreSavedPlacements:saved atLine:range.start.y];
         }
@@ -6534,8 +6541,8 @@ ofCapturedOutput:(id<CapturedOutputReading>)capturedOutput
     // lines are taken off. A fold or a porthole keeps them with its mark (see
     // -keepKittyPlacementsWithMark:) and puts them back when the lines are restored; any other
     // replacement, such as replacing the selection, drops them with the text it replaced. The
-    // hidden screen's placements on its own screen are not touched (it keeps its rows), and its
-    // store was brought up to date before the lines changed.
+    // hidden screen's placements on its own screen move with the shown screen's top (that screen
+    // keeps its rows), and its store was brought up to date before the lines changed.
     NSMutableArray *takenKittyPlacements = [NSMutableArray array];
     for (iTermKittyImageController *store in @[ self.kittyImageController, self.hiddenKittyImageController ]) {
         NSObject *taken = [store linesWereReplacedFrom:absRange.start.y to:absRange.end.y + 1 lineCount:numLines];

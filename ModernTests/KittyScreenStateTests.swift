@@ -813,6 +813,160 @@ final class KittyScreenStateTests: XCTestCase {
         XCTAssertEqual(drawn(screen), [image(1317, rows: 1...2)])
     }
 
+    // A delete command that selects by image also deletes the placements of that image that a
+    // fold holds, so they do not come back when the lines are unfolded. The uppercase letters
+    // also free the image at once, since its only placements were the held ones.
+    func testDeleteByImageReachesPlacementsHeldByAFold() {
+        let cases: [(letter: String, imageKeys: String, deleteKeys: String)] = [
+            ("i", "i=1402", "i=1402"),
+            ("I", "i=1402", "i=1402"),
+            ("n", "I=7", "I=7"),
+            ("N", "I=7", "I=7"),
+            ("r", "i=1402", "x=1400,y=1410"),
+            ("R", "i=1402", "x=1400,y=1410"),
+        ]
+        for testCase in cases {
+            let screen = makeScreen()
+            feed(screen, "\u{1b}[3;1H" + kitty("a=T,f=32,s=56,v=68,\(testCase.imageKeys),C=1,q=2",
+                                                payload: Self.fourByTwo))
+            let range = NSRange(location: 1, length: 3)
+            fold(screen, range)
+            feed(screen, kitty("a=d,d=\(testCase.letter),\(testCase.deleteKeys)"))
+            if testCase.letter.uppercased() == testCase.letter {
+                inspect(screen) { mutableState in
+                    XCTAssertEqual(mutableState.kittyImageController.storedImageCount, 0, "d=\(testCase.letter)")
+                }
+            }
+            unfold(screen, range)
+            XCTAssertEqual(drawn(screen), [], "d=\(testCase.letter)")
+        }
+    }
+
+    // kitty's delete by column (d=x) and by z-index (d=z) test no row, so they select a
+    // placement wherever its rows are; they also delete the placements a fold holds. The
+    // uppercase letters free the image, whose only placement was the held one.
+    func testDeleteByColumnOrZIndexReachesPlacementsHeldByAFold() {
+        for (letter, keys) in [("x", "x=2"), ("X", "x=2"), ("z", "z=0"), ("Z", "z=0")] {
+            let screen = makeScreen()
+            feed(screen, put(1408, row: 3))
+            let range = NSRange(location: 1, length: 3)
+            fold(screen, range)
+            feed(screen, kitty("a=d,d=\(letter),\(keys)"))
+            if letter.uppercased() == letter {
+                inspect(screen) { mutableState in
+                    XCTAssertEqual(mutableState.kittyImageController.storedImageCount, 0, "d=\(letter)")
+                }
+            }
+            unfold(screen, range)
+            XCTAssertEqual(drawn(screen), [], "d=\(letter)")
+        }
+    }
+
+    // A put with the image id and placement id of a placement that a fold holds replaces that
+    // placement, as a put replaces a stored placement with the same ids in kitty, so after
+    // unfolding there is one placement, the new one.
+    func testPutReplacingAHeldPlacementLeavesOnePlacement() {
+        let screen = makeScreen()
+        feed(screen, put(1409, row: 3, extraKeys: ",p=1"))
+        let range = NSRange(location: 1, length: 3)
+        fold(screen, range)
+        feed(screen, "\u{1b}[10;1H" + kitty("a=p,i=1409,p=1,C=1,q=2"))
+        unfold(screen, range)
+        XCTAssertEqual(drawn(screen), [image(1409, rows: 13...14)])
+    }
+
+    // While the main screen is shown, folding and then unfolding lines of the scrollback above
+    // an alternate screen image that is in the scrollback moves that image with its text, once
+    // each time, so it ends where it started.
+    func testFoldAndUnfoldMoveTheHiddenScreensScrollbackImageOnce() {
+        let screen = makeScreen { config in
+            config.saveToScrollbackInAlternateScreen = true
+        }
+        feed(screen, String(repeating: "x\r\n", count: 30))
+        feed(screen, "\u{1b}[?1049h" + put(1403, row: 1) + "\u{1b}[20;1H\n\n\n" + "\u{1b}[?1049l")
+        XCTAssertEqual(drawn(screen), [image(1403, rows: -2...(-1))])
+        let range = NSRange(location: 1, length: 3)
+        fold(screen, range)
+        XCTAssertEqual(drawn(screen), [image(1403, rows: -2...(-1))], "folded")
+        unfold(screen, range)
+        XCTAssertEqual(drawn(screen), [image(1403, rows: -2...(-1))], "unfolded")
+    }
+
+    // An image put on the line that stands for folded lines stays on that line, which becomes
+    // the first of the restored lines, when they are unfolded.
+    func testImagePutOnAFoldLineSurvivesUnfolding() {
+        let screen = makeScreen()
+        let range = NSRange(location: 1, length: 3)
+        fold(screen, range)
+        // CUU reaches the fold's row without saving the screen above the fold, as CUP would.
+        feed(screen, "\u{1b}[20;1H\u{1b}[18A" + kitty("a=T,f=32,s=56,v=68,i=1404,C=1,q=2", payload: Self.fourByTwo))
+        XCTAssertEqual(drawn(screen), [image(1404, rows: 2...3)])
+        unfold(screen, range)
+        XCTAssertEqual(drawn(screen), [image(1404, rows: 2...3)])
+    }
+
+    // A fold inside the lines of another fold holds its own placements. When the outer fold is
+    // removed for good, the inner fold's images are released with it, at once.
+    func testImageHeldByANestedFoldIsReleasedWithTheOuterFold() {
+        let screen = makeScreen { config in
+            config.clearScrollbackAllowed = true
+        }
+        feed(screen, (1...8).map { "line \($0)" }.joined(separator: "\r\n") + putWithoutId(row: 4))
+        fold(screen, NSRange(location: 3, length: 1))
+        fold(screen, NSRange(location: 1, length: 4))
+        feed(screen, kitty("a=t,i=61,f=32,s=1,v=1,q=2", payload: Self.onePixel))
+        inspect(screen) { mutableState in
+            XCTAssertEqual(mutableState.kittyImageController.storedImageCount, 2, "the inner fold holds the image")
+        }
+        feed(screen, "\u{1b}[20;1H" + String(repeating: "\n", count: 30) + "\u{1b}[3J")
+        inspect(screen) { mutableState in
+            XCTAssertEqual(mutableState.kittyImageController.storedImageCount, 1, "only image 61")
+        }
+    }
+
+    // A placement held by a fold is let go when its image leaves the store, because it could
+    // never be put back, so it no longer keeps the image's bitmap in memory: here after a new
+    // transmission under the image's id, and after the store is cleared.
+    func testHeldPlacementIsDroppedWhenItsImageLeavesTheStore() {
+        for retransmit in [true, false] {
+            let screen = makeScreen()
+            feed(screen, put(1405, row: 3))
+            fold(screen, NSRange(location: 1, length: 3))
+            inspect(screen) { mutableState in
+                XCTAssertEqual(mutableState.kittyImageController.heldPlacementCount, 1)
+            }
+            if retransmit {
+                feed(screen, kitty("a=t,i=1405,f=32,s=1,v=1,q=2", payload: Self.onePixel))
+            } else {
+                inspect(screen) { mutableState in
+                    mutableState.kittyImageController.clear()
+                }
+            }
+            inspect(screen) { mutableState in
+                XCTAssertEqual(mutableState.kittyImageController.heldPlacementCount, 0, "retransmit=\(retransmit)")
+            }
+        }
+    }
+
+    // A placement positioned relative to a placement that a fold holds is not drawn while its
+    // parent is folded away, and is drawn beside its parent again after unfolding.
+    func testPlacementRelativeToAHeldPlacementComesBackOnUnfolding() {
+        let screen = makeScreen()
+        feed(screen, kitty("a=t,f=32,s=56,v=68,i=1407,q=2", payload: Self.fourByTwo))
+        feed(screen, put(1406, row: 3, extraKeys: ",p=1"))
+        feed(screen, "\u{1b}[10;1H" + kitty("a=p,i=1407,p=2,P=1406,Q=1,H=10,V=0,C=1,q=2"))
+        func sortedDrawn() -> [Drawn] {
+            return drawn(screen).sorted { $0.imageID < $1.imageID }
+        }
+        let expected = [image(1406, rows: 3...4), image(1407, rows: 3...4, column: 11)]
+        XCTAssertEqual(sortedDrawn(), expected)
+        let range = NSRange(location: 1, length: 3)
+        fold(screen, range)
+        XCTAssertEqual(sortedDrawn(), [])
+        unfold(screen, range)
+        XCTAssertEqual(sortedDrawn(), expected)
+    }
+
     // A 25-row image on the first row of a 20-row alternate screen that saves no lines extends
     // below the screen. Two line feeds at the bottom move it up two rows, as in kitty, and the
     // rows that leave the top are clipped, so rows 1-23 remain.

@@ -316,7 +316,8 @@ class KittyImageController: NSObject {
     // finding an image by number) use peek so they don't count.
     //
     // Every placement belongs to a stored image: whenever an image leaves the store (a retransmit
-    // under its id, eviction, a delete command, clear()), its placements are removed too. As in
+    // under its id, eviction, a delete command, clear()), its placements are removed too, and so
+    // are those that folds and portholes hold (see savedPlacementSets). As in
     // kitty, a placement positioned relative to a removed placement stays stored, though it cannot
     // be drawn, until draws() next builds the draw objects and removes it.
     private var _images: LRUDictionary<UInt64, Image>
@@ -747,7 +748,9 @@ class KittyImageController: NSObject {
     // line then.
     final class SavedPlacements: NSObject {
         fileprivate weak var owner: KittyImageController?
-        fileprivate let placements: [Placement]
+        // Shrinks when a delete command or an image leaving the store drops some of them (see
+        // dropHeldPlacements(where:)).
+        fileprivate var placements: [Placement]
         fileprivate let firstLine: Int64
         // Set when restore(_:atLine:) has put the placements back (or found their images gone)
         // or release(_:) has let go of them, after which they no longer count as references to
@@ -768,8 +771,12 @@ class KittyImageController: NSObject {
     // replaced line is taken off and returned, so that the caller can keep it with the replaced
     // lines and give it back to restore(_:atLine:); one that starts after them moves with its
     // text; one that starts before them stays. While this store's screen is hidden, the
-    // placements on that screen are left alone: the screen keeps its rows, and catchUp(screenTop:)
-    // moves them with the shown screen's top. Returns nil when no placement was taken.
+    // placements on that screen (those whose last row is at or below the screen's recorded top,
+    // as catchUp(screenTop:) counts them) are not taken: the screen keeps its rows, which move with
+    // the shown screen's top, and the shown screen's top moves by the change in the number of
+    // lines. So they move by that change, and the recorded top moves with them. If the shown
+    // screen's top moves by a different amount, the next catch-up applies the difference.
+    // Returns nil when no placement was taken.
     @objc(linesWereReplacedFrom:to:lineCount:)
     func linesWereReplaced(from start: Int64, to end: Int64, lineCount: Int64) -> NSObject? {
         guard end > start, let cellSize = usableCellSize else {
@@ -779,10 +786,13 @@ class KittyImageController: NSObject {
         var taken = [Placement]()
         var moved = [Int]()
         for placement in placements.values where !placement.virtual {
-            let firstRow = Self.ownRows(of: placement, cellSize: cellSize).lowerBound
-            if let hiddenScreenTop, firstRow >= hiddenScreenTop {
+            if let hiddenScreenTop, Self.ownBottomRow(of: placement, cellSize: cellSize) >= hiddenScreenTop {
+                if delta != 0 {
+                    moved.append(placement.refId)
+                }
                 continue
             }
+            let firstRow = Self.ownRows(of: placement, cellSize: cellSize).lowerBound
             if (start..<end).contains(firstRow) {
                 taken.append(placement)
             } else if firstRow >= end && delta != 0 {
@@ -790,6 +800,9 @@ class KittyImageController: NSObject {
             }
         }
         shift(moved, by: delta)
+        if let hiddenScreenTop {
+            self.hiddenScreenTop = hiddenScreenTop + delta
+        }
         if !taken.isEmpty {
             removePlacements(withRefIds: Set(taken.map(\.refId)))
         }
@@ -820,6 +833,67 @@ class KittyImageController: NSObject {
     // placements.
     private var savedPlacementSets = [WeakSavedPlacements]()
 
+    // The number of placements that live sets of saved placements hold. Used by tests.
+    var heldPlacementCount: Int {
+        return savedPlacementSets.reduce(0) { total, box in
+            guard let saved = box.value, !saved.isFinished else {
+                return total
+            }
+            return total + saved.placements.count
+        }
+    }
+
+    // The placements that live sets of saved placements hold.
+    private var heldPlacements: [Placement] {
+        return savedPlacementSets.flatMap { box -> [Placement] in
+            guard let saved = box.value, !saved.isFinished else {
+                return []
+            }
+            return saved.placements
+        }
+    }
+
+    // The refIds of the placements that live sets of saved placements hold.
+    private var heldRefIds: Set<Int> {
+        var result = Set<Int>()
+        for box in savedPlacementSets {
+            guard let saved = box.value, !saved.isFinished else {
+                continue
+            }
+            result.formUnion(saved.placements.map(\.refId))
+        }
+        return result
+    }
+
+    // Takes the placements that pass `test` out of the live sets of saved placements, so that
+    // they are never put back and no longer count as references to their images. Returns the
+    // placements taken.
+    @discardableResult
+    private func dropHeldPlacements(where test: (Placement) -> Bool) -> [Placement] {
+        guard !savedPlacementSets.isEmpty else {
+            return []
+        }
+        var dropped = [Placement]()
+        for box in savedPlacementSets {
+            guard let saved = box.value, !saved.isFinished else {
+                continue
+            }
+            let matching = saved.placements.filter(test)
+            guard !matching.isEmpty else {
+                continue
+            }
+            dropped.append(contentsOf: matching)
+            let matchingRefIds = Set(matching.map(\.refId))
+            saved.placements.removeAll { matchingRefIds.contains($0.refId) }
+        }
+        if !dropped.isEmpty {
+            // A stored placement positioned relative to a dropped one can no longer be drawn,
+            // and the next build of the draws removes it.
+            cachedDraws = nil
+        }
+        return dropped
+    }
+
     // The number of placements of an image that live sets of saved placements hold.
     private func savedPlacementCount(ofImageWithUniqueId uniqueId: UUID) -> Int {
         guard !savedPlacementSets.isEmpty else {
@@ -845,6 +919,9 @@ class KittyImageController: NSObject {
         }
         saved.isFinished = true
         savedPlacementSets.removeAll { $0.value == nil || $0.value === saved }
+        // A stored placement positioned relative to one of these can no longer be drawn, and the
+        // next build of the draws removes it.
+        cachedDraws = nil
         let uniqueIds = Set(saved.placements.map { $0.image.uniqueId })
         removeImages { _, image in
             uniqueIds.contains(image.uniqueId) &&
@@ -1236,6 +1313,9 @@ class KittyImageController: NSObject {
         // The parents could not be followed to an absolute or a virtual placement within the
         // depth limit.
         case unresolvable
+        // An ancestor is held by a fold or a porthole (see savedPlacementSets), so the placement
+        // has no position until the lines that ancestor was on are restored.
+        case ancestorHeld
     }
 
     // The top left of `placement` in pixels. As in kitty's resolve_parent_offset, a relative
@@ -1246,8 +1326,9 @@ class KittyImageController: NSObject {
     // screen do not move it (see Placement.rowsClippedAtScreenTop). When the topmost ancestor is a
     // virtual placement, which has no cell of its own (it cannot have a parent, so it can only be
     // the topmost), its cell is where its placeholders are. The parents are followed iteratively,
-    // at most parentDepthLimit steps.
-    private func resolvedOrigin(of placement: Placement, cellSize: NSSize) -> ResolvedOrigin {
+    // at most parentDepthLimit steps. `held` holds the refIds of the placements that folds and
+    // portholes hold.
+    private func resolvedOrigin(of placement: Placement, cellSize: NSSize, held: Set<Int>) -> ResolvedOrigin {
         var current = placement
         var columns = CGFloat(0)
         var rows = CGFloat(0)
@@ -1259,7 +1340,7 @@ class KittyImageController: NSObject {
             steps += 1
             parentResolutionWork += 1
             guard let parent = placements[parentRefId] else {
-                return .unresolvable
+                return held.contains(parentRefId) ? .ancestorHeld : .unresolvable
             }
             columns += CGFloat(displacement.x)
             rows += CGFloat(displacement.y)
@@ -2175,16 +2256,24 @@ class KittyImageController: NSObject {
         return evicted
     }
 
+    // Deleting an image also drops the placements of it that folds and portholes hold: they
+    // could never be put back, and they would keep the image's bitmap in memory outside the
+    // store's budget.
     private func deleteImage(forKey key: UInt64) {
-        if _images.peek(key)?.indexed != nil {
+        guard let image = _images.peek(key) else {
+            return
+        }
+        if image.indexed != nil {
             storedIndexedImageCount -= 1
         }
         _images.delete(forKey: key)
+        dropHeldPlacements { $0.image.uniqueId == image.uniqueId }
     }
 
     private func deleteAllImages() {
         _images.removeAll()
         storedIndexedImageCount = 0
+        dropHeldPlacements { _ in true }
     }
 
     // Deletes the stored images that pass `test`, which gets each image's key and the image.
@@ -2208,11 +2297,13 @@ class KittyImageController: NSObject {
     }
 
     // Removes the placements of evicted images, as kitty does when it removes an image over its
-    // quota. Returns whether any placements were removed.
+    // quota, and drops those that folds and portholes hold. Returns whether any stored placements
+    // were removed.
     private func handleEvictions(_ kvps: [(UInt64, Image)]) -> Bool {
         var removedAny = false
         for kvp in kvps {
             kvp.1.image.value = nil
+            dropHeldPlacements { $0.image.uniqueId == kvp.1.uniqueId }
             if removePlacements(ofImageWithUniqueId: kvp.1.uniqueId) {
                 removedAny = true
             }
@@ -3018,9 +3109,20 @@ class KittyImageController: NSObject {
             } else {
                 []
             }
+        // A placement that a fold or a porthole holds is replaced too, by the same rule, so that
+        // unfolding does not bring back a second placement with the same ids. Virtual placements
+        // are never held.
+        let heldReplaced: Set<Int> =
+            if placementId != 0 {
+                Set(heldPlacements.filter {
+                    $0.effectivePlacementId == placementId && $0.image.uniqueId == image.uniqueId
+                }.map(\.refId))
+            } else {
+                []
+            }
         // As in kitty, a placement that replaces another keeps its identity, so placements
         // relative to the replaced one now follow the new one.
-        let reusedRefId = replaced.map(\.refId).max()
+        let reusedRefId = (replaced.map(\.refId) + heldReplaced).max()
         let refId = reusedRefId ?? nextRefId
         // Any other replaced placements are removed. Normally there are none, because each put
         // keeps at most one placement per replacement rule.
@@ -3070,6 +3172,10 @@ class KittyImageController: NSObject {
         if !others.isEmpty {
             DLog("executeDisplay(image): removing \(others.count) other replaced placements")
             removePlacements(withRefIds: others)
+        }
+        if !heldReplaced.isEmpty {
+            DLog("executeDisplay(image): dropping \(heldReplaced.count) replaced held placements")
+            dropHeldPlacements { heldReplaced.contains($0.refId) }
         }
         if reusedRefId == nil {
             nextRefId += 1
@@ -3582,7 +3688,7 @@ class KittyImageController: NSObject {
                 removeImageWithoutPlacements(key)
                 break
             }
-            deletePlacements(freeImages: freeImages) { placement in
+            deletePlacements(freeImages: freeImages, reachingHeldPlacements: true) { placement in
                 placement.image.uniqueId == image.uniqueId &&
                 (command.placementId == 0 || placement.effectivePlacementId == command.placementId)
             }
@@ -3601,7 +3707,7 @@ class KittyImageController: NSObject {
                 guard let image = _images.peek(key) else {
                     break
                 }
-                deletePlacements(freeImages: false) { placement in
+                deletePlacements(freeImages: false, reachingHeldPlacements: true) { placement in
                     placement.image.uniqueId == image.uniqueId &&
                     (command.placementId == 0 || placement.effectivePlacementId == command.placementId)
                 }
@@ -3667,14 +3773,16 @@ class KittyImageController: NSObject {
                 }
                 unloadedImages = unloadedImages.filter { identifier, _ in !inRange(identifier) }
             }
-            deletePlacements(freeImages: freeImages) { placement in
+            deletePlacements(freeImages: freeImages, reachingHeldPlacements: true) { placement in
                 inRange(placement.image.metadata.identifier)
             }
 
         case "x", "X":
             // Delete all placements that intersect the specified column, specified using the x key.
+            // As kitty's x_filter_func tests no row, this also reaches the placements that folds
+            // and portholes hold.
             let cellSize = delegate.kittyImageControllerCellSize()
-            deletePlacements(freeImages: freeImages) { placement in
+            deletePlacements(freeImages: freeImages, reachingHeldPlacements: true) { placement in
                 !placement.virtual &&
                 placementIntersects(placement, column: Int32(clamping: command.x) - 1, row: nil, cellSize: cellSize)
             }
@@ -3690,7 +3798,9 @@ class KittyImageController: NSObject {
 
         case "z", "Z":
             // Delete all placements that have the specified z-index, specified using the z key.
-            deletePlacements(freeImages: freeImages) { placement in
+            // As kitty's z_filter_func tests no position, this also reaches the placements that
+            // folds and portholes hold.
+            deletePlacements(freeImages: freeImages, reachingHeldPlacements: true) { placement in
                 !placement.virtual && placement.zIndex == command.z
             }
 
@@ -3706,11 +3816,17 @@ class KittyImageController: NSObject {
         }
     }
 
-    // Removes the placements that pass `test`, as a delete command does. Then, as kitty does,
-    // frees at once each image that had a placement that passed and has none left, if
-    // `freeImages` is true or the image has no id (no command could display such an image again).
-    private func deletePlacements(freeImages: Bool, where test: (Placement) -> Bool) {
-        let matched = placements.values.filter(test)
+    // Removes the placements that pass `test`, as a delete command does. With
+    // `reachingHeldPlacements`, the placements that folds and portholes hold and that pass `test`
+    // are dropped too, so they do not come back when their lines are restored. kitty's filters
+    // for the letters that pass reachingHeldPlacements (by image, by column and by z-index) test
+    // no row. Then, as kitty does, frees at once each image that had a placement that passed and
+    // has none left, if `freeImages` is true or the image has no id (no command could display such
+    // an image again).
+    private func deletePlacements(freeImages: Bool,
+                                  reachingHeldPlacements: Bool = false,
+                                  where test: (Placement) -> Bool) {
+        let matched = placements.values.filter(test) + (reachingHeldPlacements ? dropHeldPlacements(where: test) : [])
         guard !matched.isEmpty else {
             return
         }
@@ -3753,8 +3869,9 @@ class KittyImageController: NSObject {
     // placement is never removed for want of a position: as in kitty it stays, and is drawn only
     // while placeholders of the virtual placement are shown. Like any non-virtual placement it is
     // removed once the rows it covers at the cursor position where it was put leave the
-    // scrollback. Neither removing placements nor freeing images notifies the delegate, so this
-    // never re-enters itself.
+    // scrollback. A placement whose ancestor a fold or a porthole holds is kept but not drawn
+    // until the ancestor is put back. Neither removing placements nor freeing images notifies the
+    // delegate, so this never re-enters itself.
     @objc(draws)
     func draws() -> [iTermKittyImageDraw] {
         if let cachedDraws {
@@ -3799,11 +3916,16 @@ class KittyImageController: NSObject {
         var drawable = [(placement: Placement, rect: NSRect, anchorRefId: Int)]()
         var unresolvable = Set<Int>()
         var imagesOfUnresolvable = Set<UUID>()
+        let held = heldRefIds
         for placement in placementsInCreationOrder {
             DLog("draws(): placement refId=\(placement.refId) imageID=\(placement.image.metadata.identifier) placementID=\(placement.placementId) virtual=\(placement.virtual)")
             let origin: NSPoint
             var anchorRefId = 0
-            switch resolvedOrigin(of: placement, cellSize: cellSize) {
+            switch resolvedOrigin(of: placement, cellSize: cellSize, held: held) {
+            case .ancestorHeld:
+                // It is kept, undrawn, and drawn again once its ancestor is put back.
+                DLog("draws(): an ancestor of refId=\(placement.refId) is held by a fold or a porthole")
+                continue
             case .unresolvable:
                 DLog("draws(): cannot resolve the position of refId=\(placement.refId)")
                 unresolvable.insert(placement.refId)
