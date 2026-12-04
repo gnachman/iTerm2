@@ -773,7 +773,8 @@ Bug Fixes:
   the web page.
 - View > Show Annotations stayed checked after
   it hid the annotations. It is now checked
-  only while an annotation is shown.
+  only while an annotation is shown, and
+  disabled when the session has none.
 - The script function iterm2.move_tab_to_window()
   failed with “No such tab” when called from a
   key binding. It now takes an optional tab_id,

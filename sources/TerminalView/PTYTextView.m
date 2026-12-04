@@ -512,8 +512,9 @@ const CGFloat PTYTextViewMarginClickGraceWidth = 2.0;
         return NO;
     }
     if ([item action] == @selector(showHideNotes:)) {
+        // With no annotations there is nothing to show or hide, so the item is disabled.
         item.state = [self anyAnnotationsAreVisible] ? NSControlStateValueOn : NSControlStateValueOff;
-        return YES;
+        return [self hasAnyAnnotations];
     }
     if ([item action] == @selector(toggleShowTimestamps:)) {
         switch ([self.delegate textviewTimestampsMode]) {
@@ -4729,6 +4730,16 @@ static NSString *iTermStringForEventPhase(NSEventPhase eventPhase) {
                                         (1 + coordRange.end.y) * _lineHeight)];
         }
     }
+}
+
+// Each annotation in the session has a PTYNoteView among this view's subviews, hidden or not.
+- (BOOL)hasAnyAnnotations {
+    for (NSView *view in [self subviews]) {
+        if ([view isKindOfClass:[PTYNoteView class]]) {
+            return YES;
+        }
+    }
+    return NO;
 }
 
 - (BOOL)anyAnnotationsAreVisible {
