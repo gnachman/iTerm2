@@ -34,7 +34,8 @@ typedef struct {
 
 + (iTermCursorNeighbors)neighborsForCursorAtCoord:(VT100GridCoord)cursorCoord
                                          gridSize:(VT100GridSize)gridSize
-                                       lineSource:(const screen_char_t *(^ NS_NOESCAPE)(int))lineSource;
+                                       lineSource:(const screen_char_t *(^ NS_NOESCAPE)(int))lineSource
+    NS_SWIFT_NAME(neighbors(cursorCoord:gridSize:lineSource:));
 
 - (NSColor *)backgroundColorForCharacter:(screen_char_t)screenChar;
 

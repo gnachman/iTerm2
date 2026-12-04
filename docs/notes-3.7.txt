@@ -934,3 +934,7 @@ Bug Fixes:
   under it. With the GPU renderer on, it was also
   never widened for a double-width character as
   it is with the GPU renderer off.
+- With Smart Cursor Color on, the cell to the
+  right of the cursor was left out when choosing
+  a block cursor’s color, so the cursor could
+  blend into that cell’s background.

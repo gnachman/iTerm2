@@ -27,14 +27,22 @@
                     @[ @0,    @1    ] ];   // Below
     });
     int prevY = -2;
+    // The line of the previous neighbor, which the next neighbor reuses when it is on the same
+    // row, as the right neighbor is after the left one.
+    const screen_char_t *theLine = nil;
 
     for (NSArray *tuple in coords) {
         int dx = [tuple[0] intValue];
         int dy = [tuple[1] intValue];
         int x = cursorCoord.x + dx;
         int y = cursorCoord.y + dy;
-
-        const screen_char_t *theLine = nil;
+        if (dx == 1 && dy == 0 && theLine && x < gridSize.width &&
+            (ScreenCharIsDWC_RIGHT(theLine[x]) || ScreenCharIsDWL_SPACER(theLine[x]))) {
+            // The cursor is on a double-width character, or on a character of a double-width
+            // line, whose second cell is the cell to its right, so the neighbor on the right is
+            // the cell after that. theLine is the cursor's row, fetched for the left neighbor.
+            x += 1;
+        }
 
         if (y != prevY) {
             if (y >= 0 && y < gridSize.height) {
