@@ -292,6 +292,16 @@ static NSDictionary *gIntrospection;
                                              selector:@selector(advancedSettingsDidChange:)
                                                  name:iTermAdvancedSettingsDidChange
                                                object:nil];
+    // Rows are as tall as their wrapped descriptions, which rewrap when the columns resize (the
+    // new Settings window fits them to its width).
+    [[NSNotificationCenter defaultCenter] addObserver:self
+                                             selector:@selector(columnDidResize:)
+                                                 name:NSTableViewColumnDidResizeNotification
+                                               object:_tableView];
+}
+
+- (void)columnDidResize:(NSNotification *)notification {
+    [_tableView noteHeightOfRowsWithIndexesChanged:[NSIndexSet indexSetWithIndexesInRange:NSMakeRange(0, _tableView.numberOfRows)]];
 }
 
 - (NSMutableAttributedString *)attributedStringForString:(NSString *)string
