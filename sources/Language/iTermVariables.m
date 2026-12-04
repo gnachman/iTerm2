@@ -276,6 +276,8 @@ NSString *const iTermVariableKeyWindowTitle = @"title";
         }
     } else {
         [self addWeakReferenceToLinkTable:_unresolvedLinks toObject:reference forKey:parts.firstObject];
+        // Record the link so -removeAllLinks can remove it from the unresolved table too.
+        [reference addLinkToVariables:self localPath:parts.firstObject];
     }
 }
 
@@ -364,7 +366,19 @@ NSString *const iTermVariableKeyWindowTitle = @"title";
     }
 }
 
+// Removes zeroed weak pointers in place. -[NSPointerArray compact] does not
+// reliably remove them from a weak pointer array.
+static void iTermRemoveNullPointers(NSPointerArray *array) {
+    for (NSInteger i = (NSInteger)array.count - 1; i >= 0; i--) {
+        if (![array pointerAtIndex:i]) {
+            [array removePointerAtIndex:i];
+        }
+    }
+}
+
+// Also prunes zeroed weak pointers from weakArray so it doesn't grow without bound.
 - (NSArray *)strongArrayFromWeakArray:(nullable NSPointerArray *)weakArray {
+    iTermRemoveNullPointers(weakArray);
     NSMutableArray *result = [NSMutableArray array];
     for (NSInteger i = 0; i < weakArray.count; i++) {
         void *pointer = [weakArray pointerAtIndex:i];
@@ -376,6 +390,10 @@ NSString *const iTermVariableKeyWindowTitle = @"title";
     return result;
 }
 
+- (NSInteger)numberOfLinkSlotsForNameForTesting:(NSString *)name {
+    return (NSInteger)(_resolvedLinks[name].count + _unresolvedLinks[name].count);
+}
+
 - (void)addWeakReferenceToLinkTable:(NSMutableDictionary<NSString *, NSPointerArray *> *)linkTable
                            toObject:(id<iTermVariableReference>)reference
                              forKey:(NSString *)localPath {
@@ -383,6 +401,8 @@ NSString *const iTermVariableKeyWindowTitle = @"title";
     if (!array) {
         array = [NSPointerArray weakObjectsPointerArray];
         linkTable[localPath] = array;
+    } else {
+        iTermRemoveNullPointers(array);
     }
     [array addPointer:(__bridge void * _Nullable)(reference)];
 }
@@ -397,7 +417,7 @@ NSString *const iTermVariableKeyWindowTitle = @"title";
             [array removePointerAtIndex:i];
         }
     }
-    [array compact];
+    iTermRemoveNullPointers(array);
     if (array.count == 0) {
         [linkTable removeObjectForKey:localPath];
     }

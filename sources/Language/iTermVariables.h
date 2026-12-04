@@ -153,6 +153,9 @@ extern NSString *const iTermVariableKeyWindowTitle;
 - (void)removeLinkToReference:(id<iTermVariableReference>)reference
                          path:(NSString *)path;
 
+// Number of slots, live or not, in the resolved and unresolved link tables for a local name.
+- (NSInteger)numberOfLinkSlotsForNameForTesting:(NSString *)name;
+
 @end
 
 

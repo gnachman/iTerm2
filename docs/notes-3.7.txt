@@ -684,3 +684,9 @@ Bug Fixes:
   This also affects Save Selected Text, Save
   Image As, Save Command & Output, and Save As
   in the screenshot panel.
+- iTerm2 got steadily slower over time when a
+  variable that titles, badges, or status bar
+  components display changed often, such as one
+  set by a script every few seconds. Each change
+  cost more than the last until you restarted.
+  Issue 13266.
