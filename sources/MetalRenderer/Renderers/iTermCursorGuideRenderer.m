@@ -1,18 +1,38 @@
 #import "iTermCursorGuideRenderer.h"
+#import "DebugLogging.h"
 #import "iTermSharedImageStore.h"
 #import "NSObject+iTerm.h"
 
 @interface iTermCursorGuideRendererTransientState()
 @property (nonatomic, strong) id<MTLTexture> texture;
 @property (nonatomic) int row;
+@property (nonatomic, readonly) int scissorRectCount;
+@property (nonatomic, readonly) const MTLScissorRect *scissorRects;
 @end
 
 @implementation iTermCursorGuideRendererTransientState {
     int _row;
+    MTLScissorRect _scissorRects[iTermCursorGuideMaximumScissorRects];
+    int _scissorRectCount;
 }
 
 - (void)setRow:(int)row {
     _row = row;
+}
+
+- (void)setScissorRects:(const MTLScissorRect * _Nullable)rects count:(int)count {
+    _scissorRectCount = MAX(0, MIN(count, iTermCursorGuideMaximumScissorRects));
+    for (int i = 0; i < _scissorRectCount; i++) {
+        _scissorRects[i] = rects[i];
+    }
+}
+
+- (int)scissorRectCount {
+    return _scissorRectCount;
+}
+
+- (const MTLScissorRect *)scissorRects {
+    return _scissorRects;
 }
 
 - (void)initializeVerticesWithPool:(iTermMetalBufferPool *)verticesPool {
@@ -119,14 +139,41 @@
         return;
     }
 
-    [tState initializeVerticesWithPool:_cellRenderer.verticesPool];
+    // The guide can be drawn twice in a frame, in two parts around a block cursor; the vertices
+    // are the same both times.
+    if (!tState.vertexBuffer) {
+        [tState initializeVerticesWithPool:_cellRenderer.verticesPool];
+    }
+    id<MTLRenderCommandEncoder> encoder = frameData.renderEncoder;
+    const int scissorRectCount = tState.scissorRectCount;
+    // The cell renderer sets its own scissor rectangle for suppressed heights, which would
+    // replace the first rectangle here, so a clipped draw is skipped rather than drawn unclipped.
+    if (scissorRectCount > 0 && (tState.suppressedTopHeight > 0 || tState.suppressedBottomHeight > 0)) {
+        DLog(@"Not drawing a clipped cursor guide with suppressed heights %@, %@",
+             @(tState.suppressedTopHeight), @(tState.suppressedBottomHeight));
+        return;
+    }
+    if (scissorRectCount > 0) {
+        [encoder setScissorRect:tState.scissorRects[0]];
+    }
     [_cellRenderer drawWithTransientState:tState
-                            renderEncoder:frameData.renderEncoder
+                            renderEncoder:encoder
                          numberOfVertices:6
                              numberOfPIUs:0
                             vertexBuffers:@{ @(iTermVertexInputIndexVertices): tState.vertexBuffer }
                           fragmentBuffers:@{}
                                  textures:@{ @(iTermTextureIndexPrimary): tState.texture } ];
+    if (scissorRectCount == 0) {
+        return;
+    }
+    // The pipeline, buffers and texture stay bound, so each further rectangle needs only its
+    // scissor rectangle and a draw call.
+    for (int i = 1; i < scissorRectCount; i++) {
+        [encoder setScissorRect:tState.scissorRects[i]];
+        [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:6];
+    }
+    const vector_uint2 viewportSize = tState.configuration.viewportSize;
+    [encoder setScissorRect:(MTLScissorRect){ .x = 0, .y = 0, .width = viewportSize.x, .height = viewportSize.y }];
 }
 
 #pragma mark - Private

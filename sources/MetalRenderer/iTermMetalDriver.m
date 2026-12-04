@@ -1205,10 +1205,17 @@ panelReservationPoints:(CGFloat)panelReservationPoints {
                  frameData:frameData
                       stat:iTermMetalFrameDataStatPqEnqueueDrawBlocks];
 
-    if (!frameData.perFrameState.shouldDrawCursorGuideBelowText) {
-        [self drawCellRenderer:_cursorGuideRenderer
-                     frameData:frameData
-                          stat:iTermMetalFrameDataStatPqEnqueueDrawCursorGuide];
+    switch ([self cursorGuidePlacementWithFrameData:frameData]) {
+        case iTermCursorGuidePlacementBelowText:
+            break;
+        case iTermCursorGuidePlacementAboveText:
+            [self drawCellRenderer:_cursorGuideRenderer
+                         frameData:frameData
+                              stat:iTermMetalFrameDataStatPqEnqueueDrawCursorGuide];
+            break;
+        case iTermCursorGuidePlacementAboveTextAroundBlockCursor:
+            [self drawCursorGuideWithFrameData:frameData insideBlockCursor:NO];
+            break;
     }
 
     [self drawCursorAfterTextWithFrameData:frameData partsDrawnUnderImages:cursorPartsDrawnUnderImages];
@@ -2492,6 +2499,58 @@ extraIdentifyingInfoForIcon:button.extraIdentifyingInfoForIcon];
     frameData.destinationTexture = [descriptors[pass].colorAttachments[0] texture];
 }
 
+// Where the cursor guide goes in this frame. See iTermCursorGuidePlacement.
+- (iTermCursorGuidePlacement)cursorGuidePlacementWithFrameData:(iTermMetalFrameData *)frameData {
+    iTermMetalCursorInfo *cursorInfo = [frameData.perFrameState metalDriverCursorInfo];
+    return [iTermCursorGuideLayering placementWithGuideBelowText:frameData.perFrameState.shouldDrawCursorGuideBelowText
+                                                      cursorType:cursorInfo.type
+                                                       frameOnly:cursorInfo.frameOnly
+                                                         visible:cursorInfo.cursorVisible
+                                                        password:cursorInfo.password
+                                                        copyMode:cursorInfo.copyMode];
+}
+
+// Draws the part of the cursor guide inside the filled block cursor's frame, before the cursor,
+// or the rest of it, after the text. Together the two calls draw the whole guide once. Without
+// a block cursor to draw, the whole guide is drawn after the text.
+- (void)drawCursorGuideWithFrameData:(iTermMetalFrameData *)frameData
+                   insideBlockCursor:(BOOL)insideBlockCursor {
+    iTermCursorGuideRendererTransientState *guideState = [frameData transientStateForRenderer:_cursorGuideRenderer];
+    if (!guideState) {
+        return;
+    }
+    iTermCursorRendererTransientState *cursorState = [frameData transientStateForRenderer:_blockCursorRenderer];
+    if (!cursorState) {
+        if (!insideBlockCursor) {
+            [self drawCellRenderer:_cursorGuideRenderer
+                         frameData:frameData
+                              stat:iTermMetalFrameDataStatPqEnqueueDrawCursorGuide];
+        }
+        return;
+    }
+    const CGRect cursorFrame = [_blockCursorRenderer viewportFrameWithTransientState:cursorState];
+    const CGSize viewportSize = CGSizeMake(cursorState.configuration.viewportSize.x,
+                                           cursorState.configuration.viewportSize.y);
+    MTLScissorRect rects[iTermCursorGuideMaximumScissorRects];
+    int count;
+    if (insideBlockCursor) {
+        rects[0] = [iTermCursorGuideLayering scissorRectInsideRect:cursorFrame viewportSize:viewportSize];
+        count = (rects[0].width > 0 && rects[0].height > 0) ? 1 : 0;
+    } else {
+        count = (int)[iTermCursorGuideLayering getScissorRectsOutsideRect:cursorFrame
+                                                             viewportSize:viewportSize
+                                                                   result:rects];
+    }
+    if (count == 0) {
+        return;
+    }
+    [guideState setScissorRects:rects count:count];
+    [self drawCellRenderer:_cursorGuideRenderer
+                 frameData:frameData
+                      stat:iTermMetalFrameDataStatPqEnqueueDrawCursorGuide];
+    [guideState setScissorRects:NULL count:0];
+}
+
 - (void)drawCursorBeforeTextWithFrameData:(iTermMetalFrameData *)frameData {
     iTermMetalCursorInfo *cursorInfo = [frameData.perFrameState metalDriverCursorInfo];
 
@@ -2687,10 +2746,17 @@ extraIdentifyingInfoForIcon:button.extraIdentifyingInfoForIcon];
                  frameData:frameData
                       stat:iTermMetalFrameDataStatPqEnqueueBroadcastStripes];
 
-    if (frameData.perFrameState.shouldDrawCursorGuideBelowText) {
-        [self drawCellRenderer:_cursorGuideRenderer
-                     frameData:frameData
-                          stat:iTermMetalFrameDataStatPqEnqueueDrawCursorGuide];
+    switch ([self cursorGuidePlacementWithFrameData:frameData]) {
+        case iTermCursorGuidePlacementBelowText:
+            [self drawCellRenderer:_cursorGuideRenderer
+                         frameData:frameData
+                              stat:iTermMetalFrameDataStatPqEnqueueDrawCursorGuide];
+            break;
+        case iTermCursorGuidePlacementAboveText:
+            break;
+        case iTermCursorGuidePlacementAboveTextAroundBlockCursor:
+            [self drawCursorGuideWithFrameData:frameData insideBlockCursor:YES];
+            break;
     }
 
     [self drawCursorBeforeTextWithFrameData:frameData];

@@ -265,6 +265,9 @@ class LegacyCursorDrawingTestCase: XCTestCase {
         var hdrCursorBrightness: CGFloat?
         // Highlight Cursor Line, with cursorGuideColor.
         var cursorGuide = false
+        // Native Powerline glyphs on, with which a guide as translucent as cursorGuideColor is
+        // drawn above the text instead of below it.
+        var nativePowerlineGlyphs = false
         var columns: Int32 = LegacyCursorDrawingTestCase.columns
         // The color of text that is not on the cursor. RGB, like the text colors in the app,
         // because thin strokes and the HDR text boost read its red, green and blue.
@@ -408,6 +411,7 @@ class LegacyCursorDrawingTestCase: XCTestCase {
             helper.highlightCursorLine = true
             helper.cursorGuideColor = Self.cursorGuideColor
         }
+        helper.useNativePowerlineGlyphs = options.nativePowerlineGlyphs
         helper.thinStrokes = options.thinStrokes
         if options.hdrText {
             helper.hdrTextEnabled = true

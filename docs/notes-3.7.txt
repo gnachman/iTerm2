@@ -923,3 +923,8 @@ Bug Fixes:
   API’s information about a prompt still on
   the screen gave the wrong lines for its
   prompt, command and output.
+- With the GPU renderer on, “Use built-in
+  Powerline glyphs” on and a translucent cursor
+  guide, the guide was drawn over the block
+  cursor. The cursor is now drawn over the
+  guide, as with the GPU renderer off.
