@@ -62,7 +62,7 @@ enum SettingsNavigation {
         ]),
         .category("pointer", LocalizedStringResource("Settings.Navigation.Pointer", defaultValue: "Pointer", comment: "Title of the Pointer category, for mouse and trackpad settings in the Settings sidebar"), icon: .cursorarrow, [
             .page(PointerGeneralPage.self),
-            classic("pointer.bindings", LocalizedStringResource("Settings.Navigation.Pointer.Bindings", defaultValue: "Bindings", comment: "Title of Pointer › Bindings in the Settings sidebar"), .pane(.pointer)),
+            .page(PointerBindingsPage.self),
         ]),
         .category("arrangements", LocalizedStringResource("Settings.Navigation.Arrangements", defaultValue: "Arrangements", comment: "Title of the Arrangements category in the Settings sidebar"), icon: .rectangle3Group, [
             .page(ArrangementsPage.self),

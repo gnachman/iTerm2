@@ -35,6 +35,7 @@ enum SettingsPageCatalog {
         KeysKeyBindingsPage.self,
         ArrangementsPage.self,
         AdvancedPage.self,
+        PointerBindingsPage.self,
     ]
 
     static func page(identifier: String) -> SettingsPage.Type? {

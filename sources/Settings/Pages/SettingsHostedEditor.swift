@@ -203,3 +203,33 @@ final class AdvancedPage: SettingsPage {
         ]
     }
 }
+
+/// Settings › Pointer › Bindings: what clicks, taps and gestures do. The classic Bindings tab's
+/// editor and edit panel (PointerBindingsEditor.xib), in the new window.
+final class PointerBindingsPage: SettingsPage {
+    static let identifier = "pointer.bindings"
+    static let title = LocalizedStringResource("Settings.Navigation.Pointer.Bindings",
+                                               defaultValue: "Bindings",
+                                               comment: "Title of Pointer › Bindings in the Settings sidebar")
+    static let scope = SettingReference.Scope.global
+
+    init() {}
+
+    func define() -> [SettingsNode] {
+        [
+            .section([
+                .custom(id: "pointer.bindings.editor") { _ in
+                    let bindings = PointerPrefsController()
+                    // The editor isn't a view controller's: this one holds it once it's loaded.
+                    let holder = NSViewController()
+                    holder.view = NSView()
+                    return SettingsHostedEditor(viewController: holder, owner: bindings) { container in
+                        bindings.loadEditor(intoContainer: container)
+                        holder.view = bindings.editorView
+                    }
+                }
+                .fillsHeight(minimum: 300),
+            ]),
+        ]
+    }
+}

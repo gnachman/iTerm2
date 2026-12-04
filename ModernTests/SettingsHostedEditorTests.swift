@@ -156,6 +156,56 @@ final class SettingsHostedEditorTests: XCTestCase {
         XCTAssertGreaterThan(rows, 10)
     }
 
+    /// Pointer › Bindings: the classic editor's XIB, loaded by a PointerPrefsController of the
+    /// page's own, filling the page with its table, buttons below it.
+    func testPointerBindings() throws {
+        let (controller, window) = show(PointerBindingsPage(), height: 700)
+        defer {
+            window.close()
+        }
+        let editor = try XCTUnwrap(controller.form?.control(forNodeIdentifier: "pointer.bindings.editor") as? SettingsHostedEditor)
+        let bindings = try XCTUnwrap(editor.owner as? PointerPrefsController)
+        let table = try XCTUnwrap(bindings.value(forKey: "tableView_") as? NSTableView)
+        let scroll = try XCTUnwrap(table.enclosingScrollView)
+        let frame = scroll.convert(scroll.bounds, to: editor)
+        XCTAssertGreaterThan(frame.height, 400, "The table is as tall as the page allows")
+        XCTAssertLessThanOrEqual(frame.maxX, editor.bounds.width + 1, "It fits")
+        XCTAssertGreaterThan(table.numberOfRows, 0, "The bindings are listed")
+        XCTAssertLessThanOrEqual(table.frame.width, scroll.contentView.bounds.width + 1, "No horizontal scrolling")
+        func all(_ view: NSView) -> [NSView] { view.subviews + view.subviews.flatMap(all) }
+        let loadDefaults = try XCTUnwrap(all(editor).compactMap { $0 as? NSButton }.first { $0.action == NSSelectorFromString("loadDefaults:") })
+        XCTAssertLessThan(loadDefaults.convert(loadDefaults.bounds, to: editor).maxY, frame.minY, "The buttons are below the table")
+    }
+
+    /// The classic window's Bindings tab loads the same editor.
+    func testClassicPointerBindingsTab() throws {
+        let model = SettingsTestPanel.makeProfileModel()
+        let connected: Bool = SettingsTestPanel.withPanel(profileModel: model) { panel in
+            let pointer = panel.window?.contentView.flatMap {
+                SettingsPanes.viewControllers(under: $0).compactMap { $0 as? PointerPreferencesViewController }.first
+            }
+            // Including unselected tabs' views, which aren't in the view tree.
+            func all(_ view: NSView) -> [NSView] {
+                var children = view.subviews
+                if let tabView = view as? NSTabView {
+                    children += tabView.tabViewItems.compactMap(\.view).filter { $0.superview == nil }
+                }
+                return children + children.flatMap(all)
+            }
+            guard let pane = pointer?.view,
+                  let table = all(pane).compactMap({ $0 as? NSTableView }).first(where: { $0.dataSource is PointerPrefsController }),
+                  let bindings = table.dataSource as? PointerPrefsController,
+                  let container = bindings.value(forKey: "_bindingsContainer") as? NSView else {
+                return false
+            }
+            // At the classic layout's place and size, which the window is sized to.
+            let editor = bindings.editorView
+            return table.isDescendant(of: container) && table.numberOfRows > 0
+                && editor?.frame.size == NSSize(width: 891, height: 334)
+        }
+        XCTAssertTrue(connected)
+    }
+
     /// Not shorter than its minimum: the page scrolls instead.
     func testMinimumHeight() throws {
         let (controller, window) = show(ActionsPage(), height: 150)
