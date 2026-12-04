@@ -7,11 +7,13 @@
 
 #import "iTermImageRenderer.h"
 
+#import "DebugLogging.h"
 #import "iTermImageInfo.h"
 #import "iTermSharedImageStore.h"
 #import "iTermTexture.h"
 #import "NSArray+iTerm.h"
 #import "NSImage+iTerm.h"
+#import "ScreenChar.h"
 
 // The image info exists but its image isn't decoded yet (gray placeholder).
 static NSString *const iTermImageRendererTextureMetadataKeyImageMissing = @"iTermImageRendererTextureMetadataKeyImageMissing";
@@ -154,6 +156,10 @@ static NSString *const iTermImageRendererTextureMetadataKeyImageInfoMissing = @"
         DLog(@"Failed to get image for code %@ (imageInfo=%@). Use %@ placeholder",
              @(run.code), run.imageInfo, run.imageInfo ? @"gray" : @"brown");
         if (!run.imageInfo) {
+            RLog(@"Brown image texture: code=%@ inRegistryNow=%@ startInImage=%@ startOnScreen=%@ length=%@",
+                 @(run.code), @(GetImageInfo(run.code) != nil),
+                 VT100GridCoordDescription(run.startingCoordInImage),
+                 VT100GridCoordDescription(run.startingCoordOnScreen), @(run.length));
             image = [NSImage imageOfSize:CGSizeMake(1, 1) color:[NSColor brownColor]];
             infoMissing = YES;
         } else {
