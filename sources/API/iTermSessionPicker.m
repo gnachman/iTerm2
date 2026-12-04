@@ -20,7 +20,7 @@
 @implementation iTermSessionPicker {
     SessionView *_sessionView;
     BOOL _done;
-    NSPopover *_popover;
+    iTermStatusItemPopoverPresenter *_popoverPresenter;
 }
 
 - (instancetype)init {
@@ -75,6 +75,8 @@
 
         window = _sessionView.window;
     }
+    [_popoverPresenter invalidate];
+    _popoverPresenter = nil;
     [[NSStatusBar systemStatusBar] removeStatusItem:item];
     [_sessionView setSplitSelectionMode:kSplitSelectionModeOff move:NO session:nil];
     [[NSCursor arrowCursor] set];
@@ -92,20 +94,18 @@
 
     iTermHelpMessageViewController *viewController = [[iTermHelpMessageViewController alloc] initWithNibName:@"iTermHelpMessageViewController"
                                                                                                       bundle:[NSBundle bundleForClass:self.class]];
-    [viewController setMessage:NSLocalizedStringWithDefaultValue(@"SessionPicker.StopIconHint", nil, [NSBundle mainBundle], @"Click the stop icon exit picker mode without making a selection.", @"Help text shown in the session picker explaining the stop icon")];
+    [viewController setMessage:NSLocalizedStringWithDefaultValue(@"SessionPicker.StopIconHint", nil, [NSBundle mainBundle], @"Click the stop icon to exit picker mode without making a selection.", @"Help text shown in the session picker explaining the stop icon")];
 
     // Create popover
     NSPopover *popover = [[NSPopover alloc] init];
     [popover setContentSize:viewController.view.frame.size];
-    [popover setBehavior:NSPopoverBehaviorTransient];
+    // A transient popover would swallow the first click on the stop item, so the popover stays open
+    // until picking ends.
+    [popover setBehavior:NSPopoverBehaviorApplicationDefined];
     [popover setAnimates:YES];
     [popover setContentViewController:viewController];
 
-    // Show popover
-    [popover showRelativeToRect:item.button.bounds
-                         ofView:item.button
-                  preferredEdge:NSMinYEdge];
-    _popover = popover;
+    _popoverPresenter = [[iTermStatusItemPopoverPresenter alloc] initWithPopover:popover statusItem:item];
 
     return item;
 }

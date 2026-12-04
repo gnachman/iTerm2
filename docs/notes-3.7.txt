@@ -871,3 +871,8 @@ Bug Fixes:
   the cursor when you scroll and then press an
   arrow key. The offer appears again, unless you
   chose “Don’t Ask Again” earlier.
+- When picking a session in the Script
+  Console’s Inspector, the hint that explains
+  the stop icon in the menu bar never appeared.
+  It now appears below the icon, and its
+  wording is corrected.
