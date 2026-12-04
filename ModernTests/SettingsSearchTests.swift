@@ -183,10 +183,12 @@ final class SettingsSearchTests: XCTestCase {
             labels[english, default: []].append(byLanguage)
         }
         // Places below the top level are matched by title (the top level is placed by pane).
+        // Places split out of the classic Advanced tab have no classic tab of their own.
+        let newPlaces: Set<String> = [ProfilesAutomaticSwitchingPage.identifier]
         var mismatches = [String]()
         func check(_ places: [SettingsCategory], depth: Int) {
             for place in places {
-                if depth > 0 {
+                if depth > 0, !newPlaces.contains(place.identifier) {
                     let key = String(describing: place.title.key)
                     let entry = strings[key]
                     let english = value(entry, "en") ?? String(localized: place.title)

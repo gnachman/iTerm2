@@ -48,6 +48,7 @@ enum SettingsNavigation {
                 .page(ProfilesKeysGeneralPage.self),
                 classic("profiles.keys.keyBindings", LocalizedStringResource("Settings.Navigation.Profiles.Keys.KeyBindings", defaultValue: "Key Bindings", comment: "Title of Profiles › Keys › Key Bindings in the Settings sidebar"), .pane(.profiles)),
             ]),
+            .page(ProfilesAutomaticSwitchingPage.self).visible(when: .profileType(.terminal)),
             classic("profiles.advanced", LocalizedStringResource("Settings.Navigation.Profiles.Advanced", defaultValue: "Advanced", comment: "Title of Profiles › Advanced in the Settings sidebar"), .setting("Snippets Filter")),
         ]),
         .category("keys", LocalizedStringResource("Settings.Navigation.Keys", defaultValue: "Keys", comment: "Title of the Keys category in the Settings sidebar"), icon: .keyboard, [
@@ -100,6 +101,7 @@ enum SettingsNavigation {
         "profiles.terminal": .terminal,
         "profiles.session": .menubarRectangle,
         "profiles.keys": .keyboard,
+        ProfilesAutomaticSwitchingPage.identifier: .arrowTriangleSwap,
         "profiles.advanced": .wrenchAndScrewdriver,
     ]
 
