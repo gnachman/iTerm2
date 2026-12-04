@@ -698,9 +698,14 @@ NSString *const kStatusTextComboBoxIdentifier = @"kStatusTextComboBoxIdentifier"
 }
 
 + (void)addTriggers:(NSArray<Trigger *> *)triggers toProfileWithGUID:(NSString *)guid {
+    ProfileModel *model = [ProfileModel sharedInstance];
     [self addTriggers:triggers
     toProfileWithGUID:guid
-              inModel:[ProfileModel sharedInstance]];
+              inModel:model];
+    // The shared model writes the profile list to the user defaults only when
+    // it is flushed. Without this, the added triggers would be lost when the
+    // app quits unless some later change happened to save the list.
+    [model flush];
 }
 
 + (void)addTriggers:(NSArray<Trigger *> *)triggers

@@ -882,3 +882,7 @@ Bug Fixes:
   left half in the scrollback and half on the
   screen. It now goes into the scrollback
   whole with the fold.
+- Triggers imported by opening a .it2triggers
+  file were lost when iTerm2 quit unless some
+  other profile setting changed first. They are
+  now saved right away.
