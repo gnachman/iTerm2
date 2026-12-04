@@ -68,10 +68,9 @@ enum SettingsNavigation {
             classic("arrangements.arrangements", LocalizedStringResource("Settings.Navigation.Arrangements.Arrangements", defaultValue: "Arrangements", comment: "Title of Arrangements › Arrangements in the Settings sidebar"), .pane(.arrangements)),
             classic("arrangements.workgroups", LocalizedStringResource("Settings.Navigation.Arrangements.Workgroups", defaultValue: "Workgroups", comment: "Title of Arrangements › Workgroups in the Settings sidebar"), .pane(.arrangements)),
         ]),
-        .category("shortcuts", LocalizedStringResource("Settings.Navigation.Shortcuts", defaultValue: "Shortcuts", comment: "Title of the Shortcuts category, for actions and snippets in the Settings sidebar"), icon: .command, [
-            classic("shortcuts.actions", LocalizedStringResource("Settings.Navigation.Shortcuts.Actions", defaultValue: "Actions", comment: "Title of Shortcuts › Actions in the Settings sidebar"), .pane(.shortcuts)),
-            classic("shortcuts.snippets", LocalizedStringResource("Settings.Navigation.Shortcuts.Snippets", defaultValue: "Snippets", comment: "Title of Shortcuts › Snippets in the Settings sidebar"), .pane(.shortcuts)),
-        ]),
+        // The classic window's Shortcuts pane has these as tabs.
+        classic("actions", LocalizedStringResource("Settings.Navigation.Actions", defaultValue: "Actions", comment: "Title of the Actions page (actions that key bindings, triggers and the like can run) in the Settings sidebar"), .pane(.shortcuts), icon: .playCircle),
+        classic("snippets", LocalizedStringResource("Settings.Navigation.Snippets", defaultValue: "Snippets", comment: "Title of the Snippets page (saved text to send) in the Settings sidebar"), .pane(.shortcuts), icon: .textQuote),
         classic("advanced", LocalizedStringResource("Settings.Navigation.Advanced", defaultValue: "Advanced", comment: "Title of the Advanced page in the Settings sidebar"), .pane(.advanced), icon: .wrenchAndScrewdriver),
     ]
 

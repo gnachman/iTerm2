@@ -76,6 +76,9 @@ final class SettingsSearchTests: XCTestCase {
             XCTAssertEqual(try resultNamed("Profile key bindings").identifierPath,
                            ["profiles", "profiles.keys", "profiles.keys.keyBindings"])
             XCTAssertEqual(try result("Advanced Preferences").identifierPath, ["advanced"])
+            // The classic Shortcuts pane's tabs, which are top-level places.
+            XCTAssertEqual(try result(kPreferenceKeyActions).identifierPath, ["actions"])
+            XCTAssertEqual(try result(kPreferenceKeySnippets).identifierPath, ["snippets"])
             return nil
           } catch {
             return error

@@ -226,8 +226,7 @@ final class TriggersEditor: NSView, SettingsFormCustomView, SettingsFormStretchi
         let interpolated = context.value(of: Self.edited[1]) as? Bool ?? false
         if interpolated != shownInterpolated {
             shownInterpolated = interpolated
-            controller?.updateUseInterpolatedStringParametersState()
-            controller?.profileDidChange()
+            controller?.useInterpolatedStringsDidChange()
         }
         let stored = context.value(of: Self.edited[0]) as? NSArray
         if stored != lastStored {

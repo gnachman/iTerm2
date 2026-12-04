@@ -49,6 +49,9 @@ extern NSString *const kStatusTextComboBoxIdentifier;
 // Shows the stored “use interpolated strings” setting in the panel's checkbox, for one changed
 // elsewhere.
 - (void)updateUseInterpolatedStringParametersState;
+// After the setting changes: the panel's checkbox, the selected trigger's parameter field and the
+// list follow it, keeping the selection.
+- (void)useInterpolatedStringsDidChange;
 - (IBAction)toggleUseInterpolatedStrings:(id)sender;
 
 - (instancetype)initInBrowserMode:(BOOL)browserMode;

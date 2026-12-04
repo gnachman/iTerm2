@@ -42,7 +42,8 @@ final class ClassicSettingsSearch: SettingsSearching {
         "KeysPreferencesViewController": ["keys"],
         "PointerPreferencesViewController": ["pointer"],
         "iTermAdvancedSettingsViewController": ["advanced"],
-        "iTermShortcutsViewController": ["shortcuts"],
+        // Top-level places, found by the tab's title (Actions or Snippets).
+        "iTermShortcutsViewController": [],
         "ProfilesGeneralPreferencesViewController": ["profiles", "profiles.general"],
         "ProfilesColorsPreferencesViewController": ["profiles", "profiles.colors"],
         "ProfilesTextPreferencesViewController": ["profiles", "profiles.text"],
@@ -211,6 +212,9 @@ final class ClassicSettingsSearch: SettingsSearching {
             path.append(next.identifier)
             place = next
             level = next.children
+        }
+        guard place != nil else {
+            return nil
         }
         // Down to a page or placeholder.
         while let current = place, case .categories(let children) = current.content {

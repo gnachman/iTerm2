@@ -498,7 +498,10 @@ NSString *const kStatusTextComboBoxIdentifier = @"kStatusTextComboBoxIdentifier"
 }
 
 - (void)updateUseInterpolatedStringParametersState {
-    _interpolatedStringParameters.state = [iTermProfilePreferences boolForKey:KEY_TRIGGERS_USE_INTERPOLATED_STRINGS inProfile:[self bookmark]] ? NSControlStateValueOn : NSControlStateValueOff;
+    const BOOL interpolated = [iTermProfilePreferences boolForKey:KEY_TRIGGERS_USE_INTERPOLATED_STRINGS inProfile:[self bookmark]];
+    _interpolatedStringParameters.state = interpolated ? NSControlStateValueOn : NSControlStateValueOff;
+    // The trigger editor outlives a change of profile, or of this setting.
+    [_detailViewController setInterpolatedStrings:interpolated];
 }
 
 + (NSTextField *)labelWithString:(NSString *)string origin:(NSPoint)origin {
@@ -1227,7 +1230,15 @@ NSString *const kStatusTextComboBoxIdentifier = @"kStatusTextComboBoxIdentifier"
     const BOOL wasEnabled = [iTermProfilePreferences boolForKey:KEY_TRIGGERS_USE_INTERPOLATED_STRINGS inProfile:[self bookmark]];
     _interpolatedStringParameters.state = (!wasEnabled) ? NSControlStateValueOn : NSControlStateValueOff;
     [self.delegate triggerSetUseInterpolatedStrings:_interpolatedStringParameters.state == NSControlStateValueOn];
-    [self reloadData];
+    [self useInterpolatedStringsDidChange];
+}
+
+- (void)useInterpolatedStringsDidChange {
+    [self updateUseInterpolatedStringParametersState];
+    // The selected trigger stays selected.
+    NSIndexSet *selection = _tableView.selectedRowIndexes;
+    [_tableView reloadData];
+    [_tableView selectRowIndexes:selection byExtendingSelection:NO];
 }
 
 - (NSWindow *)presentingWindow {
