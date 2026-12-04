@@ -589,6 +589,9 @@ placeholderLinesOfHiddenScreen:(iTermKittyLineSet *)placeholderLinesOfHiddenScre
 // copyModeCursorCoord is logical. This is where it is drawn: the same line,
 // with the column mapped through the line's bidi table.
 - (VT100GridCoord)visualCopyModeCursorCoord;
+// Whether the copy-mode cursor is drawn two cells wide: whether the character stored in its
+// cell, at its logical column, is double width.
+- (BOOL)copyModeCursorIsDoubleWidth;
 - (void)didFinishSetup;
 
 // Configure cached metrics for offscreen rendering without calling delegate methods.

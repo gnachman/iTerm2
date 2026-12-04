@@ -4452,11 +4452,12 @@ typedef struct {
     iTermCursor *cursor = [iTermCursor itermCopyModeCursorInSelectionState:self.copyModeSelecting];
     cursor.delegate = self;
 
-    const VT100GridCoord visualCoord = [self visualCopyModeCursorCoord];
+    // The coordinate is logical: the cursor is drawn where its cell is displayed, and its width
+    // comes from the character stored in its cell.
     [self reallyDrawCursor:cursor
            backgroundColor:cursorBackgroundColor
-                        at:VT100GridCoordMake(visualCoord.x, visualCoord.y - _numberOfScrollbackLines)
-            coordIsLogical:NO
+                        at:VT100GridCoordMake(_copyModeCursorCoord.x, _copyModeCursorCoord.y - _numberOfScrollbackLines)
+            coordIsLogical:YES
                    outline:NO
              virtualOffset:virtualOffset];
 }
@@ -4606,6 +4607,13 @@ typedef struct {
                                                           _copyModeCursorCoord.y - _numberOfScrollbackLines);
     const VT100GridCoord visual = [self coordinateByTransformingScreenCoordinateForRTL:screenCoord];
     return VT100GridCoordMake(visual.x, visual.y + _numberOfScrollbackLines);
+}
+
+- (BOOL)copyModeCursorIsDoubleWidth {
+    const VT100GridCoord screenCoord = VT100GridCoordMake(_copyModeCursorCoord.x,
+                                                          _copyModeCursorCoord.y - _numberOfScrollbackLines);
+    const VT100GridCoord visual = [self coordinateByTransformingScreenCoordinateForRTL:screenCoord];
+    return [self cursorInfoWithoutUpdatingFindCursorForCoord:visual logicalColumn:screenCoord.x].isDoubleWidth;
 }
 
 // This is intended to transform the cursor coordinate for bidi lines.

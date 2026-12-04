@@ -69,6 +69,9 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic) BOOL copyMode;
 @property (nonatomic) BOOL password;
 @property (nonatomic) BOOL copyModeCursorSelecting;
+// Whether the character in the copy-mode cursor's cell is double width, which makes the cursor
+// twice as wide.
+@property (nonatomic) BOOL copyModeCursorDoubleWidth;
 @property (nonatomic) VT100GridCoord copyModeCursorCoord;
 @property (nonatomic) vector_float4 backgroundColor;
 // YES when the HDR-cursor hint applies (profile KEY_HDR_CURSOR + display headroom

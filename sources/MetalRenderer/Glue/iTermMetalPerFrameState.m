@@ -418,6 +418,7 @@ typedef struct {
     _cursorInfo.copyModeCursorCoord = VT100GridCoordMake(visualCopyModeCursorCoord.x,
                                                          visualCopyModeCursorCoord.y - _visibleRange.start.y);
     _cursorInfo.copyModeCursorSelecting = drawingHelper.copyModeSelecting;
+    _cursorInfo.copyModeCursorDoubleWidth = drawingHelper.copyMode && drawingHelper.copyModeCursorIsDoubleWidth;
     _cursorLogicalColumn = textView.dataSource.cursorX - 1;
     VT100GridCoord cursorCoord = [drawingHelper coordinateByTransformingScreenCoordinateForRTL:VT100GridCoordMake(_cursorLogicalColumn,
                                                                                                                   textView.dataSource.cursorY - 1)];

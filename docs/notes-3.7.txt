@@ -928,3 +928,9 @@ Bug Fixes:
   guide, the guide was drawn over the block
   cursor. The cursor is now drawn over the
   guide, as with the GPU renderer off.
+- In copy mode, on a line with right-to-left
+  text, the copy mode cursor could take its
+  width from a different character than the one
+  under it. With the GPU renderer on, it was also
+  never widened for a double-width character as
+  it is with the GPU renderer off.

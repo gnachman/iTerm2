@@ -1595,6 +1595,9 @@ panelReservationPoints:(CGFloat)panelReservationPoints {
 
     if (cursorInfo.copyMode) {
         iTermCopyModeCursorRendererTransientState *tState = [frameData transientStateForRenderer:_copyModeCursorRenderer];
+        // The width decides the size of the texture that setting `selecting` makes, so it is set
+        // first.
+        tState.doubleWidth = cursorInfo.copyModeCursorDoubleWidth;
         tState.selecting = cursorInfo.copyModeCursorSelecting;
         tState.coord = cursorInfo.copyModeCursorCoord;
     }

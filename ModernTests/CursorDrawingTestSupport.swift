@@ -268,6 +268,8 @@ class LegacyCursorDrawingTestCase: XCTestCase {
         // Native Powerline glyphs on, with which a guide as translucent as cursorGuideColor is
         // drawn above the text instead of below it.
         var nativePowerlineGlyphs = false
+        // Copy mode, with the copy-mode cursor at this logical column of the cursor's row.
+        var copyModeColumn: Int32?
         var columns: Int32 = LegacyCursorDrawingTestCase.columns
         // The color of text that is not on the cursor. RGB, like the text colors in the app,
         // because thin strokes and the HDR text boost read its red, green and blue.
@@ -412,6 +414,11 @@ class LegacyCursorDrawingTestCase: XCTestCase {
             helper.cursorGuideColor = Self.cursorGuideColor
         }
         helper.useNativePowerlineGlyphs = options.nativePowerlineGlyphs
+        if let column = options.copyModeColumn {
+            helper.copyMode = true
+            // The copy-mode cursor's line is absolute: it counts the scrollback.
+            helper.copyModeCursorCoord = VT100GridCoord(x: column, y: Self.cursorCoord.y + Self.scrollbackLines)
+        }
         helper.thinStrokes = options.thinStrokes
         if options.hdrText {
             helper.hdrTextEnabled = true

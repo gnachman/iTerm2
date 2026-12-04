@@ -145,9 +145,11 @@ static CGFloat iTermFrameCursorLineWidth(iTermCellRenderConfiguration *cellConfi
             error:NULL];
 }
 
+// The arrowhead is centered on the left edge of the cursor's cell and is two cells wide, or four
+// when the character in the cell is double width.
 - (CGSize)size {
     CGSize size = self.cellConfiguration.cellSize;
-    size.width *= 2;
+    size.width *= self.doubleWidth ? 4 : 2;
     return size;
 }
 
@@ -194,11 +196,11 @@ static CGFloat iTermFrameCursorLineWidth(iTermCellRenderConfiguration *cellConfi
 
     if (_renderer.cachedTexture == nil ||
         ![_color isEqual:_renderer.cachedColor] ||
-        !CGSizeEqualToSize(_renderer.cachedTextureSize, self.cellConfiguration.cellSize)) {
+        !CGSizeEqualToSize(_renderer.cachedTextureSize, self.size)) {
         _renderer.cachedTexture = [_renderer.cellRenderer textureFromImage:[self newImage]
                                                                    context:self.poolContext
                                                                 colorSpace:self.configuration.colorSpace];
-        _renderer.cachedTextureSize = self.cellConfiguration.cellSize;
+        _renderer.cachedTextureSize = self.size;
         _renderer.cachedColor = _color;
     }
     _texture = _renderer.cachedTexture;
@@ -733,7 +735,7 @@ static id<MTLBuffer> iTermNewVertexBufferWithBlockCursorQuad(iTermCursorRenderer
     iTermCopyModeCursorRendererTransientState *tState = transientState;
     iTermCursorDescription description = {
         .origin = {
-            tState.cellConfiguration.cellSize.width * tState.coord.x - tState.cellConfiguration.cellSize.width,
+            tState.cellConfiguration.cellSize.width * tState.coord.x - tState.size.width / 2,
             tState.cellConfiguration.cellSize.height * (tState.cellConfiguration.gridSize.height - tState.coord.y - 1),
         },
         .color = { 0, 0, 0, 0 }
