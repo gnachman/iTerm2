@@ -66,7 +66,7 @@ enum SettingsNavigation {
         ]),
         .category("arrangements", LocalizedStringResource("Settings.Navigation.Arrangements", defaultValue: "Arrangements", comment: "Title of the Arrangements category in the Settings sidebar"), icon: .rectangle3Group, [
             classic("arrangements.arrangements", LocalizedStringResource("Settings.Navigation.Arrangements.Arrangements", defaultValue: "Arrangements", comment: "Title of Arrangements › Arrangements in the Settings sidebar"), .pane(.arrangements)),
-            classic("arrangements.workgroups", LocalizedStringResource("Settings.Navigation.Arrangements.Workgroups", defaultValue: "Workgroups", comment: "Title of Arrangements › Workgroups in the Settings sidebar"), .pane(.arrangements)),
+            .page(WorkgroupsPage.self),
         ]),
         // The classic window's Shortcuts pane has these as tabs.
         .page(ActionsPage.self, icon: .playCircle),

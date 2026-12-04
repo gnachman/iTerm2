@@ -56,6 +56,17 @@ final class SettingsHostedEditorTests: XCTestCase {
         }
     }
 
+    /// Workgroups' editor (built in code) fills the page too.
+    func testWorkgroups() throws {
+        let (controller, window) = show(WorkgroupsPage(), height: 700)
+        defer {
+            window.close()
+        }
+        let editor = try XCTUnwrap(controller.form?.control(forNodeIdentifier: "workgroups.editor") as? SettingsHostedEditor)
+        XCTAssertGreaterThan(editor.frame.height, 500)
+        XCTAssertNotNil(all(editor).first { $0 is NSTableView })
+    }
+
     /// Not shorter than its minimum: the page scrolls instead.
     func testMinimumHeight() throws {
         let (controller, window) = show(ActionsPage(), height: 150)

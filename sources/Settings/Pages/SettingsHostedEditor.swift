@@ -116,3 +116,28 @@ final class SnippetsPage: SettingsPage {
     }
 }
 
+/// Settings › Arrangements › Workgroups: groups of sessions that open together. The classic
+/// Arrangements pane's Workgroups tab, in the new window. The editor has its own help.
+final class WorkgroupsPage: SettingsPage {
+    static let identifier = "arrangements.workgroups"
+    static let title = LocalizedStringResource("Settings.Navigation.Arrangements.Workgroups",
+                                               defaultValue: "Workgroups",
+                                               comment: "Title of Arrangements › Workgroups in the Settings sidebar")
+    static let scope = SettingReference.Scope.global
+
+    init() {}
+
+    func define() -> [SettingsNode] {
+        [
+            .section([
+                .custom(id: "workgroups.editor") { _ in
+                    let controller = iTermWorkgroupsEditingViewController()
+                    return SettingsHostedEditor(viewController: controller) { container in
+                        controller.defineControls(inContainerView: container)
+                    }
+                }
+                .fillsHeight(minimum: 360),
+            ]),
+        ]
+    }
+}
