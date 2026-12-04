@@ -368,7 +368,7 @@ private extension iTermModernSavePanel {
             accessoryView.removeFromSuperview()
         }
         sshFilePanel.accessoryView = accessoryView
-        RLog("makePanel: setting preferredSSHIdentity: \(String(describing: preferredSSHIdentity)), initialDirectory: \(String(describing: directoryURL))")
+        RLog("makePanel: setting preferredSSHIdentity: \(redacted: String(describing: preferredSSHIdentity), or: preferredSSHIdentity == nil ? "nil" : "[set]"), initialDirectory: \(redacted: String(describing: directoryURL), or: directoryURL == nil ? "nil" : "[set]")")
         sshFilePanel.preferredSSHIdentity = preferredSSHIdentity
         sshFilePanel.initialDirectory = directoryURL
         sshFilePanel.allowedContentTypes = allowedContentTypes

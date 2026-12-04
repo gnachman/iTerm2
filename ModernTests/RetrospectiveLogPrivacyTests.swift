@@ -140,3 +140,56 @@ final class RetrospectiveLogPrivacyTests: XCTestCase {
         XCTAssertFalse(log.contains(pattern))
     }
 }
+
+// MARK: - Paths and typed text
+
+extension RetrospectiveLogPrivacyTests {
+    // An undo-close archive that cannot be read is logged without its path,
+    // which is under the user's home directory.
+    func testUndoCloseArchivesDoNotLogAnUnreadableArchivesPath() {
+        let path = "/Users/" + uniqueValue("private-archive") + "/archive.plist"
+        let guid = uniqueValue("session")
+        _ = iTermUndoCloseArchives(pathsBySessionGUID: [guid: path])
+        let log = iTermRetrospectiveLogString() ?? ""
+        XCTAssertFalse(log.contains(path))
+        XCTAssertTrue(log.contains("Could not read archive"), "The failure is still logged")
+    }
+
+    // An undo-close archive that does not hold the session is logged without
+    // its path.
+    func testUndoCloseArchivesDoNotLogThePathOfAnArchiveWithoutTheSession() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(uniqueValue("private-archive-directory"))
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer {
+            try? FileManager.default.removeItem(at: directory)
+        }
+        let url = directory.appendingPathComponent("archive.plist")
+        XCTAssertTrue(NSDictionary(dictionary: [TERMINAL_ARRANGEMENT_TABS: []]).write(to: url, atomically: true))
+        let guid = uniqueValue("session")
+        _ = iTermUndoCloseArchives(pathsBySessionGUID: [guid: url.path])
+        let log = iTermRetrospectiveLogString() ?? ""
+        XCTAssertFalse(log.contains(directory.lastPathComponent))
+        XCTAssertTrue(log.contains("does not contain session"), "The failure is still logged")
+    }
+
+    // Cancelling an expectation logs the cancellation but not the regular
+    // expression, which can be built from text the user pasted.
+    func testCancellingAnExpectationDoesNotLogItsRegularExpression() {
+        let regex = uniqueValue("private-pasted-text")
+        let expect = iTermExpect(dry: true)
+        let expectation = expect.expectRegularExpression(regex,
+                                                         after: nil,
+                                                         deadline: nil,
+                                                         willExpect: nil,
+                                                         completion: nil)
+        expect.cancelExpectation(expectation)
+        let log = iTermRetrospectiveLogString() ?? ""
+        XCTAssertFalse(log.contains(regex))
+        // The cancellation is still logged with the expectation's address and
+        // the length of its regular expression.
+        let address = String(format: "%p", unsafeBitCast(expectation, to: Int.self))
+        XCTAssertTrue(log.contains("cancel \(address) regexLength=\(regex.count)"),
+                      "The cancellation is still logged")
+    }
+}

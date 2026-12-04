@@ -240,7 +240,7 @@ extension SSHFilePanel {
 
     @MainActor
     private func dataSourceDidChange() {
-        RLog("dataSourceDidChange called, preferredSSHIdentity: \(String(describing: preferredSSHIdentity)), initialDirectory: \(String(describing: initialDirectory))")
+        RLog("dataSourceDidChange called, preferredSSHIdentity: \(redacted: String(describing: preferredSSHIdentity), or: preferredSSHIdentity == nil ? "nil" : "[set]"), initialDirectory: \(redacted: String(describing: initialDirectory), or: initialDirectory == nil ? "nil" : "[set]")")
         if !prepared {
             prepared = true
             prepareToShow()
@@ -286,7 +286,7 @@ extension SSHFilePanel {
     private func selectEndpoint(forIdentity sshIdentity: SSHIdentity,
                                 initialPath: String?,
                                 withHistory: Bool) async -> Bool {
-        RLog("selectEndpoint called with sshIdentity: \(sshIdentity), initialPath: \(String(describing: initialPath)), withHistory: \(withHistory)")
+        RLog("selectEndpoint called with sshIdentity: \(redacted: sshIdentity, or: sshIdentity.host.isEmpty ? "[no hostname]" : "[hostname set]"), initialPath: \(redacted: String(describing: initialPath), or: initialPath == nil ? "nil" : "[set]"), withHistory: \(withHistory)")
         currentEndpoint = endpoint(for: sshIdentity)
         defer {
             delegate?.panel(self, didChangeToDirectory: currentPath)
@@ -366,7 +366,7 @@ extension SSHFilePanel {
                 return true
             }
         } catch {
-            RLog("Failed to navigate to path \(path): \(error)")
+            RLog("Failed to navigate to path \(redacted: path, or: "[path of \(path.absolutePath.count) characters]"): \(redacted: error, or: type(of: error))")
         }
         return false
     }
@@ -1685,7 +1685,7 @@ extension SSHFilePanel {
 
     @discardableResult
     func navigateToPathWithHistory(_ path: SSHFileDescriptor) async -> Bool {
-        RLog("Navigate to \(path)")
+        RLog("Navigate to \(redacted: path, or: "[path of \(path.absolutePath.count) characters]")")
         // Save current path to history before navigating
         if historyIndex < navigationHistory.count - 1 {
             // Remove forward history if we're navigating to a new path
