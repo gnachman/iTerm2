@@ -805,3 +805,9 @@ Bug Fixes:
 - With the HDR cursor on, a block cursor on a
   line with right-to-left text drew another
   letter bold instead of the one under it.
+- With the HDR cursor and Smooth Blink on, the
+  character under a block cursor stayed bold
+  until the cursor had faded out completely,
+  then jumped to its regular weight. It is now
+  bold only while the cursor is brighter than
+  white.

@@ -124,6 +124,10 @@ typedef struct {
     // right-to-left text this differs from _cursorInfo.coord.x, the column where the cell is
     // displayed.
     int _cursorLogicalColumn;
+    // Whether an HDR cursor drawn at this frame's Smooth Blink alpha is bright enough for its
+    // character to be bold (see iTermHDRCursorBoldCharacter). The row builder also requires a
+    // visible, filled box cursor on the row.
+    BOOL _hdrCursorBrightEnoughForBold;
     BOOL _cursorBlinking;
     iTermMetalCursorInfo *_cursorInfo;
     NSTimeInterval _timeSinceCursorMoved;
@@ -465,6 +469,15 @@ typedef struct {
 
         _cursorInfo.cursorVisible = YES;
         _cursorInfo.fadeAlpha = fadeAlpha;
+        // The cursor renderer draws the HDR white with this component value, from the same
+        // brightness and potential headroom, at this fade alpha. The legacy renderer asks the
+        // same question with the same inputs.
+        if (_cursorInfo.useHDRWhite) {
+            const CGFloat hdrComponentValue = [iTermCursor hdrCursorComponentValueForRequestedBrightness:_cursorInfo.hdrBrightness
+                                                                                               headroom:potentialEDR];
+            _hdrCursorBrightEnoughForBold = [iTermHDRCursorBoldCharacter isBoldForComponentValue:hdrComponentValue
+                                                                                       fadeAlpha:fadeAlpha];
+        }
         _cursorInfo.type = drawingHelper.cursorType;
         _cursorInfo.cursorColor = [self backgroundColorForCursor];
         // An unfocused box is drawn as a hollow frame by _frameCursorRenderer using
@@ -1994,8 +2007,8 @@ static int iTermEmitGlyphsAndSetAttributes(iTermMetalPerFrameState *self,
     const screen_char_t *line = (const screen_char_t *)lineData.line;
     const iTermLineAttribute rowLineAttribute = _rows[row]->_screenCharLine.metadata.lineAttribute;
 
-    // An HDR box cursor draws its character bold so it stays legible over the
-    // much-brighter-than-white block. Do it at the source (mark the cell bold and
+    // While an HDR box cursor is brighter than white at its Smooth Blink alpha, its character is
+    // drawn bold so it stays legible over the bright block. Do it at the source (mark the cell bold and
     // let the normal glyph pipeline resolve weight) so decomposed, regular, and
     // ASCII glyphs all get the same treatment, real bold font if the font has one,
     // otherwise a synthetic strike, independent of whether RTL/ligatures decompose
@@ -2004,6 +2017,7 @@ static int iTermEmitGlyphsAndSetAttributes(iTermMetalPerFrameState *self,
     iTermExternalAttributeIndex *eaIndex = _rows[row]->_eaIndex;
     const BOOL hdrBoldCursorOnRow = (_cursorInfo != nil &&
                                      _cursorInfo.useHDRWhite &&
+                                     _hdrCursorBrightEnoughForBold &&
                                      _cursorInfo.cursorVisible &&
                                      !_cursorInfo.frameOnly &&
                                      _cursorInfo.type == CURSOR_BOX &&
@@ -2024,6 +2038,10 @@ static int iTermEmitGlyphsAndSetAttributes(iTermMetalPerFrameState *self,
     // annotation), not suppressed, and a real (non-sentinel) content identity.
     // The box-cursor text-color tweak below is a per-frame effect applied on top
     // of the cached attributes, so it does not make a row uncacheable.
+    // A row with the HDR cursor's bold character is neither looked up nor stored,
+    // so every cached row is built from the plain line. That matters because the
+    // bold decision changes during a Smooth Blink fade while the row's content,
+    // and so its cache key, stays the same.
     // The "no underline" sentinel is a zero LENGTH, not a NSNotFound location:
     // underlinedRangeOnLine: returns NSMakeRange(0, 0) for an un-underlined row,
     // and the build decides to underline via NSLocationInRange (length-based).
@@ -2075,7 +2093,7 @@ static int iTermEmitGlyphsAndSetAttributes(iTermMetalPerFrameState *self,
     // in place because lineData may be the shared per-frame snapshot
     // (paddedToAtLeastLength returns self when already wide enough); an in-place
     // edit could corrupt it or a concurrent read. This is an O(width) copy per
-    // frame while an HDR box cursor is visible, acceptable for one cursor row.
+    // frame while the character is bold, acceptable for one cursor row.
     screen_char_t *hdrBoldLine = NULL;
     if (hdrBoldCursorOnRow) {
         // lineData is paddedToAtLeastLength:width, so its buffer covers the full

@@ -261,6 +261,8 @@ class LegacyCursorDrawingTestCase: XCTestCase {
         var cellSizeWithoutSpacing: NSSize?
         // An HDR cursor on a display with this headroom, or nil for none.
         var hdrHeadroom: CGFloat?
+        // The HDR cursor's requested brightness, or nil for the default, the maximum.
+        var hdrCursorBrightness: CGFloat?
         // Highlight Cursor Line, with cursorGuideColor.
         var cursorGuide = false
         var columns: Int32 = LegacyCursorDrawingTestCase.columns
@@ -425,6 +427,9 @@ class LegacyCursorDrawingTestCase: XCTestCase {
         if let headroom = options.hdrHeadroom {
             helper.hdrCursorEnabled = true
             (helper as? FadingHelper)?.headroom = headroom
+        }
+        if let brightness = options.hdrCursorBrightness {
+            helper.hdrCursorBrightness = brightness
         }
         return Prepared(helper: helper, delegate: delegate, frame: frame, visibleRect: visibleRect, width: width, height: height,
                         scrollOffset: scrollOffset)

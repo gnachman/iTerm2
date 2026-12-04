@@ -369,9 +369,10 @@ static NSCompositingOperation iTermCursorCompositingOperation(void) {
                                                     fillColor:backgroundColor
                                                 virtualOffset:virtualOffset];
 
-    // Draw the character over the cursor. When the cursor is boosted to HDR
-    // the delegate draws this character bold so it stays legible over the
-    // much-brighter-than-white block (see iTermTextDrawingHelper). This is done
+    // Draw the character over the cursor. While an HDR cursor, at its Smooth
+    // Blink alpha, is brighter than white, the delegate draws this character
+    // bold so it stays legible over the bright block (see
+    // iTermTextDrawingHelper and iTermHDRCursorBoldCharacter). This is done
     // for an empty cell too, because the delegate draws the whole line clipped to
     // the cell, so the part of a neighbor's glyph that reaches into the cell is
     // drawn over the fill in the cursor's text color.

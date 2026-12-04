@@ -4717,7 +4717,11 @@ typedef struct {
         cursorTextColor = [NSColor it_colorInDefaultColorSpaceWithRed:0 green:0 blue:0 alpha:1];
     }
     cursor.hdrComponentValue = hdrComponentValue;
-    _drawBoldCursorCharacter = hdrCursor;
+    // The character is bold only while the cursor, as drawn at its Smooth Blink alpha, is
+    // brighter than white. The GPU renderer asks the same question with the same inputs.
+    _drawBoldCursorCharacter = (hdrCursor &&
+                                [iTermHDRCursorBoldCharacter isBoldForComponentValue:hdrComponentValue
+                                                                           fadeAlpha:_cursorFadeAlpha]);
     // When the HDR hint applies we force a full-white fill (see above), so smart
     // cursor color must be suppressed here too: otherwise the box cursor would
     // pick a smart background color and then get boosted past white, and the
@@ -5536,11 +5540,11 @@ static CGRect iTermHDRTextGlyphBounds(CTFontRef font,
 }
 
 // Draws the character at `coord` clipped to its cell. With `cursorStyle` it is the character on
-// a filled cursor: drawn in the cursor's text color, bold for an HDR cursor, and mixed with a
-// copy drawn under it while the cursor fades over a kitty image. On a cursor that does not fade
-// in place it is not HDR text; on a block cursor fading in place its HDR text gain grows as the
-// cursor fades out (see -hdrTextGainForFadingCursorCharacterWithTextGain:), as in the GPU
-// renderer.
+// a filled cursor: drawn in the cursor's text color, bold while an HDR cursor is brighter than
+// white, and mixed with a copy drawn under it while the cursor fades over a kitty image. On a
+// cursor that does not fade in place it is not HDR text; on a block cursor fading in place its
+// HDR text gain grows as the cursor fades out (see
+// -hdrTextGainForFadingCursorCharacterWithTextGain:), as in the GPU renderer.
 - (void)drawCharacterAt:(VT100GridCoord)coord
             doubleWidth:(BOOL)doubleWidth
           overrideColor:(NSColor *)overrideColor
@@ -5585,8 +5589,8 @@ processedBackgroundColor:(NSColor *)processedBackgroundColor
     const BOOL rtlFound = metadata.rtlFound;
     id<iTermExternalAttributeIndexReading> eaIndex = iTermImmutableMetadataGetExternalAttributesIndex(metadata);
 
-    // For an HDR cursor, draw the character bold so it stays legible over the
-    // much-brighter-than-white block. Copy the line and set the bold bit on the
+    // While an HDR cursor is brighter than white, draw the character bold so it stays legible
+    // over the bright block (see -reallyDrawCursor:...). Copy the line and set the bold bit on the
     // cursor cell (and its double-width partner) rather than mutating in place:
     // `line` points into the data source's buffer (or, for the offscreen command
     // line, a padded ScreenCharArray) that other code may read, so an in-place
