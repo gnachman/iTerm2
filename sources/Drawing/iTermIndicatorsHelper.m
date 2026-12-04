@@ -288,9 +288,8 @@ CGFloat kiTermIndicatorStandardHeight = 20;
     if (visible && (!_visibleIndicators[identifier] || _visibleIndicators[identifier].dark != darkBackground)) {
         iTermIndicator *indicator = [[iTermIndicator alloc] init];
         
-        // Check if this is a large indicator
-        NSSet *largeIndicators = [NSSet setWithObjects:kiTermIndicatorWrapToTop, kiTermIndicatorWrapToBottom, nil];
-        BOOL isLarge = [largeIndicators containsObject:identifier];
+        // Centered flashing indicators are drawn large; top-right indicators are small.
+        BOOL isLarge = [[iTermIndicatorsHelper flashingIndicatorIdentifiers] containsObject:identifier];
         
         if (_backgroundlessMode) {
             // Create backgroundless image directly with configurable size
