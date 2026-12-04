@@ -474,9 +474,10 @@ private struct Builder {
             let titleString = SettingsFormRenderer.withoutColon(label.string)
             let title = makeTitle(titleString, toolTip: rowVisit.node.toolTip?.string)
             let row = addRow(to: group, title: title, indent: indent)
-            // A row of checkboxes is a group of its own, at the top level only (buildTopLevel).
-            if controls.contains(where: \.isCheckbox) {
-                it_fatalError("\(titleString): a checkbox in a row inside a section or refinement, or with other controls, isn't supported in the new Settings window yet")
+            // A row of checkboxes is a group of its own, at the top level only (buildTopLevel). A
+            // checkbox can follow the row's control, titled in place (Lines [1000] ☐ Unlimited).
+            if controls.first?.isCheckbox == true {
+                it_fatalError("\(titleString): a checkbox leading a row inside a section or refinement isn't supported in the new Settings window yet")
             }
             // A button names itself, so only a control that edits something takes the row's title.
             let leader = controls.firstIndex { $0.binding != nil }
@@ -485,6 +486,11 @@ private struct Builder {
                 checkSupported(control)
                 // VoiceOver names the row's main control by the row's title.
                 let item = makeItem(for: control, accessibilityLabel: index == leader ? titleString : nil)
+                if case .checkbox(let checkboxTitle, _, _) = control.kind, let button = item.control as? NSButton {
+                    // Beside the row's control, a checkbox carries its own title.
+                    button.title = checkboxTitle.string
+                    button.setAccessibilityLabel(checkboxTitle.string)
+                }
                 row.items.append(item)
                 built.append(item)
                 addTrailing(item, to: row)

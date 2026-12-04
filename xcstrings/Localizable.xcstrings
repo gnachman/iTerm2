@@ -1262634,6 +1262634,534 @@
         }
       }
     },
+    "Settings.Profiles.Session.SnippetsFilter" : {
+      "comment" : "Label for tags that limit which snippets a session offers",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filtre de fragments:"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filtr úryvků:"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filter for tekststykker:"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snippets-Filter:"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Φίλτρο αποσπασμάτων:"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Snippets filter:"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snippets Filter:"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snippets Filter:"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snippets Filter:"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snippets Filter:"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snippets Filter:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filtro de fragmentos:"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filtro de fragmentos:"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filtro de fragmentos:"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Katkelmien suodatin:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filtre des extraits :"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filtre des extraits :"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "स्निपेट फ़िल्टर :"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filtar isječaka:"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kódrészletek szűrője:"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filter Cuplikan:"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filtro dei frammenti:"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スニペットフィルター:"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "스니펫 필터:"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Penapis Coretan:"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filter for tekstbiter:"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filter voor fragmenten:"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filtr fragmentów kodu:"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filtro de Fragmentos:"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filtro de Fragmentos:"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filtru de fragmente:"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Фильтр сниппетов:"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filter úryvkov:"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filter izrezkov:"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filter för textsnuttar:"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตัวกรองสนิปเพ็ต:"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parçacık filtresi:"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Фільтр фрагментів:"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bộ lọc đoạn mã:"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "代码片段过滤器："
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "片段篩選："
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "代码片段筛选："
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "片段篩選："
+          }
+        }
+      }
+    },
+    "Settings.Profiles.Session.SnippetsFilterToolTip" : {
+      "comment" : "Tooltip of the snippets filter",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mentre aquesta sessió tingui el focus del teclat, els fragments disponibles es limitaran als que continguin totes les etiquetes d’aquest camp."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dokud má tato relace fokus klávesnice, budou dostupné úryvky omezeny na ty, které obsahují všechny štítky uvedené v tomto poli."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mens denne session har tastaturfokus, begrænses de tilgængelige uddrag til dem, der indeholder alle de mærker, der står i dette felt."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solange diese Sitzung den Tastaturfokus hat, sind nur Snippets verfügbar, die alle in diesem Feld genannten Tags enthalten."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Όσο αυτή η συνεδρία έχει την εστίαση πληκτρολογίου, τα διαθέσιμα αποσπάσματα περιορίζονται σε όσα περιέχουν όλες τις ετικέτες αυτού του πεδίου."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "While this session has keyboard focus, the available Snippets will be limited to those containing all the tags listed in this field."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "While this session has keyboard focus, the available Snippets will be limited to those containing all the tags listed in this field."
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "While this session has keyboard focus, the available Snippets will be limited to those containing all the tags listed in this field."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "While this session has keyboard focus, the available Snippets will be limited to those containing all the tags listed in this field."
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "While this session has keyboard focus, the available Snippets will be limited to those containing all the tags listed in this field."
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "While this session has keyboard focus, the available Snippets will be limited to those containing all the tags listed in this field."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mientras esta sesión tenga el foco del teclado, los fragmentos disponibles se limitarán a los que contengan todas las etiquetas de este campo."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mientras esta sesión tenga el foco del teclado, los fragmentos disponibles se limitarán a los que contengan todas las etiquetas de este campo."
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mientras esta sesión tenga el foco del teclado, los fragmentos disponibles se limitarán a los que contengan todas las etiquetas de este campo."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kun tällä istunnolla on näppäimistön kohdistus, käytettävissä ovat vain katkelmat, joissa on kaikki tämän kentän tunnisteet."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tant que cette session a le focus clavier, seuls les extraits contenant tous les tags de ce champ sont disponibles."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tant que cette session a le focus clavier, seuls les extraits contenant tous les tags de ce champ sont disponibles."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "जब तक इस सत्र पर कीबोर्ड फ़ोकस है, उपलब्ध स्निपेट केवल वे होंगे जिनमें इस फ़ील्ड के सभी टैग हों।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dok je fokus tipkovnice na ovoj sesiji, dostupni su samo isječci koji sadrže sve oznake navedene u ovom polju."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amíg ez a munkamenet rendelkezik a billentyűzetfókusszal, csak azok a kódrészletek érhetők el, amelyek a mező összes címkéjét tartalmazzák."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selama sesi ini memiliki fokus keyboard, cuplikan yang tersedia dibatasi pada yang berisi semua tag di bidang ini."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finché questa sessione ha il focus della tastiera, gli snippet disponibili sono limitati a quelli che contengono tutti i tag di questo campo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このセッションにキーボードフォーカスがある間は、このフィールドのすべてのタグを含むスニペットだけが使えます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 세션에 키보드 포커스가 있는 동안에는 이 필드의 태그를 모두 포함하는 스니펫만 사용할 수 있습니다."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selagi sesi ini mempunyai fokus papan kekunci, snipet yang tersedia dihadkan kepada yang mengandungi semua teg dalam medan ini."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Så lenge denne økten har tastaturfokus, er bare utdrag som inneholder alle merkelappene i dette feltet tilgjengelige."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zolang deze sessie de toetsenbordfocus heeft, zijn alleen fragmenten beschikbaar die alle tags in dit veld bevatten."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gdy ta sesja ma fokus klawiatury, dostępne są tylko fragmenty zawierające wszystkie tagi z tego pola."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enquanto esta sessão tiver o foco do teclado, os trechos disponíveis serão limitados aos que contêm todas as etiquetas deste campo."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enquanto esta sessão tiver o foco do teclado, os excertos disponíveis ficam limitados aos que contêm todas as etiquetas deste campo."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cât timp această sesiune are focalizarea tastaturii, fragmentele disponibile sunt limitate la cele care conțin toate etichetele din acest câmp."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пока этот сеанс в фокусе клавиатуры, доступны только фрагменты со всеми тегами из этого поля."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kým má táto relácia fokus klávesnice, dostupné úryvky sa obmedzia na tie, ktoré obsahujú všetky štítky uvedené v tomto poli."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dokler je fokus tipkovnice na tej seji, so na voljo le izrezki, ki vsebujejo vse oznake iz tega polja."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Så länge den här sessionen har tangentbordsfokus är bara kodsnuttar som har alla taggar i det här fältet tillgängliga."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ขณะที่เซสชันนี้มีโฟกัสแป้นพิมพ์ จะใช้ได้เฉพาะสนิปเพ็ตที่มีแท็กทั้งหมดในช่องนี้"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu oturum klavye odağındayken yalnızca bu alandaki tüm etiketleri içeren parçacıklar kullanılabilir."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Поки цей сеанс у фокусі клавіатури, доступні лише фрагменти з усіма тегами з цього поля."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Khi phiên này có tiêu điểm bàn phím, chỉ các đoạn mã chứa tất cả thẻ trong trường này mới có sẵn."
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当此会话拥有键盘焦点时，可用的片段仅限包含此字段中所有标签的片段。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "當此階段作業擁有鍵盤焦點時，可用的片段僅限包含此欄位中所有標籤的片段。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当此会话拥有键盘焦点时，可用的片段仅限包含此字段中所有标签的片段。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "當此階段作業擁有鍵盤焦點時，可用的片段僅限包含此欄位中所有標籤的片段。"
+          }
+        }
+      }
+    },
     "Settings.Profiles.Session.StatusBar" : {
       "comment" : "Header of settings about the status bar",
       "extractionState" : "extracted_with_value",
@@ -1274514,6 +1275042,270 @@
         }
       }
     },
+    "Settings.Profiles.Terminal.Lines" : {
+      "comment" : "Label for how many lines of scrollback are kept, with an Unlimited checkbox beside the number",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Línies:"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Řádky:"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linjer:"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeilen:"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Γραμμές:"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Lines:"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lines:"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lines:"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lines:"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lines:"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lines:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Líneas:"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Líneas:"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Líneas:"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rivejä:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lignes :"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lignes :"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "लाइनें :"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retci:"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sorok:"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baris:"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Righe:"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "行数:"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "줄 수:"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baris:"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linjer:"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regels:"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiersze:"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linhas:"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linhas:"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linii:"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Строк:"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riadky:"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vrstice:"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rader:"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บรรทัด:"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Satır:"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Рядків:"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Số dòng:"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "行数："
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "行數："
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "行数："
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "行數："
+          }
+        }
+      }
+    },
     "Settings.Profiles.Terminal.Locale" : {
       "comment" : "Label for how the locale environment variables (such as LANG) are set",
       "extractionState" : "extracted_with_value",
@@ -1282170,266 +1282962,266 @@
         }
       }
     },
-    "Settings.Profiles.Terminal.ScrollbackLines" : {
-      "comment" : "Label for how many lines are kept after they scroll off the top",
+    "Settings.Profiles.Terminal.ScrollbackLinesName" : {
+      "comment" : "Name of the scrollback lines setting in Settings search results",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Línies de l’historial de desplaçament:"
+            "value" : "Línies de l’historial de desplaçament"
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Řádky historie posouvání:"
+            "value" : "Řádky historie posouvání"
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Linjer i rullebuffer:"
+            "value" : "Linjer i rullebuffer"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scrollback-Zeilen:"
+            "value" : "Scrollback-Zeilen"
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Γραμμές ιστορικού κύλισης:"
+            "value" : "Γραμμές ιστορικού κύλισης"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Scrollback lines:"
+            "value" : "Scrollback lines"
           }
         },
         "en-AU" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scrollback lines:"
+            "value" : "Scrollback lines"
           }
         },
         "en-CA" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scrollback lines:"
+            "value" : "Scrollback lines"
           }
         },
         "en-GB" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scrollback lines:"
+            "value" : "Scrollback lines"
           }
         },
         "en-IN" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scrollback lines:"
+            "value" : "Scrollback lines"
           }
         },
         "en-PH" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scrollback lines:"
+            "value" : "Scrollback lines"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Líneas de historial de desplazamiento:"
+            "value" : "Líneas de historial de desplazamiento"
           }
         },
         "es-419" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Líneas de historial de desplazamiento:"
+            "value" : "Líneas de historial de desplazamiento"
           }
         },
         "es-US" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Líneas de historial de desplazamiento:"
+            "value" : "Líneas de historial de desplazamiento"
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vierityshistorian rivit:"
+            "value" : "Vierityshistorian rivit"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lignes d’historique :"
+            "value" : "Lignes d’historique"
           }
         },
         "fr-CA" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lignes d’historique :"
+            "value" : "Lignes d’historique"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "स्क्रॉलबैक लाइनें :"
+            "value" : "स्क्रॉलबैक लाइनें"
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Retci međuspremnika listanja:"
+            "value" : "Retci međuspremnika listanja"
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Visszagörgetési sorok:"
+            "value" : "Visszagörgetési sorok"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Baris gulir balik:"
+            "value" : "Baris gulir balik"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Righe di cronologia di scorrimento:"
+            "value" : "Righe di cronologia di scorrimento"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "スクロールバック行数:"
+            "value" : "スクロールバック行数"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "스크롤백 줄 수:"
+            "value" : "스크롤백 줄 수"
           }
         },
         "ms" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Baris skrol balik:"
+            "value" : "Baris skrol balik"
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Linjer i tilbakerulling:"
+            "value" : "Linjer i tilbakerulling"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scrollbackregels:"
+            "value" : "Scrollbackregels"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wiersze bufora przewijania:"
+            "value" : "Wiersze bufora przewijania"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Linhas do histórico:"
+            "value" : "Linhas do histórico"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Linhas do histórico:"
+            "value" : "Linhas do histórico"
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Linii de istoric de derulare:"
+            "value" : "Linii de istoric de derulare"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Строк истории:"
+            "value" : "Строк истории"
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Riadky histórie rolovania:"
+            "value" : "Riadky histórie rolovania"
           }
         },
         "sl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vrstice medpomnilnika za pomikanje:"
+            "value" : "Vrstice medpomnilnika za pomikanje"
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rader i rullningshistorik:"
+            "value" : "Rader i rullningshistorik"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "บรรทัดบัฟเฟอร์เลื่อนย้อน:"
+            "value" : "บรรทัดบัฟเฟอร์เลื่อนย้อน"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Geri kaydırma satırları:"
+            "value" : "Geri kaydırma satırları"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Рядків буфера прокручування:"
+            "value" : "Рядків буфера прокручування"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dòng cuộn ngược:"
+            "value" : "Dòng cuộn ngược"
           }
         },
         "yue-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "回滚行数："
+            "value" : "回滚行数"
           }
         },
         "zh-HK" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "捲動記錄行數："
+            "value" : "捲動記錄行數"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "回滚行数："
+            "value" : "回滚行数"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "捲動記錄行數："
+            "value" : "捲動記錄行數"
           }
         }
       }
@@ -1286658,266 +1287450,266 @@
         }
       }
     },
-    "Settings.Profiles.Terminal.UnlimitedScrollback" : {
-      "comment" : "Checkbox: keep every line that scrolls off the top",
+    "Settings.Profiles.Terminal.Unlimited" : {
+      "comment" : "Checkbox beside the number of scrollback lines: keep every line",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Historial de desplaçament il·limitat"
+            "value" : "Il·limitat"
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Neomezená historie posouvání"
+            "value" : "Neomezeně"
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ubegrænset rullebuffer"
+            "value" : "Ubegrænset"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Unbegrenzter Scrollback-Speicher"
+            "value" : "Unbegrenzt"
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Απεριόριστο ιστορικό κύλισης"
+            "value" : "Απεριόριστο"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Unlimited scrollback"
+            "value" : "Unlimited"
           }
         },
         "en-AU" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Unlimited scrollback"
+            "value" : "Unlimited"
           }
         },
         "en-CA" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Unlimited scrollback"
+            "value" : "Unlimited"
           }
         },
         "en-GB" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Unlimited scrollback"
+            "value" : "Unlimited"
           }
         },
         "en-IN" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Unlimited scrollback"
+            "value" : "Unlimited"
           }
         },
         "en-PH" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Unlimited scrollback"
+            "value" : "Unlimited"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Historial de desplazamiento ilimitado"
+            "value" : "Ilimitado"
           }
         },
         "es-419" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Historial de desplazamiento ilimitado"
+            "value" : "Ilimitado"
           }
         },
         "es-US" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Historial de desplazamiento ilimitado"
+            "value" : "Ilimitado"
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rajoittamaton vierityshistoria"
+            "value" : "Rajaton"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Historique de défilement illimité"
+            "value" : "Illimité"
           }
         },
         "fr-CA" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Historique de défilement illimité"
+            "value" : "Illimité"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "असीमित स्क्रॉलबैक"
+            "value" : "असीमित"
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Neograničeni međuspremnik listanja"
+            "value" : "Neograničeno"
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Korlátlan visszagörgetés"
+            "value" : "Korlátlan"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gulir balik tanpa batas"
+            "value" : "Tidak terbatas"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cronologia di scorrimento illimitata"
+            "value" : "Illimitato"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無制限のスクロールバック"
+            "value" : "無制限"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "무제한 스크롤백"
+            "value" : "무제한"
           }
         },
         "ms" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Skrol balik tanpa had"
+            "value" : "Tanpa had"
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ubegrenset tilbakerulling"
+            "value" : "Ubegrenset"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Onbeperkte scrollback"
+            "value" : "Onbeperkt"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nieograniczony bufor przewijania"
+            "value" : "Bez ograniczeń"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Histórico de rolagem ilimitado"
+            "value" : "Ilimitado"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Histórico de deslocamento ilimitado"
+            "value" : "Ilimitado"
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Istoric de derulare nelimitat"
+            "value" : "Nelimitat"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Неограниченная история"
+            "value" : "Без ограничений"
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Neobmedzená história rolovania"
+            "value" : "Neobmedzene"
           }
         },
         "sl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Neomejen medpomnilnik za pomikanje"
+            "value" : "Neomejeno"
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Obegränsad rullningshistorik"
+            "value" : "Obegränsat"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "บัฟเฟอร์เลื่อนย้อนไม่จำกัด"
+            "value" : "ไม่จำกัด"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sınırsız geri kaydırma"
+            "value" : "Sınırsız"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Необмежений буфер прокручування"
+            "value" : "Без обмежень"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cuộn ngược không giới hạn"
+            "value" : "Không giới hạn"
           }
         },
         "yue-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无限回滚"
+            "value" : "无限制"
           }
         },
         "zh-HK" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無限捲動記錄"
+            "value" : "無限制"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无限回滚"
+            "value" : "无限制"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無限捲動記錄"
+            "value" : "無限制"
           }
         }
       }

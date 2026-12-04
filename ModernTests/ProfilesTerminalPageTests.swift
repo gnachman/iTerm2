@@ -57,6 +57,10 @@ final class ProfilesTerminalPageTests: XCTestCase {
         XCTAssertEqual(lines.stringValue, "")
         XCTAssertFalse(lines.isEnabled)
         XCTAssertEqual(try profile(model)[KEY_SCROLLBACK_LINES] as? Int, 2000)
+        // Unlimited is beside the number, in its row, with its own title.
+        let unlimited = try XCTUnwrap(try control(controller, ProfileKey<Bool>.unlimitedScrollback) as? NSButton)
+        XCTAssertEqual(unlimited.title, "Unlimited")
+        XCTAssertTrue(unlimited.superview === lines.superview)
     }
 
     /// Scrollback lines are stored when editing ends: typing 5000 mustn't pass through 5, which

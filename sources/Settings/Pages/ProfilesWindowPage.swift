@@ -101,9 +101,6 @@ final class ProfilesWindowPage: SettingsPage {
                           }
                       })
                 .edits(BackgroundImageSettings.edited),
-            .custom(id: "window.backgroundImagePreview", edits: BackgroundImageSettings.edited) { context in
-                BackgroundImagePreview(context: context)
-            },
             .row(LocalizedStringResource("Settings.Profiles.Window.BackgroundImageSource",
                                          defaultValue: "Source:",
                                          comment: "Label for a choice between one background image and a folder of images to rotate through"),
@@ -116,7 +113,12 @@ final class ProfilesWindowPage: SettingsPage {
                                                   defaultValue: "Folder Rotation",
                                                   comment: "Background image source: the images in a folder, shown in turn"),
                           tag: Int(iTermBackgroundImageSourceMode.folderRotation.rawValue)),
-                 ], style: .segmented)),
+                 ], style: .segmented))
+                // Choosing an image or folder sets the source; it means nothing without one.
+                .enabled(when: hasImage),
+            .custom(id: "window.backgroundImagePreview", edits: BackgroundImageSettings.edited) { context in
+                BackgroundImagePreview(context: context)
+            },
             .row(LocalizedStringResource("Settings.Profiles.Window.ImagePath",
                                          defaultValue: "Image:",
                                          comment: "Label for the path of the background image"),

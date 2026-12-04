@@ -28,20 +28,24 @@ final class ProfilesTerminalPage: SettingsPage {
         return .section(LocalizedStringResource("Settings.Profiles.Terminal.Scrollback",
                                                 defaultValue: "Scrollback",
                                                 comment: "Header of settings about the lines kept after they scroll off the top"), [
-            .row(LocalizedStringResource("Settings.Profiles.Terminal.ScrollbackLines",
-                                         defaultValue: "Scrollback lines:",
-                                         comment: "Label for how many lines are kept after they scroll off the top"),
-                 .textField(.scrollbackLines, range: 0...10_000_000)
+            .row(LocalizedStringResource("Settings.Profiles.Terminal.Lines",
+                                         defaultValue: "Lines:",
+                                         comment: "Label for how many lines of scrollback are kept, with an Unlimited checkbox beside the number"), [
+                .textField(.scrollbackLines, range: 0...10_000_000)
                     // Open sessions follow it, so typing 5000 mustn't pass through 5 and lose
                     // their history (issue 6606).
                     .updatesWhenEditingEnds()
                     // Blank while unlimited; the number is kept for when it isn't.
                     .enabled(when: !unlimited)
-                    .whenDisabled(showValue: "")),
-            .checkbox(LocalizedStringResource("Settings.Profiles.Terminal.UnlimitedScrollback",
-                                              defaultValue: "Unlimited scrollback",
-                                              comment: "Checkbox: keep every line that scrolls off the top"),
-                      .unlimitedScrollback),
+                    .whenDisabled(showValue: "")
+                    .displayName(LocalizedStringResource("Settings.Profiles.Terminal.ScrollbackLinesName",
+                                                         defaultValue: "Scrollback lines",
+                                                         comment: "Name of the scrollback lines setting in Settings search results")),
+                .checkbox(LocalizedStringResource("Settings.Profiles.Terminal.Unlimited",
+                                                  defaultValue: "Unlimited",
+                                                  comment: "Checkbox beside the number of scrollback lines: keep every line"),
+                          .unlimitedScrollback),
+            ]),
             .checkbox(LocalizedStringResource("Settings.Profiles.Terminal.ScrollbackWithStatusBar",
                                               defaultValue: "Save lines to scrollback when an app status bar is present",
                                               comment: "Checkbox: lines scrolled off by an app that keeps a status line at the bottom are kept"),

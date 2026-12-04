@@ -51,8 +51,9 @@ final class ProfilesSessionPageTests: XCTestCase {
         let controller = show(model)
         let jobs = try XCTUnwrap(try node(controller, "session.jobs") as? JobsToIgnoreEditor)
         XCTAssertEqual(jobs.shownJobs, ["vim"])
-        XCTAssertFalse(jobs.tableView.isEnabled)
+        XCTAssertTrue(jobs.isHiddenOrHasHiddenAncestor, "Only for “If There Are Jobs Besides These”")
         try set(Int(PROMPT_EX_JOBS), KEY_PROMPT_CLOSE, in: model, controller: controller)
+        XCTAssertFalse(jobs.isHiddenOrHasHiddenAncestor)
         XCTAssertTrue(jobs.tableView.isEnabled)
         jobs.addJob()
         XCTAssertEqual(try profile(model)[KEY_JOBS] as? [String], ["vim", "Job Name"])
@@ -138,6 +139,18 @@ final class ProfilesSessionPageTests: XCTestCase {
         let controller = show(makeModel([KEY_TIMESTAMPS_VISIBLE: false]))
         let style = try XCTUnwrap(try control(controller, ProfileKey<Int>.timestampsStyle) as? NSControl)
         XCTAssertTrue(style.isEnabled)
+    }
+
+    /// The snippets filter is a token field of tags, stored as an array.
+    func testSnippetsFilter() throws {
+        let model = makeModel([KEY_SNIPPETS_FILTER: ["git"]])
+        let controller = show(model)
+        let field = try XCTUnwrap(try control(controller, ProfileKey<[Any]>.snippetsFilter) as? SettingsFormTokenField)
+        XCTAssertEqual(field.tokens, ["git"])
+        XCTAssertNotNil(field.completions)
+        field.objectValue = ["git", "docker"]
+        field.onChange?()
+        XCTAssertEqual(try profile(model)[KEY_SNIPPETS_FILTER] as? [String], ["git", "docker"])
     }
 
     func testSleepStatusText() {

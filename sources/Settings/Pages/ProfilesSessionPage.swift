@@ -49,7 +49,10 @@ final class ProfilesSessionPage: SettingsPage {
                  .refinedBy(when: .equals(Int(PROMPT_EX_JOBS)), [
                     .custom(id: "session.jobs", edits: [SettingReference(ProfileKey<[Any]>.jobsToIgnore)]) { context in
                         JobsToIgnoreEditor(context: context)
-                    },
+                    }
+                    // Only for that choice, and part of its row.
+                    .visible(when: .setting(.promptBeforeClosing2, .equals(Int(PROMPT_EX_JOBS))))
+                    .attachedToPreviousRow(),
                  ])),
             .row(LocalizedStringResource("Settings.Profiles.Session.AfterSessionEnds",
                                          defaultValue: "After a session ends:",
@@ -434,6 +437,20 @@ final class ProfilesSessionPage: SettingsPage {
                         !Self.hasUnbufferTrigger(context.value(of: triggers) as? [Any])
                 })
                 .attachedToPreviousRow(),
+            .row(LocalizedStringResource("Settings.Profiles.Session.SnippetsFilter",
+                                         defaultValue: "Snippets filter:",
+                                         comment: "Label for tags that limit which snippets a session offers"),
+                 .tokenField(.snippetsFilter)
+                    .toolTip(LocalizedStringResource("Settings.Profiles.Session.SnippetsFilterToolTip",
+                                                     defaultValue: "While this session has keyboard focus, the available Snippets will be limited to those containing all the tags listed in this field.",
+                                                     comment: "Tooltip of the snippets filter"))
+                    .onBuild { view, _ in
+                        // The tags snippets have.
+                        (view as? SettingsFormTokenField)?.completions = {
+                            Array(Set(iTermSnippetsModel.sharedInstance().snippets.flatMap(\.tags)))
+                                .sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
+                        }
+                    }),
             .checkbox(LocalizedStringResource("Settings.Profiles.Session.OpenPasswordManager",
                                               defaultValue: "Open password manager automatically when a password prompt is detected",
                                               comment: "Checkbox: the password manager opens when a session asks for a password"),

@@ -239,9 +239,17 @@ final class ProfilesWindowPageTests: XCTestCase {
         let useImage = try XCTUnwrap(try node(controller, "window.useBackgroundImage") as? NSButton)
         let preview = try XCTUnwrap(try node(controller, "window.backgroundImagePreview") as? BackgroundImagePreview)
         let scaling = try control(controller, ProfileKey<Int>.backgroundImageMode) as? NSPopUpButton
+        let source = try XCTUnwrap(try control(controller, ProfileKey<Int>.backgroundImageSourceMode) as? NSControl)
         XCTAssertEqual(useImage.state, .off)
         XCTAssertNil(preview.image)
         XCTAssertFalse(scaling?.isEnabled ?? true)
+        XCTAssertFalse(source.isEnabled, "No source without an image")
+        // Source comes before the preview.
+        let window = inWindow(controller)
+        defer {
+            window.close()
+        }
+        XCTAssertGreaterThan(frameInWindow(source).minY, frameInWindow(preview).maxY)
 
         let path = try makeImage()
         BackgroundImageSettings.use(path, in: controller)
@@ -250,6 +258,7 @@ final class ProfilesWindowPageTests: XCTestCase {
         XCTAssertEqual(useImage.state, .on)
         XCTAssertNotNil(preview.image)
         XCTAssertTrue(scaling?.isEnabled ?? false)
+        XCTAssertTrue(source.isEnabled)
 
         let folder = (path as NSString).deletingLastPathComponent
         BackgroundImageSettings.use(folder, in: controller)
