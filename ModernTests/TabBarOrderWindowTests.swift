@@ -576,6 +576,25 @@ final class TabBarOrderWindowTests: XCTestCase {
         XCTAssertEqual(try shortcutOrder(tabs), [0, 1, 2])
     }
 
+    // Closing a tab clears its status before the tab goes away. The tab
+    // chosen next is the one below it where the bar showed it, not where
+    // that cleared status would sort it.
+    func testClosingATabSelectsTheOneBelowItInTheBar() throws {
+        try XCTSkipIf(iTermAdvancedSettingsModel.moveLeftAfterClosingTab(), "expects the tab below to be chosen")
+        let tabs = try makeTabs()
+        setStatus("Working", on: tabs[0])
+        setStatus("Waiting", on: tabs[1])
+        setStatus("Working", on: tabs[2])
+        setStatus("Done", on: tabs[3])
+        try pick(.status)
+        XCTAssertEqual(try shown(tabs), ["[Waiting]", "1", "[Done]", "3", "[Working]", "0", "2"])
+        fixture.terminal.tabView().selectTabViewItem(tabs[3].tabViewItem)
+        fixture.terminal.close(tabs[3])
+        let selected = tabs.firstIndex { $0 === fixture.terminal.currentTab() }
+        XCTAssertEqual(selected, 0, "the tab below it in the bar")
+        XCTAssertEqual(try shown(tabs), ["[Waiting]", "1", "[Working]", "0", "2"])
+    }
+
     // A swipe goes in the order the bar shows, like Next Tab.
     func testSwipingGoesInTheOrderTheBarShows() throws {
         let tabs = try makeTabs(3)

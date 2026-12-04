@@ -335,6 +335,10 @@ typedef NS_ENUM(int, iTermShouldHaveTitleSeparator) {
     NSDictionary<NSString *, iTermTabBarOrderSection *> *_tabBarOrderSections;
     // Whether the bar was last given a sorted order.
     BOOL _tabBarWasSorted;
+    // While -removeTab: runs, the tabs in the order the bar showed them when
+    // it began. Terminating the closing tab's sessions clears their statuses,
+    // which re-sorts the bar before the tab that replaces it is chosen.
+    NSArray<PTYTab *> *_tabsInShortcutOrderBeforeRemoval;
     // An update for the order becoming unavailable is queued.
     BOOL _tabBarOrderUnavailableUpdatePending;
     BOOL _tabBarSearchFieldKeepsFocusForRemoval;
@@ -3366,6 +3370,8 @@ typedef NS_ENUM(NSInteger, iTermCloseSubject) {
 // tab, and closes the window if there are no tabs left.
 - (void)removeTab:(PTYTab *)aTab {
     RLog(@"Remove tab %@", aTab);
+    NSArray<PTYTab *> *const previousOrderBeforeRemoval = _tabsInShortcutOrderBeforeRemoval;
+    _tabsInShortcutOrderBeforeRemoval = [[self tabsInShortcutOrder] copy];
     if (![aTab isTmuxTab]) {
         // Exit synthetic sessions (filter, instant replay, screenshot mode)
         // so the restorable session captures live sessions that can be revived.
@@ -3418,12 +3424,16 @@ typedef NS_ENUM(NSInteger, iTermCloseSubject) {
     }
 
     if ([_contentView.tabView numberOfTabViewItems] <= 1 && self.windowInitialized) {
+        [_tabsInShortcutOrderBeforeRemoval release];
+        _tabsInShortcutOrderBeforeRemoval = previousOrderBeforeRemoval;
         [[self window] close];
     } else {
         NSTabViewItem *aTabViewItem;
         // now get rid of this tab
         aTabViewItem = [aTab tabViewItem];
         [_contentView.tabView removeTabViewItem:aTabViewItem];
+        [_tabsInShortcutOrderBeforeRemoval release];
+        _tabsInShortcutOrderBeforeRemoval = previousOrderBeforeRemoval;
         PtyLog(@"closeSession - calling fitWindowToTabs");
         [self fitWindowToTabs];
     }
@@ -3770,8 +3780,14 @@ typedef NS_ENUM(NSInteger, iTermCloseSubject) {
     }];
     NSInteger other;
     if ([self tabBarIsSorted]) {
-        // Nearest in the order the bar shows.
-        NSArray<NSNumber *> *order = [self tabBarOrderResultForTabs:tabs store:NO].order;
+        // Nearest in the order the bar shows. While a tab closes, that's the
+        // order from before its sessions terminated: clearing their statuses
+        // re-sorted the bar, moving the closing tab away from its neighbors.
+        NSArray<PTYTab *> *shownOrder = _tabsInShortcutOrderBeforeRemoval ? [PseudoTerminal tabs:tabs inDisplayOrder:_tabsInShortcutOrderBeforeRemoval]
+                                                                          : [self tabsInShortcutOrder];
+        NSArray<NSNumber *> *order = [shownOrder mapWithBlock:^id(PTYTab *aTab) {
+            return @([tabs indexOfObject:aTab]);
+        }];
         NSArray<NSNumber *> *visibleInOrder = [order mapWithBlock:^id(NSNumber *i) {
             return visible[i.integerValue];
         }];
