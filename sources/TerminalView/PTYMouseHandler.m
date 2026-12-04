@@ -1675,17 +1675,15 @@ typedef NS_ENUM(NSUInteger, iTermScrollWheelDisposition) {
     NSString *upString = [iTermAdvancedSettingsModel alternateMouseScrollStringForUp];
     NSString *downString = [iTermAdvancedSettingsModel alternateMouseScrollStringForDown];
 
-    if (event.it_isVerticalScroll && !alternateMouseScroll) {
-        DLog(@"Vertical scroll without alternateMouseScroll enabled, use default handling");
+    if (!event.it_isVerticalScroll && !alternateMouseScroll) {
+        // Without alternate mouse scroll, only a vertical scroll may send the custom scroll
+        // strings or be shown to the inferrer, which offers to turn on alternate mouse scroll.
+        // This also covers verticalOnly, which reflects the profile setting even when alternate
+        // mouse scroll is off: the view owns the scroll wheel then and needs the whole gesture.
+        DLog(@"Horizontal scroll without alternateMouseScroll enabled, use default handling");
         return iTermScrollWheelDispositionDefault;
     }
     if (!event.it_isVerticalScroll && verticalOnly) {
-        if (!alternateMouseScroll) {
-            // verticalOnly reflects the profile setting even when alternate mouse scroll is off,
-            // in which case the view owns the scroll wheel and needs the whole gesture.
-            DLog(@"Horizontal scroll with verticalOnly but alternateMouseScroll off, use default handling");
-            return iTermScrollWheelDispositionDefault;
-        }
         // A trackpad swipe is rarely perfectly vertical, so some events in a vertical gesture
         // have |dx| >= |dy|. Passing them on would scroll the view into the primary screen's
         // history (issue 13212).

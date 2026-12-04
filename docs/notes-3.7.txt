@@ -866,3 +866,8 @@ Bug Fixes:
   size on Retina displays, so programs that
   sized images from it drew them too small.
   Issue 13267.
+- In programs like less and vim, iTerm2 had
+  stopped offering to make the scroll wheel move
+  the cursor when you scroll and then press an
+  arrow key. The offer appears again, unless you
+  chose “Don’t Ask Again” earlier.
