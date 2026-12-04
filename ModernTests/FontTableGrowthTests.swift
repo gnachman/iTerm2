@@ -42,6 +42,23 @@ final class FontTableGrowthTests: XCTestCase {
         XCTAssertEqual(shrunk.first { $0.fontName == "Monaco" }?.pointSize, 11)
     }
 
+    // Shrinking a special exception's own size stops at 2 points, the
+    // smallest size the main and non-ASCII fonts take, instead of going to
+    // zero or below.
+    func testShrinkingStopsSpecialExceptionPointSizeAtTwo() throws {
+        let shrunk = try entries(of: table().fontTable(grownBy: -11))
+        XCTAssertEqual(shrunk.first { $0.fontName == "Monaco" }?.pointSize, 2)
+        let shrunkFurther = try entries(of: table().fontTable(grownBy: -20))
+        XCTAssertEqual(shrunkFurther.first { $0.fontName == "Monaco" }?.pointSize, 2)
+    }
+
+    // Growing a special exception's own size stops at 200 points, the
+    // largest size the main and non-ASCII fonts take.
+    func testGrowingStopsSpecialExceptionPointSizeAt200() throws {
+        let grown = try entries(of: table().fontTable(grownBy: 250))
+        XCTAssertEqual(grown.first { $0.fontName == "Monaco" }?.pointSize, 200)
+    }
+
     // Growing by zero returns the table unchanged, with its original string.
     func testGrowingByZeroKeepsTheConfigurationString() {
         let original = table()

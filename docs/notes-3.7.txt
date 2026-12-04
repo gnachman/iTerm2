@@ -891,3 +891,6 @@ Bug Fixes:
   you have not renamed now takes the new
   profile’s name, as Open Quickly’s Change
   Profile does.
+- Making text smaller could make a special
+  exception font with its own size suddenly
+  large. Its size now stops at 2 points.

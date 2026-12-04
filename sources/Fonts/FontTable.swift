@@ -183,13 +183,17 @@ class FontTable: NSObject, FontProviderProtocol {
             return PTYFontInfo(font: NSFont.monospacedSystemFont(ofSize: defaultPointSize, weight: .regular))
         }
 
+        // Keeps a grown size within 2 to 200 points, the range that
+        // -[NSFont it_fontByAddingToPointSize:] keeps the main and non-ASCII
+        // fonts in, so that making the text smaller never gives a size of
+        // zero or less.
         func byAddingPointSize(_ growth: CGFloat) -> Entry {
             if let pointSize {
                 return Entry(start: start,
                              count: count,
                              destination: destination,
                              fontName: fontName,
-                             pointSize: pointSize + growth)
+                             pointSize: min(200, max(2, pointSize + growth)))
             } else {
                 return self
             }
