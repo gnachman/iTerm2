@@ -1,0 +1,118 @@
+//
+//  SettingsHostedEditor.swift
+//  iTerm2
+//
+//  A classic editor (a view controller with its own XIB, like the Actions list) shown in a page
+//  of the new Settings window as a custom view. Mark its node fillsHeight(minimum:) so the
+//  editor takes the height the window has to spare.
+//
+
+import AppKit
+
+final class SettingsHostedEditor: NSView, SettingsFormCustomView, SettingsFormStretchingView {
+    let viewController: NSViewController
+    /// Kept alive with the editor: its delegate, say, which it holds weakly.
+    let owner: AnyObject?
+    private let install: (NSView) -> Void
+    private let onRefresh: ((SettingsNodeContext) -> Void)?
+    private var installed = false
+
+    /// `install` puts the view controller's view in the view it's given, as the classic window
+    /// does with its container view. It runs once this view has a size, since the editor's
+    /// subviews resize from the size they first get. `refresh` runs when the page's settings or
+    /// profile change, after the editor is installed.
+    init(viewController: NSViewController, owner: AnyObject? = nil,
+         install: @escaping (NSView) -> Void,
+         refresh: ((SettingsNodeContext) -> Void)? = nil) {
+        self.viewController = viewController
+        self.owner = owner
+        self.install = install
+        self.onRefresh = refresh
+        super.init(frame: .zero)
+        translatesAutoresizingMaskIntoConstraints = false
+    }
+
+    required init?(coder: NSCoder) {
+        it_fatalError("init(coder:) has not been implemented")
+    }
+
+    override func layout() {
+        super.layout()
+        guard !installed, bounds.width > 0, bounds.height > 0 else {
+            return
+        }
+        installed = true
+        DLog("Install \(type(of: viewController)) in \(bounds)")
+        autoresizesSubviews = true
+        install(self)
+        viewController.view.frame = bounds
+        viewController.view.autoresizingMask = [.width, .height]
+        if let lastContext {
+            onRefresh?(lastContext)
+        }
+    }
+
+    func refresh(in context: SettingsNodeContext, enabled: Bool) {
+        // Most editors show their own model and keep themselves up to date.
+        lastContext = context
+        if installed {
+            onRefresh?(context)
+        }
+    }
+
+    private weak var lastContext: SettingsNodeContext?
+}
+
+/// Settings › Actions: actions that key bindings, the Touch Bar, triggers and the like can run.
+/// The classic Shortcuts pane's Actions tab, in the new window.
+final class ActionsPage: SettingsPage {
+    static let identifier = "actions"
+    static let title = LocalizedStringResource("Settings.Navigation.Actions",
+                                               defaultValue: "Actions",
+                                               comment: "Title of the Actions page (actions that key bindings, triggers and the like can run) in the Settings sidebar")
+    static let scope = SettingReference.Scope.global
+
+    init() {}
+
+    func define() -> [SettingsNode] {
+        [
+            .section([
+                .custom(id: "actions.editor", edits: [SettingReference(scope: .global, name: kPreferenceKeyActions)]) { _ in
+                    let controller = iTermActionsEditingViewController()
+                    controller.profileType = .all
+                    return SettingsHostedEditor(viewController: controller) { container in
+                        controller.defineControls(inContainer: nil, containerView: container)
+                    }
+                }
+                .fillsHeight(minimum: 300),
+            ]),
+        ]
+    }
+}
+
+/// Settings › Snippets: saved text to send. The classic Shortcuts pane's Snippets tab, in the new
+/// window.
+final class SnippetsPage: SettingsPage {
+    static let identifier = "snippets"
+    static let title = LocalizedStringResource("Settings.Navigation.Snippets",
+                                               defaultValue: "Snippets",
+                                               comment: "Title of the Snippets page (saved text to send) in the Settings sidebar")
+    static let scope = SettingReference.Scope.global
+
+    init() {}
+
+    func define() -> [SettingsNode] {
+        [
+            .section([
+                .custom(id: "snippets.editor", edits: [SettingReference(scope: .global, name: kPreferenceKeySnippets)]) { _ in
+                    let controller = iTermSnippetsEditingViewController()
+                    return SettingsHostedEditor(viewController: controller) { container in
+                        controller.defineControls(inContainer: nil, containerView: container)
+                    }
+                }
+                .fillsHeight(minimum: 300),
+            ]),
+        ]
+    }
+}
+

@@ -180,6 +180,20 @@ final class SettingsPageViewController: NSViewController {
             document.topAnchor.constraint(equalTo: scrollView.contentView.topAnchor),
         ])
         view = scrollView
+        self.document = document
+
+        // A view that takes the height the page has to spare.
+        var filling: (identifier: String, minimum: CGFloat)?
+        nodes.walk { visit in
+            if let minimum = visit.node.fillsHeight, let identifier = visit.node.identifier {
+                filling = (identifier, minimum)
+            }
+        }
+        if let filling, let fill = form.control(forNodeIdentifier: filling.identifier) {
+            let height = fill.heightAnchor.constraint(equalToConstant: filling.minimum)
+            height.isActive = true
+            fillHeight = (height, filling.minimum, fill)
+        }
 
         dependencies = form.dependencies
         observe()
@@ -214,6 +228,35 @@ final class SettingsPageViewController: NSViewController {
                                                   inProfile: updated, model: model)
             }
         }
+    }
+
+    /// The page's content, in its scroll view.
+    private var document: NSView?
+    /// The height of the view that takes the height the page has to spare, and its least.
+    private var fillHeight: (constraint: NSLayoutConstraint, minimum: CGFloat, view: NSView)?
+
+    override func viewDidLayout() {
+        super.viewDidLayout()
+        updateFillHeight()
+    }
+
+    /// The filling view gets what's left of the visible height after the page's other content,
+    /// and at least its minimum (then the page scrolls).
+    private func updateFillHeight() {
+        guard let (constraint, minimum, fill) = fillHeight, let document,
+              let clip = (view as? NSScrollView)?.contentView, clip.bounds.height > 0 else {
+            return
+        }
+        // The page's content is laid out after the scroll view it's in: measure it as it is now.
+        // From its actual height: what it hosts may not let it be as short as asked.
+        document.layoutSubtreeIfNeeded()
+        let others = document.frame.height - fill.frame.height
+        let target = max(minimum, floor(clip.bounds.height - others))
+        guard abs(target - constraint.constant) >= 1 else {
+            return
+        }
+        DLog("Fill height \(target) for \(type(of: page).identifier)")
+        constraint.constant = target
     }
 
     override func viewWillAppear() {

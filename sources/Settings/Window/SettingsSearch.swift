@@ -62,6 +62,8 @@ final class ClassicSettingsSearch: SettingsSearching {
         "NoUserDefaultSmartSelection": "smartSelection.editor",
         "NoUserDefaultAutomaticProfileSwitching": "automaticSwitching.rules",
         "NoUserDefaultSemanticHistory": "semanticHistory.editor",
+        kPreferenceKeyActions: "actions.editor",
+        kPreferenceKeySnippets: "snippets.editor",
     ]
 
     /// The types of profile whose settings are found (as the classic window finds those of the

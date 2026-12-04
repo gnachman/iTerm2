@@ -373,6 +373,8 @@
 #import "iTermPythonArgumentParser.h"
 #import "iTermScriptFunctionCall+Private.h"
 #import "iTermSemanticHistoryPrefsController.h"
+#import "iTermActionsEditingViewController.h"
+#import "iTermSnippetsEditingViewController.h"
 #import "iTermSyntheticConfParser+Private.h"
 #import "iTermTermkeyKeyMapper.h"
 #import "iTermThreadSafety.h"

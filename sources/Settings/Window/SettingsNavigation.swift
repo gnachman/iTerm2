@@ -69,8 +69,8 @@ enum SettingsNavigation {
             classic("arrangements.workgroups", LocalizedStringResource("Settings.Navigation.Arrangements.Workgroups", defaultValue: "Workgroups", comment: "Title of Arrangements › Workgroups in the Settings sidebar"), .pane(.arrangements)),
         ]),
         // The classic window's Shortcuts pane has these as tabs.
-        classic("actions", LocalizedStringResource("Settings.Navigation.Actions", defaultValue: "Actions", comment: "Title of the Actions page (actions that key bindings, triggers and the like can run) in the Settings sidebar"), .pane(.shortcuts), icon: .playCircle),
-        classic("snippets", LocalizedStringResource("Settings.Navigation.Snippets", defaultValue: "Snippets", comment: "Title of the Snippets page (saved text to send) in the Settings sidebar"), .pane(.shortcuts), icon: .textQuote),
+        .page(ActionsPage.self, icon: .playCircle),
+        .page(SnippetsPage.self, icon: .textQuote),
         classic("advanced", LocalizedStringResource("Settings.Navigation.Advanced", defaultValue: "Advanced", comment: "Title of the Advanced page in the Settings sidebar"), .pane(.advanced), icon: .wrenchAndScrewdriver),
     ]
 

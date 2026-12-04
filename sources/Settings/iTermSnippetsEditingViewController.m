@@ -171,7 +171,7 @@ static NSString *const iTermSnippetsEditingPasteboardType = @"com.googlecode.ite
     [self editSnippet:_filteredSnippets[i]];
 }
 
-- (void)defineControlsInContainer:(iTermPreferencesBaseViewController *)container
+- (void)defineControlsInContainer:(nullable iTermPreferencesBaseViewController *)container
                     containerView:(NSView *)containerView {
     [containerView addSubview:self.view];
     containerView.autoresizesSubviews = YES;

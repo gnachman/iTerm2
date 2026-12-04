@@ -315,6 +315,9 @@ struct SettingsNode {
     /// A one-line text field with a button that makes it ten lines tall (for long values like
     /// commands), and back.
     var expandable = false
+    /// A custom view that takes the height the page has to spare (a hosted editor with a list),
+    /// and at least this much.
+    var fillsHeight: CGFloat?
     /// The setting has light and dark variants (“Name (Light)”, “Name (Dark)”).
     var appearanceVariants = false
     /// A popup whose stored value may not be among its items (it shows the value anyway).
@@ -772,6 +775,11 @@ extension SettingsNode {
     /// value such as a command, and one line again.
     func expandable(_ value: Bool = true) -> Self { with { $0.expandable = value } }
 
+    /// A custom view as tall as the window allows (the page's other content shown too), and at
+    /// least `minimum`: below that the page scrolls. At most one per page. The view must not
+    /// constrain its own height.
+    func fillsHeight(minimum: CGFloat = 320) -> Self { with { $0.fillsHeight = minimum } }
+
     /// A slider whose number shows as a percentage of its value (1.25 as 125), as one in 0…1 does.
     func showsPercentage(_ value: Bool = true) -> Self { with { $0.showsPercentage = value } }
 
@@ -928,7 +936,16 @@ extension Array where Element == SettingsNode {
     /// Problems in how the page uses nodes and modifiers.
     func validate() -> [String] {
         var problems = [String]()
-        walk { problems += $0.node.problems }
+        var filling = 0
+        walk {
+            problems += $0.node.problems
+            if $0.node.fillsHeight != nil {
+                filling += 1
+            }
+        }
+        if filling > 1 {
+            problems.append("\(filling) views fill the page's height; at most one may")
+        }
         return problems
     }
 }
@@ -1081,6 +1098,12 @@ extension SettingsNode {
                 } else {
                     problems.append("\(name): beside(_:) with something other than a custom view")
                 }
+            }
+        }
+        if fillsHeight != nil {
+            if case .custom = kind {
+            } else {
+                problems.append("\(name): fillsHeight on something other than a custom view")
             }
         }
         if expandable {
