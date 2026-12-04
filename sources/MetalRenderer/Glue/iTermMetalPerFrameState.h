@@ -77,4 +77,15 @@ int iTermGetMetalBackgroundColors(iTermMetalPerFrameState *self,
                                   iTermBidiDisplayInfo *_Nullable bidiInfo,
                                   iTermLineAttribute lineAttribute);
 
+// The cells around the cursor that Smart Cursor Color contrasts with. `visibleCoord` is the
+// cursor's logical column and its row counted from the first visible row, as the cursor info
+// holds it. `firstVisibleScreenRow` is the screen row of the first visible row, which is
+// negative while the view is scrolled back into the scrollback. `lineForVisibleRow` returns the
+// line of a visible row from 0 to numberOfVisibleRows - 1. Exposed for testing.
+iTermCursorNeighbors iTermMetalCursorNeighbors(VT100GridCoord visibleCoord,
+                                               int firstVisibleScreenRow,
+                                               VT100GridSize gridSize,
+                                               int numberOfVisibleRows,
+                                               const screen_char_t *(^NS_NOESCAPE lineForVisibleRow)(int));
+
 NS_ASSUME_NONNULL_END

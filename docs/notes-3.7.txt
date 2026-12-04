@@ -938,3 +938,6 @@ Bug Fixes:
   right of the cursor was left out when choosing
   a block cursor’s color, so the cursor could
   blend into that cell’s background.
+- With the GPU renderer and Smart Cursor Color
+  on, a block cursor took its color from the
+  wrong rows while the view was scrolled back.

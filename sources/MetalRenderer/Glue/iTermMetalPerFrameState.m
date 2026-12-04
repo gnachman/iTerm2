@@ -2887,16 +2887,13 @@ static int iTermEmitGlyphsAndSetAttributes(iTermMetalPerFrameState *self,
 #pragma mark - iTermSmartCursorColorDelegate
 
 - (iTermCursorNeighbors)cursorNeighbors {
-    return [iTermSmartCursorColor neighborsForCursorAtCoord:VT100GridCoordMake(_cursorLogicalColumn, _cursorInfo.coord.y)
-                                                   gridSize:_configuration->_gridSize
-                                                 lineSource:^const screen_char_t *(int y) {
-        const int i = y + self->_numberOfScrollbackLines - self->_visibleRange.start.y;
-        if (i >= 0 && i < self->_rows.count) {
-            return (const screen_char_t *)self->_rows[i]->_screenCharLine.line;
-        } else {
-            return nil;
-        }
-    }];
+    return iTermMetalCursorNeighbors(VT100GridCoordMake(_cursorLogicalColumn, _cursorInfo.coord.y),
+                                     _visibleRange.start.y - _numberOfScrollbackLines,
+                                     _configuration->_gridSize,
+                                     (int)_rows.count,
+                                     ^const screen_char_t *(int i) {
+        return (const screen_char_t *)self->_rows[i]->_screenCharLine.line;
+    });
 }
 
 - (vector_float4)fastCursorColorForCharacter:(screen_char_t)screenChar
@@ -3052,3 +3049,23 @@ static int iTermEmitGlyphsAndSetAttributes(iTermMetalPerFrameState *self,
 @end
 
 NS_ASSUME_NONNULL_END
+
+iTermCursorNeighbors iTermMetalCursorNeighbors(VT100GridCoord visibleCoord,
+                                               int firstVisibleScreenRow,
+                                               VT100GridSize gridSize,
+                                               int numberOfVisibleRows,
+                                               const screen_char_t *(^NS_NOESCAPE lineForVisibleRow)(int)) {
+    // The neighbors are found by screen row, as the legacy renderer finds them, so that rows
+    // outside the screen (the scrollback) are not read. Each screen row is then looked up among
+    // the visible rows.
+    const VT100GridCoord screenCoord = VT100GridCoordMake(visibleCoord.x, visibleCoord.y + firstVisibleScreenRow);
+    return [iTermSmartCursorColor neighborsForCursorAtCoord:screenCoord
+                                                   gridSize:gridSize
+                                                 lineSource:^const screen_char_t *(int y) {
+        const int i = y - firstVisibleScreenRow;
+        if (i >= 0 && i < numberOfVisibleRows) {
+            return lineForVisibleRow(i);
+        }
+        return nil;
+    }];
+}
