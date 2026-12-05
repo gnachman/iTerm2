@@ -276,6 +276,15 @@ NSString *const iTermSessionNameControllerSystemTitleUniqueIdentifier = @"com.it
         DLog(@"Ignore blank evaluation result; keep %@", _cachedEvaluation);
         return;
     }
+    if (_lastPublishedPresentationName &&
+        [NSObject object:result isEqualToObject:_cachedEvaluation] &&
+        [NSObject object:[self formattedName:result] isEqualToObject:_lastPublishedPresentationName]) {
+        // Periodic reevaluation (e.g. a job or path variable that changes
+        // without changing the title) lands here with the same title. Skip the
+        // delegate's publish path, which redraws the tab and posts notifications.
+        DLog(@"evaluation unchanged; not republishing %@", self.delegate);
+        return;
+    }
     _cachedEvaluation = [result copy];
     const BOOL wasPublishing = _publishing;
     _publishing = YES;
