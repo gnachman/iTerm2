@@ -763,6 +763,9 @@ iTermCommandInfoViewControllerDelegate>
             }
             anchorRange = action.visualRange;
         }
+    } else if ([self eventIsInWindowDragMargin:event]) {
+        // Like a title bar, this area moves the window instead of selecting text.
+        changed = [self setCursor:[NSCursor arrowCursor]];
     } else if ([self mouseIsOverImageInEvent:event]) {
         changed = [self setCursor:[NSCursor arrowCursor]];
     } else if ([_mouseHandler mouseReportingAllowedForEvent:event] &&
@@ -813,6 +816,14 @@ iTermCommandInfoViewControllerDelegate>
     // The point is the visual cell under the mouse; images are found by logical cell.
     const VT100GridCoord coord = [self logicalCoordForVisualCoord:VT100GridCoordMake(point.x, point.y)];
     return [self imageInfoAtCoord:coord] != nil;
+}
+
+- (BOOL)mouseIsOverOffscreenCommandLineInEvent:(NSEvent *)event {
+    return [self offscreenCommandLineForClickAt:event.locationInWindow] != nil;
+}
+
+- (BOOL)terminalWantsMouseReportsForEvent:(NSEvent *)event {
+    return [_mouseHandler mouseReportingAllowedForEvent:event] && [_mouseHandler terminalWantsMouseReports];
 }
 
 - (BOOL)mouseIsOverFoldAffordanceInEvent:(NSEvent *)event {

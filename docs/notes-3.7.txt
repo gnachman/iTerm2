@@ -148,6 +148,9 @@ Improvements:
   into, such as “Farben” for “Farbe” in German.
   Before, it knew only English word endings and
   applied them to every language.
+- A window with the “No Title Bar” style can be
+  moved by dragging the margin around the
+  terminal.
 
 Bug Fixes:
 - A key binding on a dead key (such as ⌘` on a

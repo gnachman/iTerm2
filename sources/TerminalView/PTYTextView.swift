@@ -1352,6 +1352,51 @@ extension PTYTextView {
     }
 }
 
+// MARK: - Dragging a window that has no title bar
+
+extension PTYTextView {
+    // A window without a title bar has nothing to grab, so a plain click in the margin around the
+    // terminal grid moves the window instead. Clicks on things drawn in the margin, such as fold
+    // arrows and buttons, keep working.
+    @objc(dragWindowIfMouseDownInMargin:)
+    func dragWindowIfMouseDownInMargin(_ event: NSEvent) -> Bool {
+        guard eventIsInWindowDragMargin(event), let window else {
+            return false
+        }
+        DLog("Mouse down in the margin of a window without a title bar. Drag the window.")
+        window.makeFirstResponder(self)
+        window.performDrag(with: event)
+        return true
+    }
+
+    @objc(eventIsInWindowDragMargin:)
+    func eventIsInWindowDragMargin(_ event: NSEvent?) -> Bool {
+        guard let event,
+              event.it_modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty else {
+            return false
+        }
+        // The geometry is cheap and this runs on every mouse move, so it goes first. Row 0 starts
+        // at the top of this view; the margin above it belongs to the scroll view's wrapper.
+        let point = convert(event.locationInWindow, from: nil)
+        let sideMargin = CGFloat(iTermPreferences.sideMargins())
+        let gridMaxX = sideMargin + CGFloat(dataSource?.width() ?? 0) * charWidth
+        guard point.x < sideMargin || point.x >= gridMaxX || point.y >= visibleRect.maxY - excess else {
+            return false
+        }
+        guard let windowController = window?.windowController as? iTermWindowController,
+              windowController.windowType() == .WINDOW_TYPE_NO_TITLE_BAR,
+              !mouseIsOverFoldAffordance(in: event),
+              !mouseIsOverButton(in: event),
+              !mouseIsOverBlockFoldIndicator(in: event),
+              !mouseIsOverOffscreenCommandLine(in: event),
+              // A program that wants mouse reports gets clicks in the margin, as it always did.
+              !terminalWantsMouseReports(for: event) else {
+            return false
+        }
+        return true
+    }
+}
+
 // MARK: - Extend URL Search Results Across Soft Boundaries
 
 
