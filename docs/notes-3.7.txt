@@ -94,8 +94,14 @@ New Features:
   resources no longer wait for an answer.
 - Overline (SGR 53, turned off with SGR 55) is
   drawn as a line above the text.
+- Settings > Appearance > Windows > “Hide title
+  bar and window buttons” removes the title bar
+  from windows.
 
 Improvements:
+- A window with the “No Title Bar” style can be
+  moved by dragging the margin around the
+  terminal.
 - A program that runs it2 again and again, such
   as Claude Code from its hooks, now sends
   iTerm2 one Apple Event to ask for permission

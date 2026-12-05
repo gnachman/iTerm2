@@ -1465,6 +1465,11 @@ void TurnOnDebugLoggingAutomatically(void) {
                                                             object:nil
                                                           userInfo:nil];
     }];
+    [_userDefaultsObserver observeKey:kPreferenceKeyHideTitleBar block:^{
+        for (PseudoTerminal *term in [[iTermController sharedInstance] terminals]) {
+            [term hideTitleBarSettingDidChange];
+        }
+    }];
     if ([iTermUserDefaults importPath]) {
         [iTerm2ImportExport finishImporting];
         assert(NO);
