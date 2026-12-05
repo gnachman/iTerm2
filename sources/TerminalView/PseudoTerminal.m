@@ -685,7 +685,9 @@ typedef NS_ENUM(int, iTermShouldHaveTitleSeparator) {
     _automaticallySelectNewTabs = YES;
     _automaticallyOrderFrontNewTabs = YES;
     _creationTime = [NSDate it_timeSinceBoot];
-    const iTermWindowType windowType = iTermThemedWindowType(unsafeWindowType);
+    const iTermWindowType windowTypeWithoutSetting = iTermThemedWindowType(unsafeWindowType);
+    const iTermWindowType windowType = [PseudoTerminal windowTypeHidingTitleBarIfNeeded:windowTypeWithoutSetting
+                                                                      hotkeyWindowType:hotkeyWindowType];
     iTermWindowType savedWindowType = iTermThemedWindowType(unsafeSavedWindowType);
     RLog(@"-[%p finishInitializationWithSmartLayout:%@ windowType:%d screen:%d hotkeyWindowType:%@ ",
          self,
@@ -815,13 +817,18 @@ typedef NS_ENUM(int, iTermShouldHaveTitleSeparator) {
     if (savedWindowType == WINDOW_TYPE_LION_FULL_SCREEN ||
         savedWindowType == WINDOW_TYPE_TRADITIONAL_FULL_SCREEN) {
         // This is not allowed.
-        savedWindowType = windowType;
+        savedWindowType = windowTypeWithoutSetting;
         if (savedWindowType == WINDOW_TYPE_LION_FULL_SCREEN ||
             savedWindowType == WINDOW_TYPE_TRADITIONAL_FULL_SCREEN) {
             savedWindowType = iTermWindowDefaultType();
         }
         PtyLog(@"Downgraded saved window type from fullscreen to %@", @(savedWindowType));
     }
+    const iTermWindowType savedWindowTypeWithoutSetting = savedWindowType;
+    savedWindowType = [PseudoTerminal windowTypeHidingTitleBarIfNeeded:savedWindowType
+                                                      hotkeyWindowType:hotkeyWindowType];
+    self.titleBarHiddenBySetting = (savedWindowType != savedWindowTypeWithoutSetting);
+    self.windowTypeBeforeHidingTitleBar = savedWindowTypeWithoutSetting;
     PtyLog(@"finishInitializationWithSmartLayout - initWithContentRect");
     // create the window programmatically with appropriate style mask
     NSUInteger styleMask;
@@ -1779,7 +1786,7 @@ ITERM_WEAKLY_REFERENCEABLE
             break;
             
         case WINDOW_TYPE_LION_FULL_SCREEN:
-            savedWindowType = newWindowType = self.savedWindowType;
+            savedWindowType = newWindowType = [self windowTypeIgnoringHideTitleBarSetting:self.savedWindowType];
             break;
 
         case WINDOW_TYPE_ACCESSORY:
@@ -1791,7 +1798,7 @@ ITERM_WEAKLY_REFERENCEABLE
         case WINDOW_TYPE_MAXIMIZED:
         case WINDOW_TYPE_COMPACT_MAXIMIZED:
         case WINDOW_TYPE_NO_TITLE_BAR:
-            savedWindowType = newWindowType = self.windowType;
+            savedWindowType = newWindowType = [self windowTypeIgnoringHideTitleBarSetting:self.windowType];
     }
     term = [[[PseudoTerminal alloc] initWithSmartLayout:NO
                                              windowType:newWindowType
@@ -3425,9 +3432,9 @@ typedef NS_ENUM(NSInteger, iTermCloseSubject) {
 }
 
 - (void)storeWindowStateInRestorableSession:(iTermRestorableSession *)restorableSession {
-    restorableSession.windowType = self.lionFullScreen ? WINDOW_TYPE_LION_FULL_SCREEN : self.windowType;
+    restorableSession.windowType = self.lionFullScreen ? WINDOW_TYPE_LION_FULL_SCREEN : [self windowTypeIgnoringHideTitleBarSetting:self.windowType];
     restorableSession.percentage = _percentage;
-    restorableSession.savedWindowType = self.savedWindowType;
+    restorableSession.savedWindowType = [self windowTypeIgnoringHideTitleBarSetting:self.savedWindowType];
     restorableSession.screen = _windowPositioner.screenNumberFromFirstProfile;
     restorableSession.windowTitle = [self.scope windowTitleOverrideFormat];
 }
@@ -5670,8 +5677,8 @@ typedef NS_ENUM(NSInteger, iTermCloseSubject) {
                                      anyFullScreen:[self anyFullScreen]
                                     lionFullScreen:[self lionFullScreen]
                                           oldFrame:oldFrame_
-                                        windowType:self.windowType
-                                   savedWindowType:self.savedWindowType
+                                        windowType:[self windowTypeIgnoringHideTitleBarSetting:self.windowType]
+                                   savedWindowType:[self windowTypeIgnoringHideTitleBarSetting:self.savedWindowType]
                                         percentage:_percentage
                                     initialProfile:[self expurgatedInitialProfile]
                                     isHotKeyWindow:self.isHotKeyWindow
@@ -5874,6 +5881,7 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
 // NSWindow delegate methods
 - (void)windowDidDeminiaturize:(NSNotification *)aNotification {
     RLog(@"windowDidDeminiaturize: %@", self);
+    [self applyPendingHideTitleBarSetting];
     [[iTermDockBadgeController sharedInstance] resetBellCount];
     if ([[self currentTab] blur]) {
         [self enableBlur:[[self currentTab] blurRadius]];
@@ -7725,6 +7733,11 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
             break;
     }
 
+    if (menuItem.tag != WINDOW_TYPE_LION_FULL_SCREEN && menuItem.tag != WINDOW_TYPE_TRADITIONAL_FULL_SCREEN) {
+        // The user chose this style, so the setting no longer owns it. Full screen is only a
+        // detour: the window returns to the style the setting gave it.
+        self.titleBarHiddenBySetting = NO;
+    }
     const BOOL didChange = [self changeToWindowType:(iTermWindowType)menuItem.tag];
     if (!didChange && force) {
         // Ensure changing to a full-width/full-height frame does a resize.

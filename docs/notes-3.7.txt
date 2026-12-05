@@ -71,6 +71,9 @@ New Features:
   on or off in Settings > Integrations > Shell
   Integration, or General > Magic in the
   classic Settings window.
+- Settings > Appearance > Windows > “Hide title
+  bar and window buttons” removes the title bar
+  from windows.
 
 Improvements:
 - When a Python script sets the width of tab
