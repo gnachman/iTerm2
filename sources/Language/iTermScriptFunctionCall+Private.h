@@ -26,6 +26,11 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void)addParameterWithName:(NSString *)name parsedExpression:(iTermParsedExpression *)expression;
 
+// A fresh call with the same name and argument expressions, for reusing a cached
+// parse: the per-call evaluation state is not shared. Returns nil when an argument
+// can contain a nested call, whose state would be shared.
+- (nullable instancetype)copyForReuse;
+
 @end
 
 NS_ASSUME_NONNULL_END
