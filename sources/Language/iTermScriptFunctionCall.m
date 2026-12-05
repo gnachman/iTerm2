@@ -57,6 +57,25 @@ void iTermFunctionCallSplitFullyQualifiedName(NSString *fqName, NSString **names
     return self;
 }
 
+- (nullable instancetype)copyForReuse {
+    for (iTermParsedExpression *expression in _argToExpression.allValues) {
+        switch (expression.expressionType) {
+            case iTermParsedExpressionTypeFunctionCall:
+            case iTermParsedExpressionTypeFunctionCalls:
+            case iTermParsedExpressionTypeArrayOfExpressions:
+            case iTermParsedExpressionTypeInterpolatedString:
+                return nil;
+            default:
+                break;
+        }
+    }
+    iTermScriptFunctionCall *copy = [[iTermScriptFunctionCall alloc] init];
+    copy.name = self.name;
+    copy.namespace = self.namespace;
+    copy->_argToExpression = [_argToExpression mutableCopy];
+    return copy;
+}
+
 - (NSString *)fullyQualifiedName {
     if (!self.namespace) {
         return self.name;
@@ -210,8 +229,14 @@ void iTermFunctionCallSplitFullyQualifiedName(NSString *fqName, NSString **names
                           connectionKey:(id)connectionKey
                              completion:(void (^)(id, NSError *, NSSet<NSString *> *))completion {
     iTermVariableScope *placeholderScope = scope ? nil : [[iTermVariablePlaceholderScope alloc] init];
-    iTermParsedExpression *expression = [[iTermExpressionParser callParser] parse:invocation
-                                                                            scope:scope ?: placeholderScope];
+    // Title evaluation calls this for every session whenever an observed variable
+    // changes; reuse the parse while its inputs are unchanged.
+    iTermParsedExpression *expression = [[iTermParseCache sharedInstance] parsedFunctionCallForInvocation:invocation
+                                                                                                   scope:scope];
+    if (!expression) {
+        expression = [[iTermExpressionParser callParser] parse:invocation
+                                                         scope:scope ?: placeholderScope];
+    }
     switch (expression.expressionType) {
         case iTermParsedExpressionTypeVariableReference:
         case iTermParsedExpressionTypeArrayLookup:
