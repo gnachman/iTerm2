@@ -45,6 +45,9 @@ enum SettingsPageCatalog {
         GeneralExperimentalPage.self,
         GeneralSelectionPage.self,
         GeneralTmuxPage.self,
+        KeysNavigationShortcutsPage.self,
+        KeysRemapModifiersPage.self,
+        KeysSystemPage.self,
     ]
 
     static func page(identifier: String) -> SettingsPage.Type? {

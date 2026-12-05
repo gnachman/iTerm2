@@ -55,10 +55,10 @@ enum SettingsNavigation {
         ]),
         .category("keys", LocalizedStringResource("Settings.Navigation.Keys", defaultValue: "Keys", comment: "Title of the Keys category in the Settings sidebar"), icon: .keyboard, [
             .page(KeysKeyBindingsPage.self),
-            classic("keys.navigationShortcuts", LocalizedStringResource("Settings.Navigation.Keys.NavigationShortcuts", defaultValue: "Navigation Shortcuts", comment: "Title of Keys › Navigation Shortcuts in the Settings sidebar"), .setting("SwitchPaneModifier")),
+            .page(KeysNavigationShortcutsPage.self),
             classic("keys.hotkey", LocalizedStringResource("Settings.Navigation.Keys.Hotkey", defaultValue: "Hotkey", comment: "Title of Keys › Hotkey in the Settings sidebar"), .setting("Hotkey")),
-            classic("keys.remapModifiers", LocalizedStringResource("Settings.Navigation.Keys.RemapModifiers", defaultValue: "Remap Modifiers", comment: "Title of Keys › Remap Modifiers in the Settings sidebar"), .setting("FunctionKey")),
-            classic("keys.system", LocalizedStringResource("Settings.Navigation.Keys.System", defaultValue: "System", comment: "Title of Keys › System in the Settings sidebar"), .setting("AllowSymbolicHotKeys")),
+            .page(KeysRemapModifiersPage.self),
+            .page(KeysSystemPage.self),
         ]),
         .category("pointer", LocalizedStringResource("Settings.Navigation.Pointer", defaultValue: "Pointer", comment: "Title of the Pointer category, for mouse and trackpad settings in the Settings sidebar"), icon: .cursorarrow, [
             .page(PointerGeneralPage.self),
