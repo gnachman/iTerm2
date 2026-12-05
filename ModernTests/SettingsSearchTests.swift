@@ -240,9 +240,9 @@ final class SettingsSearchTests: XCTestCase {
                                                   key: GlobalKey<Bool>.focusFollowsMouse.name,
                                                   bindingIdentifier: GlobalKey<Bool>.focusFollowsMouse.name)
     // A page that's still classic.
-    private let classicResult = SettingsSearchResult(title: "Enable Python API",
-                                                     identifierPath: ["general", "general.magic"],
-                                                     key: "EnableAPIServer")
+    private let classicResult = SettingsSearchResult(title: "Load settings from a custom folder",
+                                                     identifierPath: ["general", "general.settings"],
+                                                     key: "LoadPrefsFromCustomFolder")
 
     private func makeController(_ search: FakeSearch) -> SettingsWindowController {
         let controller = SettingsWindowController(tree: SettingsNavigation.tree, persistent: false, search: search)
@@ -264,7 +264,7 @@ final class SettingsSearchTests: XCTestCase {
         XCTAssertEqual(sidebar.results.results, [pageResult, classicResult])
         XCTAssertFalse(sidebar.results.isShowingNoResults)
         XCTAssertEqual(sidebar.results.path(of: pageResult), "Pointer › General")
-        XCTAssertEqual(sidebar.results.path(of: classicResult), "General › Magic")
+        XCTAssertEqual(sidebar.results.path(of: classicResult), "General › Settings")
         // Nothing is chosen until the user chooses.
         XCTAssertEqual(controller.selectedPlace?.identifier, "appearance.tabs")
 
@@ -307,13 +307,13 @@ final class SettingsSearchTests: XCTestCase {
         let controller = makeController(FakeSearch([pageResult, classicResult]))
         var opened = [SettingsClassicLocation]()
         controller.openClassic = { opened.append($0) }
-        controller.sidebar.setQuery("python")
+        controller.sidebar.setQuery("custom folder")
         controller.sidebar.results.choose(row: 1)
-        XCTAssertEqual(controller.selectedPlace?.identifier, "general.magic")
+        XCTAssertEqual(controller.selectedPlace?.identifier, "general.settings")
         let placeholder = try XCTUnwrap(controller.content.shown as? SettingsPlaceholderViewController)
         _ = placeholder.view
         placeholder.button?.performClick(nil)
-        XCTAssertEqual(opened, [.setting("EnableAPIServer")])
+        XCTAssertEqual(opened, [.setting("LoadPrefsFromCustomFolder")])
     }
 
     /// Clearing the search shows the navigation where the page chosen is.
@@ -324,9 +324,9 @@ final class SettingsSearchTests: XCTestCase {
         sidebar.results.choose(row: 1)
         sidebar.setQuery("")
         XCTAssertTrue(sidebar.results.view.isHidden)
-        XCTAssertEqual(sidebar.selectedPath, ["general", "general.magic"])
+        XCTAssertEqual(sidebar.selectedPath, ["general", "general.settings"])
         XCTAssertTrue(sidebar.rows.contains("  general.startup"))
-        XCTAssertEqual(controller.selectedPlace?.identifier, "general.magic")
+        XCTAssertEqual(controller.selectedPlace?.identifier, "general.settings")
     }
 
     func testReturnInTheSearchFieldChoosesTheFirstResult() {

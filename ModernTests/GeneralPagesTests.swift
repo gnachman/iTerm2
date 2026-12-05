@@ -12,7 +12,7 @@ final class GeneralPagesTests: XCTestCase {
     func testPagesValidate() {
         for page in [GeneralClosingPage(), GeneralSoftwareUpdatePage(), GeneralExperimentalPage(),
                      GeneralSelectionPage(), GeneralTmuxPage(), GeneralWindowPage(),
-                     GeneralStartupPage()] as [SettingsPage] {
+                     GeneralStartupPage(), GeneralMagicPage()] as [SettingsPage] {
             XCTAssertEqual(page.define().validate(), [], "\(type(of: page))")
         }
     }
@@ -130,5 +130,52 @@ final class GeneralPagesTests: XCTestCase {
         form.refresh(in: context)
         XCTAssertTrue(button.isHiddenOrHasHiddenAncestor)
         XCTAssertTrue(sameSpaces.isEnabled)
+    }
+
+    /// The slider shows how many sessions process output at once; automatic (stored as 0) shows
+    /// the number it stands for, disabled, and turning it off starts from that number.
+    func testConcurrentSessions() throws {
+        let context = FakeSettingsConditionContext()
+        let concurrency = SettingReference(GlobalKey<Int>.maximumConcurrentTokenExecutions)
+        context.values[concurrency] = 0
+        context.states = [GeneralMagicPage.limitApplies]
+        let form = SettingsFormRenderer(context: context).render(GeneralMagicPage().define())
+        form.refresh(in: context)
+        let slider = try XCTUnwrap(form.control(forNodeIdentifier: "MaximumConcurrentTokenExecutions") as? NSSlider)
+        let automatic = try XCTUnwrap(form.control(forNodeIdentifier: "MaximumConcurrentTokenExecutionsAutomatic") as? NSButton)
+        XCTAssertEqual(automatic.state, .on)
+        XCTAssertFalse(slider.isEnabled)
+        XCTAssertEqual(slider.integerValue, ExecutionPermits.automaticCapacity)
+        XCTAssertEqual(slider.minValue, Double(ExecutionPermits.minimumCapacity))
+        XCTAssertEqual(slider.maxValue, Double(ExecutionPermits.maximumCapacity))
+
+        automatic.performClick(nil)
+        XCTAssertEqual(context.values[concurrency] as? Int, ExecutionPermits.automaticCapacity)
+        XCTAssertTrue(slider.isEnabled)
+
+        slider.doubleValue = slider.minValue
+        _ = slider.target?.perform(slider.action, with: slider)
+        XCTAssertEqual(context.values[concurrency] as? Int, ExecutionPermits.minimumCapacity)
+
+        // Where the limit does nothing, neither does either control.
+        context.states = []
+        form.refresh(in: context)
+        XCTAssertFalse(slider.isEnabled)
+        XCTAssertFalse(automatic.isEnabled)
+    }
+
+    /// The scripts folder field goes with its checkbox.
+    func testCustomScriptsFolder() throws {
+        let context = FakeSettingsConditionContext()
+        context.values[SettingReference(GlobalKey<Bool>.useCustomScriptsFolder)] = false
+        context.values[SettingReference(GlobalKey<String>.customScriptsFolder)] = "/tmp"
+        let form = SettingsFormRenderer(context: context).render(GeneralMagicPage().define())
+        form.refresh(in: context)
+        let folder = try XCTUnwrap(form.control(forNodeIdentifier: "general.magic.customScriptsFolder") as? ScriptsFolderField)
+        XCTAssertEqual(folder.path, "/tmp")
+        XCTAssertNil(folder.isValidShown, "No verdict on a folder that isn't used")
+        context.values[SettingReference(GlobalKey<Bool>.useCustomScriptsFolder)] = true
+        form.refresh(in: context)
+        XCTAssertNotNil(folder.isValidShown)
     }
 }

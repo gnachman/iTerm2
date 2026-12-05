@@ -15,7 +15,7 @@ enum SettingsNavigation {
         .category("general", LocalizedStringResource("Settings.Navigation.General", defaultValue: "General", comment: "Title of the General category in the Settings sidebar"), icon: .gearshape, [
             .page(GeneralStartupPage.self),
             .page(GeneralClosingPage.self),
-            classic("general.magic", LocalizedStringResource("Settings.Navigation.General.Magic", defaultValue: "Magic", comment: "Title of General › Magic in the Settings sidebar"), .setting("EnableAPIServer")),
+            .page(GeneralMagicPage.self),
             .category("general.ai", LocalizedStringResource("Settings.Navigation.General.AI", defaultValue: "AI", comment: "Title of General › AI in the Settings sidebar"), [
                 classic("general.ai.general", LocalizedStringResource("Settings.Navigation.General.AI.General", defaultValue: "General", comment: "Title of General › AI › General in the Settings sidebar"), .setting("AI Safety Check")),
                 classic("general.ai.prompts", LocalizedStringResource("Settings.Navigation.General.AI.Prompts", defaultValue: "Prompts", comment: "Title of General › AI › Prompts in the Settings sidebar"), .setting("NoUserDefaultAIPromptPlaceholder")),

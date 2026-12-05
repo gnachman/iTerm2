@@ -584,6 +584,16 @@ extension SettingsNode {
                     items: items, storesTags: true, style: style))
     }
 
+    /// A slider over a value that isn't stored under one key, such as one computed from a setting.
+    static func slider(synthetic id: String, range: ClosedRange<Double>,
+                       get: @escaping (SettingsNodeContext) -> Double,
+                       set: @escaping (SettingsNodeContext, Double) -> Void) -> Self {
+        Self(.slider(binding: .synthetic(id: id,
+                                         get: { get($0) },
+                                         set: { set($0, SettingsValueConversion.convert($1, to: Double.self) ?? range.lowerBound) }),
+                     range: range))
+    }
+
     static func slider(_ key: GlobalKey<Double>, range: ClosedRange<Double>) -> Self {
         Self(.slider(binding: .setting(SettingReference(key)), range: range))
     }

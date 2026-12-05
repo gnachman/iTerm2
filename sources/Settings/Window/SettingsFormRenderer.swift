@@ -1695,10 +1695,8 @@ private struct Builder {
             if case .synthetic? = node.binding {
                 it_fatalError("\(name): synthetic number fields aren't supported in the new Settings window yet")
             }
-        case .slider(let binding, _):
-            if case .synthetic = binding {
-                it_fatalError("\(name): synthetic sliders aren't supported in the new Settings window yet")
-            }
+        case .slider:
+            break
         case .textField(_, .string(secure: false, multiline: false), _):
             if node.updatesWhenEditingEnds {
                 it_fatalError("\(name): updatesWhenEditingEnds isn't supported in the new Settings window yet")
