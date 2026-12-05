@@ -96,6 +96,9 @@ New Features:
   drawn as a line above the text.
 
 Improvements:
+- A window with the “No Title Bar” style can be
+  moved by dragging the margin around the
+  terminal.
 - A program that runs it2 again and again, such
   as Claude Code from its hooks, now sends
   iTerm2 one Apple Event to ask for permission

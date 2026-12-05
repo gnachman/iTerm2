@@ -747,6 +747,9 @@ iTermCommandInfoViewControllerDelegate>
             }
             anchorRange = action.visualRange;
         }
+    } else if ([self eventIsInWindowDragMargin:event]) {
+        // Like a title bar, this area moves the window instead of selecting text.
+        changed = [self setCursor:[NSCursor arrowCursor]];
     } else if ([self mouseIsOverImageInEvent:event]) {
         changed = [self setCursor:[NSCursor arrowCursor]];
     } else if ([_mouseHandler mouseReportingAllowedForEvent:event] &&
