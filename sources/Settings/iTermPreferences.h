@@ -310,6 +310,7 @@ extern NSString *const kPreferenceKeyDimmingAmount;
 extern NSString *const kPreferenceKeyDimInactiveSplitPanes;
 extern NSString *const kPreferenceKeyShowWindowBorder;
 extern NSString *const kPreferenceKeyHideScrollbar;
+extern NSString *const kPreferenceKeyHideTitleBar;
 extern NSString *const kPreferenceKeyDisableFullscreenTransparencyByDefault;
 extern NSString *const kPreferenceKeyEnableDivisionView;
 extern NSString *const kPreferenceKeyEnableProxyIcon;
