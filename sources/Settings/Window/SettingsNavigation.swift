@@ -13,7 +13,7 @@ import AppKit
 enum SettingsNavigation {
     static let tree: [SettingsCategory] = [
         .category("general", LocalizedStringResource("Settings.Navigation.General", defaultValue: "General", comment: "Title of the General category in the Settings sidebar"), icon: .gearshape, [
-            classic("general.startup", LocalizedStringResource("Settings.Navigation.General.Startup", defaultValue: "Startup", comment: "Title of General › Startup in the Settings sidebar"), .setting("OpenArrangementAtStartup")),
+            .page(GeneralStartupPage.self),
             .page(GeneralClosingPage.self),
             classic("general.magic", LocalizedStringResource("Settings.Navigation.General.Magic", defaultValue: "Magic", comment: "Title of General › Magic in the Settings sidebar"), .setting("EnableAPIServer")),
             .category("general.ai", LocalizedStringResource("Settings.Navigation.General.AI", defaultValue: "AI", comment: "Title of General › AI in the Settings sidebar"), [
@@ -23,7 +23,7 @@ enum SettingsNavigation {
             ]),
             .page(GeneralSoftwareUpdatePage.self),
             .page(GeneralSelectionPage.self),
-            classic("general.window", LocalizedStringResource("Settings.Navigation.General.Window", defaultValue: "Window", comment: "Title of General › Window in the Settings sidebar"), .setting("AdjustWindowForFontSizeChange")),
+            .page(GeneralWindowPage.self),
             classic("general.settings", LocalizedStringResource("Settings.Navigation.General.Settings", defaultValue: "Settings", comment: "Title of General › Settings, about where settings are stored in the Settings sidebar"), .setting("LoadPrefsFromCustomFolder")),
             .page(GeneralTmuxPage.self),
             .page(GeneralExperimentalPage.self),

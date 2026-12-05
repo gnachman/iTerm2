@@ -369,3 +369,231 @@ final class GeneralTmuxPage: SettingsPage {
         ]
     }
 }
+
+final class GeneralWindowPage: SettingsPage {
+    static let identifier = "general.window"
+    static let title = LocalizedStringResource("Settings.Navigation.General.Window",
+                                               defaultValue: "Window",
+                                               comment: "Title of General › Window in the Settings sidebar")
+    static let scope = SettingReference.Scope.global
+
+    init() {}
+
+    func define() -> [SettingsNode] {
+        [
+            .section([
+                // In the classic window's order (iTermWindowPlacement's values).
+                .row(LocalizedStringResource("Settings.General.Window.Placement",
+                                             defaultValue: "New window placement:",
+                                             comment: "Label of the choice of where new windows go"),
+                     .popup(.windowPlacement, [
+                        .item(LocalizedStringResource("Settings.General.Window.PlacementPosition",
+                                                      defaultValue: "Remember the position of previously closed windows and use size from profile",
+                                                      comment: "Window placement: where windows were closed, sized by their profile"), tag: 3)
+                            .toolTip(LocalizedStringResource("Settings.General.Window.PlacementPositionToolTip",
+                                                             defaultValue: "When enabled, the locations of terminal windows are recorded when windows are closed. Later, when creating a new window, the window is placed in the same location (using the top left coordinate). The size is not saved; whatever rows and columns are specified in the window’s originating profile are used to compute the size.",
+                                                             comment: "Tooltip of the remember-position window placement")),
+                        .item(LocalizedStringResource("Settings.General.Window.PlacementSystem",
+                                                      defaultValue: "Let macOS decide the position of new windows and use size from profile",
+                                                      comment: "Window placement: where macOS puts them, sized by their profile"), tag: 0)
+                            .toolTip(LocalizedStringResource("Settings.General.Window.PlacementSystemToolTip",
+                                                             defaultValue: "When selected, macOS positions windows according to its whims. The window size comes from the rows and columns specified in the window’s originating profile.",
+                                                             comment: "Tooltip of the let-macOS-decide window placement")),
+                        .item(LocalizedStringResource("Settings.General.Window.PlacementSizeAndPosition",
+                                                      defaultValue: "Remember the size and position of previously closed windows",
+                                                      comment: "Window placement: where windows were closed, at the size they were"), tag: 2)
+                            .toolTip(LocalizedStringResource("Settings.General.Window.PlacementSizeAndPositionToolTip",
+                                                             defaultValue: "When enabled, the size and location of terminal windows are recorded when windows are closed. Later, when creating a new window, the recorded geometry is used instead of the size specified in the profile.",
+                                                             comment: "Tooltip of the remember-size-and-position window placement")),
+                        .item(LocalizedStringResource("Settings.General.Window.PlacementSmart",
+                                                      defaultValue: "Smart Window Placement",
+                                                      comment: "Window placement: where there's the most free space"), tag: 1)
+                            .toolTip(LocalizedStringResource("Settings.General.Window.PlacementSmartToolTip",
+                                                             defaultValue: "Smart window placement puts new windows where the most free space is available.",
+                                                             comment: "Tooltip of the smart window placement")),
+                     ], style: .radioButtons)),
+            ]),
+            .section(LocalizedStringResource("Settings.General.Window.Resizing",
+                                             defaultValue: "Resizing",
+                                             comment: "Header of settings about windows changing size"), [
+                .checkbox(LocalizedStringResource("Settings.General.Window.AdjustForFontSize",
+                                                  defaultValue: "Adjust window when changing font size",
+                                                  comment: "Checkbox: changing the font size resizes the window to keep its rows and columns"),
+                          .adjustWindowForFontSizeChange)
+                    .toolTip(LocalizedStringResource("Settings.General.Window.AdjustForFontSizeToolTip",
+                                                     defaultValue: "If enabled, changes to font size will try to preserve session dimensions.",
+                                                     comment: "Tooltip of the adjust-window-for-font-size checkbox")),
+                .checkbox(LocalizedStringResource("Settings.General.Window.MaxVertically",
+                                                  defaultValue: "Zoom maximizes vertically only",
+                                                  comment: "Checkbox: the green zoom button makes a window as tall as the screen, not as wide"),
+                          .maxVertically)
+                    .toolTip(LocalizedStringResource("Settings.General.Window.MaxVerticallyToolTip",
+                                                     defaultValue: "“Zoom” is the green button, except on OS 10.10 where you must hold Option while pressing the green button.",
+                                                     comment: "Tooltip of the zoom-maximizes-vertically checkbox")),
+            ]),
+            .section(LocalizedStringResource("Settings.General.Window.FullScreen",
+                                             defaultValue: "Full Screen",
+                                             comment: "Header of the setting about full screen windows"), [
+                .checkbox(LocalizedStringResource("Settings.General.Window.NativeFullScreen",
+                                                  defaultValue: "Native full screen windows",
+                                                  comment: "Checkbox: full screen windows use macOS's own full screen, in their own desktop"),
+                          .useLionStyleFullscreen)
+                    .toolTip(LocalizedStringResource("Settings.General.Window.NativeFullScreenToolTip",
+                                                     defaultValue: "Native full screen windows animate into their own desktop. Non-native full screen windows quickly expand to fill the window’s screen.",
+                                                     comment: "Tooltip of the native full screen checkbox")),
+            ]),
+            .section(LocalizedStringResource("Settings.General.Window.Titles",
+                                             defaultValue: "Titles",
+                                             comment: "Header of the setting about window titles"), [
+                .checkbox(LocalizedStringResource("Settings.General.Window.TitlePerTab",
+                                                  defaultValue: "Each tab may have its own window title",
+                                                  comment: "Checkbox: a program in one tab sets the window title for that tab only"),
+                          .separateWindowTitlePerTab)
+                    .toolTip(LocalizedStringResource("Settings.General.Window.TitlePerTabToolTip",
+                                                     defaultValue: "The OSC 0 and OSC 2 control sequences set the window title. This setting controls whether such a control sequence changes the window title associated with all sessions in the window, or only with the one in which it was received. The window title is derived from the window title associated with the currently active session in that window.",
+                                                     comment: "Tooltip of the per-tab window title checkbox")),
+            ]),
+        ]
+    }
+}
+
+final class GeneralStartupPage: SettingsPage {
+    static let identifier = "general.startup"
+    static let title = LocalizedStringResource("Settings.Navigation.General.Startup",
+                                               defaultValue: "Startup",
+                                               comment: "Title of General › Startup in the Settings sidebar")
+    static let scope = SettingReference.Scope.global
+
+    /// The policy menu's choices, stored as two settings.
+    private static let useSystem = 0
+    private static let openDefaultArrangement = 1
+    private static let openNoWindows = 2
+
+    /// macOS closes windows on quitting (“Close windows when quitting an application”), so it
+    /// won't restore them.
+    static let systemRestorationDisabled = GeneralStartupPage.state("general.startup.systemRestorationDisabled",
+                                                      changes: [quitAlwaysKeepsWindowsChanged]) {
+        !iTermUserDefaults.userDefaults().bool(forKey: "NSQuitAlwaysKeepsWindows")
+    }
+
+    /// System Settings changes NSQuitAlwaysKeepsWindows from another process, which only key-value
+    /// observing notices: this says so where the state listens.
+    private static let quitAlwaysKeepsWindowsChanged: Notification.Name = {
+        let name = Notification.Name("iTermSettingsQuitAlwaysKeepsWindowsChanged")
+        quitAlwaysKeepsWindowsObserver.observeKey("NSQuitAlwaysKeepsWindows") {
+            NotificationCenter.default.post(name: name, object: nil)
+        }
+        return name
+    }()
+    private static let quitAlwaysKeepsWindowsObserver = iTermUserDefaultsObserver()
+    /// Why “Always open at least one terminal window” is useful: iTerm2 wouldn't otherwise.
+    static let hasAutoLaunchScripts = GeneralStartupPage.state("general.startup.autoLaunchScripts", changes: []) {
+        iTermScriptsMenuController.autoLaunchFolderExists()
+    }
+    static let hasHotkeyWindows = GeneralStartupPage.state("general.startup.hotkeyWindows",
+                                                           changes: [NSNotification.Name(kReloadAllProfiles)]) {
+        !(iTermHotKeyController.sharedInstance().profileHotKeys ?? []).isEmpty
+    }
+    static let hasBuriedSessions = GeneralStartupPage.state("general.startup.buriedSessions",
+                                                            changes: [NSNotification.Name("iTermSessionBuriedStateChangeTabNotification")]) {
+        !iTermBuriedSessions.sharedInstance().buriedSessions().isEmpty
+    }
+
+    private static func state(_ name: String, changes: [Notification.Name], read: @escaping () -> Bool) -> SettingsStateID {
+        let id = SettingsStateID(name)
+        SettingsStateRegistry.shared.register(SettingsStateSource(id: id, read: read, changes: changes))
+        return id
+    }
+
+    init() {}
+
+    func define() -> [SettingsNode] {
+        let arrangement = SettingReference(GlobalKey<Bool>.openArrangementAtStartup)
+        let noWindows = SettingReference(GlobalKey<Bool>.openNoWindowsAtStartup)
+        let usesSystem = SettingsCondition.setting(.openArrangementAtStartup, .isOff) && .setting(.openNoWindowsAtStartup, .isOff)
+        let systemDisabled = SettingsCondition.state(Self.systemRestorationDisabled)
+        let legends: [(SettingsStateID, LocalizedStringResource)] = [
+            (Self.hasAutoLaunchScripts, LocalizedStringResource("Settings.General.Startup.AutoLaunchLegend",
+                                                                defaultValue: "The presence of auto-launch scripts disables opening a window at startup.",
+                                                                comment: "Explains why opening a window at startup is disabled")),
+            (Self.hasHotkeyWindows, LocalizedStringResource("Settings.General.Startup.HotkeyLegend",
+                                                            defaultValue: "The existence of hotkey windows disables opening a window at startup.",
+                                                            comment: "Explains why opening a window at startup is disabled")),
+            (Self.hasBuriedSessions, LocalizedStringResource("Settings.General.Startup.BuriedLegend",
+                                                             defaultValue: "The existence of buried sessions disables opening a window at startup.",
+                                                             comment: "Explains why opening a window at startup is disabled")),
+        ]
+        return [
+            .section([
+                .row(LocalizedStringResource("Settings.General.Startup.Policy",
+                                             defaultValue: "Window restoration policy:",
+                                             comment: "Label of the menu of what windows open when iTerm2 starts"),
+                     // Two settings, as the classic window has them.
+                     .popup(synthetic: "general.startup.policy", .lazy(rebuildOn: [NSNotification.Name("kSavedArrangementDidChangeNotification")]) { _ in
+                        var items: [SettingsPopupItem] = [
+                            .item(LocalizedStringResource("Settings.General.Startup.UseSystem", defaultValue: "Use System Window Restoration Setting", comment: "Startup policy: restore windows as macOS does"), tag: Self.useSystem),
+                        ]
+                        // Only with a saved arrangement to open.
+                        if WindowArrangements.count() > 0 {
+                            items.append(.item(LocalizedStringResource("Settings.General.Startup.OpenDefaultArrangement", defaultValue: "Open Default Window Arrangement", comment: "Startup policy: open the default window arrangement"), tag: Self.openDefaultArrangement))
+                        }
+                        items.append(.item(LocalizedStringResource("Settings.General.Startup.OnlyHotkeyWindow", defaultValue: "Only Restore Hotkey Window", comment: "Startup policy: open no windows except the hotkey window"), tag: Self.openNoWindows))
+                        return items
+                     }, get: { context in
+                        if context.value(of: noWindows) as? Bool == true {
+                            return Self.openNoWindows
+                        }
+                        if WindowArrangements.count() > 0, context.value(of: arrangement) as? Bool == true {
+                            return Self.openDefaultArrangement
+                        }
+                        return Self.useSystem
+                     }, set: { context, tag in
+                        context.set(tag == Self.openDefaultArrangement, for: arrangement)
+                        context.set(tag == Self.openNoWindows, for: noWindows)
+                     })),
+                .label(LocalizedStringResource("Settings.General.Startup.SystemRestorationDisabled",
+                                               defaultValue: "⚠️ System window restoration has been disabled, which prevents iTerm2 from respecting this setting. Disable “System Settings › Desktop & Dock › Close windows when quitting an application” to enable window restoration.",
+                                               comment: "Warning shown when macOS window restoration is disabled"))
+                    .visible(when: usesSystem && systemDisabled)
+                    .attachedToPreviousRow(),
+                .button(LocalizedStringResource("Settings.General.Startup.OpenSystemSettings",
+                                                defaultValue: "Open System Settings",
+                                                comment: "Button that opens System Settings"),
+                        id: "general.startup.openSystemSettings") { _ in
+                    NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Library/PreferencePanes/Dock.prefPane"))
+                }
+                .visible(when: usesSystem && systemDisabled),
+                .checkbox(LocalizedStringResource("Settings.General.Startup.SameSpaces",
+                                                  defaultValue: "Restore windows to same Spaces",
+                                                  comment: "Checkbox: restored windows go back to the Spaces they were on"),
+                          .restoreWindowsToSameSpaces)
+                    .toolTip(LocalizedStringResource("Settings.General.Startup.SameSpacesToolTip",
+                                                     defaultValue: "When relaunching, restore windows on to the same Space that they were on before. If disabled, windows will be restored into the current Space.",
+                                                     comment: "Tooltip of the restore-to-same-Spaces checkbox"))
+                    // Only when macOS restores the windows.
+                    .enabled(when: usesSystem && !systemDisabled),
+            ]),
+            .section([
+                .checkbox(LocalizedStringResource("Settings.General.Startup.OpenProfilesWindow",
+                                                  defaultValue: "Open profiles window",
+                                                  comment: "Checkbox: the profiles window opens when iTerm2 starts"),
+                          .openBookmark),
+                .checkbox(LocalizedStringResource("Settings.General.Startup.AlwaysOpenWindow",
+                                                  defaultValue: "Always open at least one terminal window at startup",
+                                                  comment: "Checkbox: a terminal window opens at startup even when iTerm2 otherwise wouldn't open one"),
+                          .alwaysOpenWindowAtStartup)
+                    .toolTip(LocalizedStringResource("Settings.General.Startup.AlwaysOpenWindowToolTip",
+                                                     defaultValue: "When you have selected “Use System Window Restoration Policy”, iTerm2 will not open a new window on launch if there are auto-launch scripts, a hotkey window is defined, or there are any buried sessions. Enable this to force a new window to be opened regardless.",
+                                                     comment: "Tooltip of the always-open-a-window checkbox"))
+                    .enabled(when: usesSystem),
+            ] + legends.enumerated().map { index, legend in
+                // The first reason that applies.
+                let earlier = legends.prefix(index).map { SettingsCondition.state($0.0) }
+                let shown = earlier.reduce(SettingsCondition.state(legend.0)) { $0 && !$1 }
+                return SettingsNode.label(legend.1)
+                    .visible(when: shown)
+                    .attachedToPreviousRow()
+            }),
+        ]
+    }
+}

@@ -48,6 +48,8 @@ enum SettingsPageCatalog {
         KeysNavigationShortcutsPage.self,
         KeysRemapModifiersPage.self,
         KeysSystemPage.self,
+        GeneralWindowPage.self,
+        GeneralStartupPage.self,
     ]
 
     static func page(identifier: String) -> SettingsPage.Type? {

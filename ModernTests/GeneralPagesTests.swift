@@ -11,7 +11,8 @@ import XCTest
 final class GeneralPagesTests: XCTestCase {
     func testPagesValidate() {
         for page in [GeneralClosingPage(), GeneralSoftwareUpdatePage(), GeneralExperimentalPage(),
-                     GeneralSelectionPage(), GeneralTmuxPage()] as [SettingsPage] {
+                     GeneralSelectionPage(), GeneralTmuxPage(), GeneralWindowPage(),
+                     GeneralStartupPage()] as [SettingsPage] {
             XCTAssertEqual(page.define().validate(), [], "\(type(of: page))")
         }
     }
@@ -74,5 +75,60 @@ final class GeneralPagesTests: XCTestCase {
         XCTAssertEqual(checkbox.state, .on)
         XCTAssertFalse(popup.isEnabled, "Tabs go in the attaching window")
         XCTAssertEqual(popup.selectedTag(), 1)
+    }
+
+    /// Window placement is a radio group showing the stored choice and storing the one chosen.
+    func testWindowPlacementRadioButtons() throws {
+        let context = FakeSettingsConditionContext()
+        let placement = SettingReference(GlobalKey<Int>.windowPlacement)
+        context.values[placement] = 2
+        let form = SettingsFormRenderer(context: context).render(GeneralWindowPage().define())
+        form.refresh(in: context)
+        let group = try XCTUnwrap(form.control(for: placement) as? SettingsFormRadioGroup)
+        XCTAssertEqual(group.radioButtons.map(\.tag), [3, 0, 2, 1])
+        XCTAssertEqual(group.radioButtons.filter { $0.state == .on }.map(\.tag), [2])
+        XCTAssertTrue(group.radioButtons.allSatisfy { !($0.toolTip ?? "").isEmpty }, "Each choice explains itself")
+        let smart = try XCTUnwrap(group.radioButtons.first { $0.tag == 1 })
+        smart.performClick(nil)
+        XCTAssertEqual(context.values[placement] as? Int, 1)
+        XCTAssertEqual(group.radioButtons.filter { $0.state == .on }.map(\.tag), [1])
+    }
+
+    /// The startup policy menu stands for two settings, as in the classic window.
+    func testStartupPolicy() throws {
+        let context = FakeSettingsConditionContext()
+        let arrangement = SettingReference(GlobalKey<Bool>.openArrangementAtStartup)
+        let noWindows = SettingReference(GlobalKey<Bool>.openNoWindowsAtStartup)
+        context.values[arrangement] = false
+        context.values[noWindows] = true
+        let form = SettingsFormRenderer(context: context).render(GeneralStartupPage().define())
+        form.refresh(in: context)
+        let popup = try XCTUnwrap(form.control(forNodeIdentifier: "general.startup.policy") as? NSPopUpButton)
+        XCTAssertEqual(popup.selectedTag(), 2)
+        popup.selectItem(withTag: 0)
+        _ = popup.target?.perform(popup.action, with: popup)
+        XCTAssertEqual(context.values[arrangement] as? Bool, false)
+        XCTAssertEqual(context.values[noWindows] as? Bool, false)
+        // “Always open a window” is for the system policy.
+        let alwaysOpen = try XCTUnwrap(form.control(for: SettingReference(GlobalKey<Bool>.alwaysOpenWindowAtStartup)) as? NSButton)
+        XCTAssertTrue(alwaysOpen.isEnabled)
+    }
+
+    /// The warning about macOS not restoring windows shows only when it matters.
+    func testSystemRestorationWarning() throws {
+        let context = FakeSettingsConditionContext()
+        context.values[SettingReference(GlobalKey<Bool>.openArrangementAtStartup)] = false
+        context.values[SettingReference(GlobalKey<Bool>.openNoWindowsAtStartup)] = false
+        context.states = [GeneralStartupPage.systemRestorationDisabled]
+        let form = SettingsFormRenderer(context: context).render(GeneralStartupPage().define())
+        form.refresh(in: context)
+        let button = try XCTUnwrap(form.control(forNodeIdentifier: "general.startup.openSystemSettings"))
+        XCTAssertFalse(button.isHiddenOrHasHiddenAncestor)
+        let sameSpaces = try XCTUnwrap(form.control(for: SettingReference(GlobalKey<Bool>.restoreWindowsToSameSpaces)) as? NSButton)
+        XCTAssertFalse(sameSpaces.isEnabled)
+        context.states = []
+        form.refresh(in: context)
+        XCTAssertTrue(button.isHiddenOrHasHiddenAncestor)
+        XCTAssertTrue(sameSpaces.isEnabled)
     }
 }

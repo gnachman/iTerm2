@@ -164,6 +164,15 @@ struct SettingsPopupItem {
     }
 
     var kind: Kind
+    /// Shown on hovering over the item: on its radio button, when the popup is radio buttons.
+    var toolTip: SettingsText?
+
+    /// This item with a tooltip.
+    func toolTip(_ text: LocalizedStringResource) -> Self {
+        var copy = self
+        copy.toolTip = .localized(text)
+        return copy
+    }
 
     static func item(_ title: LocalizedStringResource, tag: Int) -> Self {
         Self(kind: .value(title: .localized(title), value: .tag(tag)))

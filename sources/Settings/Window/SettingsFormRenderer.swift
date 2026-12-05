@@ -841,6 +841,8 @@ private struct Builder {
             item = makeDoubleField(visit: nodeVisit, range: range, accessibilityLabel: accessibilityLabel)
         case .popup(_, .fixed(let items), _, .segmented):
             item = makeSegmentedControl(visit: nodeVisit, items: items)
+        case .popup(_, .fixed(let items), _, .radioButtons):
+            item = makeRadioGroup(visit: nodeVisit, items: items)
         case .popover(let title, let children):
             item = makePopoverButton(visit: nodeVisit, title: title.string, children: children)
         case .tokenField:
@@ -1006,6 +1008,28 @@ private struct Builder {
                 return
             }
             Self.store(control.tag(forSegment: control.selectedSegment), for: item, form: form, context: context)
+        }
+        return item
+    }
+
+    /// One radio button per item, stacked, storing the chosen one's tag.
+    private func makeRadioGroup(visit: SettingsNodeVisit, items: [SettingsPopupItem]) -> SettingsFormItem {
+        let values = items.compactMap { item -> (title: String, tag: Int, toolTip: String?)? in
+            guard case .value(let title, .tag(let tag)) = item.kind else {
+                return nil
+            }
+            return (title.string, tag, item.toolTip?.string)
+        }
+        let group = SettingsFormRadioGroup(choices: values)
+        let item = SettingsFormItem(visit: visit, control: group)
+        item.showValue = { [weak group] value in
+            group?.select(tag: SettingsValueConversion.convert(value, to: Int.self))
+        }
+        group.onChoice = { [weak context, weak form, weak item] tag in
+            guard let context, let item else {
+                return
+            }
+            Self.store(tag, for: item, form: form, context: context)
         }
         return item
     }
@@ -1631,11 +1655,11 @@ private struct Builder {
         switch node.kind {
         case .section, .group, .row, .label, .button, .checkbox:
             break
-        case .popup(_, .fixed(let items), true, .segmented):
+        case .popup(_, .fixed(let items), true, .segmented), .popup(_, .fixed(let items), true, .radioButtons):
             for item in items {
                 if case .value = item.kind {
                 } else {
-                    it_fatalError("\(name): only values in segmented controls are supported in the new Settings window")
+                    it_fatalError("\(name): only values in segmented controls and radio buttons are supported in the new Settings window")
                 }
             }
         case .popover:
@@ -2249,6 +2273,60 @@ final class SettingsFormTokenField: NSTokenField, NSTokenFieldDelegate {
 
     func tokenField(_ tokenField: NSTokenField, representedObjectForEditing editingString: String) -> Any? {
         editingString.trimmingCharacters(in: .whitespaces)
+    }
+}
+
+/// Radio buttons, one per choice, stacked; the row's title goes beside the first.
+final class SettingsFormRadioGroup: NSStackView, SettingsFormCustomView, SettingsFormFirstLineView {
+    var onChoice: ((Int) -> Void)?
+    private let buttons: [NSButton]
+
+    init(choices: [(title: String, tag: Int, toolTip: String?)]) {
+        buttons = choices.map { choice in
+            let button = NSButton(radioButtonWithTitle: choice.title, target: nil, action: nil)
+            button.tag = choice.tag
+            button.toolTip = choice.toolTip
+            return button
+        }
+        super.init(frame: .zero)
+        orientation = .vertical
+        alignment = .leading
+        spacing = 6
+        translatesAutoresizingMaskIntoConstraints = false
+        // One radio group to VoiceOver, named by the row's title.
+        setAccessibilityElement(true)
+        setAccessibilityRole(.radioGroup)
+        for button in buttons {
+            button.target = self
+            button.action = #selector(choose(_:))
+            addArrangedSubview(button)
+        }
+    }
+
+    required init?(coder: NSCoder) {
+        it_fatalError("init(coder:) has not been implemented")
+    }
+
+    var firstLineView: NSView { buttons.first ?? self }
+
+    /// The radio buttons, for tests and accessibility.
+    var radioButtons: [NSButton] { buttons }
+
+    func select(tag: Int?) {
+        for button in buttons {
+            button.state = button.tag == tag ? .on : .off
+        }
+    }
+
+    @objc private func choose(_ sender: NSButton) {
+        select(tag: sender.tag)
+        onChoice?(sender.tag)
+    }
+
+    func refresh(in context: SettingsNodeContext, enabled: Bool) {
+        for button in buttons {
+            button.isEnabled = enabled
+        }
     }
 }
 
