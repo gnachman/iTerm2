@@ -311,6 +311,21 @@ final class iTermSessionNameControllerFormattingTests: XCTestCase {
                        "a descriptor change that leaves the formatted name alone must not republish")
     }
 
+    /// A reevaluation that produces the title already published must not run the
+    /// delegate's publish path. Sessions reevaluate whenever an observed variable
+    /// changes (job name, path, and so on), and most of those leave the title as
+    /// it was; republishing redraws the tab and posts notifications each time.
+    func testReevaluationWithSameResultDoesNotRepublish() {
+        let presentationCountBefore = delegate.publishedPresentationNames.count
+        let nameCountBefore = delegate.publishedNames.count
+
+        controller.setNeedsUpdate()
+
+        XCTAssertEqual(delegate.publishedPresentationNames.count, presentationCountBefore,
+                       "an unchanged title must not be republished: \(delegate.publishedPresentationNames)")
+        XCTAssertEqual(delegate.publishedNames.count, nameCountBefore)
+    }
+
     /// Publishing must not re-enter the evaluation machinery. The publish path used
     /// to read -presentationSessionTitle, which calls -updateIfNeeded first; from
     /// inside a synchronous evaluation's completion, with a reevaluation already
