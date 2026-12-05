@@ -204,6 +204,9 @@ Improvements:
   ITERM2_SQUELCH_COMMAND_MARKS before loading
   Shell Integration to keep it from sending
   them too.
+- A window with the “No Title Bar” style can be
+  moved by dragging the margin around the
+  terminal.
 
 Bug Fixes:
 - In the Minimal theme, the selected tab’s right
