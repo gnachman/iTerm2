@@ -28,10 +28,32 @@ private let propertyMap: [String: (key: String, type: PropertyType)] = [
     "cursor-color": ("Cursor Color", .color),
     "selection-color": ("Selection Color", .color),
     "badge-text": ("Badge Text", .string),
+    "background-image": ("Background Image Location", .path),
+    "background-image-mode": ("Background Image Mode", .backgroundImageMode),
+    "blend": ("Blend", .blend),
 ]
 
 private enum PropertyType {
     case string, float, bool, color, fontSize, fontFamily
+    case path, backgroundImageMode, blend
+}
+
+/// Friendly spellings for the `iTermBackgroundImageMode` raw values. Those
+/// values are part of the API's on-disk profile format, so they must not move.
+enum BackgroundImageModeArgument: String, CaseIterable {
+    case stretch
+    case tile
+    case fill
+    case fit
+
+    var profileValue: Int {
+        switch self {
+        case .stretch: return 0
+        case .tile: return 1
+        case .fill: return 2
+        case .fit: return 3
+        }
+    }
 }
 
 // MARK: - profile list
@@ -256,15 +278,18 @@ extension Profile {
             abstract: "Set profile property.",
             discussion: """
                 Supported friendly property names:
-                  font-size         Font size (e.g. "13.5")
-                  font-family       Font family name (e.g. "Monaco")
-                  bg-color          Background color as hex (e.g. "#1a1a1a")
-                  fg-color          Foreground color as hex (e.g. "#c7c8c9")
-                  transparency      Window transparency, 0.0-1.0
-                  blur              Enable blur, "true" or "false"
-                  cursor-color      Cursor color as hex (e.g. "#bbbbbb")
-                  selection-color   Selection color as hex (e.g. "#1a0133")
-                  badge-text        Badge text
+                  font-size              Font size (e.g. "13.5")
+                  font-family            Font family name (e.g. "Monaco")
+                  bg-color               Background color as hex (e.g. "#1a1a1a")
+                  fg-color               Foreground color as hex (e.g. "#c7c8c9")
+                  transparency           Window transparency, 0.0-1.0
+                  blur                   Enable blur, "true" or "false"
+                  cursor-color           Cursor color as hex (e.g. "#bbbbbb")
+                  selection-color        Selection color as hex (e.g. "#1a0133")
+                  badge-text             Badge text
+                  background-image       Background image path (e.g. "~/Pictures/bg.jpg")
+                  background-image-mode  How the image is drawn: stretch, tile, fill, or fit
+                  blend                  How much of the image shows, 0.0 (color only) to 1.0 (image only)
                 """
         )
 
@@ -320,6 +345,20 @@ extension Profile {
                     }
                     let size = fontParts.last!
                     assignment.jsonValue = jsonString("\(value) \(size)")
+                case .path:
+                    assignment.jsonValue = jsonString((value as NSString).expandingTildeInPath)
+                case .backgroundImageMode:
+                    guard let mode = BackgroundImageModeArgument(rawValue: value.lowercased()) else {
+                        throw IT2Error.invalidArgument(
+                            "Invalid background image mode: \(value) (expected one of: "
+                                + BackgroundImageModeArgument.allCases.map(\.rawValue).joined(separator: ", ") + ")")
+                    }
+                    assignment.jsonValue = String(mode.profileValue)
+                case .blend:
+                    guard let blend = Double(value), (0...1).contains(blend) else {
+                        throw IT2Error.invalidArgument("Invalid blend value: \(value) (expected 0.0-1.0)")
+                    }
+                    assignment.jsonValue = String(blend)
                 }
             } else {
                 throw IT2Error.invalidArgument("Unknown property: \(propertyName)")
