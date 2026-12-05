@@ -262,6 +262,11 @@
     },
     {
       "isProfile" : false,
+      "key" : "HideTitleBar",
+      "path" : "Appearance > Windows"
+    },
+    {
+      "isProfile" : false,
       "key" : "Hotkey",
       "path" : "Keys > Hotkey"
     },

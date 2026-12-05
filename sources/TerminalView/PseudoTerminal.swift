@@ -597,3 +597,81 @@ extension PseudoTerminal {
         NotificationCenter.default.post(name: Self.windowTitleDidChangeNotification, object: self)
     }
 }
+
+// MARK: - Hide title bar setting
+
+extension PseudoTerminal {
+    // Settings > Appearance > Windows > “Hide title bar and window buttons” turns ordinary windows
+    // into No Title Bar windows. Other window types, and hotkey windows, are left alone.
+    @objc(windowTypeHidingTitleBarIfNeeded:hotkeyWindowType:)
+    static func windowTypeHidingTitleBarIfNeeded(_ windowType: iTermWindowType,
+                                                 hotkeyWindowType: iTermHotkeyWindowType) -> iTermWindowType {
+        guard iTermPreferences.bool(forKey: kPreferenceKeyHideTitleBar),
+              hotkeyWindowType == .none,
+              windowType == .WINDOW_TYPE_NORMAL || windowType == .WINDOW_TYPE_COMPACT else {
+            return windowType
+        }
+        return .WINDOW_TYPE_NO_TITLE_BAR
+    }
+
+    // The window type without the setting applied. Arrangements and buried sessions save this, so
+    // a restored window gets its title bar back, in its original style, once the setting is off.
+    @objc(windowTypeIgnoringHideTitleBarSetting:)
+    func windowTypeIgnoringHideTitleBarSetting(_ windowType: iTermWindowType) -> iTermWindowType {
+        if titleBarHiddenBySetting && windowType == .WINDOW_TYPE_NO_TITLE_BAR {
+            return iTermThemedWindowType(windowTypeBeforeHidingTitleBar)
+        }
+        return windowType
+    }
+
+    // Applies a change to the setting to every open window. Replacing a window orders the new one
+    // front, so put the terminal windows back in the order they were in, behind the window that was
+    // key (Settings, normally).
+    @objc static func hideTitleBarSettingDidChangeInAllWindows() {
+        let keyWindow = NSApp.keyWindow
+        let stacking = NSApp.orderedWindows.compactMap { $0.windowController as? PseudoTerminal }
+        for term in iTermController.sharedInstance().terminals() {
+            term.hideTitleBarSettingDidChange()
+        }
+        for term in stacking.reversed() where term.window?.isVisible == true {
+            term.window?.orderFront(nil)
+        }
+        if let keyWindow, !(keyWindow.windowController is PseudoTerminal) {
+            keyWindow.makeKeyAndOrderFront(nil)
+        }
+    }
+
+    // Applies a change to the setting to this open window. A full screen or minimized window keeps
+    // its state: replacing its window now would pull it out of full screen or un-minimize it. The
+    // change is applied when it leaves that state.
+    @objc func hideTitleBarSettingDidChange() {
+        guard hotkeyWindowType == .none else {
+            return
+        }
+        guard !anyFullScreen(), window?.isMiniaturized != true else {
+            hideTitleBarSettingChangePending = true
+            return
+        }
+        hideTitleBarSettingChangePending = false
+        let withoutSetting = windowTypeIgnoringHideTitleBarSetting(windowType())
+        let new = Self.windowTypeHidingTitleBarIfNeeded(withoutSetting, hotkeyWindowType: hotkeyWindowType)
+        titleBarHiddenBySetting = (new != withoutSetting)
+        if titleBarHiddenBySetting {
+            windowTypeBeforeHidingTitleBar = withoutSetting
+        }
+        _ = change(to: new)
+    }
+
+    @objc func applyPendingHideTitleBarSetting() {
+        guard hideTitleBarSettingChangePending else {
+            return
+        }
+        // Let the transition out of full screen or the dock finish first.
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.hideTitleBarSettingChangePending else {
+                return
+            }
+            self.hideTitleBarSettingDidChange()
+        }
+    }
+}

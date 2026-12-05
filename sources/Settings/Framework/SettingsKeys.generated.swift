@@ -66,6 +66,7 @@ extension GlobalKey where Value == Bool {
     static var hideScrollbar: Self { Self("HideScrollbar") }
     static var hideTab: Self { Self("HideTab") }
     static var hideTabNumber: Self { Self("HideTabNumber") }
+    static var hideTitleBar: Self { Self("HideTitleBar") }
     static var hotkey: Self { Self("Hotkey") }
     static var hotkeyMigratedFromSingleToMulti: Self { Self("HotkeyMigratedFromSingleToMulti") }
     static var htmlTabTitles: Self { Self("HTMLTabTitles") }

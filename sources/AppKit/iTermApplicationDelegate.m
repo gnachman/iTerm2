@@ -1465,6 +1465,9 @@ void TurnOnDebugLoggingAutomatically(void) {
                                                             object:nil
                                                           userInfo:nil];
     }];
+    [_userDefaultsObserver observeKey:kPreferenceKeyHideTitleBar block:^{
+        [PseudoTerminal hideTitleBarSettingDidChangeInAllWindows];
+    }];
     if ([iTermUserDefaults importPath]) {
         [iTerm2ImportExport finishImporting];
         assert(NO);
