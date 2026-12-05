@@ -36,6 +36,10 @@ enum SettingsPageCatalog {
         ArrangementsPage.self,
         AdvancedPage.self,
         PointerBindingsPage.self,
+        AppearanceGeneralPage.self,
+        AppearanceWindowsPage.self,
+        AppearanceTabsPage.self,
+        AppearanceDimmingPage.self,
     ]
 
     static func page(identifier: String) -> SettingsPage.Type? {

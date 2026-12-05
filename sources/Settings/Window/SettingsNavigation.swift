@@ -29,11 +29,11 @@ enum SettingsNavigation {
             classic("general.experimental", LocalizedStringResource("Settings.Navigation.General.Experimental", defaultValue: "Experimental", comment: "Title of General › Experimental in the Settings sidebar"), .setting("Bidi")),
         ]),
         .category("appearance", LocalizedStringResource("Settings.Navigation.Appearance", defaultValue: "Appearance", comment: "Title of the Appearance category in the Settings sidebar"), icon: .paintbrush, [
-            classic("appearance.general", LocalizedStringResource("Settings.Navigation.Appearance.General", defaultValue: "General", comment: "Title of Appearance › General in the Settings sidebar"), .setting("HideFromDockAndAppSwitcher")),
-            classic("appearance.windows", LocalizedStringResource("Settings.Navigation.Appearance.Windows", defaultValue: "Windows", comment: "Title of Appearance › Windows in the Settings sidebar"), .setting("DisableFullscreenTransparency")),
-            classic("appearance.tabs", LocalizedStringResource("Settings.Navigation.Appearance.Tabs", defaultValue: "Tabs", comment: "Title of Appearance › Tabs in the Settings sidebar"), .setting("AddNewTabAtEndOfTabs")),
+            .page(AppearanceGeneralPage.self),
+            .page(AppearanceWindowsPage.self),
+            .page(AppearanceTabsPage.self),
             .page(AppearancePanesPage.self),
-            classic("appearance.dimming", LocalizedStringResource("Settings.Navigation.Appearance.Dimming", defaultValue: "Dimming", comment: "Title of Appearance › Dimming in the Settings sidebar"), .setting("DimBackgroundWindows")),
+            .page(AppearanceDimmingPage.self),
         ]),
         .category("profiles", LocalizedStringResource("Settings.Navigation.Profiles", defaultValue: "Profiles", comment: "Title of the Profiles category in the Settings sidebar"), icon: .personCropCircle, profileScoped: true, [
             .page(ProfilesGeneralPage.self),
