@@ -14,19 +14,19 @@ enum SettingsNavigation {
     static let tree: [SettingsCategory] = [
         .category("general", LocalizedStringResource("Settings.Navigation.General", defaultValue: "General", comment: "Title of the General category in the Settings sidebar"), icon: .gearshape, [
             classic("general.startup", LocalizedStringResource("Settings.Navigation.General.Startup", defaultValue: "Startup", comment: "Title of General › Startup in the Settings sidebar"), .setting("OpenArrangementAtStartup")),
-            classic("general.closing", LocalizedStringResource("Settings.Navigation.General.Closing", defaultValue: "Closing", comment: "Title of General › Closing in the Settings sidebar"), .setting("PromptOnQuit")),
+            .page(GeneralClosingPage.self),
             classic("general.magic", LocalizedStringResource("Settings.Navigation.General.Magic", defaultValue: "Magic", comment: "Title of General › Magic in the Settings sidebar"), .setting("EnableAPIServer")),
             .category("general.ai", LocalizedStringResource("Settings.Navigation.General.AI", defaultValue: "AI", comment: "Title of General › AI in the Settings sidebar"), [
                 classic("general.ai.general", LocalizedStringResource("Settings.Navigation.General.AI.General", defaultValue: "General", comment: "Title of General › AI › General in the Settings sidebar"), .setting("AI Safety Check")),
                 classic("general.ai.prompts", LocalizedStringResource("Settings.Navigation.General.AI.Prompts", defaultValue: "Prompts", comment: "Title of General › AI › Prompts in the Settings sidebar"), .setting("NoUserDefaultAIPromptPlaceholder")),
                 classic("general.ai.features", LocalizedStringResource("Settings.Navigation.General.AI.Features", defaultValue: "Features", comment: "Title of General › AI › Features in the Settings sidebar"), .setting("AICompletion")),
             ]),
-            classic("general.softwareUpdate", LocalizedStringResource("Settings.Navigation.General.SoftwareUpdate", defaultValue: "Software Update", comment: "Title of General › Software Update in the Settings sidebar"), .setting("CheckTestRelease")),
-            classic("general.selection", LocalizedStringResource("Settings.Navigation.General.Selection", defaultValue: "Selection", comment: "Title of General › Selection in the Settings sidebar"), .setting("AllowClipboardAccess")),
+            .page(GeneralSoftwareUpdatePage.self),
+            .page(GeneralSelectionPage.self),
             classic("general.window", LocalizedStringResource("Settings.Navigation.General.Window", defaultValue: "Window", comment: "Title of General › Window in the Settings sidebar"), .setting("AdjustWindowForFontSizeChange")),
             classic("general.settings", LocalizedStringResource("Settings.Navigation.General.Settings", defaultValue: "Settings", comment: "Title of General › Settings, about where settings are stored in the Settings sidebar"), .setting("LoadPrefsFromCustomFolder")),
-            classic("general.tmux", LocalizedStringResource("Settings.Navigation.General.Tmux", defaultValue: "tmux", comment: "Title of General › tmux in the Settings sidebar"), .setting("AutoHideTmuxClientSession")),
-            classic("general.experimental", LocalizedStringResource("Settings.Navigation.General.Experimental", defaultValue: "Experimental", comment: "Title of General › Experimental in the Settings sidebar"), .setting("Bidi")),
+            .page(GeneralTmuxPage.self),
+            .page(GeneralExperimentalPage.self),
         ]),
         .category("appearance", LocalizedStringResource("Settings.Navigation.Appearance", defaultValue: "Appearance", comment: "Title of the Appearance category in the Settings sidebar"), icon: .paintbrush, [
             .page(AppearanceGeneralPage.self),

@@ -1,0 +1,371 @@
+//
+//  GeneralPages.swift
+//  iTerm2
+//
+//  Pages under Settings › General in the new Settings window.
+//
+
+import AppKit
+
+final class GeneralClosingPage: SettingsPage {
+    static let identifier = "general.closing"
+    static let title = LocalizedStringResource("Settings.Navigation.General.Closing",
+                                               defaultValue: "Closing",
+                                               comment: "Title of General › Closing in the Settings sidebar")
+    static let scope = SettingReference.Scope.global
+
+    init() {}
+
+    func define() -> [SettingsNode] {
+        [
+            .section([
+                .checkbox(LocalizedStringResource("Settings.General.Closing.QuitWhenAllWindowsClosed",
+                                                  defaultValue: "Quit when all windows are closed",
+                                                  comment: "Checkbox: iTerm2 quits when its last window closes"),
+                          .quitWhenAllWindowsClosed),
+                .checkbox(LocalizedStringResource("Settings.General.Closing.ConfirmClosingMultipleSessions",
+                                                  defaultValue: "Confirm closing multiple sessions",
+                                                  comment: "Checkbox: closing a window or tab with more than one session asks first"),
+                          .onlyWhenMoreTabs),
+                .checkbox(LocalizedStringResource("Settings.General.Closing.ConfirmQuit",
+                                                  defaultValue: "Confirm “Quit iTerm2 (⌘Q)”",
+                                                  comment: "Checkbox: quitting iTerm2 asks first"),
+                          .promptOnQuit)
+                    .refinedBy([
+                        .checkbox(LocalizedStringResource("Settings.General.Closing.EvenIfNoWindows",
+                                                          defaultValue: "Even if there are no windows",
+                                                          comment: "Checkbox under “Confirm Quit iTerm2”: ask even when no windows are open"),
+                                  .promptOnQuitEvenIfThereAreNoWindows),
+                    ]),
+                .checkbox(LocalizedStringResource("Settings.General.Closing.NeverBlockShutdown",
+                                                  defaultValue: "Disable all confirmations on system shutdown, restart, and log out",
+                                                  comment: "Checkbox: iTerm2 never asks before the system shuts down, restarts or logs out"),
+                          .neverBlockSystemShutdown),
+            ]),
+        ]
+    }
+}
+
+final class GeneralSoftwareUpdatePage: SettingsPage {
+    static let identifier = "general.softwareUpdate"
+    static let title = LocalizedStringResource("Settings.Navigation.General.SoftwareUpdate",
+                                               defaultValue: "Software Update",
+                                               comment: "Title of General › Software Update in the Settings sidebar")
+    static let scope = SettingReference.Scope.global
+
+    /// Nightly builds update only to nightly builds.
+    static let isNightlyBuild: SettingsStateID = {
+        let id = SettingsStateID("general.isNightlyBuild")
+        SettingsStateRegistry.shared.register(SettingsStateSource(id: id, read: {
+            Bundle.it_isNightlyBuild()
+        }, changes: []))
+        return id
+    }()
+
+    init() {}
+
+    func define() -> [SettingsNode] {
+        let nightly = SettingsCondition.state(Self.isNightlyBuild)
+        return [
+            .section(LocalizedStringResource("Settings.General.SoftwareUpdate.AppUpdates",
+                                             defaultValue: "App Updates",
+                                             comment: "Header of settings about updating iTerm2"), [
+                .checkbox(LocalizedStringResource("Settings.General.SoftwareUpdate.Beta",
+                                                  defaultValue: "Update to Beta test releases",
+                                                  comment: "Checkbox: iTerm2 updates to beta releases too"),
+                          .checkTestRelease)
+                    .toolTip(LocalizedStringResource("Settings.General.SoftwareUpdate.BetaToolTip",
+                                                     defaultValue: "Selects whether to install the beta or release build when updating.",
+                                                     comment: "Tooltip of the beta updates checkbox"))
+                    .enabled(when: !nightly),
+                .label(LocalizedStringResource("Settings.General.SoftwareUpdate.Nightly",
+                                               defaultValue: "This build is in the nightly build channel. It cannot update to beta or release builds.",
+                                               comment: "Note shown in nightly builds, which can't switch to beta or release updates"))
+                    .visible(when: nightly)
+                    .attachedToPreviousRow(),
+                .checkbox(LocalizedStringResource("Settings.General.SoftwareUpdate.Automatic",
+                                                  defaultValue: "Check for updates automatically",
+                                                  comment: "Checkbox: iTerm2 looks for updates by itself"),
+                          .suEnableAutomaticChecks),
+            ]),
+            .section(LocalizedStringResource("Settings.General.SoftwareUpdate.ShellIntegration",
+                                             defaultValue: "Shell Integration Updates",
+                                             comment: "Header of settings about updating shell integration"), [
+                .checkbox(LocalizedStringResource("Settings.General.SoftwareUpdate.CriticalOnly",
+                                                  defaultValue: "Ignore non-critical shell integration updates",
+                                                  comment: "Checkbox: only critical shell integration updates are offered"),
+                          .notifyOnlyForCriticalShellIntegrationUpdates),
+            ]),
+        ]
+    }
+}
+
+final class GeneralExperimentalPage: SettingsPage {
+    static let identifier = "general.experimental"
+    static let title = LocalizedStringResource("Settings.Navigation.General.Experimental",
+                                               defaultValue: "Experimental",
+                                               comment: "Title of General › Experimental in the Settings sidebar")
+    static let scope = SettingReference.Scope.global
+
+    init() {}
+
+    func define() -> [SettingsNode] {
+        [
+            .section([
+                .checkbox(LocalizedStringResource("Settings.General.Experimental.RTL",
+                                                  defaultValue: "Enable support for right-to-left scripts",
+                                                  comment: "Checkbox: text in right-to-left scripts such as Arabic and Hebrew is laid out right to left"),
+                          .bidi)
+                    .toolTip(LocalizedStringResource("Settings.General.Experimental.RTLToolTip",
+                                                     defaultValue: "Displays Arabic, Hebrew, and other right-to-left scripts in their correct visual order.",
+                                                     comment: "Tooltip of the right-to-left checkbox")),
+                .label(LocalizedStringResource("Settings.General.Experimental.RTLNote",
+                                               defaultValue: "This setting also enables ligature support in the GPU renderer.",
+                                               comment: "Note under the right-to-left checkbox"))
+                    .attachedToPreviousRow(),
+                .checkbox(LocalizedStringResource("Settings.General.Experimental.SSHURLs",
+                                                  defaultValue: "Use SSH integration for ssh: URLs",
+                                                  comment: "Checkbox: opening an ssh: link uses iTerm2's SSH integration"),
+                          .sshIntegrationForURLs),
+            ]),
+        ]
+    }
+}
+
+final class GeneralSelectionPage: SettingsPage {
+    static let identifier = "general.selection"
+    static let title = LocalizedStringResource("Settings.Navigation.General.Selection",
+                                               defaultValue: "Selection",
+                                               comment: "Title of General › Selection in the Settings sidebar")
+    static let scope = SettingReference.Scope.global
+
+    init() {}
+
+    func define() -> [SettingsNode] {
+        let smartDoubleClick = SettingsCondition.setting(.doubleClickPerformsSmartSelection, .isOn)
+        return [
+            .section(LocalizedStringResource("Settings.General.Selection.Copy",
+                                             defaultValue: "Copy",
+                                             comment: "Header of settings about copying the selection"), [
+                .checkbox(LocalizedStringResource("Settings.General.Selection.CopyOnSelect",
+                                                  defaultValue: "Copy to clipboard on selection",
+                                                  comment: "Checkbox: selecting text copies it"),
+                          .copySelection),
+                .checkbox(LocalizedStringResource("Settings.General.Selection.TrailingNewline",
+                                                  defaultValue: "Copied text includes trailing newline",
+                                                  comment: "Checkbox: copied text ends with a newline when the selection does"),
+                          .copyLastNewline),
+            ]),
+            .section(LocalizedStringResource("Settings.General.Selection.Access",
+                                             defaultValue: "Access",
+                                             comment: "Header of settings about programs in the terminal using the clipboard"), [
+                .checkbox(LocalizedStringResource("Settings.General.Selection.ClipboardAccess",
+                                                  defaultValue: "Applications in terminal may access clipboard",
+                                                  comment: "Checkbox: programs in the terminal can set the clipboard with an escape code"),
+                          .allowClipboardAccess)
+                    .toolTip(LocalizedStringResource("Settings.General.Selection.ClipboardAccessToolTip",
+                                                     defaultValue: "Clipboard access via an escape code poses a security risk if running untrusted applications.",
+                                                     comment: "Tooltip of the checkbox that lets programs in the terminal access the clipboard")),
+                .row(LocalizedStringResource("Settings.General.Selection.SendClipboard",
+                                             defaultValue: "Allow sending of clipboard contents?",
+                                             comment: "Label of the menu of whether programs in the terminal may read the clipboard"),
+                     // Not a setting of its own: stored where the pasteboard reporter keeps it.
+                     .popup(synthetic: "general.selection.sendClipboard", .fixed([
+                        .item(LocalizedStringResource("Settings.General.Selection.SendClipboardAsk", defaultValue: "Ask Each Time", comment: "Sending the clipboard to a program: ask each time"), tag: 2),
+                        .item(LocalizedStringResource("Settings.General.Selection.SendClipboardNever", defaultValue: "Never", comment: "Sending the clipboard to a program: never"), tag: 0),
+                        .item(LocalizedStringResource("Settings.General.Selection.SendClipboardAlways", defaultValue: "Always", comment: "Sending the clipboard to a program: always"), tag: 1),
+                     ]), get: { _ in
+                        PasteboardReporter.configuration().rawValue
+                     }, set: { _, value in
+                        PasteboardReporter.setConfiguration(value)
+                     })),
+            ]),
+            .section(LocalizedStringResource("Settings.General.Selection.Selection",
+                                             defaultValue: "Selection",
+                                             comment: "Header of settings about selecting text"), [
+                .row(LocalizedStringResource("Settings.General.Selection.WordCharacters",
+                                             defaultValue: "Characters considered part of a word:",
+                                             comment: "Label of the settings for what double-clicking selects as a word"),
+                     // The characters or the expression, on their own line under the menu.
+                     .popup(.wordSelectionMode, [
+                        .item(LocalizedStringResource("Settings.General.Selection.WordList", defaultValue: "List of Characters", comment: "Words are defined by a list of characters"), tag: 0),
+                        .item(LocalizedStringResource("Settings.General.Selection.WordRegex", defaultValue: "Regular Expression", comment: "Words are defined by a regular expression"), tag: 1),
+                     ])
+                        .refinedBy(when: SettingPredicate<Int>.equals(0), [
+                            .textField(.wordCharacters)
+                                .visible(when: .setting(.wordSelectionMode, .equals(0))),
+                        ])
+                        .refinedBy(when: SettingPredicate<Int>.equals(1), [
+                            .textField(.wordSelectionRegexPattern)
+                                .visible(when: .setting(.wordSelectionMode, .equals(1))),
+                        ]))
+                .help(LocalizedStringResource("Settings.General.Selection.WordCharactersHelp",
+                                              defaultValue: """
+                                              When you double-click in the terminal, a single word is selected. When your click is on a letter, the word boundary is found by grouping letters adjacent to the click location. You can extend the set of characters that are treated as belonging to a word with this setting.
+
+                                              For example, if `/` is considered part of a word, then double clicking on a path would select all the path components.
+
+                                              You can choose to define the characters considered part of a word with a regular expression. Then you can add specific substrings, such as `https://`, if you would prefer double-clicks on URLs to include the scheme. Generally the regular expression you provide will be a sequence of alternates separated by `|`.
+                                              """,
+                                              comment: "Help (Markdown) for the characters considered part of a word"))
+                // Double-click selects with smart selection instead.
+                .enabled(when: !smartDoubleClick),
+                .checkbox(LocalizedStringResource("Settings.General.Selection.TripleClick",
+                                                  defaultValue: "Triple-click selects entire wrapped lines",
+                                                  comment: "Checkbox: triple-clicking selects a whole line, however it wraps"),
+                          .tripleClickSelectsFullWrappedLines)
+                    .toolTip(LocalizedStringResource("Settings.General.Selection.TripleClickToolTip",
+                                                     defaultValue: "If disabled, then triple click selects one line as it appears onscreen.",
+                                                     comment: "Tooltip of the triple-click checkbox")),
+                .checkbox(LocalizedStringResource("Settings.General.Selection.SmartDoubleClick",
+                                                  defaultValue: "Double-click performs smart selection",
+                                                  comment: "Checkbox: double-clicking selects with smart selection rules"),
+                          .doubleClickPerformsSmartSelection)
+                    .toolTip(LocalizedStringResource("Settings.General.Selection.SmartDoubleClickToolTip",
+                                                     defaultValue: "When this option is off, double click selects a word as defined by “characters considered part of word for selection” in the General tab. When this option is on, double click uses smart selection to select file names, URLs, etc., using regular expressions defined in Profiles>Advanced>Smart Selection.",
+                                                     comment: "Tooltip of the smart selection double-click checkbox")),
+            ]),
+            .section(LocalizedStringResource("Settings.General.Selection.CopyMode",
+                                             defaultValue: "Copy Mode",
+                                             comment: "Header of the copy mode setting"), [
+                .checkbox(LocalizedStringResource("Settings.General.Selection.EnterCopyMode",
+                                                  defaultValue: "Automatically enter copy mode on Shift+Arrow key with selection",
+                                                  comment: "Checkbox: shift+arrow with a selection enters copy mode"),
+                          .enterCopyModeAutomatically)
+                    .toolTip(LocalizedStringResource("Settings.General.Selection.EnterCopyModeToolTip",
+                                                     defaultValue: "When this is enabled, shift+arrow key will extend an existing selection. If there is no selection, this has no effect.",
+                                                     comment: "Tooltip of the copy mode checkbox")),
+            ]),
+            .section(LocalizedStringResource("Settings.General.Selection.CommandSelection",
+                                             defaultValue: "Command Selection",
+                                             comment: "Header of the setting about selecting commands"), [
+                .checkbox(LocalizedStringResource("Settings.General.Selection.ClickToSelectCommand",
+                                                  defaultValue: "Clicking on a command selects it to restrict Find and Filter",
+                                                  comment: "Checkbox: clicking a command selects it, limiting Find and Filter to its output"),
+                          .clickToSelectCommand)
+                    .toolTip(LocalizedStringResource("Settings.General.Selection.ClickToSelectCommandToolTip",
+                                                     defaultValue: "When this is enabled, you can click on a command or its output to restrict Find and Filter to its output. The selected command gets highlighted and other commands get dimmed. This requires shell integration to be installed.",
+                                                     comment: "Tooltip of the click-to-select-command checkbox")),
+            ]),
+            .section(LocalizedStringResource("Settings.General.Selection.Pasting",
+                                             defaultValue: "Pasting",
+                                             comment: "Header of the setting about pasting dropped files"), [
+                .checkbox(LocalizedStringResource("Settings.General.Selection.WrapDroppedFilenames",
+                                                  defaultValue: "When pasting a dropped filename, wrap it in double quotes",
+                                                  comment: "Checkbox: a file dropped on the terminal pastes its path in double quotes"),
+                          .wrapDroppedFilenamesInQuotesWhenPasting)
+                    .toolTip(LocalizedStringResource("Settings.General.Selection.WrapDroppedFilenamesToolTip",
+                                                     defaultValue: "When this is enabled, dragging a file into the terminal pastes its path wrapped in double quotes so that spaces and special characters are preserved. When disabled, special characters in the path are escaped with backslashes instead.",
+                                                     comment: "Tooltip of the dropped-filename checkbox")),
+            ]),
+        ]
+    }
+}
+
+final class GeneralTmuxPage: SettingsPage {
+    static let identifier = "general.tmux"
+    static let title = LocalizedStringResource("Settings.Navigation.General.Tmux",
+                                               defaultValue: "tmux",
+                                               comment: "Title of General › tmux in the Settings sidebar")
+    static let scope = SettingReference.Scope.global
+
+    /// OpenTmuxWindowsIn's values (iTermOpenTmuxWindowsMode).
+    private static let asWindows = 0
+    private static let asTabsInNewWindow = 1
+    private static let asTabsInAttachingWindow = 2
+
+    init() {}
+
+    func define() -> [SettingsNode] {
+        let inAttachingWindow = SettingsCondition.setting(.openTmuxWindowsIn, .equals(Self.asTabsInAttachingWindow))
+        let openIn = SettingReference(GlobalKey<Int>.openTmuxWindowsIn)
+        return [
+            .section(LocalizedStringResource("Settings.General.Tmux.Attaching",
+                                             defaultValue: "Attaching",
+                                             comment: "Header of settings about attaching to a tmux session"), [
+                // These two show one setting, OpenTmuxWindowsIn, as the classic window does.
+                .checkbox(LocalizedStringResource("Settings.General.Tmux.TabsInAttachingWindow",
+                                                  defaultValue: "Open tmux windows as tabs in the attaching window",
+                                                  comment: "Checkbox: tmux windows open as tabs in the window that attached"),
+                          synthetic: "general.tmux.tabsInAttachingWindow",
+                          get: { context in
+                              context.value(of: openIn) as? Int == Self.asTabsInAttachingWindow
+                          },
+                          set: { context, on in
+                              context.set(on ? Self.asTabsInAttachingWindow : Self.asTabsInNewWindow, for: openIn)
+                          }),
+                .row(LocalizedStringResource("Settings.General.Tmux.UnrecognizedWindows",
+                                             defaultValue: "When attaching, open unrecognized windows in",
+                                             comment: "Label of the menu of where tmux windows iTerm2 hasn't seen before open"),
+                     .popup(synthetic: "general.tmux.unrecognizedWindows", .fixed([
+                        .item(LocalizedStringResource("Settings.General.Tmux.Windows", defaultValue: "Windows", comment: "tmux windows open as windows"), tag: Self.asWindows),
+                        .item(LocalizedStringResource("Settings.General.Tmux.TabsInNewWindow", defaultValue: "Tabs in a new window", comment: "tmux windows open as tabs in a new window"), tag: Self.asTabsInNewWindow),
+                     ]), get: { context in
+                        let mode = context.value(of: openIn) as? Int ?? Self.asWindows
+                        return mode == Self.asTabsInAttachingWindow ? Self.asTabsInNewWindow : mode
+                     }, set: { context, value in
+                        context.set(value, for: openIn)
+                     })
+                    .enabled(when: !inAttachingWindow)
+                    .onChange { _ in
+                        NotificationCenter.default.post(name: .refreshTerminal, object: nil)
+                    }),
+                .checkbox(LocalizedStringResource("Settings.General.Tmux.Bury",
+                                                  defaultValue: "Automatically bury the tmux client session after connecting",
+                                                  comment: "Checkbox: the session that started tmux is buried after attaching"),
+                          .autoHideTmuxClientSession)
+                    .toolTip(LocalizedStringResource("Settings.General.Tmux.BuryToolTip",
+                                                     defaultValue: "Buried sessions appear under Session > Buried Sessions. When this setting is enabled, window sizes are restored when attaching to an existing tmux session.",
+                                                     comment: "Tooltip of the checkbox that buries the tmux client session")),
+            ]),
+            .section(LocalizedStringResource("Settings.General.Tmux.Profile",
+                                             defaultValue: "Profile",
+                                             comment: "Header of the setting about tmux sessions' profile"), [
+                .checkbox(LocalizedStringResource("Settings.General.Tmux.UseTmuxProfile",
+                                                  defaultValue: "Use “tmux” profile rather than profile of the connecting session",
+                                                  comment: "Checkbox: tmux sessions use the profile named tmux"),
+                          .tmuxUsesDedicatedProfile),
+            ]),
+            .section(LocalizedStringResource("Settings.General.Tmux.StatusBar",
+                                             defaultValue: "Status Bar",
+                                             comment: "Header of the setting about tmux sessions' status bar"), [
+                .checkbox(LocalizedStringResource("Settings.General.Tmux.UseTmuxStatusBar",
+                                                  defaultValue: "Status bar shows tmux status bar content, not native components",
+                                                  comment: "Checkbox: tmux sessions' status bar shows tmux's own status line"),
+                          .useTmuxStatusBar),
+                .label(LocalizedStringResource("Settings.General.Tmux.StatusBarNote",
+                                               defaultValue: "Requires tmux 2.9 or later.",
+                                               comment: "Note under the tmux status bar checkbox"))
+                    .attachedToPreviousRow(),
+            ]),
+            .section(LocalizedStringResource("Settings.General.Tmux.Pausing",
+                                             defaultValue: "Pausing",
+                                             comment: "Header of settings about pausing tmux panes that fall behind"), [
+                .row(LocalizedStringResource("Settings.General.Tmux.PauseAge",
+                                             defaultValue: "Pause a pane if catching up would take longer than (seconds):",
+                                             comment: "Label of the number of seconds a tmux pane may fall behind before it's paused"),
+                     .textField(.tmuxPauseModeAgeLimit, range: 0...Int(Int32.max))),
+                .checkbox(LocalizedStringResource("Settings.General.Tmux.WarnBeforePausing",
+                                                  defaultValue: "Warn before pausing",
+                                                  comment: "Checkbox: a warning shows before a tmux pane is paused"),
+                          .tmuxWarnBeforePausing),
+                .checkbox(LocalizedStringResource("Settings.General.Tmux.Unpause",
+                                                  defaultValue: "Unpause automatically",
+                                                  comment: "Checkbox: paused tmux panes resume by themselves"),
+                          .tmuxUnpauseAutomatically),
+                .label(LocalizedStringResource("Settings.General.Tmux.PauseNote",
+                                               defaultValue: "The “pause” feature requires tmux 3.2 or later.",
+                                               comment: "Note under the tmux pausing settings"))
+                    .attachedToPreviousRow(),
+            ]),
+            .section(LocalizedStringResource("Settings.General.Tmux.Clipboard",
+                                             defaultValue: "Clipboard",
+                                             comment: "Header of the setting about tmux's paste buffer"), [
+                .checkbox(LocalizedStringResource("Settings.General.Tmux.SyncClipboard",
+                                                  defaultValue: "Mirror tmux paste buffer to local clipboard",
+                                                  comment: "Checkbox: tmux's paste buffer is copied to the clipboard"),
+                          .tmuxSyncClipboard),
+            ]),
+        ]
+    }
+}

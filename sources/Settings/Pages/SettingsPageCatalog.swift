@@ -40,6 +40,11 @@ enum SettingsPageCatalog {
         AppearanceWindowsPage.self,
         AppearanceTabsPage.self,
         AppearanceDimmingPage.self,
+        GeneralClosingPage.self,
+        GeneralSoftwareUpdatePage.self,
+        GeneralExperimentalPage.self,
+        GeneralSelectionPage.self,
+        GeneralTmuxPage.self,
     ]
 
     static func page(identifier: String) -> SettingsPage.Type? {
