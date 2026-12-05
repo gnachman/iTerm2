@@ -43,6 +43,9 @@ NSString *const iTermSessionNameControllerSystemTitleUniqueIdentifier = @"com.it
     NSString *_cachedEvaluation;
     NSString *_cachedBuiltInWindowTitleEvaluation;
     NSString *_lastPublishedPresentationName;
+    // The window title as it was when the delegate last ran its publish path, which
+    // is what updates the title bar (see -didEvaluateInvocationWithResult:).
+    NSString *_lastPublishedWindowTitle;
     BOOL _needsUpdate;
     // YES while the delegate is being told about a new name. Observers of the
     // session's name variable can read a title accessor synchronously from inside
@@ -276,6 +279,33 @@ NSString *const iTermSessionNameControllerSystemTitleUniqueIdentifier = @"com.it
         DLog(@"Ignore blank evaluation result; keep %@", _cachedEvaluation);
         return;
     }
+    if (_lastPublishedPresentationName &&
+        [NSObject object:result isEqualToObject:_cachedEvaluation] &&
+        [NSObject object:[self formattedName:result] isEqualToObject:_lastPublishedPresentationName] &&
+        [NSObject object:[self windowTitleWithoutUpdating] isEqualToObject:_lastPublishedWindowTitle]) {
+        // Nothing the delegate shows has changed, so skip its publish path, which
+        // redraws the tab and posts notifications. Periodic reevaluation lands here
+        // often: a job or path variable that the title observes changes without
+        // changing the title.
+        //
+        // The window title is compared too. It can change while the session title
+        // stays the same (an OSC 2 window name, or a job change when the window
+        // title shows the job), and the publish path is what updates the title bar.
+        // Running the whole path then, rather than only
+        // -sessionNameControllerDidChangeWindowTitle, also posts
+        // PTYSessionPresentationNameDidChangeNotification, which is how the Cockpit
+        // learns that a window title changed.
+        //
+        // Skipping is safe because nothing relies on a repeated publish to catch up:
+        // - session.name and session.presentationName already hold these values.
+        // - The badge has its own observer on its inputs (-[PTYSession setBadgeFormat:]).
+        // - iTermNameOfSessionDidChange rebuilds Window > Select Tab, which is also
+        //   rebuilt whenever a window becomes key.
+        // - Observers of PTYSessionPresentationNameDidChangeNotification (the Cockpit,
+        //   the companion's session tree) refresh from current state.
+        DLog(@"evaluation unchanged; not republishing %@", self.delegate);
+        return;
+    }
     _cachedEvaluation = [result copy];
     const BOOL wasPublishing = _publishing;
     _publishing = YES;
@@ -292,6 +322,7 @@ NSString *const iTermSessionNameControllerSystemTitleUniqueIdentifier = @"com.it
 - (void)publishPresentationName {
     NSString *presentationName = [self formattedName:_cachedEvaluation];
     _lastPublishedPresentationName = [presentationName copy];
+    _lastPublishedWindowTitle = [[self windowTitleWithoutUpdating] copy];
     const BOOL wasPublishing = _publishing;
     _publishing = YES;
     [_delegate sessionNameControllerPresentationNameDidChangeTo:presentationName];
@@ -300,7 +331,11 @@ NSString *const iTermSessionNameControllerSystemTitleUniqueIdentifier = @"com.it
 
 - (NSString *)presentationWindowTitle {
     [self updateIfNeeded];
+    return [self windowTitleWithoutUpdating];
+}
 
+// The window title from the cached evaluations, without starting an evaluation.
+- (NSString *)windowTitleWithoutUpdating {
     if ([self usingBuiltInTitleProvider] && _cachedBuiltInWindowTitleEvaluation) {
         // We're using a standard window title (not provided by a script). Use the window version of
         // the session title. This combines the OSC 0/2 window title (if any) with other title components.

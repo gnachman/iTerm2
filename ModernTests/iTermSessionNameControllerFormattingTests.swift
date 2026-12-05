@@ -32,6 +32,7 @@ final class iTermSessionNameControllerFormattingTests: XCTestCase {
     /// non-empty cached base name instead (the controller caches `…` for one).
     private final class Delegate: NSObject, iTermSessionNameControllerDelegate, iTermObject {
         let scope = iTermVariableScope()
+        private(set) var variables: iTermVariables!
         var descriptor = iTermSessionFormattingDescriptor()
         var uniqueIdentifier: String?
         var onNameWillChange: (() -> Void)?
@@ -40,7 +41,15 @@ final class iTermSessionNameControllerFormattingTests: XCTestCase {
 
         override init() {
             super.init()
-            scope.add(iTermVariables(context: [], owner: self), toScopeNamed: nil)
+            variables = iTermVariables(context: [], owner: self)
+            scope.add(variables, toScopeNamed: nil)
+        }
+
+        /// Makes `session.id` resolve, as -[PTYSession init] does, so the built-in
+        /// title functions get their required argument.
+        func addSessionVariable() {
+            scope.setValue("test-session", forVariableNamed: iTermVariableKeySessionID)
+            scope.setValue(variables, forVariableNamed: "session", weak: true)
         }
 
         func sessionNameControllerNameWillChange(to newName: String!) {
@@ -309,6 +318,80 @@ final class iTermSessionNameControllerFormattingTests: XCTestCase {
 
         XCTAssertEqual(published, [],
                        "a descriptor change that leaves the formatted name alone must not republish")
+    }
+
+    /// A reevaluation that produces the title already published must not run the
+    /// delegate's publish path. Sessions reevaluate whenever an observed variable
+    /// changes (job name, path, and so on), and most of those leave the title as
+    /// it was; republishing posts notifications, writes variables and updates the
+    /// badge each time.
+    ///
+    /// The check is in the asynchronous pass: the synchronous pass already skips an
+    /// unchanged title. So this uses the built-in provider, which reaches the
+    /// asynchronous pass's publish, and waits for the main-queue hop that
+    /// -setNeedsReevaluation schedules before asserting.
+    func testReevaluationWithSameResultDoesNotRepublish() {
+        let delegate = Delegate()
+        delegate.uniqueIdentifier = iTermSessionNameControllerSystemTitleUniqueIdentifier
+        delegate.addSessionVariable()
+        let controller = iTermSessionNameController()
+        controller.delegate = delegate
+        drainMainQueue()
+        XCTAssertFalse(delegate.publishedPresentationNames.isEmpty,
+                       "test setup: a title has been published")
+
+        let presentationCountBefore = delegate.publishedPresentationNames.count
+        let nameCountBefore = delegate.publishedNames.count
+        controller.perform(NSSelectorFromString("setNeedsReevaluation"))
+        drainMainQueue()
+
+        XCTAssertEqual(delegate.publishedPresentationNames.count, presentationCountBefore,
+                       "an unchanged title must not be republished: \(delegate.publishedPresentationNames)")
+        XCTAssertEqual(delegate.publishedNames.count, nameCountBefore)
+        withExtendedLifetime(controller) {}
+    }
+
+    /// The window title can change while the session title stays the same: with the
+    /// built-in provider the window title follows the OSC 2 window name and the
+    /// session title doesn't. The delegate's publish path is what updates the title
+    /// bar, so a reevaluation that changes only the window title must still run it.
+    func testReevaluationThatChangesOnlyTheWindowTitleRepublishes() {
+        let delegate = Delegate()
+        delegate.uniqueIdentifier = iTermSessionNameControllerSystemTitleUniqueIdentifier
+        delegate.addSessionVariable()
+        delegate.scope.setValue("first window name", forVariableNamed: iTermVariableKeySessionWindowName)
+        let controller = iTermSessionNameController()
+        controller.delegate = delegate
+        drainMainQueue()
+        XCTAssertEqual(controller.presentationWindowTitle, "first window name",
+                       "test setup: the window title follows the window name")
+        let sessionTitle = controller.presentationSessionTitle
+
+        let presentationCountBefore = delegate.publishedPresentationNames.count
+        delegate.scope.setValue("second window name", forVariableNamed: iTermVariableKeySessionWindowName)
+        controller.perform(NSSelectorFromString("setNeedsReevaluation"))
+        drainMainQueue()
+
+        XCTAssertEqual(controller.presentationSessionTitle, sessionTitle,
+                       "test setup: the session title must not change")
+        XCTAssertGreaterThan(delegate.publishedPresentationNames.count, presentationCountBefore,
+                             "a new window title must reach the delegate's publish path")
+        XCTAssertEqual(controller.presentationWindowTitle, "second window name")
+        withExtendedLifetime(controller) {}
+    }
+
+    /// Runs blocks queued on the main queue, such as the reevaluation
+    /// -setNeedsReevaluation schedules. An asynchronous evaluation can queue a further
+    /// block (its argument group notifies on the main queue), so this drains several
+    /// hops: each wait runs everything queued before its own block.
+    private func drainMainQueue(hops: Int = 5) {
+        for _ in 0..<hops {
+            let drained = expectation(description: "main queue drained")
+            DispatchQueue.main.async {
+                drained.fulfill()
+            }
+            wait(for: [drained], timeout: 5)
+        }
     }
 
     /// Publishing must not re-enter the evaluation machinery. The publish path used
