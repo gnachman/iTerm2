@@ -217,13 +217,20 @@ typedef NS_ENUM(NSInteger, ControlCommand) {
 - (void)doubleAttachDetectedForSessionGUID:(NSString *)sessionGuid;
 - (BOOL)havePendingCommandEqualTo:(NSString *)command;
 
+// target is %N, @N, %* (every pane), @* (every window) or empty (the session). Before 3.7, tmux
+// keeps checking subscriptions after a detaching client has left its session but before it has
+// closed its connection, and a check then crashes the server for %* and @*, and for the session
+// when the format comes out differently with no session (as #{pane_id} does). Use %* and @* only
+// with a server that sends JSON layouts, which is 3.8 or later.
 - (iTermTmuxSubscriptionHandle *)subscribeToFormat:(NSString *)format
                                             target:(NSString *)target
                                              block:(void (^)(NSString *, NSArray<NSString *> *))block;
 - (void)unsubscribe:(iTermTmuxSubscriptionHandle *)handle;
 - (BOOL)supportsSubscriptions;
 // Follows every window's layout through a subscription, for changes tmux sends no %layout-change
-// for. Each change reaches the delegate as a layout change.
+// for. Each change reaches the delegate as a layout change. Call it only once the server is known
+// to send JSON layouts: before 3.7, tmux crashes if a client with an every-window subscription
+// detaches at the wrong moment.
 - (void)subscribeToWindowLayouts;
 - (void)enableWritesAfterDelay;
 // Cancels a pending -enableWritesAfterDelay and drops what was waiting to be written, e.g. when a

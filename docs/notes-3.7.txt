@@ -220,6 +220,10 @@ Improvements:
   module.
 
 Bug Fixes:
+- Detaching from tmux integration could
+  occasionally crash the tmux server, ending
+  all of its sessions. This affected tmux 3.6
+  and earlier. Fixed.
 - “it2 window new --command” ignored the
   command and opened the profile’s usual shell.
   Fixed.
