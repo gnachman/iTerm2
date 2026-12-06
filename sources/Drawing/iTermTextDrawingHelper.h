@@ -124,14 +124,6 @@ BOOL iTermKittyPlaceholderScannerAddCell(iTermKittyPlaceholderScanner *scanner,
                                          int column,
                                          iTermKittyPlaceholderCell *cell);
 
-// Passes the scanner the placeholder cells before `column` in the run that the cell at `column`
-// is part of, if it is a placeholder, so that the cells from `column` on resolve as they would if
-// the whole line were scanned. Costs nothing more when the cell at `column` is not a placeholder.
-void iTermKittyPlaceholderScannerAddCellsBefore(iTermKittyPlaceholderScanner *scanner,
-                                                const screen_char_t *line,
-                                                int column,
-                                                id<iTermExternalAttributeIndexReading> eaIndex);
-
 
 BOOL CheckFindMatchAtIndex(NSData *findMatches, int index);
 

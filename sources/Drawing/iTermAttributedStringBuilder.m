@@ -98,10 +98,7 @@ NSString *const iTermUnderlineLengthAttribute = @"iTermUnderlineLengthAttribute"
 NSString *const iTermHasUnderlineColorAttribute = @"iTermHasUnderlineColorAttribute";
 NSString *const iTermOverlineAttribute = @"iTermOverlineAttribute";
 NSString *const iTermUnderlineColorAttribute = @"iTermUnderlineColorAttribute";  // @[r,g,b,mode]
-NSString *const iTermKittyImageRowAttribute = @"iTermKittyImageRowAttribute";
-NSString *const iTermKittyImageColumnAttribute = @"iTermKittyImageColumnAttribute";
-NSString *const iTermKittyImageIDAttribute = @"iTermKittyImageIDAttribute";
-NSString *const iTermKittyImagePlacementIDAttribute = @"iTermKittyImagePlacementIDAttribute";
+NSString *const iTermKittyPlaceholderAttribute = @"iTermKittyPlaceholderAttribute";
 
 // Cache key capturing exactly the fields that determine
 // -dictionaryForCharacterAttributes:'s output, so identical attribute
@@ -481,9 +478,6 @@ preferSpeedToFullLigatureSupport:(BOOL)preferSpeedToFullLigatureSupport
     iTermExternalAttribute *prevEa = nil;
     // The cell whose attributes are in characterAttributes.
     int attributesIndex = -1;
-    iTermKittyPlaceholderScanner kittyPlaceholderScanner;
-    iTermKittyPlaceholderScannerInit(&kittyPlaceholderScanner);
-    iTermKittyPlaceholderScannerAddCellsBefore(&kittyPlaceholderScanner, line, (int)indexRange.location, eaIndex);
 
     // Only defined if not preferring speed to full ligature support.
     BOOL lastWasNull = NO;
@@ -687,8 +681,6 @@ preferSpeedToFullLigatureSupport:(BOOL)preferSpeedToFullLigatureSupport
         iTermASBTimerStart(_stats.shouldSegment);
 
         NSDictionary *imageAttributes = [self imageAttributesForCharacter:&c
-                                                       externalAttributes:ea
-                                                                  scanner:&kittyPlaceholderScanner
                                                             displayColumn:i];
         BOOL combinedAttributesChanged = NO;
 
@@ -1229,23 +1221,17 @@ withExtendedAttributes:(iTermExternalAttribute *)ea2 {
 }
 
 - (NSDictionary *)imageAttributesForCharacter:(screen_char_t *)c
-                           externalAttributes:(iTermExternalAttribute *)ea
-                                      scanner:(iTermKittyPlaceholderScanner *)scanner
                                 displayColumn:(int)displayColumn {
     if (c->image) {
         if (c->virtualPlaceholder) {
-            iTermKittyPlaceholderCell cell;
-            if (!iTermKittyPlaceholderScannerAddCell(scanner, c, ea, displayColumn, &cell)) {
-                return nil;
-            }
-            DLog(@"Decoded kitty unicode placeholder at column %d: imageID=%u (0x%x) placementID=%u row=%d col=%d startsRun=%d",
-                 displayColumn, cell.imageID, cell.imageID, cell.placementID, cell.imageRow, cell.imageColumn, (int)cell.startsRun);
-            return @{ iTermKittyImageRowAttribute: @(cell.imageRow),
-                      iTermKittyImageColumnAttribute: @(cell.imageColumn),
-                      iTermKittyImageIDAttribute: @(cell.imageID),
-                      iTermKittyImagePlacementIDAttribute: @(cell.placementID),
-                      iTermImageDisplayColumnAttribute: @(displayColumn)
-            };
+            // The image a kitty Unicode placeholder shows is drawn with the images under the
+            // text, so the cell only needs to be marked as having nothing to draw.
+            static NSDictionary *placeholderAttributes;
+            static dispatch_once_t onceToken;
+            dispatch_once(&onceToken, ^{
+                placeholderAttributes = @{ iTermKittyPlaceholderAttribute: @YES };
+            });
+            return placeholderAttributes;
         } else {
             return @{ iTermImageCodeAttribute: @(c->code),
                       iTermImageColumnAttribute: @(c->foregroundColor),
@@ -1253,7 +1239,6 @@ withExtendedAttributes:(iTermExternalAttribute *)ea2 {
                       iTermImageDisplayColumnAttribute: @(displayColumn) };
         }
     } else {
-        iTermKittyPlaceholderScannerInit(scanner);
         return nil;
     }
 }

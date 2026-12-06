@@ -546,7 +546,11 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
     // the text further below, as in kitty.
     [self drawKittyImagesInLayer:iTermKittyImageLayerUnderText
                    virtualOffset:virtualOffset];
-
+    // The images that kitty Unicode placeholder cells show are drawn over those images and under
+    // the badge, the broadcast stripes, a cursor guide below the text, underline and bar cursors
+    // and the text. A block cursor draws them again inside itself.
+    [self drawKittyPlaceholderImagesForBackgroundRunArrays:backgroundRunArrays
+                                             virtualOffset:virtualOffset];
 
     iTermPreciseTimerStatsMeasureAndAccumulate(&_stats[TIMER_DRAW_BACKGROUND]);
     [NSGraphicsContext restoreGraphicsState];
@@ -569,12 +573,8 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
     CGContextRef ctx = [[NSGraphicsContext currentContext] CGContext];
 
     const BOOL drawCursorBeforeText = (_cursorType == CURSOR_UNDERLINE || _cursorType == CURSOR_VERTICAL);
-    // kitty draws underline and bar cursors over the image of a Unicode placeholder. That image
-    // is drawn with the text, so in a placeholder's cell these cursors wait until the text is
-    // drawn. They still go under the images drawn over the text.
-    const BOOL drawCursorBetweenTextAndImages = drawCursorBeforeText && [self cursorCellIsKittyPlaceholder];
     iTermCursor *cursor = nil;
-    if (drawCursorBeforeText && !drawCursorBetweenTextAndImages) {
+    if (drawCursorBeforeText) {
         cursor = [self drawCursor:NO
             cursorBackgroundColor:cursorBackgroundColor
                     virtualOffset:virtualOffset];
@@ -597,11 +597,6 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
     [self drawTopMarginWithVirtualOffset:virtualOffset];
     [self clipOutSuppressedBottomIfNeeded:virtualOffset];
 
-    if (drawCursorBetweenTextAndImages) {
-        cursor = [self drawCursor:NO
-            cursorBackgroundColor:cursorBackgroundColor
-                    virtualOffset:virtualOffset];
-    }
     // kitty draws the images with z of 0 or more over every cursor shape. The hollow box of an
     // unfocused window, the outline around underline and bar cursors and the cursor's shadow are
     // normally drawn last, below. When such an image reaches the cursor they are drawn here,
@@ -2451,18 +2446,10 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
                   originInImage:originInImage
                   virtualOffset:virtualOffset];
         return cheapString.length;
-    } else if (attributes[iTermKittyImageIDAttribute]) {
-        // Handle cells that are part of a Kitty image.
-        const VT100GridCoord coord = VT100GridCoordMake([attributes[iTermKittyImageColumnAttribute] intValue],
-                                                          [attributes[iTermKittyImageRowAttribute] intValue]);
-        const int displayColumn = [attributes[iTermImageDisplayColumnAttribute] intValue];
-        [self drawKittyImageInPlaceholderWithCoord:coord
-                                            origin:VT100GridCoordMake(displayColumn, origin.y)
-                                           atPoint:NSMakePoint(positions[0] + point.x, point.y)
-                                           imageID:[attributes[iTermKittyImageIDAttribute] unsignedIntegerValue]
-                                       placementID:[attributes[iTermKittyImagePlacementIDAttribute] unsignedIntegerValue]
-                                     virtualOffset:virtualOffset];
-        return 1;
+    } else if (attributes[iTermKittyPlaceholderAttribute]) {
+        // A kitty Unicode placeholder cell has no glyph. Its image is drawn with the images under
+        // the text.
+        return cheapString.length;
     }
 
     CGGlyph glyphs[cheapString.length];
@@ -2715,6 +2702,10 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
                         atPoint:NSMakePoint(positions[0] + point.x, offsetPoint.y)
                   originInImage:originInImage
                   virtualOffset:virtualOffset];
+        return attributedString.length;
+    } else if (attributes[iTermKittyPlaceholderAttribute]) {
+        // A kitty Unicode placeholder cell has no glyph. Its image is drawn with the images under
+        // the text.
         return attributedString.length;
     } else if ([attributes[iTermIsBoxDrawingAttribute] boolValue]) {
         // Special box-drawing cells don't use the font so they look prettier.
@@ -3342,24 +3333,6 @@ BOOL iTermKittyPlaceholderScannerAddCell(iTermKittyPlaceholderScanner *scanner,
     return YES;
 }
 
-void iTermKittyPlaceholderScannerAddCellsBefore(iTermKittyPlaceholderScanner *scanner,
-                                                const screen_char_t *line,
-                                                int column,
-                                                id<iTermExternalAttributeIndexReading> eaIndex) {
-    if (column <= 0 || !line[column].image || !line[column].virtualPlaceholder) {
-        return;
-    }
-    // Only an unbroken sequence of placeholder cells can be part of the same run.
-    int start = column;
-    while (start > 0 && line[start - 1].image && line[start - 1].virtualPlaceholder) {
-        start -= 1;
-    }
-    for (int i = start; i < column; i++) {
-        iTermKittyPlaceholderCell cell;
-        iTermKittyPlaceholderScannerAddCell(scanner, &line[i], eaIndex[i], i, &cell);
-    }
-}
-
 - (BOOL)zippy {
     return (!(_asciiLigaturesAvailable && _asciiLigatures) &&
             !(_nonAsciiLigatures) &&
@@ -3611,10 +3584,9 @@ void iTermKittyPlaceholderScannerAddCellsBefore(iTermKittyPlaceholderScanner *sc
 - (BOOL)haveAnyImagesUnderText {
     return [_kittyImageDraws anyWithBlock:^BOOL(iTermKittyImageDraw *draw) {
         if (draw.virtual) {
-            // A virtual placement's image is drawn in its Unicode placeholders during the text
-            // pass, after all of the backgrounds, not in the image layers. One with a z-index of
-            // 0 or less still selects the split background drawing that images under the text
-            // use.
+            // A virtual placement's image is drawn in its Unicode placeholders, after all of the
+            // backgrounds, not in the image layers. One with a z-index of 0 or less still selects
+            // the split background drawing that images under the text use.
             return draw.zIndex <= 0;
         }
         return [iTermKittyImageLayers layerForZIndex:draw.zIndex] != iTermKittyImageLayerOverText;
@@ -3753,11 +3725,6 @@ static void iTermSetFullOpacityInCurrentContext(void) {
     }
     return [self kittyImageDrawsInLayer:[iTermKittyCursorLayering lowestLayerOverPart:part]
                        intersectingRect:partRect] != nil;
-}
-
-// Whether the cell under the cursor is a kitty Unicode placeholder.
-- (BOOL)cursorCellIsKittyPlaceholder {
-    return [self cellIsKittyPlaceholderAt:_cursorCoord];
 }
 
 // Whether the cell at screen coordinate `coord`, whose x is a logical column (an index into the
@@ -3961,6 +3928,67 @@ iTermKittyPlaceholderDrawInstructions iTermKittyPlaceholderDrawInstructionsForSp
              fraction:1.0];
 
     [NSGraphicsContext restoreGraphicsState];
+}
+
+// Draws the images that the kitty Unicode placeholder cells of the lines in `backgroundRunArrays`
+// show. Lines that may not be drawn are skipped, as the text pass skips them.
+- (void)drawKittyPlaceholderImagesForBackgroundRunArrays:(NSArray<iTermBackgroundColorRunsInLine *> *)backgroundRunArrays
+                                           virtualOffset:(CGFloat)virtualOffset {
+    if (!_kittyPlaceholderDrawIndex) {
+        return;
+    }
+    for (iTermBackgroundColorRunsInLine *runArray in backgroundRunArrays) {
+        if ([self canDrawLine:runArray.line]) {
+            [self drawKittyPlaceholderImagesOnLine:runArray.sourceLine
+                                                 y:runArray.y
+                                           columns:NSMakeRange(0, _gridSize.width)
+                                     virtualOffset:virtualOffset];
+        }
+    }
+}
+
+// Draws the images that the kitty Unicode placeholder cells in `columns` of line `line` show,
+// with the line's top at `y`. A placeholder cell can take its image row and column from the
+// cells before it, so the line is scanned from its first cell. Each cell's image goes at the
+// cell's own column, before any reordering of a right-to-left line, as the GPU renderer draws it.
+- (void)drawKittyPlaceholderImagesOnLine:(int)line
+                                       y:(CGFloat)y
+                                 columns:(NSRange)columns
+                           virtualOffset:(CGFloat)virtualOffset {
+    BOOL isOffscreenCommandLine = NO;
+    const screen_char_t *chars = [self lineAtIndex:line isFirst:&isOffscreenCommandLine];
+    if (!chars) {
+        return;
+    }
+    int width = MIN(_gridSize.width, (int)NSMaxRange(columns));
+    int externalAttributesLine = line;
+    if (isOffscreenCommandLine) {
+        // The offscreen command line holds only its own cells, and its external attributes are
+        // those of the line it was copied from.
+        width = MIN(width, _offscreenCommandLine.characters.length);
+        externalAttributesLine = (int)(_offscreenCommandLine.absoluteLineNumber - _totalScrollbackOverflow);
+    }
+    id<iTermExternalAttributeIndexReading> eaIndex =
+        externalAttributesLine >= 0 ? [self.delegate drawingHelperExternalAttributesOnLine:externalAttributesLine] : nil;
+    iTermKittyPlaceholderScanner scanner;
+    iTermKittyPlaceholderScannerInit(&scanner);
+    const CGFloat left = [iTermPreferences sideMargins];
+    for (int x = 0; x < width; x++) {
+        if (!chars[x].image || !chars[x].virtualPlaceholder) {
+            continue;
+        }
+        iTermKittyPlaceholderCell cell;
+        if (!iTermKittyPlaceholderScannerAddCell(&scanner, &chars[x], eaIndex[x], x, &cell) ||
+            x < (int)columns.location) {
+            continue;
+        }
+        [self drawKittyImageInPlaceholderWithCoord:VT100GridCoordMake(cell.imageColumn, cell.imageRow)
+                                            origin:VT100GridCoordMake(x, line)
+                                           atPoint:NSMakePoint(left + x * _cellSize.width, y)
+                                           imageID:cell.imageID
+                                       placementID:cell.placementID
+                                     virtualOffset:virtualOffset];
+    }
 }
 
 + (NSRect)sourceRectangleForKittyPlaceholderAtSourceCoord:(VT100GridCoord)sourceCoord
@@ -5322,11 +5350,11 @@ static CGRect iTermHDRTextGlyphBounds(CTFontRef font,
                                                  }];
 }
 
-// When a kitty image is at the cursor, or the cell is a Unicode placeholder whose image is
-// drawn with its character, a fading block cursor must leave that image drawn once, at full
-// opacity, over the cell's background mixed toward the cursor's color, with the character over
-// it as the GPU renderer draws it: opaque, in a color between its displayed color and the
-// cursor's text color, both by the fade alpha. This renderer draws the whole cursor at the fade
+// When a kitty image is at the cursor, or the cell is a Unicode placeholder showing an image, a
+// fading block cursor must leave that image drawn once, at full opacity, over the cell's
+// background mixed toward the cursor's color, with the character over it as the GPU renderer
+// draws it: opaque, in a color between its displayed color and the cursor's text color, both by
+// the fade alpha. This renderer draws the whole cursor at the fade
 // alpha, so then the fill is redone here with the copy operation in the mixed color (the cursor
 // then applies its HDR boost again, at the fade alpha, as the GPU renderer scales its HDR white).
 - (BOOL)cursorRefillRect:(NSRect)rect
@@ -5367,6 +5395,22 @@ static CGRect iTermHDRTextGlyphBounds(CTFontRef font,
                     intersectingRect:rect];
     if (draws) {
         [self drawKittyImageDraws:draws inRect:rect virtualOffset:virtualOffset];
+    }
+    if (_kittyPlaceholderDrawIndex) {
+        // The images of Unicode placeholder cells are under the text too. Those in the columns
+        // the cursor covers are drawn again, at full opacity, inside the cursor.
+        [NSGraphicsContext saveGraphicsState];
+        iTermSetFullOpacityInCurrentContext();
+        iTermRectClip(rect, virtualOffset);
+        const CGFloat left = [iTermPreferences sideMargins];
+        const int firstColumn = MAX(0, (int)floor((NSMinX(rect) - left) / _cellSize.width));
+        const int endColumn = MAX(firstColumn, (int)ceil((NSMaxX(rect) - left) / _cellSize.width));
+        const int row = coord.y + _numberOfScrollbackLines;
+        [self drawKittyPlaceholderImagesOnLine:row
+                                             y:row * _cellSize.height
+                                       columns:NSMakeRange(firstColumn, endColumn - firstColumn)
+                                 virtualOffset:virtualOffset];
+        [NSGraphicsContext restoreGraphicsState];
     }
     if (_cursorFadeRedone) {
         [NSGraphicsContext saveGraphicsState];
@@ -5414,11 +5458,6 @@ static CGRect iTermHDRTextGlyphBounds(CTFontRef font,
                       context:(CGContextRef)ctx
               backgroundColor:(NSColor *)backgroundColor
                 virtualOffset:(CGFloat)virtualOffset {
-    if (_cursorCharacterOverOpaqueText && [self cellIsKittyPlaceholderAt:_cursorCoord]) {
-        // The copy drawn under this character already drew the placeholder's image, whose
-        // character is blank. Drawing it again would draw a translucent image twice.
-        return;
-    }
     if ([self cursorCharacterFadesInPlace]) {
         [self drawFadingCursorCharacterAt:coord
                               doubleWidth:doubleWidth

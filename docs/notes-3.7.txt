@@ -954,3 +954,8 @@ Bug Fixes:
   off. Both now judge the background by its
   perceived brightness, so light text on such
   colors is drawn thin either way.
+- With the GPU renderer off, images shown by
+  kitty Unicode placeholders covered the badge,
+  the broadcast stripes, the cursor guide and
+  the edges of neighboring letters. They are now
+  drawn under them, as with the GPU renderer on.

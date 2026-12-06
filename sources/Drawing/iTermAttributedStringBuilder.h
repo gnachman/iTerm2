@@ -68,10 +68,8 @@ extern NSString *const iTermUnderlineLengthAttribute;
 extern NSString *const iTermHasUnderlineColorAttribute;
 extern NSString *const iTermOverlineAttribute;  // NSNumber bool. SGR 53.
 extern NSString *const iTermUnderlineColorAttribute;
-extern NSString *const iTermKittyImageRowAttribute;
-extern NSString *const iTermKittyImageColumnAttribute;
-extern NSString *const iTermKittyImageIDAttribute;
-extern NSString *const iTermKittyImagePlacementIDAttribute;
+// NSNumber bool. Marks a kitty Unicode placeholder cell, which has no glyph to draw.
+extern NSString *const iTermKittyPlaceholderAttribute;
 
 @interface iTermAttributedStringBuilder: NSObject
 

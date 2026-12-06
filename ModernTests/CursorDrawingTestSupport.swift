@@ -31,6 +31,11 @@ class LegacyCursorDrawingTestCase: XCTestCase {
     // the cursor, as the view does for each frame of a blinking cursor. Subclasses change these
     // to draw as the app does far down a long session.
     class var scrollbackLines: Int32 { 0 }
+    // The most lines the scrollback keeps; older lines are dropped, adding to the scrollback
+    // overflow.
+    class var maxScrollbackLines: Int32 { 1000 }
+    // Whether lines scrolled off the top of the alternate screen are saved in the scrollback.
+    class var saveToScrollbackInAlternateScreen: Bool { false }
     var redrawsOnlyAroundTheCursor = false
 
     static let cursorColor = NSColor(srgbRed: 0, green: 1, blue: 0, alpha: 1)
@@ -52,7 +57,8 @@ class LegacyCursorDrawingTestCase: XCTestCase {
         config.sessionGuid = "LegacyCursorDrawingTestCase"
         config.cellSize = Self.cellSize
         config.backingScaleFactor = 1
-        config.maxScrollbackLines = 1000
+        config.maxScrollbackLines = Self.maxScrollbackLines
+        config.saveToScrollbackInAlternateScreen = Self.saveToScrollbackInAlternateScreen
         config.unicodeVersion = 9
         config.isDirty = true
         let screen = VT100Screen()
