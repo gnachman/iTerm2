@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>waiting</title>
+<script id="api">
+// These functions run in the page and, copied by addFrame, in its iframe.
+// Positions are reported by their latitude, as a string.
+
+// The latitudes that the watch received and that nobody has taken yet, and
+// the callers waiting for the next one.
+const watchedPositions = [];
+const positionWaiters = [];
+let watchId = null;
+let pendingAnswer = null;
+
+function receiveWatchedPosition(value) {
+    const waiter = positionWaiters.shift();
+    if (waiter) {
+        waiter(value);
+    } else {
+        watchedPositions.push(value);
+    }
+}
+
+// Starts watching the position and returns the watch's ID.
+function startWatch() {
+    watchId = navigator.geolocation.watchPosition(
+        position => receiveWatchedPosition(String(position.coords.latitude)),
+        error => receiveWatchedPosition('error ' + error.code));
+    return watchId;
+}
+
+function stopWatch() {
+    navigator.geolocation.clearWatch(watchId);
+}
+
+// Starts a watch and stops it at once, so that the page sends both
+// messages before the app has acted on either.
+function startAndStopWatch() {
+    startWatch();
+    stopWatch();
+}
+
+// Resolves with the next latitude that the watch receives, or with "none"
+// if none arrives within `milliseconds`.
+function nextWatchedPosition(milliseconds) {
+    if (watchedPositions.length > 0) {
+        return Promise.resolve(watchedPositions.shift());
+    }
+    return new Promise(resolve => {
+        const waiter = value => {
+            clearTimeout(timer);
+            resolve(value);
+        };
+        const timer = setTimeout(() => {
+            positionWaiters.splice(positionWaiters.indexOf(waiter), 1);
+            resolve('none');
+        }, milliseconds);
+        positionWaiters.push(waiter);
+    });
+}
+
+// Asks for the current position once. answer() resolves with the
+// latitude, or the error code, or "none" if no answer came within
+// `milliseconds`.
+function startRequest(milliseconds) {
+    pendingAnswer = new Promise(resolve => {
+        const timer = setTimeout(() => resolve('none'), milliseconds);
+        navigator.geolocation.getCurrentPosition(position => {
+            clearTimeout(timer);
+            resolve(String(position.coords.latitude));
+        }, error => {
+            clearTimeout(timer);
+            resolve('error ' + error.code);
+        });
+    });
+}
+
+function answer() {
+    return pendingAnswer;
+}
+
+// Adds a same-origin iframe that has these functions too, and resolves when
+// it has loaded.
+function addFrame() {
+    return new Promise(resolve => {
+        const frame = document.createElement('iframe');
+        frame.onload = () => resolve('loaded');
+        frame.srcdoc = '<script>' + document.getElementById('api').textContent + '<' + '/script>';
+        document.body.appendChild(frame);
+    });
+}
+
+// Gives the iframe a new document with these functions, as a frame that
+// navigates gets, and resolves when it has loaded.
+function renavigateFrame() {
+    return new Promise(resolve => {
+        const frame = document.querySelector('iframe');
+        frame.onload = () => resolve('loaded');
+        frame.srcdoc = '<script>' + document.getElementById('api').textContent + '<' + '/script><!-- again -->';
+    });
+}
+
+// The iframe's window, whose functions the page can call because the iframe
+// has the page's origin.
+function frameWindow() {
+    return document.querySelector('iframe').contentWindow;
+}
+</script>
+</head>
+<body>
+Web geolocation request test
+</body>
+</html>

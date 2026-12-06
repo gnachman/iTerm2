@@ -21,14 +21,51 @@ class iTermBrowserGeolocationHandler: NSObject {
     }
 
     static let messageHandlerName = "iTermGeolocation"
+
+    // When this is set, the handler never starts or stops Core Location
+    // updates, so that tests can deliver locations themselves by calling
+    // locationManager(_:didUpdateLocations:). It is read only on the main
+    // actor. False by default.
+    static var coreLocationIsDetachedForTesting = false
+
+    // When this is set, it is called with the type of each message from a
+    // page once the handler has finished acting on it. Tests set it. It is
+    // read only on the main actor. Nil by default.
+    static var messageHandledRecorderForTesting: ((String) -> Void)?
     private let user: iTermBrowserUser
     private let locationManager = CLLocationManager()
     private var pendingPermissionRequests = [String: CheckedContinuation<Bool, Never>]()
     private let secret: String
     
+    // Names a location request or a watch. One handler serves every browser
+    // of a user, and the page script numbers its requests and watches from 1
+    // in every frame, so a number alone names one only together with the
+    // web view and the run of the script (one per frame per page load) that
+    // sent it.
+    private struct OperationKey: Hashable {
+        // The web view whose page sent the message.
+        var webView: ObjectIdentifier
+        // The random token that names the run of the script that sent it.
+        var scriptToken: String
+        // The script's number for the request or watch.
+        var number: Int
+    }
+
     // Active location requests
-    private var pendingLocationRequests = [Int: LocationRequest]()
-    private var activeWatches = [Int: WatchRequest]()
+    private var pendingLocationRequests = [OperationKey: LocationRequest]()
+    private var activeWatches = [OperationKey: WatchRequest]()
+
+    // The requests and watches whose message has arrived but that wait for
+    // the permission lookup before they start. A clearWatch or
+    // cancelOperation that arrives meanwhile removes its key, and the
+    // request or watch then never starts, so the app acts on a page's
+    // messages in the order the page sent them.
+    private var startingOperations = Set<OperationKey>()
+
+    // Whether the handler last started location updates rather than
+    // stopped them. The handler checks it before stopping, and tests read
+    // it.
+    private(set) var isUpdatingLocation = false
 
     // Location caching
     private var lastKnownLocation: CLLocation?
@@ -36,6 +73,8 @@ class iTermBrowserGeolocationHandler: NSObject {
     
     private struct LocationRequest {
         let operationId: Int
+        // The token of the run of the page script that made the request.
+        let scriptToken: String
         weak var webView: iTermBrowserWebView?
         let frame: WKFrameInfo?
         let options: GeolocationOptions
@@ -44,6 +83,8 @@ class iTermBrowserGeolocationHandler: NSObject {
 
     private struct WatchRequest {
         let watchId: Int
+        // The token of the run of the page script that started the watch.
+        let scriptToken: String
         weak var webView: iTermBrowserWebView?
         let frame: WKFrameInfo?
         let options: GeolocationOptions
@@ -130,25 +171,50 @@ class iTermBrowserGeolocationHandler: NSObject {
             DLog("Invalid geolocation message format")
             return
         }
+        // The token is written into the scripts that answer the request, so
+        // only the form that the page script makes is accepted.
+        let scriptToken = messageDict["scriptToken"] as? String ?? ""
+        guard scriptToken.count == 32, scriptToken.allSatisfy({ "0123456789abcdef".contains($0) }) else {
+            DLog("Geolocation message without a valid script token")
+            return
+        }
         let origin = message.frameInfo.securityOrigin
         let frame = message.frameInfo
-        Task {
-            // clearWatch and cancelOperation only stop in-flight work; they
-            // never start location access, so they must run regardless of
-            // permission state. Requesting permission here would let a
-            // teardown call pop a prompt, and gating it behind a denial
-            // would leak the watch. Handle them before the permission gate.
-            switch type {
-            case "clearWatch":
-                await handleClearWatch(messageDict: messageDict)
-                return
-            case "cancelOperation":
-                await handleCancelOperation(messageDict: messageDict)
-                return
-            default:
-                break
-            }
+        let number = (messageDict["operationId"] as? Int) ?? (messageDict["watchId"] as? Int)
+        let key = number.map { Self.operationKey(webView: webView, messageDict: messageDict, number: $0) }
 
+        // clearWatch and cancelOperation only stop work; they never start
+        // location access, so they are acted on at once, without the
+        // permission lookup. Requesting permission here would let a teardown
+        // call pop a prompt, and gating it behind a denial would leak the
+        // watch.
+        switch type {
+        case "clearWatch":
+            if let key {
+                startingOperations.remove(key)
+                activeWatches.removeValue(forKey: key)
+                stopLocationUpdatesIfIdle()
+            }
+            Self.messageHandledRecorderForTesting?(type)
+            return
+        case "cancelOperation":
+            if let key {
+                startingOperations.remove(key)
+                pendingLocationRequests.removeValue(forKey: key)
+                stopLocationUpdatesIfIdle()
+                DLog("Cancelled location operation: \(key.number)")
+            }
+            Self.messageHandledRecorderForTesting?(type)
+            return
+        case "getCurrentPosition", "watchPosition":
+            if let key {
+                startingOperations.insert(key)
+            }
+        default:
+            break
+        }
+
+        Task {
             let originString = iTermBrowserPermissionManager.normalizeOrigin(from: origin)
             let permission = await iTermBrowserPermissionManager(user: user).requestPermission(
                 for: .geolocation,
@@ -158,12 +224,21 @@ class iTermBrowserGeolocationHandler: NSObject {
             // short-circuit reflect reality.
             await pushPermissionState(decision: permission, webView: webView, frame: frame)
 
+            if let key, startingOperations.remove(key) == nil {
+                // The page stopped the watch or cancelled the request, or
+                // its document went away, while permission was looked up.
+                DLog("Not starting geolocation \(type) \(key.number), which was stopped before it started")
+                Self.messageHandledRecorderForTesting?(type)
+                return
+            }
+
             guard permission == .granted else {
                 // Don't silently drop. Tell the page so its errorCallback fires.
                 await sendDenialResponse(for: type,
                                          messageDict: messageDict,
                                          webView: webView,
                                          frame: frame)
+                Self.messageHandledRecorderForTesting?(type)
                 return
             }
             switch type {
@@ -174,6 +249,7 @@ class iTermBrowserGeolocationHandler: NSObject {
             default:
                 RLog("Unknown geolocation message type: \(type)")
             }
+            Self.messageHandledRecorderForTesting?(type)
         }
     }
 
@@ -204,15 +280,16 @@ class iTermBrowserGeolocationHandler: NSObject {
                                     webView: iTermBrowserWebView,
                                     frame: WKFrameInfo?) async {
         let denialMessage = String(localized: "BrowserGeolocation.UserDenied", defaultValue: "User denied the request for Geolocation.", comment: "Geolocation error when the user denies the permission request")
+        let scriptToken = messageDict["scriptToken"] as? String ?? ""
         switch type {
         case "getCurrentPosition":
             if let opId = messageDict["operationId"] as? Int {
-                await sendPositionError(webView: webView, frame: frame,
+                await sendPositionError(webView: webView, frame: frame, scriptToken: scriptToken,
                                         operationId: opId, code: 1, message: denialMessage)
             }
         case "watchPosition":
             if let watchId = messageDict["watchId"] as? Int {
-                await sendWatchError(webView: webView, frame: frame,
+                await sendWatchError(webView: webView, frame: frame, scriptToken: scriptToken,
                                      watchId: watchId, code: 1, message: denialMessage)
             }
         default:
@@ -231,15 +308,16 @@ extension iTermBrowserGeolocationHandler {
             DLog("Missing operationId in getCurrentPosition request")
             return
         }
+        let key = Self.operationKey(webView: webView, messageDict: messageDict, number: operationId)
 
         let options = GeolocationOptions(from: messageDict["options"] as? [String: Any] ?? [:])
-        let request = LocationRequest(operationId: operationId, webView: webView, frame: frame, options: options, startTime: Date())
-        pendingLocationRequests[operationId] = request
+        let request = LocationRequest(operationId: operationId, scriptToken: key.scriptToken, webView: webView, frame: frame, options: options, startTime: Date())
+        pendingLocationRequests[key] = request
 
         // Check if we can use cached position
         if let cachedPosition = getCachedPosition(maxAge: options.maximumAge) {
-            await sendPositionSuccess(webView: webView, frame: frame, operationId: operationId, location: cachedPosition)
-            pendingLocationRequests.removeValue(forKey: operationId)
+            pendingLocationRequests.removeValue(forKey: key)
+            await sendPositionSuccess(webView: webView, frame: frame, scriptToken: key.scriptToken, operationId: operationId, location: cachedPosition)
             return
         }
 
@@ -247,16 +325,17 @@ extension iTermBrowserGeolocationHandler {
         if let timeout = options.timeout {
             Task {
                 try? await Task.sleep(nanoseconds: UInt64(timeout * 1_000_000_000))
-                if pendingLocationRequests[operationId] != nil {
-                    pendingLocationRequests.removeValue(forKey: operationId)
-                    await sendPositionError(webView: webView, frame: frame, operationId: operationId, code: 3, message: String(localized: "BrowserGeolocation.TimeoutExpired", defaultValue: "Timeout expired", comment: "Geolocation error when the request times out"))
+                if pendingLocationRequests[key] != nil {
+                    pendingLocationRequests.removeValue(forKey: key)
+                    stopLocationUpdatesIfIdle()
+                    await sendPositionError(webView: webView, frame: frame, scriptToken: key.scriptToken, operationId: operationId, code: 3, message: String(localized: "BrowserGeolocation.TimeoutExpired", defaultValue: "Timeout expired", comment: "Geolocation error when the request times out"))
                 }
             }
         }
 
         // Configure location manager for this request
         locationManager.desiredAccuracy = options.enableHighAccuracy ? kCLLocationAccuracyBest : kCLLocationAccuracyKilometer
-        locationManager.startUpdatingLocation()
+        startLocationUpdates()
     }
 
     private func handleWatchPosition(webView: iTermBrowserWebView, frame: WKFrameInfo?, messageDict: [String: Any]) async {
@@ -264,53 +343,95 @@ extension iTermBrowserGeolocationHandler {
             DLog("Missing watchId in watchPosition request")
             return
         }
+        let key = Self.operationKey(webView: webView, messageDict: messageDict, number: watchId)
 
         let options = GeolocationOptions(from: messageDict["options"] as? [String: Any] ?? [:])
-        let watch = WatchRequest(watchId: watchId, webView: webView, frame: frame, options: options)
-        activeWatches[watchId] = watch
+        let watch = WatchRequest(watchId: watchId, scriptToken: key.scriptToken, webView: webView, frame: frame, options: options)
+        activeWatches[key] = watch
 
         // Configure location manager for watching
         locationManager.desiredAccuracy = options.enableHighAccuracy ? kCLLocationAccuracyBest : kCLLocationAccuracyKilometer
-        locationManager.startUpdatingLocation()
+        startLocationUpdates()
 
         // Send cached position immediately if available and fresh enough
         if let cachedPosition = getCachedPosition(maxAge: options.maximumAge) {
-            await sendWatchPositionUpdate(webView: webView, frame: frame, watchId: watchId, location: cachedPosition)
+            await deliverWatchPositionUpdate(key: key, watch: watch, location: cachedPosition)
         }
     }
     
-    private func handleClearWatch(messageDict: [String: Any]) async {
-        guard let watchId = messageDict["watchId"] as? Int else {
-            DLog("Missing watchId in clearWatch request")
-            return
+    // Forgets every request and watch of the page in `webView`, and those of
+    // web views that are gone, and stops location updates if none are left.
+    // Called when the main frame commits a new document and when the web
+    // view is torn down, because no script that made them can take an
+    // answer then.
+    func forgetOperations(for webView: iTermBrowserWebView) {
+        let identifier = ObjectIdentifier(webView)
+        pendingLocationRequests = pendingLocationRequests.filter { key, request in
+            key.webView != identifier && request.webView != nil
         }
-        
-        activeWatches.removeValue(forKey: watchId)
-        
-        // Stop location updates if no more active watches or pending requests
-        if activeWatches.isEmpty && pendingLocationRequests.isEmpty {
-            locationManager.stopUpdatingLocation()
+        activeWatches = activeWatches.filter { key, watch in
+            key.webView != identifier && watch.webView != nil
+        }
+        startingOperations = startingOperations.filter { $0.webView != identifier }
+        stopLocationUpdatesIfIdle()
+    }
+
+    // Sends a position to a watch's script, and forgets the watch if no
+    // script took it: its web view is gone, or the frame has a new document
+    // whose script has another token.
+    private func deliverWatchPositionUpdate(key: OperationKey, watch: WatchRequest, location: CLLocation) async {
+        guard let webView = watch.webView,
+              await sendWatchPositionUpdate(webView: webView,
+                                            frame: watch.frame,
+                                            scriptToken: watch.scriptToken,
+                                            watchId: watch.watchId,
+                                            location: location) else {
+            DLog("Forgetting geolocation watch \(watch.watchId), which no script took")
+            activeWatches.removeValue(forKey: key)
+            stopLocationUpdatesIfIdle()
+            return
         }
     }
-    
-    private func handleCancelOperation(messageDict: [String: Any]) async {
-        guard let operationId = messageDict["operationId"] as? Int else {
-            DLog("Missing operationId in cancelOperation request")
-            return
+
+    private func stopLocationUpdatesIfIdle() {
+        if activeWatches.isEmpty && pendingLocationRequests.isEmpty && isUpdatingLocation {
+            stopLocationUpdates()
         }
-        
-        // Remove the cancelled operation
-        pendingLocationRequests.removeValue(forKey: operationId)
-        
-        // Stop location updates if no more active watches or pending requests
-        if activeWatches.isEmpty && pendingLocationRequests.isEmpty {
-            locationManager.stopUpdatingLocation()
-        }
-        
-        DLog("Cancelled location operation: \(operationId)")
     }
     
     // MARK: - Helper Methods
+
+    // The key for the request or watch numbered `number` by the script that
+    // sent `messageDict` from the page in `webView`.
+    private static func operationKey(webView: iTermBrowserWebView,
+                                     messageDict: [String: Any],
+                                     number: Int) -> OperationKey {
+        return OperationKey(webView: ObjectIdentifier(webView),
+                            scriptToken: messageDict["scriptToken"] as? String ?? "",
+                            number: number)
+    }
+
+    private func startLocationUpdates() {
+        isUpdatingLocation = true
+        if !Self.coreLocationIsDetachedForTesting {
+            locationManager.startUpdatingLocation()
+        }
+    }
+
+    private func stopLocationUpdates() {
+        isUpdatingLocation = false
+        if !Self.coreLocationIsDetachedForTesting {
+            locationManager.stopUpdatingLocation()
+        }
+    }
+
+    // How many location requests and watches are recorded for `webView`.
+    // Tests read it.
+    func numberOfOperations(for webView: iTermBrowserWebView) -> Int {
+        let identifier = ObjectIdentifier(webView)
+        return pendingLocationRequests.keys.filter { $0.webView == identifier }.count +
+            activeWatches.keys.filter { $0.webView == identifier }.count
+    }
     
     private func getCachedPosition(maxAge: Double?) -> CLLocation? {
         guard let lastLocation = lastKnownLocation,
@@ -324,61 +445,71 @@ extension iTermBrowserGeolocationHandler {
         return age <= maxAgeSeconds ? lastLocation : nil
     }
     
-    private func sendPositionSuccess(webView: iTermBrowserWebView, frame: WKFrameInfo? = nil, operationId: Int, location: CLLocation) async {
+    // Each send function below passes the script token of the run of the
+    // page script that made the request, and returns whether that script
+    // took the answer.
+    @discardableResult
+    private func sendPositionSuccess(webView: iTermBrowserWebView, frame: WKFrameInfo? = nil, scriptToken: String, operationId: Int, location: CLLocation) async -> Bool {
         let coords = locationToCoordinates(location)
         let timestamp = Int64(location.timestamp.timeIntervalSince1970 * 1000) // JavaScript expects milliseconds
 
         let jsCode = """
-            window.iTermGeolocationHandler.handlePositionSuccess('\(secret)', \(operationId), \(coords), \(timestamp));
+            return window.iTermGeolocationHandler.handlePositionSuccess('\(secret)', '\(scriptToken)', \(operationId), \(coords), \(timestamp));
         """
 
         do {
-            _ = try await webView.safelyEvaluateJavaScript(iife(jsCode), in: frame, contentWorld: .page)
+            return try await webView.safelyEvaluateJavaScript(iife(jsCode), in: frame, contentWorld: .page) as? Bool == true
         } catch {
             // The error's user info can hold the frame's URL.
             RLog("Error sending position success: \(redacted: error, or: (error as NSError).code)")
+            return false
         }
     }
 
-    private func sendPositionError(webView: iTermBrowserWebView, frame: WKFrameInfo? = nil, operationId: Int, code: Int, message: String) async {
+    @discardableResult
+    private func sendPositionError(webView: iTermBrowserWebView, frame: WKFrameInfo? = nil, scriptToken: String, operationId: Int, code: Int, message: String) async -> Bool {
         let escapedMessage = message.replacingOccurrences(of: "'", with: "\\'")
         let jsCode = """
-            window.iTermGeolocationHandler.handlePositionError('\(secret)', \(operationId), \(code), '\(escapedMessage)');
+            return window.iTermGeolocationHandler.handlePositionError('\(secret)', '\(scriptToken)', \(operationId), \(code), '\(escapedMessage)');
         """
 
         do {
-            _ = try await webView.safelyEvaluateJavaScript(iife(jsCode), in: frame, contentWorld: .page)
+            return try await webView.safelyEvaluateJavaScript(iife(jsCode), in: frame, contentWorld: .page) as? Bool == true
         } catch {
             // The error's user info can hold the frame's URL.
             RLog("Error sending position error: \(redacted: error, or: (error as NSError).code)")
+            return false
         }
     }
 
-    private func sendWatchPositionUpdate(webView: iTermBrowserWebView, frame: WKFrameInfo? = nil, watchId: Int, location: CLLocation) async {
+    private func sendWatchPositionUpdate(webView: iTermBrowserWebView, frame: WKFrameInfo? = nil, scriptToken: String, watchId: Int, location: CLLocation) async -> Bool {
         let coords = locationToCoordinates(location)
         let timestamp = Int64(location.timestamp.timeIntervalSince1970 * 1000)
 
         let jsCode = """
-            window.iTermGeolocationHandler.handleWatchPositionUpdate('\(secret)', \(watchId), \(coords), \(timestamp));
+            return window.iTermGeolocationHandler.handleWatchPositionUpdate('\(secret)', '\(scriptToken)', \(watchId), \(coords), \(timestamp));
         """
 
         do {
-            _ = try await webView.safelyEvaluateJavaScript(iife(jsCode), in: frame, contentWorld: .page)
+            return try await webView.safelyEvaluateJavaScript(iife(jsCode), in: frame, contentWorld: .page) as? Bool == true
         } catch {
             DLog("Error sending watch position update: \(error)")
+            return false
         }
     }
 
-    private func sendWatchError(webView: iTermBrowserWebView, frame: WKFrameInfo? = nil, watchId: Int, code: Int, message: String) async {
+    @discardableResult
+    private func sendWatchError(webView: iTermBrowserWebView, frame: WKFrameInfo? = nil, scriptToken: String, watchId: Int, code: Int, message: String) async -> Bool {
         let escapedMessage = message.replacingOccurrences(of: "'", with: "\\'")
         let jsCode = """
-            window.iTermGeolocationHandler.handleWatchError('\(secret)', \(watchId), \(code), '\(escapedMessage)');
+            return window.iTermGeolocationHandler.handleWatchError('\(secret)', '\(scriptToken)', \(watchId), \(code), '\(escapedMessage)');
         """
 
         do {
-            _ = try await webView.safelyEvaluateJavaScript(iife(jsCode), in: frame, contentWorld: .page)
+            return try await webView.safelyEvaluateJavaScript(iife(jsCode), in: frame, contentWorld: .page) as? Bool == true
         } catch {
             DLog("Error sending watch error: \(error)")
+            return false
         }
     }
     
@@ -439,24 +570,21 @@ extension iTermBrowserGeolocationHandler: CLLocationManagerDelegate {
             for request in requests {
                 if let webView = request.webView {
                     Task {
-                        await sendPositionSuccess(webView: webView, frame: request.frame, operationId: request.operationId, location: location)
+                        await sendPositionSuccess(webView: webView, frame: request.frame, scriptToken: request.scriptToken, operationId: request.operationId, location: location)
                     }
                 }
             }
 
-            // Handle active watches
-            for watch in activeWatches.values {
-                if let webView = watch.webView {
-                    Task {
-                        await sendWatchPositionUpdate(webView: webView, frame: watch.frame, watchId: watch.watchId, location: location)
-                    }
+            // Handle active watches. A watch that no script takes is
+            // forgotten.
+            for (key, watch) in activeWatches {
+                Task {
+                    await deliverWatchPositionUpdate(key: key, watch: watch, location: location)
                 }
             }
 
             // Stop location updates if no more active watches
-            if activeWatches.isEmpty {
-                locationManager.stopUpdatingLocation()
-            }
+            stopLocationUpdatesIfIdle()
         }
     }
     
@@ -492,7 +620,7 @@ extension iTermBrowserGeolocationHandler: CLLocationManagerDelegate {
             for request in requests {
                 if let webView = request.webView {
                     Task {
-                        await sendPositionError(webView: webView, frame: request.frame, operationId: request.operationId, code: code, message: message)
+                        await sendPositionError(webView: webView, frame: request.frame, scriptToken: request.scriptToken, operationId: request.operationId, code: code, message: message)
                     }
                 }
             }
@@ -501,12 +629,12 @@ extension iTermBrowserGeolocationHandler: CLLocationManagerDelegate {
             for watch in activeWatches.values {
                 if let webView = watch.webView {
                     Task {
-                        await sendWatchError(webView: webView, frame: watch.frame, watchId: watch.watchId, code: code, message: message)
+                        await sendWatchError(webView: webView, frame: watch.frame, scriptToken: watch.scriptToken, watchId: watch.watchId, code: code, message: message)
                     }
                 }
             }
 
-            locationManager.stopUpdatingLocation()
+            stopLocationUpdates()
         }
     }
 }

@@ -674,6 +674,7 @@ class iTermBrowserManager: NSObject, WKURLSchemeHandler, WKScriptMessageHandler 
     // its frames are about to go away.
     func webViewWillBeTornDown() {
         notificationHandler?.forgetPostingFrames()
+        iTermBrowserGeolocationHandler.instance(for: user)?.forgetOperations(for: webView)
     }
 
     func loadURL(_ urlString: String) {
@@ -1311,6 +1312,10 @@ extension iTermBrowserManager: WKNavigationDelegate {
         // the notifications it posted. Forget which frames posted them and
         // remove them from Notification Center.
         notificationHandler?.forgetPostingFrames()
+
+        // The old page's scripts are gone too, so forget its location
+        // requests and watches.
+        iTermBrowserGeolocationHandler.instance(for: user)?.forgetOperations(for: self.webView)
 
         // URL is now committed, update UI
         notifyDelegateOfUpdates()

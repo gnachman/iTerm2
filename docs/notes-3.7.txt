@@ -1013,3 +1013,8 @@ Bug Fixes:
   bar cursor, the key shown at a password
   prompt was drawn under the letter in its cell
   and under the cursor guide.
+- When pages in two browser sessions, or a page
+  and its iframe, used your location at the
+  same time, one could stop getting location
+  updates or never get an answer, and stopping
+  one could stop the other.
