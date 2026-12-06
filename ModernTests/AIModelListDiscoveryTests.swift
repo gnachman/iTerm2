@@ -139,6 +139,14 @@ final class AIModelListDiscoveryTests: XCTestCase {
                        ["good", "also-good"])
     }
 
+    // Some gateways (AI/ML API, for one) repeat each id several times. The model
+    // menu should show each name once, where it first appeared.
+    func test_modelNames_dropsRepeatedIDsKeepingFirstOccurrence() {
+        let body = #"{"data":[{"id":"b"},{"id":"a"},{"id":"b"},{"id":"c"},{"id":"a"},{"id":"b"}]}"#
+        XCTAssertEqual(AIModelListDiscovery.modelNames(fromModelsResponse: Data(body.utf8)),
+                       ["b", "a", "c"])
+    }
+
     func test_modelNames_unexpectedShape_isEmpty() {
         XCTAssertEqual(AIModelListDiscovery.modelNames(fromModelsResponse: Data(#"{"models":[]}"#.utf8)), [])
         XCTAssertEqual(AIModelListDiscovery.modelNames(fromModelsResponse: Data("<html>".utf8)), [])
