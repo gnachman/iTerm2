@@ -900,10 +900,9 @@ Bug Fixes:
   it is from the page’s own site, and a click on
   its notification runs its handler; an iframe
   from another site is refused, as in other
-  browsers. Dismissing a web page’s notification
-  now runs the page’s close handler, and a page
-  that was already allowed to post notifications
-  is told so when it loads.
+  browsers. A page that was already allowed to
+  post notifications is now told so when it
+  loads.
 - After a program applied a color preset that
   turned separate colors for light and dark
   mode on or off, a color reset such as OSC 112

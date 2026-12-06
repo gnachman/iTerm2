@@ -63,10 +63,6 @@
     if (self) {
         // Register as delegate for notification center
         [UNUserNotificationCenter currentNotificationCenter].delegate = self;
-        // The category of web page notifications is registered here, before
-        // any page can post one, so that the user dismissing even the first
-        // one is reported.
-        [iTermNotificationController registerWebNotificationCategory];
         _pendingPermissionCompletions = [NSMutableArray array];
         _checkingPermissions = NO;
     }
@@ -334,7 +330,7 @@
                                                                                        actions:@[action]
                                                                              intentIdentifiers:@[]
                                                                                        options:UNNotificationCategoryOptionNone];
-            [iTermNotificationController registerNotificationCategory:category];
+            [[UNUserNotificationCenter currentNotificationCenter] setNotificationCategories:[NSSet setWithObject:category]];
             content.categoryIdentifier = @"actionable";
         }
         
@@ -402,8 +398,7 @@
 - (void)userNotificationCenter:(UNUserNotificationCenter *)center
 didReceiveNotificationResponse:(UNNotificationResponse *)response
          withCompletionHandler:(void (^)(void))completionHandler {
-    [self handleResponseWithActionIdentifier:response.actionIdentifier
-                                    userInfo:response.notification.request.content.userInfo];
+    [self notificationWasClicked:response.notification.request.content.userInfo];
     completionHandler();
 }
 

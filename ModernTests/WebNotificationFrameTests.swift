@@ -4,13 +4,11 @@
 //
 //  A web page in a browser may post notifications from an iframe as well as
 //  from its main frame. Each frame keeps its own notifications, so the
-//  answer to a permission request, a click on a notification and the user
-//  dismissing a notification must each reach the frame that asked or
-//  posted. An iframe from another origin gets no permission. Nothing is put
-//  on screen: the browser's web view lives in a window that is never ordered
-//  in, notifications are intercepted before they reach the user
-//  notification center, and the parts of the notification controller that
-//  find and reveal a session are tested without a window.
+//  answer to a permission request and a click on a notification must each
+//  reach the frame that asked or posted. An iframe from another origin gets
+//  no permission. Nothing is put on screen: the browser's web view lives in
+//  a window that is never ordered in, and notifications are intercepted
+//  before they reach the user notification center.
 //
 
 import UserNotifications
@@ -33,12 +31,6 @@ final class WebNotificationFrameTests: XCTestCase {
     // its base URL. The .invalid top-level domain never resolves, so any fetch
     // from it fails at once without using the network.
     private static let webPageOrigin = "https://web-notification-frames.invalid"
-
-    override func tearDown() {
-        iTermNotificationController.dismissalHandlerForTesting = nil
-        iTermNotificationController.sessionRevealerForTesting = nil
-        super.tearDown()
-    }
 
     // MARK: - Helpers
 
@@ -205,13 +197,23 @@ final class WebNotificationFrameTests: XCTestCase {
     // MARK: - Frames
 
     // A same-origin iframe that asks for notification permission gets the
-    // answer and posts a notification, with the category whose dismissals
-    // are reported to the app.
+    // answer and posts a notification.
     @MainActor
     func testAnIframeGetsPermissionAndPostsANotification() async throws {
         let manager = try await makeBrowserShowingPageWithFrame()
+        _ = try await postFromFrame(manager.webView)
+    }
+
+    // A web page's notification belongs to no category, so it uses the
+    // default category, which never asks macOS to report the user dismissing
+    // it. A category with the custom dismiss action would make macOS launch
+    // the app to report the dismissal of a notification that outlived the
+    // app, for example after a crash.
+    @MainActor
+    func testAWebNotificationDoesNotAskForDismissalResponses() async throws {
+        let manager = try await makeBrowserShowingPageWithFrame()
         let request = try await postFromFrame(manager.webView)
-        XCTAssertEqual(request.content.categoryIdentifier, "iTermWebNotification")
+        XCTAssertEqual(request.content.categoryIdentifier, "")
     }
 
     // A click on a notification that an iframe posted runs the iframe's
@@ -227,19 +229,25 @@ final class WebNotificationFrameTests: XCTestCase {
         await waitForTitle("frame onclick \(notificationID)", in: manager.webView)
     }
 
-    // The user dismissing a notification that an iframe posted runs the
-    // iframe's onclose handler. The page also closes each notification by
-    // itself 30 seconds after posting it, so the handler marks which of the
-    // two closed it.
+    // An iframe that closes its own notification by calling close() gets the
+    // notification's close event, and the notification is removed from
+    // Notification Center. The page script also closes each notification
+    // by itself 30 seconds after posting it, so the iframe's onclose handler
+    // marks whether it ran before that.
     @MainActor
-    func testDismissingAnIframesNotificationRunsTheIframesCloseHandler() async throws {
+    func testAnIframeClosingItsNotificationRunsTheIframesCloseHandler() async throws {
         let manager = try await makeBrowserShowingPageWithFrame()
         let request = try await postFromFrame(manager.webView)
         let notificationID = try notificationID(of: request)
+        let removed = expectation(description: "The page's close reaches the app")
+        expectedRemoval = removed
 
-        manager.webNotificationWasDismissed(id: notificationID)
+        _ = try await manager.webView.callAsyncJavaScript("closeNotificationInFrame();", contentWorld: .page)
 
         await waitForTitle("frame onclose \(notificationID) before auto-close", in: manager.webView)
+        await fulfillment(of: [removed], timeout: 30)
+        expectedRemoval = nil
+        XCTAssertEqual(removals, [[notificationID]])
     }
 
     // An iframe whose origin differs from the page's, here a sandboxed frame
@@ -447,103 +455,5 @@ final class WebNotificationFrameTests: XCTestCase {
         let permission = try await manager.webView.callAsyncJavaScript("return await waitForGrantedPermission(10000);",
                                                                        contentWorld: .page)
         XCTAssertEqual(permission as? String, "granted")
-    }
-
-    // MARK: - The notification controller
-
-    private var notificationController: iTermNotificationController {
-        guard let controller = iTermNotificationController.sharedInstance() else {
-            it_fatalError("No notification controller")
-        }
-        return controller
-    }
-
-    // A user info whose click posts a notification named `name` and whose
-    // dismissal does nothing, so that a test can tell the two paths apart.
-    private func callbackUserInfo(name: String) -> [AnyHashable: Any] {
-        return ["CallbackNotificationName": name, "CallbackUserInfo": [String: Any]()]
-    }
-
-    // A dismissal goes to the dismissal path and not to the click path.
-    @MainActor
-    func testADismissalResponseGoesToTheDismissalPath() {
-        let name = "WebNotificationFrameTests.\(UUID().uuidString)"
-        var clicks = 0
-        let observer = NotificationCenter.default.addObserver(forName: Notification.Name(name),
-                                                              object: nil,
-                                                              queue: nil) { _ in
-            clicks += 1
-        }
-        defer {
-            NotificationCenter.default.removeObserver(observer)
-        }
-        var dismissed = [[AnyHashable: Any]]()
-        iTermNotificationController.dismissalHandlerForTesting = { userInfo in
-            dismissed.append(userInfo)
-        }
-
-        notificationController.handleResponse(withActionIdentifier: UNNotificationDismissActionIdentifier,
-                                              userInfo: callbackUserInfo(name: name))
-
-        XCTAssertEqual(dismissed.count, 1)
-        XCTAssertEqual(dismissed.first?["CallbackNotificationName"] as? String, name)
-        XCTAssertEqual(clicks, 0)
-    }
-
-    // A click, or an action button, goes to the click path and not to the
-    // dismissal path.
-    @MainActor
-    func testOtherResponsesGoToTheClickPath() {
-        let name = "WebNotificationFrameTests.\(UUID().uuidString)"
-        var clicks = 0
-        let observer = NotificationCenter.default.addObserver(forName: Notification.Name(name),
-                                                              object: nil,
-                                                              queue: nil) { _ in
-            clicks += 1
-        }
-        defer {
-            NotificationCenter.default.removeObserver(observer)
-        }
-        var dismissals = 0
-        iTermNotificationController.dismissalHandlerForTesting = { _ in
-            dismissals += 1
-        }
-
-        notificationController.handleResponse(withActionIdentifier: UNNotificationDefaultActionIdentifier,
-                                              userInfo: callbackUserInfo(name: name))
-        notificationController.handleResponse(withActionIdentifier: "action",
-                                              userInfo: callbackUserInfo(name: name))
-
-        XCTAssertEqual(clicks, 2)
-        XCTAssertEqual(dismissals, 0)
-    }
-
-    // The category of web page notifications is registered when the
-    // notification controller is made, before any page posts, so that the
-    // first notification's dismissal is reported too.
-    func testTheWebNotificationCategoryIsRegisteredUpFront() {
-        _ = notificationController
-        XCTAssertTrue(iTermNotificationController.registeredCategoryIdentifiers.contains("iTermWebNotification"))
-    }
-
-    // A web page's notification whose session is gone is dismissed without
-    // revealing anything.
-    @MainActor
-    func testDismissingANotificationWhoseSessionIsGoneRevealsNothing() {
-        var revealed = [PTYSession]()
-        iTermNotificationController.sessionRevealerForTesting = { session in
-            revealed.append(session)
-        }
-        let userInfo: [AnyHashable: Any] = [
-            iTermBrowserNotificationHandler.webNotificationUserInfoKey: true,
-            iTermBrowserNotificationHandler.notificationIDUserInfoKey: "iterm_notification_test_1",
-            iTermNotificationController.sessionStableIDUserInfoKey: UUID().uuidString
-        ]
-        XCTAssertNil(notificationController.session(forClickContext: userInfo))
-
-        notificationController.handleResponse(withActionIdentifier: UNNotificationDismissActionIdentifier,
-                                              userInfo: userInfo)
-
-        XCTAssertTrue(revealed.isEmpty)
     }
 }

@@ -22,18 +22,6 @@ class iTermBrowserNotificationHandler {
     // whose value is the ID that the page's script gave the notification.
     nonisolated static let notificationIDUserInfoKey = "webNotificationID"
 
-    // The identifier of the category that notifications posted by web pages
-    // belong to. The category asks the user notification center to report
-    // the user dismissing a notification, so that the page can be told.
-    nonisolated static let notificationCategoryIdentifier = "iTermWebNotification"
-
-    nonisolated static var notificationCategory: UNNotificationCategory {
-        return UNNotificationCategory(identifier: notificationCategoryIdentifier,
-                                      actions: [],
-                                      intentIdentifiers: [],
-                                      options: [.customDismissAction])
-    }
-
     // When this is set, a notification request that a page would post is
     // handed to it instead of being added to the user notification center.
     // Tests set it so that they can inspect the request without putting
@@ -53,11 +41,13 @@ class iTermBrowserNotificationHandler {
     static var frameDecisionRecorderForTesting: ((String, Bool) -> Void)?
 
     // The identifiers of the notifications that web pages posted and that may
-    // still be in Notification Center, across every browser. Their category
-    // reports dismissals, so one left behind could make macOS launch the app
-    // to report its dismissal. An identifier leaves the set when its page
-    // closes the notification, when the user clicks or dismisses it, when
-    // its page goes away and when the app quits.
+    // still be in Notification Center, across every browser. They are
+    // removed when the app quits, so that a click on one cannot reach a page
+    // in the next run of the app. An identifier leaves the set when its page
+    // closes the notification, when the user clicks it, when its page goes
+    // away and when the app quits. A notification that the user clears in
+    // Notification Center is not reported, so its identifier stays until
+    // one of those happens.
     private static var deliveredNotificationIDs = Set<String>()
     private static var terminationObserver: NSObjectProtocol?
 
@@ -66,9 +56,9 @@ class iTermBrowserNotificationHandler {
 
     // Maps the ID of each notification shown so far to the frame whose
     // script posted it. The script runs in every frame and each frame keeps
-    // its own notifications, so a click or a dismissal must be passed to the
-    // frame that posted the notification. An entry is removed when the page
-    // closes the notification or when the user clicks or dismisses it.
+    // its own notifications, so a click must be passed to the frame that
+    // posted the notification. An entry is removed when the page closes the
+    // notification, when the user clicks it and when the page goes away.
     private var postingFrames = [String: WKFrameInfo]()
 
     init?(user: iTermBrowserUser) {
@@ -273,7 +263,6 @@ class iTermBrowserNotificationHandler {
             userInfo[iTermNotificationController.sessionStableIDUserInfoKey] = sessionStableID
         }
         content.userInfo = userInfo
-        content.categoryIdentifier = Self.notificationCategoryIdentifier
         
         let request = UNNotificationRequest(
             identifier: id,
@@ -304,43 +293,25 @@ class iTermBrowserNotificationHandler {
     // Tells the page in `webView` that the user clicked the notification
     // whose ID is `notificationID`. The script of the frame that posted it
     // then runs the click listeners and the onclick handler of that
-    // notification, if the frame still has it.
+    // notification, if the frame still has it. A notification with no
+    // recorded frame goes to the main frame. If the frame that posted it has
+    // gone away, the call fails and nothing runs. The ID is passed as an
+    // argument, not written into the script, because the page chose it.
     func notificationWasClicked(id notificationID: String, webView: iTermBrowserWebView) {
         DLog("Notification click for ID: \(notificationID)")
-        callScriptHandler("handleNotificationClick", notificationID: notificationID, webView: webView)
-    }
-
-    // Tells the page in `webView` that the user dismissed the notification
-    // whose ID is `notificationID`. The script of the frame that posted it
-    // then closes the notification, which runs its close listeners and its
-    // onclose handler, if the frame still has it.
-    func notificationWasDismissed(id notificationID: String, webView: iTermBrowserWebView) {
-        DLog("Notification dismissal for ID: \(notificationID)")
-        callScriptHandler("handleNotificationClose", notificationID: notificationID, webView: webView)
-    }
-
-    // Calls the method `method` of the page script's handler object with the
-    // notification's ID, in the frame that posted the notification. A
-    // notification with no recorded frame goes to the main frame. If the
-    // frame that posted it has gone away, the call fails and nothing runs.
-    // The ID is passed as an argument, not written into the script, because
-    // the page chose it.
-    private func callScriptHandler(_ method: String,
-                                   notificationID: String,
-                                   webView: iTermBrowserWebView) {
         let frame = postingFrames.removeValue(forKey: notificationID)
-        // A clicked or dismissed notification has left Notification Center.
+        // A clicked notification has left Notification Center.
         Self.deliveredNotificationIDs.remove(notificationID)
         Task {
             do {
                 _ = try await webView.safelyCallAsyncJavaScript(
-                    "window.iTermNotificationHandler.\(method)(sessionSecret, notificationID);",
+                    "window.iTermNotificationHandler.handleNotificationClick(sessionSecret, notificationID);",
                     arguments: ["sessionSecret": secret, "notificationID": notificationID],
                     in: frame,
                     contentWorld: .page)
             } catch {
                 // The error's user info can hold the frame's URL.
-                RLog("Error calling \(method) for a web notification: \(redacted: error, or: (error as NSError).code)")
+                RLog("Error sending a web notification click: \(redacted: error, or: (error as NSError).code)")
             }
         }
     }

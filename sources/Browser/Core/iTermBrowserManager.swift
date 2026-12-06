@@ -669,12 +669,6 @@ class iTermBrowserManager: NSObject, WKURLSchemeHandler, WKScriptMessageHandler 
         notificationHandler?.notificationWasClicked(id: notificationID, webView: webView)
     }
 
-    // Tells the page that the user dismissed a notification that the page
-    // posted.
-    func webNotificationWasDismissed(id notificationID: String) {
-        notificationHandler?.notificationWasDismissed(id: notificationID, webView: webView)
-    }
-
     // Forgets which frames posted the page's notifications and removes those
     // notifications from Notification Center, because the web view and all
     // its frames are about to go away.
@@ -1313,9 +1307,9 @@ extension iTermBrowserManager: WKNavigationDelegate {
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
         basicAuth.didCommit(navigation)
 
-        // The old page's frames are gone, so nothing can handle a click on or
-        // a dismissal of the notifications it posted. Forget which frames
-        // posted them and remove them from Notification Center.
+        // The old page's frames are gone, so nothing can handle a click on
+        // the notifications it posted. Forget which frames posted them and
+        // remove them from Notification Center.
         notificationHandler?.forgetPostingFrames()
 
         // URL is now committed, update UI

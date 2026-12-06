@@ -526,12 +526,6 @@ extension iTermBrowserViewController {
         browserManager.webNotificationWasClicked(id: notificationID)
     }
 
-    // Tells the page that the user dismissed a notification that the page
-    // posted.
-    func webNotificationWasDismissed(id notificationID: String) {
-        browserManager.webNotificationWasDismissed(id: notificationID)
-    }
-
     @objc func loadURL(_ urlString: String) {
         // Check if we should defer loading during session restoration
         if shouldDeferLoading() {

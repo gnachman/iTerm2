@@ -197,22 +197,15 @@ Things only the owner can do, noted on 2026-11-20 at his request.
    shared identifiers and replaced each other was fixed on 2026-12-03
    (test:
    `testWebPageNotificationsFromDifferentSessionsAndPageLoadsHaveDistinctIdentifiers`
-   in `iTermNotificationControllerClickTests`). The iframe and dismissal
-   bug was fixed on 2026-12-05 (tests: `WebNotificationFrameTests`): an
-   iframe with the page's origin gets its permission answer and may post,
-   a cross-origin iframe is refused, a click runs the posting frame's
-   handler, and dismissing a banner runs the page's close handler. Web
-   notifications now use a category that reports dismissals, so the
+   in `iTermNotificationControllerClickTests`). The iframe bug was fixed
+   on 2026-12-05 (tests: `WebNotificationFrameTests`): an iframe with the
+   page's origin gets its permission answer and may post, a cross-origin
+   iframe is refused, and a click runs the posting frame's handler. The
    banners a page posted are removed from Notification Center when its
    main frame commits a navigation, when its web view is torn down, and
-   when the app quits normally. The quit-time removal is best effort,
-   because removeDeliveredNotifications is asynchronous. Still owed by
-   hand: post a web notification, quit iTerm2 normally within 30 seconds
-   (and, separately, kill it with kill -9), then clear the banner in
-   Notification Center, and see whether macOS launches iTerm2. Dismissal
-   from Notification Center was also not checked by hand. Nothing is
-   blocked meanwhile; it needs a test VM, and which one is asked in Q37
-   item 1.
+   when the app quits normally. A user clearing a banner is not reported
+   to the page, by your decision of 2026-12-05 (decisions.md). Nothing is
+   blocked meanwhile; it needs a test VM of your choosing.
 
 ## Needs a decision
 
@@ -222,26 +215,20 @@ Things only the owner can do, noted on 2026-11-20 at his request.
   lanes stopped. Each item is open; the code stays as it is until you
   answer.
 - **What:**
-  1. **Which test VM for the web notification checks?** The checks owed
-     by hand in item 11 of “For the owner, when back at the computer”
-     (quit iTerm2 normally within 30 seconds of a web notification, and
-     separately kill it with kill -9, then clear the banner and see
-     whether macOS launches iTerm2; and dismissal from Notification
-     Center) need a VM. `CLAUDE.md` says to ask which one.
-  2. **Two test failures inherited from origin.**
+  1. **Two test failures inherited from origin.**
      `TabBarSearchWindowTests.testCancellingEditTabTitleKeepsTheSearch`
      and `VT100CSIParserTests.testUnsupported_SaveDECPrivateModes` were
      reported by the day's fixers as failures inherited from
      `origin/master`, not caused by the migration's commits. Should the
      migration fix them here, or leave them to whoever owns that work?
      Meanwhile the gate treats them as failures already in the tree.
-  3. **The rest of the unredacted `RLog` sites.** About 100 call sites
+  2. **The rest of the unredacted `RLog` sites.** About 100 call sites
      outside `sources/Settings/` still put paths, hosts, URLs or command
      text into the always-on retrospective log; they are listed in
      `bugs/2-wrong-behavior-paths-and-other-private-text-go-to-the-always-on-retrospective-log.md`.
      Sweep them all now, in a few commits by area, or leave them in the
      bug folder's order?
-  4. **Cross-origin iframes and notification permission (the
+  3. **Cross-origin iframes and notification permission (the
      orchestrator's decision, which you may override).** Since the fix
      “Let same-site iframes post web notifications and report
      dismissals”, an iframe whose origin differs from the page's is
@@ -250,7 +237,7 @@ Things only the owner can do, noted on 2026-11-20 at his request.
      (`iTermBrowserNotificationHandler.frameMayUseNotifications`). An
      iframe with the page's origin is treated as the page. Keep the
      refusal, or prompt for the iframe's own origin?
-  5. **The HDR cursor's bold rule ignores the cell's background.** Since
+  4. **The HDR cursor's bold rule ignores the cell's background.** Since
      “Bold the HDR cursor's character only while it is brighter than
      white”, both renderers bold the character under a fading HDR block
      cursor while the cursor's white times the fade alpha is above white
@@ -259,7 +246,7 @@ Things only the owner can do, noted on 2026-11-20 at his request.
      brighter than that product, and the character stops being bold a
      little before the cursor actually dims to white. Accept this, or
      include the background in the rule?
-  6. **Open Quickly ranks initials below substrings.** Since “Stop
+  5. **Open Quickly ranks initials below substrings.** Since “Stop
      scoring a scattered Open Quickly match as exact or a prefix”, a
      match that starts a name but has gaps, such as the initials “ab”
      for “a_bxyz”, scores below any name that contains the query as a
@@ -267,25 +254,24 @@ Things only the owner can do, noted on 2026-11-20 at his request.
      ranked above substrings. Some users may rely on typing initials.
      Keep the new order, or rank a gapped match that starts the name
      above substrings again?
-  7. **HDR text under a block cursor fading over a kitty image**
+  6. **HDR text under a block cursor fading over a kitty image**
      (`bugs/2-wrong-behavior-hdr-text-under-a-block-cursor-fading-over-a-kitty-image-is-brighter-in-the-legacy-renderer.md`).
      Matching the GPU renderer needs more drawing complexity in the
      legacy cursor than your direction for cursor drawing allows (skip
      drawing a character that will be drawn again, add no complexity, no
      extra layers). Leave the low-severity difference, or accept the
      complexity?
-  9. **Stacking of kitty Unicode placeholder images**
+  7. **Stacking of kitty Unicode placeholder images**
      (`bugs/2-wrong-behavior-kitty-unicode-placeholder-images-differ-from-kitty-in-small-ways.md`).
      Matching kitty's order needs the legacy renderer refactored to draw
      placeholder images in its image pass instead of with the text. Do
      the refactor, or leave placeholder images above every direct
      placement with a negative z?
-- **Blocked:** item 1 until a VM is named; the bugs of items 7 and 9,
-  which carry `Waiting on the owner` lines. Nothing else. Item 8 (thin
-  strokes on saturated backgrounds) was answered on 2026-12-05 and is
-  recorded in decisions.md.
-- **Meanwhile:** the night skips the two bugs of items 7 and 9 and
-  takes the others in the folder's order; items 2 to 6 keep their
+- **Blocked:** the bugs of items 6 and 7, which carry `Waiting on the
+  owner` lines. Nothing else. The item on thin strokes on saturated
+  backgrounds was answered on 2026-12-05 and is recorded in decisions.md.
+- **Meanwhile:** the night skips the two bugs of items 6 and 7 and
+  takes the others in the folder's order; items 1 to 5 keep their
   current behavior.
 
 ### Q35. Kitty graphics after the rework to match kitty 0.51.1, and three other items (2026-12-02)

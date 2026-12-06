@@ -359,14 +359,6 @@
                         }
                     }
                 }
-            }),
-
-            // Handle notification close
-            handleNotificationClose: createSecureHandler('handleNotificationClose', function(notificationId) {
-                const notification = activeNotifications.get(notificationId);
-                if (notification) {
-                    notification.close();
-                }
             })
         };
 
@@ -387,12 +379,6 @@
                 },
                 handleNotificationClick: {
                     value: handlerMethods.handleNotificationClick,
-                    writable: false,
-                    configurable: false,
-                    enumerable: true
-                },
-                handleNotificationClose: {
-                    value: handlerMethods.handleNotificationClose,
                     writable: false,
                     configurable: false,
                     enumerable: true
