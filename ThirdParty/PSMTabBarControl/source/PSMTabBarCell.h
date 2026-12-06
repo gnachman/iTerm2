@@ -19,6 +19,9 @@
 - (void)closeTabClick:(id)sender button:(int)button;
 - (id<PSMTabStyle>)style;
 - (void)update:(BOOL)animate;
+// Called after a cell's title text changes. Relays out only if cell sizes
+// depend on titles; otherwise just redraws.
+- (void)cellTitleDidChange:(PSMTabBarCell *)cell;
 - (BOOL)automaticallyAnimates;
 - (PSMTabBarOrientation)orientation;
 - (id<PSMTabBarControlDelegate>)delegate;

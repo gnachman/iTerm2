@@ -2328,6 +2328,30 @@ static CAShapeLayer *PSMMaskShapeForPath(NSBezierPath *path, NSRect subviewFrame
     }
 }
 
+// A full relayout rebuilds every cell's frame, tracking areas, and tooltips,
+// which is wasteful when a title changes often (e.g., a program animating its
+// title) and the change can't move anything.
+- (void)cellTitleDidChange:(PSMTabBarCell *)cell {
+    if (cell.isInOverflowMenu || [self cellWidthsDependOnTitles]) {
+        // The overflow menu's items are built from titles during layout.
+        [self update:[self automaticallyAnimates]];
+        return;
+    }
+    if (cell.isCollapsedHidden) {
+        // Not drawn itself, but its collapsed group's chip may show its content.
+        [self setNeedsDisplay:YES];
+        return;
+    }
+    [self setNeedsDisplayInRect:[_style dirtyFrameForCell:cell]];
+}
+
+// Vertical cells have a fixed height and span the bar's width, and uniform
+// horizontal cells share one width, so only fit-to-title horizontal cells
+// resize when their titles change.
+- (BOOL)cellWidthsDependOnTitles {
+    return _orientation == PSMTabBarHorizontalOrientation && self.sizeCellsToFit;
+}
+
 - (void)update:(BOOL)animate {
     // This method handles all of the cell layout, and is called when something changes to require
     // the refresh.  This method is not called during drag and drop. See the PSMTabDragAssistant's

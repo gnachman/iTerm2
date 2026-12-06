@@ -178,6 +178,12 @@ Improvements:
   when the agent’s turn ends, and every 30
   seconds. This cuts CPU use in large
   repositories. Issue 13243.
+- Windows with many tabs use much less CPU when
+  tab titles change often, as when a program
+  animates its title, and respond faster to key
+  presses. A vertical tab bar, or one whose tabs
+  all have the same width, now only redraws the
+  tab whose title changed.
 - The built-in AI model list adds GPT-6.2
   Astra, GPT-6.2 Sol, Gemini 4 Neon, Gemini 4
   Carbon, Gemini 4 Hydrogen, and Claude Fable
