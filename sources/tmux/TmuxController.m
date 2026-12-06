@@ -1228,6 +1228,12 @@ growingSplitWindowsToClientSize:openWindowsMode != kOpenTmuxWindowsAsNativeTabsI
         // Only a server that took the new-layouts flag sends JSON, and it has floating panes.
         RLog(@"tmux sends JSON layouts, so it supports floating panes");
         _supportsFloatingPanes = YES;
+        // These follow every window or every pane, which only a server with floating panes needs.
+        // They must never be made on an older server: before 3.7, tmux checks an every-window or
+        // every-pane subscription with no session when a detaching client is between leaving its
+        // session and closing its connection, and the server crashes. Any server that sends JSON
+        // layouts checks for that.
+        [gateway_ subscribeToWindowLayouts];
         [self subscribeToPaneBorderLines];
     }
     NSMutableDictionary *parseTree = [[TmuxLayoutParser sharedInstance] parsedLayoutFromString:layout];
@@ -1919,14 +1925,13 @@ growingSplitWindowsToClientSize:openWindowsMode != kOpenTmuxWindowsAsNativeTabsI
 // Asks for JSON layouts, which include floating panes (tmux 3.8 and later). Before this, tmux leaves
 // floats out of the layouts it sends. tmux 3.2 and later ignore a flag they don't know, and older
 // versions fail the command, so it is sent tolerantly and layouts beginning with { are what show
-// it took effect. It must precede the first list-windows.
+// it took effect (see didLearnLayout:forWindow:). It must precede the first list-windows.
 - (void)enableNewLayouts {
     [gateway_ sendCommand:@"refresh-client -f new-layouts"
            responseTarget:nil
          responseSelector:nil
            responseObject:nil
                     flags:kTmuxGatewayCommandShouldTolerateErrors];
-    [gateway_ subscribeToWindowLayouts];
 }
 
 - (void)didPausePane:(int)wp {
