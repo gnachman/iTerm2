@@ -276,6 +276,28 @@ final class ClearToEndCommandCoordinatesTests: XCTestCase {
                       VT100GridAbsCoordRangeDescription(commandRange))
     }
 
+    /// The prompt is on row 3 and the command “echo hello” wraps onto rows 4 and 5. The user
+    /// erases the whole command and types “x” at the same prompt. The prompt range kept in the
+    /// mark must end where the new command starts, on row 3, not on row 5, where the erased
+    /// command ended.
+    func testRetypingAWrappedCommandKeepsThePromptRangeOnThePromptsRow() {
+        let screen = makeScreen(lines: ["A", "B", "C"])
+        typePromptAndCommand(screen, "echo hello")
+        let commandRangeBefore = promptMarkCommandRange(screen)
+        XCTAssertTrue(VT100GridAbsCoordRangeEquals(commandRangeBefore, VT100GridAbsCoordRangeMake(2, 3, 2, 5)),
+                      "precondition: " + VT100GridAbsCoordRangeDescription(commandRangeBefore))
+        // Erase rows 5 and 4 and then the command's part of row 3, leaving the cursor after the
+        // prompt, and type the new command.
+        feed(screen, "\u{1b}[6;1H\u{1b}[K\u{1b}[5;1H\u{1b}[K\u{1b}[4;3H\u{1b}[K")
+        feed(screen, "x")
+        XCTAssertEqual(screen.compactLineDumpWithHistory(),
+                       ["A....", "B....", "C....", "$ x..", ".....", "....."].joined(separator: "\n"),
+                       "precondition")
+        let promptRange = promptMarkPromptRange(screen)
+        XCTAssertTrue(VT100GridAbsCoordRangeEquals(promptRange, VT100GridAbsCoordRangeMake(0, 3, 2, 3)),
+                      VT100GridAbsCoordRangeDescription(promptRange))
+    }
+
     /// The prompt is on row 3 and the command wraps onto rows 4 and 5, with the cursor on row 5.
     /// Clearing from line 4, inside the wrapped line, must keep the line being typed once, where it
     /// is: the lines from line 4 on that are not part of it go, and the line's first row stays. The
@@ -317,6 +339,10 @@ final class ClearToEndCommandCoordinatesTests: XCTestCase {
         XCTAssertEqual(markPromptRange.start.x, 0, VT100GridAbsCoordRangeDescription(markPromptRange))
         XCTAssertEqual(markPromptRange.start.y, 3,
                        "the prompt range kept in the mark still starts at the prompt: " +
+                       VT100GridAbsCoordRangeDescription(markPromptRange))
+        XCTAssertEqual(markPromptRange.end.x, 2, VT100GridAbsCoordRangeDescription(markPromptRange))
+        XCTAssertEqual(markPromptRange.end.y, 3,
+                       "the prompt range kept in the mark ends where the command starts: " +
                        VT100GridAbsCoordRangeDescription(markPromptRange))
         XCTAssertEqual(commandStart.x, 2)
         XCTAssertEqual(commandStart.y, 3, "the command starts after the prompt, on row 3")

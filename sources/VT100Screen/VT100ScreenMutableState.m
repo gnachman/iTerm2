@@ -4421,10 +4421,11 @@ void VT100ScreenEraseCell(screen_char_t *sct,
         id<VT100ScreenMarkReading> mark = [self screenMarkOnLine:self.lastPromptLine - self.cumulativeScrollbackOverflow];
         const VT100GridAbsCoordRange commandRange = VT100GridAbsCoordRangeFromCoordRange(current, self.cumulativeScrollbackOverflow);
         const BOOL hadCommand = self.hadCommand;
+        // The prompt ends where the command starts.
         const VT100GridAbsCoordRange promptRange = VT100GridAbsCoordRangeMake(0,
                                                                               self.lastPromptLine,
-                                                                              current.start.x,
-                                                                              mark.commandRange.end.y);
+                                                                              commandRange.start.x,
+                                                                              commandRange.start.y);
         if (mark) {
             [self.mutableIntervalTree mutateObject:mark block:^(id<IntervalTreeObject> _Nonnull obj) {
                 VT100ScreenMark *mark = (VT100ScreenMark *)obj;

@@ -967,3 +967,9 @@ Bug Fixes:
   Last Mark moved the command line being typed
   up, the Python API gave no lines for its
   prompt and command.
+- With Shell Integration, after you erased a
+  command that wrapped onto several rows and
+  typed another at the same prompt, the Python
+  API’s information about that prompt said the
+  prompt reached into the command, and folding
+  that command left some of its rows showing.
