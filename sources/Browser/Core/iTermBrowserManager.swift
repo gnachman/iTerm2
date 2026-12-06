@@ -1317,6 +1317,11 @@ extension iTermBrowserManager: WKNavigationDelegate {
         // requests and watches.
         iTermBrowserGeolocationHandler.instance(for: user)?.forgetOperations(for: self.webView)
 
+        // Until the new document's scripts report that they installed
+        // themselves, make no unasked call into the main frame.
+        notificationHandler?.forgetMainFrameScript()
+        iTermBrowserGeolocationHandler.instance(for: user)?.forgetMainFrameScript(for: self.webView)
+
         // URL is now committed, update UI
         notifyDelegateOfUpdates()
         

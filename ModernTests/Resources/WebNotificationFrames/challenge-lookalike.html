@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>waiting</title>
+<script>
+// This page is loaded with a __cf_chl_ query key, which makes the browser's
+// page scripts take it for a Cloudflare challenge and leave it alone, so it
+// can define the objects through which the app calls those scripts. Each
+// object records every call, with its arguments, so that the test can see
+// whether the app called into the page anyway, with a secret.
+const receivedCalls = [];
+
+function recorder(name) {
+    return function(...args) {
+        receivedCalls.push(name + '(' + args.map(String).join(', ') + ')');
+    };
+}
+
+window.iTermNotificationHandler = {
+    setPermission: recorder('iTermNotificationHandler.setPermission'),
+    handlePermissionResponse: recorder('iTermNotificationHandler.handlePermissionResponse'),
+    handleNotificationClick: recorder('iTermNotificationHandler.handleNotificationClick')
+};
+
+window.iTermGeolocationHandler = {
+    setPermission: recorder('iTermGeolocationHandler.setPermission'),
+    handlePositionSuccess: recorder('iTermGeolocationHandler.handlePositionSuccess'),
+    handlePositionError: recorder('iTermGeolocationHandler.handlePositionError'),
+    handleWatchPositionUpdate: recorder('iTermGeolocationHandler.handleWatchPositionUpdate'),
+    handleWatchError: recorder('iTermGeolocationHandler.handleWatchError')
+};
+
+// The calls received so far, one per line.
+function calls() {
+    return receivedCalls.join('\n');
+}
+</script>
+</head>
+<body>
+Challenge look-alike
+</body>
+</html>

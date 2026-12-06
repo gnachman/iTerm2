@@ -36,6 +36,17 @@ class iTermBrowserGeolocationHandler: NSObject {
     private let locationManager = CLLocationManager()
     private var pendingPermissionRequests = [String: CheckedContinuation<Bool, Never>]()
     private let secret: String
+
+    // The web views whose page script reported that it installed itself in
+    // the main frame's current document. The script leaves alone a page that
+    // looks like a challenge, and such a page could define
+    // window.iTermGeolocationHandler itself, so the app passes the secret to
+    // a main frame without being asked only for a web view in this table. A
+    // web view leaves the table when its main frame commits a document, and
+    // the script of a newly loaded document reports after that. A document
+    // shown again from the back-forward cache runs no script and so leaves
+    // its web view out. The table holds the web views weakly.
+    private let webViewsWithMainFrameScript = NSHashTable<iTermBrowserWebView>.weakObjects()
     
     // Names a location request or a watch. One handler serves every browser
     // of a user, and the page script numbers its requests and watches from 1
@@ -169,6 +180,16 @@ class iTermBrowserGeolocationHandler: NSObject {
               let sessionSecret = messageDict["sessionSecret"] as? String,
               sessionSecret == secret else {
             DLog("Invalid geolocation message format")
+            return
+        }
+        if type == "scriptLoaded" {
+            if message.frameInfo.isMainFrame {
+                if messageDict["installed"] as? Bool == true {
+                    webViewsWithMainFrameScript.add(webView)
+                } else {
+                    webViewsWithMainFrameScript.remove(webView)
+                }
+            }
             return
         }
         // The token is written into the scripts that answer the request, so
@@ -359,6 +380,12 @@ extension iTermBrowserGeolocationHandler {
         }
     }
     
+    // Forgets whether the page script installed itself in the main frame of
+    // `webView`. Called when that main frame commits a document.
+    func forgetMainFrameScript(for webView: iTermBrowserWebView) {
+        webViewsWithMainFrameScript.remove(webView)
+    }
+
     // Forgets every request and watch of the page in `webView`, and those of
     // web views that are gone, and stops location updates if none are left.
     // Called when the main frame commits a new document and when the web
@@ -534,6 +561,10 @@ extension iTermBrowserGeolocationHandler {
     // MARK: - Permission State Updates
     
     func updatePermissionState(for origin: String, webView: iTermBrowserWebView, frame: WKFrameInfo? = nil) async {
+        if frame == nil && !webViewsWithMainFrameScript.contains(webView) {
+            DLog("Not reporting the permission to a main frame where the page script did not install itself")
+            return
+        }
         let decision = await iTermBrowserPermissionManager(user: user).getPermissionDecision(
             for: .geolocation,
             origin: origin

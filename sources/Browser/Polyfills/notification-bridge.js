@@ -4,37 +4,49 @@
 
 (function() {
     'use strict';
+    // Generate a cryptographically secure random token for this session
+    // This token must be included in all callbacks from native code
+    const sessionSecret = "{{SECRET}}";
+
+    // Sends a message to the app, or is null if the app's message handler
+    // is missing. Every message carries the session secret, so each is an
+    // object without a prototype: when WebKit converts a message for the
+    // app it also reads enumerable properties that the message inherits,
+    // and would otherwise run any getter that the page put on
+    // Object.prototype with the message as `this`. This script runs before
+    // any of the page's scripts, but the page can later replace postMessage
+    // on the message handler's prototype, or window.webkit itself, and so
+    // receive every message. The handler's postMessage is therefore bound to
+    // the handler now, and the bound function is called directly, which
+    // looks nothing up on any object that the page can change.
+    const messageHandler = (window.webkit && window.webkit.messageHandlers &&
+                            window.webkit.messageHandlers.iTermNotification) || null;
+    const postToApp = messageHandler ?
+        Function.prototype.bind.call(messageHandler.postMessage, messageHandler) : null;
+
     // Skip the Notification polyfill in challenge frames so the probe
     // sees the unmodified native Notification surface. We recompute the
     // challenge-frame test here rather than reading a window flag,
     // because any such flag would itself be a detectable fingerprint.
-    if ({{INCLUDE:challenge-frame-detection.js}}) {
+    const installs = !({{INCLUDE:challenge-frame-detection.js}});
+
+    // Tell the app whether this script installs itself in this document.
+    // Where it does not, the page can define window.iTermNotificationHandler
+    // itself, so the app calls the main frame's handler unasked only after
+    // the main frame's script reported that it installed itself. The page
+    // cannot see this message.
+    if (postToApp) {
+        try {
+            postToApp({ __proto__: null, type: 'scriptLoaded', installed: installs, sessionSecret: sessionSecret });
+        } catch (error) {
+        }
+    }
+    if (!installs) {
         return;
     }
     try {
-        // Generate a cryptographically secure random token for this session
-        // This token must be included in all callbacks from native code
-        const sessionSecret = "{{SECRET}}";
-
         // Store original Notification if it exists
         const originalNotification = window.Notification;
-
-        // Sends a message to the app, or is null if the app's message
-        // handler is missing. Every message carries the session secret, so
-        // each is an object without a prototype: when WebKit converts a
-        // message for the app it also reads enumerable properties that the
-        // message inherits, and would otherwise run any getter that the page
-        // put on Object.prototype with the message as `this`. This
-        // script runs before any of the page's scripts, but the page can
-        // later replace postMessage on the message handler's prototype, or
-        // window.webkit itself, and so receive every message. The handler's
-        // postMessage is therefore bound to the handler now, and the bound
-        // function is called directly, which looks nothing up on any object
-        // that the page can change.
-        const messageHandler = (window.webkit && window.webkit.messageHandlers &&
-                                window.webkit.messageHandlers.iTermNotification) || null;
-        const postToApp = messageHandler ?
-            Function.prototype.bind.call(messageHandler.postMessage, messageHandler) : null;
 
         // Permission state - will be updated by native code
         let permissionState = 'default';

@@ -141,6 +141,7 @@ final class WebNotificationFrameTests: XCTestCase {
     // ready.
     @MainActor
     private func loadTestPage(named name: String = "web-notification-frames.html",
+                              query: String = "",
                               in webView: WKWebView) async throws {
         // The title is changed first so that waiting for the new page's title
         // cannot be satisfied by a page that was already loaded.
@@ -150,7 +151,7 @@ final class WebNotificationFrameTests: XCTestCase {
             .appendingPathComponent("Resources/WebNotificationFrames")
             .appendingPathComponent(name)
         let html = try String(contentsOf: pageURL, encoding: .utf8)
-        webView.loadHTMLString(html, baseURL: try XCTUnwrap(URL(string: Self.webPageOrigin + "/")))
+        webView.loadHTMLString(html, baseURL: try XCTUnwrap(URL(string: Self.webPageOrigin + "/" + query)))
         await waitForTitle("waiting", in: webView)
     }
 
@@ -694,6 +695,73 @@ final class WebNotificationFrameTests: XCTestCase {
         XCTAssertEqual(globals, "fresh")
     }
 
+    // MARK: - Pages the scripts leave alone
+
+    // The notification and geolocation scripts leave alone a page that
+    // looks like a Cloudflare challenge, which any page can do by carrying a
+    // __cf_chl_ query key. Such a page can then define the objects through
+    // which the app calls those scripts, so the app must not call them with
+    // a secret: not when it reports a permission after the page loads, and
+    // not for a click on a notification whose frame it no longer knows.
+    @MainActor
+    func testThePageScriptsSecretsDoNotReachAPageTheyLeftAlone() async throws {
+        try await grantPermission()
+        let manager = try makeBrowser()
+        try await loadTestPage(named: "challenge-lookalike.html", query: "?__cf_chl_tk=1", in: manager.webView)
+        let notificationHandler = try XCTUnwrap(manager.notificationHandler)
+        let geolocationHandler = try XCTUnwrap(iTermBrowserGeolocationHandler.instance(for: .devNull))
+
+        // These are the calls the app makes when a page finishes loading.
+        await notificationHandler.updatePermissionState(for: Self.webPageOrigin, webView: manager.webView)
+        await geolocationHandler.updatePermissionState(for: Self.webPageOrigin, webView: manager.webView)
+        await notificationHandler.notificationWasClicked(id: "iterm_notification_unknown_1",
+                                                         webView: manager.webView).value
+
+        let calls = try await manager.webView.callAsyncJavaScript("return calls();", contentWorld: .page)
+        XCTAssertEqual(calls as? String, "")
+    }
+
+    // When the main frame commits a document, the app forgets that the
+    // scripts installed themselves in the old one, because the new document
+    // may be one they leave alone that reports nothing: a page shown again
+    // from the back-forward cache runs no scripts. The app then makes no
+    // unasked call into the main frame until the new document's scripts
+    // report. Here the commit comes without a new report, and a change of
+    // permission that the app would otherwise pass on is not passed on.
+    @MainActor
+    func testACommitWithoutAReportFromTheScriptsStopsUnaskedCalls() async throws {
+        try await grantPermission()
+        await iTermBrowserPermissionManager(user: .devNull).savePermissionDecision(origin: Self.webPageOrigin,
+                                                                                   permissionType: .geolocation,
+                                                                                   decision: .granted)
+        addTeardownBlock { @MainActor in
+            await iTermBrowserPermissionManager(user: .devNull).resetPermission(origin: Self.webPageOrigin,
+                                                                                 permissionType: .geolocation)
+        }
+        let manager = try makeBrowser()
+        try await loadTestPage(in: manager.webView)
+        let notificationHandler = try XCTUnwrap(manager.notificationHandler)
+        let geolocationHandler = try XCTUnwrap(iTermBrowserGeolocationHandler.instance(for: .devNull))
+        await notificationHandler.updatePermissionState(for: Self.webPageOrigin, webView: manager.webView)
+        await geolocationHandler.updatePermissionState(for: Self.webPageOrigin, webView: manager.webView)
+        let permissionsScript = "return Notification.permission + ' ' + (await navigator.permissions.query({ name: 'geolocation' })).state;"
+        let before = try await manager.webView.callAsyncJavaScript(permissionsScript, contentWorld: .page)
+        XCTAssertEqual(before as? String, "granted granted")
+        await iTermBrowserPermissionManager(user: .devNull).savePermissionDecision(origin: Self.webPageOrigin,
+                                                                                   permissionType: .notification,
+                                                                                   decision: .denied)
+        await iTermBrowserPermissionManager(user: .devNull).savePermissionDecision(origin: Self.webPageOrigin,
+                                                                                   permissionType: .geolocation,
+                                                                                   decision: .denied)
+
+        manager.webView(manager.webView, didCommit: nil)
+        await notificationHandler.updatePermissionState(for: Self.webPageOrigin, webView: manager.webView)
+        await geolocationHandler.updatePermissionState(for: Self.webPageOrigin, webView: manager.webView)
+
+        let after = try await manager.webView.callAsyncJavaScript(permissionsScript, contentWorld: .page)
+        XCTAssertEqual(after as? String, "granted granted")
+    }
+
     // MARK: - The retrospective log
 
     // When telling a page its permission fails, the error is logged without
@@ -704,11 +772,13 @@ final class WebNotificationFrameTests: XCTestCase {
         try await grantPermission()
         let manager = try makeBrowser()
         let marker = "private-\(UUID().uuidString)"
-        // The notification script leaves challenge pages alone, so on this
-        // page there is no handler to tell and the call fails.
-        let url = try XCTUnwrap(URL(string: "https://challenges.cloudflare.com/?q=\(marker)"))
-        manager.webView.loadHTMLString("<html><head><title>challenge</title></head></html>", baseURL: url)
-        await waitForTitle("challenge", in: manager.webView)
+        // The handler's setPermission checks the permission with
+        // Array.prototype.includes, which this page replaces with a function
+        // that throws, so the call fails.
+        let url = try XCTUnwrap(URL(string: Self.webPageOrigin + "/?q=\(marker)"))
+        manager.webView.loadHTMLString("<html><head><title>throwing</title><script>Array.prototype.includes = function() { throw new Error('refused'); };</script></head></html>",
+                                       baseURL: url)
+        await waitForTitle("throwing", in: manager.webView)
         let handler = try XCTUnwrap(manager.notificationHandler)
 
         await handler.updatePermissionState(for: Self.webPageOrigin, webView: manager.webView)

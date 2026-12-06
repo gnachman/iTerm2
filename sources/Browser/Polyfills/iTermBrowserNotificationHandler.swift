@@ -108,6 +108,16 @@ class iTermBrowserNotificationHandler {
     // its page is gone and nothing could handle a click on it.
     private var pagesGone = 0
 
+    // Whether the page script reported that it installed itself in the main
+    // frame's current document. The script leaves alone a page that looks
+    // like a challenge, and such a page could define
+    // window.iTermNotificationHandler itself, so the app passes the secret
+    // to the main frame without being asked only when this is true. It is
+    // cleared when the main frame commits a document, and the script of a
+    // newly loaded document reports after that. A document shown again from
+    // the back-forward cache runs no script and so leaves it false.
+    private var mainFrameScriptInstalled = false
+
     init?(user: iTermBrowserUser) {
         guard let secret = String.makeSecureHexString() else {
             return nil
@@ -138,6 +148,12 @@ class iTermBrowserNotificationHandler {
               let sessionSecret = messageDict["sessionSecret"] as? String,
               sessionSecret == secret else {
             RLog("Invalid notification message format")
+            return
+        }
+        if type == "scriptLoaded" {
+            if message.frameInfo.isMainFrame {
+                mainFrameScriptInstalled = messageDict["installed"] as? Bool == true
+            }
             return
         }
         let frame = message.frameInfo
@@ -381,12 +397,18 @@ class iTermBrowserNotificationHandler {
     // recorded frame goes to the main frame. If the frame that posted it has
     // gone away, the call fails and nothing runs. The ID is passed as an
     // argument, not written into the script, because the page chose it.
-    func notificationWasClicked(id notificationID: String, webView: iTermBrowserWebView) {
+    // The returned task finishes once the page has been told.
+    @discardableResult
+    func notificationWasClicked(id notificationID: String, webView: iTermBrowserWebView) -> Task<Void, Never> {
         DLog("Notification click for ID: \(notificationID)")
         let frame = postingFrames.removeValue(forKey: notificationID)?.frame
         // A clicked notification has left Notification Center.
         Self.deliveredNotificationIDs.remove(notificationID)
-        Task {
+        if frame == nil && !mainFrameScriptInstalled {
+            DLog("Not passing the click to a main frame where the page script did not install itself")
+            return Task {}
+        }
+        return Task {
             do {
                 _ = try await webView.safelyCallAsyncJavaScript(
                     "window.iTermNotificationHandler.handleNotificationClick(sessionSecret, notificationID);",
@@ -418,6 +440,12 @@ class iTermBrowserNotificationHandler {
     // those notifications from Notification Center. Called when the main
     // frame navigates or the web view is torn down, because every frame of
     // the old page is gone then and nothing could handle a click on them.
+    // Forgets whether the page script installed itself in the main frame.
+    // Called when the main frame commits a document.
+    func forgetMainFrameScript() {
+        mainFrameScriptInstalled = false
+    }
+
     func forgetPostingFrames() {
         pagesGone += 1
         let identifiers = postingFrames.keys.sorted()
@@ -473,6 +501,10 @@ class iTermBrowserNotificationHandler {
     // so that Notification.permission reports a decision already made
     // without the page having to ask again.
     func updatePermissionState(for origin: String, webView: iTermBrowserWebView) async {
+        guard mainFrameScriptInstalled else {
+            DLog("Not reporting the permission to a main frame where the page script did not install itself")
+            return
+        }
         let decision = await iTermBrowserPermissionManager(user: user).getPermissionDecision(
             for: .notification,
             origin: origin
