@@ -1326,6 +1326,38 @@ static CAShapeLayer *PSMMaskShapeForPath(NSBezierPath *path, NSRect subviewFrame
     return ![cell isInOverflowMenu] && ![cell isCollapsedHidden];
 }
 
+// Whether changing the title or icon of a cell could move any cell or show somewhere other than in
+// the cell itself.
+- (BOOL)layoutDependsOnContentsOfCell:(PSMTabBarCell *)cell {
+    if (![self cellIsDrawnInBar:cell] || NSIsEmptyRect(cell.frame)) {
+        // It shows in the overflow menu or a collapsed group's chip, or isn't laid out yet.
+        return YES;
+    }
+    if (_orientation == PSMTabBarHorizontalOrientation && self.sizeCellsToFit) {
+        return YES;
+    }
+    // A rename can change which end of every title the bar truncates.
+    if (self.smartTruncation && cell.truncationStyle != [self truncationStyle]) {
+        return YES;
+    }
+    PSMProgressIndicator *indicator = [cell indicator];
+    if (!indicator.isHidden && !_hideIndicators) {
+        const NSRect frame = [cell indicatorRectForFrame:cell.frame];
+        if (indicator.superview == self) {
+            // A spinner keeps its old frame if the tab moves while the spinner is hidden.
+            if (!NSEqualRects(indicator.frame, frame)) {
+                return YES;
+            }
+        } else if (!NSIsEmptyRect([self visiblePartOfAccessoryFrame:frame ofCell:cell])) {
+            // A missing spinner needs layout only if it would be in view.
+            return YES;
+        }
+    }
+    // The spinner's position depends on rich content.
+    id tab = [[cell representedObject] identifier];
+    return [tab respondsToSelector:@selector(psmTabRichLines)] && [[tab psmTabRichLines] count] > 0;
+}
+
 - (void)dragWillExitTabBar {
     const NSInteger count = self.tabView.tabViewItems.count;
     if (count <= 1) {
@@ -2326,30 +2358,6 @@ static CAShapeLayer *PSMMaskShapeForPath(NSBezierPath *path, NSRect subviewFrame
                                                  accessoryClipPath:accessoryClipPath]
                        clippedTo:PSMRectInLayerCoordinates(visible, indicator.frame)];
     }
-}
-
-// A full relayout rebuilds every cell's frame, tracking areas, and tooltips,
-// which is wasteful when a title changes often (e.g., a program animating its
-// title) and the change can't move anything.
-- (void)cellTitleDidChange:(PSMTabBarCell *)cell {
-    if (cell.isInOverflowMenu || [self cellWidthsDependOnTitles]) {
-        // The overflow menu's items are built from titles during layout.
-        [self update:[self automaticallyAnimates]];
-        return;
-    }
-    if (cell.isCollapsedHidden) {
-        // Not drawn itself, but its collapsed group's chip may show its content.
-        [self setNeedsDisplay:YES];
-        return;
-    }
-    [self setNeedsDisplayInRect:[_style dirtyFrameForCell:cell]];
-}
-
-// Vertical cells have a fixed height and span the bar's width, and uniform
-// horizontal cells share one width, so only fit-to-title horizontal cells
-// resize when their titles change.
-- (BOOL)cellWidthsDependOnTitles {
-    return _orientation == PSMTabBarHorizontalOrientation && self.sizeCellsToFit;
 }
 
 - (void)update:(BOOL)animate {
