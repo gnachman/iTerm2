@@ -1522,3 +1522,20 @@ static NSArray<NSNumber *> *iTermUnderlineColorAsArray(const VT100TerminalColorV
 }
 
 @end
+
+screen_char_t iTermMetalCellWithResolvedBackground(screen_char_t c,
+                                                   iTermExternalAttribute *_Nullable ea,
+                                                   BOOL darkMode) {
+    if (c.backgroundColorMode != ColorModeExternal || !ea.dualModeBackground.valid) {
+        return c;
+    }
+    // The cell holds the light variant as a fallback; the pair in the external attribute is
+    // resolved for the current appearance, as the rows' backgrounds are.
+    const VT100TerminalColorValue v = darkMode ? ea.dualModeBackground.dark : ea.dualModeBackground.light;
+    screen_char_t result = c;
+    result.backgroundColor = v.red;
+    result.bgGreen = v.green;
+    result.bgBlue = v.blue;
+    result.backgroundColorMode = v.mode;
+    return result;
+}

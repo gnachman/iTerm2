@@ -5345,9 +5345,19 @@ static CGRect iTermHDRTextGlyphBounds(CTFontRef font,
 - (iTermCursorNeighbors)cursorNeighbors {
     return [iTermSmartCursorColor neighborsForCursorAtCoord:_cursorCoord
                                                    gridSize:_gridSize
+                                                   darkMode:_colorMap.backgroundIsDark
                                                  lineSource:^const screen_char_t *(int y) {
-                                                     return [self lineAtScreenIndex:y];
-                                                 }];
+        return [self lineAtScreenIndex:y];
+    }
+                                   externalAttributesSource:^id<iTermExternalAttributeIndexReading>(int y) {
+        int line = y + self->_numberOfScrollbackLines;
+        if (self->_offscreenCommandLine && line == [self rangeOfVisibleRows].location) {
+            // The first visible row shows the offscreen command line, whose external attributes
+            // are those of the line it was copied from.
+            line = (int)(self->_offscreenCommandLine.absoluteLineNumber - self->_totalScrollbackOverflow);
+        }
+        return line >= 0 ? [self.delegate drawingHelperExternalAttributesOnLine:line] : nil;
+    }];
 }
 
 // When a kitty image is at the cursor, or the cell is a Unicode placeholder showing an image, a

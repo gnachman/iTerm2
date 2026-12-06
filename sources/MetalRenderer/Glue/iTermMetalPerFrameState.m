@@ -23,6 +23,7 @@
 #import "iTermController.h"
 #import "iTermCoreTextLineRenderingHelper.h"
 #import "iTermData.h"
+#import "iTermExternalAttributeIndex.h"
 #import "iTermImageInfo.h"
 #import "iTermLRUDictionary.h"
 #import "iTermRowOutputCache.h"
@@ -2895,8 +2896,12 @@ static int iTermEmitGlyphsAndSetAttributes(iTermMetalPerFrameState *self,
                                      _visibleRange.start.y - _numberOfScrollbackLines,
                                      _configuration->_gridSize,
                                      (int)_rows.count,
+                                     _configuration->_colorMap.backgroundIsDark,
                                      ^const screen_char_t *(int i) {
         return (const screen_char_t *)self->_rows[i]->_screenCharLine.line;
+    },
+                                     ^id<iTermExternalAttributeIndexReading>(int i) {
+        return self->_rows[i]->_eaIndex;
     });
 }
 
@@ -3058,35 +3063,25 @@ iTermCursorNeighbors iTermMetalCursorNeighbors(VT100GridCoord visibleCoord,
                                                int firstVisibleScreenRow,
                                                VT100GridSize gridSize,
                                                int numberOfVisibleRows,
-                                               const screen_char_t *(^NS_NOESCAPE lineForVisibleRow)(int)) {
+                                               BOOL darkMode,
+                                               const screen_char_t *(^NS_NOESCAPE lineForVisibleRow)(int),
+                                               id<iTermExternalAttributeIndexReading> _Nullable (^NS_NOESCAPE _Nullable externalAttributesForVisibleRow)(int)) {
     // The neighbors are found by screen row, as the legacy renderer finds them, so that rows
     // outside the screen (the scrollback) are not read. Each screen row is then looked up among
     // the visible rows.
     const VT100GridCoord screenCoord = VT100GridCoordMake(visibleCoord.x, visibleCoord.y + firstVisibleScreenRow);
     return [iTermSmartCursorColor neighborsForCursorAtCoord:screenCoord
                                                    gridSize:gridSize
+                                                   darkMode:darkMode
                                                  lineSource:^const screen_char_t *(int y) {
         const int i = y - firstVisibleScreenRow;
         if (i >= 0 && i < numberOfVisibleRows) {
             return lineForVisibleRow(i);
         }
         return nil;
-    }];
-}
-
-screen_char_t iTermMetalCellWithResolvedBackground(screen_char_t c,
-                                                   iTermExternalAttribute *_Nullable ea,
-                                                   BOOL darkMode) {
-    if (c.backgroundColorMode != ColorModeExternal || !ea.dualModeBackground.valid) {
-        return c;
     }
-    // The cell holds the light variant as a fallback; the pair in the external attribute is
-    // resolved for the current appearance, as the rows' backgrounds are.
-    const VT100TerminalColorValue v = darkMode ? ea.dualModeBackground.dark : ea.dualModeBackground.light;
-    screen_char_t result = c;
-    result.backgroundColor = v.red;
-    result.bgGreen = v.green;
-    result.bgBlue = v.blue;
-    result.backgroundColorMode = v.mode;
-    return result;
+                                   externalAttributesSource:^id<iTermExternalAttributeIndexReading>(int y) {
+        // Only rows the line source returned are asked for, so y is a visible row.
+        return externalAttributesForVisibleRow ? externalAttributesForVisibleRow(y - firstVisibleScreenRow) : nil;
+    }];
 }

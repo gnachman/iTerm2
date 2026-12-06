@@ -17,7 +17,9 @@ iTermCursorNeighbors iTermMetalCursorNeighbors(VT100GridCoord visibleCoord,
                                                int firstVisibleScreenRow,
                                                VT100GridSize gridSize,
                                                int numberOfVisibleRows,
-                                               const screen_char_t *(^NS_NOESCAPE lineForVisibleRow)(int));
+                                               BOOL darkMode,
+                                               const screen_char_t *(^NS_NOESCAPE lineForVisibleRow)(int),
+                                               id<iTermExternalAttributeIndexReading> _Nullable (^NS_NOESCAPE _Nullable externalAttributesForVisibleRow)(int));
 
 @interface MetalCursorNeighborsTests : XCTestCase
 @end
@@ -43,9 +45,11 @@ iTermCursorNeighbors iTermMetalCursorNeighbors(VT100GridCoord visibleCoord,
                                      first,
                                      VT100GridSizeMake(5, 4),
                                      4,
+                                     NO,
                                      ^const screen_char_t *(int i) {
         return self->_rows[i];
-    });
+    },
+                                     nil);
 }
 
 // At the bottom of the scrollback the visible rows are the screen's rows.

@@ -9,13 +9,16 @@
 
 #import "DebugLogging.h"
 #import "iTermAdvancedSettingsModel.h"
+#import "iTermExternalAttributeIndex.h"
 #import "NSColor+iTerm.h"
 
 @implementation iTermSmartCursorColor
 
 + (iTermCursorNeighbors)neighborsForCursorAtCoord:(VT100GridCoord)cursorCoord
                                          gridSize:(VT100GridSize)gridSize
-                                       lineSource:(const screen_char_t *(^NS_NOESCAPE)(int))lineSource {
+                                         darkMode:(BOOL)darkMode
+                                       lineSource:(const screen_char_t *(^NS_NOESCAPE)(int))lineSource
+                         externalAttributesSource:(id<iTermExternalAttributeIndexReading> (^NS_NOESCAPE)(int))externalAttributesSource {
     iTermCursorNeighbors neighbors;
     memset(&neighbors, 0, sizeof(neighbors));
     static NSArray *coords;
@@ -30,6 +33,9 @@
     // The line of the previous neighbor, which the next neighbor reuses when it is on the same
     // row, as the right neighbor is after the left one.
     const screen_char_t *theLine = nil;
+    // The external attributes of row eaY, fetched only for a neighbor that needs them.
+    int eaY = -2;
+    id<iTermExternalAttributeIndexReading> eaIndex = nil;
 
     for (NSArray *tuple in coords) {
         int dx = [tuple[0] intValue];
@@ -56,7 +62,17 @@
         int xi = dx + 1;
         int yi = dy + 1;
         if (theLine && x >= 0 && x < gridSize.width) {
-            neighbors.chars[yi][xi] = theLine[x];
+            screen_char_t c = theLine[x];
+            if (c.backgroundColorMode == ColorModeExternal && externalAttributesSource) {
+                // The cell holds the light variant of a dual-mode background. The pair is in
+                // its external attribute.
+                if (eaY != y) {
+                    eaIndex = externalAttributesSource(y);
+                    eaY = y;
+                }
+                c = iTermMetalCellWithResolvedBackground(c, eaIndex[x], darkMode);
+            }
+            neighbors.chars[yi][xi] = c;
             neighbors.valid[yi][xi] = YES;
         }
 

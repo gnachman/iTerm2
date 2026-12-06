@@ -162,6 +162,14 @@ isEqualToExternalAttribute:(iTermExternalAttribute * _Nullable)rhs;
 - (NSData *)legacyScreenCharArrayWithExternalAttributes:(iTermExternalAttributeIndex * _Nullable)eaIndex;
 @end
 
+// `c` with its background color replaced by the variant of its dual-mode background (kept in
+// its external attribute, `ea`) for the current appearance, dark when `darkMode` is YES. A cell
+// without a dual-mode background is returned unchanged. Both renderers use it for the cells
+// whose backgrounds they judge outside the drawing of the rows' backgrounds.
+screen_char_t iTermMetalCellWithResolvedBackground(screen_char_t c,
+                                                   iTermExternalAttribute *_Nullable ea,
+                                                   BOOL darkMode);
+
 // Represents an OSC 8 URL.
 @interface iTermURL: NSObject
 @property (nonatomic, readonly) NSURL *url;

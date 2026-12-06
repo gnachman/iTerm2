@@ -606,6 +606,9 @@ placeholderLinesOfHiddenScreen:(iTermKittyLineSet *)placeholderLinesOfHiddenScre
 // helper's thin strokes setting. Exposed so a test can check the decision the text pass makes.
 - (BOOL)useThinStrokesAgainstBackgroundColor:(NSColor *)backgroundColor
                              foregroundColor:(CGColorRef)foregroundColor;
+
+// The cells around the cursor that Smart Cursor Color contrasts with.
+- (iTermCursorNeighbors)cursorNeighbors;
 @end
 
 NS_INLINE BOOL iTermTextDrawingHelperIsCharacterDrawable(const screen_char_t *const c,

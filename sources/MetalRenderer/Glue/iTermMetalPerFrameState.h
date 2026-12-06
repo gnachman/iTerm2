@@ -82,18 +82,15 @@ int iTermGetMetalBackgroundColors(iTermMetalPerFrameState *self,
 // cursor's logical column and its row counted from the first visible row, as the cursor info
 // holds it. `firstVisibleScreenRow` is the screen row of the first visible row, which is
 // negative while the view is scrolled back into the scrollback. `lineForVisibleRow` returns the
-// line of a visible row from 0 to numberOfVisibleRows - 1. Exposed for testing.
+// line of a visible row from 0 to numberOfVisibleRows - 1, and `externalAttributesForVisibleRow`
+// its external attributes, which give the neighbors with a dual-mode background the variant for
+// the current appearance (dark when `darkMode` is YES). Exposed for testing.
 iTermCursorNeighbors iTermMetalCursorNeighbors(VT100GridCoord visibleCoord,
                                                int firstVisibleScreenRow,
                                                VT100GridSize gridSize,
                                                int numberOfVisibleRows,
-                                               const screen_char_t *(^NS_NOESCAPE lineForVisibleRow)(int));
-
-// `c` with its background color replaced by the variant of its dual-mode background (kept in
-// its external attribute, `ea`) for the current appearance, dark when `darkMode` is YES. A cell
-// without a dual-mode background is returned unchanged. Exposed for testing.
-screen_char_t iTermMetalCellWithResolvedBackground(screen_char_t c,
-                                                   iTermExternalAttribute *_Nullable ea,
-                                                   BOOL darkMode);
+                                               BOOL darkMode,
+                                               const screen_char_t *(^NS_NOESCAPE lineForVisibleRow)(int),
+                                               id<iTermExternalAttributeIndexReading> _Nullable (^NS_NOESCAPE _Nullable externalAttributesForVisibleRow)(int));
 
 NS_ASSUME_NONNULL_END

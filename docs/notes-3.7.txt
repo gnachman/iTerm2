@@ -995,3 +995,9 @@ Bug Fixes:
   screen, as in kitty, instead of jumping up or
   down by the lines the rewrapped text gained or
   lost above them.
+- With Smart Cursor Color on, in dark mode, a
+  block cursor’s color was chosen against the
+  light mode color of the cells around it when
+  their background has separate light and dark
+  mode colors, so the cursor could blend into
+  them.
