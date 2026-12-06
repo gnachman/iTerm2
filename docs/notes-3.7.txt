@@ -233,6 +233,10 @@ Improvements:
   existing scripts don’t change behavior.
   Requires version 2.33 of the iterm2 Python
   module.
+- A scrollable tab bar at the top or bottom of
+  the window now scrolls with a mouse’s
+  vertical wheel, without holding Shift.
+  Issue 13257.
 
 Bug Fixes:
 - Detaching from tmux integration could

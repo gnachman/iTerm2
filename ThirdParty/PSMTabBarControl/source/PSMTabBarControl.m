@@ -2216,11 +2216,11 @@ static CAShapeLayer *PSMMaskShapeForPath(NSBezierPath *path, NSRect subviewFrame
         delta = event.scrollingDeltaY;
         lineStep = [self verticalCellHeight];
     } else {
-        // A horizontal bar scrolls on a trackpad horizontal swipe or a shift+vertical wheel. A plain
-        // vertical wheel is left for whatever is behind us.
+        // A horizontal bar scrolls on a horizontal swipe or on a vertical wheel, so a mouse with only a
+        // vertical wheel can reach tabs past the edge.
         if (event.scrollingDeltaX != 0) {
             delta = event.scrollingDeltaX;
-        } else if ((event.modifierFlags & NSEventModifierFlagShift) && event.scrollingDeltaY != 0) {
+        } else if (event.scrollingDeltaY != 0) {
             delta = event.scrollingDeltaY;
         } else {
             [super scrollWheel:event];
