@@ -1084,7 +1084,7 @@ static NSModalResponse iTermCompareRenderingRunModal(id self, SEL _cmd) {
     if (!_sparkleRestarting && [self quitWasRequestedBySparkle]) {
         // Sparkle's agent sent this quit but we never heard the warning. Treat it
         // exactly like a Sparkle restart.
-        RLog(@"Quit requested by Sparkle without prior notice; forcing state save");
+        SLog(@"Quit requested by Sparkle without prior notice; forcing state save");
         [self sparkleWillRestartApp:nil];
     } else if (!_sparkleRestarting && [iTermSoftwareUpdater shared].installPendingOnQuit) {
         // The user chose to install on quit, so this ordinary quit becomes an
@@ -1092,7 +1092,7 @@ static NSModalResponse iTermCompareRenderingRunModal(id self, SEL _cmd) {
         // confirmation since the user asked to quit. Jobs are killed as on any
         // other quit unless the keepJobsRunningWhenQuitInstallsUpdate advanced
         // setting is on (see shouldLeaveSessionsRunningOnQuit).
-        RLog(@"An update will install after this quit; forcing state save");
+        SLog(@"An update will install after this quit; forcing state save");
         [NSApp invalidateRestorableState];
         [[NSApp windows] makeObjectsPerformSelector:@selector(invalidateRestorableState)];
         _quitInstallsUpdate = YES;
@@ -2051,7 +2051,7 @@ static iTermKeyEventReplayer *gReplayer;
 // to quit for an update. Either one is enough; both run so that a change in one
 // path cannot silently stop state from being saved.
 - (void)sparkleWillRestartApp:(NSNotification *)notification {
-    RLog(@"Sparkle is about to restart the app");
+    SLog(@"Sparkle is about to restart the app");
     [NSApp invalidateRestorableState];
     [[NSApp windows] makeObjectsPerformSelector:@selector(invalidateRestorableState)];
     _sparkleRestarting = YES;
@@ -2069,6 +2069,7 @@ static iTermKeyEventReplayer *gReplayer;
 - (BOOL)quitWasRequestedBySparkle {
     NSAppleEventDescriptor *event = [[NSAppleEventManager sharedAppleEventManager] currentAppleEvent];
     if (!event || event.eventClass != kCoreEventClass || event.eventID != kAEQuitApplication) {
+        SLog(@"Quit was not requested by a Quit Apple event");
         return NO;
     }
     // keyAddressAttr is the target (us), not the sender. The sender's pid is
@@ -2084,17 +2085,17 @@ static iTermKeyEventReplayer *gReplayer;
         NSAppleEventDescriptor *original = [event attributeDescriptorForKeyword:keyOriginalAddressAttr];
         NSAppleEventDescriptor *pidDescriptor = [original coerceToDescriptorType:typeKernelProcessID];
         if (pidDescriptor.data.length != sizeof(pid_t)) {
-            DLog(@"Quit event has no sender pid: spid=%@ from=%@", senderPID, original);
+            SLog(@"Quit event has no sender pid: spid=%@ from=%@", senderPID, original);
             return NO;
         }
         [pidDescriptor.data getBytes:&pid length:sizeof(pid)];
     }
     if (pid <= 0) {
-        DLog(@"Quit event has an invalid sender pid %d", pid);
+        SLog(@"Quit event has an invalid sender pid %d", pid);
         return NO;
     }
     NSRunningApplication *app = [NSRunningApplication runningApplicationWithProcessIdentifier:pid];
-    DLog(@"Quit event came from pid %d, %@", pid, app.bundleIdentifier);
+    SLog(@"Quit event came from pid %d, %@", pid, app.bundleIdentifier);
     return [app.bundleIdentifier hasPrefix:@"org.sparkle-project.Sparkle"];
 }
 

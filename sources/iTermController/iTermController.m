@@ -208,7 +208,20 @@ static iTermController *gSharedInstance;
     [[iTermHotKeyController sharedInstance] saveHotkeyWindowStates];
     [[[NSWorkspace sharedWorkspace] notificationCenter] removeObserver:self];
 
-    if (self.shouldLeaveSessionsRunningOnQuit) {
+    const BOOL leaveSessionsRunning = self.shouldLeaveSessionsRunningOnQuit;
+    iTermApplicationDelegate *itad = [iTermApplication.sharedApplication delegate];
+    SLog(@"Cleaning up for quit: leaveSessionsRunning=%@ willPowerOff=%@ runJobsInServers=%@ restoreWindowContents=%@ willRestoreWindows=%@ sparkleRestarting=%@ quitInstallsUpdate=%@ keepJobsRunningWhenQuitInstallsUpdate=%@ killJobsInServersOnQuit=%@ windows=%@",
+         @(leaveSessionsRunning),
+         @(_willPowerOff),
+         @([iTermAdvancedSettingsModel runJobsInServers]),
+         @([iTermAdvancedSettingsModel restoreWindowContents]),
+         @(self.willRestoreWindowsAtNextLaunch),
+         @(itad.sparkleRestarting),
+         @(itad.quitInstallsUpdate),
+         @([iTermAdvancedSettingsModel keepJobsRunningWhenQuitInstallsUpdate]),
+         @([iTermAdvancedSettingsModel killJobsInServersOnQuit]),
+         @(_terminalWindows.count));
+    if (leaveSessionsRunning) {
         // We don't want to kill running jobs. This can be for one of two reasons:
         //
         // 1. Sparkle is restarting the app. Because jobs are run in servers and window
