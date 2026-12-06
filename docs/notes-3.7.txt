@@ -849,3 +849,9 @@ Bug Fixes:
   iTerm2 could freeze it for seconds, and saved
   window state grew with every new tab. Thanks
   to Beau Gunderson for the fix.
+- CSI 16 t (report character cell size) now
+  replies in device pixels, as other terminals
+  do, instead of points. It was half the right
+  size on Retina displays, so programs that
+  sized images from it drew them too small.
+  Issue 13267.
