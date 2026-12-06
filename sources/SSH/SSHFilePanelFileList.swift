@@ -434,7 +434,7 @@ class SSHFilePanelFileList: NSScrollView {
         } catch {
             await MainActor.run {
                 node.isLoading = false
-                RLog("Error loading children for \(node.file.name): \(error)")
+                RLog("Error loading children for \(redacted: node.file.name, or: "[path]"): \(error)")
             }
         }
     }
@@ -1010,7 +1010,7 @@ extension SSHFilePanelFileList: NSFilePromiseProviderDelegate {
             completionHandler(error)
             return
         }
-        RLog("Downloading \(fullPath) to \(url)")
+        RLog("Downloading \(redacted: fullPath, or: "[path]") to \(redacted: url, or: "[path]")")
         delegate?.sshFilePanelList(write: node, endpoint: endpoint, to: url, completionHandler: completionHandler)
     }
 

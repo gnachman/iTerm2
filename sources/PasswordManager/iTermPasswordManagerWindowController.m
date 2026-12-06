@@ -533,7 +533,7 @@ static NSArray<NSString *> *gTerminalCachedCombinedAccountNames;
                 byExtendingSelection:NO];
         [_tableView scrollRowToVisible:index];
     } else if (!self.isUnlocked) {
-        RLog(@"set _accountNameToSelectAfterAuthentication to %@", name);
+        RLog(@"set _accountNameToSelectAfterAuthentication to %@", RLogRedact(name, @"[name]"));
         _accountNameToSelectAfterAuthentication = [name copy];
     } else {
         DLog(@"failed to find %@ among %@", name, [[_entries mapWithBlock:^id _Nullable(id<PasswordManagerAccount>  _Nonnull anObject) {
@@ -2007,7 +2007,7 @@ static NSInteger const kDynamicMenuItemTag = 9999;
 - (void)didBecomeReady {
     DLog(@"didBecomeReady");
     if (_accountNameToSelectAfterAuthentication) {
-        RLog(@"will select %@", _accountNameToSelectAfterAuthentication);
+        RLog(@"will select %@", RLogRedact(_accountNameToSelectAfterAuthentication, @"[name]"));
         [self selectAccountName:_accountNameToSelectAfterAuthentication];
         _accountNameToSelectAfterAuthentication = nil;
     } else {
@@ -2531,7 +2531,7 @@ static NSArray<NSString *> *gBrowserCachedCombinedAccountNames;
 
 - (void)reallySelectAccountName:(NSString *)name {
     if (!self.isUnlocked) {
-        RLog(@"set _accountNameToSelectAfterAuthentication to %@", name);
+        RLog(@"set _accountNameToSelectAfterAuthentication to %@", RLogRedact(name, @"[name]"));
         _accountNameToSelectAfterAuthentication = [name copy];
         return;
     }

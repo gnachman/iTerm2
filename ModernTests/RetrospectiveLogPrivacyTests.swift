@@ -267,3 +267,30 @@ extension RetrospectiveLogPrivacyTests {
         XCTAssertTrue(log.contains("tab title changes from [title] to [title]"), "The change is still logged")
     }
 }
+
+// MARK: - File paths
+
+extension RetrospectiveLogPrivacyTests {
+    // A file that cannot be monitored is logged without its path.
+    func testMonitoringAMissingFileDoesNotLogItsPath() {
+        let path = "/Users/" + uniqueValue("private-monitored-file") + "/file.txt"
+        let monitor = FileManager.default.monitorFile(path) { _ in }
+        XCTAssertNil(monitor)
+        let log = iTermRetrospectiveLogString() ?? ""
+        XCTAssertFalse(log.contains(path))
+        XCTAssertTrue(log.contains("Failed to open [path]"), "The failure is still logged")
+    }
+
+    // A file that cannot be quarantined is logged with a placeholder for its
+    // path. The error that follows is logged in full, and its text can name
+    // the file.
+    func testAFailedQuarantineLogsAPlaceholderForThePath() {
+        let directoryName = uniqueValue("private-quarantine-directory")
+        let path = NSTemporaryDirectory() + directoryName + "/file.txt"
+        let file = TransferrableFile()
+        XCTAssertFalse(file.quarantine(path, sourceURL: nil))
+        let log = iTermRetrospectiveLogString() ?? ""
+        XCTAssertTrue(log.contains("quarantine of [path] failed: Error Domain=NSCocoaErrorDomain"),
+                      "The failure is still logged with the full error")
+    }
+}

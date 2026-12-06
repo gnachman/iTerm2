@@ -103,7 +103,7 @@ class iTermRemoteIt2: NSObject {
             return destination
         }
         guard fm.fileExists(atPath: source.path) else {
-            RLog("Bundled it2.py missing at \(source.path); the remote host will not get it2")
+            RLog("Bundled it2.py missing at \(redacted: source.path, or: "[path]"); the remote host will not get it2")
             return nil
         }
         do {

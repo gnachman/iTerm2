@@ -117,7 +117,7 @@ totalBytesExpectedToWrite:(int64_t)totalBytesExpectedToWrite {
 - (void)URLSession:(NSURLSession *)session
       downloadTask:(NSURLSessionDownloadTask *)downloadTask
 didFinishDownloadingToURL:(NSURL *)location {
-    RLog(@"didFinishDownloadingToURL:%@ %@", location, self);
+    RLog(@"didFinishDownloadingToURL:%@ %@", RLogRedact(location, @"[url]"), self);
     _stream = [NSInputStream inputStreamWithURL:location];
     [_stream open];
 }

@@ -369,7 +369,7 @@ static NSError *SCPFileError(NSString *description) {
     });
     NSString *baseName = [[self class] fileNameForPath:self.path.path];
     RLog(@"performTransfer download=%@ agentAllowed=%@ path=%@ baseName=%@",
-         @(isDownload), @(agentAllowed), self.path, baseName);
+         @(isDownload), @(agentAllowed), RLogRedact(self.path, @"[path]"), RLogRedact(baseName, @"[path]"));
     if (!baseName) {
         self.error = [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"SCPFile.InvalidPath", nil, [NSBundle mainBundle], @"Invalid path: %@", @"Error shown when the remote path is invalid; %@ is the path"), self.path.path];
         [self performOnMainThread:^{
@@ -390,8 +390,8 @@ static NSError *SCPFileError(NSString *description) {
                                                                                user:nil
                                                                                port:nil];
         RLog(@"Create session to hostname=%@ port=%@ username=%@ resolved hostname=%@ port=%@ user=%@",
-             [self hostname], @([self port]), self.path.username,
-             hostConfig.hostname, hostConfig.port, hostConfig.user);
+             RLogRedact([self hostname], @"[host]"), @([self port]), RLogRedact(self.path.username, @"[name]"),
+             RLogRedact(hostConfig.hostname, @"[host]"), hostConfig.port, RLogRedact(hostConfig.user, @"[name]"));
         self.session = [[NMSSHSession alloc] initWithHost:[self hostname]
                                                hostConfig:hostConfig
                                           withDefaultPort:[self port]
@@ -503,7 +503,7 @@ static NSError *SCPFileError(NSString *description) {
                 for (NSString *iteratedKeyPath in keyPaths) {
                     NSString *keyPath = [self filenameByExpandingMetasyntacticVariables:iteratedKeyPath];
                     if (![fileManager fileExistsAtPath:keyPath]) {
-                        RLog(@"No key file at %@", keyPath);
+                        RLog(@"No key file at %@", RLogRedact(keyPath, @"[path]"));
                         continue;
                     }
                     const BOOL keyIsEncrypted = [self privateKeyIsEncrypted:keyPath];
@@ -529,10 +529,10 @@ static NSError *SCPFileError(NSString *description) {
                             firstAttempt = NO;
                         }
 
-                        RLog(@"Attempting to authenticate with key %@", keyPath);
+                        RLog(@"Attempting to authenticate with key %@", RLogRedact(keyPath, @"[path]"));
                         NSString *publicKeyPath = [keyPath stringByAppendingString:@".pub"];
                         if (![[NSFileManager defaultManager] fileExistsAtPath:publicKeyPath]) {
-                            RLog(@"Warning: no public key at %@. Trying to authenticate with only a private key.", publicKeyPath);
+                            RLog(@"Warning: no public key at %@. Trying to authenticate with only a private key.", RLogRedact(publicKeyPath, @"[path]"));
                             publicKeyPath = nil;
                         }
                         [self.session authenticateByPublicKey:publicKeyPath
@@ -554,7 +554,7 @@ static NSError *SCPFileError(NSString *description) {
                             break;
                         }
                         // For encrypted keys, loop back to ask for passphrase again
-                        RLog(@"Wrong passphrase for %@, prompting again", keyPath);
+                        RLog(@"Wrong passphrase for %@, prompting again", RLogRedact(keyPath, @"[path]"));
                     }
                 }
                 if (self.session.isAuthorized) {
@@ -750,7 +750,7 @@ static NSError *SCPFileError(NSString *description) {
     } else {
         DLog(@"Will upload");
         self.status = kTransferrableFileStatusTransferring;
-        RLog(@"Upload “%@” to “%@”", [self localPath], self.path.path);
+        RLog(@"Upload “%@” to “%@”", RLogRedact([self localPath], @"[path]"), RLogRedact(self.path.path, @"[path]"));
         BOOL ok = [self.session.channel uploadFile:[self localPath]
                                                 to:self.path.path
                                           progress:^BOOL (NSUInteger bytes) {
@@ -941,7 +941,7 @@ static NSString *const SCPFileKnownHostsUserDefaultsKey = @"NoSyncKnownHosts";
     NSError *attributesError = nil;
     NSDictionary *attrs = [[NSFileManager defaultManager] attributesOfItemAtPath:self.localPath error:&attributesError];
     if (attributesError) {
-        RLog(@"Failed to get attributes for %@: %@", self.localPath, attributesError);
+        RLog(@"Failed to get attributes for %@: %@", RLogRedact(self.localPath, @"[path]"), attributesError);
         self.error = [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"SCPFile.CannotReadFile", nil, [NSBundle mainBundle], @"Cannot read file: %@", @"Error shown when a file to upload cannot be read; %@ is the underlying error"), attributesError.localizedDescription];
         [self failBeforeUploadWithError:attributesError];
         return;
@@ -951,7 +951,7 @@ static NSString *const SCPFileKnownHostsUserDefaultsKey = @"NoSyncKnownHosts";
     NSError *archiveError = nil;
     attrs = [self archiveDirectoryIfNeededWithAttributes:attrs error:&archiveError];
     if (!attrs) {
-        RLog(@"Failed to archive %@: %@", self.localPath, archiveError);
+        RLog(@"Failed to archive %@: %@", RLogRedact(self.localPath, @"[path]"), archiveError);
         self.error = archiveError.localizedDescription;
         [self failBeforeUploadWithError:archiveError];
         return;

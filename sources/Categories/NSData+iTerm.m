@@ -101,7 +101,7 @@
     DLog(@"%@", data);
     NSData *errorMessage = [[[task standardError] fileHandleForReading] readDataToEndOfFile];
     if (errorMessage.length) {
-        RLog(@"%@ %@: %@", task.launchPath, RLogRedact([task.arguments componentsJoinedByString:@" "], @(task.arguments.count)), RLogRedact([errorMessage stringWithEncoding:NSUTF8StringEncoding], @(errorMessage.length)));
+        RLog(@"%@ %@: %@", RLogRedact(task.launchPath, @"[path]"), RLogRedact([task.arguments componentsJoinedByString:@" "], @(task.arguments.count)), RLogRedact([errorMessage stringWithEncoding:NSUTF8StringEncoding], @(errorMessage.length)));
     }
     [task waitUntilExit];
     return task.terminationStatus;
@@ -186,7 +186,7 @@
     NSString *tempPath = [tempDir stringByAppendingPathComponent:archiveName];
 
     if (![archiveData writeToFile:tempPath atomically:YES]) {
-        RLog(@"Failed to write temp archive to %@", tempPath);
+        RLog(@"Failed to write temp archive to %@", RLogRedact(tempPath, @"[path]"));
         if (error) {
             *error = [NSError errorWithDomain:@"com.googlecode.iterm2"
                                          code:-1
@@ -252,7 +252,7 @@
         [[NSFileManager defaultManager] createFileAtPath:path contents:nil attributes:nil];
         fileHandle = [NSFileHandle fileHandleForWritingAtPath:path];
         if (!fileHandle) {
-            RLog(@"Failed to open for writing or create %@", path);
+            RLog(@"Failed to open for writing or create %@", RLogRedact(path, @"[path]"));
             return NO;
         }
     }
@@ -310,7 +310,7 @@
     NSError *innerError = nil;
     NSData *data = [NSKeyedArchiver archivedDataWithRootObject:object requiringSecureCoding:YES error:&innerError];
     if (innerError) {
-        RLog(@"Error %@ encoding\n%@", innerError, object);
+        RLog(@"Error %@ encoding\n%@", innerError, RLogRedact(object, @"[value]"));
     }
     if (error) {
         *error = innerError;
@@ -334,7 +334,7 @@
                                                  fromData:self
                                                     error:&innerError];
     if (innerError) {
-        RLog(@"Error %@ decoding %@", innerError, self);
+        RLog(@"Error %@ decoding %@", innerError, RLogRedact(self, [NSString stringWithFormat:@"[%@ bytes]", @(self.length)]));
     }
     if (error) {
         *error = innerError;

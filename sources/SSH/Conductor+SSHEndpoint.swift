@@ -51,7 +51,7 @@ extension Conductor: SSHEndpoint {
                     completion(entries)
                 }
             } catch {
-                RLog("\(error) for \(path)")
+                RLog("\(error) for \(redacted: path, or: "[path]")")
                 queue.async {
                     completion([])
                 }
@@ -127,7 +127,7 @@ extension Conductor: SSHEndpoint {
             let output = try await performFileOperation(subcommand: .zip(path: pathData))
             let reply = SSHRemoteZipReply(framerOutput: output)
             if reply.skippedCount > 0 {
-                RLog("Zip of \(path) left out \(reply.skippedCount) unreadable items")
+                RLog("Zip of \(redacted: path, or: "[path]") left out \(reply.skippedCount) unreadable items")
             }
             return reply
         }
@@ -384,7 +384,7 @@ extension Conductor: SSHEndpoint {
                 }
             }
             return AsyncThrowingStream<RemoteFile, Error> { continuation in
-                RLog("Begin new search with id \(id) and query \(query)")
+                RLog("Begin new search with id \(id) and query \(redacted: query, or: "[query]")")
                 currentSearch = Search(id: id,
                                        query: query,
                                        continuation: continuation,

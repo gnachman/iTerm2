@@ -62,7 +62,7 @@ class ProfileDocument: NSObject {
                                                 in: controller.currentTerminal,
                                                 respectTabbingMode: false)
         } catch {
-            RLog("Failed to open \(filename): \(error)")
+            RLog("Failed to open \(redacted: filename, or: "[path]"): \(error)")
         }
     }
 
@@ -116,7 +116,7 @@ class ProfileDocument: NSObject {
                 do {
                     try writeRecentLink(guid: guid, name: name, linkURL: linkURL, basePath: basePath)
                 } catch {
-                    RLog("Failed to write recent link \(linkURL.absoluteString): \(error)")
+                    RLog("Failed to write recent link \(redacted: linkURL.absoluteString, or: "[path]"): \(error)")
                     return
                 }
                 cache[guid] = name

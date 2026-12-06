@@ -482,6 +482,8 @@
             }
             NSNumber *lastInsertRowID = state.db.lastInsertRowId;
             if (parent.integerValue == 0) {
+                // Not private: the path is a key path within the saved-state graph, not a
+                // file path.
                 RLog(@"Insert root node with path %@, rowid %@", path, lastInsertRowID);
             }
             assert(lastInsertRowID);
@@ -495,6 +497,8 @@
         }
         if (before && after) {
             if (before.parent == nil) {
+                // Not private: the path is a key path within the saved-state graph, not a
+                // file path.
                 RLog(@"Updating root with path %@, rowid %@", path, before.rowid);
             }
             if (after.rowid == nil) {

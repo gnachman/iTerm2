@@ -227,7 +227,7 @@ completionHandler:^(NSRunningApplication *app, NSError *error) {
              style:(iTermOpenStyle)style
             upsell:(BOOL)upsell
             window:(NSWindow *)window {
-    RLog(@"%@", url);
+    RLog(@"%@", RLogRedact(url, @"[url]"));
     if (!url) {
         return;
     }
@@ -306,7 +306,7 @@ completionHandler:^(NSRunningApplication *app, NSError *error) {
     }
 
     // Open with the advanced-settings-configured default browser.
-    RLog(@"Open %@ with %@", url, appURL);
+    RLog(@"Open %@ with %@", RLogRedact(url, @"[url]"), RLogRedact(appURL, @"[path]"));
     [self openURLs:@[ url ]
 withApplicationAtURL:appURL
      configuration:configuration
@@ -526,7 +526,7 @@ static NSMutableSet<NSString * > *urlTokens;
 }
 
 - (void)it_openURLInExternalBrowser:(NSURL *)url {
-    RLog(@"Open %@ in the external browser", url);
+    RLog(@"Open %@ in the external browser", RLogRedact(url, @"[url]"));
     [self it_openURLWithDefaultBrowser:url
                          configuration:[NSWorkspaceOpenConfiguration configuration]
                             completion:^(NSRunningApplication *app, NSError *error) {}];

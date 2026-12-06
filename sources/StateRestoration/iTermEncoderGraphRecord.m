@@ -402,7 +402,7 @@ NSString *const iTermEncoderGraphRecordGenerationKeySuffix = @"_Generation";
     NSError *error = nil;
     NSData *data = [NSData it_dataWithSecurelyArchivedObject:self.pod error:&error];
     if (error) {
-        RLog(@"Failed to serialize pod %@ in %@: %@", self.pod, self, error);
+        RLog(@"Failed to serialize pod %@ in %@: %@", RLogRedact(self.pod, @"[value]"), self, error);
     }
     return data;
 }

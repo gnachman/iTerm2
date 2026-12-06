@@ -158,11 +158,11 @@ static NSString *const iTermAPIScriptLauncherScriptDidFailUserNotificationCallba
         if ([[NSFileManager defaultManager] fileExistsAtPath:savedEnv.path]) {
             NSError *error = nil;
             [[NSFileManager defaultManager] removeItemAtURL:existingEnv error:&error];
-            RLog(@"remove broken %@: %@", existingEnv.path, error);
+            RLog(@"remove broken %@: %@", RLogRedact(existingEnv.path, @"[path]"), error);
         } else {
             NSError *error = nil;
             [[NSFileManager defaultManager] moveItemAtURL:existingEnv toURL:savedEnv error:&error];
-            RLog(@"saving - move '%@' to '%@': %@", existingEnv.path, savedEnv.path, error);
+            RLog(@"saving - move '%@' to '%@': %@", RLogRedact(existingEnv.path, @"[path]"), RLogRedact(savedEnv.path, @"[path]"), error);
         }
     }
     [[iTermPythonRuntimeDownloader sharedInstance] installPythonEnvironmentTo:url
@@ -172,7 +172,7 @@ static NSString *const iTermAPIScriptLauncherScriptDidFailUserNotificationCallba
         if (!errorStatus) {
             NSError *error = nil;
             [[NSFileManager defaultManager] removeItemAtURL:savedEnv error:&error];
-            RLog(@"remove saved - %@: %@", savedEnv.path, error);
+            RLog(@"remove saved - %@: %@", RLogRedact(savedEnv.path, @"[path]"), error);
             NSString *venv = [self environmentForScript:fullPath checkForMain:YES checkForSaved:NO];
             completion(venv);
             return;
@@ -180,11 +180,11 @@ static NSString *const iTermAPIScriptLauncherScriptDidFailUserNotificationCallba
 
         NSError *error = nil;
         [[NSFileManager defaultManager] removeItemAtURL:existingEnv error:&error];
-        RLog(@"remove failed install - %@: %@", existingEnv.path, error);
+        RLog(@"remove failed install - %@: %@", RLogRedact(existingEnv.path, @"[path]"), error);
 
         error = nil;
         [[NSFileManager defaultManager] moveItemAtURL:savedEnv toURL:existingEnv error:&error];
-        RLog(@"restore saved - move '%@' to '%@': %@", savedEnv.path, existingEnv.path, error);
+        RLog(@"restore saved - move '%@' to '%@': %@", RLogRedact(savedEnv.path, @"[path]"), RLogRedact(existingEnv.path, @"[path]"), error);
 
         dispatch_async(dispatch_get_main_queue(), ^{
             [iTermWarning showWarningWithTitle:errorStatus.localizedDescription
@@ -225,7 +225,7 @@ static NSString *const iTermAPIScriptLauncherScriptDidFailUserNotificationCallba
             // uv environment (missing packages), so leave the script on its working
             // legacy environment and log loudly instead.
             NSString *reason = configParser == nil ? @"setup.cfg is missing" : configParser.dependenciesError.localizedDescription ?: @"setup.cfg could not be parsed";
-            RLog(@"Not migrating %@ to uv: %@. Launching on the legacy environment.", fullPath, reason);
+            RLog(@"Not migrating %@ to uv: %@. Launching on the legacy environment.", RLogRedact(fullPath, @"[path]"), reason);
             // Without a parseable setup.cfg we can neither migrate nor rebuild the env, so
             // nothing downstream guards this early exit. On a Rosetta-less macOS an
             // Intel-only legacy env must be reported as unrunnable rather than left to
@@ -258,7 +258,7 @@ static NSString *const iTermAPIScriptLauncherScriptDidFailUserNotificationCallba
             [progress dismiss];
             progress = nil;
             if (migrationError != nil) {
-                RLog(@"uv migration of %@ failed; launching on the legacy environment: %@", fullPath, migrationError);
+                RLog(@"uv migration of %@ failed; launching on the legacy environment: %@", RLogRedact(fullPath, @"[path]"), migrationError);
                 if (![iTermUvProvisioner isCancelationError:migrationError]) {
                     // A real failure (not the user declining the download): the script
                     // silently ran on its old runtime, so leave a Script Console record so
@@ -580,7 +580,7 @@ static NSString *const iTermAPIScriptLauncherScriptDidFailUserNotificationCallba
     if (pyenvDir.length > 0) {
         NSError *error = nil;
         [[NSFileManager defaultManager] removeItemAtPath:pyenvDir error:&error];
-        RLog(@"Removed Intel-only standard runtime at %@: %@", pyenvDir, error);
+        RLog(@"Removed Intel-only standard runtime at %@: %@", RLogRedact(pyenvDir, @"[path]"), error);
     }
     [[iTermScriptHistoryEntry globalEntry] addOutput:NSLocalizedStringWithDefaultValue(@"APIScriptLauncher.DownloadingArm64Runtime", nil, [NSBundle mainBundle], @"Downloading the Apple Silicon Python runtime…\n", @"Script Console diagnostic shown while downloading the Apple Silicon (arm64) Python runtime")
                                           completion:^{}];
@@ -735,10 +735,10 @@ static NSString *const iTermAPIScriptLauncherScriptDidFailUserNotificationCallba
              pythonVersion:(NSString *)pythonVersion
         explicitUserAction:(BOOL)explicitUserAction {
      RLog(@"reallyLaunchScript:%@ fullPath:%@ arguments:%@ withVirtualEnv:%@ isFullEnvironment:%@ pythonVersion:%@ explicitUserAction:%@",
-          filename,
-          fullPath,
+          RLogRedact(filename, @"[path]"),
+          RLogRedact(fullPath, @"[path]"),
           RLogRedact(arguments, @(arguments.count)),
-          virtualenv,
+          RLogRedact(virtualenv, @"[path]"),
           @(isFullEnvironment),
           pythonVersion,
           @(explicitUserAction));

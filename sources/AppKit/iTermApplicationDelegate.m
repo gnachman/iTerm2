@@ -818,7 +818,7 @@ static NSModalResponse iTermCompareRenderingRunModal(id self, SEL _cmd) {
  * end tell
  */
 - (BOOL)application:(NSApplication *)theApplication openFile:(NSString *)filename {
-    RLog(@"application:%@ openFile:%@", theApplication, filename);
+    RLog(@"application:%@ openFile:%@", theApplication, RLogRedact(filename, @"[path]"));
     if ([[filename pathExtension] isEqualToString:@"its"]) {
         if (![[NSFileManager defaultManager] homeDirectoryDotDir]) {
             return NO;
@@ -844,7 +844,7 @@ static NSModalResponse iTermCompareRenderingRunModal(id self, SEL _cmd) {
         return YES;
     }
     if ([filename hasSuffix:@".itermcolors"]) {
-        RLog(@"Importing color presets from %@", filename);
+        RLog(@"Importing color presets from %@", RLogRedact(filename, @"[path]"));
         if ([iTermColorPresets importColorPresetFromFile:filename]) {
             [iTermWarning showWarningWithTitle:NSLocalizedStringWithDefaultValue(@"ColorPreset.ImportedMessage", nil, [NSBundle mainBundle], @"The color scheme was imported and added to presets. You can find it under Settings > Profiles > Colors > Load Presets….", @"Message telling the user where to find the imported color scheme")
                                        actions:@[ iTermLocalizedOK() ]

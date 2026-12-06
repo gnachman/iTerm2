@@ -23,7 +23,7 @@ class InstanceLock: NSObject {
         let fd = open(path, O_RDWR | O_CREAT | O_CLOEXEC, 0o600)
         if fd < 0 {
             // Don't refuse to launch just because the lock file is unavailable.
-            RLog("Could not open \(path): \(String(cString: strerror(errno)))")
+            RLog("Could not open \(redacted: path, or: "[path]"): \(String(cString: strerror(errno)))")
             return
         }
         if flock(fd, LOCK_EX | LOCK_NB) == 0 {
@@ -39,11 +39,11 @@ class InstanceLock: NSObject {
         _ = pread(fd, &buffer, buffer.count - 1, 0)
         close(fd)
         if savedErrno != EWOULDBLOCK {
-            RLog("Could not lock \(path): \(String(cString: strerror(savedErrno)))")
+            RLog("Could not lock \(redacted: path, or: "[path]"): \(String(cString: strerror(savedErrno)))")
             return
         }
         let pid = pid_t(atoi(buffer))
-        RLog("Instance lock \(path) is held by pid \(pid)")
+        RLog("Instance lock \(redacted: path, or: "[path]") is held by pid \(pid)")
         conflictingPID = pid
     }
 

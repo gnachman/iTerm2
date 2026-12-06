@@ -98,7 +98,7 @@ NSString * const DirectoryLocationDomain = @"DirectoryLocationDomain";
         if (errorOut) {
             *errorOut = error;
         }
-        RLog(@"Create dir of %@ failed with %@, return nil", resolvedPath, error);
+        RLog(@"Create dir of %@ failed with %@, return nil", RLogRedact(resolvedPath, @"[path]"), error);
         return nil;
     }
 
@@ -162,7 +162,7 @@ NSString * const DirectoryLocationDomain = @"DirectoryLocationDomain";
     NSString *path = [self it_defaultArchiveDirectoryWithoutCreating];
     NSError *error = nil;
     if (![self createDirectoryAtPath:path withIntermediateDirectories:YES attributes:nil error:&error]) {
-        RLog(@"Failed to create default archive directory %@: %@", path, error);
+        RLog(@"Failed to create default archive directory %@: %@", RLogRedact(path, @"[path]"), error);
     }
     return path;
 }
@@ -341,7 +341,7 @@ NSString * const DirectoryLocationDomain = @"DirectoryLocationDomain";
         NSError *error = nil;
         [self createDirectoryAtPath:dotdir withIntermediateDirectories:YES attributes:nil error:&error];
         if (error) {
-            RLog(@"Couldn't create %@: %@", dotdir, error);
+            RLog(@"Couldn't create %@: %@", RLogRedact(dotdir, @"[path]"), error);
             if (errorPtr) {
                 *errorPtr = error;
             }
@@ -478,7 +478,7 @@ NSString * const DirectoryLocationDomain = @"DirectoryLocationDomain";
     DLog(@"monitor %@", path);
     const int fileDescriptor = open(path.UTF8String, O_EVTONLY);
     if (fileDescriptor < 0) {
-        RLog(@"Failed to open %@", path);
+        RLog(@"Failed to open %@", RLogRedact(path, @"[path]"));
         return nil;
     }
 

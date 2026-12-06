@@ -158,7 +158,7 @@ static NSString *const kOldStyleUrlHandlersUserDefaultsKey = @"URLHandlers";
     panel.allowsMultipleSelection = NO;
     if ([panel runModal] == NSModalResponseOK) {
         picked = YES;
-        RLog(@"Selected app has url %@", panel.URL);
+        RLog(@"Selected app has url %@", RLogRedact(panel.URL, @"[path]"));
         NSBundle *appBundle = [NSBundle bundleWithURL:panel.URL];
         NSString *bundleId = [appBundle bundleIdentifier];
         DLog(@"Bundle id is %@", bundleId);
@@ -208,7 +208,7 @@ static NSString *const kOldStyleUrlHandlersUserDefaultsKey = @"URLHandlers";
           target:(NSString *)target
           window:(NSWindow *)window
       completion:(void (^)(BOOL ok))completion {
-    RLog(@"openFile: %@ with fragment %@", fullPath, fragment);
+    RLog(@"openFile: %@ with fragment %@", RLogRedact(fullPath, @"[path]"), RLogRedact(fragment, [NSString stringWithFormat:@"[%@ characters]", @(fragment.length)]));
     NSURL *url;
     BOOL shouldOfferToPickAppOnError = NO;
     if (fragment) {

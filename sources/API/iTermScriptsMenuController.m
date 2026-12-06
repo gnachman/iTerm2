@@ -545,7 +545,7 @@ NS_ASSUME_NONNULL_BEGIN
 }
 
 - (void)didFindScriptArchive:(NSString *)file autolaunch:(BOOL)autolaunch {
-    RLog(@"didFindScriptArchive:%@ autolaunch:%@", file, @(autolaunch));
+    RLog(@"didFindScriptArchive:%@ autolaunch:%@", RLogRedact(file, @"[path]"), @(autolaunch));
     static NSMutableSet<NSString *> *alreadyFound;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
@@ -764,7 +764,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)importDidFinishWithErrorMessage:(nullable NSString *)errorMessage
                                location:(NSURL *)location
                             originalURL:(NSURL *)url {
-    RLog(@"error=%@ location=%@ url=%@", errorMessage, location, url);
+    RLog(@"error=%@ location=%@ url=%@", errorMessage, RLogRedact(location, @"[url]"), RLogRedact(url, @"[url]"));
     if (errorMessage) {
         const iTermWarningSelection selection = [iTermWarning showWarningWithTitle:errorMessage
                                                                            actions:@[ iTermLocalizedOK(), NSLocalizedStringWithDefaultValue(@"ScriptsMenu.TryAgain", nil, [NSBundle mainBundle], @"Try Again", @"Button to retry installing a script") ]
@@ -874,7 +874,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)launchScriptWithAbsolutePath:(NSString *)fullPath
                            arguments:(NSArray<NSString *> *)arguments
                   explicitUserAction:(BOOL)explicitUserAction {
-    RLog(@"launch path=%@ args=%@", fullPath, RLogRedact(arguments, @(arguments.count)));
+    RLog(@"launch path=%@ args=%@", RLogRedact(fullPath, @"[path]"), RLogRedact(arguments, @(arguments.count)));
     // If handed the inner main.py of a full-environment script (Foo/Foo/Foo.py) rather
     // than its container (Foo), resolve to the container. This happens when the script is
     // launched from a stale index (e.g. Open Quickly built before the environment was
@@ -883,7 +883,7 @@ NS_ASSUME_NONNULL_BEGIN
     // env script imported and then launched too soon showed ModuleNotFoundError.
     NSString *fullEnvContainer = [iTermAPIScriptLauncher fullEnvironmentContainerForMainPyPath:fullPath];
     if (fullEnvContainer) {
-        RLog(@"Redirecting main.py launch to full-environment container %@", fullEnvContainer);
+        RLog(@"Redirecting main.py launch to full-environment container %@", RLogRedact(fullEnvContainer, @"[path]"));
         fullPath = fullEnvContainer;
     }
     NSString *venv = [iTermAPIScriptLauncher environmentForScript:fullPath
@@ -891,7 +891,7 @@ NS_ASSUME_NONNULL_BEGIN
                                                     checkForSaved:YES];
     if (venv) {
         if (!explicitUserAction && ![iTermAPIHelper isEnabled]) {
-            RLog(@"Not launching %@ because the API is not enabled", fullPath);
+            RLog(@"Not launching %@ because the API is not enabled", RLogRedact(fullPath, @"[path]"));
             return;
         }
         if (![[NSFileManager defaultManager] homeDirectoryDotDir]) {
@@ -923,14 +923,14 @@ NS_ASSUME_NONNULL_BEGIN
             NSString *line = [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"ScriptsMenu.EnvMissingLaunch", nil, [NSBundle mainBundle], @"The Python environment for “%@” is missing (the shared runtime may have been deleted). Launch it from the Scripts menu to rebuild it.\n", @"Script Console message shown when a script's Python environment is missing at auto-launch"),
                               fullPath.lastPathComponent];
             [[iTermScriptHistoryEntry globalEntry] addOutput:line completion:^{}];
-            RLog(@"uv script %@ needs reprovision; not offering at non-explicit launch", fullPath);
+            RLog(@"uv script %@ needs reprovision; not offering at non-explicit launch", RLogRedact(fullPath, @"[path]"));
         }
         return;
     }
 
     if ([[fullPath pathExtension] isEqualToString:@"py"]) {
         if (!explicitUserAction && ![iTermAPIHelper isEnabled]) {
-            RLog(@"Not launching %@ because the API is not enabled", fullPath);
+            RLog(@"Not launching %@ because the API is not enabled", RLogRedact(fullPath, @"[path]"));
             return;
         }
         if (![[NSFileManager defaultManager] homeDirectoryDotDir]) {
@@ -1185,7 +1185,7 @@ NS_ASSUME_NONNULL_BEGIN
                                   picker:(iTermScriptTemplatePickerWindowController *)picker
                             dependencies:(NSArray<NSString *> *)dependencies
                            pythonVersion:(nullable NSString *)pythonVersion {
-    RLog(@"url=%@ deps=%@ pythonVersion=%@ selectedEnvironment=%@", url, dependencies, pythonVersion, @(picker.selectedEnvironment));
+    RLog(@"url=%@ deps=%@ pythonVersion=%@ selectedEnvironment=%@", RLogRedact(url, @"[url]"), dependencies, pythonVersion, @(picker.selectedEnvironment));
     if (picker.selectedEnvironment == iTermScriptEnvironmentPrivateEnvironment) {
         NSURL *folder = [NSURL fileURLWithPath:[self folderForFullEnvironmentSavePanelURL:url]];
         __block iTermProvisioningProgressWindowController *progress = nil;

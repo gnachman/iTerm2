@@ -2020,7 +2020,7 @@ static NSString *const iTermAPIFloatingPanesFirstAwarePythonVersion = @"2.26";
         subscriptions = _profileChangeSubscriptions;
     } else if (request.notificationType == ITMNotificationType_NotifyOnServerOriginatedRpc) {
         if (![self rpcNotificationRequestIsValid:request connectionKey:connectionKey]) {
-            RLog(@"RPC notification request invalid: %@", request);
+            RLog(@"RPC notification request invalid: %@", RLogRedact(request, @"[request]"));
             response.status = ITMNotificationResponse_Status_RequestMalformed;
             return response;
         }
@@ -2425,7 +2425,7 @@ static NSString *const iTermAPIFloatingPanesFirstAwarePythonVersion = @"2.26";
                                                    options:NSJSONReadingAllowFragments
                                                      error:&error];
         if (!value || error) {
-            RLog(@"JSON parsing error %@ for value in request %@", error, request);
+            RLog(@"JSON parsing error %@ for value in request %@", error, RLogRedact(request, @"[request]"));
             error = error ?: [NSError errorWithDomain:iTermAPIHelperErrorDomain
                                                  code:iTermAPIHelperErrorCodeInvalidJSON
                                              userInfo:nil];
@@ -2862,7 +2862,7 @@ static NSString *const iTermAPIFloatingPanesFirstAwarePythonVersion = @"2.26";
                                                options:NSJSONReadingAllowFragments
                                                  error:&error];
     if (!value || error) {
-        RLog(@"JSON parsing error %@ for value in request %@", error, request);
+        RLog(@"JSON parsing error %@ for value in request %@", error, RLogRedact(request, @"[request]"));
         ITMSetPropertyResponse *response = [[ITMSetPropertyResponse alloc] init];
         response.status = ITMSetPropertyResponse_Status_InvalidValue;
         handler(response);

@@ -439,7 +439,7 @@ static BOOL NSStringIsValidURLScheme(NSString *scheme) {
         // See issue 13063.
         NSString *encodedQueryParam = [queryParam stringByAddingPercentEncodingWithAllowedCharacters:charset];
         if (!encodedQueryParam) {
-            RLog(@"Query param %@ could not be percent-encoded", queryParam);
+            RLog(@"Query param %@ could not be percent-encoded", RLogRedact(queryParam, [NSString stringWithFormat:@"[%@ characters]", @(queryParam.length)]));
             *stop = YES;
             failed = YES;
             return;

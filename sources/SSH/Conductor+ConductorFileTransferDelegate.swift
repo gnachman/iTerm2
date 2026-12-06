@@ -133,12 +133,12 @@ extension Conductor: ConductorFileTransferDelegate {
                                  cancellation: Cancellation?,
                                  destination: URL,
                                  completionNote: String?) async throws -> DownloadType {
-        RLog("Download of \(remoteFile.absolutePath) requested")
+        RLog("Download of \(redacted: remoteFile.absolutePath, or: "[path]") requested")
         await Conductor.downloadSemaphore.wait()
-        RLog("Download of \(remoteFile.absolutePath) beginning")
+        RLog("Download of \(redacted: remoteFile.absolutePath, or: "[path]") beginning")
         defer {
             Task {
-                RLog("Download of \(remoteFile.absolutePath) completely finished")
+                RLog("Download of \(redacted: remoteFile.absolutePath, or: "[path]") completely finished")
                 await Conductor.downloadSemaphore.signal()
             }
         }
@@ -202,10 +202,10 @@ extension Conductor: ConductorFileTransferDelegate {
                 try await state.addTask(conductor: self)
             }
             if let cancellation, cancellation.canceled {
-                RLog("Download of \(remoteFile.absolutePath) throwing")
+                RLog("Download of \(redacted: remoteFile.absolutePath, or: "[path]") throwing")
                 throw SSHEndpointException.transferCanceled
             }
-            RLog("Download of \(remoteFile.absolutePath) finished normally")
+            RLog("Download of \(redacted: remoteFile.absolutePath, or: "[path]") finished normally")
             try state.content.write(to: destination)
         } catch {
             // The Downloads menu lists the transfer until it is told how it ended (F-714). A

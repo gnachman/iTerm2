@@ -205,7 +205,7 @@ class iTermUvProvisioner: NSObject {
             for entry in entries where entry.hasPrefix(".uv-install-") {
                 let path = (binDir as NSString).appendingPathComponent(entry)
                 try? fm.removeItem(atPath: path)
-                RLog("uv: removed orphaned install temp \(path)")
+                RLog("uv: removed orphaned install temp \(redacted: path, or: "[path]")")
             }
         }
     }
@@ -719,7 +719,7 @@ class iTermUvProvisioner: NSObject {
             text = "A script was written for Python \(fromMinor), which is no longer available, "
                 + "so it now uses Python \(to). " + caveat
         }
-        RLog("uv: \(text)")
+        RLog("uv: \(redacted: text, or: "[\(text.count) characters]")")
         // Console-only, per the design: the ONE user-facing modal is the consolidated
         // predictive warning shown at startup (iTermScriptsMenuController). Showing a
         // per-script modal here too meant a user with N affected scripts saw N+1 modals,

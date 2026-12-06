@@ -219,14 +219,14 @@ NSString *const iTermAPIServerConnectionClosed = @"iTermAPIServerConnectionClose
     NSString *lockPath = [iTermAPIServer unixSocketLockPath];
     int fd = open(lockPath.UTF8String, O_RDWR | O_CREAT | O_CLOEXEC, S_IRUSR | S_IWUSR);
     if (fd < 0) {
-        RLog(@"Failed to open API socket lock file %@: %s", lockPath, strerror(errno));
+        RLog(@"Failed to open API socket lock file %@: %s", RLogRedact(lockPath, @"[path]"), strerror(errno));
         return NO;
     }
     if (flock(fd, LOCK_EX | LOCK_NB) != 0) {
         RLog(@"Failed to acquire API socket lock at %@ (%s). Another iTerm2 "
              @"instance appears to be using this application-support directory; "
              @"refusing to start the API server to avoid clobbering its socket.",
-             lockPath, strerror(errno));
+             RLogRedact(lockPath, @"[path]"), strerror(errno));
         close(fd);
         return NO;
     }

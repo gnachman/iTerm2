@@ -116,7 +116,7 @@ static BOOL iTermGraphEncoderIsPlainPropertyList(id obj, int depth) {
     NSError *error;
     NSData *data = [NSData it_dataWithSecurelyArchivedObject:plist error:&error];
     if (error) {
-        RLog(@"Failed to serialize property list %@: %@", plist, error);
+        RLog(@"Failed to serialize property list %@: %@", RLogRedact(plist, @"[value]"), error);
         return NO;
     }
     _pod[key] = data;

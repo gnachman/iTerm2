@@ -395,7 +395,7 @@ NSString *const iTermScriptMetadataName = @"metadata.json";
                                     from:(NSString *)from
                                       to:(NSString *)to
                               completion:(void (^)(NSError *))completion {
-    RLog(@"status=%@ from=%@ to=%@", errorStatus, from, to);
+    RLog(@"status=%@ from=%@ to=%@", errorStatus, RLogRedact(from, @"[path]"), RLogRedact(to, @"[path]"));
     [[NSFileManager defaultManager] removeItemAtPath:to error:nil];
     if (errorStatus != nil) {
         // Any non-nil error means provisioning did not finish. Never fall through to

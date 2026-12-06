@@ -119,13 +119,13 @@ class QuickLookHelper: NSResponder, QLPreviewPanelDataSource, QLPreviewPanelDele
             let tempFileUrl = tempDirectory.appendingPathComponent(finalFilename)
             
             try data.write(to: tempFileUrl)
-            RLog("Downloaded \(url) to \(tempFileUrl)")
+            RLog("Downloaded \(redacted: url, or: "[url]") to \(redacted: tempFileUrl, or: "[path]")")
             return tempFileUrl
         } catch is CancellationError {
-            RLog("Download cancelled for \(url)")
+            RLog("Download cancelled for \(redacted: url, or: "[url]")")
             return nil
         } catch {
-            RLog("Failed to download \(url): \(error)")
+            RLog("Failed to download \(redacted: url, or: "[url]"): \(error)")
             return nil
         }
     }

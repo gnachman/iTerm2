@@ -99,7 +99,7 @@
 - (unsigned int)codeForURL:(NSURL *)url withParams:(NSString *)params {
     @synchronized (self) {
         if (!url.absoluteString || !params) {
-            RLog(@"codeForURL:%@ withParams:%@ returning 0 because of nil value", RLogRedact(url.absoluteString, url.it_redactedDescription), params);
+            RLog(@"codeForURL:%@ withParams:%@ returning 0 because of nil value", RLogRedact(url.absoluteString, url.it_redactedDescription), RLogRedact(params, params ? @"[params]" : @"(null)"));
             return 0;
         }
         iTermTuple<NSString *, NSString *> *key = [iTermTuple tupleWithObject:url.absoluteString andObject:params];
@@ -242,7 +242,7 @@ static NSString *iTermURLStoreGetParamForKey(NSString *params, NSString *key) {
             }
             NSURL *url = [NSURL URLWithString:key.firstObject];
             if (url == nil) {
-                RLog(@"Bogus key not a URL: %@", url);
+                RLog(@"Bogus key not a URL: %@", RLogRedact(url, @"[url]"));
                 return;
             }
             self->_store[key] = obj;
