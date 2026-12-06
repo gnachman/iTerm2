@@ -866,3 +866,9 @@ Bug Fixes:
   size on Retina displays, so programs that
   sized images from it drew them too small.
   Issue 13267.
+- Settings from versions before Control had
+  separate left and right remappings made
+  iTerm2 think Control was remapped, so it
+  intercepted every keystroke while active.
+  Resetting modifier remapping to its defaults
+  now also stops the interception.
