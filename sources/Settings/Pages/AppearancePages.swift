@@ -403,8 +403,13 @@ final class AppearanceDimmingPage: SettingsPage {
                                              defaultValue: "Dimming amount:",
                                              comment: "Label of the slider for how much inactive sessions are dimmed"),
                      .slider(.splitPaneDimmingAmount, range: 0.01...0.6)
-                        .sliderLabels(LocalizedStringResource("Settings.Appearance.Dimming.Less", defaultValue: "Less", comment: "Left end of the dimming amount slider"),
-                                      LocalizedStringResource("Settings.Appearance.Dimming.More", defaultValue: "More", comment: "Right end of the dimming amount slider"))
+                        // The amount of dimming: little at the left, a lot at the right.
+                        .sliderLabels(LocalizedStringResource("Settings.Appearance.Dimming.RegularBrightness",
+                                                              defaultValue: "Regular Brightness",
+                                                              comment: "Left end of the dimming amount slider: inactive sessions are barely dimmed"),
+                                      LocalizedStringResource("Settings.Appearance.Dimming.VeryDim",
+                                                              defaultValue: "Very Dim",
+                                                              comment: "Right end of the dimming amount slider: inactive sessions are dimmed a lot"))
                         .toolTip(LocalizedStringResource("Settings.Appearance.Dimming.AmountToolTip",
                                                          defaultValue: "Inactive sessions get dimmed to help find the active session.",
                                                          comment: "Tooltip of the dimming amount slider"))

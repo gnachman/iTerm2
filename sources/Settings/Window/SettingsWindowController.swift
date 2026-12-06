@@ -424,7 +424,7 @@ final class SettingsWindowController: NSWindowController {
     /// setting.
     func reveal(_ result: SettingsSearchResult) {
         sidebar.select(identifierPath: result.identifierPath)
-        content.reveal(result)
+        content.reveal(result, query: sidebar.query)
     }
 
     // MARK: Find
@@ -652,7 +652,8 @@ final class SettingsSidebarViewController: NSViewController, NSOutlineViewDataSo
     var search: SettingsSearching?
     var didChooseResult: ((SettingsSearchResult) -> Void)?
     var isSearching: Bool { !query.isEmpty }
-    private var query: String {
+    /// What's being searched for.
+    var query: String {
         searchField.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
@@ -1825,7 +1826,7 @@ final class SettingsContentViewController: NSViewController {
 
     /// Highlights a search result on the page shown (SettingsWindowController.reveal shows it
     /// first). A placeholder's button opens the classic window to the setting instead of the page.
-    func reveal(_ result: SettingsSearchResult) {
+    func reveal(_ result: SettingsSearchResult, query: String) {
         guard place?.identifier == result.identifierPath.last else {
             return
         }
@@ -1833,6 +1834,8 @@ final class SettingsContentViewController: NSViewController {
             if let binding = result.bindingIdentifier {
                 page.highlight(nodeIdentifier: binding)
             }
+            // A page with a search of its own (Advanced) searches for the same thing.
+            page.revealSearchResult(key: result.key, query: query)
         } else if let placeholder = current as? SettingsPlaceholderViewController {
             // With whichever profile is chosen when the button is pressed.
             placeholder.openClassic = { [weak self] in

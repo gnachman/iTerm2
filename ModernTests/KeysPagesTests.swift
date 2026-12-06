@@ -52,4 +52,21 @@ final class KeysPagesTests: XCTestCase {
         form.refresh(in: context)
         XCTAssertTrue(reset.isEnabled)
     }
+
+    /// A remapped key's title stands out, as in the classic window.
+    func testRemappedKeyTitleIsHighlighted() throws {
+        let context = FakeSettingsConditionContext()
+        let leftControl = SettingReference(GlobalKey<Int>.leftControl)
+        context.values[leftControl] = 11
+        let form = SettingsFormRenderer(context: context).render(KeysRemapModifiersPage().define())
+        form.refresh(in: context)
+        let popup = try XCTUnwrap(form.control(for: leftControl))
+        let title = try XCTUnwrap(popup.superview?.superview?.subviews.compactMap { $0 as? NSTextField }.first {
+            $0.stringValue.hasPrefix("Remap left control")
+        })
+        XCTAssertEqual(title.textColor, .labelColor)
+        context.values[leftControl] = 12
+        form.refresh(in: context)
+        XCTAssertEqual(title.textColor, NSColor.it_blue())
+    }
 }

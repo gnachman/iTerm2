@@ -303,6 +303,9 @@ struct SettingsNode {
     var help: SettingsHelp?
     var enabledConditions = [SettingsEnabledCondition]()
     var visibleCondition: SettingsCondition?
+    /// When the control's title is shown highlighted, as the classic window shows a modifier
+    /// key that's remapped (titleHighlighted(when:)).
+    var titleHighlightCondition: SettingsCondition?
     var refinements = [Refinement]()
     /// Shown beside a section's rows, at the right of its box (see beside(_:)).
     var beside = [SettingsNode]()
@@ -351,6 +354,8 @@ struct SettingsNode {
     var toolTip: SettingsText?
     /// A stable name for a node with no setting (a button, a custom view), for search and tests.
     var identifier: String?
+    /// A group whose buttons share one row (buttons(_:)).
+    var sideBySide = false
     /// The names of this control's outlets in the classic window's nib (XIB mode only): the
     /// control, its label, and its help button.
     var xibOutlet: String?
@@ -493,6 +498,13 @@ extension SettingsNode {
 
     static func group(_ children: [SettingsNode]) -> Self {
         Self(.group(children))
+    }
+
+    /// Buttons side by side on one row, such as Export and Import.
+    static func buttons(_ children: [SettingsNode]) -> Self {
+        var node = Self(.group(children))
+        node.sideBySide = true
+        return node
     }
 
     /// `children` if `condition` holds when the page is defined (a feature flag, an OS version);
@@ -851,6 +863,12 @@ extension SettingsNode {
     func toolTip(_ text: LocalizedStringResource) -> Self { with { $0.toolTip = .localized(text) } }
 
     func id(_ identifier: String) -> Self { with { $0.identifier = identifier } }
+
+    /// Shows the title of this control (its row's, when it's a row's only control) highlighted
+    /// while `condition` holds, such as when it isn't what it is by default.
+    func titleHighlighted(when condition: SettingsCondition) -> Self {
+        with { $0.titleHighlightCondition = condition }
+    }
 
     /// The names of this control's outlets in the classic window's nib (XIB mode only).
     func xib(_ outlet: String, label: String? = nil, helpButton: String? = nil, stepper: String? = nil) -> Self {

@@ -434,6 +434,11 @@ extension SettingsPageViewController: PageContext {
 
     /// Scrolls to the row with this node or binding (SettingsBinding.identifier) and highlights
     /// it for a moment, as when it's chosen from search results.
+    /// Tells the page what a search found on it and what was searched for.
+    func revealSearchResult(key: String, query: String) {
+        page.revealSearchResult(key: key, query: query, context: self)
+    }
+
     func highlight(nodeIdentifier: String) {
         _ = view
         guard let control = form?.control(forNodeIdentifier: nodeIdentifier) else {

@@ -52,7 +52,8 @@ final class ProfilesSmartSelectionPage: SettingsPage {
 /// their controls, and the selected rule and the playground below.
 final class SmartSelectionEditor: NSView, SettingsFormCustomView, SettingsFormStretchingView, SmartSelectionDelegate {
     static let setting = SettingReference(scope: .profile, name: KEY_SMART_SELECTION_RULES)
-    private static let rulesHeight: CGFloat = 200
+    /// How many rules show at once.
+    private static let visibleRules = 5
 
     private weak var context: SettingsNodeContext?
     private let controller = SmartSelectionController(windowNibName: "SmartSelectionPanel")
@@ -67,6 +68,22 @@ final class SmartSelectionEditor: NSView, SettingsFormCustomView, SettingsFormSt
         controller.delegate = self
         loadPanel()
         heightAnchor.constraint(equalToConstant: panelLayout?.height ?? 0).isActive = true
+    }
+
+    /// The height of a scrolling table showing `rows` rows, with its header and border.
+    private static func height(of scrollView: NSScrollView, rows: Int) -> CGFloat {
+        guard let table = scrollView.documentView as? NSTableView else {
+            return scrollView.frame.height
+        }
+        let header = table.headerView?.frame.height ?? 0
+        let rowsHeight = CGFloat(rows) * (table.rowHeight + table.intercellSpacing.height)
+        let content = NSSize(width: scrollView.frame.width, height: header + rowsHeight)
+        return NSScrollView.frameSize(forContentSize: content,
+                                      horizontalScrollerClass: nil,
+                                      verticalScrollerClass: nil,
+                                      borderType: scrollView.borderType,
+                                      controlSize: .regular,
+                                      scrollerStyle: scrollView.scrollerStyle).height
     }
 
     required init?(coder: NSCoder) {
@@ -154,7 +171,7 @@ final class SmartSelectionEditor: NSView, SettingsFormCustomView, SettingsFormSt
         content.addSubview(detail)
         addSubview(content)
         self.content = content
-        panelLayout = EmbeddedPanelLayout(content: content, list: rules, listHeight: Self.rulesHeight,
+        panelLayout = EmbeddedPanelLayout(content: content, list: rules, listHeight: Self.height(of: rules, rows: Self.visibleRules),
                                           detail: detail, detailInset: form?.frame.minX ?? 0, bar: bar)
     }
 

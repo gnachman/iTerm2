@@ -863,6 +863,22 @@ static void iTermAdvancedSettingsSaveSecureString(NSDictionary *dict, NSString *
     }];
 }
 
+- (void)revealAdvancedSettingWithIdentifier:(NSString *)identifier query:(NSString *)query {
+    DLog(@"Reveal %@ for query %@", identifier, query);
+    // The view, and so the search field, may not be loaded yet.
+    [self view];
+    _searchField.stringValue = query;
+    _excludeDefaults.state = NSControlStateValueOff;
+    _filteredAdvancedSettings = nil;
+    [_tableView reloadData];
+    const NSUInteger index = [self indexOfIdentifier:identifier];
+    if (index == NSNotFound) {
+        return;
+    }
+    [_tableView selectRowIndexes:[NSIndexSet indexSetWithIndex:index] byExtendingSelection:NO];
+    [_tableView scrollRowToVisible:index];
+}
+
 - (NSView *)searchableViewControllerRevealItemForDocument:(iTermPreferencesSearchDocument *)document
                                                  forQuery:(NSString *)query
                                             willChangeTab:(BOOL *)willChangeTab {

@@ -91,6 +91,11 @@ protocol SettingsPage: AnyObject {
     /// Settings changed. Controls are updated without this; implement it for content derived from
     /// settings, such as a warning or a custom view.
     func settingsDidChange(_ settings: Set<SettingReference>, context: PageContext)
+
+    /// A search found something on this page that isn't a control the page's form shows (`key`
+    /// is its identifier in the search index), looking for `query`. A page with a search of its
+    /// own implements this.
+    func revealSearchResult(key: String, query: String, context: PageContext)
 }
 
 extension SettingsPage {
@@ -99,6 +104,7 @@ extension SettingsPage {
     func commitPendingEdits(context: PageContext) {}
     func profileDidChange(context: PageContext) {}
     func settingsDidChange(_ settings: Set<SettingReference>, context: PageContext) {}
+    func revealSearchResult(key: String, query: String, context: PageContext) {}
 }
 
 /// Where a page that hasn't been converted yet is in the classic Settings window, so the new

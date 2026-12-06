@@ -12,7 +12,7 @@ final class GeneralPagesTests: XCTestCase {
     func testPagesValidate() {
         for page in [GeneralClosingPage(), GeneralSoftwareUpdatePage(), GeneralExperimentalPage(),
                      GeneralSelectionPage(), GeneralTmuxPage(), GeneralWindowPage(),
-                     GeneralStartupPage(), GeneralMagicPage()] as [SettingsPage] {
+                     GeneralStartupPage(), GeneralMagicPage(), GeneralSettingsPage()] as [SettingsPage] {
             XCTAssertEqual(page.define().validate(), [], "\(type(of: page))")
         }
     }
@@ -171,11 +171,45 @@ final class GeneralPagesTests: XCTestCase {
         context.values[SettingReference(GlobalKey<String>.customScriptsFolder)] = "/tmp"
         let form = SettingsFormRenderer(context: context).render(GeneralMagicPage().define())
         form.refresh(in: context)
-        let folder = try XCTUnwrap(form.control(forNodeIdentifier: "general.magic.customScriptsFolder") as? ScriptsFolderField)
+        let folder = try XCTUnwrap(form.control(forNodeIdentifier: "general.magic.customScriptsFolder") as? SettingsFolderField)
         XCTAssertEqual(folder.path, "/tmp")
         XCTAssertNil(folder.isValidShown, "No verdict on a folder that isn't used")
         context.values[SettingReference(GlobalKey<Bool>.useCustomScriptsFolder)] = true
         form.refresh(in: context)
         XCTAssertNotNil(folder.isValidShown)
+    }
+
+    /// Saving to the custom folder is offered only for a folder that can be saved to, and the
+    /// save menu shows “Manually” until a choice is made.
+    func testSaveChanges() throws {
+        let context = FakeSettingsConditionContext()
+        context.values[SettingReference(GlobalKey<Bool>.loadPrefsFromCustomFolder)] = true
+        context.values[SettingReference(GlobalKey<Bool>.noSyncNeverRemindPrefsChangesLostForFile)] = false
+        let form = SettingsFormRenderer(context: context).render(GeneralSettingsPage().define())
+        form.refresh(in: context)
+        let popup = try XCTUnwrap(form.control(forNodeIdentifier: "NoSyncNeverRemindPrefsChangesLostForFile_selection") as? NSPopUpButton)
+        let saveNow = try XCTUnwrap(form.control(forNodeIdentifier: "general.settings.saveNow") as? NSButton)
+        XCTAssertEqual(popup.selectedTag(), 1)
+        XCTAssertFalse(popup.isEnabled)
+        XCTAssertFalse(saveNow.isEnabled)
+
+        context.states = [GeneralSettingsPage.customFolderIsWritable]
+        form.refresh(in: context)
+        XCTAssertTrue(popup.isEnabled)
+        XCTAssertTrue(saveNow.isEnabled)
+        popup.selectItem(withTag: 0)
+        _ = popup.target?.perform(popup.action, with: popup)
+        XCTAssertEqual(context.values[SettingReference(GlobalKey<Bool>.noSyncNeverRemindPrefsChangesLostForFile)] as? Bool, true)
+        XCTAssertEqual(context.values[SettingReference(GlobalKey<Int>.noSyncNeverRemindPrefsChangesLostForFileSelection)] as? Int, 0)
+    }
+
+    /// Export and Import share a row.
+    func testBackupButtonsShareARow() throws {
+        let context = FakeSettingsConditionContext()
+        let form = SettingsFormRenderer(context: context).render(GeneralSettingsPage().define())
+        form.refresh(in: context)
+        let export = try XCTUnwrap(form.control(forNodeIdentifier: "general.settings.exportAll"))
+        let importButton = try XCTUnwrap(form.control(forNodeIdentifier: "general.settings.importAll"))
+        XCTAssertTrue(export.superview === importButton.superview)
     }
 }

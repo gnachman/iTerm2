@@ -104,7 +104,10 @@ final class KeysRemapModifiersPage: SettingsPage {
             .reduce(SettingsCondition.always) { $0 && $1 }
         return [
             .section(Self.keys.map { entry in
-                .row(entry.label, .popup(entry.key, Self.items).onChange(Self.startRemapping))
+                .row(entry.label, .popup(entry.key, Self.items)
+                    .onChange(Self.startRemapping)
+                    // Remapped keys stand out, as in the classic window.
+                    .titleHighlighted(when: !.setting(entry.key, .equals(entry.unremapped))))
             } + [
                 .button(LocalizedStringResource("Settings.Keys.Remap.Reset",
                                                 defaultValue: "Reset to Defaults",

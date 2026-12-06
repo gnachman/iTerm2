@@ -24,7 +24,7 @@ enum SettingsNavigation {
             .page(GeneralSoftwareUpdatePage.self),
             .page(GeneralSelectionPage.self),
             .page(GeneralWindowPage.self),
-            classic("general.settings", LocalizedStringResource("Settings.Navigation.General.Settings", defaultValue: "Settings", comment: "Title of General › Settings, about where settings are stored in the Settings sidebar"), .setting("LoadPrefsFromCustomFolder")),
+            .page(GeneralSettingsPage.self),
             .page(GeneralTmuxPage.self),
             .page(GeneralExperimentalPage.self),
         ]),

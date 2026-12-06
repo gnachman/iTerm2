@@ -36,6 +36,26 @@ final class GeneralMagicPage: SettingsPage {
 
     init() {}
 
+    /// The custom scripts folder. Scripts are looked for again once typing ends, not as each
+    /// character is typed, since a partial path such as “/” would start a very slow search.
+    private static var scriptsFolder: SettingsFolderField.Configuration {
+        SettingsFolderField.Configuration(
+            setting: SettingReference(GlobalKey<String>.customScriptsFolder),
+            accessibilityName: String(localized: "Settings.General.Magic.CustomScriptsFolderName",
+                                      defaultValue: "Custom folder for Python API scripts",
+                                      comment: "VoiceOver name of the field holding the custom scripts folder"),
+            isValid: { FileManager.default.customScriptsFolderIsValid($0) },
+            validDescription: String(localized: "Settings.General.Magic.ScriptsFolderValid",
+                                     defaultValue: "Scripts can be kept in this folder.",
+                                     comment: "VoiceOver description of the check mark beside a usable custom scripts folder"),
+            invalidDescription: String(localized: "Settings.General.Magic.ScriptsFolderInvalid",
+                                       defaultValue: "Scripts can’t be kept in this folder.",
+                                       comment: "VoiceOver description of the warning beside an unusable custom scripts folder"),
+            didFinishChanging: { _ in
+                NotificationCenter.default.post(name: .iTermScriptsFolderDidChange, object: nil)
+            })
+    }
+
     private static func metalSettingsDidChange(_ context: SettingsNodeContext) {
         NotificationCenter.default.post(name: .iTermMetalSettingsDidChange, object: nil)
     }
@@ -125,7 +145,7 @@ final class GeneralMagicPage: SettingsPage {
                         let folder = context.value(of: SettingReference(GlobalKey<String>.customScriptsFolder)) as? String ?? ""
                         if context.value(of: SettingReference(GlobalKey<Bool>.useCustomScriptsFolder)) as? Bool == true,
                            folder.isEmpty {
-                            ScriptsFolderField.chooseFolder(context: context)
+                            SettingsFolderField.chooseFolder(Self.scriptsFolder, context: context)
                         } else {
                             NotificationCenter.default.post(name: .iTermScriptsFolderDidChange, object: nil)
                         }
@@ -133,7 +153,7 @@ final class GeneralMagicPage: SettingsPage {
                     .refinedBy([
                         .custom(id: "general.magic.customScriptsFolder",
                                 edits: [SettingReference(GlobalKey<String>.customScriptsFolder)]) { _ in
-                            ScriptsFolderField()
+                            SettingsFolderField(Self.scriptsFolder)
                         },
                     ]),
             ]),
@@ -237,135 +257,5 @@ final class GeneralMagicPage: SettingsPage {
                           .enableRendezvous),
             ]),
         ]
-    }
-}
-
-/// The custom scripts folder: its path, whether scripts can be kept there, and a button to choose
-/// it. Scripts are looked for again once editing ends, not as each character is typed, since a
-/// partial path such as “/” would start a very slow search.
-final class ScriptsFolderField: NSView, SettingsFormCustomView, NSTextFieldDelegate {
-    private static let setting = SettingReference(GlobalKey<String>.customScriptsFolder)
-    private let field = NSTextField()
-    private let status = NSImageView()
-    private let browse = NSButton()
-    private weak var context: SettingsNodeContext?
-    private var edited = false
-
-    init() {
-        super.init(frame: .zero)
-        translatesAutoresizingMaskIntoConstraints = false
-        field.translatesAutoresizingMaskIntoConstraints = false
-        field.delegate = self
-        field.setAccessibilityLabel(String(localized: "Settings.General.Magic.CustomScriptsFolderName",
-                                           defaultValue: "Custom folder for Python API scripts",
-                                           comment: "VoiceOver name of the field holding the custom scripts folder"))
-        field.setContentHuggingPriority(.init(200), for: .horizontal)
-        status.translatesAutoresizingMaskIntoConstraints = false
-        browse.translatesAutoresizingMaskIntoConstraints = false
-        browse.bezelStyle = .rounded
-        browse.title = String(localized: "Settings.General.Magic.Browse",
-                              defaultValue: "Browse",
-                              comment: "Button that picks the custom scripts folder")
-        browse.target = self
-        browse.action = #selector(browse(_:))
-        browse.setContentHuggingPriority(.required, for: .horizontal)
-        let stack = NSStackView(views: [field, status, browse])
-        stack.orientation = .horizontal
-        stack.alignment = .centerY
-        stack.spacing = 6
-        stack.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(stack)
-        NSLayoutConstraint.activate([
-            stack.leadingAnchor.constraint(equalTo: leadingAnchor),
-            stack.trailingAnchor.constraint(equalTo: trailingAnchor),
-            stack.topAnchor.constraint(equalTo: topAnchor),
-            stack.bottomAnchor.constraint(equalTo: bottomAnchor),
-            status.widthAnchor.constraint(equalToConstant: 16),
-            status.heightAnchor.constraint(equalToConstant: 16),
-            field.widthAnchor.constraint(greaterThanOrEqualToConstant: 200),
-        ])
-    }
-
-    required init?(coder: NSCoder) {
-        it_fatalError("init(coder:) has not been implemented")
-    }
-
-    /// Test hooks.
-    var path: String { field.stringValue }
-    var isValidShown: Bool? {
-        status.isHidden ? nil : status.image?.accessibilityDescription == Self.validDescription
-    }
-
-    private static var validDescription: String {
-        String(localized: "Settings.General.Magic.ScriptsFolderValid",
-               defaultValue: "Scripts can be kept in this folder.",
-               comment: "VoiceOver description of the check mark beside a usable custom scripts folder")
-    }
-
-    func refresh(in context: SettingsNodeContext, enabled: Bool) {
-        self.context = context
-        field.isEnabled = enabled
-        browse.isEnabled = enabled
-        if field.currentEditor() == nil {
-            field.stringValue = context.value(of: Self.setting) as? String ?? ""
-        }
-        updateStatus(enabled: enabled)
-    }
-
-    private func updateStatus(enabled: Bool) {
-        status.isHidden = !enabled
-        guard enabled else {
-            return
-        }
-        let valid = FileManager.default.customScriptsFolderIsValid(field.stringValue)
-        status.image = valid
-            ? NSImage(systemSymbolName: SFSymbol.checkmarkCircleFill.rawValue, accessibilityDescription: Self.validDescription)
-            : NSImage(systemSymbolName: SFSymbol.exclamationmarkTriangleFill.rawValue,
-                      accessibilityDescription: String(localized: "Settings.General.Magic.ScriptsFolderInvalid",
-                                                       defaultValue: "Scripts can’t be kept in this folder.",
-                                                       comment: "VoiceOver description of the warning beside an unusable custom scripts folder"))
-        status.contentTintColor = valid ? .systemGreen : .systemYellow
-        status.toolTip = status.image?.accessibilityDescription
-    }
-
-    func controlTextDidChange(_ obj: Notification) {
-        context?.set(field.stringValue, for: Self.setting)
-        edited = true
-        updateStatus(enabled: field.isEnabled)
-    }
-
-    func controlTextDidEndEditing(_ obj: Notification) {
-        if edited {
-            edited = false
-            NotificationCenter.default.post(name: .iTermScriptsFolderDidChange, object: nil)
-        }
-    }
-
-    @objc private func browse(_ sender: Any?) {
-        guard let context else {
-            return
-        }
-        Self.chooseFolder(context: context)
-    }
-
-    /// Asks for a folder and, if one's chosen, stores it and has scripts looked for there.
-    static func chooseFolder(context: SettingsNodeContext) {
-        guard let window = context.window else {
-            return
-        }
-        // Finish any typing in the field first, or it would keep showing (and then store) that.
-        window.makeFirstResponder(nil)
-        let panel = NSOpenPanel()
-        panel.canChooseFiles = false
-        panel.canChooseDirectories = true
-        panel.allowsMultipleSelection = false
-        panel.beginSheetModal(for: window) { [weak context] response in
-            guard response == .OK, let context, let path = panel.url?.path else {
-                return
-            }
-            DLog("Choose custom scripts folder \(path)")
-            context.set(path, for: setting)
-            NotificationCenter.default.post(name: .iTermScriptsFolderDidChange, object: nil)
-        }
     }
 }

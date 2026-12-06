@@ -42,6 +42,9 @@ final class SettingsForm {
             if let condition = item.visit.visibleCondition {
                 result.formUnion(condition.dependencies)
             }
+            if let condition = item.visit.node.titleHighlightCondition {
+                result.formUnion(condition.dependencies)
+            }
             if let setting = item.visit.node.setting {
                 result.settings.insert(setting)
             }
@@ -133,7 +136,13 @@ final class SettingsFormItem {
         if let custom = control as? SettingsFormCustomView {
             custom.refresh(in: context, enabled: isEnabled)
         }
-        title?.textColor = isEnabled ? enabledTitleColor : .disabledControlTextColor
+        if !isEnabled {
+            title?.textColor = .disabledControlTextColor
+        } else if visit.node.titleHighlightCondition?.evaluate(in: context) == true {
+            title?.textColor = .it_blue()
+        } else {
+            title?.textColor = enabledTitleColor
+        }
         for label in secondaryLabels {
             label.textColor = isEnabled ? .secondaryLabelColor : .disabledControlTextColor
         }
@@ -430,6 +439,23 @@ private struct Builder {
     private mutating func addRows(for node: SettingsNode, to group: SettingsFormGroup, indent: CGFloat = 0) {
         checkSupported(node)
         switch node.kind {
+        case .group(let children) where node.sideBySide:
+            // One row of buttons, lined up with checkboxes.
+            _ = visit(for: node)
+            let row = addRow(to: group, title: nil, indent: indent)
+            for child in children {
+                checkSupported(child)
+                guard case .button = child.kind else {
+                    it_fatalError("\(Self.name(of: child)): only buttons can be side by side")
+                }
+                let item = makeItem(for: child, accessibilityLabel: nil)
+                row.items.append(item)
+                addTrailing(item, to: row)
+            }
+            row.view.trailing?.leadingAnchor.constraint(equalTo: row.view.leadingAnchor, constant: 10 + indent).isActive = true
+            for item in row.items {
+                item.hideable = [item.control]
+            }
         case .group(let children):
             _ = visit(for: node)
             for child in children {
@@ -579,6 +605,9 @@ private struct Builder {
             if let trailing = row.view.trailing {
                 if case .custom = node.kind {
                     // A custom view on a row of its own takes the row's width.
+                    trailing.leadingAnchor.constraint(equalTo: row.view.leadingAnchor, constant: 10 + indent).isActive = true
+                } else if item.control is SettingsFormRadioGroup {
+                    // Untitled radio buttons line up with checkboxes, under their section's header.
                     trailing.leadingAnchor.constraint(equalTo: row.view.leadingAnchor, constant: 10 + indent).isActive = true
                 } else if Self.stretches(item) {
                     // So does a text field with no title (one a checkbox turns on), starting at
@@ -1587,8 +1616,10 @@ private struct Builder {
                         // Beside the title's first line, even when it wraps.
                         leading.firstBaselineAnchor.constraint(equalTo: title.firstBaselineAnchor),
                         leading.topAnchor.constraint(greaterThanOrEqualTo: rowView.topAnchor, constant: 8),
-                        // The label's text inset makes up the rest of a native checkbox's gap.
-                        title.leadingAnchor.constraint(equalTo: leading.trailingAnchor, constant: 3),
+                        // A native checkbox's gap between box and title. The box's alignment
+                        // rect is narrower than what it draws, and the label's text inset makes
+                        // up the rest.
+                        title.leadingAnchor.constraint(equalTo: leading.trailingAnchor, constant: 6),
                     ]
                 }
             } else {

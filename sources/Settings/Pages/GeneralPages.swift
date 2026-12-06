@@ -381,37 +381,42 @@ final class GeneralWindowPage: SettingsPage {
 
     func define() -> [SettingsNode] {
         [
-            .section([
+            .section(LocalizedStringResource("Settings.General.Window.PlacementHeader",
+                                             defaultValue: "New Window Placement",
+                                             comment: "Header of the choice of where new windows go"), [
                 // In the classic window's order (iTermWindowPlacement's values).
-                .row(LocalizedStringResource("Settings.General.Window.Placement",
-                                             defaultValue: "New window placement:",
-                                             comment: "Label of the choice of where new windows go"),
-                     .popup(.windowPlacement, [
-                        .item(LocalizedStringResource("Settings.General.Window.PlacementPosition",
-                                                      defaultValue: "Remember the position of previously closed windows and use size from profile",
-                                                      comment: "Window placement: where windows were closed, sized by their profile"), tag: 3)
-                            .toolTip(LocalizedStringResource("Settings.General.Window.PlacementPositionToolTip",
-                                                             defaultValue: "When enabled, the locations of terminal windows are recorded when windows are closed. Later, when creating a new window, the window is placed in the same location (using the top left coordinate). The size is not saved; whatever rows and columns are specified in the window’s originating profile are used to compute the size.",
-                                                             comment: "Tooltip of the remember-position window placement")),
-                        .item(LocalizedStringResource("Settings.General.Window.PlacementSystem",
-                                                      defaultValue: "Let macOS decide the position of new windows and use size from profile",
-                                                      comment: "Window placement: where macOS puts them, sized by their profile"), tag: 0)
-                            .toolTip(LocalizedStringResource("Settings.General.Window.PlacementSystemToolTip",
-                                                             defaultValue: "When selected, macOS positions windows according to its whims. The window size comes from the rows and columns specified in the window’s originating profile.",
-                                                             comment: "Tooltip of the let-macOS-decide window placement")),
-                        .item(LocalizedStringResource("Settings.General.Window.PlacementSizeAndPosition",
-                                                      defaultValue: "Remember the size and position of previously closed windows",
-                                                      comment: "Window placement: where windows were closed, at the size they were"), tag: 2)
-                            .toolTip(LocalizedStringResource("Settings.General.Window.PlacementSizeAndPositionToolTip",
-                                                             defaultValue: "When enabled, the size and location of terminal windows are recorded when windows are closed. Later, when creating a new window, the recorded geometry is used instead of the size specified in the profile.",
-                                                             comment: "Tooltip of the remember-size-and-position window placement")),
-                        .item(LocalizedStringResource("Settings.General.Window.PlacementSmart",
-                                                      defaultValue: "Smart Window Placement",
-                                                      comment: "Window placement: where there's the most free space"), tag: 1)
-                            .toolTip(LocalizedStringResource("Settings.General.Window.PlacementSmartToolTip",
-                                                             defaultValue: "Smart window placement puts new windows where the most free space is available.",
-                                                             comment: "Tooltip of the smart window placement")),
-                     ], style: .radioButtons)),
+                .popup(.windowPlacement, [
+                    .item(LocalizedStringResource("Settings.General.Window.PlacementPosition",
+                                                  defaultValue: "Remember the position of previously closed windows and use size from profile",
+                                                  comment: "Window placement: where windows were closed, sized by their profile"), tag: 3)
+                        .toolTip(LocalizedStringResource("Settings.General.Window.PlacementPositionToolTip",
+                                                         defaultValue: "When enabled, the locations of terminal windows are recorded when windows are closed. Later, when creating a new window, the window is placed in the same location (using the top left coordinate). The size is not saved; whatever rows and columns are specified in the window’s originating profile are used to compute the size.",
+                                                         comment: "Tooltip of the remember-position window placement")),
+                    .item(LocalizedStringResource("Settings.General.Window.PlacementSystem",
+                                                  defaultValue: "Let macOS decide the position of new windows and use size from profile",
+                                                  comment: "Window placement: where macOS puts them, sized by their profile"), tag: 0)
+                        .toolTip(LocalizedStringResource("Settings.General.Window.PlacementSystemToolTip",
+                                                         defaultValue: "When selected, macOS positions windows according to its whims. The window size comes from the rows and columns specified in the window’s originating profile.",
+                                                         comment: "Tooltip of the let-macOS-decide window placement")),
+                    .item(LocalizedStringResource("Settings.General.Window.PlacementSizeAndPosition",
+                                                  defaultValue: "Remember the size and position of previously closed windows",
+                                                  comment: "Window placement: where windows were closed, at the size they were"), tag: 2)
+                        .toolTip(LocalizedStringResource("Settings.General.Window.PlacementSizeAndPositionToolTip",
+                                                         defaultValue: "When enabled, the size and location of terminal windows are recorded when windows are closed. Later, when creating a new window, the recorded geometry is used instead of the size specified in the profile.",
+                                                         comment: "Tooltip of the remember-size-and-position window placement")),
+                    .item(LocalizedStringResource("Settings.General.Window.PlacementSmart",
+                                                  defaultValue: "Smart Window Placement",
+                                                  comment: "Window placement: where there's the most free space"), tag: 1)
+                        .toolTip(LocalizedStringResource("Settings.General.Window.PlacementSmartToolTip",
+                                                         defaultValue: "Smart window placement puts new windows where the most free space is available.",
+                                                         comment: "Tooltip of the smart window placement")),
+                ], style: .radioButtons)
+                    .onBuild { view, _ in
+                        // VoiceOver names the radio group by its section.
+                        view.setAccessibilityLabel(String(localized: "Settings.General.Window.PlacementHeader",
+                                                          defaultValue: "New Window Placement",
+                                                          comment: "Header of the choice of where new windows go"))
+                    },
             ]),
             .section(LocalizedStringResource("Settings.General.Window.Resizing",
                                              defaultValue: "Resizing",
@@ -594,6 +599,212 @@ final class GeneralStartupPage: SettingsPage {
                     .visible(when: shown)
                     .attachedToPreviousRow()
             }),
+        ]
+    }
+}
+
+final class GeneralSettingsPage: SettingsPage {
+    static let identifier = "general.settings"
+    static let title = LocalizedStringResource("Settings.Navigation.General.Settings",
+                                               defaultValue: "Settings",
+                                               comment: "Title of General › Settings in the Settings sidebar")
+    static let scope = SettingReference.Scope.global
+
+    /// Settings load from a folder that can be saved to: not a URL, and usable.
+    static let customFolderIsWritable: SettingsStateID = {
+        let id = SettingsStateID("general.settings.customFolderIsWritable")
+        SettingsStateRegistry.shared.register(SettingsStateSource(id: id, read: {
+            let remote = iTermRemotePreferences.sharedInstance()
+            return remote.remoteLocationIsValid() && !remote.remoteLocationIsURL
+        }, changes: [NSNotification.Name(kPreferenceDidChangeFromOtherPanel), loadFromCustomFolderChanged]))
+        return id
+    }()
+
+    /// Choices made when quitting with unsaved settings write these settings straight to user
+    /// defaults: whether to load from the folder (noticed by key-value observing, said here) and
+    /// when to save (said by kPreferenceDidChangeFromOtherPanel). Either refreshes the page.
+    private static let loadFromCustomFolderChanged: Notification.Name = {
+        let name = Notification.Name("iTermSettingsLoadPrefsFromCustomFolderChanged")
+        loadFromCustomFolderObserver.observeKey(kPreferenceKeyLoadPrefsFromCustomFolder) {
+            NotificationCenter.default.post(name: name, object: nil)
+        }
+        return name
+    }()
+    private static let loadFromCustomFolderObserver = iTermUserDefaultsObserver()
+
+    init() {}
+
+    private static var customFolder: SettingsFolderField.Configuration {
+        SettingsFolderField.Configuration(
+            setting: SettingReference(GlobalKey<String>.prefsCustomFolder),
+            placeholder: String(localized: "Settings.General.Settings.CustomFolderPlaceholder",
+                                defaultValue: "Enter path to folder with settings",
+                                comment: "Placeholder of the empty field holding where settings load from"),
+            accessibilityName: String(localized: "Settings.General.Settings.CustomFolderName",
+                                      defaultValue: "Custom folder or URL for settings",
+                                      comment: "VoiceOver name of the field holding where settings load from"),
+            isValid: { _ in iTermRemotePreferences.sharedInstance().remoteLocationIsValid() },
+            validDescription: String(localized: "Settings.General.Settings.CustomFolderValid",
+                                     defaultValue: "Settings can be loaded from here.",
+                                     comment: "VoiceOver description of the check mark beside a usable settings folder or URL"),
+            invalidDescription: String(localized: "Settings.General.Settings.CustomFolderInvalid",
+                                       defaultValue: "Settings can’t be loaded from here.",
+                                       comment: "VoiceOver description of the warning beside an unusable settings folder or URL"),
+            didChange: { _ in
+                DLog("prefsCustomFolder did change")
+                iTermRemotePreferences.sharedInstance().customFolderChanged = true
+            })
+    }
+
+    /// Chose a folder on turning loading from one on: offers to copy the settings there.
+    private static func offerToCopySettings(window: NSWindow?) {
+        guard iTermRemotePreferences.sharedInstance().remoteLocationIsValid() else {
+            return
+        }
+        let selection = iTermWarning.show(withTitle: "",
+                                          actions: [iTermLocalizedCopy(),
+                                                    String(localized: "Settings.General.Settings.DontCopy",
+                                                           defaultValue: "Don’t Copy",
+                                                           comment: "Button declining to copy settings")],
+                                          accessory: nil,
+                                          identifier: nil,
+                                          silenceable: .kiTermWarningTypePersistent,
+                                          heading: String(localized: "Settings.General.Settings.CopyPrompt",
+                                                          defaultValue: "Copy local settings to custom folder now?",
+                                                          comment: "Prompt asking whether to copy local settings into the newly chosen custom settings folder"),
+                                          window: window)
+        if selection == .kiTermWarningSelection0 {
+            iTermRemotePreferences.sharedInstance().saveLocalUserDefaultsToRemotePrefs()
+        }
+    }
+
+    private static func show(problem message: String?, title: String, window: NSWindow?) {
+        guard let message else {
+            return
+        }
+        iTermWarning.show(withTitle: message,
+                          actions: [iTermLocalizedOK()],
+                          accessory: nil,
+                          identifier: nil,
+                          silenceable: .kiTermWarningTypePersistent,
+                          heading: title,
+                          window: window)
+    }
+
+    func define() -> [SettingsNode] {
+        let haveSelection = SettingReference(GlobalKey<Bool>.noSyncNeverRemindPrefsChangesLostForFile)
+        let selection = SettingReference(GlobalKey<Int>.noSyncNeverRemindPrefsChangesLostForFileSelection)
+        let writable = SettingsCondition.state(Self.customFolderIsWritable)
+        return [
+            .section([
+                .checkbox(LocalizedStringResource("Settings.General.Settings.LoadFromCustomFolder",
+                                                  defaultValue: "Load settings from a custom folder or URL",
+                                                  comment: "Checkbox: settings are loaded from a folder or URL of the user's choosing"),
+                          .loadPrefsFromCustomFolder)
+                    .onChange { context in
+                        // Just turned on with nowhere chosen: choose somewhere.
+                        guard context.value(of: SettingReference(GlobalKey<Bool>.loadPrefsFromCustomFolder)) as? Bool == true,
+                              (context.value(of: SettingReference(GlobalKey<String>.prefsCustomFolder)) as? String ?? "").isEmpty else {
+                            return
+                        }
+#if DEBUG
+                        if iTermPreferences.gitlabURLOnPasteboard() != nil {
+                            return
+                        }
+#endif
+                        SettingsFolderField.chooseFolder(Self.customFolder, context: context) { [weak context] chosen in
+                            guard chosen else {
+                                return
+                            }
+                            // Once the folder chooser has gone.
+                            DispatchQueue.main.async {
+                                Self.offerToCopySettings(window: context?.window)
+                            }
+                        }
+                    }
+                    .refinedBy([
+                        .custom(id: "general.settings.customFolder",
+                                edits: [SettingReference(GlobalKey<String>.prefsCustomFolder)]) { _ in
+                            SettingsFolderField(Self.customFolder)
+                        },
+                        .row(LocalizedStringResource("Settings.General.Settings.SaveChanges",
+                                                     defaultValue: "Save changes:",
+                                                     comment: "Label of when changed settings are saved to the custom folder"), [
+                            .popup(synthetic: "NoSyncNeverRemindPrefsChangesLostForFile_selection", .fixed([
+                                .item(LocalizedStringResource("Settings.General.Settings.SaveAutomatically",
+                                                              defaultValue: "Automatically",
+                                                              comment: "Save settings to the custom folder: as they change"), tag: 2),
+                                .item(LocalizedStringResource("Settings.General.Settings.SaveManually",
+                                                              defaultValue: "Manually",
+                                                              comment: "Save settings to the custom folder: only with Save Now"), tag: 1),
+                                .item(LocalizedStringResource("Settings.General.Settings.SaveWhenQuitting",
+                                                              defaultValue: "When Quitting",
+                                                              comment: "Save settings to the custom folder: when iTerm2 quits"), tag: 0),
+                            ]), get: { context in
+                                guard context.value(of: haveSelection) as? Bool == true else {
+                                    return 1
+                                }
+                                return context.value(of: selection) as? Int ?? 1
+                            }, set: { context, tag in
+                                context.set(true, for: haveSelection)
+                                context.set(tag, for: selection)
+                            }),
+                            .button(LocalizedStringResource("Settings.General.Settings.SaveNow",
+                                                            defaultValue: "Save Now",
+                                                            comment: "Button that saves settings to the custom folder"),
+                                    id: "general.settings.saveNow") { _ in
+                                iTermRemotePreferences.sharedInstance().saveLocalUserDefaultsToRemotePrefs()
+                            },
+                        ])
+                        // Saving is to a folder; a URL is only loaded from.
+                        .enabled(when: writable),
+                    ]),
+            ]),
+            .section(LocalizedStringResource("Settings.General.Settings.DataBackup",
+                                             defaultValue: "Data Backup",
+                                             comment: "Header of the buttons that export and import all settings and data"), [
+                .buttons([
+                    .button(LocalizedStringResource("Settings.General.Settings.ExportAll",
+                                                    defaultValue: "Export All Settings and Data…",
+                                                    comment: "Button that saves all settings and data to a file"),
+                            id: "general.settings.exportAll") { context in
+                        ImportExport.exportAll(window: context.window) { [weak context] message in
+                            Self.show(problem: message,
+                                      title: String(localized: "Settings.General.Settings.ProblemExporting",
+                                                    defaultValue: "Problem Exporting",
+                                                    comment: "Title of alert shown when exporting settings fails"),
+                                      window: context?.window)
+                        }
+                    },
+                    .button(LocalizedStringResource("Settings.General.Settings.ImportAll",
+                                                    defaultValue: "Import All Settings and Data…",
+                                                    comment: "Button that replaces all settings and data with ones from a file"),
+                            id: "general.settings.importAll") { context in
+                        Self.show(problem: ImportExport.importAll(),
+                                  title: String(localized: "Settings.General.Settings.ProblemImporting",
+                                                defaultValue: "Problem Importing",
+                                                comment: "Title of alert shown when importing settings fails"),
+                                  window: context.window)
+                    },
+                ]),
+            ]),
+            .section(LocalizedStringResource("Settings.General.Settings.Reset",
+                                             defaultValue: "Reset",
+                                             comment: "Header of the button that erases all settings and data"), [
+                // Lined up with the buttons above.
+                .buttons([
+                    .button(LocalizedStringResource("Settings.General.Settings.EraseAll",
+                                                    defaultValue: "Erase All Settings and Data…",
+                                                    comment: "Button that deletes all settings and data"),
+                            id: "general.settings.eraseAll") { context in
+                        Self.show(problem: ImportExport.eraseAll(window: context.window),
+                                  title: String(localized: "Settings.General.Settings.ProblemErasing",
+                                                defaultValue: "Problem Erasing Settings and Data",
+                                                comment: "Title of alert shown when erasing settings fails"),
+                                  window: context.window)
+                    },
+                ]),
+            ]),
         ]
     }
 }

@@ -186,14 +186,24 @@ final class AdvancedPage: SettingsPage {
                                                comment: "Title of the Advanced page in the Settings sidebar")
     static let scope = SettingReference.Scope.global
 
+    /// The editor shown, to search it.
+    private weak var controller: iTermAdvancedSettingsViewController?
+
     init() {}
+
+    /// Advanced has its own search field: it searches for what Settings searched for and shows
+    /// the setting found.
+    func revealSearchResult(key: String, query: String, context: PageContext) {
+        controller?.revealAdvancedSetting(withIdentifier: key, query: query)
+    }
 
     func define() -> [SettingsNode] {
         [
             .section([
-                .custom(id: "advanced.editor") { _ in
+                .custom(id: "advanced.editor") { [weak self] _ in
                     // Loads its view from its own nib when asked for it.
                     let controller = iTermAdvancedSettingsViewController()
+                    self?.controller = controller
                     return SettingsHostedEditor(viewController: controller) { container in
                         container.addSubview(controller.view)
                     }
