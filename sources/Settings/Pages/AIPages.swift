@@ -94,7 +94,8 @@ final class AIFeaturesPage: SettingsPage {
                           }),
                 .label(LocalizedStringResource("Settings.AI.Features.OfferSuggestionsNote",
                                                defaultValue: "When enabled, everything you type in the Composer will be shared with your AI provider.",
-                                               comment: "Warning that AI command suggestions share what's typed in the Composer")),
+                                               comment: "Warning that AI command suggestions share what's typed in the Composer"))
+                    .attachedToPreviousRow(),
             ]),
         ]
     }
@@ -539,7 +540,9 @@ final class AIGeneralPage: SettingsPage {
                                                comment: "Assurance about AI and privacy")),
                 .label(LocalizedStringResource("Settings.AI.General.AlwaysPrompted",
                                                defaultValue: "You will always be prompted before data is shared.",
-                                               comment: "Assurance about AI and privacy")),
+                                               comment: "Assurance about AI and privacy"))
+                    // One assurance, in two sentences.
+                    .attachedToPreviousRow(),
             ]),
             .section(LocalizedStringResource("Settings.AI.General.Model",
                                              defaultValue: "Model",
@@ -614,6 +617,18 @@ final class AIGeneralPage: SettingsPage {
                         .edits([SettingReference(GlobalKey<String>.aiOllamaEconomyModel)])
                         .enabled(when: allowed && .state(Self.ollamaHasModels)))
                     .visible(when: ollama),
+                .buttons([
+                    .button(LocalizedStringResource("Settings.AI.General.SetAPIKey",
+                                                    defaultValue: "Set API Key…",
+                                                    comment: "Button that asks for AI providers' API keys"),
+                            id: "general.ai.setAPIKey") { context in
+                        AISettingsActions.manageAPIKeys(window: context.window) {
+                            // Reading the keys warmed the cache the hint relies on.
+                            NotificationCenter.default.post(name: AIModelSettings.didChange, object: nil)
+                        }
+                    }
+                    .enabled(when: allowed),
+                ]),
                 .checkbox(LocalizedStringResource("Settings.AI.General.ZeroDataRetention",
                                                   defaultValue: "Enable “zero data retention” (send whole conversation every time)",
                                                   comment: "Checkbox: AI providers keep nothing, so each request sends the whole conversation"),
@@ -631,8 +646,8 @@ final class AIGeneralPage: SettingsPage {
                     }
                     .enabled(when: allowed),
                 .buttons([
-                    .button(LocalizedStringResource("Settings.AI.General.UpdateNow",
-                                                    defaultValue: "Update Now",
+                    .button(LocalizedStringResource("Settings.AI.General.UpdateAIModels",
+                                                    defaultValue: "Update AI Models",
                                                     comment: "Button that checks for a newer list of AI models"),
                             id: "general.ai.updateNow") { context in
                         AISettingsActions.updateModels(window: context.window) {}
@@ -656,18 +671,6 @@ final class AIGeneralPage: SettingsPage {
                         iTermMigrationHelper.noteAISafetyCheckChosenByUser()
                     }
                     .enabled(when: allowed),
-                .buttons([
-                    .button(LocalizedStringResource("Settings.AI.General.SetAPIKey",
-                                                    defaultValue: "Set API Key…",
-                                                    comment: "Button that asks for AI providers' API keys"),
-                            id: "general.ai.setAPIKey") { context in
-                        AISettingsActions.manageAPIKeys(window: context.window) {
-                            // Reading the keys warmed the cache the hint relies on.
-                            NotificationCenter.default.post(name: AIModelSettings.didChange, object: nil)
-                        }
-                    }
-                    .enabled(when: allowed),
-                ]),
             ]),
         ]
     }
