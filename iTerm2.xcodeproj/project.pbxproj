@@ -1598,6 +1598,7 @@
 		08C093B236412D3B6B3C5376 /* SmartSelectionPanel.xib in Resources */ = {isa = PBXBuildFile; fileRef = 33BCB115982F45985A8A2999 /* SmartSelectionPanel.xib */; };
 		22A26B069BE136B45BABEC7D /* WindowArrangementsEditor.xib in Resources */ = {isa = PBXBuildFile; fileRef = 34334D291A50E70244AFE698 /* WindowArrangementsEditor.xib */; };
 		1F8DFE5F78A0DD66B25598CA /* PointerBindingsEditor.xib in Resources */ = {isa = PBXBuildFile; fileRef = 720F218B7415FC5095038893 /* PointerBindingsEditor.xib */; };
+		1FBDDF6049E455550BC59696 /* iTermManualAIModelsPanelController.h in Sources */ = {isa = PBXBuildFile; fileRef = 2652F305CD295538EC309ED4 /* iTermManualAIModelsPanelController.h */; };
 		4265F9851C98929E7E77BCB5 /* iTermAdvancedSettingsViewController.xib in Resources */ = {isa = PBXBuildFile; fileRef = 18841DBD2C9ED449B96D37F6 /* iTermAdvancedSettingsViewController.xib */; };
 		A61E51512F98978000EB2B55 /* PreferencePanel.xib in Resources */ = {isa = PBXBuildFile; fileRef = A61E51432F98978000EB2B55 /* PreferencePanel.xib */; };
 		A61E51522F98978000EB2B55 /* AdvancedWorkingDirectoryWindow.xib in Resources */ = {isa = PBXBuildFile; fileRef = A61E513E2F98978000EB2B55 /* AdvancedWorkingDirectoryWindow.xib */; };
@@ -2569,6 +2570,7 @@
 		A666D5F0221A1EF100D6184A /* iTermVariableScope+Window.h in Headers */ = {isa = PBXBuildFile; fileRef = A666D5EE221A1EF100D6184A /* iTermVariableScope+Window.h */; };
 		A666D5F1221A1EF100D6184A /* iTermVariableScope+Window.m in Sources */ = {isa = PBXBuildFile; fileRef = A666D5EF221A1EF100D6184A /* iTermVariableScope+Window.m */; };
 		8DA2A58DE9BAFC3E37EC7B7C /* iTermVariableScope+Global.swift in Sources */ = {isa = PBXBuildFile; fileRef = B809A84B2F1491DEF409903D /* iTermVariableScope+Global.swift */; };
+		8DE4CD6BC09B04B4D5DBBD68 /* iTermManualAIModelsPanelController.m in Sources */ = {isa = PBXBuildFile; fileRef = 497D65789B2C79922BD3D4EB /* iTermManualAIModelsPanelController.m */; };
 		A667190A1DCE36C3000CE608 /* iTermRootTerminalView.h in Headers */ = {isa = PBXBuildFile; fileRef = A6BDB0B91B470CBE00F511E6 /* iTermRootTerminalView.h */; };
 		A667190B1DCE36C3000CE608 /* iTermCarbonHotKeyController.h in Headers */ = {isa = PBXBuildFile; fileRef = A6CC16521CF012E300E8C148 /* iTermCarbonHotKeyController.h */; };
 		A667190C1DCE36C3000CE608 /* iTermWeakReference.h in Headers */ = {isa = PBXBuildFile; fileRef = A6FCB60C1C6714C70019184E /* iTermWeakReference.h */; };
@@ -5828,6 +5830,7 @@
 		25EC5E50C69463E890DD26BE /* CompanionToast.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CompanionToast.swift; sourceTree = "<group>"; };
 		25F400887FD7A5B23D916AD9 /* iTermRecordingProfileSanitizer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = iTermRecordingProfileSanitizer.swift; sourceTree = "<group>"; };
 		264660071C2DC297B2CF9A22 /* claude_usage.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; name = claude_usage.sh; path = sources/Workgroups/UsageProviders/claude_usage.sh; sourceTree = "<group>"; };
+		2652F305CD295538EC309ED4 /* iTermManualAIModelsPanelController.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = iTermManualAIModelsPanelController.h; sourceTree = "<group>"; };
 		26D937108B4A3A7BC121FF1D /* iTermWorkgroupToolbarItemRegistry.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = iTermWorkgroupToolbarItemRegistry.swift; sourceTree = "<group>"; };
 		26FC1787133C3AB38B8B63E1 /* FlowControlHistory.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FlowControlHistory.swift; sourceTree = "<group>"; };
 		272244052B8FFB24B1C5D62B /* TmuxWorkgroupHiddenPanes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TmuxWorkgroupHiddenPanes.swift; sourceTree = "<group>"; };
@@ -5916,6 +5919,7 @@
 		48979E229A4FED6FD583CDE4 /* iTermHDRText.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = iTermHDRText.h; sourceTree = "<group>"; };
 		490F2382F49288FB53C839C0 /* ShortcutCommands.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ShortcutCommands.swift; path = it2cli/Sources/it2core/Commands/ShortcutCommands.swift; sourceTree = "<group>"; };
 		492BD49DF191574CBABE660D /* iTermTabTitleFrameFingerprint.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = iTermTabTitleFrameFingerprint.m; sourceTree = "<group>"; };
+		497D65789B2C79922BD3D4EB /* iTermManualAIModelsPanelController.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = iTermManualAIModelsPanelController.m; sourceTree = "<group>"; };
 		49A6E4081211CC6000D9AD6F /* Compatability.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = Compatability.h; sourceTree = "<group>"; };
 		4A51CDEACBF940628EBC7BA5 /* mul */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; name = mul; path = mul.lproj/CommandInfoViewController.xcstrings; sourceTree = "<group>"; };
 		4ACD26966C02B9319DD9A9EF /* iTermRemoteDataFileSync.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = iTermRemoteDataFileSync.swift; sourceTree = "<group>"; };
@@ -13546,6 +13550,8 @@
 				19732DB97F9B0A0B1B56A768 /* EditSessionProfileActions.swift */,
 				BA08DA5693292A732D8C67C9 /* SubtitleSupport.swift */,
 				70449032D41F4A5F666CE5AB /* ProfileColorModes.swift */,
+				497D65789B2C79922BD3D4EB /* iTermManualAIModelsPanelController.m */,
+				2652F305CD295538EC309ED4 /* iTermManualAIModelsPanelController.h */,
 			);
 			path = Settings;
 			sourceTree = "<group>";
@@ -21224,6 +21230,8 @@
 				ACB70BE155D536C9ED3CC5B4 /* SettingsFolderField.swift in Sources */,
 				CEA1F3C759CA553A1191A2A6 /* KeysHotkeyPage.swift in Sources */,
 				F7B6A2BA2F377F07E264AFEA /* AIPages.swift in Sources */,
+				8DE4CD6BC09B04B4D5DBBD68 /* iTermManualAIModelsPanelController.m in Sources */,
+				1FBDDF6049E455550BC59696 /* iTermManualAIModelsPanelController.h in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
