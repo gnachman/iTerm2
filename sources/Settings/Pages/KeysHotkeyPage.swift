@@ -332,19 +332,26 @@ final class DedicatedHotkeyWindow: NSObject {
                 return
             }
             let name = addProfile(model: model)
-            iTermWarning.show(withTitle: String(format: String(localized: "KeysPreferences.HotkeyConfiguredBody",
-                                                               defaultValue: "A new profile called “%@” was created for you. It is tuned to work well for the Hotkey Window feature and it can be customized in the Profiles tab.",
-                                                               comment: "Body explaining the newly created hotkey window profile; the placeholder is the profile name"),
-                                                name),
-                              actions: [iTermLocalizedOK()],
-                              accessory: nil,
-                              identifier: nil,
-                              silenceable: .kiTermWarningTypePersistent,
-                              heading: String(localized: "KeysPreferences.HotkeyConfiguredTitle",
-                                              defaultValue: "Hotkey Window Successfully Configured",
-                                              comment: "Title shown after successfully configuring a hotkey window profile"),
-                              window: nil)
+            // Once the sheet has gone.
+            DispatchQueue.main.async {
+                showConfigured(name: name)
+            }
         }
+    }
+
+    private static func showConfigured(name: String) {
+        iTermWarning.show(withTitle: String(format: String(localized: "KeysPreferences.HotkeyConfiguredBody",
+                                                           defaultValue: "A new profile called “%@” was created for you. It is tuned to work well for the Hotkey Window feature and it can be customized in the Profiles tab.",
+                                                           comment: "Body explaining the newly created hotkey window profile; the placeholder is the profile name"),
+                                            name),
+                          actions: [iTermLocalizedOK()],
+                          accessory: nil,
+                          identifier: nil,
+                          silenceable: .kiTermWarningTypePersistent,
+                          heading: String(localized: "KeysPreferences.HotkeyConfiguredTitle",
+                                          defaultValue: "Hotkey Window Successfully Configured",
+                                          comment: "Title shown after successfully configuring a hotkey window profile"),
+                          window: nil)
     }
 
     /// Adds a profile tuned for a hotkey window, from the default profile and `model`. Returns its

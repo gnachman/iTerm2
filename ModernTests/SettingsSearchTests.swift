@@ -240,9 +240,9 @@ final class SettingsSearchTests: XCTestCase {
                                                   key: GlobalKey<Bool>.focusFollowsMouse.name,
                                                   bindingIdentifier: GlobalKey<Bool>.focusFollowsMouse.name)
     // A page that's still classic.
-    private let classicResult = SettingsSearchResult(title: "AI completion",
-                                                     identifierPath: ["general", "general.ai", "general.ai.features"],
-                                                     key: "AICompletion")
+    private let classicResult = SettingsSearchResult(title: "Use AI to check safety of commands",
+                                                     identifierPath: ["general", "general.ai", "general.ai.general"],
+                                                     key: "AI Safety Check")
 
     private func makeController(_ search: FakeSearch) -> SettingsWindowController {
         let controller = SettingsWindowController(tree: SettingsNavigation.tree, persistent: false, search: search)
@@ -264,7 +264,7 @@ final class SettingsSearchTests: XCTestCase {
         XCTAssertEqual(sidebar.results.results, [pageResult, classicResult])
         XCTAssertFalse(sidebar.results.isShowingNoResults)
         XCTAssertEqual(sidebar.results.path(of: pageResult), "Pointer › General")
-        XCTAssertEqual(sidebar.results.path(of: classicResult), "General › AI › Features")
+        XCTAssertEqual(sidebar.results.path(of: classicResult), "General › AI › General")
         // Nothing is chosen until the user chooses.
         XCTAssertEqual(controller.selectedPlace?.identifier, "appearance.tabs")
 
@@ -307,13 +307,13 @@ final class SettingsSearchTests: XCTestCase {
         let controller = makeController(FakeSearch([pageResult, classicResult]))
         var opened = [SettingsClassicLocation]()
         controller.openClassic = { opened.append($0) }
-        controller.sidebar.setQuery("completion")
+        controller.sidebar.setQuery("safety")
         controller.sidebar.results.choose(row: 1)
-        XCTAssertEqual(controller.selectedPlace?.identifier, "general.ai.features")
+        XCTAssertEqual(controller.selectedPlace?.identifier, "general.ai.general")
         let placeholder = try XCTUnwrap(controller.content.shown as? SettingsPlaceholderViewController)
         _ = placeholder.view
         placeholder.button?.performClick(nil)
-        XCTAssertEqual(opened, [.setting("AICompletion")])
+        XCTAssertEqual(opened, [.setting("AI Safety Check")])
     }
 
     /// Clearing the search shows the navigation where the page chosen is.
@@ -324,9 +324,9 @@ final class SettingsSearchTests: XCTestCase {
         sidebar.results.choose(row: 1)
         sidebar.setQuery("")
         XCTAssertTrue(sidebar.results.view.isHidden)
-        XCTAssertEqual(sidebar.selectedPath, ["general", "general.ai", "general.ai.features"])
+        XCTAssertEqual(sidebar.selectedPath, ["general", "general.ai", "general.ai.general"])
         XCTAssertTrue(sidebar.rows.contains("    general.ai.features"))
-        XCTAssertEqual(controller.selectedPlace?.identifier, "general.ai.features")
+        XCTAssertEqual(controller.selectedPlace?.identifier, "general.ai.general")
     }
 
     func testReturnInTheSearchFieldChoosesTheFirstResult() {
