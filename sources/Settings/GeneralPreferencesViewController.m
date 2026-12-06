@@ -8,6 +8,7 @@
 
 #import "GeneralPreferencesViewController.h"
 #import "iTermManualAIModelsPanelController.h"
+#import "iTermAIKeyHint.h"
 
 #import "iTermMigrationHelper.h"
 #import "SFSymbolEnum/SFSymbolEnum.h"
@@ -50,15 +51,12 @@ static NSString *const kAIDefaultModelProviderPrefix = @"provider:";
 static NSString *const kAIDefaultModelManualPrefix = @"manual:";
 
 
-@interface GeneralPreferencesViewController () <iTermManualAIModelsPanelDelegate>
-@end
 
 @implementation GeneralPreferencesViewController {
     BOOL _awoken;
     // Retained while their sheets are presented (table delegate/dataSource are
     // weak, so nothing else keeps these alive).
-    iTermManualAIModelsPanelController *_manualModelsPanel;
-    iTermManualAIModelEditorController *_manualModelEditor;
+    iTermManualAIModelsCoordinator *_manualModelsCoordinator;
     // open bookmarks when iterm starts
     IBOutlet NSButton *_openBookmark;
     IBOutlet NSButton *_advancedGPUPrefsButton;
@@ -254,7 +252,6 @@ static NSString *const kAIDefaultModelManualPrefix = @"manual:";
     IBOutlet NSButton *_enableRTL;
     IBOutlet NSButton *_sshIntegrationForURLs;
 
-    NSString *_lastModel;
 
     IBOutlet NSTextField *_mainAIAPIKeyHint;
 }
@@ -905,6 +902,12 @@ static NSString *const kAIDefaultModelManualPrefix = @"manual:";
     [_observer observeKey:kPreferenceKeyAIManualModelConfigurations block:^{
         [weakSelf reloadDefaultAIModelPopup];
     }];
+    // The default model or manual models changed through the shared settings object, here or
+    // in the new Settings window.
+    [[NSNotificationCenter defaultCenter] addObserver:self
+                                             selector:@selector(aiModelSettingsDidChange:)
+                                                 name:iTermAIModelSettings.didChange
+                                               object:nil];
     [self addViewToSearchIndex:_aiPluginLabel
                    displayName:NSLocalizedStringWithDefaultValue(@"GeneralPrefs.InstallAIPlugin", nil, [NSBundle mainBundle], @"Install AI Plugin", @"Search index display name for the install AI plugin action")
                        phrases:@[ @"AI Plugin" ]
@@ -1071,85 +1074,44 @@ static NSString *const kAIDefaultModelManualPrefix = @"manual:";
 }
 
 - (NSArray<NSNumber *> *)defaultAIModelProviderVendors {
-    // Ollama is a first-class vendor: selecting it discovers the models installed
-    // on the local server (localhost:11434) with their capabilities, rather than
-    // resolving a static catalog model. A non-local Ollama server is still
-    // configured as a manual dynamic entry.
-    return @[
-        @(iTermAIVendorOpenAI),
-        @(iTermAIVendorAnthropic),
-        @(iTermAIVendorGemini),
-        @(iTermAIVendorDeepSeek),
-        @(iTermAIVendorXAI),
-        @(iTermAIVendorLlama)
-    ];
+    return iTermAIModelSettings.providerVendors;
 }
 
 - (NSString *)defaultAIModelIdentifierForProvider:(iTermAIVendor)provider {
-    return [NSString stringWithFormat:@"%@%lu",
-            kAIDefaultModelProviderPrefix,
-            (unsigned long)provider];
+    return [iTermAIModelSettings identifierForProvider:provider];
 }
 
 - (NSString *)defaultAIModelIdentifierForManualModelName:(NSString *)name {
-    return [NSString stringWithFormat:@"%@%@", kAIDefaultModelManualPrefix, name ?: @""];
+    return [iTermAIModelSettings identifierForManualModelName:name];
 }
 
 - (NSString *)manualModelNameFromDefaultAIModelIdentifier:(NSString *)identifier {
-    if (![identifier hasPrefix:kAIDefaultModelManualPrefix]) {
-        return nil;
-    }
-    return [identifier substringFromIndex:kAIDefaultModelManualPrefix.length];
+    return [iTermAIModelSettings manualModelNameFromIdentifier:identifier];
 }
 
 - (NSNumber *)providerFromDefaultAIModelIdentifier:(NSString *)identifier {
-    if (![identifier hasPrefix:kAIDefaultModelProviderPrefix]) {
-        return nil;
-    }
-    NSString *raw = [identifier substringFromIndex:kAIDefaultModelProviderPrefix.length];
-    return @((NSUInteger)raw.integerValue);
+    return [iTermAIModelSettings providerFromIdentifier:identifier];
 }
 
 - (NSString *)currentDefaultManualModelName {
-    if ([self boolForKey:kPreferenceKeyUseRecommendedAIModel]) {
-        return nil;
-    }
-    return [self stringForKey:kPreferenceKeyAIModel];
+    return iTermAIModelSettings.shared.defaultManualModelName;
 }
 
 - (NSString *)currentEconomyModelName {
-    NSString *name = [self stringForKey:kPreferenceKeyAIEconomyModelName];
-    return name.length > 0 ? name : nil;
+    return iTermAIModelSettings.shared.economyModelName;
 }
 
 - (void)setCurrentEconomyModelName:(NSString *)name {
-    [self setString:name ?: @"" forKey:kPreferenceKeyAIEconomyModelName];
+    iTermAIModelSettings.shared.economyModelName = name;
 }
 
 - (NSDictionary *)manualAIModelConfigurationNamed:(NSString *)name
                                 inConfigurations:(NSArray<NSDictionary *> *)configurations {
-    if (name.length == 0) {
-        return nil;
-    }
-    for (NSDictionary *configuration in configurations) {
-        NSString *configuredName = configuration[kAIManualModelNameKey];
-        if ([configuredName isKindOfClass:NSString.class] &&
-            [configuredName isEqualToString:name]) {
-            return configuration;
-        }
-    }
-    return nil;
+    return [iTermAIModelSettings.shared configurationNamed:name in:configurations];
 }
 
 - (iTermAIVendor)providerForManualAIModelConfiguration:(NSDictionary *)configuration {
-    const iTermAIAPI api = (iTermAIAPI)[self manualAIModelConfiguration:configuration
-                                                          integerForKey:kAIManualModelAPIKey
-                                                               fallback:iTermAIAPIChatCompletions];
-    // Route through the same resolver LLMMetadata uses at request time so the
-    // Settings label never disagrees with how the model is actually classified.
-    NSString *modelName = configuration[kAIManualModelNameKey] ?: @"";
-    NSString *url = configuration[kAIManualModelURLKey] ?: @"";
-    return [iTermLLMMetadata vendorForManualModelWithAPI:api url:url modelName:modelName];
+    return [iTermAIModelSettings.shared vendorForConfiguration:configuration];
 }
 
 - (void)setupDefaultAIModelSelector {
@@ -1202,8 +1164,7 @@ static NSString *const kAIDefaultModelManualPrefix = @"manual:";
 // Read from the committed prefs, not the popup's selected item, so a stale/pending
 // selection can't leave the pickers visible over a manual default.
 - (BOOL)selectedDefaultIsOllamaVendor {
-    return [self boolForKey:kPreferenceKeyUseRecommendedAIModel] &&
-        (iTermAIVendor)[self unsignedIntegerForKey:kPreferenceKeyAIVendor] == iTermAIVendorLlama;
+    return iTermAIModelSettings.shared.defaultIsOllamaVendor;
 }
 
 - (void)populateOllamaModelPopups {
@@ -1338,32 +1299,20 @@ static NSString *const kAIDefaultModelManualPrefix = @"manual:";
     [self updateAIAPIKeyHint];
 }
 
-- (void)updateAIAfterDefaultModelChange {
-    [self aiModelDidChange];
+- (void)aiModelSettingsDidChange:(NSNotification *)notification {
     [self reloadDefaultAIModelPopup];
     [self updateAIEnabled];
 }
 
 - (void)selectProviderAsDefaultForNewChats:(iTermAIVendor)provider {
-    [self setBool:YES forKey:kPreferenceKeyUseRecommendedAIModel];
-    [self setObject:@(provider) forKey:kPreferenceKeyAIVendor];
-    [self updateAIModelFromVendor];
-    [self updateAIAfterDefaultModelChange];
+    [iTermAIModelSettings.shared selectProviderAsDefault:provider];
 }
 
 // The resolved manual model with this (possibly disambiguated) name, or nil. Used
 // to apply a dynamic-expanded discovered tag as the default, since its name is not
 // a config label and so isn't found by manualAIModelConfigurationNamed:.
 - (iTermAIModel *)settingsManualModelNamed:(NSString *)name {
-    if (name.length == 0) {
-        return nil;
-    }
-    for (iTermAIModel *model in [iTermLLMMetadata settingsManualModels]) {
-        if ([model.name isEqualToString:name]) {
-            return model;
-        }
-    }
-    return nil;
+    return [iTermAIModelSettings.shared settingsManualModelNamed:name];
 }
 
 // Make a resolved manual model the default for new chats. The request path uses
@@ -1371,53 +1320,11 @@ static NSString *const kAIDefaultModelManualPrefix = @"manual:";
 // name is what matters; the transport prefs are set from the model to keep the
 // hint/legacy path consistent.
 - (void)selectManualModelAsDefaultForNewChats:(iTermAIModel *)model {
-    if (!model) {
-        return;
-    }
-    NSString *name = model.name;
-    if ([name isEqualToString:[self currentEconomyModelName]]) {
-        [self setCurrentEconomyModelName:nil];
-    }
-    [self setBool:NO forKey:kPreferenceKeyUseRecommendedAIModel];
-    [self setString:name forKey:kPreferenceKeyAIModel];
-    [self setString:model.url ?: @"" forKey:kPreferenceKeyAITermURL];
-    [self setObject:@(model.api) forKey:kPreferenceKeyAITermAPI];
-    [self setInteger:model.contextWindowTokens forKey:kPreferenceKeyAITokenLimit];
-    [self setInteger:model.maxResponseTokens forKey:kPreferenceKeyAIResponseTokenLimit];
-    [self setBool:model.hostedCodeInterpreterFeatureEnabled forKey:kPreferenceKeyAIFeatureHostedCodeInterpreter];
-    [self setBool:model.hostedFileSearchFeatureEnabled forKey:kPreferenceKeyAIFeatureHostedFileSearch];
-    [self setBool:model.hostedWebSearchFeatureEnabled forKey:kPreferenceKeyAIFeatureHostedWebSearch];
-    [self setBool:model.functionCallingFeatureEnabled forKey:kPreferenceKeyAIFeatureFunctionCalling];
-    [self setBool:model.streamingFeatureEnabled forKey:kPreferenceKeyAIFeatureStreamingResponses];
-    [self setInteger:model.vectorStoreConfig forKey:kPreferenceKeyAIVectorStore];
-    _lastModel = name;
-    [self updateAIAfterDefaultModelChange];
+    [iTermAIModelSettings.shared selectModelAsDefault:model];
 }
 
 - (void)selectManualConfigurationAsDefaultForNewChats:(NSDictionary *)configuration {
-    if (!configuration) {
-        return;
-    }
-    // A dynamic (auto-discover) entry has no single model name, so it can't be a
-    // default: its label would be stored as an unresolvable model name. Defense in
-    // depth behind the panel's disabled "Toggle Default". (The default-model popup
-    // lists the EXPANDED discovered models and applies them via
-    // selectManualModelAsDefaultForNewChats: instead.)
-    if ([configuration[kAIManualModelDynamicModelsKey] boolValue]) {
-        return;
-    }
-    // A model cannot be both the default and the economy model. If the model
-    // becoming the default is the current economy model, drop the economy
-    // designation so the invariant holds however the default was chosen (panel
-    // toggle or the default-model popup).
-    NSString *name = configuration[kAIManualModelNameKey];
-    if ([name isKindOfClass:NSString.class] &&
-        [name isEqualToString:[self currentEconomyModelName]]) {
-        [self setCurrentEconomyModelName:nil];
-    }
-    [self setBool:NO forKey:kPreferenceKeyUseRecommendedAIModel];
-    [self applyManualAIModelConfigurationToDefaults:configuration];
-    [self updateAIAfterDefaultModelChange];
+    [iTermAIModelSettings.shared selectConfigurationAsDefault:configuration];
 }
 
 - (IBAction)updateAIModels:(id)sender {
@@ -1554,50 +1461,17 @@ static NSString *const kAIDefaultModelManualPrefix = @"manual:";
 // a manual model / no match. Factored out of the IBAction so the popup-rebuild
 // fallback can re-commit its own selection without re-running the interactive probe.
 - (NSNumber *)commitSelectedDefaultAIModel {
-    NSString *identifier = _aiVendor.selectedItem.representedObject;
-    NSNumber *providerNumber = [self providerFromDefaultAIModelIdentifier:identifier];
-    if (providerNumber) {
-        [self selectProviderAsDefaultForNewChats:(iTermAIVendor)providerNumber.unsignedIntegerValue];
-        return providerNumber;
-    }
-
-    // The popup's manual items are the RESOLVED models, so apply by model. This
-    // must come before the config-by-name lookup: a dynamic entry whose discovered
-    // tag collides (so its display name is qualified with the server) can equal a
-    // dynamic config's URL-scoped label, and selectManualConfigurationAsDefaultForNewChats:
-    // silently no-ops for a dynamic config - which would leave the recommended
-    // Ollama vendor as the default (and its Regular/Budget pickers visible).
-    NSString *manualName = [self manualModelNameFromDefaultAIModelIdentifier:identifier];
-    iTermAIModel *model = [self settingsManualModelNamed:manualName];
-    if (model) {
-        [self selectManualModelAsDefaultForNewChats:model];
-        return nil;
-    }
-    NSDictionary *configuration =
-        [self manualAIModelConfigurationNamed:manualName
-                            inConfigurations:[self mutableManualAIModelConfigurations]];
-    if (configuration) {
-        [self selectManualConfigurationAsDefaultForNewChats:configuration];
-        return nil;
-    }
-
-    [self reloadDefaultAIModelPopup];
-    return nil;
+    return [iTermAIModelSettings.shared selectIdentifierAsDefault:_aiVendor.selectedItem.representedObject];
 }
 
 // The persisted default-model selection (vendor tier + manual model name), captured
 // so a failed/cancelled Ollama probe can restore exactly what was in effect.
 - (NSDictionary *)currentDefaultAIModelSnapshot {
-    return @{ @"useRecommended": @([self boolForKey:kPreferenceKeyUseRecommendedAIModel]),
-              @"vendor": @([self unsignedIntegerForKey:kPreferenceKeyAIVendor]),
-              @"model": [self stringForKey:kPreferenceKeyAIModel] ?: @"" };
+    return iTermAIModelSettings.shared.snapshot;
 }
 
 - (void)restoreDefaultAIModelSnapshot:(NSDictionary *)snapshot {
-    [self setBool:[snapshot[@"useRecommended"] boolValue] forKey:kPreferenceKeyUseRecommendedAIModel];
-    [self setObject:snapshot[@"vendor"] forKey:kPreferenceKeyAIVendor];
-    [self setObject:snapshot[@"model"] forKey:kPreferenceKeyAIModel];
-    [self updateAIAfterDefaultModelChange];
+    [iTermAIModelSettings.shared restoreSnapshot:snapshot];
 }
 
 - (void)updateCoarseAIModelSettingsEnabled {
@@ -1608,55 +1482,8 @@ static NSString *const kAIDefaultModelManualPrefix = @"manual:";
     [self reloadDefaultAIModelPopup];
 }
 
-- (void)updateAIModelFromVendor {
-    iTermAIModel *model = [iTermAIModel modelFromSettings];
-    // Never persist the transient Ollama "discovering models…" placeholder into
-    // the model pref: it is a UI stand-in for the window before /api/tags lands,
-    // not a real model name, and leaking it here would surface it later (e.g. as
-    // the prefilled name when adding a new manual model).
-    if (model && ![model.name isEqualToString:iTermLLMMetadata.pendingOllamaModelName]) {
-        [self setString:model.name forKey:kPreferenceKeyAIModel];
-    }
-}
-
 - (void)aiModelDidChange {
-    NSString *model = [self stringForKey:kPreferenceKeyAIModel];
-    // Ignore it if it doesn't change because this is called when the view is closed.
-    if (!model || [model isEqualToString:_lastModel]) {
-        return;
-    }
-    _lastModel = [self stringForKey:kPreferenceKeyAIModel];
-
-    const iTermAIAPI api = [AIMetadata.instance apiForModel:model
-                                                   fallback:[self unsignedIntegerForKey:kPreferenceKeyAITermAPI]];
-    [self setObject:@(api) forKey:kPreferenceKeyAITermAPI];
-
-    NSNumber *tokens = [AIMetadata.instance contextWindowTokensForModelName:model];
-    if (tokens) {
-        [self setObject:tokens forKey:kPreferenceKeyAITokenLimit];
-    }
-    NSNumber *responseTokens = [AIMetadata.instance responseTokenLimitForModelName:model];
-    if (responseTokens) {
-        [self setObject:responseTokens forKey:kPreferenceKeyAIResponseTokenLimit];
-    }
-    NSString *url = [AIMetadata.instance urlForModelName:model];
-    if (url) {
-        [self setObject:url forKey:kPreferenceKeyAITermURL];
-    }
-    if ([AIMetadata.instance modelHasDefaults:model]) {
-        [self setBool:[AIMetadata.instance modelSupportsHostedCodeInterpreter:model]
-               forKey:kPreferenceKeyAIFeatureHostedCodeInterpreter];
-        [self setBool:[AIMetadata.instance modelSupportsHostedFileSearch:model]
-               forKey:kPreferenceKeyAIFeatureHostedFileSearch];
-        [self setBool:[AIMetadata.instance modelSupportsHostedWebSearch:model]
-               forKey:kPreferenceKeyAIFeatureHostedWebSearch];
-        [self setBool:[AIMetadata.instance modelSupportsFunctionCalling:model]
-               forKey:kPreferenceKeyAIFeatureFunctionCalling];
-        [self setBool:[AIMetadata.instance modelSupportsStreamingResponses:model]
-               forKey:kPreferenceKeyAIFeatureStreamingResponses];
-        [self setInteger:[AIMetadata.instance vectorStoreForModel:model]
-                  forKey:kPreferenceKeyAIVectorStore];
-    }
+    [iTermAIModelSettings.shared modelDidChange];
 }
 
 - (void)validatePlugin {
@@ -1813,24 +1640,7 @@ static NSString *const kAIDefaultModelManualPrefix = @"manual:";
 // default-model popup. Mirrors the routing in defaultAIModelPopupDidChange: so
 // the hint agrees with what actually gets used.
 - (iTermAIVendor)vendorForSelectedDefaultAIModel {
-    NSString *identifier = _aiVendor.selectedItem.representedObject;
-    NSNumber *providerNumber = [self providerFromDefaultAIModelIdentifier:identifier];
-    if (providerNumber) {
-        return (iTermAIVendor)providerNumber.unsignedIntegerValue;
-    }
-    // Model-first, matching defaultAIModelPopupDidChange:'s routing.
-    NSString *manualName = [self manualModelNameFromDefaultAIModelIdentifier:identifier];
-    iTermAIModel *model = [self settingsManualModelNamed:manualName];
-    if (model) {
-        return [iTermLLMMetadata vendorForManualModelWithAPI:model.api url:model.url modelName:model.name];
-    }
-    NSDictionary *configuration =
-        [self manualAIModelConfigurationNamed:manualName
-                             inConfigurations:[self mutableManualAIModelConfigurations]];
-    if (configuration) {
-        return [self providerForManualAIModelConfiguration:configuration];
-    }
-    return (iTermAIVendor)[self unsignedIntegerForKey:kPreferenceKeyAIVendor];
+    return [iTermAIModelSettings.shared vendorForIdentifier:_aiVendor.selectedItem.representedObject];
 }
 
 // The endpoint of the model currently selected in the default-model popup, when
@@ -1840,28 +1650,13 @@ static NSString *const kAIDefaultModelManualPrefix = @"manual:";
 // returns NO. Mirrors the lookup order in vendorForSelectedDefaultAIModel.
 - (BOOL)selectedDefaultAIModelEndpoint:(out NSString **)urlOut
                                    api:(out iTermAIAPI *)apiOut {
-    NSString *identifier = _aiVendor.selectedItem.representedObject;
-    if ([self providerFromDefaultAIModelIdentifier:identifier]) {
+    iTermAIModelEndpoint *endpoint = [iTermAIModelSettings.shared endpointForIdentifier:_aiVendor.selectedItem.representedObject];
+    if (!endpoint) {
         return NO;
     }
-    NSString *manualName = [self manualModelNameFromDefaultAIModelIdentifier:identifier];
-    iTermAIModel *model = [self settingsManualModelNamed:manualName];
-    if (model) {
-        *urlOut = model.url ?: @"";
-        *apiOut = model.api;
-        return YES;
-    }
-    NSDictionary *configuration =
-        [self manualAIModelConfigurationNamed:manualName
-                             inConfigurations:[self mutableManualAIModelConfigurations]];
-    if (configuration) {
-        *urlOut = configuration[kAIManualModelURLKey] ?: @"";
-        *apiOut = (iTermAIAPI)[self manualAIModelConfiguration:configuration
-                                                 integerForKey:kAIManualModelAPIKey
-                                                      fallback:iTermAIAPIChatCompletions];
-        return YES;
-    }
-    return NO;
+    *urlOut = endpoint.url;
+    *apiOut = endpoint.api;
+    return YES;
 }
 
 - (BOOL)modelSupportsModernAPI {
@@ -2149,170 +1944,21 @@ static NSString *const kAIDefaultModelManualPrefix = @"manual:";
 }
 
 - (BOOL)manualAIModelConfiguration:(NSDictionary *)configuration boolForKey:(NSString *)key {
-    id value = configuration[key];
-    if ([value respondsToSelector:@selector(boolValue)]) {
-        return [value boolValue];
-    }
-    return NO;
+    return [iTermAIModelSettings boolIn:configuration forKey:key];
 }
 
 - (NSInteger)manualAIModelConfiguration:(NSDictionary *)configuration
                           integerForKey:(NSString *)key
                                fallback:(NSInteger)fallback {
-    id value = configuration[key];
-    if ([value respondsToSelector:@selector(integerValue)]) {
-        return [value integerValue];
-    }
-    return fallback;
-}
-
-- (NSDictionary *)legacyManualAIModelConfiguration {
-    NSString *url = [self stringForKey:kPreferenceKeyAITermURL];
-    if (url.length == 0) {
-        return nil;
-    }
-    return @{
-        kAIManualModelIDKey: NSUUID.UUID.UUIDString,
-        kAIManualModelNameKey: [self stringForKey:kPreferenceKeyAIModel] ?: @"gpt-4o-mini",
-        kAIManualModelURLKey: url,
-        kAIManualModelAPIKey: @([self unsignedIntegerForKey:kPreferenceKeyAITermAPI]),
-        kAIManualModelContextWindowTokensKey: @([self integerForKey:kPreferenceKeyAITokenLimit]),
-        kAIManualModelMaxResponseTokensKey: @([self integerForKey:kPreferenceKeyAIResponseTokenLimit]),
-        kAIManualModelHostedCodeInterpreterKey: @([self boolForKey:kPreferenceKeyAIFeatureHostedCodeInterpreter]),
-        kAIManualModelHostedFileSearchKey: @([self boolForKey:kPreferenceKeyAIFeatureHostedFileSearch]),
-        kAIManualModelHostedWebSearchKey: @([self boolForKey:kPreferenceKeyAIFeatureHostedWebSearch]),
-        kAIManualModelFunctionCallingKey: @([self boolForKey:kPreferenceKeyAIFeatureFunctionCalling]),
-        kAIManualModelStreamingKey: @([self boolForKey:kPreferenceKeyAIFeatureStreamingResponses]),
-        kAIManualModelVectorStoreKey: @([self integerForKey:kPreferenceKeyAIVectorStore]),
-        // The legacy model sends the former global headers. Saving this
-        // configuration retires them, so they must come along.
-        kAIManualModelCustomHeadersKey: [iTermMigrationHelper legacyGlobalCustomHeaders]
-    };
-}
-
-- (NSDictionary *)defaultManualAIModelConfiguration {
-    const NSInteger savedContextTokens = [self integerForKey:kPreferenceKeyAITokenLimit];
-    const NSInteger savedResponseTokens = [self integerForKey:kPreferenceKeyAIResponseTokenLimit];
-    const NSInteger contextTokens = savedContextTokens > 0 ? savedContextTokens : 8192;
-    const NSInteger responseTokens = savedResponseTokens > 0 ? savedResponseTokens : 8192;
-    // Seed the name from the current model, but never with the transient Ollama
-    // "discovering models…" placeholder (it is not a real model name and may have
-    // leaked into the pref from an earlier build).
-    NSString *seedName = [self stringForKey:kPreferenceKeyAIModel];
-    if (seedName.length == 0 || [seedName isEqualToString:iTermLLMMetadata.pendingOllamaModelName]) {
-        seedName = @"gpt-4o-mini";
-    }
-    return @{
-        kAIManualModelIDKey: NSUUID.UUID.UUIDString,
-        kAIManualModelNameKey: seedName,
-        kAIManualModelURLKey: [self stringForKey:kPreferenceKeyAITermURL] ?: @"",
-        kAIManualModelAPIKey: @([self unsignedIntegerForKey:kPreferenceKeyAITermAPI]),
-        kAIManualModelContextWindowTokensKey: @(contextTokens),
-        kAIManualModelMaxResponseTokensKey: @(responseTokens),
-        kAIManualModelHostedCodeInterpreterKey: @([self boolForKey:kPreferenceKeyAIFeatureHostedCodeInterpreter]),
-        kAIManualModelHostedFileSearchKey: @([self boolForKey:kPreferenceKeyAIFeatureHostedFileSearch]),
-        kAIManualModelHostedWebSearchKey: @([self boolForKey:kPreferenceKeyAIFeatureHostedWebSearch]),
-        kAIManualModelFunctionCallingKey: @([self boolForKey:kPreferenceKeyAIFeatureFunctionCalling]),
-        kAIManualModelStreamingKey: @([self boolForKey:kPreferenceKeyAIFeatureStreamingResponses]),
-        kAIManualModelVectorStoreKey: @([self integerForKey:kPreferenceKeyAIVectorStore]),
-        // A new model, so not one an older build saved (see
-        // kAIManualModelCredentialKey).
-        kAIManualModelCredentialKey: [iTermAIModelCredential storedValueForKind:iTermAICredentialKindAutomatic
-                                                                         vendor:iTermAIVendorOpenAI]
-    };
+    return [iTermAIModelSettings integerIn:configuration forKey:key fallback:fallback];
 }
 
 - (NSMutableArray<NSMutableDictionary *> *)mutableManualAIModelConfigurations {
-    // Copy the former global headers into the models first. The editor saves
-    // an empty header list for a model with none, which the migration treats
-    // as the user's choice.
-    [iTermMigrationHelper migrateCustomHeadersToPerModelIfNeeded];
-    NSMutableArray<NSMutableDictionary *> *result = [NSMutableArray array];
-    id raw = [iTermPreferences objectForKey:kPreferenceKeyAIManualModelConfigurations];
-    if ([raw isKindOfClass:NSArray.class]) {
-        for (id entry in (NSArray *)raw) {
-            if (![entry isKindOfClass:NSDictionary.class]) {
-                continue;
-            }
-            NSDictionary *dict = (NSDictionary *)entry;
-            // Drop entries whose required fields are not strings. This pref is
-            // non-NoSync (it can round-trip through synced/Dropbox prefs or be
-            // hand-edited), so a name/url that decodes as an NSNumber would
-            // later crash the paths that call -isEqualToString: on it.
-            if (![dict[kAIManualModelNameKey] isKindOfClass:NSString.class] ||
-                ![dict[kAIManualModelURLKey] isKindOfClass:NSString.class]) {
-                continue;
-            }
-            [result addObject:[entry mutableCopy]];
-        }
-    }
-    if (result.count == 0 && ![self boolForKey:kPreferenceKeyUseRecommendedAIModel]) {
-        NSDictionary *legacy = [self legacyManualAIModelConfiguration];
-        if (legacy) {
-            [result addObject:[legacy mutableCopy]];
-        }
-    }
-    return result;
+    return [iTermAIModelSettings.shared mutableConfigurations];
 }
 
 - (void)saveManualAIModelConfigurations:(NSArray<NSDictionary *> *)configurations {
-    NSMutableArray<NSDictionary *> *clean = [NSMutableArray array];
-    for (NSDictionary *configuration in configurations) {
-        NSString *name = configuration[kAIManualModelNameKey];
-        NSString *url = configuration[kAIManualModelURLKey];
-        if (![name isKindOfClass:NSString.class] || name.length == 0 ||
-            ![url isKindOfClass:NSString.class] || url.length == 0) {
-            continue;
-        }
-        [clean addObject:[configuration copy]];
-    }
-    [iTermPreferences setObject:clean forKey:kPreferenceKeyAIManualModelConfigurations];
-    // The models now carry their own headers. Retire the legacy global list so
-    // another Mac sharing these prefs does not copy it back into them.
-    [iTermMigrationHelper retireLegacyGlobalCustomHeadersIfModelsAreConfigured];
-}
-
-- (void)clearLegacyManualAIModelConfiguration {
-    [self setString:@"gpt-4o-mini" forKey:kPreferenceKeyAIModel];
-    [self setString:@"" forKey:kPreferenceKeyAITermURL];
-}
-
-- (void)applyManualAIModelConfigurationToDefaults:(NSDictionary *)configuration {
-    if (!configuration) {
-        [self clearLegacyManualAIModelConfiguration];
-        return;
-    }
-    [self setString:configuration[kAIManualModelNameKey] ?: @"gpt-4o-mini"
-             forKey:kPreferenceKeyAIModel];
-    [self setString:configuration[kAIManualModelURLKey] ?: @""
-             forKey:kPreferenceKeyAITermURL];
-    [self setObject:@([self manualAIModelConfiguration:configuration
-                                         integerForKey:kAIManualModelAPIKey
-                                              fallback:iTermAIAPIChatCompletions])
-             forKey:kPreferenceKeyAITermAPI];
-    [self setInteger:[self manualAIModelConfiguration:configuration
-                                       integerForKey:kAIManualModelContextWindowTokensKey
-                                            fallback:8192]
-              forKey:kPreferenceKeyAITokenLimit];
-    [self setInteger:[self manualAIModelConfiguration:configuration
-                                       integerForKey:kAIManualModelMaxResponseTokensKey
-                                            fallback:8192]
-              forKey:kPreferenceKeyAIResponseTokenLimit];
-    [self setBool:[self manualAIModelConfiguration:configuration boolForKey:kAIManualModelHostedCodeInterpreterKey]
-           forKey:kPreferenceKeyAIFeatureHostedCodeInterpreter];
-    [self setBool:[self manualAIModelConfiguration:configuration boolForKey:kAIManualModelHostedFileSearchKey]
-           forKey:kPreferenceKeyAIFeatureHostedFileSearch];
-    [self setBool:[self manualAIModelConfiguration:configuration boolForKey:kAIManualModelHostedWebSearchKey]
-           forKey:kPreferenceKeyAIFeatureHostedWebSearch];
-    [self setBool:[self manualAIModelConfiguration:configuration boolForKey:kAIManualModelFunctionCallingKey]
-           forKey:kPreferenceKeyAIFeatureFunctionCalling];
-    [self setBool:[self manualAIModelConfiguration:configuration boolForKey:kAIManualModelStreamingKey]
-           forKey:kPreferenceKeyAIFeatureStreamingResponses];
-    [self setInteger:[self manualAIModelConfiguration:configuration
-                                       integerForKey:kAIManualModelVectorStoreKey
-                                            fallback:0]
-              forKey:kPreferenceKeyAIVectorStore];
-    _lastModel = configuration[kAIManualModelNameKey];
+    [iTermAIModelSettings.shared saveConfigurations:configurations];
 }
 
 - (NSString *)titleForAIAPI:(iTermAIAPI)api {
@@ -2333,265 +1979,13 @@ static NSString *const kAIDefaultModelManualPrefix = @"manual:";
     return [NSString stringWithFormat:@"%@ — %@ — %@", name, [self titleForAIAPI:api], host];
 }
 
-#pragma mark - iTermManualAIModelsPanelDelegate
-
-- (void)manualModelsPanelDone:(iTermManualAIModelsPanelController *)panel {
-    [self.view.window endSheet:panel.window returnCode:NSModalResponseOK];
-}
-
-- (void)manualModelsPanelAdd:(iTermManualAIModelsPanelController *)panel {
-    [self presentManualModelEditorForPanel:panel base:nil isEditing:NO editingIndex:-1];
-}
-
-- (void)manualModelsPanel:(iTermManualAIModelsPanelController *)panel editRow:(NSInteger)row {
-    if (row < 0 || row >= (NSInteger)panel.configurations.count) {
-        NSBeep();
-        return;
-    }
-    [self presentManualModelEditorForPanel:panel
-                                      base:panel.configurations[(NSUInteger)row]
-                                 isEditing:YES
-                              editingIndex:row];
-}
-
-- (void)manualModelsPanel:(iTermManualAIModelsPanelController *)panel duplicateRow:(NSInteger)row {
-    if (row < 0 || row >= (NSInteger)panel.configurations.count) {
-        NSBeep();
-        return;
-    }
-    NSMutableDictionary *copy = [panel.configurations[(NSUInteger)row] mutableCopy];
-    copy[kAIManualModelKeySourceIDKey] = copy[kAIManualModelIDKey];
-    copy[kAIManualModelIDKey] = NSUUID.UUID.UUIDString;
-    copy[kAIManualModelNameKey] =
-        [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"AIManualModels.CopySuffix", nil, [NSBundle mainBundle], @"%@ copy", @"Name given to a duplicated manual AI model; %@ is the original name"), copy[kAIManualModelNameKey] ?: NSLocalizedStringWithDefaultValue(@"AIManualModels.ManualModelDefault", nil, [NSBundle mainBundle], @"Manual model", @"Default name for a manual AI model with no name")];
-    [self presentManualModelEditorForPanel:panel base:copy isEditing:NO editingIndex:-1];
-}
-
-- (void)manualModelsPanel:(iTermManualAIModelsPanelController *)panel deleteRow:(NSInteger)row {
-    if (row < 0 || row >= (NSInteger)panel.configurations.count) {
-        NSBeep();
-        return;
-    }
-    NSDictionary *deletedConfiguration = panel.configurations[(NSUInteger)row];
-    NSString *deletedID = deletedConfiguration[kAIManualModelIDKey];
-    if ([deletedID isKindOfClass:NSString.class] &&
-        [iTermAIModelCredential kindForStoredValue:deletedConfiguration[kAIManualModelCredentialKey]] == iTermAICredentialKindModelKey) {
-        [AITermControllerObjC setModelAPIKey:nil forConfigurationID:deletedID];
-    }
-    NSString *deletedName = deletedConfiguration[kAIManualModelNameKey];
-    const BOOL deletingDefault = [deletedName isKindOfClass:NSString.class] &&
-        [deletedName isEqualToString:[self currentDefaultManualModelName]];
-    const BOOL deletingEconomy = [deletedName isKindOfClass:NSString.class] &&
-        [deletedName isEqualToString:[self currentEconomyModelName]];
-    [panel.configurations removeObjectAtIndex:(NSUInteger)row];
-    const NSInteger nextIndex = MIN(row, (NSInteger)panel.configurations.count - 1);
-    [self saveManualAIModelConfigurations:panel.configurations];
-    if (deletingEconomy) {
-        [self setCurrentEconomyModelName:nil];
-    }
-    if (deletingDefault) {
-        [self fallbackAfterDeletingDefaultManualModel:panel.configurations selectedIndex:nextIndex];
-    } else {
-        [self reloadDefaultAIModelPopup];
-        [self updateAIEnabled];
-    }
-    panel.defaultModelName = [self currentDefaultManualModelName];
-    panel.economyModelName = [self currentEconomyModelName];
-    [panel reloadSelectingIndex:nextIndex];
-}
-
-- (void)manualModelsPanel:(iTermManualAIModelsPanelController *)panel setDefaultRow:(NSInteger)row {
-    if (row < 0 || row >= (NSInteger)panel.configurations.count) {
-        NSBeep();
-        return;
-    }
-    [self saveManualAIModelConfigurations:panel.configurations];
-    NSString *name = panel.configurations[(NSUInteger)row][kAIManualModelNameKey];
-    const BOOL alreadyDefault = [name isKindOfClass:NSString.class] &&
-        [name isEqualToString:[self currentDefaultManualModelName]];
-    if (alreadyDefault) {
-        // Toggle off: fall back to the provider's recommended model.
-        [self selectProviderAsDefaultForNewChats:(iTermAIVendor)[self unsignedIntegerForKey:kPreferenceKeyAIVendor]];
-    } else {
-        // selectManualConfigurationAsDefaultForNewChats: drops the economy
-        // designation if this row was the economy model (default and economy
-        // are mutually exclusive).
-        [self selectManualConfigurationAsDefaultForNewChats:panel.configurations[(NSUInteger)row]];
-    }
-    panel.defaultModelName = [self currentDefaultManualModelName];
-    panel.economyModelName = [self currentEconomyModelName];
-    [panel reloadSelectingIndex:row];
-}
-
-- (void)manualModelsPanel:(iTermManualAIModelsPanelController *)panel setEconomyRow:(NSInteger)row {
-    if (row < 0 || row >= (NSInteger)panel.configurations.count) {
-        NSBeep();
-        return;
-    }
-    [self saveManualAIModelConfigurations:panel.configurations];
-    NSString *name = panel.configurations[(NSUInteger)row][kAIManualModelNameKey];
-    if (![name isKindOfClass:NSString.class] || name.length == 0) {
-        NSBeep();
-        return;
-    }
-    const BOOL alreadyEconomy = [name isEqualToString:[self currentEconomyModelName]];
-    if (alreadyEconomy) {
-        // Toggle off.
-        [self setCurrentEconomyModelName:nil];
-    } else {
-        // The economy model must be distinct from the default model. The leaf
-        // toggle is disabled for the default row (see updateSegmentEnabled), so
-        // this is just defense in depth: ignore the request rather than create
-        // a model that is both.
-        if ([name isEqualToString:[self currentDefaultManualModelName]]) {
-            return;
-        }
-        [self setCurrentEconomyModelName:name];
-    }
-    panel.economyModelName = [self currentEconomyModelName];
-    [panel reloadSelectingIndex:row];
-}
-
-// Presents the add/edit editor as a child sheet of the manager panel and, on
-// save, mutates + persists the panel's configurations and reloads its table.
-- (void)presentManualModelEditorForPanel:(iTermManualAIModelsPanelController *)panel
-                                    base:(NSDictionary *)base
-                               isEditing:(BOOL)isEditing
-                            editingIndex:(NSInteger)editingIndex {
-    NSDictionary *effectiveBase = base ?: [self defaultManualAIModelConfiguration];
-    iTermManualAIModelEditorController *editor =
-        [[iTermManualAIModelEditorController alloc] initWithConfiguration:effectiveBase
-                                                               isEditing:isEditing];
-    _manualModelEditor = editor;
-    __weak __typeof(self) weakSelf = self;
-    [editor beginSheetModalForWindow:panel.window
-                         nameIsTaken:^BOOL(NSString *name) {
-        for (NSInteger i = 0; i < (NSInteger)panel.configurations.count; i++) {
-            if (i == editingIndex) {
-                continue;
-            }
-            NSString *other = panel.configurations[(NSUInteger)i][kAIManualModelNameKey];
-            if ([other isKindOfClass:NSString.class] && [other isEqualToString:name]) {
-                return YES;
-            }
-        }
-        return NO;
-    }
-                          completion:^(NSDictionary *result) {
-        __strong __typeof(weakSelf) strongSelf = weakSelf;
-        if (!strongSelf) {
-            return;
-        }
-        strongSelf->_manualModelEditor = nil;
-        if (!result) {
-            return;
-        }
-        NSInteger nextIndex;
-        if (isEditing && editingIndex >= 0 && editingIndex < (NSInteger)panel.configurations.count) {
-            NSString *oldName = panel.configurations[(NSUInteger)editingIndex][kAIManualModelNameKey];
-            const BOOL editingDefault = [oldName isKindOfClass:NSString.class] &&
-                [oldName isEqualToString:[strongSelf currentDefaultManualModelName]];
-            // If the economy model was renamed, carry the designation to the new
-            // name so the pointer doesn't dangle.
-            const BOOL editingEconomy = [oldName isKindOfClass:NSString.class] &&
-                [oldName isEqualToString:[strongSelf currentEconomyModelName]];
-            panel.configurations[(NSUInteger)editingIndex] = [result mutableCopy];
-            [strongSelf saveManualAIModelConfigurations:panel.configurations];
-            if (editingEconomy) {
-                NSString *newName = result[kAIManualModelNameKey];
-                [strongSelf setCurrentEconomyModelName:[newName isKindOfClass:NSString.class] ? newName : nil];
-            }
-            if (editingDefault) {
-                [strongSelf selectManualConfigurationAsDefaultForNewChats:result];
-            } else {
-                [strongSelf reloadDefaultAIModelPopup];
-                [strongSelf updateAIEnabled];
-            }
-            nextIndex = editingIndex;
-        } else {
-            [panel.configurations addObject:[result mutableCopy]];
-            nextIndex = (NSInteger)panel.configurations.count - 1;
-            [strongSelf saveManualAIModelConfigurationsAndRefresh:panel.configurations];
-        }
-        panel.defaultModelName = [strongSelf currentDefaultManualModelName];
-        panel.economyModelName = [strongSelf currentEconomyModelName];
-        [panel reloadSelectingIndex:nextIndex];
-    }];
-}
-
-- (void)saveManualAIModelConfigurationsAndRefresh:(NSArray<NSDictionary *> *)configurations {
-    [self saveManualAIModelConfigurations:configurations];
-    [self reloadDefaultAIModelPopup];
-    [self updateAIEnabled];
-}
-
-- (void)fallbackAfterDeletingDefaultManualModel:(NSArray<NSDictionary *> *)configurations
-                                  selectedIndex:(NSInteger)selectedIndex {
-    if (selectedIndex >= 0 && selectedIndex < (NSInteger)configurations.count) {
-        [self selectManualConfigurationAsDefaultForNewChats:configurations[(NSUInteger)selectedIndex]];
-        return;
-    }
-    [self selectProviderAsDefaultForNewChats:(iTermAIVendor)[self unsignedIntegerForKey:kPreferenceKeyAIVendor]];
-}
-
-// Legacy single-model users (no saved configurations) get their former global
-// custom headers through LLMMetadata.legacyManualModel(). Editing anything in the
-// models panel materializes a configuration; the legacy model's configuration
-// carries the headers over (see legacyManualAIModelConfiguration), but models
-// added afterward start without them, so warn the affected users once.
-- (void)warnAboutLegacyGlobalHeadersIfNeeded {
-    NSUserDefaults *ud = [iTermUserDefaults userDefaults];
-    if ([ud boolForKey:@"NoSyncAILegacyGlobalHeadersWarningShown"]) {
-        return;
-    }
-    if (![iTermPreferences boolForKey:kPreferenceKeyAICustomHeadersEnabled]) {
-        return;
-    }
-    id rawHeaders = [iTermPreferences objectForKey:kPreferenceKeyAICustomHeaders];
-    if (![rawHeaders isKindOfClass:[NSArray class]] || [(NSArray *)rawHeaders count] == 0) {
-        return;
-    }
-    id rawConfigs = [iTermPreferences objectForKey:kPreferenceKeyAIManualModelConfigurations];
-    if ([rawConfigs isKindOfClass:[NSArray class]] && [(NSArray *)rawConfigs count] > 0) {
-        return;  // Not on the legacy path; the migration handles configured models.
-    }
-    [ud setBool:YES forKey:@"NoSyncAILegacyGlobalHeadersWarningShown"];
-    [iTermWarning showWarningWithTitle:NSLocalizedStringWithDefaultValue(@"GeneralPrefs.LegacyHeadersText", nil, [NSBundle mainBundle], @"Your AI custom HTTP headers used to be a single global "
-                                       @"setting. Your current model keeps them, but models you add "
-                                       @"here start without them. Add the headers you need in each "
-                                       @"new model’s “Custom headers” section.", @"Body of alert explaining custom headers moved to per-model settings")
-                               actions:@[ iTermLocalizedOK() ]
-                             accessory:nil
-                            identifier:nil
-                           silenceable:kiTermWarningTypePersistent
-                               heading:NSLocalizedStringWithDefaultValue(@"GeneralPrefs.LegacyHeadersTitle", nil, [NSBundle mainBundle], @"Custom Headers Are Now Set Per Model", @"Title of alert explaining custom headers moved to per-model settings")
-                                window:nil];
-}
-
 - (IBAction)showManualAIConfigurationPanel:(NSButton *)button {
-    NSWindow *parent = self.view.window;
-    if (parent == nil) {
-        return;
-    }
-    [self warnAboutLegacyGlobalHeadersIfNeeded];
-    iTermManualAIModelsPanelController *panel =
-        [[iTermManualAIModelsPanelController alloc] initWithConfigurations:[self mutableManualAIModelConfigurations]
-                                                          defaultModelName:[self currentDefaultManualModelName]
-                                                          economyModelName:[self currentEconomyModelName]
-                                                             selectedIndex:0];
-    panel.delegate = self;
-    _manualModelsPanel = panel;
     __weak __typeof(self) weakSelf = self;
-    [parent beginSheet:panel.window completionHandler:^(NSModalResponse returnCode) {
+    _manualModelsCoordinator = [[iTermManualAIModelsCoordinator alloc] init];
+    [_manualModelsCoordinator presentInWindow:self.view.window completion:^{
         __strong __typeof(weakSelf) strongSelf = weakSelf;
         if (strongSelf) {
-            strongSelf->_manualModelsPanel = nil;
-            // Rebuild the top-level default-model popup from the now-saved configs.
-            // The per-action handlers already refresh it while the panel is open,
-            // but this is a catch-all so no edit path can leave it showing a stale
-            // manual-model list after the panel closes.
-            [strongSelf reloadDefaultAIModelPopup];
-            [strongSelf updateAIEnabled];
+            strongSelf->_manualModelsCoordinator = nil;
         }
     }];
 }

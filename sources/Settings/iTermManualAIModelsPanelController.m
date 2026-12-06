@@ -6,6 +6,7 @@
 //
 
 #import "iTermManualAIModelsPanelController.h"
+#import "iTermAIKeyHint.h"
 
 #import "GeneralPreferencesViewController.h"
 

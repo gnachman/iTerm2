@@ -383,6 +383,7 @@
 #import "iTermScriptsMenuController.h"
 #import "iTermAdvancedGPUSettingsViewController.h"
 #import "iTermAppHotKeyProvider.h"
+#import "iTermManualAIModelsPanelController.h"
 #import "iTermSyntheticConfParser+Private.h"
 #import "iTermTermkeyKeyMapper.h"
 #import "iTermThreadSafety.h"

@@ -3,12 +3,11 @@
 //  iTerm2
 //
 //  The sheet listing manually configured AI models and the editor for one, shared by the classic
-//  and new Settings windows. Private to Settings: import it only from .m files.
+//  and new Settings windows.
 //
 
 #import <Cocoa/Cocoa.h>
 #import "iTermPreferences.h"
-#import "iTerm2SharedARC-Swift.h"
 
 // Keys in a manual model configuration dictionary.
 extern NSString *const kAIManualModelIDKey;
@@ -31,13 +30,6 @@ extern NSString *const kAIManualModelDynamicSelectedModelKey;
 extern NSString *const kAIManualModelCustomHeadersKey;
 extern NSString *const kAIManualModelCredentialKey;
 extern NSString *const kAIManualModelKeySourceIDKey;
-
-NSString *iTermAIKeyHint(iTermAICredentialKind kind,
-                         iTermAIVendor vendor,
-                         BOOL withheldForLocalEndpoint,
-                         BOOL withheldForUnrecognizedHost,
-                         BOOL reportMissingKey,
-                         BOOL keyIsSet);
 
 NSString *iTermAIVendorProviderName(iTermAIVendor vendor);
 
