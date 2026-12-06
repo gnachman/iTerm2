@@ -845,3 +845,7 @@ Bug Fixes:
   side tabs are taller. In the Compact theme,
   a tab bar too short for a subtitle no longer
   squeezes it onto the title line.
+- With many tabs open, switching away from
+  iTerm2 could freeze it for seconds, and saved
+  window state grew with every new tab. Thanks
+  to Beau Gunderson for the fix.
