@@ -221,6 +221,11 @@ final class SettingsWindowController: NSWindowController {
     func configureHotkey(profileGuid guid: String) {
         it_assert(kind == .settings, "Only Settings chooses profiles")
         content.profileList.select(guid: guid)
+        if content.profileList.selectedGuid != guid {
+            // The list's search hid it.
+            content.profileList.listView?.clearSearchField()
+            content.profileList.select(guid: guid)
+        }
         sidebar.select(identifierPath: ["profiles", "profiles.keys", ProfilesKeysGeneralPage.identifier])
         guard let page = content.shown as? SettingsPageViewController else {
             DLog("Profiles › Keys isn't shown")

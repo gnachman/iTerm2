@@ -49,11 +49,10 @@ final class ProfilesSmartSelectionPageTests: XCTestCase {
         let tableFrame = table.enclosingScrollView!.convert(table.enclosingScrollView!.bounds, to: editor)
         let detailFrame = detail.convert(detail.bounds, to: editor)
         XCTAssertGreaterThanOrEqual(tableFrame.minY, detailFrame.maxY, "The rules are above the rule")
-        // Five rules show at once, however tall their rows.
-        XCTAssertGreaterThanOrEqual(table.numberOfRows, 5)
-        let fiveRules = (0..<5).reduce(CGFloat(0)) { $0 + table.rect(ofRow: $1).height }
-        XCTAssertGreaterThanOrEqual(table.enclosingScrollView!.contentView.bounds.height, fiveRules - 1)
-        XCTAssertLessThan(table.enclosingScrollView!.contentView.bounds.height, fiveRules + table.rect(ofRow: 5).height / 2)
+        // As tall as in the classic window's panel.
+        let nib = SmartSelectionController(windowNibName: "SmartSelectionPanel")
+        let classicTable = try XCTUnwrap(nib.window.flatMap { _ in nib.value(forKey: "tableView_") as? NSTableView })
+        XCTAssertEqual(tableFrame.height, classicTable.enclosingScrollView!.frame.height, accuracy: 0.5)
         XCTAssertTrue(editor.smartSelectionController.hostWindow === window, "Its Actions sheet goes to the page's window")
         XCTAssertLessThanOrEqual(detailFrame.maxX, editor.bounds.maxX + 1, "The rule fits the page")
         XCTAssertLessThanOrEqual(tableFrame.maxX, editor.bounds.maxX + 1)

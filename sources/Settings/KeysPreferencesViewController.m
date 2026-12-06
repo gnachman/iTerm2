@@ -37,8 +37,6 @@
 
 #import "iTerm2SharedARC-Swift.h"
 
-// Localization unneeded: a generated profile name that is matched and created by this exact string;
-// localizing it would fork the profile's identity across locales (duplicate profiles per language).
 static NSString *const kKeyCode0MitigationSuffixGlobal = @"Global";
 
 @interface KeysPreferencesViewController () <iTermKeyMappingViewControllerDelegate>

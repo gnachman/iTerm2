@@ -32,15 +32,16 @@ final class KeysHotkeyPage: SettingsPage {
             guard code != 0 || character != 0 else {
                 return false
             }
-            let modifiers = NSEvent.ModifierFlags(rawValue: UInt(iTermPreferences.integer(forKey: kPreferenceKeyHotkeyModifiers)))
-            let descriptor = NSDictionary.descriptor(withKeyCode: UInt(code), modifiers: modifiers)
+            // Bit patterns, so values written by hand can't trap.
+            let modifiers = NSEvent.ModifierFlags(rawValue: UInt(bitPattern: iTermPreferences.integer(forKey: kPreferenceKeyHotkeyModifiers)))
+            let descriptor = NSDictionary.descriptor(withKeyCode: UInt(bitPattern: code), modifiers: modifiers)
             guard let descriptor,
                   let descriptors = iTermHotKeyController.sharedInstance()?.descriptors(forProfileHotKeysExcept: nil) else {
                 return false
             }
             // Descriptors are dictionaries, compared by value as the classic window compares them.
             return (descriptors as NSArray).contains(descriptor)
-        }, changes: [NSNotification.Name(kReloadAllProfiles)]))
+        }, changes: [NSNotification.Name(kReloadAllProfiles), .reloadAddressBook]))
         return id
     }()
 
@@ -57,11 +58,12 @@ final class KeysHotkeyPage: SettingsPage {
         guard theCode != 0 || theCharacter != 0 else {
             return ""
         }
-        let keystroke = iTermKeystroke(virtualKeyCode: Int32(theCode),
+        // Truncated, so values written by hand can't trap.
+        let keystroke = iTermKeystroke(virtualKeyCode: Int32(truncatingIfNeeded: theCode),
                                        hasKeyCode: true,
-                                       modifierFlags: NSEvent.ModifierFlags(rawValue: UInt(int(modifiers))),
-                                       character: UInt32(theCharacter),
-                                       modifiedCharacter: UInt32(theCharacter))
+                                       modifierFlags: NSEvent.ModifierFlags(rawValue: UInt(bitPattern: int(modifiers))),
+                                       character: UInt32(truncatingIfNeeded: theCharacter),
+                                       modifiedCharacter: UInt32(truncatingIfNeeded: theCharacter))
         return iTermKeystrokeFormatter.string(for: keystroke)
     }
 
@@ -253,6 +255,8 @@ final class HotkeyRecorderField: NSView, SettingsFormCustomView, iTermShortcutIn
 /// classic and new Settings windows.
 @objc(iTermDedicatedHotkeyWindow)
 final class DedicatedHotkeyWindow: NSObject {
+    // Not localized: a generated profile's name is matched by this exact string, and localizing
+    // it would make duplicate profiles per language.
     private static let generatedProfileName = "Hotkey Window"
 
     /// `configureExisting` is called with the profile to configure when there's already one with
@@ -299,7 +303,8 @@ final class DedicatedHotkeyWindow: NSObject {
                                                               defaultValue: "Add Another Hotkey Window Profile?",
                                                               comment: "Heading asking whether to add another hotkey window profile"),
                                               window: window)
-            if selection == cancel {
+            // Dismissed some other way (its window closed): do nothing.
+            if selection == cancel || selection == .kItermWarningSelectionError {
                 return
             }
             if selection == edit, let profile = profileHotKeys.first?.profile {

@@ -192,16 +192,16 @@ final class SettingsRouter: NSObject {
     /// showing windows.
     @objc
     static var isRecordingAppHotkey: Bool {
-        let panel = sharedPanel
-        // Don't load the Settings window just to check whether it's in use: if it was never
-        // loaded, it can't be. Loading it needlessly also surfaces a damaged bundle (e.g., after
-        // the app was replaced while running) on an unrelated keystroke.
         // The new window's app hotkey field.
         if let keyWindow = NSApp.keyWindow, keyWindow === newWindowIfMade?.window,
            let field = (keyWindow.firstResponder as? NSView)?.superview as? HotkeyRecorderField,
            field.isAppHotkey {
             return true
         }
+        let panel = sharedPanel
+        // Don't load the Settings window just to check whether it's in use: if it was never
+        // loaded, it can't be. Loading it needlessly also surfaces a damaged bundle (e.g., after
+        // the app was replaced while running) on an unrelated keystroke.
         guard panel.isWindowLoaded, let window = panel.window, window == NSApp.keyWindow else {
             return false
         }

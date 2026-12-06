@@ -52,8 +52,6 @@ final class ProfilesSmartSelectionPage: SettingsPage {
 /// their controls, and the selected rule and the playground below.
 final class SmartSelectionEditor: NSView, SettingsFormCustomView, SettingsFormStretchingView, SmartSelectionDelegate {
     static let setting = SettingReference(scope: .profile, name: KEY_SMART_SELECTION_RULES)
-    /// How many rules show at once.
-    private static let visibleRules = 5
 
     private weak var context: SettingsNodeContext?
     private let controller = SmartSelectionController(windowNibName: "SmartSelectionPanel")
@@ -68,29 +66,6 @@ final class SmartSelectionEditor: NSView, SettingsFormCustomView, SettingsFormSt
         controller.delegate = self
         loadPanel()
         heightAnchor.constraint(equalToConstant: panelLayout?.height ?? 0).isActive = true
-    }
-
-    /// The height of a scrolling table showing its first `rows` rows (which are as tall as
-    /// their rules need), with its header and border.
-    private static func height(of scrollView: NSScrollView, rows: Int) -> CGFloat {
-        guard let table = scrollView.documentView as? NSTableView else {
-            return scrollView.frame.height
-        }
-        let header = table.headerView?.frame.height ?? 0
-        let count = table.dataSource?.numberOfRows?(in: table) ?? 0
-        let rowsHeight = (0..<rows).reduce(CGFloat(0)) { total, row in
-            // Rows past the last are as tall as the last (or the nominal height, with none).
-            let measured = min(row, count - 1)
-            let height = measured >= 0 ? (table.delegate?.tableView?(table, heightOfRow: measured) ?? table.rowHeight) : table.rowHeight
-            return total + height + table.intercellSpacing.height
-        }
-        let content = NSSize(width: scrollView.frame.width, height: header + rowsHeight)
-        return NSScrollView.frameSize(forContentSize: content,
-                                      horizontalScrollerClass: nil,
-                                      verticalScrollerClass: nil,
-                                      borderType: scrollView.borderType,
-                                      controlSize: .regular,
-                                      scrollerStyle: scrollView.scrollerStyle).height
     }
 
     required init?(coder: NSCoder) {
@@ -178,7 +153,8 @@ final class SmartSelectionEditor: NSView, SettingsFormCustomView, SettingsFormSt
         content.addSubview(detail)
         addSubview(content)
         self.content = content
-        panelLayout = EmbeddedPanelLayout(content: content, list: rules, listHeight: Self.height(of: rules, rows: Self.visibleRules),
+        // As tall as in the classic window's panel.
+        panelLayout = EmbeddedPanelLayout(content: content, list: rules, listHeight: rules.frame.height,
                                           detail: detail, detailInset: form?.frame.minX ?? 0, bar: bar)
     }
 
