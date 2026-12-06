@@ -164,6 +164,7 @@ WINDOW ARRANGEMENTS -> session dicts (SESSION_ARRANGEMENT_*)
             Server Dict (deep),
             AutoLog File Name, Filter, Browser Target,
             Code Review Last Prompt, Agent Conversation (deep),
+            Program Resume (deep),
             Bookmark (profile), Workgroup (recursed),
             Key Labels / Key Labels Stack, Tab Status.Status Text, Tab Status.Detail Text,
             deprecated Session Name / Session Window Title / Session Default
@@ -346,6 +347,8 @@ CONTENT_KEYS = {
     "Variables": REDACT_V,
     # Agent conversation ID and directory offered for resuming after a restart.
     "Agent Conversation": REDACT_V,
+    # OSC 7577 resume command (argv and directory) a program reported.
+    "Program Resume": REDACT_V,
     "Substitutions": REDACT_V,
     "NoSyncRecordedVariables": REDACT_V,
     "NoSyncVariablesToReport": REDACT_V,

@@ -4636,6 +4636,13 @@ willExecuteToken:(VT100Token *)token
     } name:@"remove program status records"];
 }
 
+- (void)terminalReportProgramResume:(NSString *)body {
+    DLog(@"begin");
+    [self addSideEffect:^(id<VT100ScreenDelegate> delegate) {
+        [delegate screenReportProgramResume:body];
+    } name:@"program resume report"];
+}
+
 // A program can report as fast as it can write. Reports with no other side
 // effect between them share one batch and one side effect, so a flood of them
 // costs the main thread one update per side-effect pass rather than one per

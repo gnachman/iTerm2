@@ -1,6 +1,14 @@
 Version TBD (unreleased; built off master)
 
 New Features:
+- Programs can tell iTerm2 how to bring them back
+  after a restart, using the Program Resume
+  Protocol (OSC 7577). If rebooting or logging
+  out ends them, iTerm2 asks once, for every
+  restored session together, whether to resume
+  them, and offers to always resume without
+  asking. The resumed program runs in your
+  restored shell, after your startup files.
 - Quick Look on a web link can use the built-in
   browser, so sites you sign in to stay signed
   in. It can also open when you hover over a
