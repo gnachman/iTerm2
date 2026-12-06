@@ -819,3 +819,7 @@ Bug Fixes:
   dialog also offers to run that coprocess now.
   Issue 13254. Thanks to ChristmasZCY for the
   fix.
+- Fetch Models in the manual AI model editor
+  listed a model several times when the server
+  repeated it, as some gateways do. Each model
+  now appears once.
