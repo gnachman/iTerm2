@@ -488,7 +488,7 @@ enum ClaudeCodeBrowserNavigation {
         } catch {
             throw SetupError.write(path: url.path, underlying: error)
         }
-        RLog("ClaudeCodeBrowserNavigation: added allow rule to \(url.path)")
+        RLog("ClaudeCodeBrowserNavigation: added allow rule to \(redacted: url.path, or: "[path]")")
     }
 
     // MARK: - Instructions
@@ -574,7 +574,7 @@ enum ClaudeCodeBrowserNavigation {
         } catch {
             throw SetupError.write(path: url.path, underlying: error)
         }
-        RLog("ClaudeCodeBrowserNavigation: appended instructions to \(url.path)")
+        RLog("ClaudeCodeBrowserNavigation: appended instructions to \(redacted: url.path, or: "[path]")")
     }
 
     // MARK: - Setup UI

@@ -230,7 +230,7 @@ class ClaudeCodeOnboarding: NSObject {
     @discardableResult
     static func stripCCStatusHooks(fromSettingsURL settingsURL: URL) -> ClaudeCodeUninstallHooksResult {
         guard FileManager.default.fileExists(atPath: settingsURL.path) else {
-            RLog("Onboarding: no settings.json at \(settingsURL.path), nothing to strip")
+            RLog("Onboarding: no settings.json at \(redacted: settingsURL.path, or: "[path]"), nothing to strip")
             return .success
         }
         let data: Data

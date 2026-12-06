@@ -501,7 +501,7 @@ final class TmuxWorkgroupRepairer {
                 self.perform(self.repair.didSnapshot(replies))
             }
         case .repair(let commands):
-            RLog("TmuxWorkgroupRepairer: \(commands.first ?? "")")
+            RLog("TmuxWorkgroupRepairer: \(redacted: commands.first ?? "", or: "[\(commands.count) commands]")")
             gateway.sendList(commands) { [weak self] replies in
                 guard let self else { return }
                 if replies.contains(where: { $0 == nil }) {

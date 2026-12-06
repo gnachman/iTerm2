@@ -249,7 +249,7 @@ class RegexAtomIterator {
                 regexes.append(regex)
             } catch {
                 // Invalid regex pattern - skip it
-                RLog("Invalid regex pattern '\(pattern)': \(error)")
+                RLog("Invalid regex pattern '\(redacted: pattern, or: "[\(pattern.count) characters]")': \(error)")
             }
         }
         return regexes

@@ -1116,7 +1116,7 @@ final class CompanionPairingController: NSObject {
             // CDN blip, or a map that names no host) is a transient park failure:
             // retry, don't surface a hard error. A reshard drops the park later,
             // and that retry re-enters here and re-resolves onto the new owner.
-            relayLog("parkAndAccept: resolved mode, resolver=\(resolverURL)")
+            relayLog("parkAndAccept: resolved mode, resolver=\(RLogRedacted(full: resolverURL, redacted: "[url]"))")
             do {
                 // Keyed on the plugin client identity so a plugin reload rebuilds
                 // against the new egress rather than pinning the shard fetch to a
@@ -1146,7 +1146,7 @@ final class CompanionPairingController: NSObject {
             // (not the stored pairing), so it applies to background reconnect
             // listening too. nil => local-network only, the default.
             relayOrigin = Self.configuredRelayOrigin()
-            relayLog("parkAndAccept: direct mode, relayOrigin=\(relayOrigin ?? "nil")")
+            relayLog("parkAndAccept: direct mode, relayOrigin=\(loggableRelayOrigin(relayOrigin))")
         }
         // stopAdvertising cancels acceptTask and nils it; if that raced the resolve
         // above, bail without parking.
@@ -1154,7 +1154,7 @@ final class CompanionPairingController: NSObject {
 
         let roomName = relayOrigin == nil ? "n/a"
             : RelayRoom.name(responderStaticPublicKey: keyPair.publicKey, pairingID: pairingID)
-        relayLog("startListening pid=\(pairingID) relayOrigin=\(relayOrigin ?? "nil") room=\(roomName)")
+        relayLog("startListening pid=\(pairingID) relayOrigin=\(loggableRelayOrigin(relayOrigin)) room=\(roomName)")
         if relayOrigin != nil {
             // The park is signed only if we can read the couriered room secret from
             // the keychain. A rebuilt app whose code signature differs from the writer
@@ -1925,7 +1925,7 @@ private final class CompanionParkListenerFactory: Sendable {
             relayOrigin = recipe.relayOrigin
         }
         let hasRoomSecret = CompanionMacIdentity.pairedRoomSecret() != nil
-        RLog("Companion park: pid=\(recipe.pairingID) relayOrigin=\(relayOrigin ?? "nil") roomSecret=\(hasRoomSecret ? "present" : "MISSING")")
+        RLog("Companion park: pid=\(recipe.pairingID) relayOrigin=\(loggableRelayOrigin(relayOrigin)) roomSecret=\(hasRoomSecret ? "present" : "MISSING")")
         return try CompanionTransports.listener(
             pairingID: recipe.pairingID,
             responderStaticPublicKey: publicKey,
@@ -1936,4 +1936,10 @@ private final class CompanionParkListenerFactory: Sendable {
             // and the room is established; nil keeps an open-mode park.
             roomSecret: { CompanionMacIdentity.pairedRoomSecret() })
     }
+}
+
+// A relay origin names the relay's host, so the retrospective log gets only
+// whether there is one unless debug logging is on.
+private func loggableRelayOrigin(_ relayOrigin: String?) -> RLogRedacted {
+    return RLogRedacted(full: relayOrigin ?? "nil", redacted: relayOrigin == nil ? "nil" : "[host]")
 }

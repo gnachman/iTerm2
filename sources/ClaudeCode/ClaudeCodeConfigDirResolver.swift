@@ -126,7 +126,7 @@ enum ClaudeCodeConfigDirResolver {
             DLog("Resolving CLAUDE_CONFIG_DIR from shell \(path) login=\(login)")
             dependencies.runInteractiveShell(path, login) { output in
                 guard let output else {
-                    RLog("Onboarding: CLAUDE_CONFIG_DIR lookup failed (shell \(path) did not run)")
+                    RLog("Onboarding: CLAUDE_CONFIG_DIR lookup failed (shell \(redacted: path, or: "[path]") did not run)")
                     completion(nil)
                     return
                 }

@@ -294,3 +294,383 @@ extension RetrospectiveLogPrivacyTests {
                       "The failure is still logged with the full error")
     }
 }
+
+// MARK: - Source scan
+
+// Reads every RLog call in sources/ and fails for an argument that is not
+// wrapped in the redacting form (`\(redacted:)` in Swift, `RLogRedact` in
+// Objective-C) and that looks private: a profile name read with KEY_NAME, or a
+// value whose name ends in path, directory, dir, url, title, origin, command,
+// host, hostname, query, filename, pwd, cwd or text, or that contains
+// accountName. Error text is logged in full on purpose, so a name containing
+// “error” is not flagged. It recognizes a value by the last identifier of the
+// argument's expression, looking through `d(...)`, `String(describing:)`, `??`
+// and descriptions, so it cannot catch a private value held in a variable with
+// another name; it exists to stop the common cases from coming back. A call whose comment just
+// above says “// Not private:” and why is skipped. Files under sources/Settings/ are skipped because they
+// are being reworked separately, and sources/Logging/ defines RLog.
+extension RetrospectiveLogPrivacyTests {
+    private static let privateSuffixes = [
+        "path", "directory", "dir", "url", "title", "origin", "command",
+        "host", "hostname", "query", "filename", "pwd", "cwd", "text"
+    ]
+    private static let exemptionMarker = Array("// Not private:".utf8)
+    private static let needle = Array("RLog(".utf8)
+
+    private var sourcesDirectory: String {
+        return URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()  // ModernTests
+            .deletingLastPathComponent()  // repository root
+            .appendingPathComponent("sources")
+            .path
+    }
+
+    func testNoRLogCallLogsAnUnredactedPrivateValue() throws {
+        var offenders = [String]()
+        var callCount = 0
+        let relativePaths = try XCTUnwrap(FileManager.default.subpaths(atPath: sourcesDirectory))
+        for relative in relativePaths.sorted() {
+            if relative.hasPrefix("Settings/") || relative.hasPrefix("Logging/") {
+                continue
+            }
+            let isSwift = relative.hasSuffix(".swift")
+            guard isSwift || relative.hasSuffix(".m") || relative.hasSuffix(".mm") else {
+                continue
+            }
+            let data = try XCTUnwrap(FileManager.default.contents(atPath: sourcesDirectory + "/" + relative))
+            let calls = Self.rlogCalls(in: data)
+            callCount += calls.count
+            for call in calls where !call.exempt {
+                let arguments = isSwift ? Self.swiftArguments(call.body) : Self.objectiveCArguments(call.body)
+                for argument in arguments where Self.looksPrivate(argument) {
+                    offenders.append("\(relative):\(call.line): \(argument)")
+                }
+            }
+        }
+        // There are thousands of RLog calls, so a much smaller count means the
+        // scan read the wrong directory or its parser broke.
+        XCTAssertGreaterThan(callCount, 1000)
+        XCTAssertEqual(offenders, [], "These RLog arguments should use the redacting form")
+    }
+
+    private static func isIdentifierByte(_ byte: UInt8) -> Bool {
+        return (byte >= 0x30 && byte <= 0x39) || (byte >= 0x41 && byte <= 0x5a) ||
+            (byte >= 0x61 && byte <= 0x7a) || byte == 0x5f
+    }
+
+    private static func contains(_ bytes: UnsafeBufferPointer<UInt8>, _ pattern: [UInt8], in range: Range<Int>) -> Bool {
+        guard range.count >= pattern.count else {
+            return false
+        }
+        return pattern.withUnsafeBufferPointer { needle in
+            memmem(bytes.baseAddress! + range.lowerBound, range.count, needle.baseAddress!, needle.count) != nil
+        }
+    }
+
+    // The comment lines directly above the line that starts at `lineStart`.
+    private static func commentBlock(above lineStart: Int, in bytes: UnsafeBufferPointer<UInt8>) -> Range<Int> {
+        let slash = UInt8(ascii: "/"), space = UInt8(ascii: " "), newline = UInt8(ascii: "\n")
+        var blockStart = lineStart
+        while blockStart > 0 {
+            var start = blockStart - 1
+            while start > 0 && bytes[start - 1] != newline {
+                start -= 1
+            }
+            var first = start
+            while first < blockStart && bytes[first] == space {
+                first += 1
+            }
+            guard first + 1 < blockStart && bytes[first] == slash && bytes[first + 1] == slash else {
+                break
+            }
+            blockStart = start
+        }
+        return blockStart..<lineStart
+    }
+
+    // The text between the parentheses of each RLog call, the line it starts
+    // on, and whether the comment directly above it holds the exemption marker.
+    // memmem and memchr do the searching, because a byte-by-byte loop over all
+    // of sources/ is slow in an unoptimized test build.
+    private static func rlogCalls(in data: Data) -> [(line: Int, body: String, exempt: Bool)] {
+        return data.withUnsafeBytes { raw -> [(line: Int, body: String, exempt: Bool)] in
+            let bytes = raw.bindMemory(to: UInt8.self)
+            guard let base = bytes.baseAddress else {
+                return []
+            }
+            let quote = UInt8(ascii: "\""), backslash = UInt8(ascii: "\\")
+            let open = UInt8(ascii: "("), close = UInt8(ascii: ")"), newline = UInt8(ascii: "\n")
+            var result = [(line: Int, body: String, exempt: Bool)]()
+            var line = 1
+            var counted = 0
+            var lineStart = 0
+            // Advances `line` and `lineStart` over the newlines before `offset`.
+            func countLines(upTo offset: Int) {
+                while counted < offset,
+                      let found = memchr(base + counted, Int32(newline), offset - counted) {
+                    let index = base.distance(to: UnsafePointer(found.assumingMemoryBound(to: UInt8.self)))
+                    line += 1
+                    lineStart = index + 1
+                    counted = index + 1
+                }
+                counted = max(counted, offset)
+            }
+            var searchFrom = 0
+            while searchFrom < bytes.count,
+                  let found = needle.withUnsafeBufferPointer({ pattern in
+                      memmem(base + searchFrom, bytes.count - searchFrom, pattern.baseAddress!, pattern.count)
+                  }) {
+                let i = base.distance(to: UnsafePointer(found.assumingMemoryBound(to: UInt8.self)))
+                guard i == 0 || !isIdentifierByte(bytes[i - 1]) else {
+                    searchFrom = i + needle.count
+                    continue
+                }
+                countLines(upTo: i)
+                let exempt = contains(bytes, exemptionMarker, in: commentBlock(above: lineStart, in: bytes))
+                let bodyStart = i + needle.count
+                var j = bodyStart
+                var depth = 1
+                var inString = false
+                var escaped = false
+                while j < bytes.count && depth > 0 {
+                    let c = bytes[j]
+                    if inString {
+                        if escaped {
+                            escaped = false
+                        } else if c == backslash {
+                            escaped = true
+                        } else if c == quote {
+                            inString = false
+                        }
+                    } else if c == quote {
+                        inString = true
+                    } else if c == open {
+                        depth += 1
+                    } else if c == close {
+                        depth -= 1
+                    }
+                    j += 1
+                }
+                let bodyEnd = max(bodyStart, j - 1)
+                result.append((line: line,
+                               body: String(decoding: UnsafeBufferPointer(rebasing: bytes[bodyStart..<bodyEnd]), as: UTF8.self),
+                               exempt: exempt))
+                searchFrom = j
+            }
+            return result
+        }
+    }
+
+    // The interpolated expressions of a Swift RLog message, leaving out the
+    // redacting ones.
+    private static func swiftArguments(_ body: String) -> [String] {
+        let chars = Array(body.utf8)
+        var result = [String]()
+        var i = 0
+        while i + 1 < chars.count {
+            guard chars[i] == UInt8(ascii: "\\") && chars[i + 1] == UInt8(ascii: "(") else {
+                i += 1
+                continue
+            }
+            var j = i + 2
+            var depth = 1
+            while j < chars.count && depth > 0 {
+                if chars[j] == UInt8(ascii: "(") {
+                    depth += 1
+                } else if chars[j] == UInt8(ascii: ")") {
+                    depth -= 1
+                }
+                j += 1
+            }
+            let expression = String(decoding: chars[(i + 2)..<max(i + 2, j - 1)], as: UTF8.self)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            if !expression.hasPrefix("redacted:") {
+                result.append(expression)
+            }
+            i = j
+        }
+        return result
+    }
+
+    // The arguments after the format string of an Objective-C RLog call,
+    // leaving out the ones passed through RLogRedact.
+    private static func objectiveCArguments(_ body: String) -> [String] {
+        let chars = Array(body.unicodeScalars)
+        var i = 0
+        // Skip the format string, which may be several adjacent literals.
+        while true {
+            while i < chars.count && CharacterSet.whitespacesAndNewlines.contains(chars[i]) {
+                i += 1
+            }
+            guard i + 1 < chars.count && chars[i] == "@" && chars[i + 1] == "\"" else {
+                break
+            }
+            i += 2
+            var escaped = false
+            while i < chars.count {
+                let c = chars[i]
+                i += 1
+                if escaped {
+                    escaped = false
+                } else if c == "\\" {
+                    escaped = true
+                } else if c == "\"" {
+                    break
+                }
+            }
+        }
+        var result = [String]()
+        var current = String.UnicodeScalarView()
+        var depth = 0
+        var inString = false
+        var escaped = false
+        func finish() {
+            let string = String(current).trimmingCharacters(in: .whitespacesAndNewlines)
+            if !string.isEmpty && !string.hasPrefix("RLogRedact(") {
+                result.append(string)
+            }
+            current = String.UnicodeScalarView()
+        }
+        while i < chars.count {
+            let c = chars[i]
+            i += 1
+            if inString {
+                current.append(c)
+                if escaped {
+                    escaped = false
+                } else if c == "\\" {
+                    escaped = true
+                } else if c == "\"" {
+                    inString = false
+                }
+                continue
+            }
+            if c == "\"" {
+                inString = true
+                current.append(c)
+            } else if "([{".unicodeScalars.contains(c) {
+                depth += 1
+                current.append(c)
+            } else if ")]}".unicodeScalars.contains(c) {
+                depth -= 1
+                current.append(c)
+            } else if c == "," && depth == 0 {
+                finish()
+            } else {
+                current.append(c)
+            }
+        }
+        finish()
+        return result
+    }
+
+    // The expression with the wrappers that do not change what it shows
+    // removed: `d(x)`, `String(describing: x)`, `x ?? fallback`, `x ?: fallback`
+    // and a trailing description or unwrap.
+    private static func unwrapped(_ expression: String) -> String {
+        var result = expression.trimmingCharacters(in: .whitespacesAndNewlines)
+        while true {
+            let before = result
+            if result.hasPrefix("d(") && result.hasSuffix(")") {
+                result = String(result.dropFirst(2).dropLast())
+            }
+            if result.hasPrefix("String(describing:") && result.hasSuffix(")") {
+                result = String(result.dropFirst("String(describing:".count).dropLast())
+            }
+            for separator in [" ?? ", " ?: "] {
+                if let range = result.range(of: separator) {
+                    result = String(result[..<range.lowerBound])
+                }
+            }
+            for suffix in [".d", ".debugDescriptionOrNil", ".debugDescription", ".description",
+                           ".localizedDescription", ".absoluteString", "!", "?"] where result.hasSuffix(suffix) {
+                result = String(result.dropLast(suffix.count))
+            }
+            result = result.trimmingCharacters(in: .whitespacesAndNewlines)
+            if result == before {
+                return result
+            }
+        }
+    }
+
+    // The identifier an expression ends with: `path` for `url.path`,
+    // `localPath` for `[self localPath]` and `socketPath` for `_socketPath`.
+    // An expression that ends in anything else, such as a call, a literal or
+    // an operator, yields an empty string.
+    private static func lastIdentifier(of expression: String) -> String {
+        var trimmed = expression
+        if trimmed.hasPrefix("[") && trimmed.hasSuffix("]") {
+            trimmed = String(trimmed.dropFirst().dropLast()).trimmingCharacters(in: .whitespaces)
+        }
+        let scalars = trimmed.unicodeScalars.reversed().prefix { scalar in
+            scalar.isASCII && isIdentifierByte(UInt8(scalar.value))
+        }
+        var identifier = String(String.UnicodeScalarView(scalars.reversed()))
+        while identifier.hasPrefix("_") {
+            identifier.removeFirst()
+        }
+        return identifier
+    }
+
+    private static func looksPrivate(_ argument: String) -> Bool {
+        let expression = unwrapped(argument)
+        if expression.replacingOccurrences(of: " ", with: "").hasSuffix("[KEY_NAME]") {
+            return true
+        }
+        // A C cast, as in `(int)err`, is a number.
+        for cast in ["(int)", "(long)", "(unsigned", "(double)", "(float)"] where expression.hasPrefix(cast) {
+            return false
+        }
+        let identifier = lastIdentifier(of: expression)
+        if identifier.isEmpty {
+            return false
+        }
+        // A Boolean such as `isDirectory` says nothing private.
+        for prefix in ["is", "has", "can", "should", "was", "did"] where identifier.hasPrefix(prefix) {
+            let rest = identifier.dropFirst(prefix.count)
+            if let first = rest.first, first.isUppercase {
+                return false
+            }
+        }
+        let lowercased = identifier.lowercased()
+        // Error text, such as `errorText`, is logged in full on purpose.
+        if lowercased.hasSuffix("context") || lowercased.contains("error") {
+            return false
+        }
+        // A password manager account name, such as
+        // `accountNameToSelectAfterAuthentication`, can appear anywhere in the name.
+        if lowercased.contains("accountname") {
+            return true
+        }
+        return privateSuffixes.contains { lowercased.hasSuffix($0) }
+    }
+
+    // The scan's own parsing, checked on known inputs so that a parsing
+    // mistake cannot make the scan pass by finding nothing.
+    func testTheScanFindsUnredactedArguments() {
+        XCTAssertEqual(Self.swiftArguments(#""Open \(url.path) and \(redacted: path) for \(count)""#),
+                       ["url.path", "count"])
+        XCTAssertEqual(Self.objectiveCArguments(#"@"a %@" @"b %@ %@", _socketPath, RLogRedact(path, @"[path]"), [self localPath]"#),
+                       ["_socketPath", "[self localPath]"])
+        XCTAssertTrue(Self.looksPrivate("_socketPath"))
+        XCTAssertTrue(Self.looksPrivate("[self localPath]"))
+        XCTAssertTrue(Self.looksPrivate("url.path"))
+        XCTAssertTrue(Self.looksPrivate("d(lastDirectory)"))
+        XCTAssertTrue(Self.looksPrivate("previousStatusText ?? \"none\""))
+        XCTAssertTrue(Self.looksPrivate("profileHotKey.profile[KEY_NAME]"))
+        XCTAssertTrue(Self.looksPrivate("url?.path ?? \"none\""))
+        XCTAssertTrue(Self.looksPrivate("String(describing: url)"))
+        XCTAssertFalse(Self.looksPrivate("error"))
+        XCTAssertFalse(Self.looksPrivate("errorText"))
+        XCTAssertTrue(Self.looksPrivate("origin"))
+        XCTAssertTrue(Self.looksPrivate("_accountNameToSelectAfterAuthentication"))
+        XCTAssertFalse(Self.looksPrivate("path.count"))
+        XCTAssertFalse(Self.looksPrivate("(int)fileDescriptor"))
+        XCTAssertFalse(Self.looksPrivate("isDirectory"))
+        XCTAssertFalse(Self.looksPrivate("context"))
+        let source = Data("x\nRLog(\"a \\(b)\")\n    // Not private: a number that\n    // says nothing.\n    RLog(\"c \\(d)\")\nDLog(e)".utf8)
+        let calls = Self.rlogCalls(in: source)
+        XCTAssertEqual(calls.map { $0.line }, [2, 5])
+        XCTAssertEqual(calls.map { $0.exempt }, [false, true])
+    }
+}

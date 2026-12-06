@@ -2321,7 +2321,7 @@ extension LLM.Message.Attachment {
             do {
                 try text.write(toFile: path, atomically: false, encoding: .utf8)
             } catch {
-                RLog("Failed to write to \(path): \(error)")
+                RLog("Failed to write to \(redacted: path, or: "[path]"): \(error)")
             }
         case .statusUpdate:
             it_fatalError()
@@ -2329,7 +2329,7 @@ extension LLM.Message.Attachment {
             do {
                 try file.content.write(to: URL(fileURLWithPath: path))
             } catch {
-                RLog("Failed to write to \(path): \(error)")
+                RLog("Failed to write to \(redacted: path, or: "[path]"): \(error)")
             }
         case .fileID:
             // TODO: Download the file
@@ -2370,7 +2370,7 @@ extension LLM.Message.Attachment {
             try FileManager.default.createDirectory(atPath: path.deletingLastPathComponent,
                                                     withIntermediateDirectories: true)
         } catch {
-            RLog("Failed to create \(path): \(error)")
+            RLog("Failed to create \(redacted: path, or: "[path]"): \(error)")
         }
         return path
     }
@@ -2551,7 +2551,7 @@ extension ChatViewController {
         // A malformed post (future shape change, third-party poster, etc.)
         // shouldn't crash the chat window; just log and skip the stream.
         guard let exit = CommandExitNotification(userInfo: userInfo) else {
-            RLog("PTYCommandDidExit notification missing required userInfo keys: \(userInfo)")
+            RLog("PTYCommandDidExit notification missing required userInfo keys: \(redacted: userInfo, or: "[\(userInfo.count) keys]")")
             return
         }
         guard let output = exit.output else {

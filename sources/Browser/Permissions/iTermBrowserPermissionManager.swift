@@ -126,7 +126,7 @@ extension iTermBrowserPermissionManager {
         let success = await database.savePermission(origin: origin, permissionType: permissionType, decision: decision)
         
         if success {
-            RLog("Saved permission: \(permissionType.rawValue) for \(origin) = \(decision.rawValue)")
+            RLog("Saved permission: \(permissionType.rawValue) for \(redacted: origin, or: "[url]") = \(decision.rawValue)")
         } else {
             RLog("Failed to save permission to database")
         }
@@ -139,7 +139,7 @@ extension iTermBrowserPermissionManager {
         }
 
         await database.resetPermission(origin: origin, permissionType: permissionType)
-        RLog("Reset \(permissionType) for \(origin)")
+        RLog("Reset \(permissionType) for \(redacted: origin, or: "[origin]")")
     }
 
     // MARK: - Private Helper Methods

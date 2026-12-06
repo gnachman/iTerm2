@@ -18,7 +18,7 @@
 extern char **environ;
 
 pid_t iTermStartProcess(NSURL *url, NSArray<NSString *> *args, int fd_in, int fd_out) {
-    RLog(@"%@ %@", url.path, [args componentsJoinedByString:@" "]);
+    RLog(@"%@ %@", RLogRedact(url.path, @"[path]"), RLogRedact([args componentsJoinedByString:@" "], [NSString stringWithFormat:@"[%@ arguments]", @(args.count)]));
     posix_spawn_file_actions_t actions;
 
     // Initialize the file actions object

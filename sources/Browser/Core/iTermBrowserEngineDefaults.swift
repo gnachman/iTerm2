@@ -51,7 +51,7 @@ enum iTermBrowserEngineDefaults {
             let endpoint = NWEndpoint.hostPort(host: NWEndpoint.Host(proxyHost), port: NWEndpoint.Port(integerLiteral: UInt16(proxyPort)))
             let proxyConfig = ProxyConfiguration(httpCONNECTProxy: endpoint)
             dataStore.proxyConfigurations = [proxyConfig]
-            RLog("Configured browser proxy: \(proxyHost):\(proxyPort)")
+            RLog("Configured browser proxy: \(redacted: proxyHost, or: "[host]"):\(proxyPort)")
         } else {
             RLog("Proxy disabled")
             dataStore.proxyConfigurations = []

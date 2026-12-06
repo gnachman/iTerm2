@@ -320,7 +320,7 @@ extension PTYSession {
             try text.write(toFile: path, atomically: true, encoding: .utf8)
             return path
         } catch {
-            RLog("Failed to write code review system prompt to \(path): \(error)")
+            RLog("Failed to write code review system prompt to \(redacted: path, or: "[path]"): \(error)")
             return nil
         }
     }
@@ -338,7 +338,7 @@ extension PTYSession {
             try data.write(to: URL(fileURLWithPath: path), options: .atomic)
             return path
         } catch {
-            RLog("Failed to write code review settings to \(path): \(error)")
+            RLog("Failed to write code review settings to \(redacted: path, or: "[path]"): \(error)")
             return nil
         }
     }

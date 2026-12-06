@@ -193,7 +193,7 @@ class iTermBrowserGateway: NSObject {
             return false
         }
 
-        RLog("Found app at: \(appURL.path)")
+        RLog("Found app at: \(redacted: appURL.path, or: "[path]")")
         return verifyCodeSignature(at: appURL, teamID: teamID)
     }
 

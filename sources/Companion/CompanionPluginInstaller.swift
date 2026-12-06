@@ -81,7 +81,7 @@ enum CompanionPluginInstaller {
     }
 
     private static func downloadUnzipRegister(_ spec: Spec) async throws {
-        RLog("Companion installer: downloading \(spec.name) from \(spec.zipURL)")
+        RLog("Companion installer: downloading \(spec.name) from \(redacted: spec.zipURL, or: "[url]")")
         let tempZip: URL
         let response: URLResponse
         do {
@@ -143,7 +143,7 @@ enum CompanionPluginInstaller {
         // resolves it. This is what lets the unchanged detection code in the
         // plugin clients find a bundle that lives in Application Support.
         let status = LSRegisterURL(dest as CFURL, true)
-        RLog("Companion installer: installed \(spec.name) at \(dest.path); LSRegisterURL status \(status)")
+        RLog("Companion installer: installed \(spec.name) at \(redacted: dest.path, or: "[path]"); LSRegisterURL status \(status)")
     }
 
     private static func unzip(_ zip: URL, to destination: URL) async throws {
@@ -187,7 +187,7 @@ enum CompanionPluginInstaller {
             try process.run()
             process.waitUntilExit()
         } catch {
-            RLog("Companion installer: could not strip quarantine from \(url.path): \(error)")
+            RLog("Companion installer: could not strip quarantine from \(redacted: url.path, or: "[path]"): \(error)")
         }
     }
 

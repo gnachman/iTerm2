@@ -542,7 +542,7 @@ private extension iTermBrowserNamedMarkManager {
 
         let guid = UUID().uuidString
         let success = await db.addNamedMark(guid: guid, url: markURL.absoluteString, name: name, text: "")
-        RLog("Database add result: \(success) for mark '\(name)' with URL: \(redacted: markURL.absoluteString, or: markURL.it_redactedDescription)")
+        RLog("Database add result: \(success) for mark '\(redacted: name, or: "[name]")' with URL: \(redacted: markURL.absoluteString, or: markURL.it_redactedDescription)")
 
         if !success {
             throw iTermError("Failed to save named mark to database")

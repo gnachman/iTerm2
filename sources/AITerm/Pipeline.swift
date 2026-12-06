@@ -204,7 +204,7 @@ class Pipeline<T>: CustomDebugStringConvertible {
                     dispatchPrecondition(condition: .onQueue(.main))
                     switch result {
                     case .success(let value):
-                        RLog("Pipeline action \(actionToRun.description) completed successfuly with value \(value)")
+                        RLog("Pipeline action \(actionToRun.description) completed successfuly with value \(redacted: value, or: "[value]")")
                         self?.actionDidComplete(actionToRun.id, value: value)
                     case .failure(let error):
                         RLog("Pipeline action \(actionToRun.description) failed with error \(error.localizedDescription)")

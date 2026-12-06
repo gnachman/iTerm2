@@ -82,7 +82,7 @@ class ChatDatabase {
         }
 
         if !createTables() {
-            RLog("FAILED TO CREATE TABLES, CLOSING CHAT DB at \(url.path)")
+            RLog("FAILED TO CREATE TABLES, CLOSING CHAT DB at \(redacted: url.path, or: "[path]")")
             db.close()
             return nil
         }

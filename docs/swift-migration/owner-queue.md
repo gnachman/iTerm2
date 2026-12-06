@@ -222,13 +222,7 @@ Things only the owner can do, noted on 2026-11-20 at his request.
      `origin/master`, not caused by the migration's commits. Should the
      migration fix them here, or leave them to whoever owns that work?
      Meanwhile the gate treats them as failures already in the tree.
-  2. **The rest of the unredacted `RLog` sites.** About 100 call sites
-     outside `sources/Settings/` still put paths, hosts, URLs or command
-     text into the always-on retrospective log; they are listed in
-     `bugs/2-wrong-behavior-paths-and-other-private-text-go-to-the-always-on-retrospective-log.md`.
-     Sweep them all now, in a few commits by area, or leave them in the
-     bug folder's order?
-  3. **Cross-origin iframes and notification permission (the
+  2. **Cross-origin iframes and notification permission (the
      orchestrator's decision, which you may override).** Since the fix
      “Let same-site iframes post web notifications and report
      dismissals”, an iframe whose origin differs from the page's is
@@ -237,7 +231,7 @@ Things only the owner can do, noted on 2026-11-20 at his request.
      (`iTermBrowserNotificationHandler.frameMayUseNotifications`). An
      iframe with the page's origin is treated as the page. Keep the
      refusal, or prompt for the iframe's own origin?
-  4. **The HDR cursor's bold rule ignores the cell's background.** Since
+  3. **The HDR cursor's bold rule ignores the cell's background.** Since
      “Bold the HDR cursor's character only while it is brighter than
      white”, both renderers bold the character under a fading HDR block
      cursor while the cursor's white times the fade alpha is above white
@@ -246,7 +240,7 @@ Things only the owner can do, noted on 2026-11-20 at his request.
      brighter than that product, and the character stops being bold a
      little before the cursor actually dims to white. Accept this, or
      include the background in the rule?
-  5. **Open Quickly ranks initials below substrings.** Since “Stop
+  4. **Open Quickly ranks initials below substrings.** Since “Stop
      scoring a scattered Open Quickly match as exact or a prefix”, a
      match that starts a name but has gaps, such as the initials “ab”
      for “a_bxyz”, scores below any name that contains the query as a
@@ -254,14 +248,14 @@ Things only the owner can do, noted on 2026-11-20 at his request.
      ranked above substrings. Some users may rely on typing initials.
      Keep the new order, or rank a gapped match that starts the name
      above substrings again?
-  6. **HDR text under a block cursor fading over a kitty image**
+  5. **HDR text under a block cursor fading over a kitty image**
      (`bugs/2-wrong-behavior-hdr-text-under-a-block-cursor-fading-over-a-kitty-image-is-brighter-in-the-legacy-renderer.md`).
      Matching the GPU renderer needs more drawing complexity in the
      legacy cursor than your direction for cursor drawing allows (skip
      drawing a character that will be drawn again, add no complexity, no
      extra layers). Leave the low-severity difference, or accept the
      complexity?
-  7. **Stacking of kitty Unicode placeholder images.** Answered on
+  6. **Stacking of kitty Unicode placeholder images.** Answered on
      2026-12-05 and recorded in decisions.md: both renderers draw
      placeholder images with the images under the text, and they are not
      sorted among direct placements at z -1 as kitty sorts them. Its bug

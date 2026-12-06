@@ -185,7 +185,7 @@ enum CompanionPushSender {
                                                            headers: ["Content-Type": "application/json"],
                                                            body: bodyJSON)
             } catch {
-                RLog("Companion push: relay \(host) request failed: \(error)")
+                RLog("Companion push: relay \(redacted: host, or: "[host]") request failed: \(error)")
                 lastError = error
                 if host == preferredHost {
                     preference.withLock { $0 = nil }
@@ -198,7 +198,7 @@ enum CompanionPushSender {
                 let relayError = (try? JSONDecoder().decode(RelayReply.self, from: Data(response.data.utf8)))?.error
                 let detail = relayError ?? response.data
                 let reason = CompanionPluginHTTPError.decode(response.error).message
-                RLog("Companion push: relay \(host) rejected send (\(reason)): \(detail)")
+                RLog("Companion push: relay \(redacted: host, or: "[host]") rejected send (\(reason)): \(detail)")
                 lastError = SendError(message: "The push relay refused the notification (\(reason)): \(detail)")
                 if host == preferredHost {
                     // It worked a moment ago but not now; go back to the usual order.
@@ -213,7 +213,7 @@ enum CompanionPushSender {
             throw lastError
         }
         let host = url.host ?? url.absoluteString
-        RLog("Companion push: delivered \(label) via relay \(host)")
+        RLog("Companion push: delivered \(label) via relay \(redacted: host, or: "[host]")")
         if outcome.failedOver && host != primaryHost {
             let until = Date().addingTimeInterval(preferenceDuration)
             preference.withLock { $0 = Preference(host: host, until: until) }

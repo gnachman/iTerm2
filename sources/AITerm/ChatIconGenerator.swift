@@ -139,7 +139,7 @@ class ChatIconGenerator {
                     }
                 }
             case .failure(let error):
-                RLog("Chat icon generation for \u{201C}\(subject)\u{201D} failed: \(error)")
+                RLog("Chat icon generation for \u{201C}\(redacted: subject, or: "[title]")\u{201D} failed: \(error)")
                 DispatchQueue.main.async {
                     self?.finish(chatID: chatID, data: nil, completion: completion)
                 }

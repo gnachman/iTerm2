@@ -842,7 +842,7 @@ extension iTermWorkgroupPeerPort: WorkgroupModeSwitcherItemDelegate {
 extension iTermWorkgroupPeerPort: CCDiffSelectorItemDelegate {
     func diffDidSelect(filename: String,
                        sender: CCDiffSelectorItem) {
-        RLog("iTermWorkgroupPeerPort.diffDidSelect \(filename) owner=\(sender.ownerPeerID ?? "nil")")
+        RLog("iTermWorkgroupPeerPort.diffDidSelect \(redacted: filename, or: "[path]") owner=\(sender.ownerPeerID ?? "nil")")
         guard let ownerPeerID = sender.ownerPeerID,
               let cfg = peerConfigs.first(where: {
                   $0.uniqueIdentifier == ownerPeerID
@@ -952,7 +952,7 @@ extension iTermWorkgroupPeerPort: CCGitBaseSelectorItemDelegate {
     // a selector on a different port commits.
     func gitBaseDidChange(base: String,
                           sender: CCGitBaseSelectorItem) {
-        RLog("iTermWorkgroupPeerPort.gitBaseDidChange \(base) owner=\(sender.ownerPeerID ?? "nil")")
+        RLog("iTermWorkgroupPeerPort.gitBaseDidChange \(redacted: base, or: "[name]") owner=\(sender.ownerPeerID ?? "nil")")
         workgroupInstance?.gitBaseChanged(base, fromSender: sender)
     }
 }
