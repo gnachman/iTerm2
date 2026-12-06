@@ -19499,6 +19499,11 @@ static NSString *PTYSessionDECRQCRANoLabel(void) {
         if (baseline) {
             values[key] = baseline;
             [_preEscapeSequenceColors removeObjectForKey:key];
+            // The key has its remembered value back, so the final restore
+            // below has nothing left to do for it. Left in the set with no
+            // remembered value, it would be taken for a color the user set
+            // after the preset.
+            [_colorKeysToRestoreWithSeparateColorsSetting removeObject:key];
         }
     }
 

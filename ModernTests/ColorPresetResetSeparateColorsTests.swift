@@ -385,6 +385,20 @@ final class ColorPresetResetSeparateColorsTests: XCTestCase {
         }
     }
 
+    // The first preset keeps the profile's separate colors setting and the
+    // second turns it off. The resets, made in light mode, put back the
+    // Light and Dark variants the first preset wrote, which are not colors
+    // the user set, so dark mode shows the profile's dark colors again.
+    func testResettingEverythingAfterAPresetThatKeepsTheSettingAndOneThatChangesIt() {
+        let (_, session) = makeSession(separate: true)
+        session.screenSelectColorPresetNamed("Regular")
+        session.screenSelectColorPresetNamed("Dark Background")
+        XCTAssertFalse(sessionSeparate(session), "The second preset turns separate colors off")
+
+        resetAll(session)
+        assertLooksLikeProfile(session, separate: true, "After every reset")
+    }
+
     // MARK: - The profile edited in Settings meanwhile
 
     // The user turns separate colors on in the profile while the preset's
