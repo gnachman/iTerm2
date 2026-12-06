@@ -13,6 +13,11 @@ NS_ASSUME_NONNULL_BEGIN
 
 @property (nonatomic) BOOL verbose;
 
+// The drawInCellIndex passed to the initializer, with each cell whose letter Core Text folded into
+// an earlier glyph (the य of the conjunct क्य) moved to that glyph's cell. Alignment groups glyphs
+// by these cells.
+@property (nonatomic, readonly, nullable) NSData *adjustedDisplayCells;
+
 - (instancetype)initWithLine:(CTLineRef)line
                       string:(NSString *)string
              drawInCellIndex:(NSData *)drawInCellIndex NS_DESIGNATED_INITIALIZER;

@@ -1315,3 +1315,9 @@ Bug Fixes:
   other Indic scripts were drawn one cell to the
   right of their letter when ligatures were on
   or the line also had right-to-left text.
+- In Hindi and other Indic scripts, a vowel sign
+  after a combined letter (as in “क्या”) was drawn
+  on top of it, and a vowel sign written before
+  its letter (as in “दिल्ली”) spilled into the
+  previous character. This happened with GPU
+  rendering off, or with ligatures on.

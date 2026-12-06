@@ -161,4 +161,101 @@ class CoreTextGlyphAlignmentTests: XCTestCase {
         XCTAssertEqual(result.anchors[0], result.anchors[1], "the matra and the conjunct share an anchor")
         XCTAssertEqual(result.anchors[0], 0, "त, in cell 0")
     }
+
+    // क्या after the helper moves य's cell (Core Text folded य into the conjunct, so it has no
+    // glyph) into the conjunct's: every character is in cell 0. Core Text placed ा after the
+    // conjunct: [क्य at 0, ा at 12.8]. Pinning ा to the start of its own cell put it inside the
+    // conjunct.
+    func testVowelSignAfterConjunctStaysAfterIt() {
+        let cell: CGFloat = 7
+        let result = alignReportingAnchors(glyphToChar: [0, 3],
+                                           positions: [0, 12.8],
+                                           advances: [12.8, 3],
+                                           xOrigins: [0, 0, cell, cell],
+                                           displayCells: [0, 0, 0, 0],
+                                           alignToZero: false)
+        XCTAssertEqual(result.positions, [0, 12.8])
+        XCTAssertEqual(result.anchors, [0, 0], "ा is measured from the conjunct's character")
+        let zeroAligned = alignReportingAnchors(glyphToChar: [0, 3],
+                                                positions: [0, 12.8],
+                                                advances: [12.8, 3],
+                                                xOrigins: [0, 0, cell, cell],
+                                                displayCells: [0, 0, 0, 0],
+                                                alignToZero: true)
+        XCTAssertEqual(zeroAligned.positions, [0, 12.8], "the GPU gets the same layout")
+        XCTAssertEqual(zeroAligned.anchors, [0, 0])
+    }
+
+    // दिल्ली with adjusted cells: द ि (cell 0), ल ् (cell 2), then the second ल and ी, moved from
+    // cell 3 to the conjunct's cell 2. Core Text emits [ि at 0, द at 3, ल्ल at 8.75, ी at 22].
+    func testVowelSignAfterConjunctInDilli() {
+        let cell: CGFloat = 7
+        let result = align(glyphToChar: [1, 0, 2, 5],
+                           positions: [0, 3, 8.75, 22],
+                           advances: [3, 5.75, 13.25, 3],
+                           xOrigins: [0, 0, 2 * cell, 2 * cell, 3 * cell, 3 * cell],
+                           displayCells: [0, 0, 2, 2, 2, 2])
+        XCTAssertEqual(result[0], 0, "ि starts the word's first cell")
+        XCTAssertEqual(result[1], 3, "द follows ि as Core Text placed it")
+        XCTAssertEqual(result[2], 2 * cell, "the conjunct starts in its own cell")
+        XCTAssertEqual(result[3], 2 * cell + 13.25, "ी follows the conjunct instead of overlapping it")
+    }
+
+    // The helper finds which letters Core Text folded into a conjunct from real shaping output.
+    // क्या: क ् in cell 0, य ा in cell 1 (ा drawn in य's cell). य has no glyph of its own.
+    func testAdjustedDisplayCellsMoveAFoldedLetterToItsConjunct() {
+        XCTAssertEqual(adjustedCells(for: "क्या", drawInCells: [0, 0, 1, 1]), [0, 0, 0, 0])
+    }
+
+    // दिल्ली: द ि in cell 0, ल ् in cell 2, ल ी in cell 3. The second ल folds into ल्ल.
+    func testAdjustedDisplayCellsInDilli() {
+        XCTAssertEqual(adjustedCells(for: "दिल्ली", drawInCells: [0, 0, 2, 2, 3, 3]), [0, 0, 2, 2, 2, 2])
+    }
+
+    // Nothing folds in साकिनो, so its cells are unchanged.
+    func testAdjustedDisplayCellsWithoutConjunctsAreUnchanged() {
+        XCTAssertEqual(adjustedCells(for: "साकिनो", drawInCells: [0, 0, 2, 2, 4, 4]), [0, 0, 2, 2, 4, 4])
+    }
+
+    private func adjustedCells(for string: String, drawInCells: [Int32]) -> [Int32] {
+        let font = NSFont(name: "Menlo", size: 12)!
+        let line = CTLineCreateWithAttributedString(NSAttributedString(string: string, attributes: [.font: font]))
+        let data = drawInCells.withUnsafeBufferPointer { Data(buffer: $0) }
+        let helper = iTermCoreTextLineRenderingHelper(line: line, string: string, drawInCellIndex: data)
+        guard let adjusted = helper.adjustedDisplayCells else {
+            XCTFail("no adjusted cells")
+            return []
+        }
+        return adjusted.withUnsafeBytes { Array($0.bindMemory(to: Int32.self)) }
+    }
+
+    // दि: ि is drawn in द's cell and Core Text draws it first: [ि at 0, द at 3]. The cluster must
+    // start at its cell, not hang ि into the cell before it (it was drawn at -3).
+    func testPreBaseMatraInItsBasesCellStartsTheCell() {
+        let cell: CGFloat = 7
+        let result = alignReportingAnchors(glyphToChar: [1, 0],
+                                           positions: [0, 3],
+                                           advances: [3, 5.75],
+                                           xOrigins: [cell, cell],
+                                           displayCells: [1, 1],
+                                           alignToZero: false)
+        XCTAssertEqual(result.positions, [cell, cell + 3])
+        let zeroAligned = alignReportingAnchors(glyphToChar: [1, 0],
+                                                positions: [0, 3],
+                                                advances: [3, 5.75],
+                                                xOrigins: [cell, cell],
+                                                displayCells: [1, 1],
+                                                alignToZero: true)
+        XCTAssertEqual(zeroAligned.positions, [0, 3], "the GPU gets the same layout")
+    }
+
+    // A zero-advance mark that Core Text places left of its base must not move the base.
+    func testCombiningMarkLeftOfBaseDoesNotShiftBase() {
+        let result = align(glyphToChar: [0, 1],
+                           positions: [2, 1],
+                           advances: [7, 0],
+                           xOrigins: [0, 0],
+                           displayCells: [0, 0])
+        XCTAssertEqual(result, [0, -1])
+    }
 }
