@@ -261,18 +261,16 @@ Things only the owner can do, noted on 2026-11-20 at his request.
      drawing a character that will be drawn again, add no complexity, no
      extra layers). Leave the low-severity difference, or accept the
      complexity?
-  7. **Stacking of kitty Unicode placeholder images**
-     (`bugs/2-wrong-behavior-kitty-unicode-placeholder-images-differ-from-kitty-in-small-ways.md`).
-     Matching kitty's order needs the legacy renderer refactored to draw
-     placeholder images in its image pass instead of with the text. Do
-     the refactor, or leave placeholder images above every direct
-     placement with a negative z?
-- **Blocked:** the bugs of items 6 and 7, which carry `Waiting on the
-  owner` lines. Nothing else. The item on thin strokes on saturated
-  backgrounds was answered on 2026-12-05 and is recorded in decisions.md.
-- **Meanwhile:** the night skips the two bugs of items 6 and 7 and
-  takes the others in the folder's order; items 1 to 5 keep their
-  current behavior.
+  7. **Stacking of kitty Unicode placeholder images.** Answered on
+     2026-12-05 and recorded in decisions.md: both renderers draw
+     placeholder images with the images under the text, and they are not
+     sorted among direct placements at z -1 as kitty sorts them. Its bug
+     file was removed the same day. Nothing is left to decide.
+- **Blocked:** the bug of item 6, which carries a `Waiting on the owner`
+  line. Nothing else. The item on thin strokes on saturated backgrounds
+  was answered on 2026-12-05 and is recorded in decisions.md.
+- **Meanwhile:** the night skips the bug of item 6 and takes the others
+  in the folder's order; items 1 to 5 keep their current behavior.
 
 ### Q35. Kitty graphics after the rework to match kitty 0.51.1, and three other items (2026-12-02)
 
@@ -341,11 +339,11 @@ Things only the owner can do, noted on 2026-11-20 at his request.
      pixels. Could you look at them in kitty on a real Mac, or provide a
      machine where kitty can open a window?
   11. **Placeholder images: exact z -1 ordering and anchors above the
-     visible area** (in
-     `bugs/2-wrong-behavior-kitty-unicode-placeholder-images-differ-from-kitty-in-small-ways.md`).
-     Cut from the placeholder fix, mainly because the legacy renderer draws
-     placeholder images with the text. Do them now or leave them in the
-     folder?
+     visible area.** The z order was answered on 2026-12-05 (decisions.md:
+     placeholder images stay unsorted among direct placements). The
+     anchors of placements relative to placeholder cells that scrolled out
+     of view were dropped the same day as out of reach of real programs,
+     and the bug file was removed. Nothing is left to decide.
   12. **APC over the length limit.** You decided on 2026-11-28 to skip an
      over-long OSC or APC to its terminator, like xterm. An APC over 1 MiB
      is now dropped and the rest printed as text, which is what kitty does

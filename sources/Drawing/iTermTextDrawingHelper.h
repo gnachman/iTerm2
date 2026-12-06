@@ -118,6 +118,9 @@ void iTermKittyPlaceholderScannerInit(iTermKittyPlaceholderScanner *scanner);
 
 // Resolves the placeholder cell `c` in column `column` of the line. `ea` holds its underline
 // color and may be nil. Returns NO, and forgets the previous cell, when `c` is not a placeholder.
+// Callers pass only cells whose `image` and `virtualPlaceholder` flags are both set, and test
+// those flags themselves before calling: most cells are not placeholders, and rejecting them by
+// their flags is what keeps the scan cheap, because this function looks up the cell's string.
 BOOL iTermKittyPlaceholderScannerAddCell(iTermKittyPlaceholderScanner *scanner,
                                          const screen_char_t *c,
                                          iTermExternalAttribute *ea,
