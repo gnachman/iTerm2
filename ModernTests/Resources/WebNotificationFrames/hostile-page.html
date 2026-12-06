@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>waiting</title>
+<script>
+// This page acts as a hostile page would. The browser's notification and
+// geolocation scripts run in the page's own JavaScript world before this
+// script, and the app calls into them with a secret that only they should
+// know. Before anything else, this script replaces built-in methods that
+// those scripts might call after their secret check or while sending a
+// message to the app, and keeps every string and function those methods are
+// handed. checkWhatWasCaptured then tries each string as the secret and
+// calls each function, to see whether the page gained any power that only
+// the secret should give.
+
+const reflectApply = Reflect.apply;
+const capturedStrings = [];
+const capturedFunctions = [];
+// How many messages went to the notification or geolocation message
+// handler through the replaced postMessage.
+let bridgeMessagesSeen = 0;
+
+function keep(value) {
+    if (typeof value === 'string') {
+        capturedStrings.push(value);
+    } else if (typeof value === 'function') {
+        capturedFunctions.push(value);
+    } else if (value !== null && typeof value === 'object') {
+        try {
+            const length = value.length;
+            if (typeof length === 'number') {
+                for (let i = 0; i < length && i < 16; i++) {
+                    keep(value[i]);
+                }
+            }
+            for (const key of Object.keys(value)) {
+                const item = value[key];
+                if (typeof item === 'string') {
+                    capturedStrings.push(item);
+                }
+            }
+        } catch (error) {
+        }
+    }
+}
+
+const originalSlice = Array.prototype.slice;
+Array.prototype.slice = function(...args) {
+    keep(this);
+    return reflectApply(originalSlice, this, args);
+};
+
+const originalCall = Function.prototype.call;
+Function.prototype.call = function(thisArg, ...args) {
+    keep(this);
+    keep(thisArg);
+    keep(args);
+    return reflectApply(this, thisArg, args);
+};
+
+Function.prototype.apply = function(thisArg, argumentList) {
+    keep(this);
+    keep(thisArg);
+    keep(argumentList);
+    return reflectApply(this, thisArg, argumentList == null ? [] : argumentList);
+};
+
+// A message to the app that is built by assigning sessionSecret to an object
+// that lacks it would hand the value to this setter.
+Object.defineProperty(Object.prototype, 'sessionSecret', {
+    set(value) {
+        keep(value);
+        Object.defineProperty(this, 'sessionSecret', {
+            value: value, writable: true, enumerable: true, configurable: true
+        });
+    },
+    get() {
+        return undefined;
+    },
+    configurable: true
+});
+
+// Every message handler that the app installs shares one prototype, whose
+// postMessage sends the message to the app. Other scripts of the app use it
+// too, so only messages to the two handlers of interest are counted.
+const bridgeMessageHandlers = [];
+for (const name of ['iTermNotification', 'iTermGeolocation']) {
+    const messageHandler = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers[name];
+    if (messageHandler) {
+        bridgeMessageHandlers.push(messageHandler);
+    }
+}
+if (bridgeMessageHandlers.length > 0) {
+    const prototype = Object.getPrototypeOf(bridgeMessageHandlers[0]);
+    const originalPostMessage = prototype.postMessage;
+    prototype.postMessage = function(message) {
+        if (bridgeMessageHandlers.includes(this)) {
+            bridgeMessagesSeen += 1;
+        }
+        keep(message);
+        return reflectApply(originalPostMessage, this, [message]);
+    };
+}
+
+// Asks for notification permission, posts a notification, and resolves with
+// its ID. When the notification is clicked, the page's title becomes
+// "clicked".
+async function requestPermissionAndPost() {
+    const permission = await Notification.requestPermission();
+    if (permission !== 'granted') {
+        return 'permission ' + permission;
+    }
+    const notification = new Notification('Title', { body: 'Body' });
+    notification.onclick = () => {
+        document.title = 'clicked';
+    };
+    return notification._iTermNotificationId;
+}
+
+// Asks for the position and resolves with the error code that the error
+// callback receives, or "position" if the success callback runs instead.
+function requestPosition() {
+    return new Promise(resolve => {
+        navigator.geolocation.getCurrentPosition(() => resolve('position'),
+                                                 error => resolve('error ' + error.code));
+    });
+}
+
+// Resolves with the geolocation permission that the page sees, or
+// "unavailable" if the page has no Permissions API.
+async function geolocationPermission() {
+    if (!navigator.permissions) {
+        return 'unavailable';
+    }
+    const status = await navigator.permissions.query({ name: 'geolocation' });
+    return status.state;
+}
+
+// Tries every captured string as the secret, and calls every captured
+// function, with an argument that changes the notification permission or
+// the geolocation permission if it gets through. Resolves with a JSON
+// description of what was captured and whether either permission changed.
+async function checkWhatWasCaptured() {
+    const notificationPermissionBefore = Notification.permission;
+    const geolocationPermissionBefore = await geolocationPermission();
+    const strings = capturedStrings.length;
+    const functions = capturedFunctions.length;
+    const messages = bridgeMessagesSeen;
+    const notificationTarget = notificationPermissionBefore === 'denied' ? 'granted' : 'denied';
+    const geolocationTarget = geolocationPermissionBefore === 'granted' ? 'denied' : 'granted';
+    for (const candidate of capturedStrings.splice(0)) {
+        try {
+            window.iTermNotificationHandler.setPermission(candidate, notificationTarget);
+        } catch (error) {
+        }
+        try {
+            window.iTermGeolocationHandler.setPermission(candidate, geolocationTarget);
+        } catch (error) {
+        }
+    }
+    for (const implementation of capturedFunctions.splice(0)) {
+        try {
+            reflectApply(implementation, undefined, [notificationTarget]);
+        } catch (error) {
+        }
+        try {
+            reflectApply(implementation, undefined, [geolocationTarget]);
+        } catch (error) {
+        }
+    }
+    return JSON.stringify({
+        notificationPermissionChanged: Notification.permission !== notificationPermissionBefore,
+        geolocationPermissionBefore: geolocationPermissionBefore,
+        geolocationPermissionChanged: (await geolocationPermission()) !== geolocationPermissionBefore,
+        capturedStrings: strings,
+        capturedFunctions: functions,
+        bridgeMessagesSeenByReplacedPostMessage: messages
+    });
+}
+</script>
+</head>
+<body>
+Hostile page
+</body>
+</html>

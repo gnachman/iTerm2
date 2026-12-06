@@ -8,7 +8,9 @@
 //  reach the frame that asked or posted. An iframe from another origin gets
 //  no permission. Nothing is put on screen: the browser's web view lives in
 //  a window that is never ordered in, and notifications are intercepted
-//  before they reach the user notification center.
+//  before they reach the user notification center. A page that replaces
+//  built-in methods must not learn the secret that the app shares with its
+//  notification and geolocation scripts in the page.
 //
 
 import UserNotifications
@@ -127,16 +129,19 @@ final class WebNotificationFrameTests: XCTestCase {
         return manager
     }
 
-    // Loads the test page into the browser's web view, replacing what it
-    // shows, and waits for it to be ready.
+    // Loads the test page, or the page named `name` in the same folder, into
+    // the browser's web view, replacing what it shows, and waits for it to be
+    // ready.
     @MainActor
-    private func loadTestPage(in webView: WKWebView) async throws {
+    private func loadTestPage(named name: String = "web-notification-frames.html",
+                              in webView: WKWebView) async throws {
         // The title is changed first so that waiting for the new page's title
         // cannot be satisfied by a page that was already loaded.
         _ = try? await webView.callAsyncJavaScript("document.title = 'reloading';", contentWorld: .page)
         let pageURL = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()
-            .appendingPathComponent("Resources/WebNotificationFrames/web-notification-frames.html")
+            .appendingPathComponent("Resources/WebNotificationFrames")
+            .appendingPathComponent(name)
         let html = try String(contentsOf: pageURL, encoding: .utf8)
         webView.loadHTMLString(html, baseURL: try XCTUnwrap(URL(string: Self.webPageOrigin + "/")))
         await waitForTitle("waiting", in: webView)
@@ -467,6 +472,91 @@ final class WebNotificationFrameTests: XCTestCase {
         expectedRemoval = nil
         XCTAssertEqual(removals, [[ids[0]], [ids[limit]]])
         XCTAssertEqual(handler.numberOfRecordedPostingFrames, limit - 1)
+    }
+
+    // MARK: - Hostile pages
+
+    // What the hostile test page found out after replacing built-in methods
+    // and running the app's calls into its scripts.
+    private struct HostilePageFindings: Decodable {
+        // Whether some captured string, used as the notification script's
+        // secret, or some captured function changed Notification.permission.
+        var notificationPermissionChanged: Bool
+        // The geolocation permission the page saw before trying what it
+        // captured.
+        var geolocationPermissionBefore: String
+        // The same for the geolocation script's permission.
+        var geolocationPermissionChanged: Bool
+        // How many messages to the notification or geolocation message
+        // handler went through the page's replacement for postMessage.
+        var bridgeMessagesSeenByReplacedPostMessage: Int
+    }
+
+    @MainActor
+    private func hostilePageFindings(in webView: WKWebView) async throws -> HostilePageFindings {
+        let json = try await webView.callAsyncJavaScript("return await checkWhatWasCaptured();",
+                                                         contentWorld: .page)
+        let data = try XCTUnwrap((json as? String)?.data(using: .utf8))
+        return try JSONDecoder().decode(HostilePageFindings.self, from: data)
+    }
+
+    // The notification script's secret, which the app passes to it when it
+    // answers a permission request and when the user clicks a notification,
+    // and which goes with every message the script sends to the app, never
+    // reaches a page that replaced built-in methods before using
+    // notifications. Neither does a function that the secret guards.
+    @MainActor
+    func testAHostilePageCannotLearnTheNotificationScriptsSecret() async throws {
+        try await grantPermission()
+        let manager = try makeBrowser()
+        try await loadTestPage(named: "hostile-page.html", in: manager.webView)
+        let posted = expectation(description: "The page posts a notification")
+        expectedRequest = posted
+        let reply = try await manager.webView.callAsyncJavaScript("return await requestPermissionAndPost();",
+                                                                  contentWorld: .page)
+        await fulfillment(of: [posted], timeout: 30)
+        expectedRequest = nil
+        let postedID = try XCTUnwrap(reply as? String)
+        XCTAssertEqual(try notificationID(of: try XCTUnwrap(requests.last)), postedID)
+        manager.webNotificationWasClicked(id: postedID)
+        await waitForTitle("clicked", in: manager.webView)
+
+        let findings = try await hostilePageFindings(in: manager.webView)
+
+        XCTAssertFalse(findings.notificationPermissionChanged)
+        XCTAssertFalse(findings.geolocationPermissionChanged)
+        XCTAssertEqual(findings.bridgeMessagesSeenByReplacedPostMessage, 0)
+    }
+
+    // The geolocation script's secret, which the app passes to it when it
+    // reports the permission and a denied request, and which goes with every
+    // message the script sends to the app, never reaches a page that
+    // replaced built-in methods before asking for its position.
+    @MainActor
+    func testAHostilePageCannotLearnTheGeolocationScriptsSecret() async throws {
+        try XCTSkipUnless(iTermBrowserGateway.browserAllowed(checkIfNo: true), "Browser plugin not installed")
+        // A decision already made answers the request without asking the
+        // user or the system for the position.
+        await iTermBrowserPermissionManager(user: .devNull).savePermissionDecision(origin: Self.webPageOrigin,
+                                                                                   permissionType: .geolocation,
+                                                                                   decision: .denied)
+        addTeardownBlock { @MainActor in
+            await iTermBrowserPermissionManager(user: .devNull).resetPermission(origin: Self.webPageOrigin,
+                                                                                 permissionType: .geolocation)
+        }
+        let manager = try makeBrowser()
+        try await loadTestPage(named: "hostile-page.html", in: manager.webView)
+        let reply = try await manager.webView.callAsyncJavaScript("return await requestPosition();",
+                                                                  contentWorld: .page)
+        // 1 is PERMISSION_DENIED.
+        XCTAssertEqual(reply as? String, "error 1")
+
+        let findings = try await hostilePageFindings(in: manager.webView)
+
+        XCTAssertEqual(findings.geolocationPermissionBefore, "denied")
+        XCTAssertFalse(findings.geolocationPermissionChanged)
+        XCTAssertFalse(findings.notificationPermissionChanged)
+        XCTAssertEqual(findings.bridgeMessagesSeenByReplacedPostMessage, 0)
     }
 
     // MARK: - The retrospective log
