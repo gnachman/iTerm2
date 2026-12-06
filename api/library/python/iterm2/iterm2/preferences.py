@@ -140,6 +140,8 @@ class PreferenceKey(enum.Enum):
     DIM_INACTIVE_SPLIT_PANES = "DimInactiveSplitPanes"
     DRAW_WINDOW_BORDER = "UseBorder"  #: Show a border around windows?  Takes a boolean.
     HIDE_SCROLLBAR = "HideScrollbar"  #: Hide scroll bars?  Takes a boolean.
+    #: Remove the title bar and window buttons from windows?  Takes a boolean.
+    HIDE_TITLE_BAR = "HideTitleBar"
     DISABLE_FULLSCREEN_TRANSPARENCY = "DisableFullscreenTransparency"  #: Disable transparency for full screen windows?  Takes a boolean.
     #: Draw a line under the tab bar?  Takes a boolean.
     ENABLE_DIVISION_VIEW = "EnableDivisionView"

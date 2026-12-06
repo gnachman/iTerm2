@@ -181381,6 +181381,534 @@
         }
       }
     },
+    "HtB-c3-aQ3.title" : {
+      "comment" : "Class = \"NSButtonCell\"; title = \"Hide title bar and window buttons\"; ObjectID = \"HtB-c3-aQ3\";",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amaga la barra de títol i els botons de la finestra"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skrýt záhlaví a tlačítka okna"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skjul titellinje og vinduesknapper"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titelleiste und Fensterknöpfe ausblenden"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Απόκρυψη γραμμής τίτλου και κουμπιών παραθύρου"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Hide title bar and window buttons"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide title bar and window buttons"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide title bar and window buttons"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide title bar and window buttons"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide title bar and window buttons"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide title bar and window buttons"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar la barra de título y los botones de la ventana"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar la barra de título y los botones de la ventana"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar la barra de título y los botones de la ventana"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Piilota otsikkopalkki ja ikkunan painikkeet"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer la barre de titre et les boutons de fenêtre"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer la barre de titre et les boutons de fenêtre"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "शीर्षक पट्टी और विंडो बटन छिपाएँ"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sakrij traku naslova i gumbe prozora"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Címsor és ablakgombok elrejtése"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sembunyikan bilah judul dan tombol jendela"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nascondi la barra del titolo e i pulsanti della finestra"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "タイトルバーとウインドウボタンを隠す"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "제목 막대 및 윈도우 버튼 숨기기"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sembunyikan bar tajuk dan butang tetingkap"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skjul tittellinje og vindusknapper"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titelbalk en vensterknoppen verbergen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ukryj pasek tytułu i przyciski okna"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar a barra de título e os botões da janela"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar a barra de título e os botões da janela"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ascunde bara de titlu și butoanele ferestrei"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скрыть строку заголовка и кнопки окна"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skryť záhlavie a tlačidlá okna"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skrij naslovno vrstico in gumbe okna"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Göm namnlist och fönsterknappar"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ซ่อนแถบชื่อและปุ่มหน้าต่าง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Başlık çubuğunu ve pencere düğmelerini gizle"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сховати смугу заголовка й кнопки вікна"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ẩn thanh tiêu đề và các nút cửa sổ"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐藏标题栏同窗口按钮"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隱藏標題列及視窗按鈕"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐藏标题栏和窗口按钮"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隱藏標題列和視窗按鈕"
+          }
+        }
+      }
+    },
+    "HtB-r1-aQ1.ibShadowedToolTip" : {
+      "comment" : "Class = \"NSButton\"; ibShadowedToolTip = \"Removes the title bar and the close, minimize, and zoom buttons from windows. Drag the margin around the terminal to move a window.\"; ObjectID = \"HtB-r1-aQ1\";",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimina la barra de títol i els botons de tancar, minimitzar i ampliar de les finestres. Arrossega el marge al voltant del terminal per moure una finestra."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odstraní z oken záhlaví a tlačítka pro zavření, minimalizaci a zvětšení. Okno přesunete tažením za okraj kolem terminálu."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fjerner titellinjen og knapperne til at lukke, minimere og zoome fra vinduer. Træk i margenen omkring terminalen for at flytte et vindue."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entfernt die Titelleiste und die Knöpfe zum Schließen, Minimieren und Zoomen aus Fenstern. Zieh am Rand um das Terminal, um ein Fenster zu bewegen."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Αφαιρεί τη γραμμή τίτλου και τα κουμπιά κλεισίματος, ελαχιστοποίησης και μεγέθυνσης από τα παράθυρα. Σύρετε το περιθώριο γύρω από το τερματικό για να μετακινήσετε ένα παράθυρο."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Removes the title bar and the close, minimize, and zoom buttons from windows. Drag the margin around the terminal to move a window."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Removes the title bar and the close, minimize, and zoom buttons from windows. Drag the margin around the terminal to move a window."
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Removes the title bar and the close, minimize, and zoom buttons from windows. Drag the margin around the terminal to move a window."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Removes the title bar and the close, minimize, and zoom buttons from windows. Drag the margin around the terminal to move a window."
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Removes the title bar and the close, minimize, and zoom buttons from windows. Drag the margin around the terminal to move a window."
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Removes the title bar and the close, minimize, and zoom buttons from windows. Drag the margin around the terminal to move a window."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quita de las ventanas la barra de título y los botones de cerrar, minimizar y ampliar. Arrastra el margen alrededor del terminal para mover una ventana."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quita de las ventanas la barra de título y los botones de cerrar, minimizar y ampliar. Arrastra el margen alrededor de la terminal para mover una ventana."
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quita de las ventanas la barra de título y los botones de cerrar, minimizar y ampliar. Arrastra el margen alrededor de la terminal para mover una ventana."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poistaa ikkunoista otsikkopalkin sekä sulkemis-, pienennys- ja zoomauspainikkeet. Siirrä ikkunaa vetämällä päätteen ympärillä olevasta reunuksesta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprime la barre de titre et les boutons de fermeture, de réduction et de zoom des fenêtres. Faites glisser la marge autour du terminal pour déplacer une fenêtre."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprime la barre de titre et les boutons de fermeture, de réduction et de zoom des fenêtres. Faites glisser la marge autour du terminal pour déplacer une fenêtre."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "विंडो से शीर्षक पट्टी और बंद करने, छोटा करने और ज़ूम करने के बटन हटा देता है। विंडो को हिलाने के लिए टर्मिनल के चारों ओर के मार्जिन को खींचें।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uklanja traku naslova i gumbe za zatvaranje, smanjivanje i zumiranje s prozora. Povucite rub oko terminala da biste pomaknuli prozor."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eltávolítja az ablakokról a címsort, valamint a bezárás, kis méret és nagyítás gombokat. Az ablak mozgatásához húzza a terminál körüli margót."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menghapus bilah judul serta tombol tutup, perkecil, dan perbesar dari jendela. Seret margin di sekitar terminal untuk memindahkan jendela."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuove dalle finestre la barra del titolo e i pulsanti per chiudere, ridurre a icona e ingrandire. Trascina il margine attorno al terminale per spostare una finestra."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ウインドウからタイトルバーと、閉じる・しまう・拡大/縮小ボタンを取り除きます。ウインドウを移動するには、ターミナルの周囲の余白をドラッグします。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "윈도우에서 제목 막대와 닫기, 최소화, 확대/축소 버튼을 제거합니다. 윈도우를 이동하려면 터미널 주변의 여백을 드래그하십시오."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mengalih keluar bar tajuk serta butang tutup, minimumkan dan zum daripada tetingkap. Seret margin di sekeliling terminal untuk mengalihkan tetingkap."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fjerner tittellinjen og knappene for å lukke, minimere og zoome fra vinduer. Dra i margen rundt terminalen for å flytte et vindu."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verwijdert de titelbalk en de knoppen om te sluiten, te minimaliseren en te zoomen uit vensters. Sleep aan de marge rond de terminal om een venster te verplaatsen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usuwa z okien pasek tytułu oraz przyciski zamykania, minimalizowania i powiększania. Aby przesunąć okno, przeciągnij margines wokół terminala."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove das janelas a barra de título e os botões de fechar, minimizar e ampliar. Arraste a margem ao redor do terminal para mover uma janela."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove das janelas a barra de título e os botões para fechar, minimizar e ampliar. Arraste a margem à volta do terminal para mover uma janela."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimină din ferestre bara de titlu și butoanele de închidere, minimizare și zoom. Trage de marginea din jurul terminalului pentru a muta o fereastră."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Убирает из окон строку заголовка и кнопки закрытия, сворачивания и увеличения. Чтобы переместить окно, перетащите поле вокруг терминала."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odstráni z okien záhlavie a tlačidlá na zatvorenie, minimalizovanie a zväčšenie. Okno presuniete potiahnutím za okraj okolo terminálu."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Z oken odstrani naslovno vrstico in gumbe za zapiranje, pomanjšanje in povečavo. Okno premaknete tako, da povlečete rob okoli terminala."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tar bort namnlisten och knapparna för att stänga, minimera och zooma från fönster. Dra i marginalen runt terminalen för att flytta ett fönster."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "นำแถบชื่อและปุ่มปิด ย่อ และซูมออกจากหน้าต่าง ลากขอบรอบเทอร์มินัลเพื่อย้ายหน้าต่าง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pencerelerden başlık çubuğunu ve kapatma, küçültme ve büyütme düğmelerini kaldırır. Bir pencereyi taşımak için terminalin çevresindeki kenar boşluğunu sürükleyin."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прибирає з вікон смугу заголовка й кнопки закриття, згортання та масштабування. Щоб перемістити вікно, перетягніть поле навколо термінала."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xóa thanh tiêu đề và các nút đóng, thu nhỏ, phóng to khỏi cửa sổ. Kéo lề xung quanh terminal để di chuyển cửa sổ."
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将窗口嘅标题栏同埋关闭、最小化、缩放按钮拎走。拖住终端周围嘅边距就可以移动窗口。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除視窗的標題列及關閉、縮到最小和縮放按鈕。拖曳終端機周圍的邊界即可移動視窗。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除窗口的标题栏以及关闭、最小化和缩放按钮。拖移终端周围的边距即可移动窗口。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除視窗的標題列以及關閉、縮到最小和縮放按鈕。拖移終端機周圍的邊界即可移動視窗。"
+          }
+        }
+      }
+    },
     "hTD-Zl-uNo.title" : {
       "comment" : "Class = \"NSTextFieldCell\"; title = \"Consent:\"; ObjectID = \"hTD-Zl-uNo\";",
       "extractionState" : "extracted_with_value",

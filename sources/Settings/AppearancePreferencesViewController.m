@@ -98,6 +98,7 @@ NSString *const iTermProcessTypeDidChangeNotification = @"iTermProcessTypeDidCha
 
     // Hide scrollbar.
     IBOutlet NSButton *_hideScrollbar;
+    IBOutlet NSButton *_hideTitleBar;
 
     // Disable transparency in fullscreen by default.
     IBOutlet NSButton *_disableFullscreenTransparency;
@@ -444,6 +445,12 @@ NSString *const iTermProcessTypeDidChangeNotification = @"iTermProcessTypeDidCha
                    relatedView:nil
                           type:kPreferenceInfoTypeCheckbox];
     info.onChange = ^() { [weakSelf postRefreshNotification]; };
+
+    [self defineControl:_hideTitleBar
+                    key:kPreferenceKeyHideTitleBar
+            relatedView:nil
+                   type:kPreferenceInfoTypeCheckbox];
+
     info = [self defineControl:_hideScrollbar
                            key:kPreferenceKeyHideScrollbar
                    relatedView:nil

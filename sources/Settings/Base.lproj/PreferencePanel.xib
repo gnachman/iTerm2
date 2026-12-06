@@ -1421,6 +1421,7 @@ CA
                 <outlet property="_hideMenuBarInFullscreen" destination="awA-hH-ziY" id="CDd-B7-fbl"/>
                 <outlet property="_hideMenuItemIcons" destination="8jj-nE-deG" id="Olu-rG-WKK"/>
                 <outlet property="_hideScrollbar" destination="4561" id="I02-gk-NqP"/>
+                <outlet property="_hideTitleBar" destination="HtB-r1-aQ1" id="HtB-o2-aQ2"/>
                 <outlet property="_hideTab" destination="4462" id="GTv-bn-7th"/>
                 <outlet property="_hideTabNumber" destination="4446" id="PIE-R6-5sO"/>
                 <outlet property="_htmlTabTitles" destination="Ids-PU-lco" id="kJN-gO-Kup"/>
@@ -9162,7 +9163,19 @@ You can choose to define the characters considered part of a word with a regular
                                                 </buttonCell>
                                                 <connections>
                                                     <action selector="settingChanged:" target="wvi-ET-SJJ" id="yLA-0t-xoj"/>
-                                                    <outlet property="nextKeyView" destination="4560" id="Qg0-eu-MSI"/>
+                                                    <outlet property="nextKeyView" destination="HtB-r1-aQ1" id="Qg0-eu-MSI"/>
+                                                </connections>
+                                            </button>
+                                            <button toolTip="Removes the title bar and the close, minimize, and zoom buttons from windows. Drag the margin around the terminal to move a window." fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="HtB-r1-aQ1">
+                                                <rect key="frame" x="179" y="78" width="580" height="18"/>
+                                                <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+                                                <buttonCell key="cell" type="check" title="Hide title bar and window buttons" bezelStyle="regularSquare" imagePosition="left" alignment="left" inset="2" id="HtB-c3-aQ3">
+                                                    <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
+                                                    <font key="font" metaFont="system"/>
+                                                </buttonCell>
+                                                <connections>
+                                                    <action selector="settingChanged:" target="wvi-ET-SJJ" id="HtB-a4-aQ4"/>
+                                                    <outlet property="nextKeyView" destination="4560" id="HtB-k5-aQ5"/>
                                                 </connections>
                                             </button>
                                             <textField focusRingType="none" horizontalHuggingPriority="251" verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="RAK-wB-MVo">
