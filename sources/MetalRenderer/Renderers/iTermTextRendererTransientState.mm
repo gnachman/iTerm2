@@ -783,8 +783,10 @@ typedef struct {
                          strikethroughSpans:(NSMutableData *)strikethroughSpans {
     BOOL inUnderlineSpan = NO;
     BOOL inStrikethroughSpan = NO;
+    BOOL inOverlineSpan = NO;
     iTermMetalUnderlineSpan currentUnderline = {};
     iTermMetalUnderlineSpan currentStrikethrough = {};
+    iTermMetalUnderlineSpan currentOverline = {};
 
     // On DECDHL top-half lines, underlines belong on the bottom half
     // (below the text). Suppress them here.
@@ -886,6 +888,35 @@ typedef struct {
                 inStrikethroughSpan = NO;
             }
         }
+
+        // Handle overline spans. On a DECDHL bottom-half line the overline belongs on the top
+        // half, above the text, so suppress it here.
+        const int packedOverlineStyle = iTermMetalUnderlineSpanStyleOverline | asciiFlag;
+        const BOOL hasOverline = attributes[col].overline &&
+                                 lineAttribute != iTermLineAttributeDoubleHeightBottom;
+        if (hasOverline) {
+            if (inOverlineSpan &&
+                currentOverline.style == packedOverlineStyle &&
+                simd_equal(currentOverline.color, underlineColor)) {
+                currentOverline.endColumn = col;
+            } else {
+                if (inOverlineSpan) {
+                    [strikethroughSpans appendBytes:&currentOverline length:sizeof(currentOverline)];
+                }
+                currentOverline = (iTermMetalUnderlineSpan){
+                    .row = row,
+                    .startColumn = col,
+                    .endColumn = col,
+                    .style = packedOverlineStyle,
+                    .color = underlineColor,
+                    .lineAttribute = lineAttribute,
+                };
+                inOverlineSpan = YES;
+            }
+        } else if (inOverlineSpan) {
+            [strikethroughSpans appendBytes:&currentOverline length:sizeof(currentOverline)];
+            inOverlineSpan = NO;
+        }
     }
 
     if (inUnderlineSpan) {
@@ -893,6 +924,9 @@ typedef struct {
     }
     if (inStrikethroughSpan) {
         [strikethroughSpans appendBytes:&currentStrikethrough length:sizeof(currentStrikethrough)];
+    }
+    if (inOverlineSpan) {
+        [strikethroughSpans appendBytes:&currentOverline length:sizeof(currentOverline)];
     }
 }
 

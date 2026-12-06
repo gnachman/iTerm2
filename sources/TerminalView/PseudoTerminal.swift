@@ -48,6 +48,53 @@ extension PseudoTerminal {
             session.screen.resetTimestamps()
         }
     }
+
+    /// Whether -addTabAtAutomaticallyDeterminedLocation: puts a new tab at the
+    /// end rather than after the current tab.
+    @objc
+    var newTabsOpenAtEnd: Bool {
+        return iTermPreferences.bool(forKey: kPreferenceKeyNewTabsOpenAtEndOfTabBar) || currentTab() == nil
+    }
+
+    /// Where -addTabAtAutomaticallyDeterminedLocation: would put a new tab: at
+    /// the end, or after the current tab, depending on settings.
+    @objc
+    var indexForNewTabAtAutomaticallyDeterminedLocation: Int32 {
+        if newTabsOpenAtEnd {
+            return numberOfTabs()
+        }
+        return Int32(index(of: currentTab())) + 1
+    }
+
+    /// The window index of the tab to select in place of the one at `index`
+    /// when it leaves: the nearest one that `eligible` (one flag per tab, in
+    /// window order) allows, going by the order the bar shows. It looks in the
+    /// preferred direction first, then the other way, without wrapping, as the
+    /// tab view does. NSNotFound if no tab is eligible. `shownOrder` overrides
+    /// the bar's current order, for a caller that saved it before the bar
+    /// re-sorted.
+    @objc(replacementIndexForTabAtIndex:eligible:preferLeft:shownOrder:)
+    func replacementIndex(forTabAt index: Int,
+                          eligible: [Bool],
+                          preferLeft: Bool,
+                          shownOrder: [PTYTab]? = nil) -> Int {
+        guard tabBarIsSorted() else {
+            return TabBarSearch.replacementIndex(visible: eligible,
+                                                 closingIndex: index,
+                                                 preferLeft: preferLeft)
+        }
+        let tabs = self.tabs() ?? []
+        let shown = shownOrder.map { Self.tabs(tabs, inDisplayOrder: $0) } ?? tabsInShortcutOrder()
+        let order = shown.compactMap { tab in tabs.firstIndex { $0 === tab } }
+        guard let position = order.firstIndex(of: index),
+              order.allSatisfy({ eligible.indices.contains($0) }) else {
+            return NSNotFound
+        }
+        let other = TabBarSearch.replacementIndex(visible: order.map { eligible[$0] },
+                                                  closingIndex: position,
+                                                  preferLeft: preferLeft)
+        return other == NSNotFound ? NSNotFound : order[other]
+    }
 }
 
 // MARK: - Tab Color Picker (ColorsMenuItemViewDelegate)
@@ -58,11 +105,32 @@ extension PseudoTerminal {
     var popover: CPKPopover?
     var debounceTimer: Timer?
     var pendingRecentColor: NSColor?
+    /// The selected tabs the picker colors, held weakly so a picker left open
+    /// doesn't keep closed tabs alive. Empty unless it was opened from the
+    /// context menu of one of several selected tabs.
+    private var tabViewItemBoxes: [WeakBox<NSTabViewItem>] = []
+
+    /// Whether the picker was opened for several selected tabs, even if they
+    /// have all closed since.
+    var isForSelectedTabs: Bool {
+        return !tabViewItemBoxes.isEmpty
+    }
+
+    /// Those of the selected tabs the picker colors that still exist.
+    var tabViewItems: [NSTabViewItem] {
+        get {
+            return tabViewItemBoxes.compactMap { $0.value }
+        }
+        set {
+            tabViewItemBoxes = newValue.map { WeakBox($0) }
+        }
+    }
 
     func invalidate() {
         debounceTimer?.invalidate()
         debounceTimer = nil
         pendingRecentColor = nil
+        tabViewItemBoxes = []
         if NSColorPanel.sharedColorPanelExists {
             let panel = NSColorPanel.shared
             if panel.accessoryView?.identifier == kTabColorAccessoryViewID {
@@ -99,9 +167,12 @@ extension PseudoTerminal: ColorsMenuItemViewDelegate {
     // What a color picker opened from a menu's swatch row should recolor: the
     // menu item's representedObject is a group id (group context menu) or an
     // NSTabViewItem (tab context menu). Pure so it can be unit tested.
+    // An array of NSTabViewItems is the selected tabs, when the tab context
+    // menu was opened on one of several.
     enum TabColorPickerTarget: Equatable {
         case group(String)
         case tab(NSTabViewItem)
+        case tabs([NSTabViewItem])
     }
 
     static func colorPickerTarget(for item: NSMenuItem?) -> TabColorPickerTarget? {
@@ -110,6 +181,9 @@ extension PseudoTerminal: ColorsMenuItemViewDelegate {
         }
         if let tabViewItem = item?.representedObject as? NSTabViewItem {
             return .tab(tabViewItem)
+        }
+        if let tabViewItems = item?.representedObject as? [NSTabViewItem], !tabViewItems.isEmpty {
+            return .tabs(tabViewItems)
         }
         return nil
     }
@@ -121,20 +195,32 @@ extension PseudoTerminal: ColorsMenuItemViewDelegate {
         // merely built would leave a stale target behind: a panel opened for a
         // single tab would silently start recoloring whichever group's context
         // menu was opened (and dismissed untouched) last.
-        switch PseudoTerminal.colorPickerTarget(for: view.enclosingMenuItem) {
-        case .group(let groupID):
-            tabGroupIDForColorPicker = groupID
-            tabViewItemForColorPicker = tabs(inGroup: groupID).first?.tabViewItem
-        case .tab(let tabViewItem):
-            tabGroupIDForColorPicker = nil
-            tabViewItemForColorPicker = tabViewItem
-        case nil:
-            break
-        }
+        setColorPickerTarget(PseudoTerminal.colorPickerTarget(for: view.enclosingMenuItem))
         if UserDefaults.standard.bool(forKey: kUseSystemColorPickerKey) {
             showSystemTabColorPicker()
         } else {
             showCustomTabColorPicker()
+        }
+    }
+
+    /// Makes the color picker recolor `target`. nil leaves the target as it was.
+    func setColorPickerTarget(_ target: TabColorPickerTarget?) {
+        switch target {
+        case .group(let groupID):
+            tabGroupIDForColorPicker = groupID
+            tabViewItemForColorPicker = tabs(inGroup: groupID).first?.tabViewItem
+            pickerState.tabViewItems = []
+        case .tab(let tabViewItem):
+            tabGroupIDForColorPicker = nil
+            tabViewItemForColorPicker = tabViewItem
+            pickerState.tabViewItems = []
+        case .tabs(let tabViewItems):
+            // The picker shows, and opens next to, the first selected tab.
+            tabGroupIDForColorPicker = nil
+            tabViewItemForColorPicker = tabViewItems.first
+            pickerState.tabViewItems = tabViewItems
+        case nil:
+            break
         }
     }
 
@@ -291,16 +377,30 @@ extension PseudoTerminal: ColorsMenuItemViewDelegate {
         return (tabViewItemForColorPicker?.identifier as? PTYTab) ?? currentTab()
     }
 
-    private func applyTabColor(_ color: NSColor) {
+    func applyTabColor(_ color: NSColor) {
         // When the picker was opened for a group (its members share one color),
         // apply to the whole group instead of a single tab.
         if let groupID = tabGroupIDForColorPicker, !groupID.isEmpty {
             setTabGroupColor(color, forGroupID: groupID)
             return
         }
-        guard let tab = targetTab() else { return }
-        for session in tab.sessions() {
-            session.tabColor = color
+        let targets: [PTYTab]
+        if pickerState.isForSelectedTabs {
+            let windowTabs = tabs() ?? []
+            // Only the selected tabs still in this window. If none is left,
+            // color nothing rather than a tab that wasn't selected.
+            targets = pickerState.tabViewItems.compactMap { $0.identifier as? PTYTab }.filter { tab in
+                windowTabs.contains { $0 === tab }
+            }
+        } else if let tab = targetTab() {
+            targets = [tab]
+        } else {
+            return
+        }
+        for tab in targets {
+            for session in tab.sessions() {
+                session.tabColor = color
+            }
         }
         updateTabColors()
     }
@@ -350,19 +450,6 @@ extension PseudoTerminal: ColorsMenuItemViewDelegate {
         return tabBar.bounds
     }
 
-    // MARK: - Snooze
-
-    // Snoozes every session in the tab that has a status, or wakes them all
-    // if the tab is already snoozed.
-    @objc func toggleSnoozeTab(_ sender: Any?) {
-        guard let menuItem = sender as? NSMenuItem,
-              let tabViewItem = menuItem.representedObject as? NSTabViewItem,
-              let tab = tabViewItem.identifier as? PTYTab else {
-            return
-        }
-        SessionStatusController.instance.setSnoozed(!tab.isSnoozed, sessionIDs: tab.snoozableSessionIDs)
-    }
-
     // MARK: - Pinned Tabs
 
     @objc func togglePinTab(_ sender: Any?) {
@@ -384,10 +471,16 @@ extension PseudoTerminal: ColorsMenuItemViewDelegate {
         guard let tab else {
             return
         }
+        setPinned(!tab.isPinned, forTabAndItsGroup: tab)
+    }
+
+    /// Pins or unpins `tab`, and with it every tab of its top-level group, as
+    /// Pin Tab does. Does nothing for a tmux tab.
+    @objc(setPinned:forTabAndItsGroup:)
+    func setPinned(_ newPinned: Bool, forTabAndItsGroup tab: PTYTab) {
         if tab.tmuxController() != nil {
             return
         }
-        let newPinned = !tab.isPinned
         DLog("togglePinTab: tab=\(tab) newPinned=\(newPinned) group=\(tab.tabGroupID ?? "(none)")")
         // The block is the whole top-level group, sub-groups included.
         if let gid = tab.tabGroupTopLevelID, !gid.isEmpty {

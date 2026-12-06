@@ -12,7 +12,6 @@
 #import "ITAddressBookMgr.h"
 #import "iTermHotKeyController.h"
 #import "iTermHotkeyPreferencesWindowController.h"
-#import "iTermPreferenceDidChangeNotification.h"
 #import "iTermAppHotKeyProvider.h"
 #import "iTermKeyMappingViewController.h"
 #import "iTermKeyMappings.h"

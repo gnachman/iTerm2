@@ -73,8 +73,19 @@ static const char iTermNotificationTokenAssociatedObject;
                                                                      handling = NO;
                                                                  }
                                                              }];
-    [owner it_setAssociatedObject:[[iTermNotificationCenterObserverUnregisterer alloc] initWithToken:token]
-                           forKey:(void *)&iTermNotificationTokenAssociatedObject];
+    // The owner keeps one unregisterer per subscription, in an array stored as an associated
+    // object, so that a second subscription does not replace the first. When the owner is
+    // deallocated the array is released, and each unregisterer removes its observer.
+    // Notifications are delivered through NSNotificationCenter, not through this array, so a
+    // block may subscribe its owner again while it runs; the new unregisterer is simply appended.
+    NSMutableArray<iTermNotificationCenterObserverUnregisterer *> *unregisterers =
+        [owner it_associatedObjectForKey:(void *)&iTermNotificationTokenAssociatedObject];
+    if (!unregisterers) {
+        unregisterers = [NSMutableArray array];
+        [owner it_setAssociatedObject:unregisterers
+                               forKey:(void *)&iTermNotificationTokenAssociatedObject];
+    }
+    [unregisterers addObject:[[iTermNotificationCenterObserverUnregisterer alloc] initWithToken:token]];
 }
 
 - (void)post {

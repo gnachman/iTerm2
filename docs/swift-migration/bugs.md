@@ -1,14 +1,19 @@
-# Bugs found and preserved
+# The migration's ledger of bugs and notes
 
 Part of the Objective-C to Swift migration process. Read
 [README.md](README.md) first.
 
-Bugs found during the migration and deliberately left as they are, so that a
-port reproduces them and a fix happens in its own commit. Also existing
-problems that affect the gate. An entry is removed when the bug is fixed.
+The migration's own ledger: defects in its tools, flaky, slow and disabled
+tests, notes about the machine and the test hosts, unconfirmed suspicions,
+findings the owner chose to leave, and code with no users. Bugs in the app
+that still exist and are worth the owner's attention are not kept here: each
+has its own file in [bugs/](bugs/), under the rule in
+[README.md §7](README.md). An entry here whose bug moved to a file keeps its
+heading, so that references to it still resolve, and points to the file; an
+entry whose bug was fixed keeps its heading and one line saying so.
 
-Each entry has the file and method, a description, how to reproduce it, and
-what the migration does about it in the meantime.
+Each remaining entry has where it is, a description, how to reproduce it,
+and what the migration does about it in the meantime.
 
 ## Disabled flaky tests
 
@@ -467,67 +472,24 @@ Confirmed by observation, 2026-11-24 15:46 to 15:54, with the screen locked by t
 - **Found:** 2026-11-23, unit `suite-load-causes`.
 
 ## nil reaches non-optional Swift parameters from Objective-C (pending per site)
-- **Where:** switchToTmuxPoller(tmuxController:) (PTYSession.m:10884),
-  metalView(_:drawableSizeWillChange:) (SessionView.m:1471),
-  VT100SavedColorsSlot init (iTermColorMap.m:796-799), the titlebar accessory
-  nanny has(_:) (PseudoTerminal.m:7345); bridged-value cases listed in
-  nullability/classification.txt.
-- **What:** undefined behavior for class types; a silent empty value for String,
-  Array, Dictionary and Data.
-- **Meanwhile:** each Swift signature becomes optional with a guard, or the caller
-  is fixed, decided per site.
-- **2026-11-23 (units `nullability-baseline-annotate` and
-  `nullability-baseline-guards`):** `switchToTmuxPoller(tmuxController:)` now
-  takes `TmuxController?`; with nil it logs “Missing gateway” and returns, as
-  the message to the nil controller made it do before.
-- **2026-11-23 (unit `nullability-zero-colors`):**
-  `VT100SavedColorsSlot.init(text:background:selectionText:selectionBackground:indexedColorProvider:)`
-  (`VT100SavedColors.swift`, from `-[iTermColorMap savedColorsSlot]`) now
-  takes and returns optional colors. A real color map lacks one when a
-  profile's value for it is not a color dictionary. What happened with the
-  nil is kept exactly: popping the slot leaves that color as it is, and the
-  slot is written with CodableColor's fallback form holding an empty keyed
-  archive, which does not decode, so the slot (and an XTPUSHCOLORS stack
-  holding it) fails to decode. Whether to store it differently is
-  owner-queue.md Q28. `VT100ConductorParser.init(uniqueID:)` no longer gets
-  a nil (unit `nullability-zero-bugs`). Still open: the other sites above.
-- **2026-11-24:** the slot's missing color is fixed upstream by the owner's
-  commit “Keep a saved colors slot when one of its colors is missing”: an
-  absent color, or one whose archive holds no color, decodes as missing
-  with the rest of the slot intact, and the stored form is unchanged, so
-  older versions read new data as before. The migration's own fix for the
-  same thing (unit `saved-colors-missing-color`, which also changed the
-  stored form and what a pop restores) was written the same day and
-  dropped as redundant before it was pushed. Not done by either: popping a
-  slot that lacks a color still leaves that color as it is. Still open: the
-  sites above other than the saved colors slot,
-  `switchToTmuxPoller(tmuxController:)` and the conductor parser.
+
+- **Fixed, every named site** (checked 2026-11-27):
+  `switchToTmuxPoller(tmuxController:)` takes `TmuxController?`; the saved
+  colors slot takes and keeps optional colors (the owner's “Keep a saved
+  colors slot when one of its colors is missing”);
+  `metalView(_:drawableSizeWillChange:)` takes `iTermMetalView?`; the
+  titlebar accessory nanny's `has(viewController:)` takes an optional.
+- **Still open, unchecked:** the bridged-value cases listed in
+  `nullability/classification.txt` (a nil String, Array, Dictionary or Data
+  arriving as an empty value). Nobody has gone through them one by one.
+- **Left, arguably intended:** popping a saved colors slot that lacks a
+  color leaves that color as it is; the slot lacks it because the
+  profile's value was not a color, so there is nothing to restore.
 - **Found:** 2026-11-20, nullability collection.
 
 ## A color baseline outlives a change of the session's profile
 
-- **Where:** `sources/PTYSession/PTYSession.m`: `_preEscapeSequenceColors`
-  is filled by `-setEscapeSequenceProfileValues:baselineKeys:` (OSC 10, 11
-  and the like) and read by `-screenResetColorWithColorMapKey:profileKey:dark:`
-  (OSC 110 and the like). `-setProfile:` and `-storeProfile:` replace
-  `_profile` wholesale and never clear it; only writes of the same keys
-  through `-setSessionSpecificProfileValues:` and the reset itself remove
-  entries.
-- **What:** after the session changes to another profile, a reset, or a
-  pop of a slot lacking that color, writes the old profile's value for the
-  color over the new profile's. An improbable sequence; found by reading,
-  not observed.
-- **Reproduce:** a session with profile P1 whose foreground is a valid
-  color F1. OSC 10 sets the foreground to X (baseline F1 recorded). Change
-  the session to profile P2 (Edit Session's profile change, or anything
-  that calls `-setProfile:`). Then either OSC 110: the foreground becomes
-  F1, not P2's; or, if P2's foreground is not a color dictionary,
-  XTPUSHCOLORS then XTPOPCOLORS: the pop writes F1 over P2's value.
-- **Meanwhile:** unfixed; changing when baselines are cleared is a behavior
-  change of its own.
-- **Found:** 2026-11-24, by reading, in review of a saved colors change
-  that was later dropped. It concerns OSC 110 and the like as the code
-  stands.
+Fixed: switching or repairing a session's profile now forgets the saved colors (ProfileSwitchColorBaselineTests).
 
 ## `MarkCache.copy(with:)` is not `-copyWithZone:`
 
@@ -543,20 +505,24 @@ Confirmed by observation, 2026-11-24 15:46 to 15:54, with the screen locked by t
 
 ## `iTerm2.sdef` names properties that nothing implements
 
-- **Where:** `iTerm2.sdef`. Class window: `position`, `origin`, `size`,
-  `frame` (cocoa keys `scriptPosition`, `scriptOrigin`, `scriptSize`,
-  `scriptFrame`), added in 2a55712c1 (2015). Class session:
-  `use underline color` (cocoa key `useUnderlineColor`), added in f7772b24c.
-- **What:** no class implements any of these keys. Eleven more properties
-  are read-write in the dictionary but have no setter: application
-  `currentScriptingWindow`; window `scriptFrontmost`, `currentTab`,
-  `currentSession`, `isHotkeyWindow`, `hotkeyWindowProfile`; tab
-  `indexOfTab`, `title`; session `isProcessing`, `isAtShellPrompt`, `text`.
-- **Reproduce:** `tell application "iTerm2" to get position of window 1`
-  should fail with an unknown-key error (not run). Pinned by
-  `BindingTests.testScriptingDefinition` and its known-failures table.
-- **Meanwhile:** preserved. A port keeps exactly the accessors that exist.
-- **Found:** 2026-11-20, by the binding tests.
+Fixed as the owner chose: the eleven properties that had no setter are
+read-only in the dictionary, and the session property “use underline color”
+is implemented (AppleScriptDictionaryAccessTests and
+BindingTests.testScriptingDefinition). The four deprecated window
+properties position, origin, size and frame stay unimplemented by his
+choice and remain in the binding tests' known failures. The tab property
+“index” is now read-only like the others; its other problems (the word
+compiles to AppleScript's own `index`, and through its raw code it is
+zero-based) are left as they were.
+
+2026-11-27: the sixteen properties were tested with `osascript` on a real
+build addressed by its full path, after the owner asked to make sure the
+system does not handle them (“sdef files are dark magic. Make sure the
+system doesn't somehow handle these”). The system handles none of them: the
+five unimplemented properties failed on read and on set with error -10000;
+nine of the eleven failed on set with -10000 and `contents` with -10006;
+`index of tab` failed even on read as normally written. The owner then
+chose “Mark read-only + implement one”.
 
 ## Dead outlet in `SearchableComboView.xib`
 
@@ -588,24 +554,12 @@ Confirmed by observation, 2026-11-24 15:46 to 15:54, with the screen locked by t
 - **Meanwhile:** preserved. A port keeps the assignment until a `fix`
   commit, test first, makes it a comparison.
 - **Found:** 2026-11-20, by the object-file cross-check.
+- **2026-11-27:** still so, and still no caller anywhere; listed under “Code
+  with no users, found while porting” below.
 
 ## Integer truncated into `BOOL` on Intel: the fn key state is always NO
 
-- **Where:** `sources/AppKit/iTermApplication.m:721`,
-  `_functionPressed = event.modifierFlags & NSEventModifierFlagFunction;`.
-- **What:** on x86_64 `BOOL` is `signed char`, and the flag is bit 23, so
-  the conversion keeps only the low byte and the result is always NO. On
-  arm64 `BOOL` is `bool` and the result is right. The generated code
-  confirms it (x86_64: `xorl %eax,%eax; retq`). So on Intel Macs
-  `it_functionModifierPreviouslyPressed`, which `iTermModernKeyMapper`
-  uses, is wrong for the fn key.
-- **Reproduce:** not run on Intel hardware. Compile
-  `BOOL f(unsigned long x){ return x & (1UL<<23); }` for
-  `x86_64-apple-macos13.0` and read the assembly, or run
-  `tools/swift_migration/warning_survey.py compare --mode strict`.
-- **Meanwhile:** preserved. A `fix` commit, test first, writes
-  `(flags & NSEventModifierFlagFunction) != 0`.
-- **Found:** 2026-11-20, by the warning survey.
+Fixed: the fn key state is stored with a comparison (iTermApplicationFunctionKeyStateTests; the failing evidence is the x86_64 code of the expression, as the owner accepted).
 
 ## Other integer or float values stored into `BOOL`
 
@@ -622,117 +576,20 @@ Confirmed by observation, 2026-11-24 15:46 to 15:54, with the screen locked by t
 - **Meanwhile:** preserved; each is fixed in Objective-C before its file is
   ported, since `-Wobjc-signed-char-bool` is in the strict set.
 - **Found:** 2026-11-20, by the warning survey.
+- **2026-11-27:** all three still so. `-terminationStatus` still has no caller;
+  it is listed under “Code with no users, found while porting” below.
 
 ## `iTermProfilePreferenceObserver.value(_:)` traps when its profile is missing
 
-- **Where:** `sources/Settings/iTermProfilePreferenceObserver.swift`, the five
-  `value(_:)` overloads (`[[AnyHashable: Any]]?`, `[String]?`, `String?`,
-  `Double`, `Bool`), through the private `observedProfile`.
-- **What:** each accessor reads `model.bookmark(withGuid: guid)`. When the
-  model has no profile with that GUID, the process crashes. Until unit N1 of
-  `nullability-triage.md` this was an implicit unwrap: the result of
-  `bookmark(withGuid:)` (implicitly unwrapped, since `ProfileModel.h` is not
-  annotated) went to the `profile` parameter of
-  `+[iTermProfilePreferences ...ForKey:inProfile:]`, which was nonnull. The
-  same class's `value(for:)`, used by the observation closures, tolerates a
-  missing profile with `?? [:]`, and the Objective-C methods tolerate a nil
-  profile (they read the defaults). So the crash is probably not intended. The
-  browser (`iTermBrowserManager`, `iTermBrowserViewController`,
-  `iTermBrowserExtensionManager`) reads these accessors for a session's
-  profile GUID in `ProfileModel.sharedInstance()` or `sessionsInstance()`.
-- **Reproduce:** not reproduced. It would need a browser session whose
-  profile GUID is gone from the model it observes when one of the accessors
-  runs.
-- **Meanwhile:** preserved, now as an explicit `it_fatalError` naming the
-  GUID. A `fix` commit, test first, can pass the optional through, so the
-  accessors read the defaults the way `value(for:)` does.
-- **Found:** 2026-11-20, unit `nullability-n1-profile-preferences`.
+Fixed: the accessors read the defaults when the profile is missing (ProfilePreferenceObserverMissingProfileTests).
 
 ## ICH, DCH, DECIC and DECDC with a huge count pass a size near 2^64 to memmove
 
-The most serious of the integer findings of 2026-11-20: memory corruption
-or a crash from program output.
-
-- **Where:** `sources/VT100/VT100Grid.m`,
-  `-insertChar:externalAttributes:at:times:` (line 2698,
-  `n + pos.x > self.rightMargin`; `charsToMove` at :2708; the `memmove` at
-  :2726) and `-deleteChars:startingAt:` (line 1945,
-  `n + startCoord.x > rightMargin`; line 1952, `startCoord.x + n <= rightMargin`;
-  the `memmove` at :1987). Reached by ICH (`CSI n @`,
-  `-terminalInsertEmptyCharsAtCursor:`), DCH (`CSI n P`,
-  `-terminalDeleteCharactersAtCursor:`), DECIC (`CSI n ' }`,
-  `-[VT100ScreenMutableState insertColumns:]`, once per row of the scroll
-  region) and DECDC (`CSI n ' ~`, `-deleteColumns:`, likewise); and by SL
-  and SR (`-[VT100Grid moveContentLeft:]`, `-moveContentRight:`), which
-  start at column 0 or the left margin, so only with a left margin at
-  column 9 or more.
-- **What:** the CSI parser stores counts up to 2147483639. With the cursor
-  at column 9 (x = 9) or later, `n + x` overflows `int` and wraps negative,
-  so the clamp to the margin does not happen and n keeps its huge value.
-  Then `charsToMove = rightMargin - x - n + 1` is about -2^31, and
-  `charsToMove * sizeof(screen_char_t)` converts it to `size_t`: memmove
-  gets a size near 2^64 (18446744047939748800 for x = 9), and a pointer
-  2^31 cells past the line. DCH also passes its second test
-  (`x + n <= rightMargin`, which wraps the same way) and does the same.
-  memmove with that size reads and writes far outside the buffer: a crash
-  at best, memory corruption at worst. On double-width lines ICH and DCH
-  first double n, which wraps to a small negative number for counts over
-  1073741823, so they do nothing there instead.
-- **Reproduce:** by reading and a C copy of the arithmetic; not run against
-  the real code. The copy (`ichdch.c`, the two functions' arithmetic with
-  memmove replaced by printing its arguments, written during the unit in
-  the lane's scratch directory) gives, at `-O0` and `-Os` on arm64:
-  x = 4 and x = 8 clamp correctly (n = 76 and 72, nothing moved); x = 9
-  gives n = 2147483639, `charsToMove` = -2147483568 and a memmove size of
-  18446744047939748800, for both functions. Under the integer sanitizer the
-  copy reports `signed integer overflow: 2147483639 + 9` at both sums. In a
-  terminal: `printf '\e[1;10H\e[2147483639@'` (do not run it in a session
-  you care about).
-- **Meanwhile:** being fixed by the unit `integer-findings-fixes-2`, test
-  first. Until that lands, `ModernTests/StressStreamReplayTests.swift`
-  sends huge ICH and DCH counts only at column 5 (x = 4) and sends no huge
-  DECIC or DECDC.
-- **Found:** 2026-11-20, review of unit `phase0-integer-discovery-2`.
+Fixed on 2026-11-20 by “Clamp CSI counts and positions that overflowed, and bound the tab loops” (`-insertChar:...` and `-deleteChars:startingAt:` now compare without adding); checked 2026-11-27. Left over, a test limit: `StressStreamReplayTests.testEditingWithHugeCounts` still sends huge counts only at column 5 and sends no huge DECIC or DECDC, as its comment asks, which the fix no longer requires; widening it is a test change nobody has made.
 
 ## Cursor movement by a huge count overflows `int` and lands at the wrong edge
 
-- **Where:** `sources/VT100/VT100Grid.m`, `-moveCursorDown:` (line 1203,
-  `cursor_.y + n`) and `-moveCursorRight:` (line 1179,
-  `cursor_.x + n * step`); `-moveCursorLeft:` (lines 1132 and 1169,
-  `cursor_.x - n * step`) on double-width lines only; and
-  `-[VT100ScreenMutableState eraseCharactersAfterCursor:]`
-  (`VT100ScreenMutableState.m`, `j *= 2` and `cursorX + j`, lines 2016 to
-  2037).
-- **What:** the CSI parser stores parameters up to 2147483639. The sums
-  overflow `int` and, in practice, wrap to a negative number. Then:
-  - **CUD** (`CSI n B`, also CNL `CSI n E`) with the cursor on row 9 or
-    lower and n = 2147483639: `MAX(0, MIN(height - 1, y + n))` gives 0, so
-    the cursor goes to the top row (above any scroll region's top margin)
-    instead of to the bottom margin. Seen in the integer sanitizer run
-    (`23 + 2147483639`, integer-findings.md section 7).
-  - **CUF** (`CSI n C`) with the cursor in column 9 or later, or any huge n
-    on a double-width line (`n * 2` overflows): the negative x is clamped by
-    `-setCursorX:` to 0, so the cursor goes to column 0 instead of the right
-    margin. By reading; the run did not reach it.
-  - **CUB** (`CSI n D`) on a double-width line: `n * 2` wraps, so the
-    "left" move computes an x to the right of the cursor; with a column
-    scroll region the cursor moves right, and without one the loop's `n`
-    grows instead of shrinking until it wraps. By reading; the effect was
-    not run.
-  - **ECH** (`CSI n X`) with the cursor in column 9 or later and a huge n,
-    or on a double-width line: the limit wraps negative and nothing is
-    erased instead of the rest of the line. By reading.
-  - **CUU** (`CSI n A`, `cursor_.y - n`) cannot overflow: y is at least 0
-    and n at most 2147483639. Not affected.
-- **Reproduce:** `printf '\e[24;1H\e[2147483639Bx'` prints the x on the top
-  row. `ModernTests/StressStreamReplayTests.testCursorMovementWithHugeCounts`
-  under `tools/swift_migration/sanitizer_tests.sh integer-sign` reports the
-  overflow at `VT100Grid.m:1203`.
-- **Meanwhile:** preserved. A `fix` commit, test first, computes each sum in
-  `NSInteger` (or clamps n to the grid size first). A port must not use the
-  asserting helpers on the unfixed code: they would fire on these inputs in
-  tests.
-- **Found:** 2026-11-20, unit `phase0-integer-discovery-2`.
+Fixed on 2026-11-20 by “Clamp CSI counts and positions that overflowed, and bound the tab loops” (each count is clamped to the grid before the sum, also in ECH); checked 2026-11-27.
 
 ## CHT and CBT: the huge-count freeze is fixed; a test limit remains
 
@@ -785,179 +642,84 @@ or a crash from program output.
 
 ## Execution permits health check wraps an unsigned difference and crashes Development builds
 
-- **Where:** `sources/VT100/ExecutionPermits.swift`, `checkHealth()` (line
-  715 to 720, `now &- last`), with `checkpointIsNeeded(_:)` (line 380) as the
-  writer; `Client.description(now:)` (line 96) has the same subtraction.
-- **What:** `checkHealth()` reads `now` under the mutex and then each
-  running holder's `lastHeardFrom`. `checkpointIsNeeded(_:)` stores
-  `lastHeardFrom` without the mutex, from the session's queue. If a holder
-  checkpoints between the two reads, `last` is later than `now`, and
-  `now &- last` wraps to nearly 2^64 nanoseconds. That exceeds
-  `silentHolderThreshold` (5 seconds), so the check reports a lost wakeup
-  and calls `crashInDebugBuilds`. That function crashes only under
-  `#if ITERM_DEBUG` (`ExecutionPermits.swift:267-271`), which Swift gets
-  only in iTerm2SharedARC's Development configuration: Development builds
-  and ModernTests crash with "woke a holder not heard from for
-  18446744073.7s"; Beta, Nightly and Deployment builds log an RLog message
-  and wake a holder that is already running. A holder that checkpoints
-  often (a long run of tokens, such as REP at its cap) makes the race more
-  likely.
-- **Reproduce:** seen once, on 2026-11-20, in
-  `StressStreamReplayTests.testRepeatPreviousCharacterAtItsCap` under
-  `tools/run_tests.expect`; the test passed on the next two runs. Not
-  reproducible on demand.
-- **Meanwhile:** preserved. A `fix` commit, test first (with the injected
-  `now` clock the initializer takes), treats `last > now` as just heard
-  from. Until then, any test that executes tokens can rarely crash this
-  way; this is the cause to look for when a test host dies with that
-  message.
-- **Found:** 2026-11-20, unit `phase0-integer-discovery-2`.
+Fixed on 2026-11-22 by “Don't report a just-heard-from execution permit holder as silent” (`checkHealth()` treats `last > now` as no silence); checked 2026-11-27. `Client.description(now:)` still subtracts with `&-`, which only affects a log line.
 
 ## Inline images in a session without a screen get an infinite size
 
-- **Where:** `sources/InlineImages/VT100InlineImageHelper.m`,
-  `-scaledSizeForDecodedImage:` (line 320, dividing by `_scaleFactor`) and
-  the conversions at :353 and :388 (`ceil(scaledSize / cellSize)` to
-  `int`); the scale factor comes from `config.backingScaleFactor`
-  (`VT100ScreenMutableState+TerminalDelegate.m:3313` for sixel; :3250 and
-  `VT100ScreenMutableState.m:7897` pass the same value to the other
-  helpers), which `-[PTYSession updateConfigurationFields]` copies from
-  `_view.window.screen.backingScaleFactor` (`PTYSession.m:20460`).
-- **What:** that value is 0 when the session's view has no window or the
-  window has no screen; a session in a tab that is not selected is the
-  likely case. The scaled image size is then infinite, and converting
-  `ceil(inf / cellSize)` to `int` is undefined: arm64 gives `INT_MAX`,
-  x86_64 gives `INT_MIN`. By reading the clamping that follows
-  (`:438` to `:461`): on arm64 the width becomes the grid width and the
-  height about the same number of rows as the width available, whatever
-  the image's shape; on x86_64 `MAX(1, ...)` makes it one cell by one
-  cell. Either way the image is sized wrongly; nothing hangs. Other code
-  already guards the same value (`PTYSession.m:23574`, `:10399` with
-  `?: 1`; `VT100ScreenMutableState.m:9269` with `MAX(1.0, ...)`).
-- **Reproduce:** app-reachable by reading; not verified in the app. In the
-  test host, `StressStreamReplayTests.testSixel` under
-  `tools/swift_migration/sanitizer_tests.sh integer-sign` reports
-  float-cast overflow at both lines, because the test harness's
-  configuration leaves the backing scale factor 0.
-- **Meanwhile:** preserved. A `fix` commit, test first, treats a zero or
-  non-finite scale factor as 1, as the other sites do. A port must not
-  convert with `it_floatToInteger` before that fix: it would assert in
-  `testSixel`.
-- **Found:** 2026-11-20, unit `phase0-integer-discovery-2` and its review.
+Fixed on 2026-11-21 by “Bound program-controlled sizes in the kitty and inline image protocols” (`VT100InlineImageHelper` treats a zero or non-finite scale factor as 1); checked 2026-11-27.
 
 ## Copying, dragging or opening an image without encoded data gives no usable image
 
 - **Where:** `sources/InlineImages/iTermImageInfo.m`,
-  `-pasteboard:item:provideDataForType:` and `-nameForNewSavedTempFile`
-  (the pasteboard's file URL, the file URL `PTYTextView+ARC.m` builds for
-  an image action, and opening the image from `PTYTextView+ARC.m` and
-  `iTermURLActionHelper.m`); `sources/TerminalView/PTYTextView.m`,
-  `-_dragImage:forEvent:`.
-- **What:** these use the image's encoded data, which a native image (the
-  `BrokenPipeDivider` drawn when a session ends) does not have, nor does an
-  inline image whose base64 payload decodes to no bytes.
-  - `-nameForNewSavedTempFile` gets its name from
-    `-[NSWorkspace temporaryFileNameWithPrefix:suffix:]`, which creates the
-    file with `mkstemps`, and then writes the data into it. With no data the
-    file stays empty, so every one of those gets a zero-byte file. This
-    was so before unit `nullability-n6-swift-parameters` too: empty data
-    also wrote nothing.
-  - Copying offered zero bytes of `public.image` while the bridge stored
-    empty data; since that unit it offers none (offering nil would raise in
-    `-setData:forType:`).
-  - Cmd-dragging the image began a drag whose drop gave a zero-byte file;
-    since that unit `-_dragImage:forEvent:` returns at its existing
-    `!imageData` test and no drag starts. The mouse handler has already set
-    `_committedToDrag`, which the next mouse-up or mouse-down clears, as on
-    the existing path for an image with no picture.
-  None of these gives the user the image. Saving it (`-saveToFile:`,
-  `-saveToItem:`) renders the image when there is no data, and works.
-- **Reproduce:** with the advanced setting for the session-end divider
-  character empty, end a session so the divider image is drawn, then copy,
-  Cmd-drag or open the image.
-- **Meanwhile:** left as it is. A `fix` commit could render the image for
-  these paths the way `-dataForSavingFilename:` does.
-- **Found:** 2026-11-20, unit `nullability-n6-swift-parameters`.
+  `-nameForNewSavedTempFile` and `-pasteboard:item:provideDataForType:`;
+  `sources/TerminalView/PTYTextView.m`, `-_dragImage:forEvent:`.
+- **What:** these use the image's encoded data. An image with none (the
+  session-ended divider, `BrokenPipeDivider`, the only native image; or an
+  inline image whose payload decodes to no bytes) opens as a zero-byte
+  temporary file, copies with no image data, and starts no drag. Saving
+  it works, because saving renders the image.
+- **Meanwhile:** left as it is. Kept out of [bugs/](bugs/): nobody copies
+  or drags the divider. A fix would render the image as
+  `-dataForSavingFilename:` does.
+- **Found:** 2026-11-20; still so on 2026-11-27.
 
 ## `-[iTermParsedExpression string]` and `-description` abort for an expression made from a nil string
 
-- **Where:** `sources/Language/iTermParsedExpression.m`, `-string`
-  (`assert([_object isKindOfClass:[NSString class]])`) and `-description`,
-  which calls `-string` for a string expression.
-- **What:** `-initWithString:` stores its argument in `_object` and sets the
-  type to string. The app passes nil there: `+[iTermExpressionParser
-  parsedExpressionWithInterpolatedString:...]` (`iTermExpressionParser.m`, the
-  all-literals return) builds the expression from
-  `[swifty it_stringByExpandingBackslashEscapedCharacters]`, which is nil
-  when the interpolated string is nil, as it is for semantic history's
-  script in a profile never edited there (`iTermSemanticHistoryController.m`).
-  For that expression `-string` and `-description` abort (asserts are on in
-  release builds), and `-object`, claimed nonnull, returns nil. Unit
-  `nullability-n7-expression-language` made the initializer's parameter
-  nullable, because the app passes nil; the getters' claims and the assert
-  still say a string expression always has a string.
-- **Reproduce:** not reproduced in the app. The evaluator reads `-object` for
-  a string expression and the parser's other uses of `-string` see only
-  non-nil parts, so no live path calls `-string` or `-description` on it.
-  The one log that would, `NSLog(@"Evaluate %@", _parsedExpression)` in
-  `-[iTermExpressionEvaluator reallyEvaluateWithTimeout:...]`, runs only when
-  the evaluator's `debug` property is set, and nothing in the tree sets it.
-  Printing the expression in the debugger aborts.
-- **Meanwhile:** left as it is. A `fix` commit could make the parser return
-  a Nil expression for a nil interpolated string, or make the getters
-  tolerate nil.
-- **Found:** 2026-11-20, review of unit `nullability-n7-expression-language`.
+Fixed: the parser makes the Nil expression from a nil interpolated string (ExpressionLanguageNullabilityTests, `testParsedInterpolatedStringOfNilIsTheNilExpression` and `testParsedInterpolatedStringOfNilWithEscapingIsTheNilExpression`).
 
 ## Kitty graphics: smaller problems left after the hardening
 
 - **Where:** `sources/InlineImages/KittyImageController.swift`.
 - **What:**
-  - When a chunked transmission is abandoned for exceeding the size cap, the
-    `ENOSPC` reply is sent for the final chunk's own command, which has
-    `i=0` and no `q`, so a client waiting for its image id never sees it and
-    a client that asked for silence gets a reply.
-  - A FIFO under `/tmp` named like a `t=t` temporary file blocks the
-    `open`, and the session's thread with it, until a writer appears. Only
-    a local program can arrange this. `O_NONBLOCK` would fix it.
+  - Fixed: the reply to the final chunk of a chunked transmission, including
+    one abandoned for its size, now uses the first chunk's keys (i=, I=, q=),
+    and a chunked transmit-and-display gets one reply
+    (KittyProtocolRobustnessTests).
+  - Fixed: a FIFO under `/tmp` named like a `t=t` temporary file no longer
+    blocks the session. Files are checked with `lstat` to be regular files
+    and opened with `O_NONBLOCK` (master, 2026-12-02, “Read kitty graphics
+    files and shared memory as kitty does”).
   - `t=f` reads any regular file the user can read except a denylist, by the
     protocol's design. The owner did not decide to restrict it further
     (owner-queue.md Q23 item 9). Its two defects, three denylist entries
     that never matched and error replies that told which paths exist, were
     fixed on 2026-11-22 (unit `kitty-file-denylist`): the denylist matches
     after resolution, and every `t=f` failure gets the specification's one
-    reply, `EBADF:Failed to read image file`.
+    reply, `EBADF:Failed to read image file`. A file over the data budget is
+    still refused, where kitty reads part of it.
   - Still distinguishable after that fix, by timing only: a missing,
     denied or oversized path fails before any read, while a readable file
     that is not an image is read in full (up to the cap) before it fails.
-  - `t=f` checks the resolved path and then reads by that path, so a local
-    program that swaps a symlink between the check and the read can make
-    it read a denied file. A hard link to a denied file, made by a local
-    program, is not caught either. Both need a local program that can
-    already read the file.
-  - `t=t` and `t=s` replies still differ by cause (`t=t`: outside the
-    temporary directory, no `tty-graphics-protocol` in the name, cannot
-    open, not a regular file, over the cap; `t=s`: the system's error
-    text), so they reveal whether a temporary file or shared memory object
-    of a given name exists. Their names are confined to temporary files
-    and shared memory.
-  - The `S=` and `O=` keys are parsed and ignored.
-  - An APC string is cut at 1 MiB by the parser and the rest of the payload
-    is then printed as text.
-- **Meanwhile:** left as they are. The reply for abandoned transmissions is
-  a small fix.
+    Checked 2026-12-02.
+  - Fixed for symlinks: `t=f` now checks the path of the file actually
+    opened (`F_GETPATH`), resolves the name again and compares device and
+    inode, so swapping a symlink between the check and the read is caught.
+    A hard link to a denied file, made by a local program that can already
+    read it, is still not caught, because `F_GETPATH` reports the name
+    looked up most recently. Checked 2026-12-02.
+  - Fixed: `t=t` and `t=s` no longer reply by cause. Every failure to read
+    gets `EBADF:Failed to read image file`, as in kitty; data that was read
+    but is not a usable image gets kitty's decoder reply. That a transmission
+    succeeds still tells a program that the file or object exists, as in
+    kitty (owner-queue.md Q35).
+  - Fixed: `S=` and `O=` are honored for files, temporary files and shared
+    memory, and `o=z` is inflated for every medium.
+  - An OSC string cut at 1 MiB, the rest printed as text: [bugs/2-wrong-behavior-osc-over-1mib-prints-rest-as-text.md](bugs/2-wrong-behavior-osc-over-1mib-prints-rest-as-text.md) (checked 2026-12-02). An APC string over 1 MiB is now dropped.
+- **Meanwhile:** the items not marked fixed and not linked to a file are
+  left as they are: by design or needing a local program (the `t=f`
+  items).
 - **Found:** 2026-11-21, units `integer-findings-fixes-3` and `-4` and their
   reviews; the remaining `t=f`, `t=t` and `t=s` items on 2026-11-22, unit
   `kitty-file-denylist`.
 
 ## DCH right after printing in the last column deletes nothing
 
-- **Where:** `-[VT100Grid deleteChars:startingAt:]`.
-- **What:** after a full line is printed the cursor is at x == width, pending
-  a wrap, which is past the right margin, so `CSI P` deletes nothing. xterm
-  is believed to delete the last character there (not verified).
-- **Meanwhile:** left as it is.
-- **Found:** 2026-11-21, review of unit `integer-findings-fixes-3`.
-
+- Fixed for a wrap pending at the right edge of the screen: DCH, ICH and
+  ECH act on the last column and cancel the wrap, as in xterm
+  (EditingWithPendingWrapTests). A wrap pending at a right margin left of
+  the last column cannot be told from a cursor moved just right of that
+  margin; that remains, in
+  [bugs/2-wrong-behavior-cursor-just-right-of-a-right-margin-is-taken-for-a-pending-wrap.md](bugs/2-wrong-behavior-cursor-just-right-of-a-right-margin-is-taken-for-a-pending-wrap.md).
 
 ## `-screenRestoreState:` receives nil while a session is created
 
@@ -1185,23 +947,7 @@ or a crash from program output.
 
 ## Clicking a notification posted without a window reveals a session in the first window
 
-- **Where:** `sources/Notifications/iTermNotificationController.m`,
-  `-notificationWasClicked:`.
-- **What:** a notification posted with a negative window index (a session
-  whose window is not registered, for which `-[PTYSession
-  screenWindowIndex]` gives -1, or the convenience method that passes -1)
-  gets an empty user info. On a click, the missing `win`, `tab` and `view`
-  read as 0, so the handler reveals the session with view id 0 in tab 0 of
-  window 0, if there is one, when it should do nothing. The handler checks
-  only the upper bound of `win` before `-[iTermController
-  terminalAtIndex:]`, relying on the posting side never to store a
-  negative index. The indexes are also those of the time of posting;
-  windows and tabs may have been reordered or closed since.
-- **Reproduce:** by reading; not run.
-- **Meanwhile:** left as it is.
-- **Found:** 2026-11-21, a question from the owner about
-  `screenWindowIndex`.
-
+Fixed: a notification now names its session by stable ID, found among the tab's sessions (hidden panes of a maximized tab included) when it is posted, and a click looks up the session in a tab with that stable ID (iTermNotificationControllerClickTests).
 
 ## `AsyncFilterDeliveryQueueTests.testDeliveriesQueuedDuringCatchUp` is flaky
 
@@ -1223,21 +969,8 @@ or a crash from program output.
 
 ## `-[NSColor labColor]` swaps green and blue
 
-- **Where:** `sources/Categories/NSColor+iTerm.m`, `-labColor`.
-- **What:** it builds the sRGB triple as `.g = color.blueComponent` and
-  `.b = color.greenComponent` before converting to L\*a\*b\*, so the
-  lightness of a saturated color is wrong (green weighs most in
-  lightness). Neutral grays are unaffected. Callers include
-  `iTermColorSuggester` (the default background's lightness, which decides
-  how far the suggested background must be from it) and whatever else uses
-  `labColor`; not surveyed.
-- **Reproduce:** by reading, not yet run: pure green,
-  `NSColor(srgbRed: 0, green: 1, blue: 0, alpha: 1).labColor().l`, should
-  give the lightness of pure blue (about 32) instead of about 88.
-- **Meanwhile:** preserved; `iTermColorSuggesterTests` uses gray defaults
-  and reads result lightness without it.
-- **Found:** 2026-11-21, unit `iTermColorSuggester`.
-
+Fixed: the conversion reads green and blue in order (NSColorLabColorTests and
+iTermColorSuggesterTests.testBackgroundLightnessIsFarEnoughFromAGreenDefault).
 
 ## `iTermColorSuggester` reseeds and draws from the process-wide `drand48` generator
 
@@ -1330,6 +1063,11 @@ or a crash from program output.
     manual says. iTerm2 does nothing when either is omitted.
 - **Meanwhile:** left as they are. The destination's offset by the margins
   in origin mode, fixed in `terminal-fixes`, matches xterm.
+- **2026-11-27:** the third item is not so: the CSI parser gives an
+  omitted destination row and column the default 1 for DECCRA
+  (`VT100CSIParser.m`, `iTermParserSetCSIParameterIfDefault` for
+  parameters 5 and 6, since 2021). The first two are differences from
+  xterm, left out of [bugs/](bugs/) as arguably intended.
 - **Found:** 2026-11-22, review of unit `terminal-fixes`.
 
 ## A Python environment with no version gives a path under `versions/bin`
@@ -1353,24 +1091,11 @@ or a crash from program output.
 
 ## Canceling the Internet-Free install during its dotfile step leaves the helper shell in a here-document
 
-- **Where:** `sources/ShellIntegrationInstaller/iTermShellIntegrationWindowController.m`:
-  the dotfile step sets the helper state to unknown when it types its `if`
-  line, and `-helpersIdleExpectation` returns nil for that state, so
-  `-exitHelperShellsWhenPossible` types nothing.
-- **What:** Cancel during the dotfile step stops the step but leaves the
-  helper `sh` inside the `if` and here-document, and no installer is then
-  awaiting helper exit. A new install does not wait; its discovery line
-  goes into the here-document and gets no answer, so the new panel stays
-  busy with no time limit. The same happens when a new install replaces a
-  hidden installer that is in that step (unit
-  `ptytextview-installer-lifetime` sends it the Cancel button's action).
-  The window is a few shell round trips long. Found by reading; not
-  reproduced.
-- **Reproduce:** start the Internet-Free install, click Cancel (or switch
-  tabs and choose Install Shell Integration again) while the dotfile step
-  is typing, then start the install again.
-- **Meanwhile:** left as it is.
-- **Found:** 2026-11-23, review of unit `ptytextview-installer-lifetime`.
+Fixed (2026-11-28): the dotfile step has a helper state of its own, for which Cancel types a line ending the
+here-document and then a syntax error, which makes sh discard the whole if statement unrun, and the helper is
+idle once fi is typed. Pinned by the `testCancelAfterTheDotfile*`, `testCancelInTheDotfileHereDocumentExitsTheHelperWhenTheUserTypes`,
+`testDiscoveryAfterCancelInTheDotfileStepAsksTheUserShell` and `testSendAgainInTheDotfileStepAmendsTheDotfileOnce`
+tests in `ShellIntegrationOfflineTcshFromZshInstallerTests` and its subclasses.
 
 ## A tab dragged in from another copy of iTerm2 reaches the tab bar's drop code with no source
 
@@ -1505,6 +1230,31 @@ or a crash from program output.
 - **Meanwhile:** both stay enabled. The whole suite was run again and
   passed. If either fails again with swap free, treat it as flaky by
   test-speed.md section 3.
+- **Again 2026-12-01:** the FramerFlowLedger test failed once more (5.099
+  s, its 5-second wait) in the gate's whole suite for the auto composer
+  fix, which touches nothing it uses; `vm.swapusage` showed 29.7 GB of
+  30.7 GB in use, with other lanes building. The whole suite was run again
+  and passed.
+- **Again 2026-12-02:** the FramerFlowLedger test failed twice more in
+  whole-suite runs during the kitty graphics work, again at about 5.1 s
+  under machine load, in changes that touch nothing it uses.
+- **Why it depends on timing:** the test holds one session's executor
+  paused, sends five bytes to a second session marked as a background
+  session, and then loops calling `sync()` until the ledger has counted
+  five executed bytes or a wall-clock deadline of five seconds
+  (`Date(timeIntervalSinceNow: 5)`) passes. A background session yields to
+  the busy one after each token, so how soon its tokens run depends on how
+  the executor threads are scheduled; on a loaded machine that can take
+  more than five seconds, the loop gives up with fewer than five bytes
+  counted, and the assertion fails. Nothing in the test is wrong in logic;
+  it needs a condition to wait on instead of a deadline (for example an
+  expectation fulfilled by the ledger's wake-up callback, with a generous
+  timeout), or the deadline raised well past any scheduling delay.
+- **Not done:** the test was not disabled or changed here. By test-speed.md
+  section 3 it probably meets the definition of flaky (it failed in full
+  runs and passed when run alone on 2026-11-26; whether it was run alone
+  on the commits of 2026-12-02 was not recorded); disabling it, and reporting it in
+  owner-queue.md, is the orchestrator's step.
 - **Found:** 2026-11-26, closing checks and a gate.
 
 ## Loose ends in the combined sanitizer run
@@ -1529,20 +1279,7 @@ or a crash from program output.
 
 ## A second notification subscription on one owner cancels the first
 
-- **Where:** `-[iTermBaseNotification internalSubscribe:withBlock:]` in
-  `sources/Notifications/iTermNotificationCenter.m`.
-- **What:** the object that removes the observer when the owner goes away
-  is stored on the owner as an associated object under one static key,
-  shared by every notification class. A second subscription by the same
-  owner, to another notification class or to the same one, replaces it;
-  the first one's remover is released, removes its observer, and the first
-  subscription silently stops. Every owner found in the tree subscribes
-  once, so nothing is known to be affected today; owners whose superclass
-  also subscribes were not checked.
-- **Fix, when wanted:** keep the removers in an array on the owner, or key
-  each by its own token.
-- **Meanwhile:** a test that subscribes twice uses a fresh owner each time.
-- **Found:** 2026-11-27, port of `iTermSetFindStringNotification`.
+Fixed: the owner's associated object now holds an array of removers, one per subscription (iTermBaseNotificationSubscriptionTests).
 
 ## “Use Selection for Find” in the notes tool and the AI chat input posts a notification nobody receives
 
@@ -1555,14 +1292,470 @@ or a crash from program output.
   for example through the find pasteboard in `super`, was not checked.
 - **Found:** 2026-11-27, port of `iTermSetFindStringNotification`; the
   port keeps the posts as they are.
+- **2026-11-27, checked:** dead code rather than a bug, so it has no file in
+  [bugs/](bugs/). In the AI chat the input view hands the action to
+  `ChatViewController.performFindPanelAction(_:)`, which sets the find
+  pasteboard through `iTermFindPasteboard` and opens its find bar; the post
+  is only on the fallback path for an input view outside a chat. The notes
+  tool calls `super` after the post, and `NSTextView` handles “Use Selection
+  for Find” by writing the selection to the find pasteboard; iTerm2's find
+  fields read that pasteboard (`-[iTermFindPasteboard stringValue]`, when
+  the advanced setting `synchronizeQueryWithFindPasteboard` is on, its
+  default) and refresh when a window becomes key. Not run: whether
+  `NSTextView` does this for the notes view depends on its
+  `usesFindPanel`, which the notes view never sets, and Apple's header
+  states no default.
 
 ## `LocalizationHygieneTests.testNoStrayOKCancelButtonKeys` fails on the tree as it stands
 
-- **Where:** `xcstrings/Localizable.xcstrings` has `TabContentEditor.OK`
-  and `TabContentEditor.Cancel`, added upstream by “Translate new strings
-  into all languages”; the test wants `General.OK` and `General.Cancel`.
-- **What:** the test fails on origin/master with no migration commit, so a
-  whole suite fails by this one test until upstream fixes it. It is not a
-  unit's failure.
-- **Found:** 2026-11-27, the whole suite on the port of
-  `iTermSetFindStringNotification`. The owner was told.
+Fixed upstream on 2026-11-27 by “Use General.OK and General.Cancel in the tab content editor”.
+
+## `qualify_unit.py` does not count a file that uses only a unit's exported constants
+
+- **Where:** light condition 2 (three or fewer files outside the unit use
+  it), which counts sends and Swift imports from the code database.
+- **What:** `iTermTipData.m` uses the C string constants that `iTermTip.h`
+  exports 318 times and sends the class nothing the database attributes to
+  it, so it was not counted, and `iTermTip` printed light with four outside
+  users. A port must move those constants, which changes that file.
+- **Meanwhile:** an author greps the unit's exported constants and
+  functions as well; `iTermTip` goes to the full path.
+- **Found:** 2026-11-27, authoring `iTermTip`.
+
+## A “<” in a tip of the day is shown as “&lt;”
+
+Fixed: `-[iTermTip attributedString]`, whose only caller is the tip window's Share button, now escapes `&` before `<`, so shared text holds a `<` as written, not as the four characters `&lt;` (iTermTipAttributedStringTests).
+
+## Code with no users, found while porting
+
+- `iTermIntegerNumberFormatter` (in `iTermIntegerNumberFormatter.m`) is
+  used nowhere; the app delegate imports its header and does not use it.
+  `iTermSaneNumberFormatter`, in the same file, is used.
+- `RoundedRectView` draws nothing: it installs a clear layer, and
+  `ToastWindowController` creates one only to carry a content size; it is
+  never added to a view. Its port renamed it `iTermTransparentLayerView`.
+- `-[iTermWebSocketFrame closeFrameCode]` and `-closeFrameReason` have no
+  caller. Their bodies are also wrong: each “assertion” is an assignment,
+  `self.opcode = iTermWebSocketOpcodeConnectionClose`, so it never fires
+  and turns any frame it is asked about into a close frame. Whoever revives
+  them writes `==` (see the entry above).
+- `-[iTermFileDescriptorMultiClientChild terminationStatus]` has no reader.
+  Its getter is also wrong: it copies the `int` wait status into a
+  `__block BOOL`, so it returns 0 or 1 on Apple silicon and only the low
+  byte on Intel (an exit status of 1, wait status 256, reads as 0).
+  Whoever revives it makes the local an `int`.
+- `-[iTermDirectoryTree removePath:]` has no caller. Its body is also
+  wrong: `-[iTermDirectoryTreeNode removePathWithParts:]` recurses only
+  while more than one part remains, so the node for the last component is
+  never decremented and stays in its parent's children when the parent
+  survives (after adding `/a/b` and `/a/c` and removing `/a/b`, `b` is
+  still under `a` with a count of 1), and a one-component path is never
+  removed. Whoever revives it recurses for the last part as well.
+- **Found:** 2026-11-27. The owner was told of the first two; ports keep
+  them. The last three come from the entries above and from reading
+  `iTermDirectoryTree`, all checked on 2026-11-27.
+- `iTermQuotedRecognizer`'s own scan (`recogniseTokenInString:currentTokenPosition:`)
+  and its three class factories are never reached in the app: the only
+  instances are of its subclass `iTermSwiftyStringRecognizer`, made with
+  that class's own initializer, which overrides the scan without calling
+  super. Only tests send the factories.
+- **Found:** 2026-11-29, porting `iTermQuotedRecognizer`.
+- `-[TmuxHistoryParser parseDumpHistoryResponse:...]` returns nil when
+  `-dataForHistoryLine:...` gives nil, but that method always returns the
+  `NSMutableData` it made, so the check never fires, and the comment above
+  `-dataForHistoryLine:...`, “Returns nil on error”, is false.
+- `ToolJobs.tableView(_:pasteboardWriterForRow:)` (ToolJobs.swift) reads
+  the private `processInfos`, which nothing assigns, so it would write the
+  pid 0 for any row; and no table has a `ToolJobs` as its data source: the
+  job tree's outline view takes its controller, the xib's File's Owner.
+  Its private `fixCursor()` is never sent to a `ToolJobs` (the other tools
+  send `fixCursor` only to themselves), so `hasShutDown` gates only that
+  dead method, and its private `killable` property is never read or
+  written.
+- **Found:** 2026-11-29, reading `ToolJobs` and `TmuxHistoryParser` for
+  ports that were stopped.
+- `iTermSwiftyStringParser`'s callback at an unescaped quote (a block
+  together with `stopAtUnescapedQuote`) is never reached: the only parser
+  that sets the flag, `iTermSwiftyStringRecognizer`'s, passes no block.
+  Its range is also off by one: it drops the character before the quote,
+  and when the quote begins the string or directly follows an expression
+  it asks `NSString` for a length of -1, which raises or crashes. Whoever
+  revives it passes `i - start` as the length.
+- **Found:** 2026-11-29, porting `iTermSwiftyStringParser`.
+
+## The classifier's “stores nothing” condition checks only the unit itself
+
+- **Where:** `tools/swift_migration/qualify_unit.py`, light condition 7
+  (the unit stores nothing).
+- **What:** the condition looks only at the unit's own code for encoding,
+  archiving and user defaults. `iTermKeyLabels` passed it and printed light,
+  but its user `PTYSession` saves the objects' dictionary form in the
+  arrangement under “Key Labels Stack” and reads it back, so a change to
+  that form changes what saved arrangements hold.
+- **Meanwhile:** an author checks how a data object's dictionary or archive
+  form is used by its users (search the unit's dictionary and archive
+  methods' callers for arrangement, user defaults and archiver writes)
+  before accepting the light path.
+- **Found:** 2026-11-27, authoring `iTermKeyLabels`.
+
+## `whole_suite.sh` is stopped by the 300-second watchdog while it is still building
+
+- **Where:** `tools/run_tests.expect`'s no-output watchdog, as run by
+  `tools/swift_migration/whole_suite.sh`.
+- **What:** the watchdog counts the build that `xcodebuild test` does
+  before any test runs. On 2026-11-30 at 00:20 the baseline run in lane 3,
+  building from nothing while a code database capture and an author's
+  build ran, printed “Emitting module for iTerm2SharedARC” and then
+  nothing for 300 seconds; the watchdog killed it with no test run
+  (`<lanes>/lane-3/tmp/test-stall-20261130-002023.txt`, log
+  `<lanes>/lane-3/tmp/baseline-whole-suite-1-stalled.log`). The Swift
+  module emit is one silent step that takes longer than 300 seconds under
+  that load.
+- **Meanwhile:** run it again; the second build is incremental. A build
+  before the suite (`tools/build.sh` does not build the ASan test
+  variant) or a watchdog that starts at the first test would avoid it;
+  `run_tests.expect` is the owner's script.
+- **Found:** 2026-11-30, the night's baseline whole suite.
+
+## Suspicions from the erase-with-pending-wrap fix, not yet confirmed
+
+- **DECSEL keeps a pending wrap.** `-terminalSelectiveEraseInLine:` calls
+  `selectiveEraseRange` directly rather than the EL method that the fix of
+  2026-11-30 changed, so a selective erase in line after a character in the
+  last column probably still leaves the wrap pending, unlike xterm's
+  `do_erase_line(..., DEC_PROTECT)`. Confirmed by reading the same night
+  and filed, then withdrawn the same day: EL, ED, DECSED and DECSEL keep
+  a pending wrap on purpose; see the next section.
+- **Protected ASCII loses its protection.** While writing tests, the author
+  saw ASCII printed after `CSI 1"q` (DECSCA) or ESC V (SPA) erased by a
+  selective erase as if unprotected, while `é` kept its protection; it
+  suspects the ASCII fast path drops the protected attribute. Not read in
+  the source. Confirm and file in `bugs/` if real.
+- **Found:** 2026-11-30, authoring the fix for
+  `2-wrong-behavior-erase-in-line-and-display-keep-a-pending-wrap`.
+
+## Erase in Line and Erase in Display keep a pending wrap on purpose
+
+- **Where:** `-eraseLineBeforeCursor:afterCursor:decProtect:` (EL,
+  `CSI K`) and `-eraseInDisplayBeforeCursor:afterCursor:decProtect:` (ED,
+  `CSI J`, and DECSED, `CSI ? J`) in
+  `sources/VT100Screen/VT100ScreenMutableState.m`, and
+  `-terminalSelectiveEraseInLine:` (DECSEL, `CSI ? K`) in
+  `VT100ScreenMutableState+TerminalDelegate.m`.
+- **What:** after a character is printed in the last column, no mode of
+  EL, ED or DECSED, and neither DECSEL 0 nor DECSEL 2, clears the pending
+  wrap, so the next character goes to the start of the next line, as in
+  kitty. This was measured with kitty 0.48.2 on 2026-11-30 by the harness
+  in `tests/terminal-compat/` (the cases named `wrap-*` and `grep-*`),
+  which lands in a separate commit. EL 0 and DECSEL 0 erase nothing while
+  the wrap is pending. xterm instead erases from the last column and
+  clears the wrap (ClearRight and ClearInLine2 in util.c). DECSEL 1 also
+  overwrote the row's end-of-line code while a wrap was pending; that bug
+  is fixed, tested by `EraseWithPendingWrapTests`
+  (`testDECSEL1WithWrapPendingKeepsTheRowsHardEndOfLine`), and DECSEL 1
+  keeps the wrap pending too.
+  Erase Character (ECH) is not covered here: it still erases the last
+  column and clears the wrap (EditingWithPendingWrapTests).
+- **Why it stays:** the owner, 2026-11-30: “I think we should aim for
+  kitty compatibility.” This supersedes the owner's decision of 2026-11-28
+  to make these sequences match xterm. It was found when a build that
+  followed xterm made `printf '%*s\n' "$COLUMNS" foo | grep
+  --color=always foo` show “fo”: GNU grep sends SGR 0 and EL 0 right
+  after a colored match, and when the match ends in the last column,
+  erasing from the last column removes its final character. The DECSEL
+  bug file was withdrawn for the same reason.
+- **ED 0 and DECSED 0:** with a wrap pending they used to erase the last
+  column, which kitty does not. The owner, 2026-12-01, said to follow
+  kitty: they now erase only the rows below the cursor's row, and nothing
+  when the cursor is on the last row.
+- **Tests:** `EraseWithPendingWrapTests`.
+
+## `FontTable` overrides `isEqual` but not `hash`
+
+- **Where:** `sources/Fonts/FontTable.swift`.
+- **What:** two separate but equal font tables have different,
+  address-based hashes. No `Set`, dictionary or `NSSet` of font tables
+  exists in the tree, so nothing is affected today; a future collection
+  of them would misbehave.
+- **Meanwhile:** nothing. Override `hash` from the same fields `isEqual`
+  compares if a collection of font tables is ever added.
+- **Found:** 2026-11-30, by the author of the font table zoom fix.
+
+## Two nullability reports outside the baseline, first seen 2026-11-30
+
+- **Where:** the combined run of the closing checks of 2026-11-30
+  (`<lanes>/lane-3/tmp/sanitizers/runs/combined-20261130-032423`, log
+  `tmp/closing-combined-20261130.log`), tests passing, nullability
+  verdict FAIL:
+  - `sources/OpenQuickly/iTermOpenQuicklyModel.m:1491`,
+    `-qualityOfMatchWithMatcher:document:indexSet:` passes the result of
+    `iTermMinimumSubsequenceMatcher.indexSet(forDocument:)`, an
+    `IndexSet?` that is nil for no match, to `-addIndexes:` (nonnull).
+    The line predates the night; the night's Open Quickly fix added
+    `iTermOpenQuicklyModelHighlightTests`, which probably reach it for the
+    first time under the sanitizer. Adding nil does nothing, so no
+    behavior is wrong.
+  - `sources/Notifications/iTermNotificationController.m:364`,
+    `-notificationWasClicked:` passes `[NSURL URLWithString:]` a nil
+    `clickContext[@"URL"]`. Reached, probably, by
+    `iTermNotificationControllerClickTests`, added by the owner's commit
+    a016587a1 (2026-11-28) after the last combined run. Not the night's.
+- **Meanwhile:** both units stay landed, closing checks pending.
+- **Done 2026-12-01:** both were read and judged `sdk-claim`: nil reaches
+  an Apple method on an everyday app path, and nothing a user sees is
+  wrong. Each has a row in nullability-triage.tsv (nullability-triage.md
+  section 14) and was fixed by a guard that skips the call for nil and
+  keeps today's result (unit `openquickly-notification-nullability-guards`);
+  the nullability baseline stays empty. Both test classes report their
+  site in the targeted sanitizer run before the guards and pass after.
+  The combined check runs again at tonight's closing checks.
+- **Outcome, 2026-12-02:** the night's closing checks, run in the night
+  clone's full-suite lane over the night's four fix commits and those of
+  the two nights before, passed: the combined run (log
+  `tmp/closing-combined-20261202.log` in the night clone) gave tests PASS
+  and nullability PASS with no report outside the empty baseline (integer
+  informational, 15 reports at 12 locations, as before); the thread run
+  and the x86_64 build passed too. The units this entry kept pending left
+  claims.md (the night's report, `tmp/swift-migration-night-2026-12-02.md`
+  in the night clone).
+- **Found:** 2026-11-30, the night's closing checks.
+
+## A WebSocket client that sends close and then never reads keeps its connection, noted 2026-12-01
+
+- **Where:** `sources/API/iTermWebSocketConnection.m`, the open-state close
+  case of `-handleFrame:`, as changed by the fix for the API server abort
+  (2026-12-01). The state becomes Closed before the reply close frame is
+  flushed, and `-performClose` runs in the flushed block.
+- **What:** a client that sends close, then neither reads (its receive
+  buffer full) nor closes, keeps the write pending, so `-performClose`
+  never runs and a later `-reallyAbort` (the Terminate button, server
+  stop) does nothing because the state is already Closed. The flushed
+  block's strong reference keeps the connection alive meanwhile. Before
+  the fix the same client also kept the descriptor and reader, so this is
+  not worse; only a client that misbehaves on purpose reaches it.
+- **Meanwhile:** nothing. A later improvement could let `-reallyAbort`
+  call `-performClose` when the state is already Closed. Found by the
+  review of that fix; not a file in `bugs/` because it is not a regression
+  and needs a deliberately broken client.
+
+## Edge cases left in the auto composer's prompt-redraw check, noted 2026-12-01
+
+- **Where:** `sources/VT100/PromptStateMachine.swift`, `handleFinalTermToken`
+  (case "A") and `handleFinalTermA`, as changed by the fix for the auto
+  composer losing unsent text on a prompt redraw (2026-12-01).
+- **What:** three things the review of that fix noted, none reachable
+  with the shell integrations in the tree:
+  - an empty `aid=` parses as `""`, so two prompts that both send it count
+    as a redraw, while `-[VT100Terminal aidFromArgs:]` treats an empty aid
+    as none;
+  - after an A that starts a redraw, a second A with a different aid
+    before the prompt is captured lands in `receivingPrompt`, which leaves
+    the redraw flag set;
+  - unverified suspicion: when a redraw puts the prompt at the same
+    absolute position, `-[VT100ScreenMutableState promptDidStartAt:...]`
+    and `-promptEndedAndCommandStartedAt:shortCircuitDups:` return early,
+    so the prompt may never be captured, the composer stays hidden with
+    the text saved, and the next real prompt's reset discards it (zsh
+    `zle reset-prompt`, a resize that keeps the row). Not seen in the app.
+- **Meanwhile:** nothing. The first two are one-line changes for a later
+  fix; the third needs a run in the app before it is filed in `bugs/`.
+
+## Five nullability reports outside the baseline in the combined run of 2026-12-01
+
+- **Where:** the closing checks' combined run of 2026-12-01
+  (`<lanes>/lane-3/tmp/sanitizers/runs/combined-20261201-035028`, log
+  `tmp/closing-combined-20261201.log`): tests PASS, nullability FAIL.
+  - `sources/API/iTermWebSocketFrame.m` near line 245, `-data` appends
+    `self.payload`, nil for the payload-less close frame, to
+    `-appendData:` (nonnull). Old code, reached for the first time under
+    the sanitizer by `iTermHTTPConnectionCloseTests`
+    (`testClientInitiatedCloseReceivesCloseFrameBeforeEndOfFile`), added by
+    the night's fix for the API server abort. Appending nil does nothing.
+  - Four from one test host, all in the set-up of
+    `CompanionTerminalFrameSourceDetachedTests` (added by the owner's
+    commit 4028a5aaf on 2026-11-30, after the previous combined run), which
+    sizes a session that has no profile: `-[PTYSession setScreenSize:parent:]`
+    near line 3056 (`+[iTermFontTable fontTableForProfile:nil]`, declared
+    in the generated Swift header), and `-[PTYSession textViewBadgeColor]`
+    near line 15813 with its two callees in `iTermProfilePreferences.m`
+    near lines 1387 and 1394 (nil profile). The badge line passed the same
+    nil before the night's badge color fix, which reads `_profile` the same
+    way when no recorder is installed.
+- **Meanwhile:** the night's six fix commits stay landed, closing checks
+  pending. The next session triages these by decisions.md (behavior-keeping
+  guards for the SDK call; for the session without a profile, a guard or a
+  test that gives the session a profile, which is the owner's test), with
+  rows in nullability-triage.tsv, then runs the combined check again.
+- **Done 2026-12-02:** the WebSocket close frame report was judged
+  `sdk-claim` and fixed by a guard that skips appending a nil payload,
+  which did nothing. The four profile reports were judged `test-only`:
+  every app path sets a session's profile, which `-setProfile:` asserts
+  is non-nil, before `-setScreenSize:parent:` creates the text view, so
+  only the test reached those lines with a nil profile, and the test now
+  gives its session the default profile. Rows in nullability-triage.tsv
+  (nullability-triage.md section 15); the baseline stays empty (unit
+  `combined-run-nullability-reports-2026-12-01`). Both test classes
+  report the five locations in the targeted sanitizer run before the
+  change and none after. The combined check runs again at tonight's
+  closing checks.
+- **Outcome, 2026-12-02:** the night's closing checks, run in the night
+  clone's full-suite lane over the night's four fix commits and those of
+  the two nights before, passed: the combined run (log
+  `tmp/closing-combined-20261202.log` in the night clone) gave tests PASS
+  and nullability PASS with no report outside the empty baseline (integer
+  informational, 15 reports at 12 locations, as before); the thread run
+  and the x86_64 build passed too. The units this entry kept pending left
+  claims.md (the night's report, `tmp/swift-migration-night-2026-12-02.md`
+  in the night clone).
+- **Found:** 2026-12-01, the night's closing checks.
+
+## A lane's first test run can be killed by run_tests.expect's watchdog during a cold compile, noted 2026-12-02
+
+- **Where:** `tools/run_tests.expect`, its 300-second no-output watchdog,
+  in a build lane whose build products are cold or stale.
+- **What:** the first targeted run of the night in lane 1 was stopped by
+  the watchdog before any test ran: the address-sanitized compile printed
+  nothing for 300 seconds on the loaded machine. Setting
+  `RUN_TESTS_STALL_SECONDS=1500` for targeted runs avoided it.
+- **Meanwhile:** the night's briefs tell authors and reviewers to set
+  `RUN_TESTS_STALL_SECONDS=1500` for targeted runs. The watchdog of the
+  whole suite was left as it is.
+- **Recurred 2026-12-03:** twice in lane 1 for the night's save panel
+  fix, while the code database capture was building; an
+  `xcodebuild build-for-testing` with run_tests.expect's signing flags
+  first, then the targeted run, avoided it.
+- **Found:** 2026-12-02, by the author of the night's fix for the kitty
+  chain depth limit (that fix was later dropped in favor of master's).
+
+## The full-suite lane's build failed once on a stale precompiled header, noted 2026-12-02
+
+- **Where:** `<lanes>/lane-3/Build/Intermediates.noindex/PrecompiledHeaders`.
+- **What:** the gate's `tools/build.sh` failed at once with “File
+  .../GeneratedModuleMaps/BrowserExtensionShared.modulemap has been
+  modified since the precompiled header ... was built” (target
+  iTerm2SharedARC). The change being gated touched only Swift sources and
+  a test. Removing that `PrecompiledHeaders` directory and building again
+  passed, so the products, not the change, were at fault.
+- **Meanwhile:** if it recurs, remove the directory and build again.
+- **Recurred 2026-12-03:** the same message, in the gate of the night's
+  save panel fix (lane 3 last reset at b40b189b0); removing the directory
+  and building again passed.
+- **Found:** 2026-12-02, the gate of the night's fix for the kitty chain
+  depth limit (that fix was later dropped in favor of master's).
+
+## kitty ignores an unterminated escape code past 256 KiB; iTerm2's limit is 1 MiB, noted 2026-12-02
+
+- **Where:** `sources/VT100/VT100XtermParser.m`, `kXtermParserMaxStringLength`
+  (1 MiB); kitty's `MAX_ESCAPE_CODE_LENGTH` (`BUF_SZ / 4`, 256 KiB) in
+  `kitty/vt-parser.c` at tag v0.51.1.
+- **What:** an APC string (a kitty graphics command) over iTerm2's limit is
+  now dropped and holds at most 1,048,576 bytes (an `ESC ]` kept inside it
+  counts against the limit). The byte that would pass the limit and
+  everything after it are given back to be parsed as ordinary output, so
+  the rest of the payload is printed as text, which is what kitty does past
+  its own limit. One exception: when the bytes at the limit are an `ESC ]`
+  inside the APC, both are given back, they begin an OSC, and the rest of
+  the APC is read as a malformed OSC and swallowed silently up to its
+  terminator instead of printed (and that malformed OSC is never capped;
+  see the OSC file). kitty's 256 KiB limit applies only while the
+  terminator has not yet arrived: `accumulate_st_terminated_esc_code` in
+  vt-parser.c checks the length only when it has not found the
+  terminator in the bytes read so far, and accepts a code of any length
+  whose terminator is already there. So an APC between 256 KiB and 1 MiB
+  that arrives over several reads is usually ignored by kitty, which then
+  prints the rest, while iTerm2 carries it out.
+  kitty also sends an over-long OSC 52 in parts instead of ignoring it.
+  The OSC side, cut at 1 MiB and carried out, is
+  [bugs/2-wrong-behavior-osc-over-1mib-prints-rest-as-text.md](bugs/2-wrong-behavior-osc-over-1mib-prints-rest-as-text.md).
+- **Meanwhile:** left as it is; kept out of [bugs/](bugs/) because carrying
+  out a command kitty would ignore harms nothing that a well-behaved
+  program sends (kitty's protocol asks for chunks of 4096 bytes).
+- **Found:** 2026-12-02, in the review of the APC parser fix; corrected the
+  same day after master's commit “Read kitty graphics commands and answer
+  failures as kitty does” began dropping over-long APC strings.
+
+## `iTermKeystrokeSerializationTests.testCtrlAIsNotAPhysicalMatchForUntrustedCtrlHome` failed once in a parallel run, noted 2026-12-03
+
+- **Where:** `ModernTests/iTermKeystrokeSerializationTests.swift`,
+  `testCtrlAIsNotAPhysicalMatchForUntrustedCtrlHome`; the code under test
+  is `-[iTermKeystroke hasPhysicalKeyMatchInDictionary:]` and
+  `-keyMatchingPhysicalIdentityInDictionary:keyCodelessCharacterMatch:` in
+  `sources/Keyboard/iTermKeystroke.m`.
+- **What:** failed once in a parallel whole-suite run
+  (`tools/run_tests.expect -parallel`) on 2026-12-02 and passed when run
+  alone. The parallel run names the failing test but not the assertion.
+  The test builds a binding dictionary with the three-part key
+  `0xf729-0x40000-0x0` (control-Home written with key code 0) and asserts
+  that control-A (key code 0) has no physical-key match in it. The
+  suspicion was order dependence on the language-agnostic key bindings
+  preference (`kPreferenceKeyLanguageAgnosticKeyBindings`), which other
+  tests in the class set and `tearDown` restores. Reading the code does not
+  support it: `hasPhysicalKeyMatchInDictionary:` does not read that
+  preference (only `-keyInBindingDictionary:` does). The only global state
+  on its path is `iTermKeyCodeZeroCharacters` (its `testingOverride`,
+  which `setUp` sets to empty and `tearDown` sets to nil, and its cache of
+  the enabled keyboard layouts), reached when the three-part key is parsed
+  to decide whether key code 0 is trusted. For `0xf729`, a function key,
+  `characterIsNeverPlausibleForKeyCodeZero:` answers yes before either is
+  consulted, so the key should always parse without a key code and the
+  test should always pass. The cause is unknown.
+- **Reproduce:** not reliably; the test passes alone.
+- **Meanwhile:** not disabled. If it fails again, rerun its class without
+  `-parallel` to see the assertion, and disable it with the
+  `FLAKY-DISABLED` marker under the rule for flaky tests.
+- **Found:** 2026-12-02, in a parallel whole-suite run.
+
+## A nullability report outside the baseline in the combined run of 2026-12-03
+
+- **Where:** the closing checks' combined run of 2026-12-03
+  (`<lanes>/lane-3/tmp/sanitizers/runs/combined-20261203-020036`, log
+  `tmp/closing-combined-20261203.log` in the night clone): tests PASS,
+  nullability FAIL, integer informational (14 reports at 12 locations).
+  The one report: `invalid-null-argument` at
+  `sources/SessionCreation/iTermSessionFactory.m:282:23`, in
+  `-[iTermSessionAttachOrLaunchRequest substitutionsAfterPrompting]`,
+  `[allVars unionSet:pwdVars]` with `pwdVars` nil (a request with no
+  custom working directory), declared nonnull in NSSet.h. No test was
+  named (the stack did not show one); the host, pid 24255, was running
+  RemoteGitStateParityTests among others at the time. Passing nil to
+  `-unionSet:` does nothing. `nameVars` can be nil the same way, and a nil
+  `cmdVars` makes `allVars` nil.
+- **Not the night's change:** the night's only commit (83f691b00, the save
+  panel fix) touches `iTermModernSavePanel.swift`, its test, the release
+  notes and the bug folder. The reported code is unchanged since
+  2026-11-30. The combined run of 2026-12-02 passed with no report, so a
+  test that arrived with the owner's commits of 2026-12-02 (or a change
+  in which host runs which test) probably reaches it now; ModernTests
+  that create attach-or-launch requests include
+  SplitPaneStaleTargetTests and TabBarVisibilityWindowSizeTests.
+- **Meanwhile:** the save panel fix stays landed, closing checks pending.
+  The next session finds the test with a targeted
+  `sanitizer_tests.sh nullability CLASS` run, triages the report by
+  decisions.md (a behavior-keeping guard for the SDK call, likely
+  `sdk-claim`), adds a row to nullability-triage.tsv, and runs the
+  combined check again.
+- **Found:** 2026-12-03, the night's closing checks.
+
+## A thread sanitizer report outside the baseline in the thread run of 2026-12-03
+
+- **Where:** the closing checks' thread run of 2026-12-03
+  (`<lanes>/lane-3/tmp/sanitizers/runs/thread-20261203-022518`, log
+  `tmp/closing-thread-20261203.log` in the night clone): 15,887 tests,
+  0 failed, 707 skipped; one group outside the thread baseline, a data
+  race in one process between `-[iTermSlowOperationGateway ready]` and
+  `-[iTermSlowOperationGateway setReady:]` (heap block of size 48), in
+  `sources/SlowOperationXPC/iTermSlowOperationGateway.m`. `ready` is a
+  nonatomic `BOOL` property set in the XPC connection's callbacks (near
+  lines 78 and 85) and read by every request method (`if (!self.ready)`)
+  on whatever thread calls them. The other three reports were accepted by
+  baseline entries 2.1 and 2.3.
+- **Not the night's change:** the night's only commit (83f691b00) touches
+  only the save panel code, its test, the release notes and the bug
+  folder. The thread run of 2026-12-02 passed with no report outside the
+  baseline, so this race is old code reached by a different interleaving
+  or a newly arrived test.
+- **Meanwhile:** the save panel fix stays landed, closing checks pending.
+  The next session triages the race (thread-baseline.md: a baseline entry
+  with the reason, or a fix commit, for example making `ready` atomic or
+  reading it under the gateway's lock), then runs the thread check again.
+- **Found:** 2026-12-03, the night's closing checks.

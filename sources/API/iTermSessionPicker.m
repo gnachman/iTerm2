@@ -9,7 +9,7 @@
 
 #import "iTermApplication.h"
 #import "iTermController.h"
-#import "iTermHelpMessageViewController.h"
+#import "iTerm2SharedARC-Swift.h"
 #import "NSImage+iTerm.h"
 #import "NSObject+iTerm.h"
 #import "NSView+iTerm.h"

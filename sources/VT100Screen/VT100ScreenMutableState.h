@@ -15,6 +15,7 @@
 @class iTermEchoProbe;
 @class iTermFramerFlowLedger;
 @class iTermExecutorUpdateTickerClient;
+@class iTermKittyImageController;
 @class iTermMutationQueueJoinState;
 @protocol iTermEchoProbeDelegate;
 @protocol iTermLargeContentProvider;
@@ -138,6 +139,15 @@ NS_ASSUME_NONNULL_BEGIN
 // mutation thread. A burst of OSC 4 color queries should advance this by 1.
 @property (nonatomic, readonly) NSInteger reportSyncCount;
 
+// Exposed so tests can inspect the kitty graphics placements. Use it only on the mutation queue or
+// in a block run with joined threads.
+@property (nonatomic, readonly) iTermKittyImageController *kittyImageController;
+
+// Called while the threads are joined, before a frame is drawn: kitty images in the indexed
+// color formats take on the colors that changed since the last frame. Returns whether any drawn
+// image must be made again, in which case the whole view must be repainted.
+- (BOOL)applyPendingKittyIndexedColorChanges;
+
 // This is how mutation code schedules work to be done on the main thread later. In particular, this
 // is the only way for it to call delegate methods. It will be performed asynchronously at some
 // later time.
@@ -181,6 +191,16 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)cursorUp:(int)n andToStartOfLine:(BOOL)toStart;
 - (void)backTab:(int)n;
 - (void)advanceCursorPastLastColumn;
+
+// After a character is printed in the last column, the cursor is held one past the right edge so
+// that the next printed character wraps. Delete Character, Insert Character and Erase Character
+// act on the last column in that state and cancel the pending wrap, as xterm does. This moves the
+// cursor back onto the last column and returns YES. When `respectingMargins` is YES and left and
+// right margins are in use with the last column outside them, it leaves the cursor and the
+// pending wrap alone and returns NO, because Delete Character and Insert Character do nothing
+// outside the margins. It also returns NO for a grid with no columns. With no wrap pending it
+// changes nothing and returns YES.
+- (BOOL)cancelPendingWrapRespectingMargins:(BOOL)respectingMargins;
 
 #pragma mark Alternate Screen
 

@@ -763,6 +763,9 @@ static BOOL iTermWarningViewHasSelectableText(NSView *view) {
             alert.window.initialFirstResponder = _initialFirstResponder;
         }
     }
+    if (_appearance) {
+        alert.window.appearance = _appearance;
+    }
     if (_showHelpBlock) {
         alert.showsHelp = YES;
         alert.delegate = self;
@@ -1064,6 +1067,10 @@ static BOOL iTermWarningViewHasSelectableText(NSView *view) {
         case NSAlertThirdButtonReturn + 4:
             selection = [self.class remapSelection:kiTermWarningSelection6 withMapping:_actionToSelectionMap];
             remember = [self shouldRememberAction:_warningActions[6]];
+            break;
+        case NSAlertThirdButtonReturn + 5:
+            selection = [self.class remapSelection:kiTermWarningSelection7 withMapping:_actionToSelectionMap];
+            remember = [self shouldRememberAction:_warningActions[7]];
             break;
         default:
             selection = kItermWarningSelectionError;

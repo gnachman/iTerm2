@@ -1183,8 +1183,8 @@ panelReservationPoints:(CGFloat)panelReservationPoints {
                           stat:iTermMetalFrameDataStatPqEnqueueDrawUnderlines];
     }
 
-    _kittyImageRenderer.minZ = 1;
-    _kittyImageRenderer.maxZ = INT32_MAX;
+    const BOOL cursorPartsDrawnUnderImages = [self drawCursorPartsUnderKittyImagesOverTextWithFrameData:frameData];
+    _kittyImageRenderer.layer = iTermKittyImageLayerOverText;
     [self drawCellRenderer:_kittyImageRenderer
                  frameData:frameData
                       stat:iTermMetalFrameDataStatPqEnqueueDrawImage];
@@ -1211,7 +1211,7 @@ panelReservationPoints:(CGFloat)panelReservationPoints {
                           stat:iTermMetalFrameDataStatPqEnqueueDrawCursorGuide];
     }
 
-    [self drawCursorAfterTextWithFrameData:frameData];
+    [self drawCursorAfterTextWithFrameData:frameData partsDrawnUnderImages:cursorPartsDrawnUnderImages];
 
     if (_terminalButtonRenderer) {
         [self drawCellRenderer:_pillBackgroundRenderer
@@ -1706,6 +1706,16 @@ panelReservationPoints:(CGFloat)panelReservationPoints {
         info.color = cursorInfo.boxTextColor;
         info.color.w = 1;
         info.enabled = 1;
+        // The character on an opaque cursor is not HDR text. While the cursor fades with
+        // Smooth Blink, the boost comes back as the cursor fades out. Whether it may be boosted
+        // is decided against the cell's own background, as for the same character without a
+        // cursor (iTermPIUHDREligible), so the decision does not change during the fade.
+        // This reads the HDR info, so -configureHDRTextForTextState:frameData: runs first.
+        const vector_float4 cellBackground = cursorInfo.backgroundColor;
+        const CGFloat cellComponents[3] = { cellBackground.x, cellBackground.y, cellBackground.z };
+        info.hdrGain = [iTermHDRTextUnderFadingCursor gainForTextGain:textState.hdrTextInfo.gain
+                                                            fadeAlpha:cursorInfo.fadeAlpha
+                                                       cellBackground:cellComponents];
     }
     textState.cursorTextInfo = info;
     [textState setCursorRow:coord.y
@@ -1769,10 +1779,10 @@ panelReservationPoints:(CGFloat)panelReservationPoints {
 
     iTermMetalIMEInfo *imeInfo = frameData.perFrameState.imeInfo;
 
+    [self configureHDRTextForTextState:textState frameData:frameData];
     [self configureCursorTextForTextState:textState
                                 frameData:frameData
                  drawOffscreenCommandLine:drawOffscreenCommandLine.boolValue];
-    [self configureHDRTextForTextState:textState frameData:frameData];
     textState.suppressedTopHeight = suppressedTopHeight;
     [frameData.rows enumerateObjectsUsingBlock:^(iTermMetalRowData * _Nonnull rowData, NSUInteger idx, BOOL * _Nonnull stop) {
         NSRange markedRangeOnLine = NSMakeRange(NSNotFound, 0);
@@ -2121,6 +2131,7 @@ panelReservationPoints:(CGFloat)panelReservationPoints {
     iTermKittyImageRendererTransientState *tState = [frameData transientStateForRenderer:_kittyImageRenderer];
     tState.visibleRect = frameData.perFrameState.adjustedDocumentVisibleRect;
     tState.totalScrollbackOverflow = frameData.perFrameState.totalScrollbackOverflow;
+    tState.firstVisibleAbsLine = frameData.perFrameState.firstVisibleAbsoluteLineNumber;
     for (iTermKittyImageDraw *draw in frameData.perFrameState.kittyImageDraws) {
         [tState addDraw:draw];
     }
@@ -2497,9 +2508,7 @@ extraIdentifyingInfoForIcon:button.extraIdentifyingInfoForIcon];
                 // expensive to do here so instead we draw the cursor before the character and
                 // modify the character's color for a single draw.
                 if (!cursorInfo.frameOnly) {
-                    [self drawCellRenderer:_blockCursorRenderer
-                                 frameData:frameData
-                                      stat:iTermMetalFrameDataStatPqEnqueueDrawCursor];
+                    [self drawBlockCursorWithKittyImagesWithFrameData:frameData];
                 }
                 break;
             case CURSOR_VERTICAL:
@@ -2513,7 +2522,88 @@ extraIdentifyingInfoForIcon:button.extraIdentifyingInfoForIcon];
     }
 }
 
-- (void)drawCursorAfterTextWithFrameData:(iTermMetalFrameData *)frameData {
+// Draws the block cursor and the kitty images that kitty stacks over it. See
+// -[iTermKittyImageRenderer drawBlockCursorWithFrameData:...]. Without kitty images it only
+// draws the cursor.
+- (void)drawBlockCursorWithKittyImagesWithFrameData:(iTermMetalFrameData *)frameData {
+    iTermCursorRendererTransientState *cursorState = [frameData transientStateForRenderer:_blockCursorRenderer];
+    if (!_kittyImageRenderer || !cursorState || frameData.perFrameState.kittyImageDraws.count == 0) {
+        [self drawCellRenderer:_blockCursorRenderer
+                     frameData:frameData
+                          stat:iTermMetalFrameDataStatPqEnqueueDrawCursor];
+        return;
+    }
+    iTermKittyImageRendererTransientState *imageState = [frameData transientStateForRenderer:_kittyImageRenderer];
+    const vector_float4 cellBackground = [frameData.perFrameState metalDriverCursorInfo].backgroundColor;
+    const vector_float4 defaultBackground = frameData.perFrameState.processedDefaultBackgroundColor;
+    const CGFloat cellComponents[4] = { cellBackground.x, cellBackground.y, cellBackground.z, cellBackground.w };
+    const CGFloat defaultComponents[4] = {
+        defaultBackground.x, defaultBackground.y, defaultBackground.z, defaultBackground.w
+    };
+    cursorState.fadeBackground = [iTermKittyCursorLayering fadeBackgroundForCellBackground:cellComponents
+                                                                         defaultBackground:defaultComponents
+                                                                                colorSpace:cursorState.configuration.colorSpace];
+    [_kittyImageRenderer drawBlockCursorWithFrameData:frameData
+                                       cursorRenderer:_blockCursorRenderer
+                                          cursorState:cursorState
+                                           imageState:imageState.skipRenderer ? nil : imageState
+                                           drawCursor:^{
+        [self drawCellRenderer:self->_blockCursorRenderer
+                     frameData:frameData
+                          stat:iTermMetalFrameDataStatPqEnqueueDrawCursor];
+    }];
+}
+
+// kitty draws the images with z of 0 or more over every cursor shape. The hollow box of an
+// unfocused window and the cursor shadows are normally drawn after those images; when such an
+// image reaches them they are drawn here, before the images, instead. Returns whether they were.
+- (BOOL)drawCursorPartsUnderKittyImagesOverTextWithFrameData:(iTermMetalFrameData *)frameData {
+    if (!_kittyImageRenderer || frameData.perFrameState.kittyImageDraws.count == 0) {
+        return NO;
+    }
+    iTermMetalCursorInfo *cursorInfo = [frameData.perFrameState metalDriverCursorInfo];
+    const iTermCursorPartDrawnAfterText partAfterText =
+        [iTermKittyCursorLayering partDrawnAfterTextForCursorType:cursorInfo.type
+                                                        frameOnly:cursorInfo.frameOnly
+                                                           shadow:cursorInfo.cursorShadow
+                                                          visible:cursorInfo.cursorVisible
+                                                         password:cursorInfo.password
+                                                         copyMode:cursorInfo.copyMode];
+    iTermCursorRenderer *renderer = nil;
+    switch (partAfterText) {
+        case iTermCursorPartDrawnAfterTextNone:
+            return NO;
+        case iTermCursorPartDrawnAfterTextHollowBox:
+            renderer = _frameCursorRenderer;
+            break;
+        case iTermCursorPartDrawnAfterTextHorizontalShadow:
+            renderer = _horizontalShadowCursorRenderer;
+            break;
+        case iTermCursorPartDrawnAfterTextVerticalShadow:
+            renderer = _verticalShadowCursorRenderer;
+            break;
+    }
+    iTermCursorRendererTransientState *cursorState = [frameData transientStateForRenderer:renderer];
+    iTermKittyImageRendererTransientState *imageState = [frameData transientStateForRenderer:_kittyImageRenderer];
+    if (!cursorState || !imageState || imageState.skipRenderer) {
+        return NO;
+    }
+    if (![_kittyImageRenderer shouldDrawCursorPart:[iTermKittyCursorLayering kittyCursorPartForPartDrawnAfterText:partAfterText]
+                                      withRenderer:renderer
+                                       cursorState:cursorState
+                               beforeImagesInState:imageState]) {
+        return NO;
+    }
+    [self drawCellRenderer:renderer
+                 frameData:frameData
+                      stat:iTermMetalFrameDataStatPqEnqueueDrawCursor];
+    return YES;
+}
+
+// `partsDrawnUnderImages` says whether the hollow box or the shadow was already drawn by
+// -drawCursorPartsUnderKittyImagesOverTextWithFrameData:.
+- (void)drawCursorAfterTextWithFrameData:(iTermMetalFrameData *)frameData
+                   partsDrawnUnderImages:(BOOL)partsDrawnUnderImages {
     iTermMetalCursorInfo *cursorInfo = [frameData.perFrameState metalDriverCursorInfo];
 
     if (cursorInfo.copyMode) {
@@ -2526,7 +2616,7 @@ extraIdentifyingInfoForIcon:button.extraIdentifyingInfoForIcon];
             [self drawCellRenderer:_keyCursorRenderer
                          frameData:frameData
                               stat:iTermMetalFrameDataStatPqEnqueueDrawCursor];
-        } else {
+        } else if (!partsDrawnUnderImages) {
             switch (cursorInfo.type) {
                 case CURSOR_UNDERLINE:
                     if (cursorInfo.cursorShadow) {
@@ -2575,8 +2665,7 @@ extraIdentifyingInfoForIcon:button.extraIdentifyingInfoForIcon];
     } else {
         _backgroundColorRenderer.mode = iTermBackgroundColorRendererModeAll;
     }
-    _kittyImageRenderer.minZ = INT32_MIN;
-    _kittyImageRenderer.maxZ = -1073741825;
+    _kittyImageRenderer.layer = iTermKittyImageLayerBelowCellBackgrounds;
     [self drawCellRenderer:_kittyImageRenderer
                  frameData:frameData
                       stat:iTermMetalFrameDataStatPqEnqueueDrawImage];
@@ -2585,8 +2674,7 @@ extraIdentifyingInfoForIcon:button.extraIdentifyingInfoForIcon];
                  frameData:frameData
                       stat:iTermMetalFrameDataStatPqEnqueueDrawBackgroundColor];
 
-    _kittyImageRenderer.minZ = -1073741824;
-    _kittyImageRenderer.maxZ = 0;
+    _kittyImageRenderer.layer = iTermKittyImageLayerUnderText;
     [self drawCellRenderer:_kittyImageRenderer
                  frameData:frameData
                       stat:iTermMetalFrameDataStatPqEnqueueDrawImage];

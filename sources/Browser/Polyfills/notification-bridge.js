@@ -30,10 +30,16 @@
         const activeNotifications = new Map();
         const notificationsByTag = new Map();
 
-        // Unique ID generator
+        // Unique ID generator. The app posts each notification under its ID,
+        // and the user notification center replaces or removes every
+        // notification with a given ID, so IDs must not repeat across browser
+        // sessions, frames or page loads. Each run of this script (one per
+        // frame per page load) picks a random token that prefixes its IDs.
+        const notificationIdToken = Array.from(crypto.getRandomValues(new Uint8Array(16)),
+                                               b => b.toString(16).padStart(2, '0')).join('');
         let notificationCounter = 0;
         function generateNotificationId() {
-            return 'iterm_notification_' + (++notificationCounter);
+            return 'iterm_notification_' + notificationIdToken + '_' + (++notificationCounter);
         }
 
         // Validate permission string

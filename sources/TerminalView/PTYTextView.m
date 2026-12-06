@@ -38,9 +38,7 @@
 #import "PointerPrefsController.h"
 #import "PreferencePanel.h"
 #import "RegexKitLite.h"
-#import "SCPPath.h"
 #import "SearchResult.h"
-#import "SmartMatch.h"
 #import "SmartSelectionController.h"
 #import "SolidColorView.h"
 #import "ThreeFingerTapGestureRecognizer.h"
@@ -514,8 +512,9 @@ const CGFloat PTYTextViewMarginClickGraceWidth = 2.0;
         return NO;
     }
     if ([item action] == @selector(showHideNotes:)) {
-        item.state = [self hasAnyAnnotations] ? NSControlStateValueOn : NSControlStateValueOff;
-        return YES;
+        // With no annotations there is nothing to show or hide, so the item is disabled.
+        item.state = [self anyAnnotationsAreVisible] ? NSControlStateValueOn : NSControlStateValueOff;
+        return [self hasAnyAnnotations];
     }
     if ([item action] == @selector(toggleShowTimestamps:)) {
         switch ([self.delegate textviewTimestampsMode]) {
@@ -2995,6 +2994,14 @@ static NSString *iTermStringForEventPhase(NSEventPhase eventPhase) {
                 [cleanLines addIndex:y - lineStart];
             }
         }
+        // suppressDrawing is set while the Metal renderer draws. The Metal renderer redraws whole
+        // frames, so only the legacy renderer, which redraws line by line, needs a full redraw
+        // when placeholders may have moved.
+        if (foundDirty && !haveScrolled && !_suppressDrawing &&
+            [iTermKittyPlaceholderAnchors refreshNeedsFullRedrawWithDraws:[_dataSource kittyImageDraws] ?: @[]]) {
+            // A kitty image placed by Unicode placeholders may have moved with them.
+            [self requestDelegateRedraw];
+        }
     }
 
     // Always mark the IME as needing to be drawn to keep things simple.
@@ -4725,6 +4732,7 @@ static NSString *iTermStringForEventPhase(NSEventPhase eventPhase) {
     }
 }
 
+// Each annotation in the session has a PTYNoteView among this view's subviews, hidden or not.
 - (BOOL)hasAnyAnnotations {
     for (NSView *view in [self subviews]) {
         if ([view isKindOfClass:[PTYNoteView class]]) {
@@ -5470,9 +5478,13 @@ static NSString *iTermStringForEventPhase(NSEventPhase eventPhase) {
                     RLog(@"Option key held, uploading files: %@", RLogRedact(filenames, @(filenames.count)));
                     NSPoint windowDropPoint = [sender draggingLocation];
                     return [self uploadFilenamesOnPasteboard:draggingPasteboard location:windowDropPoint];
-                } else if ([self.delegate textViewIsOnLocalhost]) {
-                    // On localhost, just paste the paths directly
-                    RLog(@"On localhost, pasting file paths directly: %@", RLogRedact(filenames, @(filenames.count)));
+                } else if ([self.delegate textViewIsOnLocalhost] ||
+                           (dragOperation != NSDragOperationGeneric &&
+                            [iTermAdvancedSettingsModel fileDropCoprocess].length > 0)) {
+                    // On localhost, or when an explicit file-drop coprocess is configured (excluding Cmd-drag),
+                    // handle the dropped files directly via fileDropCoprocess / local paste rather than
+                    // intercepting with the "Paste File" dialog.
+                    RLog(@"Handling dropped files directly: %@", RLogRedact(filenames, @(filenames.count)));
                     return [self pasteValuesOnPasteboard:draggingPasteboard
                                            cdToDirectory:(dragOperation == NSDragOperationGeneric)];
                 } else {

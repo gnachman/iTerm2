@@ -11,12 +11,9 @@
 #import "CPParser+Cache.h"
 #import "iTerm2SharedARC-Swift.h"
 #import "iTermAdvancedSettingsModel.h"
-#import "iTermGrammarProcessor.h"
 #import "iTermParsedExpression+Tests.h"
 #import "iTermScriptFunctionCall+Private.h"
 #import "iTermScriptFunctionCall.h"
-#import "iTermSwiftyStringParser.h"
-#import "iTermSwiftyStringRecognizer.h"
 #import "iTermVariableReference.h"
 #import "iTermVariableScope.h"
 #import "NSArray+iTerm.h"
@@ -401,6 +398,14 @@
     }
 
     if (allLiterals) {
+        if (!swifty) {
+            // A nil interpolated string (for example, a profile setting that was never edited)
+            // becomes the Nil expression. A string expression holding nil would evaluate the same
+            // way, but -string and -description assert that a string expression holds a string.
+            return [[iTermParsedExpression alloc] initWithExpressionType:iTermParsedExpressionTypeNil
+                                                                  object:nil
+                                                                optional:NO];
+        }
         return [[iTermParsedExpression alloc] initWithString:[swifty it_stringByExpandingBackslashEscapedCharacters]];
     }
     return [self parsedExpressionWithInterpolatedStringParts:interpolatedParts];

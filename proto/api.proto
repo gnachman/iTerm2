@@ -1679,6 +1679,12 @@ message CreateTabRequest {
   // bring its window to the front. Unset or true preserves the default
   // behavior (select the new tab and order its window front).
   optional bool select_tab = 6;
+
+  // The GUID of the profile to use. This may be the GUID of a profile in Settings, or of a
+  // session's own modified copy of its profile, which gives the new session that copy, local
+  // changes included, like Shell > New Tab with Current Profile. Mutually exclusive with
+  // profile_name.
+  optional string profile_guid = 7;
 }
 
 message CreateTabResponse {
@@ -1690,6 +1696,10 @@ message CreateTabResponse {
     INVALID_TAB_INDEX = 3;
     // A $$VAR$$ substitution was not provided by the user.
     MISSING_SUBSTITUTION = 4;
+    // No profile has the GUID given in profile_guid.
+    INVALID_PROFILE_GUID = 5;
+    // Both profile_name and profile_guid were set.
+    CONFLICTING_PROFILE_SOURCES = 6;
   }
   optional Status status = 1;
   optional string window_id = 2;
@@ -1715,6 +1725,12 @@ message SplitPaneRequest {
 
   // Modifies the profile to customize its behavior just for this session.
   repeated ProfileProperty custom_profile_properties = 5;
+
+  // The GUID of the profile to use. This may be the GUID of a profile in Settings, or of a
+  // session's own modified copy of its profile (which need not be the session being split).
+  // Mutually exclusive with profile_name. Ignored, like profile_name and
+  // custom_profile_properties, when splitting a tmux pane, which always gets the tmux profile.
+  optional string profile_guid = 6;
 }
 
 message SplitPaneResponse {
@@ -1728,6 +1744,10 @@ message SplitPaneResponse {
     CANNOT_SPLIT = 3;
     // Couldn't decode JSON
     MALFORMED_CUSTOM_PROFILE_PROPERTY = 4;
+    // No profile has the GUID given in profile_guid.
+    INVALID_PROFILE_GUID = 5;
+    // Both profile_name and profile_guid were set.
+    CONFLICTING_PROFILE_SOURCES = 6;
   }
   optional Status status = 1;
 

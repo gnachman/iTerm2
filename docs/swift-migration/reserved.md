@@ -18,10 +18,16 @@ file either.
 The scope of the row, the whole directory (65 units on 2026-11-27), is the
 orchestrator's reading of the owner's words. A preferences view controller
 outside these prefixes is queued in owner-queue.md and not ported until
-the owner answers.
+the owner answers. One exception was made by the owner on 2026-11-27
+(“Fix it now”): `sources/Settings/iTermProfilePreferenceObserver.swift`
+was changed to fix the crash when its profile is missing (bugs.md,
+“`iTermProfilePreferenceObserver.value(_:)` traps when its profile is
+missing”). That fix has landed, so no exception is open now, and the row
+and the classifier still reserve the file from porting.
 
-A commit of the migration does not port or restructure a file under a
-reserved prefix. Touching one only as far as another unit's port forces,
+A commit of the migration does not port, restructure or fix a file under
+a reserved prefix; a bug in `bugs/` whose fix would change one waits on
+the owner ([README.md §5](README.md), “Fixing a bug in the app”). Touching one only as far as another unit's port forces,
 such as removing an import of a deleted header, is allowed, and that
 commit's message says so.
 

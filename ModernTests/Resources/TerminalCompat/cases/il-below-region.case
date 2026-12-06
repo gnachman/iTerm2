@@ -1,0 +1,12 @@
+# il-below-region
+description: IL (CSI L) with a scroll region of rows 1 to 3 and the cursor on row 5, column 5.
+# Four rows of text, then a scroll region of rows 1 to 3, then the cursor goes
+# to row 5, column 5, below the region.
+send: \e[1;1Habcdefghijklmnopqrst
+send: \e[2;1HABCDEFGHIJKLMNOPQRST
+send: \e[3;1H01234567890123456789
+send: \e[4;1Huvwxyzuvwxyzuvwxyzuv
+send: \e[1;3r
+send: \e[5;5H
+# The sequence under test.
+send: \e[L

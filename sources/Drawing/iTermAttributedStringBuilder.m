@@ -74,6 +74,7 @@ typedef struct {
     BOOL fakeItalic;
     iTermCharacterAttributesUnderline underlineType;
     BOOL strikethrough;
+    BOOL overline;
     BOOL isURL;
     NSInteger ligatureLevel;
     BOOL drawable;
@@ -95,6 +96,7 @@ NSString *const iTermImageDisplayColumnAttribute = @"iTermImageDisplayColumnAttr
 NSString *const iTermIsBoxDrawingAttribute = @"iTermIsBoxDrawingAttribute";
 NSString *const iTermUnderlineLengthAttribute = @"iTermUnderlineLengthAttribute";
 NSString *const iTermHasUnderlineColorAttribute = @"iTermHasUnderlineColorAttribute";
+NSString *const iTermOverlineAttribute = @"iTermOverlineAttribute";
 NSString *const iTermUnderlineColorAttribute = @"iTermUnderlineColorAttribute";  // @[r,g,b,mode]
 NSString *const iTermKittyImageRowAttribute = @"iTermKittyImageRowAttribute";
 NSString *const iTermKittyImageColumnAttribute = @"iTermKittyImageColumnAttribute";
@@ -479,8 +481,9 @@ preferSpeedToFullLigatureSupport:(BOOL)preferSpeedToFullLigatureSupport
     iTermExternalAttribute *prevEa = nil;
     // The cell whose attributes are in characterAttributes.
     int attributesIndex = -1;
-    iTermKittyUnicodePlaceholderState kittyPlaceholderState;
-    iTermKittyUnicodePlaceholderStateInit(&kittyPlaceholderState);
+    iTermKittyPlaceholderScanner kittyPlaceholderScanner;
+    iTermKittyPlaceholderScannerInit(&kittyPlaceholderScanner);
+    iTermKittyPlaceholderScannerAddCellsBefore(&kittyPlaceholderScanner, line, (int)indexRange.location, eaIndex);
 
     // Only defined if not preferring speed to full ligature support.
     BOOL lastWasNull = NO;
@@ -618,8 +621,13 @@ preferSpeedToFullLigatureSupport:(BOOL)preferSpeedToFullLigatureSupport
                                                                         _useNativePowerlineGlyphs);
         predecessor = c;
         if (!drawable) {
+            // Overline and underline color live only in the external attribute, so identical
+            // cells may still differ there. Compare it too, or an overlined blank after a plain
+            // one would join the plain one's run and lose its overline.
             if ((characterAttributes.drawable && ScreenCharIsDWC_RIGHT(c)) ||
-                (i > indexRange.location && !memcmp(&c, &line[i - 1], sizeof(c)))) {
+                (i > indexRange.location &&
+                 !memcmp(&c, &line[i - 1], sizeof(c)) &&
+                 [iTermExternalAttribute externalAttribute:ea isEqualToExternalAttribute:eaIndex[i - 1]])) {
                 // This optimization short-circuits long runs of terminal nulls.
                 ++segmentLength;
                 characterAttributes.drawable = NO;
@@ -637,6 +645,7 @@ preferSpeedToFullLigatureSupport:(BOOL)preferSpeedToFullLigatureSupport
             if (drawable ||
                 ((characterAttributes.underlineType ||
                   characterAttributes.strikethrough ||
+                  characterAttributes.overline ||
                   characterAttributes.isURL) && segmentLength == 1)) {
                 [self updateBuilder:builder
                          withString:drawable ? charAsString : @" "
@@ -679,7 +688,7 @@ preferSpeedToFullLigatureSupport:(BOOL)preferSpeedToFullLigatureSupport
 
         NSDictionary *imageAttributes = [self imageAttributesForCharacter:&c
                                                        externalAttributes:ea
-                                                                    state:&kittyPlaceholderState
+                                                                  scanner:&kittyPlaceholderScanner
                                                             displayColumn:i];
         BOOL combinedAttributesChanged = NO;
 
@@ -698,6 +707,7 @@ preferSpeedToFullLigatureSupport:(BOOL)preferSpeedToFullLigatureSupport
             id<iTermAttributedString> builtString = builder.attributedString;
             if (previousCharacterAttributes.underlineType ||
                 previousCharacterAttributes.strikethrough ||
+                previousCharacterAttributes.overline ||
                 previousCharacterAttributes.isURL) {
                 [builtString addAttribute:iTermUnderlineLengthAttribute
                                     value:@(segmentLength)];
@@ -744,6 +754,7 @@ preferSpeedToFullLigatureSupport:(BOOL)preferSpeedToFullLigatureSupport
 
         if (drawable || ((characterAttributes.underlineType ||
                           characterAttributes.strikethrough ||
+                          characterAttributes.overline ||
                           characterAttributes.isURL) && segmentLength == 1)) {
             // Use " " when not drawable to prevent 0-length attributed strings when an underline/strikethrough is
             // present. If we get here's because there's an underline/strikethrough (which isn't quite obvious
@@ -764,6 +775,7 @@ preferSpeedToFullLigatureSupport:(BOOL)preferSpeedToFullLigatureSupport
         id<iTermAttributedString> builtString = builder.attributedString;
         if (previousCharacterAttributes.underlineType ||
             previousCharacterAttributes.strikethrough ||
+            previousCharacterAttributes.overline ||
             previousCharacterAttributes.isURL) {
             [builtString addAttribute:iTermUnderlineLengthAttribute
                                             value:@(segmentLength)];
@@ -914,9 +926,11 @@ preferSpeedToFullLigatureSupport:(BOOL)preferSpeedToFullLigatureSupport
             ? [textColorContext->colorMap resolvedColorValue:ea.underlineColor]
             : (VT100TerminalColorValue){ 0 };
         attributes->isURL = (ea.url != nil);
+        attributes->overline = ea.overline;
     } else {
         attributes->hasUnderlineColor = NO;
         attributes->isURL = NO;
+        attributes->overline = NO;
         memset(&attributes->underlineColor, 0, sizeof(attributes->underlineColor));
     }
 }
@@ -952,6 +966,7 @@ preferSpeedToFullLigatureSupport:(BOOL)preferSpeedToFullLigatureSupport
                                           newAttributes->fakeItalic != previousAttributes->fakeItalic ||
                                           newAttributes->underlineType != previousAttributes->underlineType ||
                                           newAttributes->strikethrough != previousAttributes->strikethrough ||
+                                          newAttributes->overline != previousAttributes->overline ||
                                           newAttributes->isURL != previousAttributes->isURL ||
                                           newAttributes->drawable != previousAttributes->drawable ||
                                           newAttributes->rtlStatus != previousAttributes->rtlStatus ||
@@ -980,6 +995,8 @@ preferSpeedToFullLigatureSupport:(BOOL)preferSpeedToFullLigatureSupport
                                                previousAttributes->underlineType == iTermCharacterAttributesUnderlineNone &&
                                                !newAttributes->strikethrough &&
                                                !previousAttributes->strikethrough &&
+                                               !newAttributes->overline &&
+                                               !previousAttributes->overline &&
                                                !newAttributes->isURL &&
                                                !previousAttributes->isURL &&
                                                newAttributes->drawable == previousAttributes->drawable &&
@@ -1024,6 +1041,7 @@ preferSpeedToFullLigatureSupport:(BOOL)preferSpeedToFullLigatureSupport
                             ((uint64_t)attributes->fakeItalic << 11) |
                             ((uint64_t)attributes->hasUnderlineColor << 12) |
                             ((uint64_t)attributes->rtlStatus << 13) |
+                            ((uint64_t)attributes->overline << 15) |
                             ((uint64_t)(attributes->ligatureLevel & 0xffff) << 16));
         if (attributes->hasUnderlineColor) {
             scalars |= (((uint64_t)(attributes->underlineColor.red & 0xff) << 32) |
@@ -1125,6 +1143,7 @@ preferSpeedToFullLigatureSupport:(BOOL)preferSpeedToFullLigatureSupport
               iTermUnderlineColorAttribute: underlineColor,
               NSUnderlineStyleAttributeName: @(underlineStyle),
               NSStrikethroughStyleAttributeName: @(strikethroughStyle),
+              iTermOverlineAttribute: @(attributes->overline),
               NSParagraphStyleAttributeName: paragraphStyle,
               NSWritingDirectionAttributeName: writingDirection,
     };
@@ -1211,18 +1230,20 @@ withExtendedAttributes:(iTermExternalAttribute *)ea2 {
 
 - (NSDictionary *)imageAttributesForCharacter:(screen_char_t *)c
                            externalAttributes:(iTermExternalAttribute *)ea
-                                        state:(iTermKittyUnicodePlaceholderState *)state
+                                      scanner:(iTermKittyPlaceholderScanner *)scanner
                                 displayColumn:(int)displayColumn {
     if (c->image) {
         if (c->virtualPlaceholder) {
-            iTermKittyUnicodePlaceholderInfo info;
-            if (!iTermDecodeKittyUnicodePlaceholder(c, ea, state, &info)) {
+            iTermKittyPlaceholderCell cell;
+            if (!iTermKittyPlaceholderScannerAddCell(scanner, c, ea, displayColumn, &cell)) {
                 return nil;
             }
-            return @{ iTermKittyImageRowAttribute: @(info.row),
-                      iTermKittyImageColumnAttribute: @(info.column),
-                      iTermKittyImageIDAttribute: @(info.imageID),
-                      iTermKittyImagePlacementIDAttribute: @(info.placementID),
+            DLog(@"Decoded kitty unicode placeholder at column %d: imageID=%u (0x%x) placementID=%u row=%d col=%d startsRun=%d",
+                 displayColumn, cell.imageID, cell.imageID, cell.placementID, cell.imageRow, cell.imageColumn, (int)cell.startsRun);
+            return @{ iTermKittyImageRowAttribute: @(cell.imageRow),
+                      iTermKittyImageColumnAttribute: @(cell.imageColumn),
+                      iTermKittyImageIDAttribute: @(cell.imageID),
+                      iTermKittyImagePlacementIDAttribute: @(cell.placementID),
                       iTermImageDisplayColumnAttribute: @(displayColumn)
             };
         } else {
@@ -1232,7 +1253,7 @@ withExtendedAttributes:(iTermExternalAttribute *)ea2 {
                       iTermImageDisplayColumnAttribute: @(displayColumn) };
         }
     } else {
-        iTermKittyUnicodePlaceholderStateInit(state);
+        iTermKittyPlaceholderScannerInit(scanner);
         return nil;
     }
 }

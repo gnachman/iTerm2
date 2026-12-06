@@ -343,7 +343,8 @@ class ToolStatusCellView: NSTableCellView {
                    detail: String?,
                    armed: Bool,
                    dimmed: Bool = false,
-                   showSeparator: Bool = false) {
+                   showSeparator: Bool = false,
+                   liveName: Bool = true) {
         // Self-clearing so a recycled cell can't keep a previous
         // occupant's content; see clearConditionalFields for why this
         // is not the full clear().
@@ -354,8 +355,16 @@ class ToolStatusCellView: NSTableCellView {
         // A snoozed row both dims its text and shows the snooze glyph.
         snoozeIconView.isHidden = !dimmed
         separatorView.isHidden = !showSeparator
-        // Localization unneeded
-        nameLabel.set(interpolatedString: #"\(iterm2.private.session_name(session: id))"#, scope: scope)
+        if liveName {
+            // Localization unneeded
+            nameLabel.set(interpolatedString: #"\(iterm2.private.session_name(session: id))"#, scope: scope)
+        } else {
+            // A cell used only to measure a row is never shown, so it
+            // doesn't need to follow renames. Keeping it live would replace
+            // its evaluator (and its observers) on every row it measures.
+            nameLabel.clear()
+            nameLabel.stringValue = SessionNameBuiltInFunction.sessionName(in: scope)
+        }
         bellView.isHidden = !armed
         if let dotImage {
             dotView.image = dotImage

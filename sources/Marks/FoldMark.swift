@@ -377,6 +377,10 @@ private final class LazyFoldMarkContent: FoldMarkContentProtocol {
 
 @objc(iTermFoldMark)
 class FoldMark: iTermMark, FoldMarkReading, iTermLargeContentObject, iTermWidthSavingMark {
+    // The kitty image placements of the folded lines, put back when they are unfolded. Kept in
+    // memory only: not saved and not copied to a doppelganger.
+    @objc var kittySavedPlacements: [NSObject]?
+
     /// Content is shared between progenitor and doppelganger. It's immutable once created.
     private let content: FoldMarkContentProtocol
     private let promptLength: Int

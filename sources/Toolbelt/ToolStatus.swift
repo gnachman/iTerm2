@@ -532,7 +532,8 @@ extension ToolStatus {
     ### Snoozing
 
     Right-click a row and choose **Snooze** to move it to the bottom of the list and \
-    dim it. A snoozed entry automatically un-snoozes the next time its status changes.
+    dim it, either until its status changes or for a fixed time. A snoozed entry \
+    automatically un-snoozes the next time its status changes, or when its time is up.
     """, comment: "Help text shown for the Session Status toolbelt tool")
 }
 
@@ -1320,7 +1321,9 @@ private extension ToolStatus {
                       snoozed: isSnoozed(sessionID))
     }
 
-    func configureCell(_ cell: ToolStatusCellView, for row: Int) {
+    /// Pass `measuring` for a cell that only measures a row's height and is
+    /// never shown.
+    func configureCell(_ cell: ToolStatusCellView, for row: Int, measuring: Bool = false) {
         let hasChildren: Bool
         switch displayedRows[row] {
         case .session(_, let children):
@@ -1381,7 +1384,8 @@ private extension ToolStatus {
                            : tabStatus.detailText,
                        armed: NotifyOnStatusChangeController.instance.isSessionArmed(forGuid: status.sessionID),
                        dimmed: status.snoozed,
-                       showSeparator: isFirstSnoozedRow(row))
+                       showSeparator: isFirstSnoozedRow(row),
+                       liveName: !measuring)
     }
 }
 
@@ -1468,7 +1472,7 @@ extension ToolStatus: NSTableViewDelegate {
         if measuringCell == nil {
             measuringCell = ToolStatusCellView(frame: .zero)
         }
-        configureCell(measuringCell!, for: row)
+        configureCell(measuringCell!, for: row, measuring: true)
         measuringCell!.frame = NSRect(x: 0, y: 0, width: tableView.frame.width, height: 0)
         measuringCell!.needsLayout = true
         measuringCell!.layoutSubtreeIfNeeded()
@@ -1524,24 +1528,11 @@ extension ToolStatus: NSMenuDelegate {
         // A merged row stands for a whole workgroup, so its checkmark reflects
         // (and its toggle affects) every member, not just the representative.
         // A child row stands for the one peer its record came from.
+        // The targets are snoozed and woken as a unit, so a merged row reads
+        // as snoozed (a snoozed member only represents when all are).
         let members = snoozeTargets(forRow: row)
-        let item = NSMenuItem(title: String(localized: "ToolStatus.Snooze", defaultValue: "Snooze", comment: "Snooze label/accessibility description"),
-                              action: #selector(toggleSnooze(_:)),
-                              keyEquivalent: "")
-        item.target = self
-        item.state = allSnoozed(members) ? .on : .off
-        item.representedObject = members
-        menu.addItem(item)
-    }
-
-    @objc func toggleSnooze(_ sender: NSMenuItem) {
-        guard let members = sender.representedObject as? [String] else {
-            return
-        }
-        // Toggle the targets as a unit: if every one is already snoozed,
-        // un-snooze them all; otherwise snooze them all so a merged row
-        // reads as snoozed (a snoozed member only represents when all are).
-        setSnoozed(!allSnoozed(members), forSessionIDs: members)
+        menu.addItem(SnoozeMenu.item(title: String(localized: "ToolStatus.Snooze", defaultValue: "Snooze", comment: "Snooze label/accessibility description"),
+                                     sessionIDs: members))
     }
 
     // The snooze toolbar button acts on the selected row, doing the same

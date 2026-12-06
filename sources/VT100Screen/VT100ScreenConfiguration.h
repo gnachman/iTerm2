@@ -76,6 +76,10 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, readonly) BOOL wantsCommandChangeNotifications;
 @property (nonatomic, readonly) BOOL osc52;
 @property (nonatomic, readonly) BOOL sessionIsVisible;
+// The profile's Smart Cursor Color setting, which takes the cursor colors from the cell.
+@property (nonatomic, readonly) BOOL smartCursorColor;
+// The opposite of the profile's Use Selected Text Color setting: selected text keeps its color.
+@property (nonatomic, readonly) BOOL selectedTextKeepsItsColor;
 
 // Bell and notification settings
 @property (nonatomic, readonly) BOOL audibleBell;
@@ -154,6 +158,8 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, readwrite) BOOL wantsCommandChangeNotifications;
 @property (nonatomic, readwrite) BOOL osc52;
 @property (nonatomic, readwrite) BOOL sessionIsVisible;
+@property (nonatomic, readwrite) BOOL smartCursorColor;
+@property (nonatomic, readwrite) BOOL selectedTextKeepsItsColor;
 
 // Bell and notification settings
 @property (nonatomic, readwrite) BOOL audibleBell;

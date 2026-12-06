@@ -94,13 +94,10 @@
         }
     }
     for (NSString *guid in guids) {
-        MutableProfile *profile = [[[ProfileModel sharedInstance] bookmarkWithGuid:guid] mutableCopy];
+        Profile *profile = [[ProfileModel sharedInstance] bookmarkWithGuid:guid];
         if (profile) {
-            iTermFontTable *fontTable = [[iTermFontTable fontTableForProfile:profile] fontTableGrownBy:delta];
-            profile[KEY_NORMAL_FONT] = fontTable.asciiFont.font.stringValue;
-            profile[KEY_NON_ASCII_FONT] = fontTable.defaultNonASCIIFont.font.stringValue;
-            profile[KEY_FONT_CONFIG] = fontTable.configString;
-            [[ProfileModel sharedInstance] setBookmark:profile withGuid:guid];
+            [[ProfileModel sharedInstance] setBookmark:[self profile:profile withFontSizeGrownBy:delta]
+                                              withGuid:guid];
         }
     }
     

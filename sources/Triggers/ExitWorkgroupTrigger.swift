@@ -22,7 +22,7 @@ class ExitWorkgroupTrigger: Trigger {
     }
 
     override var description: String {
-        return "Exit Workgroup"
+        return String(localized: "Trigger.ExitWorkgroup.Description", defaultValue: "Exit Workgroup", comment: "Description of an Exit Workgroup trigger")
     }
 
     override func takesParameter() -> Bool {

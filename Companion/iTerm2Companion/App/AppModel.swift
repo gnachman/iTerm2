@@ -590,6 +590,13 @@ final class AppModel {
     /// browserNavigationChanged events. Drives the browser controls; nil until the
     /// mac reports it.
     private(set) var activeStreamBrowserNavigation: CompanionBrowserNavigationState?
+    /// The panel the streamed session shows on the mac before its program starts
+    /// (a workgroup's Diff or Code Review member), from the mac's
+    /// launchPromptChanged events. The video does not show it, so the session
+    /// view shows it as a card. nil when there is none.
+    private(set) var activeStreamLaunchPrompt: CompanionLaunchPrompt?
+    /// The launch prompt an answer was sent for and not yet acted on by the mac.
+    private(set) var answeringLaunchPromptID: String?
     private var activeStreamGeneration: UInt32 = 0
     /// Rendered scrollback tiles keyed by the tile's first absolute line, with the
     /// fetches in flight so scroll events do not duplicate them.
@@ -4437,6 +4444,13 @@ final class AppModel {
             if streamID == activeStreamID {
                 activeStreamBrowserNavigation = state
             }
+        case .launchPromptChanged(let streamID, let prompt):
+            if streamID == activeStreamID {
+                activeStreamLaunchPrompt = prompt
+                // The mac reports what is showing right after an answer, whether
+                // it pressed the button or not.
+                answeringLaunchPromptID = nil
+            }
         case .streamEnded(let streamID, let reason):
             if streamID == activeStreamID {
                 // A host-side end is a stream transition like the others: neutralize the
@@ -4447,6 +4461,8 @@ final class AppModel {
                 activeSelectionRange = nil
                 activeStreamBrowserEditing = false
                 activeStreamBrowserNavigation = nil
+                activeStreamLaunchPrompt = nil
+                answeringLaunchPromptID = nil
                 // A host-side end is terminal: drop the intent so it does not
                 // restart, and tell the view (which shows it only for reasons
                 // worth surfacing, e.g. the session closed).
@@ -4549,6 +4565,8 @@ final class AppModel {
         activeStreamIsBrowser = false
         activeStreamBrowserEditing = false
         activeStreamBrowserNavigation = nil
+        activeStreamLaunchPrompt = nil
+        answeringLaunchPromptID = nil
         activeStreamGeneration = 0
         activeSelectionRange = nil
         onStreamConfig = onConfig
@@ -4719,6 +4737,32 @@ final class AppModel {
     private func sendBrowserNavigation(_ send: @escaping @Sendable (CompanionClient, UInt32) async throws -> Void) {
         guard browserInputActive, let client, let streamID = activeStreamID else { return }
         Task { try? await send(client, streamID) }
+    }
+
+    /// Press a button on the active stream's launch prompt. `shownPromptID` is
+    /// the prompt the card showed, since the mac may have replaced it since.
+    func answerLaunchPrompt(shownPromptID: String, buttonID: String, text: String?) {
+        guard macRevision >= CompanionProtocolVersion.launchPromptRevision,
+              let client, let streamID = activeStreamID,
+              let prompt = activeStreamLaunchPrompt, prompt.id == shownPromptID,
+              prompt.buttons.contains(where: { $0.id == buttonID }),
+              answeringLaunchPromptID == nil else {
+            return
+        }
+        answeringLaunchPromptID = prompt.id
+        Task { [weak self] in
+            do {
+                try await client.answerLaunchPrompt(streamID: streamID,
+                                                    promptID: prompt.id,
+                                                    buttonID: buttonID,
+                                                    text: prompt.textLabel == nil ? nil : text)
+            } catch {
+                companionLog("Launch prompt answer failed: \(error)")
+                if self?.answeringLaunchPromptID == prompt.id {
+                    self?.answeringLaunchPromptID = nil
+                }
+            }
+        }
     }
 
     /// Report flow-control feedback for the active stream.

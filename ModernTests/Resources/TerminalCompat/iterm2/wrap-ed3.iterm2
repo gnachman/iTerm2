@@ -1,0 +1,10 @@
+# iTerm2's expected rendering of cases/wrap-ed3.case, which differs from kitty.
+# Written by tests/terminal-compat/report.sh --regenerate-iterm2. Do not edit by hand.
+size 20x6
+|abcdefghijklmnopqrst|
+|01234567890123456789| wrapped
+|XBCDEFGHIJKLMNOPQRST|
+|                    |
+|                    |
+|                    |
+cursor row 3 col 2

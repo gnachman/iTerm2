@@ -10,6 +10,12 @@ import Foundation
 @objc(iTermPromptStateMachineDelegate)
 protocol PromptStateMachineDelegate: AnyObject {
     @objc func promptStateMachineRevealComposer(prompt: [ScreenCharArray])
+
+    // Reveals the composer again after the shell redrew the prompt the user
+    // was editing, with no command sent in between. The text the user typed
+    // into the composer must be kept.
+    @objc(promptStateMachineRevealComposerForRedrawnPrompt:)
+    func promptStateMachineRevealComposer(redrawnPrompt: [ScreenCharArray])
     @objc func promptStateMachineDismissComposer()
     @objc func promptStateMachineLastPrompt() -> [ScreenCharArray]
 
@@ -153,6 +159,18 @@ class PromptStateMachine: NSObject {
     private var _state = State.ground
     private var state: State { _state }
     private var currentEvent = ""
+
+    // True while receiving a prompt that redraws the one the user was
+    // entering a command at. Shells such as zsh reprint the prompt, with its
+    // start and end marks, when the window is resized. Every state change
+    // clears this.
+    private var redrawingPrompt = false
+
+    // The prompt identifier (the aid parameter) of the most recent
+    // prompt-start mark, or nil if that mark had none. Shell integration
+    // gives each new prompt a new identifier, and a redraw of a prompt
+    // repeats the identifier it was first drawn with.
+    private var promptStartAid: String?
     @objc var isAtPrompt: Bool {
         switch state {
         case .disabled, .ground, .executing:
@@ -165,6 +183,7 @@ class PromptStateMachine: NSObject {
     private func set(state newValue: State, on event: String) {
         DLog("\(event): \(state.debugDescription) -> \(newValue)")
         _state = newValue
+        redrawingPrompt = false
     }
 
     @objc var isEnteringCommand: Bool {
@@ -275,7 +294,9 @@ class PromptStateMachine: NSObject {
         }
         switch firstArg {
         case "A":
-            handleFinalTermA()
+            let aidPrefix = "aid="
+            let aid = args.dropFirst().first { $0.hasPrefix(aidPrefix) }.map { String($0.dropFirst(aidPrefix.count)) }
+            handleFinalTermA(aid: aid)
         case "B":
             handleFinalTermB()
         case "C":
@@ -288,15 +309,24 @@ class PromptStateMachine: NSObject {
     }
 
     // Will receive prompt
-    private func handleFinalTermA() {
+    private func handleFinalTermA(aid: String?) {
+        let previousAid = promptStartAid
+        promptStartAid = aid
         switch state {
         case .disabled:
             break
         case .ground, .echoingBack, .executing:
             set(state: .receivingPrompt, on: "A")
         case .enteringCommand:
+            // No command was sent, because sending one leaves this state.
+            // The mark is either a redraw of the prompt the user is editing
+            // or a new prompt, for example after Control-C in a shell that
+            // sends no command-end mark for an abandoned command line. Only a
+            // mark that repeats the edited prompt's identifier is a redraw,
+            // and only a redraw keeps the composer's text.
             dismissComposer()
             set(state: .receivingPrompt, on: "A")
+            redrawingPrompt = aid != nil && aid == previousAid
         case .receivingPrompt:
             break
         case .accruingAlreadyEnteredCommand:
@@ -332,7 +362,11 @@ class PromptStateMachine: NSObject {
         case .disabled:
             break
         case .receivingPrompt:
-            revealComposer(prompt: promptText)
+            if redrawingPrompt {
+                revealComposer(redrawnPrompt: promptText)
+            } else {
+                revealComposer(prompt: promptText)
+            }
             set(state: .enteringCommand(prompt: promptText), on: "B")
         case .enteringCommand, .ground, .echoingBack, .executing, .accruingAlreadyEnteredCommand:
             // If you get here it's probably because a trigger detected the prompt.
@@ -437,6 +471,11 @@ class PromptStateMachine: NSObject {
         delegate?.promptStateMachineRevealComposer(prompt: prompt)
     }
 
+    private func revealComposer(redrawnPrompt: [ScreenCharArray]) {
+        RLog("revealComposer for a redrawn prompt because \(currentEvent) in \(state)")
+        delegate?.promptStateMachineRevealComposer(redrawnPrompt: redrawnPrompt)
+    }
+
     private func dismissComposer() {
         RLog("dismissComposer because \(currentEvent) in \(state)")
         delegate?.promptStateMachineDismissComposer()
@@ -454,6 +493,8 @@ class PromptStateMachine: NSObject {
     @objc
     func loadPromptStateDictionary(_ dict: NSDictionary) {
         _state = State(dictionary: dict)
+        redrawingPrompt = false
+        promptStartAid = nil
         switch state {
         case .disabled, .ground, .receivingPrompt, .echoingBack, .executing:
             dismissComposer()

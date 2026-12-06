@@ -146,6 +146,7 @@ static NSString *kCommandTimestamp = @"timestamp";
     });
     [self detach];
     [delegate_ tmuxHostDisconnected:[_dcsID copy]];  // Force the client to quit
+    [self failCommandsThatWillNeverBeAnswered];
 }
 
 - (void)doubleAttachDetectedForSessionGUID:(NSString *)sessionGuid {
@@ -556,7 +557,50 @@ static NSString *kCommandTimestamp = @"timestamp";
 - (void)hostDisconnected {
     disconnected_ = YES;
     [delegate_ tmuxHostDisconnected:[_dcsID copy]];
+    [self failCommandsThatWillNeverBeAnswered];
     [commandQueue_ removeAllObjects];
+}
+
+- (void)failCommandsThatWillNeverBeAnswered {
+    NSMutableArray<NSMutableDictionary *> *pending = [NSMutableArray array];
+    if (currentCommand_) {
+        [pending addObject:currentCommand_];
+    }
+    [pending addObjectsFromArray:commandQueue_];
+    NSMutableArray<NSDictionary *> *unanswered = [NSMutableArray array];
+    for (NSMutableDictionary *dict in pending) {
+        if (!([[self objectConvertingNullInDictionary:dict forKey:kCommandFlags] intValue] & kTmuxGatewayCommandFailIfNeverAnswered) ||
+            ![self objectConvertingNullInDictionary:dict forKey:kCommandTarget]) {
+            continue;
+        }
+        [unanswered addObject:[dict copy]];
+        // The command keeps its place, so that a reply still read afterwards (for example from
+        // tokens paused before the disconnect) is matched to it and not to the next command.
+        // Without a target, that reply runs no selector, and a later call here skips it.
+        dict[kCommandTarget] = [NSNull null];
+    }
+    // Every target is cleared before any selector runs, so a selector that leads back here
+    // answers nothing twice.
+    for (NSDictionary *dict in unanswered) {
+        [self failCommandThatWillNeverBeAnswered:dict];
+    }
+}
+
+// Runs the callback of a command sent with kTmuxGatewayCommandFailIfNeverAnswered with nil output.
+// Other commands are left alone.
+- (void)failCommandThatWillNeverBeAnswered:(NSDictionary *)dict {
+    if (!([[self objectConvertingNullInDictionary:dict forKey:kCommandFlags] intValue] & kTmuxGatewayCommandFailIfNeverAnswered)) {
+        return;
+    }
+    id target = [self objectConvertingNullInDictionary:dict forKey:kCommandTarget];
+    NSString *selectorName = [self objectConvertingNullInDictionary:dict forKey:kCommandSelector];
+    if (!target || !selectorName) {
+        return;
+    }
+    DLog(@"Failing “%@”, which tmux will never answer", dict[kCommandString]);
+    [target it_performNonObjectReturningSelector:NSSelectorFromString(selectorName)
+                                      withObject:nil
+                                      withObject:[self objectConvertingNullInDictionary:dict forKey:kCommandObject]];
 }
 
 // Accessors for objects in the current-command dictionary.
@@ -1374,6 +1418,13 @@ static const NSTimeInterval TmuxUnresponsiveTimeout = 5;
     NS_VALID_UNTIL_END_OF_SCOPE TmuxGateway *selfRef = self;
 
     if (detachSent_ || disconnected_) {
+        if (flags & kTmuxGatewayCommandFailIfNeverAnswered) {
+            [self failCommandThatWillNeverBeAnswered:[self dictionaryForCommand:command
+                                                                 responseTarget:target
+                                                               responseSelector:selector
+                                                                 responseObject:obj
+                                                                          flags:flags]];
+        }
         return;
     }
     NSString *commandWithNewline = [command stringByAppendingString:self.newline];

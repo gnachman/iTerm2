@@ -80,7 +80,13 @@ iTermTriggerScopeProvider> {
     NSString *_currentBlockIDList;
     BOOL _triggerDidDetectPrompt;
     BOOL _autoComposerEnabled;
-    iTermKittyImageController *_kittyImageController;
+    // kitty graphics images and placements, one store for each screen as in kitty. The store in
+    // use follows currentGrid (see -kittyImageController).
+    iTermKittyImageController *_primaryKittyImageController;
+    iTermKittyImageController *_alternateKittyImageController;
+    // The kitty image placements that the last line replacement took off the replaced lines (see
+    // -reallyReplaceRange:...), until a fold or a porthole takes them to keep with its mark.
+    NSArray<NSObject *> *_kittyPlacementsTakenByLastReplacement;
     // When YES, terminal input is collected into printBuffer for ANSI print commands.
     BOOL _collectInputForPrinting;
     // Absolute line of the bottommost fold ANYWHERE in the buffer (grid or history), or -1 if there
@@ -135,6 +141,23 @@ iTermTriggerScopeProvider> {
 - (long long)absLineOfCursor;
 // The absolute line number of row `row` of the current grid.
 - (long long)absLineOfGridRow:(int)row;
+// Whether lines that scroll off the top of `grid` go to the scrollback: always for the main
+// grid, and for the alternate grid only when the user asked for it.
+- (BOOL)gridKeepsScrollback:(VT100Grid *)grid;
+
+// The kitty graphics store of the screen not in use.
+- (iTermKittyImageController *)hiddenKittyImageController;
+// The kitty graphics store of the screen that `grid` shows.
+- (iTermKittyImageController *)kittyImageControllerForGrid:(VT100Grid *)grid;
+// The absolute line of the screen's first row.
+- (long long)kittyScreenTopAbsLine;
+// Moves the current screen's kitty placements as kitty does when the scroll region's contents
+// move down by `amount` lines (SD, and RI at the top margin).
+- (void)scrollKittyPlacementsDownBy:(int)amount;
+// Runs `eraseScreen`, which erases the screen and may first move its text into the scrollback,
+// and deletes the current screen's kitty placements on the screen as kitty does for ED 2 and
+// RIS: before the text moves, or after it so placements that moved with their text stay.
+- (void)eraseKittyPlacementsOnScreenAround:(void (^NS_NOESCAPE)(void))eraseScreen;
 // The output of the command that `mark` belongs to, captured for the command-exit notification.
 - (iTermCommandOutput *)commandOutputForMark:(id<VT100ScreenMarkReading>)mark;
 
@@ -242,5 +265,9 @@ iTermTriggerScopeProvider> {
 
 // Adds the image codes in the given range of history lines (0 is the first) to imageCodesInHistory.
 - (void)addImageCodesInHistoryLines:(NSRange)range;
+
+// Erases the whole screen as ED 2 does but frees no kitty image that has an id. Used when iTerm2
+// saves the screen into the scrollback on its own, without the program asking for an erase.
+- (void)eraseScreenKeepingKittyImages;
 
 @end

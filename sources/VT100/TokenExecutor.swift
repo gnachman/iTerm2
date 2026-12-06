@@ -441,6 +441,19 @@ class TokenExecutor: NSObject {
         return impl.isPausedForTesting
     }
 
+    // For tests. Called on the executor's queue when the loop over a token group ends, unless it
+    // ended to yield its permit or to let an active session run, after the last token it executed
+    // and before the executor decides whether to count the group's bytes. Set it before adding
+    // tokens.
+    var didStopExecutingGroupForTesting: (() -> Void)? {
+        get {
+            return impl.didStopExecutingGroupForTesting
+        }
+        set {
+            impl.didStopExecutingGroupForTesting = newValue
+        }
+    }
+
     // Mutation queue, or main while joined. What hasPendingWork found, for test failure messages.
     var pendingWorkDescriptionForTesting: String {
 #if ITERM_DEBUG
@@ -500,6 +513,8 @@ private class TokenExecutorImpl {
     private let throughputEstimator = iTermThroughputEstimator(historyOfDuration: 5.0 / 30.0,
                                                                secondsPerBucket: 1.0 / 30.0)
     private var commit = true
+    // See TokenExecutor.didStopExecutingGroupForTesting.
+    var didStopExecutingGroupForTesting: (() -> Void)?
     private static let mutationTimingStats: TimingStats = {
         TimingStats(name: "Mutation thread")
     }()
@@ -1049,7 +1064,12 @@ private class TokenExecutorImpl {
         }
         var quitVectorEarly = false
         var vectorHasNext = true
-        while !isPaused && !quitVectorEarly && vectorHasNext {
+        // Whether execution is paused, as of the loop's last check. Another thread can end a
+        // pause at any moment, so the decisions after the loop use this value rather than
+        // reading the paused state again: a group the loop left unfinished because of a pause
+        // must not be counted until it completes.
+        var paused = isPaused
+        while !paused && !quitVectorEarly && vectorHasNext {
             if gDebugLogging.boolValue {
                 DLog("continuing to next token")
             }
@@ -1109,18 +1129,29 @@ private class TokenExecutorImpl {
                 }
                 return false
             }
+            paused = isPaused
+        }
+        didStopExecutingGroupForTesting?()
+        // A group that stops early because execution paused (a join from the main thread can
+        // pause it at any moment) or because injected tokens arrived may already have consumed
+        // its last token. It then leaves the queue as soon as this returns (see
+        // TwoTierTokenQueue.enumerateTokenArrayGroups), so this is the only chance to count its
+        // bytes, which flow control for a framer pane and the session's new-output bookkeeping
+        // depend on.
+        let stoppedEarly = quitVectorEarly || paused
+        if !stoppedEarly || group.isFullyConsumed {
+            accumulatedLength.total += group.lengthTotal
+            accumulatedLength.excludingInBandSignaling += group.lengthExcludingInBandSignaling
         }
         if quitVectorEarly {
             if gDebugLogging.boolValue { DLog("quitVectorEarly") }
             return true
         }
-        if isPaused {
+        if paused {
             if gDebugLogging.boolValue { DLog("paused") }
             return false
         }
         if gDebugLogging.boolValue { DLog("normal termination") }
-        accumulatedLength.total += group.lengthTotal
-        accumulatedLength.excludingInBandSignaling += group.lengthExcludingInBandSignaling
         return true
     }
 

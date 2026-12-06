@@ -62,7 +62,6 @@
 #import "ToastWindowController.h"
 #import "VT100Terminal.h"
 #import "iTerm2SharedARC-Swift.h"
-#import "iTermAPIConnectionIdentifierController.h"
 #import "iTermGraphDatabase.h"
 #import "iTermAPIHelper.h"
 #import "iTermAboutWindowController.h"
@@ -82,7 +81,6 @@
 #import "iTermGlobalSearchWindowController.h"
 #import "iTermHotKeyController.h"
 #import "iTermHotKeyProfileBindingController.h"
-#import "iTermIntegerNumberFormatter.h"
 #import "iTermLSOF.h"
 #import "iTermLaunchExperienceController.h"
 #import "iTermLaunchServices.h"
@@ -478,6 +476,12 @@ static NSModalResponse iTermCompareRenderingRunModal(id self, SEL _cmd) {
     }
     if (action == @selector(checkForUpdatesFromMenu:)) {
         return [iTermSoftwareUpdater shared].canCheckForUpdates;
+    }
+    if (action == @selector(moveSelectedTabsToNewWindow:)) {
+        // A terminal window names the count while it has a selection. Without
+        // one in the responder chain, don't leave its last count showing.
+        menuItem.title = [PseudoTerminal titleForMovingSelectedTabsToNewWindow];
+        return NO;
     }
     if ([menuItem action] == @selector(toggleUseBackgroundPatternIndicator:)) {
       [menuItem setState:[self useBackgroundPatternIndicator]];

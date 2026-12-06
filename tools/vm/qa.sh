@@ -113,8 +113,13 @@ setup)
         echo "WARNING: no Apple Development identity; vmctl is ad hoc signed, so its Screen Recording grant won't survive a rebuild." >&2
     fi
     remote "mkdir -p $REMOTE_DIR" || exit 1
-    scp -q -o "ControlPath=/tmp/vmqa-%C" "$LOCAL_DIR/vmctl" "$SCRIPT_DIR/qa/guirun.sh" \
+    scp -q -o "ControlPath=/tmp/vmqa-%C" "$SCRIPT_DIR/qa/guirun.sh" \
         "$SCRIPT_DIR/qa/profiles.py" "$host:$REMOTE_DIR/" || exit 1
+    # Copy vmctl under another name and rename it into place. Writing over a signed binary
+    # that has already run keeps its inode, and macOS then kills the new one on every launch
+    # because the signature it remembers for that inode no longer matches.
+    scp -q -o "ControlPath=/tmp/vmqa-%C" "$LOCAL_DIR/vmctl" "$host:$REMOTE_DIR/vmctl.new" || exit 1
+    remote "mv -f $REMOTE_DIR/vmctl.new $REMOTE_DIR/vmctl" || exit 1
     echo "Installed in ~/$REMOTE_DIR on $host."
     echo "From ssh (input and accessibility): $(remote "$REMOTE_DIR/vmctl trusted")"
     echo "From the GUI session (screenshots): $(remote "$REMOTE_DIR/guirun.sh \$HOME/$REMOTE_DIR/vmctl trusted")"
@@ -263,7 +268,14 @@ shot)
         esac
     done
     out="$LOCAL_DIR/shot.png"
-    remote "$REMOTE_DIR/guirun.sh \$HOME/$REMOTE_DIR/vmctl shot /tmp/vmqa-shot.png" >/dev/null
+    # Remove the last screenshot first, so that a failed capture can never be mistaken for a
+    # new one. guirun.sh can return before its job has started, so wait until the file exists and has
+    # stopped growing.
+    rm -f "$out"
+    remote "rm -f /tmp/vmqa-shot.png; $REMOTE_DIR/guirun.sh \$HOME/$REMOTE_DIR/vmctl shot /tmp/vmqa-shot.png >/dev/null; last=-1; for _ in \$(seq 1 100); do size=\$(stat -f %z /tmp/vmqa-shot.png 2>/dev/null || echo 0); [ \"\$size\" -gt 0 ] && [ \"\$size\" = \"\$last\" ] && break; last=\$size; sleep 0.1; done; test -s /tmp/vmqa-shot.png" || {
+        echo "Screenshot failed: the VM produced no image." >&2
+        exit 1
+    }
     scp -q -o "ControlPath=/tmp/vmqa-%C" "$host:/tmp/vmqa-shot.png" "$out" || exit 1
     remote "rm -f /tmp/vmqa-shot.png"
     screen_width="$(remote "$REMOTE_DIR/vmctl screen" | cut -dx -f1)"

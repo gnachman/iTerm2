@@ -97,6 +97,7 @@ enum BindingFirstResponderTable {
         "movePaneDividerLeft:": ["PseudoTerminal"],
         "movePaneDividerRight:": ["PseudoTerminal"],
         "movePaneDividerUp:": ["PseudoTerminal"],
+        "moveSelectedTabsToNewWindow:": ["PseudoTerminal", "iTermApplicationDelegate"],
         "moveSessionToFloatingPane:": ["PseudoTerminal"],
         "moveSessionToTab:": ["MovePaneController", "PseudoTerminal"],
         "moveSessionToWindow:": ["PseudoTerminal"],

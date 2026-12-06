@@ -66,15 +66,15 @@ void SetComplexCharInScreenChar(screen_char_t *screenChar,
     screen_char_t c = [self placeholderCharWithDiacritics:@[ @0x030D, @0x030E ]
                                             imageIdLowByte:1];
 
-    iTermKittyUnicodePlaceholderState state;
-    iTermKittyUnicodePlaceholderStateInit(&state);
-    iTermKittyUnicodePlaceholderInfo info = { 0 };
-    const BOOL ok = iTermDecodeKittyUnicodePlaceholder(&c, nil, &state, &info);
+    iTermKittyPlaceholderScanner scanner;
+    iTermKittyPlaceholderScannerInit(&scanner);
+    iTermKittyPlaceholderCell cell = { 0 };
+    const BOOL ok = iTermKittyPlaceholderScannerAddCell(&scanner, &c, nil, 0, &cell);
 
     XCTAssertTrue(ok);
-    XCTAssertEqual(info.row, 1);
-    XCTAssertEqual(info.column, 2);
-    XCTAssertEqual(info.imageID, 1u);
+    XCTAssertEqual(cell.imageRow, 1);
+    XCTAssertEqual(cell.imageColumn, 2);
+    XCTAssertEqual(cell.imageID, 1u);
 }
 
 // A cell with an explicit third diacritic of index 0 (MSB=0) must decode
@@ -85,15 +85,15 @@ void SetComplexCharInScreenChar(screen_char_t *screenChar,
     screen_char_t c = [self placeholderCharWithDiacritics:@[ @0x030D, @0x030E, @0x0305 ]
                                             imageIdLowByte:1];
 
-    iTermKittyUnicodePlaceholderState state;
-    iTermKittyUnicodePlaceholderStateInit(&state);
-    iTermKittyUnicodePlaceholderInfo info = { 0 };
-    const BOOL ok = iTermDecodeKittyUnicodePlaceholder(&c, nil, &state, &info);
+    iTermKittyPlaceholderScanner scanner;
+    iTermKittyPlaceholderScannerInit(&scanner);
+    iTermKittyPlaceholderCell cell = { 0 };
+    const BOOL ok = iTermKittyPlaceholderScannerAddCell(&scanner, &c, nil, 0, &cell);
 
     XCTAssertTrue(ok);
-    XCTAssertEqual(info.row, 1);
-    XCTAssertEqual(info.column, 2);
-    XCTAssertEqual(info.imageID, 1u);
+    XCTAssertEqual(cell.imageRow, 1);
+    XCTAssertEqual(cell.imageColumn, 2);
+    XCTAssertEqual(cell.imageID, 1u);
 }
 
 @end

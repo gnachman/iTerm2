@@ -53,19 +53,6 @@
 
 #define MEDIAN(min_, mid_, max_) MAX(MIN(mid_, max_), min_)
 
-typedef struct {
-    NSInteger minValue;
-    NSInteger halfOpenUpperBound;
-} iTermSignedRange;
-
-static BOOL iTermSignedRangeContainsValue(iTermSignedRange range, NSInteger value) {
-    return value >= range.minValue && value < range.halfOpenUpperBound;
-}
-
-// Not inclusive of maxValue
-static iTermSignedRange iTermSignedRangeWithBounds(NSInteger minValue, NSInteger halfOpenUpperBound) {
-    return (iTermSignedRange) { .minValue = minValue, .halfOpenUpperBound = halfOpenUpperBound };
-}
 const CGFloat iTermCursorGuideAlphaThreshold = 0.3;
 static const int kBadgeMargin = 4;
 const CGFloat iTermOffscreenCommandLineVerticalPadding = 8.0;
@@ -144,6 +131,37 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
                                                                          CGFloat transparencyAlpha,
                                                                          CGFloat blend);
 @implementation iTermTextDrawingHelper {
+    // Finds the virtual placement that Unicode placeholder cells show. Built when
+    // kittyImageDraws is set.
+    iTermKittyPlaceholderDrawIndex *_kittyPlaceholderDrawIndex;
+    // kittyImageDraws with the draws relative to a virtual placement put in their place for the
+    // frame being drawn. Set by -drawRanges:count:origin:boundingRect:visibleLines:virtualOffset:.
+    NSArray<iTermKittyImageDraw *> *_positionedKittyImageDraws;
+    // The alpha the cursor being drawn fades with, or 1 when no cursor is being drawn.
+    CGFloat _cursorFadeAlpha;
+    // The smooth blink's alpha for the frame being drawn and whether the cursor is drawn in it,
+    // decided once at the start of the frame so that the text pass and the cursor agree.
+    CGFloat _frameCursorFadeAlpha;
+    BOOL _frameCursorDrawn;
+    // Whether the frame being drawn leaves the cursor's cell out of the text pass because a block
+    // cursor fades in it with Smooth Blink and draws the character there itself, and the cell's
+    // rect, which covers both cells of a double-width character.
+    BOOL _cursorCellLeftOutForFade;
+    NSRect _leftOutCursorCellRect;
+    // The logical column of the character shown in that cell, which differs from the cursor's
+    // own column on a line with right-to-left text.
+    int _leftOutCursorCellLogicalColumn;
+    // Set while a fading block cursor's character is to be drawn over a copy of that character
+    // in its own colors, so that it is composited over it instead of replacing it.
+    BOOL _cursorCharacterOverOpaqueText;
+    // The background color of the cell under the cursor being drawn, processed and before
+    // processing, as the text pass gets them for that cell.
+    NSColor *_cursorCellBackgroundColor;
+    NSColor *_cursorCellUnprocessedBackgroundColor;
+    NSColor *_cursorCellProcessedBackgroundColorForText;
+    // Whether the fill of the block cursor being drawn was redone for a fade over a kitty image.
+    BOOL _cursorFadeRedone;
+
     NSFont *_cachedFont;
     CGFontRef _cgFont;
 
@@ -151,12 +169,17 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
     // text) and the display's potential headroom. Set by -updateHDRTextGain.
     CGFloat _hdrTextGain;
     CGFloat _hdrTextHeadroom;
+    // YES while -drawCharacterAt:... draws the character on a filled block cursor. That method
+    // has already chosen the HDR text gain for the cursor's cell, so
+    // -drawMultipartAttributedString:... must not reset it to 1 because the color the character
+    // is drawn over (the cell's background mixed toward the cursor's fill) is light.
+    BOOL _hdrTextGainDecidedForCursorCell;
 
     // Last position of blinking cursor
     VT100GridCoord _oldCursorPosition;
 
-    // Used by drawCursor: to remember the last time the cursor moved to avoid drawing a blinked-out
-    // cursor while it's moving.
+    // Used by -prepareCursorForFrame to remember the last time the cursor moved to avoid drawing a
+    // blinked-out cursor while it's moving.
     NSTimeInterval _lastTimeCursorMoved;
 
     BOOL _blinkingFound;
@@ -207,6 +230,7 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
     if (self) {
         _hdrCursorBrightness = iTermHDRCursorMaximumBrightness;
         _hdrTextBrightness = iTermHDRTextDefaultBrightness;
+        _cursorFadeAlpha = 1.0;
         iTermPreciseTimerStatsInit(&_stats[TIMER_TOTAL_DRAW_RECT], "Total drawRect");
         iTermPreciseTimerStatsInit(&_stats[TIMER_CONSTRUCT_BACKGROUND_RUNS], "Construct BG runs");
         iTermPreciseTimerStatsInit(&_stats[TIMER_DRAW_BACKGROUND], "Draw BG");
@@ -416,8 +440,12 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
     [[NSGraphicsContext currentContext] setCompositingOperation:NSCompositingOperationCopy];
 
     _blinkingFound = NO;
+    _cursorCellUnprocessedBackgroundColor = nil;
+    _cursorCellProcessedBackgroundColorForText = nil;
+    [self prepareCursorForFrame];
 
     NSMutableArray<iTermBackgroundColorRunsInLine *> *backgroundRunArrays = [NSMutableArray array];
+    [self positionKittyImageDrawsForVisibleLines:visibleLines];
 
     for (NSInteger i = 0; i < numRanges; i++) {
         const int line = origin.y + i;
@@ -486,7 +514,8 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
     [NSGraphicsContext saveGraphicsState];
     [self clipOutSuppressedBottomIfNeeded:virtualOffset];
 
-    const int cursorY = self.cursorCoord.y + origin.y;
+    // The background runs are numbered by absolute line, like the cursor's row below.
+    const int cursorY = self.cursorCoord.y + _numberOfScrollbackLines;
 
     NSColor *cursorBackgroundColor;
     if ([self haveAnyImagesUnderText]) {
@@ -500,7 +529,7 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
         // non-default background colors
         // Kitty has an insane bug where it treats ansi colors that happen to have the same rgb value
         // as the default background color the same as the default background color.
-        [self drawKittyImagesInRange:iTermSignedRangeWithBounds(NSIntegerMin, -1073741824)
+        [self drawKittyImagesInLayer:iTermKittyImageLayerBelowCellBackgrounds
                        virtualOffset:virtualOffset];
         cursorBackgroundColor = [self drawBackgroundRunArrays:backgroundRunArrays
                                                       cursorY:cursorY
@@ -512,10 +541,10 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
                                                   drawingMode:iTermBackgroundDrawingModeDefault
                                                 virtualOffset:virtualOffset];
     }
-    // Negative z-index values mean that the images will be drawn under the text. This allows
-    // rendering of text on top of images.
-    // NOTE: The spec doesn't match Kitty, where z=0 is also drawn under the text.
-    [self drawKittyImagesInRange:iTermSignedRangeWithBounds(-1073741824, 1)
+    // Images with negative z-index values from -1,073,741,824 up are drawn under the text and over
+    // the cells' background colors. Images with z-index 0, the default, or more are drawn over
+    // the text further below, as in kitty.
+    [self drawKittyImagesInLayer:iTermKittyImageLayerUnderText
                    virtualOffset:virtualOffset];
 
 
@@ -540,8 +569,12 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
     CGContextRef ctx = [[NSGraphicsContext currentContext] CGContext];
 
     const BOOL drawCursorBeforeText = (_cursorType == CURSOR_UNDERLINE || _cursorType == CURSOR_VERTICAL);
+    // kitty draws underline and bar cursors over the image of a Unicode placeholder. That image
+    // is drawn with the text, so in a placeholder's cell these cursors wait until the text is
+    // drawn. They still go under the images drawn over the text.
+    const BOOL drawCursorBetweenTextAndImages = drawCursorBeforeText && [self cursorCellIsKittyPlaceholder];
     iTermCursor *cursor = nil;
-    if (drawCursorBeforeText) {
+    if (drawCursorBeforeText && !drawCursorBetweenTextAndImages) {
         cursor = [self drawCursor:NO
             cursorBackgroundColor:cursorBackgroundColor
                     virtualOffset:virtualOffset];
@@ -564,7 +597,37 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
     [self drawTopMarginWithVirtualOffset:virtualOffset];
     [self clipOutSuppressedBottomIfNeeded:virtualOffset];
 
-    [self drawKittyImagesInRange:iTermSignedRangeWithBounds(1, NSIntegerMax)
+    if (drawCursorBetweenTextAndImages) {
+        cursor = [self drawCursor:NO
+            cursorBackgroundColor:cursorBackgroundColor
+                    virtualOffset:virtualOffset];
+    }
+    // kitty draws the images with z of 0 or more over every cursor shape. The hollow box of an
+    // unfocused window, the outline around underline and bar cursors and the cursor's shadow are
+    // normally drawn last, below. When such an image reaches the cursor they are drawn here,
+    // before those images, instead.
+    const BOOL drawHollowBox = !drawCursorBeforeText && ![self isFocused];
+    const BOOL drawOutline = drawCursorBeforeText && [iTermAdvancedSettingsModel drawOutlineAroundCursor];
+    const BOOL drawCursorPartsUnderImages =
+        ((drawHollowBox && [self kittyImageCoversCursorPart:iTermKittyCursorPartHollowBox]) ||
+         (drawOutline && [self kittyImageCoversCursorPart:iTermKittyCursorPartOutline]) ||
+         (self.cursorShadow && drawCursorBeforeText && [self kittyImageCoversCursorPart:iTermKittyCursorPartShadow]));
+    if (drawCursorPartsUnderImages) {
+        if (drawHollowBox) {
+            cursor = [self drawCursor:NO
+                cursorBackgroundColor:cursorBackgroundColor
+                        virtualOffset:virtualOffset];
+        }
+        if (drawOutline) {
+            [self drawCursor:YES
+       cursorBackgroundColor:cursorBackgroundColor
+               virtualOffset:virtualOffset];
+        }
+        if (self.cursorShadow) {
+            [cursor drawShadow];
+        }
+    }
+    [self drawKittyImagesInLayer:iTermKittyImageLayerOverText
                    virtualOffset:virtualOffset];
     [self drawMarksWithBackgroundRunArrays:backgroundRunArrays
                              virtualOffset:virtualOffset];
@@ -586,18 +649,24 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
                              virtualOffset:virtualOffset];
     }
 
-    if (drawCursorBeforeText) {
-        if ([iTermAdvancedSettingsModel drawOutlineAroundCursor]) {
+    if (!drawCursorPartsUnderImages) {
+        if (drawOutline) {
             [self drawCursor:YES
        cursorBackgroundColor:cursorBackgroundColor
                virtualOffset:virtualOffset];
         }
-    } else {
+        if (drawHollowBox) {
+            cursor = [self drawCursor:NO
+                cursorBackgroundColor:cursorBackgroundColor
+                        virtualOffset:virtualOffset];
+        }
+    }
+    if (!drawCursorBeforeText && !drawHollowBox) {
         cursor = [self drawCursor:NO
             cursorBackgroundColor:cursorBackgroundColor
                     virtualOffset:virtualOffset];
     }
-    if (self.cursorShadow) {
+    if (self.cursorShadow && !drawCursorPartsUnderImages) {
         [cursor drawShadow];
     }
 
@@ -606,6 +675,9 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
                                       virtualOffset:virtualOffset];
     }
     [self drawButtons:virtualOffset];
+    // Text drawn after this method returns, such as the offscreen command line, must not have the
+    // cursor's cell clipped out.
+    _cursorCellLeftOutForFade = NO;
 }
 
 - (void)clipOutSuppressedBottomIfNeeded:(CGFloat)virtualOffset {
@@ -659,9 +731,19 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
         }
         if (cursorY >= runArray.line &&
             cursorY < runArray.line + runArray.numberOfEquivalentRows) {
-            NSColor *color = [self unprocessedColorForBackgroundRun:[runArray runAtVisualIndex:self.cursorCoord.x] ?: runArray.lastRun
+            // The runs are found by screen column, which on a line with right-to-left text differs
+            // from the cursor's logical column.
+            const int cursorVisualColumn = [self coordinateByTransformingScreenCoordinateForRTL:self.cursorCoord].x;
+            const iTermBackgroundColorRun *cursorRun = [runArray runAtVisualIndex:cursorVisualColumn] ?: runArray.lastRun;
+            NSColor *color = [self unprocessedColorForBackgroundRun:cursorRun
                                                      enableBlending:NO];
             cursorBackgroundColor = [_colorMap processedBackgroundColorForBackgroundColor:color];
+            if ([self needsCursorCellBackgroundColors]) {
+                _cursorCellUnprocessedBackgroundColor = [self unprocessedColorForBackgroundRun:cursorRun
+                                                                                enableBlending:[self blendManually]];
+                _cursorCellProcessedBackgroundColorForText =
+                    [_colorMap processedBackgroundColorForBackgroundColor:_cursorCellUnprocessedBackgroundColor];
+            }
         }
         [self drawBackgroundForLine:runArray.line
                                 atY:runArray.y
@@ -2014,6 +2096,16 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
             selectedIndexes = [NSIndexSet indexSet];
         }
     }
+    // A block cursor fading with Smooth Blink draws the character in its cell itself, so that
+    // each glyph there is drawn once.
+    const BOOL leaveOutCursorCell = (_cursorCellLeftOutForFade &&
+                                     displayLine == _cursorCoord.y + _numberOfScrollbackLines);
+    if (leaveOutCursorCell) {
+        CGContextSaveGState(ctx);
+        CGContextAddRect(ctx, CGContextGetClipBoundingBox(ctx));
+        CGContextAddRect(ctx, NSRectSubtractingVirtualOffset(_leftOutCursorCellRect, virtualOffset));
+        CGContextEOClip(ctx);
+    }
     for (iTermBoxedBackgroundColorRun *box in backgroundRuns) {
         iTermBackgroundColorRun *run = box.valuePointer;
         NSPoint textOrigin = NSMakePoint([iTermPreferences sideMargins],
@@ -2035,6 +2127,9 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
                                   context:ctx
                             virtualOffset:virtualOffset
                             lineAttribute:metadata.lineAttribute];
+    }
+    if (leaveOutCursorCell) {
+        CGContextRestoreGState(ctx);
     }
 }
 
@@ -2145,7 +2240,7 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
     // background (a selection, reverse video, or an app-painted color), as the
     // GPU renderer does per cell.
     const CGFloat savedHDRTextGain = _hdrTextGain;
-    if (_hdrTextGain > 1 && backgroundColor && !backgroundColor.isDark) {
+    if (_hdrTextGain > 1 && backgroundColor && !backgroundColor.isDark && !_hdrTextGainDecidedForCursorCell) {
         _hdrTextGain = 1;
     }
     const NSPoint point = initialPoint;
@@ -2278,6 +2373,10 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
                                        at:p
                             virtualOffset:virtualOffset];
         }
+        [self drawOverlineForFastPathString:cheapString
+                                    atPoint:point
+                                  positions:positions
+                              virtualOffset:virtualOffset];
         return cheapString.length;
     }
     int result = [self drawFastPathStringWithoutUnderlineOrStrikethrough:cheapString
@@ -2304,7 +2403,28 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
                                               positions:positions
                                         backgroundColor:backgroundColor
                                           virtualOffset:virtualOffset];
+    [self drawOverlineForFastPathString:cheapString
+                                atPoint:point
+                              positions:positions
+                          virtualOffset:virtualOffset];
     return result;
+}
+
+// point is where text is drawn: the top of the cell shifted up by half the vertical spacing.
+- (void)drawOverlineForFastPathString:(iTermCheapAttributedString *)cheapString
+                              atPoint:(NSPoint)point
+                            positions:(CGFloat *)positions
+                        virtualOffset:(CGFloat)virtualOffset {
+    if (![cheapString.attributes[iTermOverlineAttribute] boolValue]) {
+        return;
+    }
+    const NSRange range = NSMakeRange(0, cheapString.length);
+    const CGFloat minX = iTermLeftmostStringPosition(positions, range);
+    [self drawOverlineForAttributes:cheapString.attributes
+                                 x:point.x + minX
+                                 y:point.y
+                             width:[cheapString.attributes[iTermUnderlineLengthAttribute] intValue] * _cellSize.width
+                     virtualOffset:virtualOffset];
 }
 
 - (int)drawFastPathStringWithoutUnderlineOrStrikethrough:(iTermCheapAttributedString *)cheapString
@@ -2606,6 +2726,10 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
                                        at:p
                             virtualOffset:virtualOffset];
         }];
+        [self drawOverlinesForAttributedString:attributedString
+                                       atPoint:offsetPoint
+                                     positions:positions
+                                 virtualOffset:virtualOffset];
         return attributedString.length;
     } else if (attributedString.length > 0) {
         [self drawTextOnlyAttributedString:attributedString
@@ -2865,6 +2989,72 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
                                                  positions:stringPositions
                                              wantUnderline:NO
                                              virtualOffset:virtualOffset];
+    [self drawOverlinesForAttributedString:attributedString
+                                   atPoint:origin
+                                 positions:stringPositions
+                             virtualOffset:virtualOffset];
+}
+
+// origin is where text is drawn: the top of the cell shifted up by half the vertical spacing.
+- (void)drawOverlinesForAttributedString:(NSAttributedString *)attributedString
+                                 atPoint:(NSPoint)origin
+                               positions:(CGFloat *)stringPositions
+                           virtualOffset:(CGFloat)virtualOffset {
+    [attributedString enumerateAttribute:iTermOverlineAttribute
+                                 inRange:NSMakeRange(0, attributedString.length)
+                                 options:0
+                              usingBlock:^(NSNumber * _Nullable value, NSRange range, BOOL * _Nonnull stop) {
+        if (!value.boolValue) {
+            return;
+        }
+        NSDictionary *const attributes = [attributedString attributesAtIndex:range.location
+                                                              effectiveRange:nil];
+        const CGFloat minX = iTermLeftmostStringPosition(stringPositions, range);
+        NSNumber *length = attributes[iTermUnderlineLengthAttribute];
+        [self drawOverlineForAttributes:attributes
+                                     x:origin.x + minX
+                                     y:origin.y
+                                 width:(length ? length.intValue : (int)range.length) * self->_cellSize.width
+                         virtualOffset:virtualOffset];
+    }];
+}
+
+// Draws SGR 53's line along the top of the text area of the cells starting at x. y is the point
+// text is drawn at, which is the top of the cell shifted up by half the vertical spacing.
+// Overlines are never masked by descenders, so this draws directly.
+- (void)drawOverlineForAttributes:(NSDictionary *)attributes
+                                x:(CGFloat)x
+                                y:(CGFloat)y
+                            width:(CGFloat)width
+                    virtualOffset:(CGFloat)virtualOffset {
+    // On a DECDHL bottom-half line the overline belongs on the top half, above the text.
+    if (_currentLineAttribute == iTermLineAttributeDoubleHeightBottom || width <= 0) {
+        return;
+    }
+    NSFont *font = attributes[NSFontAttributeName];
+    CGContextRef ctx = (CGContextRef)[[NSGraphicsContext currentContext] CGContext];
+    const CGFloat lineWidth = [self underlineThicknessForFont:font];
+    // Text occupies the bottom cellSizeWithoutSpacing.height of the cell-sized box at y. With line
+    // spacing below 100% the text is taller than the box, so clamp to the box's top, as the GPU
+    // renderer does.
+    const CGFloat topOfText = MAX(0, _cellSize.height - _cellSizeWithoutSpacing.height);
+    // The GPU renderer's overline lands one device pixel below the top of the text (see
+    // VerticalCoverage in Underline.metal), so match it.
+    const CGFloat onePixel = 1.0 / (self.isRetina ? 2.0 : 1.0);
+    const NSRect rect = NSRectSubtractingVirtualOffset(NSMakeRect(x, y, width, _cellSize.height),
+                                                       virtualOffset);
+    const CGFloat lineY = rect.origin.y + topOfText + onePixel + lineWidth / 2.0;
+    void (^draw)(CGColorRef) = ^(CGColorRef color) {
+        iTermShapeBuilder *shapeBuilder = [[iTermShapeBuilder alloc] init];
+        shapeBuilder.enableEndcap = NO;
+        [shapeBuilder moveTo:NSMakePoint(rect.origin.x, lineY)];
+        [shapeBuilder lineTo:NSMakePoint(NSMaxX(rect), lineY)];
+        [shapeBuilder setLineWidth:lineWidth];
+        [shapeBuilder strokeInContext:ctx color:color];
+    };
+    CGColorRef cgColor = [self underlineColorForAttributes:attributes].CGColor;
+    draw(cgColor);
+    [self drawHDRTextBoostForColor:cgColor inContext:ctx groupBounds:CGRectNull draw:draw];
 }
 
 - (void)drawUnderlineAndStrikethroughForAttributedString:(NSAttributedString *)attributedString
@@ -3088,46 +3278,26 @@ static unsigned int VT100TerminalColorValueToKittyImageNumber(VT100TerminalColor
     return 0xffffffff;
 }
 
-void iTermKittyUnicodePlaceholderStateInit(iTermKittyUnicodePlaceholderState *state) {
-    state->previousCoord = VT100GridCoordMake(-1, -1);
-    state->previousImageMSB = -1;
-    state->runLength = 0;
+void iTermKittyPlaceholderScannerInit(iTermKittyPlaceholderScanner *scanner) {
+    scanner->previousColumn = -1;
+    scanner->previousImageIDLowBits = 0;
+    scanner->previousPlacementID = 0;
+    scanner->previousImageRow = 0;
+    scanner->previousImageColumn = 0;
+    scanner->previousImageMSB = 0;
 }
 
-BOOL iTermDecodeKittyUnicodePlaceholder(const screen_char_t *c,
-                                        iTermExternalAttribute *ea,
-                                        iTermKittyUnicodePlaceholderState *state,
-                                        iTermKittyUnicodePlaceholderInfo *info) {
+BOOL iTermKittyPlaceholderScannerAddCell(iTermKittyPlaceholderScanner *scanner,
+                                         const screen_char_t *c,
+                                         iTermExternalAttribute *ea,
+                                         int column,
+                                         iTermKittyPlaceholderCell *cell) {
     NSString *s = ScreenCharToKittyPlaceholder(c);
     VT100GridCoord coord;
     int imageMSB = -1;
     if (![s parseKittyUnicodePlaceholder:&coord imageMSB:&imageMSB]) {
+        scanner->previousColumn = -1;
         return NO;
-    }
-    if (coord.x == -1 && state->previousCoord.x != -1) {
-        coord.x = state->previousCoord.x + 1;
-    }
-    if (coord.y == -1 && state->previousCoord.y != -1) {
-        coord.y = state->previousCoord.y;
-    }
-    state->previousCoord = coord;
-    if (state->previousImageMSB != -1 && imageMSB == -1) {
-        imageMSB = state->previousImageMSB;
-    } else if (imageMSB != -1) {
-        state->previousImageMSB = imageMSB;
-    }
-    // The third diacritic (the most significant byte of the image id) is
-    // optional while the image id fits in 24 bits. When no cell in the run ever
-    // specified it, treat it as zero rather than leaving the -1 "absent"
-    // sentinel, which would otherwise shift to 0xff000000 and produce a bogus
-    // image id that matches no placement (issue 13027).
-    if (imageMSB == -1) {
-        imageMSB = 0;
-    }
-    if (coord.y != -1) {
-        state->runLength = 1;
-    } else {
-        state->runLength += 1;
     }
     VT100TerminalColorValue colorValue = {
         .red = c->foregroundColor,
@@ -3135,19 +3305,59 @@ BOOL iTermDecodeKittyUnicodePlaceholder(const screen_char_t *c,
         .blue = c->fgBlue,
         .mode = c->foregroundColorMode
     };
-    unsigned int imageID = VT100TerminalColorValueToKittyImageNumber(colorValue, imageMSB);
-    unsigned int placementID = ea.hasUnderlineColor ? VT100TerminalColorValueToKittyImageNumber(ea.underlineColor, 0) : 0;
-
-    *info = (iTermKittyUnicodePlaceholderInfo) {
-        .row = coord.y,
-        .column = coord.x,
-        .imageID = imageID,
+    const unsigned int imageIDLowBits = VT100TerminalColorValueToKittyImageNumber(colorValue, 0);
+    const unsigned int placementID = ea.hasUnderlineColor ? VT100TerminalColorValueToKittyImageNumber(ea.underlineColor, 0) : 0;
+    // A row, column or most significant byte of -1 was not given. As in kitty, the cell
+    // continues the previous cell's run when it is in the next column, has the same image id
+    // and placement id, and each of these is either not given or agrees with the previous cell.
+    // Those not given are then taken from the previous cell, the column being one more. A cell
+    // that starts a run takes 0 for each one not given.
+    const BOOL continues = (scanner->previousColumn >= 0 &&
+                            column == scanner->previousColumn + 1 &&
+                            imageIDLowBits == scanner->previousImageIDLowBits &&
+                            placementID == scanner->previousPlacementID &&
+                            (coord.y == -1 || coord.y == scanner->previousImageRow) &&
+                            (coord.x == -1 || coord.x == scanner->previousImageColumn + 1) &&
+                            (imageMSB == -1 || imageMSB == scanner->previousImageMSB));
+    if (continues) {
+        coord = VT100GridCoordMake(scanner->previousImageColumn + 1, scanner->previousImageRow);
+        imageMSB = scanner->previousImageMSB;
+    } else {
+        coord = VT100GridCoordMake(MAX(0, coord.x), MAX(0, coord.y));
+        imageMSB = MAX(0, imageMSB);
+    }
+    scanner->previousColumn = column;
+    scanner->previousImageIDLowBits = imageIDLowBits;
+    scanner->previousPlacementID = placementID;
+    scanner->previousImageRow = coord.y;
+    scanner->previousImageColumn = coord.x;
+    scanner->previousImageMSB = imageMSB;
+    *cell = (iTermKittyPlaceholderCell) {
+        .imageRow = coord.y,
+        .imageColumn = coord.x,
+        .imageID = VT100TerminalColorValueToKittyImageNumber(colorValue, imageMSB),
         .placementID = placementID,
-        .runLength = state->runLength
+        .startsRun = !continues
     };
-    DLog(@"Decoded kitty unicode placeholder: imageID=%u (0x%x) placementID=%u row=%d col=%d runLength=%d",
-         imageID, imageID, placementID, coord.y, coord.x, state->runLength);
     return YES;
+}
+
+void iTermKittyPlaceholderScannerAddCellsBefore(iTermKittyPlaceholderScanner *scanner,
+                                                const screen_char_t *line,
+                                                int column,
+                                                id<iTermExternalAttributeIndexReading> eaIndex) {
+    if (column <= 0 || !line[column].image || !line[column].virtualPlaceholder) {
+        return;
+    }
+    // Only an unbroken sequence of placeholder cells can be part of the same run.
+    int start = column;
+    while (start > 0 && line[start - 1].image && line[start - 1].virtualPlaceholder) {
+        start -= 1;
+    }
+    for (int i = start; i < column; i++) {
+        iTermKittyPlaceholderCell cell;
+        iTermKittyPlaceholderScannerAddCell(scanner, &line[i], eaIndex[i], i, &cell);
+    }
 }
 
 - (BOOL)zippy {
@@ -3390,39 +3600,180 @@ BOOL iTermDecodeKittyUnicodePlaceholder(const screen_char_t *c,
 
 - (BOOL)haveAnyImagesUnderText {
     return [_kittyImageDraws anyWithBlock:^BOOL(iTermKittyImageDraw *draw) {
-        return draw.zIndex <= 0;
+        if (draw.virtual) {
+            // A virtual placement's image is drawn in its Unicode placeholders during the text
+            // pass, after all of the backgrounds, not in the image layers. One with a z-index of
+            // 0 or less still selects the split background drawing that images under the text
+            // use.
+            return draw.zIndex <= 0;
+        }
+        return [iTermKittyImageLayers layerForZIndex:draw.zIndex] != iTermKittyImageLayerOverText;
     }];
 }
 
-- (void)drawKittyImagesInRange:(iTermSignedRange)zIndexRange virtualOffset:(CGFloat)virtualOffset {
-    DLog(@"drawKittyImagesInRange: zIndexRange=[%ld, %ld) virtualOffset=%f draws.count=%lu",
-         (long)zIndexRange.minValue, (long)zIndexRange.halfOpenUpperBound, virtualOffset, (unsigned long)_kittyImageDraws.count);
-    [_kittyImageDraws enumerateObjectsUsingBlock:^(iTermKittyImageDraw * _Nonnull draw, NSUInteger idx, BOOL * _Nonnull stop) {
-        if (draw.virtual) {
-            // These are drawn in unicode placeholders.
-            DLog(@"  draw[%lu]: skipping virtual draw imageID=%u", (unsigned long)idx, draw.imageID);
-            return;
+- (void)setKittyImageDraws:(NSArray<iTermKittyImageDraw *> *)kittyImageDraws {
+    _kittyImageDraws = [kittyImageDraws copy];
+    _kittyPlaceholderDrawIndex = _kittyImageDraws.count ? [[iTermKittyPlaceholderDrawIndex alloc] initWithDraws:_kittyImageDraws] : nil;
+    _positionedKittyImageDraws = _kittyImageDraws;
+}
+
+// Gives the draws relative to a virtual placement their place for this frame, from the Unicode
+// placeholder cells of the visible lines. All of them are scanned, not just those being drawn,
+// because such a draw can be far from its placeholders. Nothing is scanned when no draw needs it.
+- (void)positionKittyImageDrawsForVisibleLines:(NSRange)visibleLines {
+    const CGFloat scale = self.isRetina ? 2.0 : 1.0;
+    _positionedKittyImageDraws =
+        [iTermKittyPlaceholderAnchors positionedDraws:_kittyImageDraws ?: @[]
+                                                index:_kittyPlaceholderDrawIndex
+                                             cellSize:NSMakeSize(_cellSize.width * scale, _cellSize.height * scale)
+                                                lines:visibleLines
+                              totalScrollbackOverflow:_totalScrollbackOverflow
+                                                width:_gridSize.width
+                                                 line:^const screen_char_t *(int line) {
+            return [self lineAtIndex:line isFirst:nil];
         }
-        if (!iTermSignedRangeContainsValue(zIndexRange, draw.zIndex)) {
-            DLog(@"  draw[%lu]: skipping, zIndex=%d not in range", (unsigned long)idx, draw.zIndex);
-            return;
-        }
-        DLog(@"  draw[%lu]: drawing imageID=%u (0x%x) zIndex=%d", (unsigned long)idx, draw.imageID, draw.imageID, draw.zIndex);
+                                   externalAttributes:^id<iTermExternalAttributeIndexReading>(int line) {
+            return [self.delegate drawingHelperExternalAttributesOnLine:line];
+        }];
+}
+
+- (void)drawKittyImagesInLayer:(iTermKittyImageLayer)layer virtualOffset:(CGFloat)virtualOffset {
+    // Virtual placements are not included: they are drawn in their Unicode placeholders.
+    NSArray<iTermKittyImageDraw *> *draws = [iTermKittyImageLayers drawsInLayer:layer
+                                                                      fromDraws:_positionedKittyImageDraws ?: @[]];
+    DLog(@"drawKittyImagesInLayer: layer=%ld virtualOffset=%f drawing %lu of %lu draws",
+         (long)layer, virtualOffset, (unsigned long)draws.count, (unsigned long)_kittyImageDraws.count);
+    for (iTermKittyImageDraw *draw in draws) {
+        DLog(@"  drawing imageID=%u (0x%x) zIndex=%d", draw.imageID, draw.imageID, draw.zIndex);
         [self drawKittyImage:draw virtualOffset:virtualOffset];
+    }
+}
+
+// The draws in `layer` whose images reach into `rect`, or nil when there are none. Nothing is
+// allocated when there are no kitty images.
+- (NSArray<iTermKittyImageDraw *> *)kittyImageDrawsInLayer:(iTermKittyImageLayer)layer
+                                          intersectingRect:(NSRect)rect {
+    if (_positionedKittyImageDraws.count == 0) {
+        return nil;
+    }
+    NSArray<iTermKittyImageDraw *> *draws = [iTermKittyImageLayers drawsInLayer:layer
+                                                                      fromDraws:_positionedKittyImageDraws];
+    NSArray<iTermKittyImageDraw *> *result = [draws filteredArrayUsingBlock:^BOOL(iTermKittyImageDraw *draw) {
+        return NSIntersectsRect([self legacyDestinationForKittyImageDraw:draw], rect);
     }];
+    return result.count ? result : nil;
+}
+
+// `from` moved toward `to` by `fraction`, component by component in extended sRGB. The extended
+// space keeps a color outside sRGB, such as a saturated Display P3 color, from being clamped.
+// The ends of the fade match the GPU renderer exactly; it mixes in the screen's color space, so
+// on a Display P3 screen the colors between them may differ slightly.
+static NSColor *iTermColorMovedTowardColor(NSColor *from, NSColor *to, CGFloat fraction) {
+    NSColorSpace *space = [NSColorSpace extendedSRGBColorSpace];
+    NSColor *a = [from colorUsingColorSpace:space];
+    NSColor *b = [to colorUsingColorSpace:space];
+    if (!a || !b) {
+        return to;
+    }
+    CGFloat ca[4];
+    CGFloat cb[4];
+    [a getComponents:ca];
+    [b getComponents:cb];
+    CGFloat mixed[4];
+    for (int i = 0; i < 4; i++) {
+        mixed[i] = ca[i] + (cb[i] - ca[i]) * fraction;
+    }
+    return [NSColor colorWithColorSpace:space components:mixed count:4];
+}
+
+// Draws what comes next at full opacity, even while a fading cursor has lowered the current
+// context's alpha. Callers save and restore the graphics state around it.
+static void iTermSetFullOpacityInCurrentContext(void) {
+    CGContextSetAlpha([[NSGraphicsContext currentContext] CGContext], 1.0);
+}
+
+// Whether the cursor's character may be drawn in the cursor's cell with the colors the text pass
+// uses there, which happens whenever the cursor fades.
+- (BOOL)needsCursorCellBackgroundColors {
+    return _cursorSmoothBlink;
+}
+
+// Draws `draws` again, only inside `rect`, over what a cursor painted there. The images are
+// drawn at full opacity even while a fading cursor has lowered the context's alpha, which is
+// restored afterwards.
+- (void)drawKittyImageDraws:(NSArray<iTermKittyImageDraw *> *)draws
+                     inRect:(NSRect)rect
+              virtualOffset:(CGFloat)virtualOffset {
+    [NSGraphicsContext saveGraphicsState];
+    iTermSetFullOpacityInCurrentContext();
+    iTermRectClip(rect, virtualOffset);
+    for (iTermKittyImageDraw *draw in draws) {
+        [self drawKittyImage:draw virtualOffset:virtualOffset];
+    }
+    [NSGraphicsContext restoreGraphicsState];
+}
+
+// Whether a kitty image in the layer kitty stacks over `part` overlaps the exact rect that part
+// of the cursor is drawn in. A rect that only shares an edge with an image does not count; the
+// GPU renderer uses the same rule. The password key is not a cursor part.
+- (BOOL)kittyImageCoversCursorPart:(iTermKittyCursorPart)part {
+    if (_positionedKittyImageDraws.count == 0 || _passwordInput) {
+        return NO;
+    }
+    const VT100GridCoord coord = [self coordinateByTransformingScreenCoordinateForRTL:_cursorCoord];
+    if (coord.y < 0 || coord.y >= _gridSize.height) {
+        return NO;
+    }
+    const NSRect rect = [self cursorRectWithoutUpdatingFindCursorForCoord:coord logicalColumn:_cursorCoord.x];
+    iTermCursor *cursor = [iTermCursor cursorOfType:_cursorType];
+    NSRect partRect = rect;
+    switch (part) {
+        case iTermKittyCursorPartFilledBox:
+        case iTermKittyCursorPartHollowBox:
+            break;
+        case iTermKittyCursorPartShadow:
+            partRect = [cursor shadowRectForCursorRect:rect];
+            break;
+        case iTermKittyCursorPartOutline:
+            // The outline is half a point wide, just outside the cursor.
+            partRect = NSInsetRect([cursor frameForSolidRectangle:rect], -0.5, -0.5);
+            break;
+    }
+    return [self kittyImageDrawsInLayer:[iTermKittyCursorLayering lowestLayerOverPart:part]
+                       intersectingRect:partRect] != nil;
+}
+
+// Whether the cell under the cursor is a kitty Unicode placeholder.
+- (BOOL)cursorCellIsKittyPlaceholder {
+    return [self cellIsKittyPlaceholderAt:_cursorCoord];
+}
+
+// Whether the cell at screen coordinate `coord`, whose x is a logical column (an index into the
+// line's characters, before any reordering of a bidi line), is a kitty Unicode placeholder.
+- (BOOL)cellIsKittyPlaceholderAt:(VT100GridCoord)coord {
+    if (!_kittyPlaceholderDrawIndex) {
+        // There are no kitty images, so no placeholder shows one.
+        return NO;
+    }
+    if (coord.x < 0 || coord.x >= _gridSize.width || coord.y < 0 || coord.y >= _gridSize.height) {
+        return NO;
+    }
+    const screen_char_t *line = [self lineAtScreenIndex:coord.y];
+    return line[coord.x].image && line[coord.x].virtualPlaceholder;
+}
+
+// Where `draw`'s image goes in this view.
+- (NSRect)legacyDestinationForKittyImageDraw:(iTermKittyImageDraw *)draw {
+    return [iTermKittyImageDraw legacyDestinationForFrame:draw.destinationFrame
+                                                    scale:self.isRetina ? 2.0 : 1.0
+                                               sideMargin:[iTermPreferences sideMargins]
+                                 scrollbackOverflowHeight:self.cellSize.height * self.totalScrollbackOverflow];
 }
 
 - (void)drawKittyImage:(iTermKittyImageDraw *)draw virtualOffset:(CGFloat)virtualOffset {
     DLog(@"drawKittyImage: imageID=%u (0x%x) destFrame=%@ sourceFrame=%@",
          draw.imageID, draw.imageID, NSStringFromRect(draw.destinationFrame), NSStringFromRect(draw.sourceFrame));
-    NSRect destination = draw.destinationFrame;
-    if (self.isRetina) {
-        destination.origin.x /= 2;
-        destination.origin.y /= 2;
-        destination.size.width /= 2;
-        destination.size.height /= 2;
-    }
-    destination.origin.y -= self.cellSize.height * self.totalScrollbackOverflow;
+    NSRect destination = [self legacyDestinationForKittyImageDraw:draw];
     if (!NSIntersectsRect(destination, _scrollViewDocumentVisibleRect)) {
         DLog(@"drawKittyImage: skipping, destination %@ does not intersect visible rect %@",
              NSStringFromRect(destination), NSStringFromRect(_scrollViewDocumentVisibleRect));
@@ -3494,6 +3845,17 @@ iTermKittyPlaceholderDrawInstructions iTermKittyPlaceholderDrawInstructionsCreat
                                                                                                 VT100GridCoord sourceCoord,
                                                                                                 NSPoint point,
                                                                                                 CGFloat virtualOffset) {
+    return iTermKittyPlaceholderDrawInstructionsForSpan(sourceFrame, placementSize, cellSize, sourceCoord,
+                                                       VT100GridSizeMake(1, 1), point, virtualOffset);
+}
+
+iTermKittyPlaceholderDrawInstructions iTermKittyPlaceholderDrawInstructionsForSpan(NSRect sourceFrame,
+                                                                                   VT100GridSize placementSize,
+                                                                                   NSSize cellSize,
+                                                                                   VT100GridCoord sourceCoord,
+                                                                                   VT100GridSize span,
+                                                                                   NSPoint point,
+                                                                                   CGFloat virtualOffset) {
     iTermKittyPlaceholderDrawInstructions result = { 0 };
     result.valid = NO;
 
@@ -3512,65 +3874,30 @@ iTermKittyPlaceholderDrawInstructions iTermKittyPlaceholderDrawInstructionsCreat
                                                                                  sourceImageSize:sourceFrame.size];
     const NSRect sourceRect = [iTermTextDrawingHelper sourceRectangleForKittyPlaceholderAtSourceCoord:sourceCoord
                                                                                        sourceCellSize:sourceCellSize
+                                                                                                 span:span
                                                                                         placementSize:placementSize
                                                                                              cellSize:cellSize
                                                                                           sourceFrame:sourceFrame];
-    // A cell in the letterbox padding around the image maps to a source rect that extends past the
+    // A span in the letterbox padding around the image maps to a source rect that extends past the
     // source frame. Clip it, or a cropped placement draws the neighboring part of the image there.
     // The dest rect shrinks in proportion. Both rects have their origin at the bottom.
     const NSRect clippedSourceRect = NSIntersectionRect(sourceRect, sourceFrame);
     if (clippedSourceRect.size.width <= 0 || clippedSourceRect.size.height <= 0) {
-        DLog(@"iTermKittyPlaceholderDrawInstructionsCreate: returning invalid - cell is entirely padding");
+        DLog(@"iTermKittyPlaceholderDrawInstructionsCreate: returning invalid - span is entirely padding");
         return result;
     }
-    const CGFloat xScale = cellSize.width / sourceRect.size.width;
-    const CGFloat yScale = cellSize.height / sourceRect.size.height;
+    const CGFloat xScale = cellSize.width / sourceCellSize.width;
+    const CGFloat yScale = cellSize.height / sourceCellSize.height;
     const NSRect destRect = NSMakeRect((NSMinX(clippedSourceRect) - NSMinX(sourceRect)) * xScale,
                                        (NSMinY(clippedSourceRect) - NSMinY(sourceRect)) * yScale,
                                        clippedSourceRect.size.width * xScale,
                                        clippedSourceRect.size.height * yScale);
 
     result.valid = YES;
-    result.translation = NSMakePoint(point.x, point.y + cellSize.height - virtualOffset);
+    result.translation = NSMakePoint(point.x, point.y + span.height * cellSize.height - virtualOffset);
     result.destRect = destRect;
     result.sourceRect = clippedSourceRect;
     return result;
-}
-
-iTermKittyImageDraw *iTermFindKittyImageDrawForVirtualPlaceholder(NSArray<iTermKittyImageDraw *> *draws,
-                                                                  unsigned int placementID,
-                                                                  unsigned int imageID) {
-    DLog(@"Looking for virtual placeholder: placementID=%u imageID=%u (0x%x) in %lu draws",
-         placementID, imageID, imageID, (unsigned long)draws.count);
-    if (gDebugLogging) {
-        for (iTermKittyImageDraw *element in draws) {
-            DLog(@"  Available draw: placementID=%u imageID=%u (0x%x) placementSize=%@ virtual=%@",
-                 element.placementID, element.imageID, element.imageID,
-                 VT100GridSizeDescription(element.placementSize),
-                 element.virtual ? @"YES" : @"NO");
-        }
-    }
-    // A Unicode placeholder always refers to a virtual placement, so only ever match virtual
-    // placements here; a non-virtual placement of the same image (which is drawn directly at its own
-    // screen position) must never be picked up by a placeholder cell. Issue 13028.
-    iTermKittyImageDraw *draw = nil;
-    if (placementID != 0) {
-        // Look up by placement ID when specified. Placement ids are unique per image, not globally,
-        // so the image id must match too; otherwise a placement of a different image that happens to
-        // reuse this placement id could be returned.
-        draw = [draws it_objectPassingTest:^BOOL(iTermKittyImageDraw *element, NSUInteger index, BOOL *stop) {
-            return element.virtual && element.placementID == placementID && element.imageID == imageID;
-        }];
-        DLog(@"Looked up by placementID, found: %@", draw);
-    }
-    if (!draw) {
-        // Look up placement by image ID. Must include a size.
-        draw = [draws it_objectPassingTest:^BOOL(iTermKittyImageDraw *element, NSUInteger index, BOOL *stop) {
-            return element.virtual && element.imageID == imageID && element.placementSize.width > 0 && element.placementSize.height > 0;
-        }];
-        DLog(@"Looked up by imageID, found: %@", draw);
-    }
-    return draw;
 }
 
 - (void)drawKittyImageInPlaceholderWithCoord:(VT100GridCoord)sourceCoord
@@ -3582,9 +3909,7 @@ iTermKittyImageDraw *iTermFindKittyImageDrawForVirtualPlaceholder(NSArray<iTermK
     DLog(@"drawKittyImageInPlaceholderWithCoord: sourceCoord=(%d,%d) destCoord=(%d,%d) point=%@ imageID=%u (0x%x) placementID=%u",
          sourceCoord.x, sourceCoord.y, destCoord.x, destCoord.y, NSStringFromPoint(point), imageID, imageID, placementID);
     // Look up the placement
-    iTermKittyImageDraw *draw = iTermFindKittyImageDrawForVirtualPlaceholder(_kittyImageDraws,
-                                                                             placementID,
-                                                                             imageID);
+    iTermKittyImageDraw *draw = [_kittyPlaceholderDrawIndex drawForImageID:imageID placementID:placementID];
     if (!draw) {
         DLog(@"drawKittyImageInPlaceholderWithCoord: NO DRAW FOUND for imageID=%u placementID=%u", imageID, placementID);
         return;
@@ -3625,6 +3950,7 @@ iTermKittyImageDraw *iTermFindKittyImageDrawForVirtualPlaceholder(NSArray<iTermK
 
 + (NSRect)sourceRectangleForKittyPlaceholderAtSourceCoord:(VT100GridCoord)sourceCoord
                                            sourceCellSize:(NSSize)sourceCellSize
+                                                     span:(VT100GridSize)span
                                             placementSize:(VT100GridSize)placementSize
                                                  cellSize:(NSSize)cellSize
                                               sourceFrame:(NSRect)sourceFrame {
@@ -3658,11 +3984,11 @@ iTermKittyImageDraw *iTermFindKittyImageDrawForVirtualPlaceholder(NSArray<iTermK
 
     // sourceFrame has its origin at the bottom of the image, while adjustedSourceY counts down from
     // the top of the source frame.
-    const NSRect sourceRect = NSMakeRect(adjustedSourceX + sourceFrame.origin.x,
-                                         sourceFrame.origin.y + imageSize.height - adjustedSourceY - sourceCellSize.height,
-                                         sourceCellSize.width,
-                                         sourceCellSize.height);
-    return sourceRect;
+    const CGFloat height = span.height * sourceCellSize.height;
+    return NSMakeRect(adjustedSourceX + sourceFrame.origin.x,
+                      sourceFrame.origin.y + imageSize.height - adjustedSourceY - height,
+                      span.width * sourceCellSize.width,
+                      height);
 }
 
 // origin is the first location onscreen
@@ -4016,7 +4342,7 @@ iTermKittyImageDraw *iTermFindKittyImageDrawForVirtualPlaceholder(NSArray<iTermK
 
 - (NSRect)cursorFrameForSolidRectangle {
     const VT100GridCoord coord = [self coordinateByTransformingScreenCoordinateForRTL:_cursorCoord];
-    const iTermCursorInfo cursorInfo = [self cursorInfoForCoord:coord];
+    const iTermCursorInfo cursorInfo = [self cursorInfoForCoord:coord logicalColumn:_cursorCoord.x];
     return [[iTermCursor cursorOfType:_cursorType] frameForSolidRectangle:cursorInfo.rect];
 }
 
@@ -4060,7 +4386,27 @@ typedef struct {
     screen_char_t screenChar;
 } iTermCursorInfo;
 
-- (iTermCursorInfo)cursorInfoForCoord:(VT100GridCoord)cursorCoord {
+// `cursorCoord` is where the cursor is displayed and `logicalColumn` is the column of its cell in
+// the line as it is stored. They differ on a line with right-to-left text.
+- (iTermCursorInfo)cursorInfoForCoord:(VT100GridCoord)cursorCoord logicalColumn:(int)logicalColumn {
+    const iTermCursorInfo info = [self cursorInfoWithoutUpdatingFindCursorForCoord:cursorCoord
+                                                                     logicalColumn:logicalColumn];
+    // Update the "find cursor" view.
+    [self.delegate drawingHelperUpdateFindCursorView];
+    return info;
+}
+
+// The cursor's rect at `cursorCoord`, covering both cells when the character at `logicalColumn`
+// is double width.
+- (NSRect)cursorRectWithoutUpdatingFindCursorForCoord:(VT100GridCoord)cursorCoord logicalColumn:(int)logicalColumn {
+    return [self cursorInfoWithoutUpdatingFindCursorForCoord:cursorCoord logicalColumn:logicalColumn].rect;
+}
+
+// The rect is at `cursorCoord`, where the cursor is displayed. The character, which decides
+// whether the rect is two cells wide, is read at `logicalColumn`, because the line is stored in
+// logical order.
+- (iTermCursorInfo)cursorInfoWithoutUpdatingFindCursorForCoord:(VT100GridCoord)cursorCoord
+                                                 logicalColumn:(int)logicalColumn {
     // Get the character that's under the cursor.
     const screen_char_t *theLine;
     const int absoluteLine = cursorCoord.y + _numberOfScrollbackLines;
@@ -4071,13 +4417,10 @@ typedef struct {
     }
     iTermImmutableMetadata metadata = [self.delegate drawingHelperMetadataOnLine:absoluteLine];
     BOOL isDoubleWidth;
-    screen_char_t screenChar = [self charForCursorAtColumn:cursorCoord.x
+    screen_char_t screenChar = [self charForCursorAtColumn:logicalColumn
                                                     inLine:theLine
                                              lineAttribute:metadata.lineAttribute
                                                doubleWidth:&isDoubleWidth];
-
-    // Update the "find cursor" view.
-    [self.delegate drawingHelperUpdateFindCursorView];
 
     // Get the color of the cursor.
     NSRect rect = [self dumbFrameForCursorAt:cursorCoord];
@@ -4118,33 +4461,19 @@ typedef struct {
               virtualOffset:(CGFloat)virtualOffset {
     DLog(@"drawCursor:%@", @(outline));
 
-    // Update the last time the cursor moved. A move makes
-    // cursorBlinkConditionActive return NO for the next half second, which
-    // resets the fade cycle so the cursor is solid immediately rather than
-    // fading in at the new location.
-    NSTimeInterval now = [NSDate timeIntervalSinceReferenceDate];
-    if (!VT100GridCoordEquals(_cursorCoord, _oldCursorPosition)) {
-        _lastTimeCursorMoved = now;
-    }
-
-    // For smooth blink we draw the cursor even when it is blinked out (using a
-    // reduced alpha) and skip drawing only once it has fully faded away. The
-    // alpha covers the whole cursor (box fill plus inverted glyph) via
-    // CGContextSetAlpha, and the shadow via cursor.fadeAlpha.
-    CGFloat alpha = 1.0;
-    BOOL draw;
-    if (_cursorSmoothBlink) {
-        alpha = [self cursorBlinkFadeAlphaForBlinking:[self cursorBlinkConditionActive]];
-        draw = (alpha > 0.001) && [self shouldDrawCursorConsideringBlink:NO];
-    } else {
-        draw = [self shouldDrawCursor];
-    }
+    // With smooth blink the cursor is drawn at the fade alpha via CGContextSetAlpha, and the
+    // shadow via cursor.fadeAlpha. A block cursor's character is drawn at full opacity in a color
+    // between its displayed color and the cursor's text color by the fade alpha (see
+    // -drawFadingCursorCharacterAt:doubleWidth:cursorTextColor:fillColor:virtualOffset:).
+    const CGFloat alpha = _frameCursorFadeAlpha;
+    const BOOL draw = _frameCursorDrawn;
 
     iTermCursor *cursor = nil;
     if (draw) {
         cursor = [iTermCursor cursorOfType:_cursorType];
         cursor.delegate = self;
         cursor.fadeAlpha = alpha;
+        _cursorFadeAlpha = alpha;
 
         CGContextRef ctx = NULL;
         const BOOL fading = (alpha < 1.0);
@@ -4152,6 +4481,10 @@ typedef struct {
             ctx = [[NSGraphicsContext currentContext] CGContext];
             CGContextSaveGState(ctx);
             CGContextSetAlpha(ctx, alpha);
+            // A fading cursor is mixed with what is already drawn under it (the cell's
+            // background, a cursor guide, a badge, a background image), as in the GPU renderer.
+            // With the copy operation it would replace those pixels with see-through ones.
+            [[NSGraphicsContext currentContext] setCompositingOperation:NSCompositingOperationSourceOver];
         }
         NSRect rect = [self reallyDrawCursor:cursor
                              backgroundColor:cursorBackgroundColor
@@ -4185,10 +4518,59 @@ typedef struct {
         if (fading) {
             CGContextRestoreGState(ctx);
         }
+        _cursorFadeAlpha = 1.0;
+        _cursorCharacterOverOpaqueText = NO;
+        _cursorFadeRedone = NO;
     }
 
-    _oldCursorPosition = _cursorCoord;
     return cursor;
+}
+
+// Decides once for the frame whether the cursor is drawn, with which smooth blink alpha, and
+// whether its cell is left out of the text pass. All three depend on the time, so deciding again
+// later in the frame could give the cursor a different answer from the one the text pass was
+// drawn for.
+- (void)prepareCursorForFrame {
+    // A move makes cursorBlinkConditionActive return NO for the next half second, which resets
+    // the fade cycle so the cursor is solid immediately rather than fading in at the new
+    // location.
+    if (!VT100GridCoordEquals(_cursorCoord, _oldCursorPosition)) {
+        _lastTimeCursorMoved = [NSDate timeIntervalSinceReferenceDate];
+    }
+    _oldCursorPosition = _cursorCoord;
+
+    if (_cursorSmoothBlink) {
+        // For smooth blink the cursor is drawn even when it is blinked out (using a reduced
+        // alpha) and is skipped only once it has fully faded away.
+        _frameCursorFadeAlpha = [self cursorBlinkFadeAlphaForBlinking:[self cursorBlinkConditionActive]];
+        _frameCursorDrawn = (_frameCursorFadeAlpha > 0.001) && [self shouldDrawCursorConsideringBlink:NO];
+    } else {
+        _frameCursorFadeAlpha = 1.0;
+        _frameCursorDrawn = [self shouldDrawCursor];
+    }
+    // iTermBoxCursor fills the cell only in a focused view, and the password key image replaces
+    // the cursor. The cursor draws its cell's line again over the fill, an empty cell included,
+    // so the text pass leaves the cell out and what reaches into it is drawn once.
+    _cursorCellLeftOutForFade = NO;
+    if (_frameCursorDrawn &&
+        _frameCursorFadeAlpha < 1.0 &&
+        _cursorType == CURSOR_BOX &&
+        [self isFocused] &&
+        !_passwordInput) {
+        // The cursor is drawn on a screen cell, which on a line with right-to-left text shows a
+        // character from another logical column. That character decides what color it fades
+        // from.
+        const VT100GridCoord coord = [self coordinateByTransformingScreenCoordinateForRTL:_cursorCoord];
+        const iTermCursorInfo info = [self cursorInfoWithoutUpdatingFindCursorForCoord:coord
+                                                                         logicalColumn:_cursorCoord.x];
+        const int row = coord.y + _numberOfScrollbackLines;
+        iTermBidiDisplayInfo *bidiInfo = [self.delegate drawingHelperBidiInfoForLine:row];
+        _leftOutCursorCellLogicalColumn = [iTermBidiDisplayInfo logicalColumnForVisualColumn:coord.x info:bidiInfo];
+        _cursorCellLeftOutForFade = (_leftOutCursorCellLogicalColumn >= 0 &&
+                                     _leftOutCursorCellLogicalColumn < _gridSize.width);
+        const int width = info.isDoubleWidth ? 2 : 1;
+        _leftOutCursorCellRect = [self rectForCoordRange:VT100GridCoordRangeMake(coord.x, row, coord.x + width, row + 1)];
+    }
 }
 
 - (NSColor *)blockCursorFillColorRespectingSmartSelection {
@@ -4247,6 +4629,10 @@ typedef struct {
     return VT100GridCoordMake(bidiInfo.lut[screenCoord.x], screenCoord.y);
 }
 
+- (CGFloat)potentialHDRHeadroom {
+    return _delegate.enclosingScrollView.window.screen.maximumPotentialExtendedDynamicRangeColorComponentValue;
+}
+
 - (NSRect)reallyDrawCursor:(iTermCursor *)cursor
            backgroundColor:(NSColor *)backgroundColor
                         at:(VT100GridCoord)nominalCursorCoord
@@ -4254,7 +4640,11 @@ typedef struct {
                    outline:(BOOL)outline
              virtualOffset:(CGFloat)virtualOffset {
     const VT100GridCoord cursorCoord = coordIsLogical ? [self coordinateByTransformingScreenCoordinateForRTL:nominalCursorCoord] : nominalCursorCoord;
-    const iTermCursorInfo cursorInfo = [self cursorInfoForCoord:cursorCoord];
+    _cursorCellBackgroundColor = backgroundColor;
+    // On a line with right-to-left text the cursor is displayed at another column than its cell
+    // is stored at. The box goes where it is displayed; its character is the cell's own.
+    const iTermCursorInfo cursorInfo = [self cursorInfoForCoord:cursorCoord
+                                                  logicalColumn:coordIsLogical ? nominalCursorCoord.x : cursorCoord.x];
     NSColor *cursorColor = [self cursorColorWithOutline:outline];
 
     // The HDR cursor hint forces a bright HDR-white cursor when it applies (the
@@ -4278,7 +4668,7 @@ typedef struct {
         // window backing can show values above 1.0 even while the *current*
         // headroom API reports 1.0. Potential reflects the panel's capability;
         // the display tonemaps whatever we draw down to what it can show.
-        const CGFloat headroom = _delegate.enclosingScrollView.window.screen.maximumPotentialExtendedDynamicRangeColorComponentValue;
+        const CGFloat headroom = [self potentialHDRHeadroom];
         if ([iTermCursor shouldUseHDRCursorOnBackground:[self defaultBackgroundColor]
                                          profileEnabled:self.hdrCursorEnabled
                                       potentialHeadroom:headroom]) {
@@ -4327,7 +4717,11 @@ typedef struct {
         cursorTextColor = [NSColor it_colorInDefaultColorSpaceWithRed:0 green:0 blue:0 alpha:1];
     }
     cursor.hdrComponentValue = hdrComponentValue;
-    _drawBoldCursorCharacter = hdrCursor;
+    // The character is bold only while the cursor, as drawn at its Smooth Blink alpha, is
+    // brighter than white. The GPU renderer asks the same question with the same inputs.
+    _drawBoldCursorCharacter = (hdrCursor &&
+                                [iTermHDRCursorBoldCharacter isBoldForComponentValue:hdrComponentValue
+                                                                           fadeAlpha:_cursorFadeAlpha]);
     // When the HDR hint applies we force a full-white fill (see above), so smart
     // cursor color must be suppressed here too: otherwise the box cursor would
     // pick a smart background color and then get boosted past white, and the
@@ -4387,7 +4781,7 @@ static CGRect iTermHDRTextGlyphBounds(CTFontRef font,
 // Decides once per draw whether to brighten text and by how much, with the same
 // rule and inputs as the GPU renderer (see iTermMetalPerFrameState).
 - (void)updateHDRTextGain {
-    const CGFloat potentialEDR = _delegate.enclosingScrollView.window.screen.maximumPotentialExtendedDynamicRangeColorComponentValue;
+    const CGFloat potentialEDR = [self potentialHDRHeadroom];
     _hdrTextHeadroom = MAX(1.0, potentialEDR);
     _hdrTextGain = iTermHDRTextGain(_hdrTextBrightness,
                                     _hdrTextEnabled,
@@ -4627,14 +5021,14 @@ static CGRect iTermHDRTextGlyphBounds(CTFontRef font,
     // Draw the regular cursor only if there's not an IME open as it draws its
     // own cursor. Also, it must be not blinked-out, and it must be within the expected bounds of
     // the screen (which is just a sanity check, really).
-    BOOL result = (![self hasMarkedText] &&
-                   _isCursorVisible &&
-                   shouldShowCursor &&
-                   column <= width &&
-                   column >= 0 &&
-                   row >= 0 &&
-                   row < height &&
-                   !copyMode);
+    BOOL result = [iTermRegularCursorVisibility regularCursorIsVisible:(![self hasMarkedText] &&
+                                                                        _isCursorVisible &&
+                                                                        shouldShowCursor &&
+                                                                        column <= width &&
+                                                                        column >= 0 &&
+                                                                        row >= 0 &&
+                                                                        row < height)
+                                                            inCopyMode:copyMode];
     DLog(@"shouldDrawCursor: hasMarkedText=%d, isCursorVisible=%d, showCursor=%d, column=%d, row=%d"
          @"width=%d, height=%d, copyMode=%@. Result=%@",
          (int)[self hasMarkedText], (int)_isCursorVisible, (int)shouldShowCursor, column, row,
@@ -4905,18 +5299,283 @@ static CGRect iTermHDRTextGlyphBounds(CTFontRef font,
                                                  }];
 }
 
+// When a kitty image is at the cursor, or the cell is a Unicode placeholder whose image is
+// drawn with its character, a fading block cursor must leave that image drawn once, at full
+// opacity, over the cell's background mixed toward the cursor's color, with the character over
+// it as the GPU renderer draws it: opaque, in a color between its displayed color and the
+// cursor's text color, both by the fade alpha. This renderer draws the whole cursor at the fade
+// alpha, so then the fill is redone here with the copy operation in the mixed color (the cursor
+// then applies its HDR boost again, at the fade alpha, as the GPU renderer scales its HDR white).
+- (BOOL)cursorRefillRect:(NSRect)rect
+               fillColor:(NSColor *)fillColor
+           virtualOffset:(CGFloat)virtualOffset {
+    _cursorFadeRedone = (_cursorFadeAlpha < 1.0 &&
+                         _positionedKittyImageDraws.count > 0 &&
+                         ([self kittyImageDrawsInLayer:iTermKittyImageLayerUnderText intersectingRect:rect] ||
+                          [self kittyImageDrawsInLayer:iTermKittyImageLayerOverText intersectingRect:rect] ||
+                          [self cellIsKittyPlaceholderAt:_cursorCoord]));
+    if (!_cursorFadeRedone) {
+        return NO;
+    }
+    [NSGraphicsContext saveGraphicsState];
+    iTermSetFullOpacityInCurrentContext();
+    [[iTermKittyCursorLayering colorByDrawingColor:fillColor
+                                         withAlpha:_cursorFadeAlpha
+                                         overColor:_cursorCellBackgroundColor ?: [NSColor clearColor]] set];
+    // The copy operation keeps the mixed color's alpha, as for any cell in a transparent window.
+    iTermRectFillUsingOperation(rect, NSCompositingOperationCopy, virtualOffset);
+    [NSGraphicsContext restoreGraphicsState];
+    return YES;
+}
+
+// kitty draws a block cursor as its cell's background color, so the images with z from
+// INT32_MIN / 2 to -1, drawn between the backgrounds and the text, cover it. Images with z
+// below INT32_MIN / 2 are under the cells' backgrounds and stay under the cursor. After a refill
+// for a fading cursor (see -cursorRefillRect:...), the character is drawn opaque in the colors it
+// is displayed with; the cursor then draws its character at the fade alpha over that copy, and
+// the two mix to the GPU renderer's color.
+- (void)cursorDrawContentBetweenFillAndCharacterAt:(VT100GridCoord)coord
+                                       doubleWidth:(BOOL)doubleWidth
+                                            inRect:(NSRect)rect
+                                         fillColor:(NSColor *)fillColor
+                                     virtualOffset:(CGFloat)virtualOffset {
+    NSArray<iTermKittyImageDraw *> *draws =
+        [self kittyImageDrawsInLayer:[iTermKittyCursorLayering lowestLayerOverPart:iTermKittyCursorPartFilledBox]
+                    intersectingRect:rect];
+    if (draws) {
+        [self drawKittyImageDraws:draws inRect:rect virtualOffset:virtualOffset];
+    }
+    if (_cursorFadeRedone) {
+        [NSGraphicsContext saveGraphicsState];
+        iTermSetFullOpacityInCurrentContext();
+        [self drawCharacterInItsDisplayedColorsAt:coord doubleWidth:doubleWidth virtualOffset:virtualOffset];
+        [NSGraphicsContext restoreGraphicsState];
+        _cursorCharacterOverOpaqueText = YES;
+    }
+}
+
+// kitty draws the images with z of 0 or more after all of the cells, cursor included.
+- (void)cursorDrawContentOverCursorInRect:(NSRect)rect
+                            virtualOffset:(CGFloat)virtualOffset {
+    NSArray<iTermKittyImageDraw *> *draws = [self kittyImageDrawsInLayer:iTermKittyImageLayerOverText
+                                                        intersectingRect:rect];
+    if (draws) {
+        [self drawKittyImageDraws:draws inRect:rect virtualOffset:virtualOffset];
+    }
+}
+
+// Draws the character at `coord` as the text pass displays it: its own colors, the selection's
+// text color when it is selected, find matches and minimum contrast against its cell's
+// background.
+- (void)drawCharacterInItsDisplayedColorsAt:(VT100GridCoord)coord
+                                doubleWidth:(BOOL)doubleWidth
+                              virtualOffset:(CGFloat)virtualOffset {
+    const int row = coord.y + _numberOfScrollbackLines;
+    NSIndexSet *selectedIndexes = [_selection selectedIndexesIncludingTabFillersInAbsoluteLine:row + _totalScrollbackOverflow] ?: [NSIndexSet indexSet];
+    // Selection indexes are logical columns, like the cursor's own coordinate.
+    [self drawCharacterAt:coord
+              doubleWidth:doubleWidth
+            overrideColor:nil
+          backgroundColor:_cursorCellUnprocessedBackgroundColor
+ processedBackgroundColor:_cursorCellProcessedBackgroundColorForText
+               bgselected:[selectedIndexes containsIndex:_cursorCoord.x]
+          selectedIndexes:selectedIndexes
+                  matches:[_delegate drawingHelperMatchesOnLine:row]
+              cursorStyle:NO
+            virtualOffset:virtualOffset];
+}
+
 - (void)cursorDrawCharacterAt:(VT100GridCoord)coord
                   doubleWidth:(BOOL)doubleWidth
                 overrideColor:(NSColor *)overrideColor
                       context:(CGContextRef)ctx
               backgroundColor:(NSColor *)backgroundColor
                 virtualOffset:(CGFloat)virtualOffset {
+    if (_cursorCharacterOverOpaqueText && [self cellIsKittyPlaceholderAt:_cursorCoord]) {
+        // The copy drawn under this character already drew the placeholder's image, whose
+        // character is blank. Drawing it again would draw a translucent image twice.
+        return;
+    }
+    if ([self cursorCharacterFadesInPlace]) {
+        [self drawFadingCursorCharacterAt:coord
+                              doubleWidth:doubleWidth
+                          cursorTextColor:overrideColor
+                                fillColor:backgroundColor
+                            virtualOffset:virtualOffset];
+        return;
+    }
+    [self drawCharacterAt:coord
+              doubleWidth:doubleWidth
+            overrideColor:overrideColor
+          backgroundColor:backgroundColor
+ processedBackgroundColor:backgroundColor
+               bgselected:NO
+          selectedIndexes:nil
+                  matches:nil
+              cursorStyle:YES
+            virtualOffset:virtualOffset];
+}
+
+// Whether the character on the block cursor being drawn is the one the text pass left out of
+// its cell for a fade (see -prepareCursorForFrame), which the cursor then draws once.
+- (BOOL)cursorCharacterFadesInPlace {
+    return _cursorCellLeftOutForFade && _cursorFadeAlpha < 1.0 && !_cursorCharacterOverOpaqueText;
+}
+
+// While a block cursor fades with Smooth Blink, the GPU renderer draws the character in its cell
+// once, in a color between the character's displayed color and the cursor's text color by the
+// fade alpha, over the cell's background mixed toward the cursor's color. The text pass left
+// the cell out, and the fill is drawn at the fade alpha, so here the character is drawn once,
+// at full opacity, in that color, as the character on a cursor that does not fade is drawn.
+// At alpha 1 that is the character on a steady cursor, and as the alpha nears 0 it becomes the
+// character as the text pass draws it, against the same background.
+- (void)drawFadingCursorCharacterAt:(VT100GridCoord)coord
+                        doubleWidth:(BOOL)doubleWidth
+                    cursorTextColor:(NSColor *)cursorTextColor
+                          fillColor:(NSColor *)fillColor
+                      virtualOffset:(CGFloat)virtualOffset {
+    NSColor *displayedColor = [self displayedTextColorOfCursorCell] ?: cursorTextColor;
+    // Thin strokes are decided against what is under the glyph: the cell's background mixed
+    // toward the fill by the fade alpha. At alpha 1 that is what the character on a cursor that
+    // does not fade is decided against (the fill, or nothing for a smart cursor, which counts as
+    // black), and near alpha 0 the cell's background, as in the text pass. The HDR text gain is
+    // decided against the cell's own background instead (see
+    // -hdrTextGainForFadingCursorCharacterWithTextGain:).
+    NSColor *fill = fillColor ?: [NSColor colorWithSRGBRed:0 green:0 blue:0 alpha:1];
+    NSColor *under = (_cursorCellProcessedBackgroundColorForText ?
+                      iTermColorMovedTowardColor(_cursorCellProcessedBackgroundColorForText, fill, _cursorFadeAlpha) :
+                      fill);
+    [NSGraphicsContext saveGraphicsState];
+    iTermSetFullOpacityInCurrentContext();
+    [self drawCharacterAt:coord
+              doubleWidth:doubleWidth
+            overrideColor:iTermColorMovedTowardColor(displayedColor, cursorTextColor, _cursorFadeAlpha)
+          backgroundColor:under
+ processedBackgroundColor:under
+               bgselected:NO
+          selectedIndexes:nil
+                  matches:nil
+              cursorStyle:YES
+            virtualOffset:virtualOffset];
+    [NSGraphicsContext restoreGraphicsState];
+}
+
+// The color the text pass draws the character at the cursor in: its own color, or the
+// selection's or a find match's text color, processed for minimum contrast, faint text and
+// dimming against its cell's background, as the attributed string builder chooses it. Nil when
+// the builder gives the cell no text color.
+- (NSColor *)displayedTextColorOfCursorCell {
+    int x = _leftOutCursorCellLogicalColumn;
+    if (x < 0 || x >= _gridSize.width) {
+        return nil;
+    }
+    const int row = _cursorCoord.y + _numberOfScrollbackLines;
+    BOOL isFirst = NO;
+    const screen_char_t *line = [self lineAtIndex:row isFirst:&isFirst];
+    // The offscreen command line's buffer holds exactly its own length, which can be shorter than
+    // the grid, so it is padded to cover every cell read here: the cursor's cell and the one after
+    // it, which the builder reads.
+    NS_VALID_UNTIL_END_OF_SCOPE ScreenCharArray *padded = nil;
+    if (isFirst) {
+        padded = [_offscreenCommandLine.characters paddedToAtLeastLength:_gridSize.width + 1];
+        line = padded.line;
+    }
+    if (x > 0 && ScreenCharIsDWC_RIGHT(line[x])) {
+        x -= 1;
+    }
+    NSColor *color = [self textColorFromBuilderForCell:x inLine:line row:row];
+    if (color) {
+        return color;
+    }
+    // The attributed string builder gives no text color to an empty cell or to a plain space,
+    // because it draws nothing there, nor to a concealed letter or a blinking one in the phase
+    // where it is hidden. The part of a neighbor's glyph that reaches into such a cell is still
+    // drawn in its text color, as the GPU renderer draws it, so ask for the color of a visible
+    // ordinary letter with the cell's other attributes in its place.
+    const int copiedCells = x + 2;
+    screen_char_t lineWithLetter[copiedCells];
+    memcpy(lineWithLetter, line, sizeof(screen_char_t) * copiedCells);
+    lineWithLetter[x].code = 'x';
+    lineWithLetter[x].complexChar = NO;
+    lineWithLetter[x].invisible = NO;
+    lineWithLetter[x].blink = NO;
+    return [self textColorFromBuilderForCell:x inLine:lineWithLetter row:row];
+}
+
+// The text color the attributed string builder gives the cell at `x` of `line`, which is the line
+// at `row`, or nil when it gives the cell none. It reads the cells up to the one after `x`.
+- (NSColor *)textColorFromBuilderForCell:(int)x
+                                  inLine:(const screen_char_t *)line
+                                     row:(int)row {
+    const long long absoluteRow = row + _totalScrollbackOverflow;
+    iTermImmutableMetadata metadata = [self.delegate drawingHelperMetadataOnLine:row];
+    // Selection indexes are logical columns, like the column of the character shown.
+    NSIndexSet *selectedIndexes = _selection.hasSelection ? [_selection selectedIndexesIncludingTabFillersInAbsoluteLine:absoluteRow] : nil;
+    CTVector(CGFloat) positions;
+    CTVectorCreate(&positions, 2);
+    NSArray<id<iTermAttributedString>> *strings =
+        [_attributedStringBuilder attributedStringsForLine:line
+                                                  bidiInfo:nil
+                                        externalAttributes:iTermImmutableMetadataGetExternalAttributesIndex(metadata)
+                                                     range:NSMakeRange(x, 1)
+                                           hasSelectedText:[selectedIndexes containsIndex:x]
+                                           selectedIndexes:selectedIndexes
+                                           backgroundColor:_cursorCellUnprocessedBackgroundColor
+                                            forceTextColor:nil
+                                                  colorRun:nil
+                                               findMatches:[_delegate drawingHelperMatchesOnLine:row]
+                                           underlinedRange:[self underlinedRangeOnLine:absoluteRow]
+                                                 positions:&positions];
+    CTVectorDestroy(&positions);
+    id<iTermAttributedString> string = strings.firstObject;
+    NSDictionary *attributes = nil;
+    if ([string isKindOfClass:[NSAttributedString class]]) {
+        NSAttributedString *attributedString = (NSAttributedString *)string;
+        attributes = attributedString.length > 0 ? [attributedString attributesAtIndex:0 effectiveRange:nil] : nil;
+    } else if ([string isKindOfClass:[iTermCheapAttributedString class]]) {
+        attributes = ((iTermCheapAttributedString *)string).attributes;
+    }
+    CGColorRef color = (__bridge CGColorRef)attributes[(__bridge NSString *)kCTForegroundColorAttributeName];
+    return color ? [NSColor colorWithCGColor:color] : nil;
+}
+
+// Draws the character at `coord` clipped to its cell. With `cursorStyle` it is the character on
+// a filled cursor: drawn in the cursor's text color, bold while an HDR cursor is brighter than
+// white, and mixed with a copy drawn under it while the cursor fades over a kitty image. On a
+// cursor that does not fade in place it is not HDR text; on a block cursor fading in place its
+// HDR text gain grows as the cursor fades out (see
+// -hdrTextGainForFadingCursorCharacterWithTextGain:), as in the GPU renderer.
+- (void)drawCharacterAt:(VT100GridCoord)coord
+            doubleWidth:(BOOL)doubleWidth
+          overrideColor:(NSColor *)overrideColor
+        backgroundColor:(NSColor *)backgroundColor
+processedBackgroundColor:(NSColor *)processedBackgroundColor
+             bgselected:(BOOL)bgselected
+        selectedIndexes:(NSIndexSet *)selectedIndexes
+                matches:(NSData *)matches
+            cursorStyle:(BOOL)cursorStyle
+          virtualOffset:(CGFloat)virtualOffset {
     NSGraphicsContext *context = [NSGraphicsContext currentContext];
+    CGContextRef ctx = [context CGContext];
     [context saveGraphicsState];
-    // The character on a filled cursor takes the cursor's text color and is not
-    // HDR text, as in the GPU renderer.
+    if (cursorStyle && _cursorCharacterOverOpaqueText) {
+        // Some glyph paths draw with the context's compositing operation, which is copy here. A
+        // copy of the character in its own colors is already drawn opaque under this one, so
+        // source-over makes the two mix.
+        context.compositingOperation = NSCompositingOperationSourceOver;
+    }
+    // The character on a filled cursor takes the cursor's text color. On a cursor that does not
+    // fade in place it is not HDR text; on a block cursor fading in place its gain grows as the
+    // cursor fades out (see -hdrTextGainForFadingCursorCharacterWithTextGain:), as in the GPU
+    // renderer.
     const CGFloat savedHDRTextGain = _hdrTextGain;
-    _hdrTextGain = 1;
+    const BOOL savedGainDecided = _hdrTextGainDecidedForCursorCell;
+    if (cursorStyle) {
+        _hdrTextGain = ([self cursorCharacterFadesInPlace] ?
+                        [self hdrTextGainForFadingCursorCharacterWithTextGain:savedHDRTextGain] :
+                        1);
+        _hdrTextGainDecidedForCursorCell = YES;
+    }
 
     int row = coord.y + _numberOfScrollbackLines;
     int width = doubleWidth ? 2 : 1;
@@ -4930,15 +5589,18 @@ static CGRect iTermHDRTextGlyphBounds(CTFontRef font,
     const BOOL rtlFound = metadata.rtlFound;
     id<iTermExternalAttributeIndexReading> eaIndex = iTermImmutableMetadataGetExternalAttributesIndex(metadata);
 
-    // For an HDR cursor, draw the character bold so it stays legible over the
-    // much-brighter-than-white block. Copy the line and set the bold bit on the
+    // While an HDR cursor is brighter than white, draw the character bold so it stays legible
+    // over the bright block (see -reallyDrawCursor:...). Copy the line and set the bold bit on the
     // cursor cell (and its double-width partner) rather than mutating in place:
     // `line` points into the data source's buffer (or, for the offscreen command
     // line, a padded ScreenCharArray) that other code may read, so an in-place
     // set/restore is not safe. This is an O(width) copy per frame while an HDR box
     // cursor is visible, which is acceptable for one cursor row.
     screen_char_t *boldLine = NULL;
-    if (_drawBoldCursorCharacter && coord.x >= 0 && coord.x < _gridSize.width) {
+    // `coord` is where the cursor is displayed. The line is stored in logical order, so the
+    // cursor's own cell is at its logical column, which differs on a line with right-to-left text.
+    const int boldColumn = _cursorCoord.x;
+    if (cursorStyle && _drawBoldCursorCharacter && boldColumn >= 0 && boldColumn < _gridSize.width) {
         // A normal grid line is exactly _gridSize.width wide and its backing
         // ScreenCharArray is valid through the continuation cell at
         // [_gridSize.width], so copying width + 1 is safe. The offscreen command
@@ -4958,8 +5620,12 @@ static CGRect iTermHDRTextGlyphBounds(CTFontRef font,
             source = padded.line;
             count = MIN(count, (size_t)padded.length);
         }
-        boldLine = ScreenCharLineCopyWithBoldCursorCell(source, count, coord.x, width == 2);
-        line = boldLine;
+        // Bolding an empty cell or a plain space changes nothing, so the copy is skipped then.
+        if ((size_t)boldColumn < count &&
+            ScreenCharBoldCanChangeDrawing(source[boldColumn], eaIndex[boldColumn].url != nil)) {
+            boldLine = ScreenCharLineCopyWithBoldCursorCell(source, count, boldColumn, width == 2);
+            line = boldLine;
+        }
     }
 
     [self constructAndDrawRunsForLine:line
@@ -4969,12 +5635,12 @@ static CGRect iTermHDRTextGlyphBounds(CTFontRef font,
                     displayLineNumber:row
                               inRange:NSMakeRange(0, _gridSize.width)
                       startingAtPoint:NSMakePoint([iTermPreferences sideMargins], row * _cellSize.height)
-                           bgselected:NO
-                      selectedIndexes:nil
+                           bgselected:bgselected
+                      selectedIndexes:selectedIndexes
                               bgColor:backgroundColor
-             processedBackgroundColor:backgroundColor
+             processedBackgroundColor:processedBackgroundColor
                              colorRun:nil
-                              matches:nil
+                              matches:matches
                        forceTextColor:overrideColor
                               context:ctx
                         virtualOffset:virtualOffset
@@ -4984,7 +5650,25 @@ static CGRect iTermHDRTextGlyphBounds(CTFontRef font,
         free(boldLine);
     }
     _hdrTextGain = savedHDRTextGain;
+    _hdrTextGainDecidedForCursorCell = savedGainDecided;
     [context restoreGraphicsState];
+}
+
+// The HDR text gain for the character on a block cursor fading in place. Whether it may be boosted
+// is decided against the cell's own background, as -drawMultipartAttributedString:... decides
+// it for the same character without a cursor (where a run with no background color counts as
+// dark), so the decision does not change during the fade.
+- (CGFloat)hdrTextGainForFadingCursorCharacterWithTextGain:(CGFloat)textGain {
+    NSColor *background = [_cursorCellProcessedBackgroundColorForText colorUsingColorSpace:[NSColorSpace genericRGBColorSpace]];
+    // With no background color every component reads as 0, so the cell counts as black.
+    const CGFloat components[3] = {
+        background.redComponent,
+        background.greenComponent,
+        background.blueComponent
+    };
+    return [iTermHDRTextUnderFadingCursor gainForTextGain:textGain
+                                                fadeAlpha:_cursorFadeAlpha
+                                           cellBackground:components];
 }
 
 + (BOOL)cursorUsesBackgroundColorForScreenChar:(screen_char_t)screenChar

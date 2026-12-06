@@ -8,6 +8,7 @@
 #import "iTermScriptHistory.h"
 
 #import "DebugLogging.h"
+#import "iTerm2SharedARC-Swift.h"
 #import "iTermAPIServer.h"
 #import "iTermAPIHelper.h"
 #import "iTermUserDefaults.h"
@@ -24,11 +25,9 @@ NSString *const iTermScriptHistoryEntryFieldKey = @"field";
 NSString *const iTermScriptHistoryEntryFieldLogsValue = @"logs";
 NSString *const iTermScriptHistoryEntryFieldRPCValue = @"rpc";
 
-static NSDateFormatter *gScriptHistoryDateFormatter;
-
 @implementation iTermScriptHistoryEntry {
     NSMutableArray<NSString *> *_logLines;
-    NSMutableArray<NSString *> *_callEntries;
+    NSMutableArray<iTermScriptHistoryCall *> *_calls;
     // Open API connections using this entry's key. See -connectionDidOpenWithPIDs:.
     NSInteger _openConnections;
     // Set by -trackProcess: for a process iTerm2 launched, until it exits.
@@ -121,15 +120,7 @@ static NSDateFormatter *gScriptHistoryDateFormatter;
         _isRunning = YES;
 
         _logLines = [NSMutableArray array];
-        _callEntries = [NSMutableArray array];
-        static dispatch_once_t onceToken;
-        dispatch_once(&onceToken, ^{
-            gScriptHistoryDateFormatter = [[NSDateFormatter alloc] init];
-            gScriptHistoryDateFormatter.dateFormat =
-            [NSDateFormatter dateFormatFromTemplate:@"Ld jj:mm:ssSSS"
-                                            options:0
-                                             locale:[NSLocale currentLocale]];
-        });
+        _calls = [NSMutableArray array];
         [self updateObservers];
     }
     return self;
@@ -154,11 +145,11 @@ static NSDateFormatter *gScriptHistoryDateFormatter;
     if (_isRunning && !_observingMessages) {
         _observingMessages = YES;
         [center addObserver:self
-                   selector:@selector(apiServerDidReceiveMessage:)
+                   selector:@selector(logAPIMessage:)
                        name:iTermAPIServerDidReceiveMessage
                      object:_identifier];
         [center addObserver:self
-                   selector:@selector(apiServerWillSendMessage:)
+                   selector:@selector(logAPIMessage:)
                        name:iTermAPIServerWillSendMessage
                      object:_identifier];
     } else if (!_isRunning && _observingMessages) {
@@ -202,35 +193,40 @@ static NSDateFormatter *gScriptHistoryDateFormatter;
     [[NSNotificationCenter defaultCenter] removeObserver:self];
 }
 
-- (void)apiServerDidReceiveMessage:(NSNotification *)notification {
-    ITMClientOriginatedMessage *request = notification.userInfo[@"request"];
-    [self addClientOriginatedRPC:[request.description stringByAppendingString:@"\n"]];
-}
-
-- (void)apiServerWillSendMessage:(NSNotification *)notification {
-    ITMServerOriginatedMessage *message = notification.userInfo[@"message"];
-    [self addServerOriginatedRPC:[message.description stringByAppendingString:@"\n"]];
+- (void)logAPIMessage:(NSNotification *)notification {
+    const BOOL fromClient = [notification.name isEqualToString:iTermAPIServerDidReceiveMessage];
+    NSData *data = notification.userInfo[@"data"];
+    if (data) {
+        [self addCall:[[iTermScriptHistoryCall alloc] initWithData:data fromClient:fromClient]];
+        return;
+    }
+    GPBMessage *message = notification.userInfo[fromClient ? @"request" : @"message"];
+    if (!message) {
+        DLog(@"Skipping Script Console call for %@ because both the payload and the message are missing", notification.name);
+        return;
+    }
+    DLog(@"Logging Script Console call for %@ without a payload", notification.name);
+    [self addCall:[[iTermScriptHistoryCall alloc] initWithUnserializableMessage:message fromClient:fromClient]];
 }
 
 - (void)addOutput:(NSString *)output completion:(void (^)(void))completion {
     [self appendLogs:output completion:completion];
 }
 
-- (void)addClientOriginatedRPC:(NSString *)rpc {
-    NSString *string = [NSString stringWithFormat:@"Script → iTerm2 %@:\n%@\n", [gScriptHistoryDateFormatter stringFromDate:[NSDate date]], rpc];
-    [self appendCalls:string];
-    [[NSNotificationCenter defaultCenter] postNotificationName:iTermScriptHistoryEntryDidChangeNotification
-                                                        object:self
-                                                      userInfo:@{ iTermScriptHistoryEntryDelta: string,
-                                                                  iTermScriptHistoryEntryFieldKey: iTermScriptHistoryEntryFieldRPCValue }];
+- (NSArray<NSString *> *)callEntries {
+    return [_calls mapWithBlock:^NSString *(iTermScriptHistoryCall *call) {
+        return call.text;
+    }];
 }
 
-- (void)addServerOriginatedRPC:(NSString *)rpc {
-    NSString *string = [NSString stringWithFormat:@"Script ← iTerm2 %@:\n%@\n", [gScriptHistoryDateFormatter stringFromDate:[NSDate date]], rpc];
-    [self appendCalls:string];
+- (void)addCall:(iTermScriptHistoryCall *)call {
+    [_calls addObject:call];
+    while (_calls.count > 100) {
+        [_calls removeObjectAtIndex:0];
+    }
     [[NSNotificationCenter defaultCenter] postNotificationName:iTermScriptHistoryEntryDidChangeNotification
                                                         object:self
-                                                      userInfo:@{ iTermScriptHistoryEntryDelta: string,
+                                                      userInfo:@{ iTermScriptHistoryEntryDelta: call,
                                                                   iTermScriptHistoryEntryFieldKey: iTermScriptHistoryEntryFieldRPCValue }];
 }
 
@@ -330,7 +326,7 @@ static NSDateFormatter *gScriptHistoryDateFormatter;
         completion();
         return;
     }
-    NSString *timestamp = [gScriptHistoryDateFormatter stringFromDate:[NSDate date]];
+    NSString *timestamp = [iTermScriptHistoryCall timestampForDate:[NSDate date]];
 
     static dispatch_queue_t queue;
     static dispatch_once_t onceToken;
@@ -417,13 +413,6 @@ static NSDateFormatter *gScriptHistoryDateFormatter;
                                                       userInfo:@{ iTermScriptHistoryEntryDelta: delta,
                                                                   iTermScriptHistoryEntryFieldKey: iTermScriptHistoryEntryFieldLogsValue }];
     completion();
-}
-
-- (void)appendCalls:(NSString *)delta {
-    [_callEntries addObject:delta];
-    while (_callEntries.count > 100) {
-        [_callEntries removeObjectAtIndex:0];
-    }
 }
 
 @end

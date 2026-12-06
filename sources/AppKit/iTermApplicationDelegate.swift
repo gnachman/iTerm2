@@ -241,3 +241,12 @@ extension iTermApplicationDelegate {
         CockpitWindowController.shared.showAndFocusCommand()
     }
 }
+
+@objc
+extension iTermApplicationDelegate {
+    // Only so this validates the Window menu's Move Selected Tabs to New Window
+    // item when no terminal window is in the responder chain (see
+    // -validateMenuItem:). It is never enabled here, so this never runs.
+    @IBAction func moveSelectedTabsToNewWindow(_ sender: Any?) {
+    }
+}

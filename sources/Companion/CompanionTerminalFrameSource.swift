@@ -64,12 +64,54 @@ final class CompanionTerminalFrameSource: CompanionLiveFrameSource {
 
     /// Any visual change: grid content (screenContentsLastChangedAt, bumped under
     /// every renderer) OR a redraw request that does not change content, such as a
-    /// selection or cursor change (lastRedrawRequestedAt).
+    /// selection or cursor change (lastRedrawRequestedAt), OR a change tick()
+    /// found in a session that is not on screen.
     var contentLastChangedAt: TimeInterval {
-        max(session.screenContentsLastChangedAt, session.view?.lastRedrawRequestedAt ?? 0)
+        max(session.screenContentsLastChangedAt,
+            session.view?.lastRedrawRequestedAt ?? 0,
+            detachedContentLastChangedAt)
     }
 
+    /// When tick() last saw the visible content of a detached session change.
+    private var detachedContentLastChangedAt: TimeInterval = 0
+    /// What tick() last saw in a detached session, to detect changes.
+    private var lastDetachedState: DetachedState?
+
+    /// What a detached session's stream depends on. A change to cell contents
+    /// (a spinner redrawing in place, say) shows up only in the count, since
+    /// the per-line generations advance only while the per-row draw cache is
+    /// on. Merges do not mark the cursor moving as a change, so it is compared
+    /// separately.
+    private struct DetachedState: Equatable {
+        var syncedContentChangeCount: UInt
+        var cursorX: Int32
+        var cursorY: Int32
+    }
+
+    /// A session that is not on screen (a workgroup peer that another peer is
+    /// showing in place of, or a buried session) has its textview's data source
+    /// and delegate detached, and the textview's refresh, which is what syncs the
+    /// screen with the mutation thread and reports changes, does nothing. Without
+    /// this the stream would show the content as of when the session was hidden
+    /// forever, e.g. a blank screen for a Code Review peer started from the phone.
+    /// So sync it here, and find changes by what the syncs brought in. Any sync
+    /// counts, not just this one, since the mutation thread can request its own.
     func tick() {
+        guard let textview = session.textview, textview.dataSource == nil else {
+            lastDetachedState = nil
+            return
+        }
+        // Keeps the scrollback overflow for the textview to apply when the
+        // session is shown again, like -[PTYSession sync].
+        _ = session.syncCheckingTriggers(.none, resetOverflow: false)
+        let screen = session.screen
+        let state = DetachedState(syncedContentChangeCount: screen.syncedContentChangeCount,
+                                  cursorX: screen.cursorX(),
+                                  cursorY: screen.cursorY())
+        if state != lastDetachedState {
+            lastDetachedState = state
+            detachedContentLastChangedAt = NSDate.it_timeSinceBoot()
+        }
     }
 
     func renderCurrentScreen() -> CGImage? {

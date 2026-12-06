@@ -105,8 +105,10 @@ class ClaudeCodeOnboarding: NSObject {
         didSet {
             if currentStep == .showPagesInBrowser {
                 // Someone who has seen the step was offered the feature, so
-                // the announcement for earlier installs shouldn't offer it again.
+                // the announcement for earlier installs shouldn't offer it
+                // again, nor stay up if it's already showing or queued.
                 iTermUserDefaults.claudeCodeBrowserNavigationOffered = true
+                ClaudeCodeBrowserNavigation.withdrawOffer()
             }
         }
     }

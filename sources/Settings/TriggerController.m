@@ -8,24 +8,19 @@
 #import "TriggerController.h"
 
 #import "AlertTrigger.h"
-#import "AnnotateTrigger.h"
-#import "BellTrigger.h"
 #import "BounceTrigger.h"
-#import "CaptureTrigger.h"
 #import "CoprocessTrigger.h"
 #import "DebugLogging.h"
 #import "FutureMethods.h"
 #import "iTermAddTriggerViewController.h"
 #import "iTermUserNotificationTrigger.h"
 #import "HighlightTrigger.h"
-#import "iTermSetTitleTrigger.h"
 #import "ITAddressBookMgr.h"
 #import "iTermFunctionCallTextFieldDelegate.h"
 #import "iTermHighlightLineTrigger.h"
 #import "iTermProfilePreferences.h"
 #import "iTermRPCTrigger.h"
 #import "iTerm2SharedARC-Swift.h"
-#import "iTermShellPromptTrigger.h"
 #import "MarkTrigger.h"
 #import "NSArray+iTerm.h"
 #import "NSColor+iTerm.h"
@@ -38,10 +33,6 @@
 #import "PasswordTrigger.h"
 #import "ProfileModel.h"
 #import "ScriptTrigger.h"
-#import "SendTextTrigger.h"
-#import "SetDirectoryTrigger.h"
-#import "SetHostnameTrigger.h"
-#import "StopTrigger.h"
 #import "iTermHyperlinkTrigger.h"
 #import "Trigger.h"
 #import <ColorPicker/ColorPicker.h>
@@ -852,48 +843,67 @@ NSString *const kStatusTextComboBoxIdentifier = @"kStatusTextComboBoxIdentifier"
         return container;
     }
     if ([trigger paramIsComboBoxAndTwoColorWells]) {
-        NSView *container = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, size.width, size.height)];
-        CGFloat x = 4;
+        // Three rows: the status text, then each color well on its own line
+        // with its label, so long translations of any of them have room.
+        const CGFloat kRowHeight = 25;
+        const CGFloat kRowSpacing = 6;
+        const CGFloat kWellWidth = 30;
+        const CGFloat kWellHeight = 21;
+        const CGFloat kLabelSpacing = 6;
+        const CGFloat kLeftMargin = 4;
+        const CGFloat height = kRowHeight * 3 + kRowSpacing * 2;
+        NSView *container = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, size.width, height)];
 
-        // Combo box for status text
-        NSComboBox *comboBox = [[NSComboBox alloc] initWithFrame:NSMakeRect(x, 0, 100, size.height)];
+        // Status text, on the top row. Containers aren't flipped, so the top
+        // row has the largest y.
+        NSComboBox *comboBox = [[NSComboBox alloc] initWithFrame:NSMakeRect(kLeftMargin,
+                                                                            height - kRowHeight,
+                                                                            size.width - kLeftMargin,
+                                                                            kRowHeight)];
         comboBox.usesDataSource = NO;
         comboBox.completes = YES;
         comboBox.editable = YES;
         comboBox.identifier = kStatusTextComboBoxIdentifier;
-        for (NSString *item in [trigger comboBoxItems]) {
+        NSArray<NSString *> *items = [trigger comboBoxItems];
+        for (NSString *item in items) {
             [comboBox addItemWithObjectValue:item];
         }
+        comboBox.numberOfVisibleItems = MAX(comboBox.numberOfVisibleItems, (NSInteger)items.count);
         NSString *comboValue = [trigger comboBoxValueInParam:value];
         comboBox.stringValue = comboValue ?: @"";
         comboBox.target = receiver;
         comboBox.action = @selector(parameterPopUpButtonDidChange:);
         comboBox.delegate = (id)receiver;
+        comboBox.autoresizingMask = NSViewWidthSizable;
         [container addSubview:comboBox];
-        x += 100 + 6;
 
-        // Dot color well
-        const CGFloat kWellWidth = 30;
-        NSTextField *label = [self labelWithString:NSLocalizedStringWithDefaultValue(@"Triggers.LabelDot", nil, [NSBundle mainBundle], @"Dot:", @"Label for the status dot color well of a trigger") origin:NSMakePoint(x, 0)];
-        [container addSubview:label];
-        x += label.frame.size.width;
+        NSTextField *dotLabel = [self labelWithString:NSLocalizedStringWithDefaultValue(@"Triggers.LabelDot", nil, [NSBundle mainBundle], @"Dot:", @"Label for the status dot color well of a trigger") origin:NSZeroPoint];
+        NSTextField *textLabel = [self labelWithString:NSLocalizedStringWithDefaultValue(@"Triggers.LabelText", nil, [NSBundle mainBundle], @"Text:", @"Label for the text color well of a trigger") origin:NSZeroPoint];
+        // Line the wells up in a column after the wider label.
+        const CGFloat wellX = kLeftMargin + MAX(NSWidth(dotLabel.frame), NSWidth(textLabel.frame)) + kLabelSpacing;
 
-        CPKColorWell *well = wellFactory(NSMakeRect(x, 0, kWellWidth, size.height),
-                                         [trigger textColorInParam:value]);
-        well.identifier = kTextColorWellIdentifier;
-        [container addSubview:well];
-        x += kWellWidth + 6;
+        CPKColorWell *dotWell = wellFactory(NSMakeRect(wellX, 0, kWellWidth, kWellHeight),
+                                            [trigger textColorInParam:value]);
+        dotWell.identifier = kTextColorWellIdentifier;
+        CPKColorWell *textWell = wellFactory(NSMakeRect(wellX, 0, kWellWidth, kWellHeight),
+                                             [trigger backgroundColorInParam:value]);
+        textWell.identifier = kBackgroundColorWellIdentifier;
 
-        // Status text color well
-        label = [self labelWithString:NSLocalizedStringWithDefaultValue(@"Triggers.LabelText", nil, [NSBundle mainBundle], @"Text:", @"Label for the text color well of a trigger") origin:NSMakePoint(x, 0)];
-        [container addSubview:label];
-        x += label.frame.size.width;
-
-        well = wellFactory(NSMakeRect(x, 0, kWellWidth, size.height),
-                           [trigger backgroundColorInParam:value]);
-        well.identifier = kBackgroundColorWellIdentifier;
-        [container addSubview:well];
-
+        const CGFloat dotRowY = kRowHeight + kRowSpacing;
+        const CGFloat textRowY = 0;
+        NSArray *rows = @[ @[ dotLabel, dotWell, @(dotRowY) ],
+                           @[ textLabel, textWell, @(textRowY) ] ];
+        for (NSArray *row in rows) {
+            NSTextField *label = row[0];
+            NSView *well = row[1];
+            const CGFloat rowY = [row[2] doubleValue];
+            [label setFrameOrigin:NSMakePoint(kLeftMargin,
+                                              rowY + round((kRowHeight - NSHeight(label.frame)) / 2))];
+            [well setFrameOrigin:NSMakePoint(wellX,
+                                             rowY + round((kRowHeight - kWellHeight) / 2))];
+            [container addSubview:label];
+            [container addSubview:well];
+        }
         return container;
     }
     if ([trigger paramIsSettingPicker]) {
@@ -1366,6 +1376,7 @@ NSString *const kStatusTextComboBoxIdentifier = @"kStatusTextComboBoxIdentifier"
         NSString *value = [comboBox objectValueOfSelectedItem] ?: comboBox.stringValue;
         id parameter = [triggerObj paramByReplacingComboBoxValue:value
                                                         inParam:triggerDictionary[kTriggerParameterKey]];
+        [TriggerController updateColorWellsBesideComboBox:comboBox trigger:triggerObj param:parameter];
         if (parameter) {
             triggerDictionary[kTriggerParameterKey] = parameter;
         } else {
@@ -1407,6 +1418,7 @@ NSString *const kStatusTextComboBoxIdentifier = @"kStatusTextComboBoxIdentifier"
     Trigger *triggerObj = [self triggerWithAction:triggerDictionary[kTriggerActionKey]];
     id parameter = [triggerObj paramByReplacingComboBoxValue:value
                                                     inParam:triggerDictionary[kTriggerParameterKey]];
+    [TriggerController updateColorWellsBesideComboBox:comboBox trigger:triggerObj param:parameter];
     if (parameter) {
         triggerDictionary[kTriggerParameterKey] = parameter;
     } else {

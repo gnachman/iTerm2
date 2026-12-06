@@ -11,7 +11,6 @@
 #import "iTerm2SharedARC-Swift.h"
 #import "iTermAdvancedSettingsModel.h"
 #import "iTermEncoderAdapter.h"
-#import "iTermCapturedOutputMark.h"
 #import "iTermColorMap.h"
 #import "iTermExternalAttributeIndex.h"
 #import "iTermGCD.h"
@@ -1882,7 +1881,9 @@ ofCapturedOutput:(id<CapturedOutputReading>)capturedOutput
         [_mutableState.primaryGrid markAllCharsDirty:YES updateTimestamps:NO];
         [_mutableState.altGrid markAllCharsDirty:YES updateTimestamps:NO];
     }
-    [_state mergeFrom:_mutableState];
+    if ([_state mergeFrom:_mutableState]) {
+        _syncedContentChangeCount += 1;
+    }
 
     // This is important during resizing since the search buffer has to be kept in lockstep with the readonly line buffer.
     [self updateSearchBuffer:YES];
@@ -1901,6 +1902,20 @@ ofCapturedOutput:(id<CapturedOutputReading>)capturedOutput
                            checkTriggers:(VT100ScreenTriggerCheckType)checkTriggers
                            resetOverflow:(BOOL)resetOverflow
                             mutableState:(VT100ScreenMutableState *)mutableState {
+    return [self synchronizeWithConfig:sourceConfig
+                                expect:maybeExpect
+                         checkTriggers:checkTriggers
+                         resetOverflow:resetOverflow
+                          mutableState:mutableState
+                   afterApplyingConfig:nil];
+}
+
+- (VT100SyncResult)synchronizeWithConfig:(VT100MutableScreenConfiguration *)sourceConfig
+                                  expect:(iTermExpect *)maybeExpect
+                           checkTriggers:(VT100ScreenTriggerCheckType)checkTriggers
+                           resetOverflow:(BOOL)resetOverflow
+                            mutableState:(VT100ScreenMutableState *)mutableState
+                     afterApplyingConfig:(void (^ NS_NOESCAPE)(VT100ScreenMutableState *mutableState))afterConfig {
     if (_sharedStateCount > 0) {
         DLog(@"Short-circuiting sync because there is shared state between threads.\n%@", [NSThread callStackSymbols]);
         return (VT100SyncResult) {
@@ -1940,6 +1955,9 @@ ofCapturedOutput:(id<CapturedOutputReading>)capturedOutput
         DLog(@"update expect");
         [mutableState updateExpectFrom:maybeExpect];
     }
+    if (afterConfig) {
+        afterConfig(mutableState);
+    }
     const int overflow = [mutableState scrollbackOverflow];
     if (resetOverflow) {
         [mutableState resetScrollbackOverflow];
@@ -1948,7 +1966,9 @@ ofCapturedOutput:(id<CapturedOutputReading>)capturedOutput
     if (_state) {
         DLog(@"%@: merge state", self);
         const BOOL mutableStateLineBufferWasDirty = mutableState.linebuffer.dirty;
-        [_state mergeFrom:mutableState];
+        if ([_state mergeFrom:mutableState]) {
+            _syncedContentChangeCount += 1;
+        }
         mutableState.namedMarksDirty = NO;
 
         [self updateSearchBuffer:mutableStateLineBufferWasDirty];
@@ -1956,6 +1976,7 @@ ofCapturedOutput:(id<CapturedOutputReading>)capturedOutput
         DLog(@"copy state");
         [_state autorelease];
         _state = [mutableState copy];
+        _syncedContentChangeCount += 1;
 
         [_searchBuffer release];
         _searchBuffer = nil;

@@ -36,7 +36,7 @@
 }
 
 - (NSString *)description {
-    return [NSString stringWithFormat:@"Post Notification “%@”", self.param];
+    return [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"Trigger.UserNotification.Description", nil, [NSBundle mainBundle], @"Post Notification “%@”", @"Description of a Post Notification trigger. The placeholder is the message."), self.param];
 }
 
 - (BOOL)takesParameter {
@@ -44,7 +44,7 @@
 }
 
 - (NSString *)triggerOptionalParameterPlaceholderWithInterpolation:(BOOL)interpolation {
-    return @"Enter Message";
+    return NSLocalizedStringWithDefaultValue(@"Trigger.UserNotification.Placeholder", nil, [NSBundle mainBundle], @"Enter Message", @"Placeholder for the parameter field of a Post Notification trigger");
 }
 
 - (NSSet<NSNumber *> *)allowedMatchTypes {

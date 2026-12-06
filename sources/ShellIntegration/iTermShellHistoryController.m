@@ -18,7 +18,7 @@
 #import "VT100ScreenMark.h"
 #import "iTermCommandHistoryEntryMO+Additions.h"
 #import "iTermCommandHistoryEntryMO.h"
-#import "iTermDirectoryTree.h"
+#import "iTerm2SharedARC-Swift.h"
 #import "iTermHostRecordMO+Additions.h"
 #import "iTermHostRecordMO.h"
 #import "iTermPreferences.h"

@@ -7,6 +7,7 @@
 //
 
 #import "Coprocess.h"
+#import "PTYTask.h"
 
 #import "iTerm2SharedARC-Swift.h"
 
@@ -72,7 +73,8 @@ static NSString *const iTermCoprocessCommandsToIgnoreErrorOutputPrefsKey = @"NoS
                                 environment:(NSDictionary<NSString *, NSString *> *)environment {
     char **replacementEnvironment = NULL;
     if (environment) {
-        NSMutableDictionary *combined = [[[NSProcessInfo processInfo] environment] mutableCopy];
+        // The same inherited environment a session's job starts from, minus what it mustn't inherit.
+        NSMutableDictionary *combined = [PTYTask mutableEnvironmentDictionary];
         [environment enumerateKeysAndObjectsUsingBlock:^(NSString * _Nonnull key, NSString * _Nonnull obj, BOOL * _Nonnull stop) {
             combined[key] = obj;
         }];

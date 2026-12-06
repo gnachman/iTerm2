@@ -1,0 +1,12 @@
+# kitty 0.51.1
+# Recorded by tests/terminal-compat/record_kitty.py from cases/past-edge-cha.case. Do not edit by hand.
+# case-sha256: a046d1917efa8aed89dfb1659841f66969aeecc73e7d4ffb0d5045a61cba322c
+# CHA to column 99 (CSI 99 G), then the probe XY.
+size 20x6
+|                    |
+|0123456789012345678X| wrapped
+|Y                   |
+|                    |
+|                    |
+|                    |
+cursor row 3 col 2

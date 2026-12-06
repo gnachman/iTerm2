@@ -217,10 +217,10 @@ static NSString *const iTermSavePanelLoggingStyleUserDefaultsKey = @"NoSyncLoggi
 }
 
 - (iTermModernSavePanel *)accept:(iTermModernSavePanel *)savePanel {
-    if (savePanel.item) {
+    NSString *directoryToRemember = savePanel.item.directoryToRemember;
+    if (directoryToRemember) {
         NSString *key = [iTermSavePanel keyForIdentifier:self.identifier];
-        NSDictionary *settings =
-            @{ kInitialDirectoryKey: [savePanel.item.filename stringByDeletingLastPathComponent] };
+        NSDictionary *settings = @{ kInitialDirectoryKey: directoryToRemember };
         [[iTermUserDefaults userDefaults] setObject:settings forKey:key];
     }
     if (self) {

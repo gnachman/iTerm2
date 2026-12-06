@@ -170,6 +170,12 @@ typedef struct {
     vector_float4 color;
     // Nonzero when `rect` and `color` are valid.
     int enabled;
+    // The HDR text gain for the pixels inside `rect` (see iTermTextHDRInfo), in place of the
+    // gain text gets elsewhere. 1 or less means no boost, as on a cursor that does not fade.
+    // While a cursor fades with Smooth Blink it grows toward the text's gain, so the character
+    // does not brighten in one step when the cursor stops being drawn (see
+    // iTermHDRTextUnderFadingCursor). The display's headroom still limits it.
+    float hdrGain;
 } iTermTextCursorInfo;
 
 // HDR text. The text fragment shaders multiply a glyph's color, in linear light,

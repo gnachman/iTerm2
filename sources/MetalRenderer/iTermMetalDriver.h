@@ -72,8 +72,9 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic) VT100GridCoord copyModeCursorCoord;
 @property (nonatomic) vector_float4 backgroundColor;
 // YES when the HDR-cursor hint applies (profile KEY_HDR_CURSOR + display headroom
-// + dark background): the cursor is drawn as a bright HDR white and its character
-// bold. Computed once in the glue so the cursor renderer and the bold path agree.
+// + dark background): the cursor is drawn as a bright HDR white, and its character
+// is bold while that white, at the fade alpha, is brighter than white. Computed once
+// in the glue so the cursor renderer and the bold path agree.
 @property (nonatomic) BOOL useHDRWhite;
 // The profile's requested peak HDR brightness (KEY_HDR_CURSOR_BRIGHTNESS).
 @property (nonatomic) CGFloat hdrBrightness;

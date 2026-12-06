@@ -24,11 +24,11 @@
 }
 
 - (NSString *)triggerOptionalParameterPlaceholderWithInterpolation:(BOOL)interpolation {
-    return @"Enter text to show in alert";
+    return NSLocalizedStringWithDefaultValue(@"Trigger.Alert.Placeholder", nil, [NSBundle mainBundle], @"Enter text to show in alert", @"Placeholder for the parameter field of a Show Alert trigger");
 }
 
 - (NSString *)description {
-    return [NSString stringWithFormat:@"Show alert “%@”", self.param];
+    return [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"Trigger.Alert.Description", nil, [NSBundle mainBundle], @"Show alert “%@”", @"Description of a Show Alert trigger. The placeholder is the alert text."), self.param];
 }
 
 - (BOOL)takesParameter

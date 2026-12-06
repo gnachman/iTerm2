@@ -486,15 +486,16 @@ typedef struct {
 // to the top of the screen and drawing over whatever was already there, destroying content the user
 // can still see (for example, Claude Code does this on launch via CSI H followed by line erases).
 // When such a program moves the cursor above the start of its output, before it has written any
-// output of its own, scroll the visible screen into history first so that content is preserved, as
-// though it had sent CSI 2J.
+// output of its own, scroll the visible screen into history first so that content is preserved,
+// much as though it had sent CSI 2J, except that no kitty image with an id is freed.
 //
-// We gate on appendedTextSinceCommandExecuted (reset at FTCS C, set on any append) rather than
-// inspecting the grid, because the screen may still show leftover content from a previous command
-// that also didn’t clear on exit (e.g. relaunching Claude Code). That leftover content needs to be
-// preserved too, but it would make a grid-contents check wrongly conclude this command had already
-// produced output. The flag reflects only what *this* command has drawn, so it stays correct across
-// relaunches and naturally fires at most once per command (the program’s first draw sets it).
+// We gate on appendedTextSinceCommandExecuted (reset at FTCS C, set when text is appended or a
+// kitty image is shown) rather than inspecting the grid, because the screen may still show
+// leftover content from a previous command that also didn’t clear on exit (e.g. relaunching
+// Claude Code). That leftover content needs to be preserved too, but it would make a grid-contents
+// check wrongly conclude this command had already produced output. The flag reflects only what
+// *this* command has drawn, so it stays correct across relaunches and naturally fires at most once
+// per command (the program’s first draw sets it).
 - (void)saveScreenToScrollbackIfCursorMovedAboveCommandOutput {
     if (![iTermAdvancedSettingsModel saveScrollbackWhenCursorMovesAbovePrompt]) {
         return;
@@ -522,7 +523,7 @@ typedef struct {
         // user’s above it to preserve.
         return;
     }
-    [self eraseInDisplayBeforeCursor:YES afterCursor:YES decProtect:NO];
+    [self eraseScreenKeepingKittyImages];
 }
 
 // Like saveScreenToScrollbackIfCursorMovedAboveCommandOutput, but anchored on folds instead of the
@@ -806,6 +807,10 @@ typedef struct {
     screen_char_t *line = [self.currentGrid screenCharsAtLineNumber:y];
     const int oldCursorX = self.currentGrid.cursorX;
     int newCursorX;
+    // Cells cleared to the default character get its external attribute (dual-mode colors), as
+    // other clears do. The other external attributes move with their cells.
+    const screen_char_t defaultChar = [self.currentGrid defaultChar];
+    iTermExternalAttribute *fillEA = [self.currentGrid externalAttributeForFillChar:&defaultChar];
 
     if (iTermLineAttributeIsDoubleWidth(attr)) {
         // Expanding: normal → double-width.
@@ -820,12 +825,15 @@ typedef struct {
             }
         }
         // Clear positions beyond where expanded content will go.
-        screen_char_t blank = [self.currentGrid defaultChar];
+        const screen_char_t blank = defaultChar;
         for (int i = contentLen * 2; i < width; i++) {
             line[i] = blank;
         }
         // Expand in-place (works backwards to avoid overwriting source data).
         ScreenCharExpandWithDWLSpacers(line, line, contentLen);
+        [[lineInfo externalAttributesCreatingIfNeeded:fillEA != nil] expandForDoubleWidthWithContentLength:contentLen
+                                                                                                     width:width
+                                                                                                      fill:fillEA];
         // Cursor stays over the same character, which is now twice as wide.
         // If it was in the right half of the line, clamp to the right margin.
         newCursorX = MIN(oldCursorX * 2, width - 1);
@@ -835,10 +843,12 @@ typedef struct {
         const int effectiveWidth = width / 2;
         ScreenCharCompactRemovingDWLSpacers(line, line, width);
         // Fill the rest with blanks.
-        screen_char_t blank = [self.currentGrid defaultChar];
+        const screen_char_t blank = defaultChar;
         for (int i = effectiveWidth; i < width; i++) {
             line[i] = blank;
         }
+        [[lineInfo externalAttributesCreatingIfNeeded:fillEA != nil] compactFromDoubleWidthWithWidth:width
+                                                                                                fill:fillEA];
         newCursorX = oldCursorX / 2;
     }
 
@@ -1449,6 +1459,9 @@ typedef struct {
 
 - (void)terminalInsertEmptyCharsAtCursor:(int)n {
     DLog(@"begin %@", @(n));
+    if (![self cancelPendingWrapRespectingMargins:YES]) {
+        return;
+    }
     // Inserting more than the width clears to the margin, as the width does. Clamping keeps the
     // doubling from overflowing.
     const int clamped = MIN(n, self.currentGrid.size.width);
@@ -1506,12 +1519,19 @@ typedef struct {
         [self.currentGrid scrollRect:VT100GridRectMake(left, top, width, height)
                               downBy:MIN(n, self.currentGrid.size.height)
                            softBreak:NO];
-        [self clearTriggerLine];
+        // As in xterm and kitty, IL moves the cursor to the left margin, which is the first
+        // column when no left margin is set. This also cancels a pending wrap. carriageReturn
+        // moves a cursor that is left of the left margin to the first column instead, but the
+        // cursor is inside the scroll region here, so it always goes to the left margin.
+        [self carriageReturn];
     }
 }
 
 - (void)terminalDeleteCharactersAtCursor:(int)n {
     DLog(@"begin %@", @(n));
+    if (![self cancelPendingWrapRespectingMargins:YES]) {
+        return;
+    }
     // Deleting more than the width clears to the margin, as the width does. Clamping keeps the
     // doubling from overflowing.
     const int clamped = MIN(n, self.currentGrid.size.width);
@@ -1541,7 +1561,11 @@ typedef struct {
                                                        self.currentGrid.bottomMargin - self.currentGrid.cursorY + 1)
                               downBy:-MIN(n, self.currentGrid.size.height)
                            softBreak:NO];
-        [self clearTriggerLine];
+        // As in xterm and kitty, DL moves the cursor to the left margin, which is the first
+        // column when no left margin is set. This also cancels a pending wrap. carriageReturn
+        // moves a cursor that is left of the left margin to the first column instead, but the
+        // cursor is inside the scroll region here, so it always goes to the left margin.
+        [self carriageReturn];
     }
 }
 
@@ -1612,19 +1636,23 @@ typedef struct {
     [self.currentGrid scrollRect:[self.currentGrid scrollRegionRect]
                           downBy:MIN(self.currentGrid.size.height, n)
                        softBreak:NO];
+    [self scrollKittyPlacementsDownBy:MIN(self.currentGrid.size.height, n)];
     [self clearTriggerLine];
 }
 
 - (void)terminalScrollUp:(int)n {
     DLog(@"begin %@", @(n));
     const VT100GridRect rect = [self.currentGrid scrollRegionRect];
+    // In the alternate screen with saving to the scrollback off, the lines scrolled off the top
+    // are discarded, as they are for a line feed.
+    LineBuffer *lineBuffer = [self gridKeepsScrollback:self.currentGrid] ? self.linebuffer : nil;
 
     BOOL anySent = NO;
     for (int i = 0;
          i < MIN(self.currentGrid.size.height, n);
          i++) {
         BOOL sent = NO;
-        [self incrementOverflowBy:[self.currentGrid scrollUpIntoLineBuffer:self.linebuffer
+        [self incrementOverflowBy:[self.currentGrid scrollUpIntoLineBuffer:lineBuffer
                                                        unlimitedScrollback:self.unlimitedScrollback
                                                    useScrollbackWithRegion:self.appendToScrollbackWithStatusBar
                                                                  softBreak:NO
@@ -2036,6 +2064,15 @@ typedef struct {
 
 - (void)terminalClearScreen {
     DLog(@"begin");
+    if (self.currentGrid == self.altGrid) {
+        // This clears the alternate screen when entering it with DECSET 1049 and when leaving it
+        // with DECRST 1047. kitty deletes the alternate screen's placements for 1049 and keeps
+        // them for 1047, which in kitty also keeps the alternate screen's text. iTerm2 clears the
+        // text for 1047, so the placements on the screen go with it. Placements in the shared
+        // scrollback, where the alternate screen's lines go when it saves them, stay with their
+        // text; kitty's alternate screen has no scrollback.
+        [_alternateKittyImageController clearPlacementsOnScreenOnly:YES screenTop:self.kittyScreenTopAbsLine];
+    }
     [self eraseScreenAndRemoveSelection];
 }
 
@@ -2086,6 +2123,9 @@ typedef struct {
             [delegate screenAskAboutClearingScrollback];
         } name:@"clear scrollback buffer"];
         return;
+    }
+    if (!iTermKittyImageController.clearingScrollbackKeepsOnScreenPlacements) {
+        [self.kittyImageController clearPlacementsOnScreenOnly:NO screenTop:self.kittyScreenTopAbsLine];
     }
     [self clearScrollbackBuffer];
     [self addSideEffect:^(id<VT100ScreenDelegate>  _Nonnull delegate) {
@@ -4014,9 +4054,13 @@ static BOOL iTermStringIsASCIIDecimal(NSString *string) {
                       eraseAttributes:YES];
             return;
         case 1:
+            // While a wrap is pending the cursor is one column past the last one. The end column
+            // is clamped to the width so that the cell after the last column, which holds the
+            // row's end-of-line code, is not erased.
             [self selectiveEraseRange:VT100GridCoordRangeMake(0,
                                                               self.currentGrid.cursorY,
-                                                              self.currentGrid.cursorX + 1,
+                                                              MIN(self.currentGrid.cursorX + 1,
+                                                                  self.currentGrid.size.width),
                                                               self.currentGrid.cursorY)
                       eraseAttributes:YES];
             return;
@@ -4541,7 +4585,13 @@ willExecuteToken:(VT100Token *)token
 }
 
 - (void)terminalDidReceiveKittyImageCommand:(iTermKittyImageCommand *)kittyImageCommand {
-    [_kittyImageController executeCommand:kittyImageCommand];
+    if (kittyImageCommand.displaysImage) {
+        // Showing an image counts as output from the running command, as printing text does, so
+        // a later cursor move above the command's output does not save the screen into the
+        // scrollback.
+        self.appendedTextSinceCommandExecuted = YES;
+    }
+    [self.kittyImageController executeCommand:kittyImageCommand];
 }
 
 - (void)terminalDidReceiveKittyDragAndDrop:(NSString *)content {

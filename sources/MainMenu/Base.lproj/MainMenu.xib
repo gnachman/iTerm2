@@ -1973,6 +1973,13 @@ DQ
                                                             <action selector="moveTabToNewWindow:" target="-1" id="Mk4-zW-mB4"/>
                                                         </connections>
                                                     </menuItem>
+                                                    <menuItem title="Move Selected Tabs to New Window" identifier="Move Selected Tabs to New Window" id="mST-01-mov">
+                                                        <modifierMask key="keyEquivalentModifierMask"/>
+                                                        <accessibility identifier="Move Selected Tabs to New Window"/>
+                                                        <connections>
+                                                            <action selector="moveSelectedTabsToNewWindow:" target="-1" id="mST-02-act"/>
+                                                        </connections>
+                                                    </menuItem>
                                                     <menuItem isSeparatorItem="YES" id="1Tc-Uv-0ga"/>
                                                     <menuItem title="Move Tab Left" keyEquivalent="[" identifier="Move Tab Left" id="Tf4-UH-zAS">
                                                         <modifierMask key="keyEquivalentModifierMask" shift="YES" option="YES" command="YES"/>

@@ -17,6 +17,7 @@ class UnderlineRendererTransientState: iTermMetalCellRendererTransientState {
         var endColumn: Int32  // inclusive
         var style: Int32
         var isStrikethrough: Bool
+        var isOverline: Bool
         var isASCII: Bool
         var color: vector_float4
         var lineAttribute: iTermLineAttribute
@@ -55,12 +56,14 @@ class UnderlineRendererTransientState: iTermMetalCellRendererTransientState {
             let s = base[i]
             let baseStyle = s.style & ~Int32(iTermMetalUnderlineSpanASCIIFlag)
             let isStrike = baseStyle == Int32(iTermMetalGlyphAttributesUnderlineStrikethrough.rawValue)
+            let isOverline = baseStyle == Int32(iTermMetalUnderlineSpanStyleOverline)
             let isASCII = (s.style & Int32(iTermMetalUnderlineSpanASCIIFlag)) != 0
             spans.append(Span(row: Int32(s.row),
                               startColumn: Int32(s.startColumn),
                               endColumn: Int32(s.endColumn),
                               style: baseStyle,
                               isStrikethrough: isStrike,
+                              isOverline: isOverline,
                               isASCII: isASCII,
                               color: s.color,
                               lineAttribute: s.lineAttribute))
@@ -142,6 +145,9 @@ class UnderlineRenderer: NSObject, iTermMetalCellRendererProtocol {
             var descriptor: iTermMetalUnderlineDescriptor
             if span.isStrikethrough {
                 descriptor = tState.strikethroughDescriptor
+            } else if span.isOverline {
+                // Only the thickness is used; overlines are as thick as underlines.
+                descriptor = span.isASCII ? tState.asciiUnderlineDescriptor : tState.nonAsciiUnderlineDescriptor
             } else if span.isASCII {
                 descriptor = tState.asciiUnderlineDescriptor
                 // ASCII glyphs are shifted by asciiOffset.height relative to non-ASCII.
@@ -154,7 +160,13 @@ class UnderlineRenderer: NSObject, iTermMetalCellRendererProtocol {
             let underlineThickness = descriptor.thickness * scale
             // Positive underline offset moves up visually.
             let underlineOffset: Float
-            if span.isStrikethrough {
+            if span.isOverline {
+                // At the top of the text area. cellOriginY below already includes verticalShift,
+                // so the text area spans cellHeightWithoutSpacing from there. With line spacing
+                // below 100% the text is taller than the quad, so clamp to the quad's top or the
+                // line would be clipped away.
+                underlineOffset = max(0, min(cellHeightWithoutSpacing, cellHeight) - underlineThickness)
+            } else if span.isStrikethrough {
                 if span.lineAttribute == .doubleHeightTop {
                     // Draw at the very bottom of the top-half cell.
                     underlineOffset = 0
@@ -286,7 +298,8 @@ class UnderlineRenderer: NSObject, iTermMetalCellRendererProtocol {
                 color: span.color,
                 lineOffset: underlineOffset,
                 lineThickness: underlineThickness,
-                style: span.style,
+                // The shader draws an overline as a solid line, like a strikethrough.
+                style: span.isOverline ? Int32(iTermMetalGlyphAttributesUnderlineStrikethrough.rawValue) : span.style,
                 scale: scale
             )
             let spanInfoBuffer = withUnsafePointer(to: &spanInfo) { ptr in

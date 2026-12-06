@@ -591,6 +591,9 @@ enum ClaudeCodeBrowserNavigation {
 
     private static var offeredThisLaunch = false
     private static var observer: NSObjectProtocol?
+    private static let offerIdentifier = "ClaudeCodeBrowserNavigationOffer"
+    /// Where the offer is showing or queued, so it can be withdrawn.
+    private static weak var offerSession: PTYSession?
 
     /// Offers setup, once, the next time someone who installed the integration
     /// before browser navigation existed enters the Claude Code workgroup.
@@ -637,6 +640,8 @@ enum ClaudeCodeBrowserNavigation {
             style: .kiTermAnnouncementViewStyleQuestion,
             withActions: actions,
             completion: { [weak session] choice in
+                // Answered or dismissed: nothing left to withdraw.
+                offerSession = nil
                 switch choice {
                 case 0:
                     iTermUserDefaults.claudeCodeBrowserNavigationOffered = true
@@ -652,7 +657,21 @@ enum ClaudeCodeBrowserNavigation {
             }) else {
             return
         }
-        session.queueAnnouncement(announcement, identifier: "ClaudeCodeBrowserNavigationOffer")
+        // After queueing: queueing dismisses an earlier announcement with this
+        // identifier, whose completion clears offerSession.
+        session.queueAnnouncement(announcement, identifier: offerIdentifier)
+        offerSession = session
+    }
+
+    /// Takes back the offer if it's showing or queued, such as when the
+    /// installer shows its own step for this feature.
+    static func withdrawOffer() {
+        guard let session = offerSession else {
+            return
+        }
+        offerSession = nil
+        DLog("Withdrawing browser navigation offer")
+        session.dismissAnnouncement(withIdentifier: offerIdentifier)
     }
 }
 

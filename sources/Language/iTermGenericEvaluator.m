@@ -122,7 +122,10 @@
     _invalidated = YES;
     _observer = nil;
     _sourceRef.onChangeBlock = nil;
-    [_sourceRef invalidate];
+    // -[iTermVariableReference invalidate] would relink it; this unlinks it.
+    [_sourceRef removeAllLinks];
+    [self unlinkReferences:_refs];
+    _refs = @[];
     [_reevaluationJoiner invalidate];
     [[NSNotificationCenter defaultCenter] removeObserver:self];
 }
@@ -262,17 +265,34 @@
         NSSet<NSString *> *existingPaths = [NSSet setWithArray:[_refs mapWithBlock:^id(iTermVariableReference *ref) {
             return ref.path;
         }]];
-        added = [added filteredArrayUsingBlock:^BOOL(iTermVariableReference *ref) {
-            return ![existingPaths containsObject:ref.path];
-        }];
+        NSMutableArray<iTermVariableReference *> *novel = [NSMutableArray array];
+        NSMutableArray<iTermVariableReference *> *duplicates = [NSMutableArray array];
+        for (iTermVariableReference *ref in added) {
+            [([existingPaths containsObject:ref.path] ? duplicates : novel) addObject:ref];
+        }
+        // Duplicates were linked when created; unlink them before dropping them.
+        [self unlinkReferences:duplicates];
+        added = novel;
         _refs = [_refs arrayByAddingObjectsFromArray:added];
     } else {
+        // The old references would otherwise stay in every link table they
+        // joined as zeroed weak pointers, and each variable change walks
+        // the whole table.
+        NSArray<iTermVariableReference *> *replaced = _refs;
         _refs = added;
+        [self unlinkReferences:replaced];
     }
     for (iTermVariableReference *ref in added) {
         ref.onChangeBlock = ^{
             [weakSelf dependencyDidChange];
         };
+    }
+}
+
+- (void)unlinkReferences:(NSArray<iTermVariableReference *> *)refs {
+    for (iTermVariableReference *ref in refs) {
+        ref.onChangeBlock = nil;
+        [ref removeAllLinks];
     }
 }
 

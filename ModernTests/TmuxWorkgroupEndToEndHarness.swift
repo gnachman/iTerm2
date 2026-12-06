@@ -57,29 +57,9 @@ final class TmuxWorkgroupEndToEndHarness: XCTestCase, iTermWarningHandler {
                 }
                 iTermWorkgroupModel.instance.remove(uniqueIdentifier: id)
             }
-            for session in gatewaySessions {
-                session.tmuxController?.detach()
-            }
-            server?.kill()
-            for session in gatewaySessions {
-                // Find the window first: a terminated session no longer knows it.
-                let window = session.delegate?.realParentWindow()?.window
-                session.terminate()
-                window?.close()
-            }
+            let empty = Self.endGateways(gatewaySessions, server: server)
             gatewaySessions = []
-            // Every test ends with no window left without a session, which is what a user would
-            // see after detaching or exiting.
-            let deadline = Date(timeIntervalSinceNow: 10)
-            while !windowsWithAnEmptyTab().isEmpty && Date() < deadline {
-                RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
-            }
-            let empty = windowsWithAnEmptyTab()
             XCTAssertEqual(empty, [], "windows left without a session")
-            for terminal in (iTermController.sharedInstance()?.terminals() as? [PseudoTerminal]) ?? []
-                where empty.contains(terminal.debugDescription) {
-                terminal.window?.close()
-            }
         }
         XCTAssertEqual(warnings, [], "Warnings would have put up modal alerts")
         // nil, though declared nonnull, is how alerts are shown again.
@@ -415,8 +395,42 @@ final class TmuxWorkgroupEndToEndHarness: XCTestCase, iTermWarningHandler {
         waitUntil("the leader back in view") { !leaderAgain.isTmuxBuried }
     }
 
+    /// Detaches the gateway sessions' tmux clients, kills the server, and closes the gateways'
+    /// windows. Every test ends with no window left without a session, which is what a user
+    /// would see after detaching or exiting, so this waits for the tmux windows to close, then
+    /// closes any left without a session and returns their descriptions. The fixture waits for
+    /// every window closed here to be freed before it makes its next window.
+    static func endGateways(_ gatewaySessions: [PTYSession], server: TmuxTestServer?) -> [String] {
+        for session in gatewaySessions {
+            session.tmuxController?.detach()
+        }
+        server?.kill()
+        for session in gatewaySessions {
+            // Find the window first: a terminated session no longer knows it.
+            let window = session.delegate?.realParentWindow()?.window
+            session.terminate()
+            if let window {
+                TerminalWindowTestFixture.noteClosedWindow(window)
+                window.close()
+            }
+        }
+        let deadline = Date(timeIntervalSinceNow: 10)
+        while !windowsWithAnEmptyTab().isEmpty && Date() < deadline {
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+        }
+        let empty = windowsWithAnEmptyTab()
+        for terminal in (iTermController.sharedInstance()?.terminals() as? [PseudoTerminal]) ?? []
+            where empty.contains(terminal.debugDescription) {
+            if let window = terminal.window {
+                TerminalWindowTestFixture.noteClosedWindow(window)
+                window.close()
+            }
+        }
+        return empty
+    }
+
     /// Windows that have no session left in some tab, or none at all.
-    private func windowsWithAnEmptyTab() -> [String] {
+    private static func windowsWithAnEmptyTab() -> [String] {
         let terminals = (iTermController.sharedInstance()?.terminals() as? [PseudoTerminal]) ?? []
         return terminals.compactMap { terminal in
             let tabs = terminal.tabs() ?? []
@@ -445,7 +459,7 @@ final class TmuxWorkgroupEndToEndHarness: XCTestCase, iTermWarningHandler {
         waitUntil("the first peer in view") { !inView.isTmuxBuried && leader.isTmuxBuried }
         // Let the swap's layout update finish, so nothing from it arrives after the detach.
         waitUntil("the peer's layout to settle") { self.geometry(inView) == leaderGeometry }
-        XCTAssertEqual(windowsWithAnEmptyTab(), [])
+        XCTAssertEqual(Self.windowsWithAnEmptyTab(), [])
         // As when the profile's session end action is No Action: the peer stays on screen
         // after detaching, showing that tmux detached, rather than closing itself.
         inView.forceDefaultEndAction = true
@@ -454,7 +468,7 @@ final class TmuxWorkgroupEndToEndHarness: XCTestCase, iTermWarningHandler {
         waitUntil("the client to detach") { gateway.tmuxController == nil || gateway.tmuxController?.isAttached == false }
         waitUntil("the workgroup to end") { inView.workgroupInstance == nil }
         // A tab closing happens on a later pass of the run loop.
-        waitUntil("no window to be left without a session") { self.windowsWithAnEmptyTab().isEmpty }
+        waitUntil("no window to be left without a session") { Self.windowsWithAnEmptyTab().isEmpty }
     }
 
     // MARK: - Entry, exit, adoption (14b)

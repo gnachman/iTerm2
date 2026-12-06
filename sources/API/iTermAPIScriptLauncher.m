@@ -10,7 +10,6 @@
 #import "DebugLogging.h"
 #import "iTerm2SharedARC-Swift.h"
 #import "iTermAdvancedSettingsModel.h"
-#import "iTermAPIConnectionIdentifierController.h"
 #import "iTermAPIHelper.h"
 #import "iTermController.h"
 #import "iTermNotificationController.h"

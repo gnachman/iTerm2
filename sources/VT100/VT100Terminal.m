@@ -45,6 +45,7 @@ NSString *const kGraphicRenditionBackgroundBlueKey = @"BG Blue";
 NSString *const kGraphicRenditionBackgroundModeKey = @"BG Mode";
 
 NSString *const kGraphicRenditionHasUnderlineColorKey = @"Has underline color";
+NSString *const kGraphicRenditionOverlineKey = @"Overline";
 NSString *const kGraphicRenditionUnderlineColorCodeKey = @"Underline Color/Red";
 NSString *const kGraphicRenditionUnderlineGreenKey = @"Underline Green";
 NSString *const kGraphicRenditionUnderlineBlueKey = @"Underline Blue";
@@ -224,6 +225,8 @@ typedef struct {
     NSMutableArray<NSNumber *> *_mainKeyReportingModeStack;
     NSMutableArray<NSNumber *> *_alternateKeyReportingModeStack;
     VT100SavedColors *_savedColors;
+    // DEC private mode number -> whether it was set, recorded by XTSAVE for XTRESTORE.
+    NSMutableDictionary<NSNumber *, NSNumber *> *_xtsavedModes;
     VT100TerminalSGRStackEntry _sgrStack[VT100TerminalMaxSGRStackEntries];
     int _sgrStackSize;
     BOOL _isScreenLike;
@@ -290,6 +293,7 @@ static const int kMaxScreenRows = 4096;
         altSavedCursor_.invalid = YES;
         _unicodeVersionStack = [[NSMutableArray alloc] init];
         _savedColors = [[VT100SavedColors alloc] init];
+        _xtsavedModes = [[NSMutableDictionary alloc] init];
         _vtLevel = iTermEmulationLevel500;
         [self updateDefaultChar];
     }
@@ -793,6 +797,7 @@ static const int kMaxScreenRows = 4096;
 
 - (void)updateExternalAttributes {
     if (!graphicRendition_.hasUnderlineColor &&
+        !graphicRendition_.overline &&
         !graphicRendition_.hasDualModeFg &&
         !graphicRendition_.hasDualModeBg &&
         _currentURL == nil &&
@@ -803,6 +808,7 @@ static const int kMaxScreenRows = 4096;
     }
     _externalAttributes = [iTermExternalAttribute attributeHavingUnderlineColor:graphicRendition_.hasUnderlineColor
                                                                  underlineColor:graphicRendition_.underlineColor
+                                                                       overline:graphicRendition_.overline
                                                                             url:_currentURL
                                                                     blockIDList:self.currentBlockIDList
                                                                     controlCode:_currentLiteral
@@ -1142,6 +1148,7 @@ static const int kMaxScreenRows = 4096;
         return;
     }
     _protectedMode = protectedMode;
+    [self updateDefaultChar];
     [self.delegate terminalProtectedModeDidChangeTo:_protectedMode];
 }
 
@@ -1291,6 +1298,8 @@ static int VT100TerminalSaturatingAdd(int a, int b) {
     ScreenCharSetUnderlineStyle(&c, VT100UnderlineStyleSingle);
     c.image = 0;
     c.virtualPlaceholder = NO;
+    // Erased cells are never protected, even while DECSCA or SPA is in effect.
+    c.guarded = NO;
     _defaultChar = c;
     _defaultExternalAttribute = VT100GraphicRenditionEraseExternalAttribute(&graphicRendition_);
 
@@ -2339,6 +2348,7 @@ static BOOL VT100TokenIsTmux(VT100Token *token) {
             // protected characters on-screen.
             self.dirty = YES;
             _protectedMode = VT100TerminalProtectedModeNone;
+            [self updateDefaultChar];
             break;
 
         case VT100CSI_DECSERA:
@@ -2373,6 +2383,9 @@ static BOOL VT100TokenIsTmux(VT100Token *token) {
                     _protectedMode = VT100TerminalProtectedModeDEC;
                     break;
             }
+            // Characters appended at the cursor take their attributes, including the protected
+            // bit, from the processed default char, so it must follow the protected mode.
+            [self updateDefaultChar];
             [delegate terminalProtectedModeDidChangeTo:VT100TerminalProtectedModeDEC];
             break;
 
@@ -2463,6 +2476,14 @@ static BOOL VT100TokenIsTmux(VT100Token *token) {
 
         case XTERMCC_XTSMGRAPHICS:
             [self executeSetRequestGraphics:token];
+            break;
+
+        case XTERMCC_XTSAVE:
+            [self executeXTSAVE:token];
+            break;
+
+        case XTERMCC_XTRESTORE:
+            [self executeXTRESTORE:token];
             break;
 
         case VT100CSI_DECSTR:
@@ -3391,6 +3412,15 @@ static BOOL VT100TokenIsTmux(VT100Token *token) {
             [self executeRequestTermcapTerminfo:token];
             break;
 
+        case DCS_XTGETXRES: {
+            // A request with no names gets no reply, as in xterm.
+            NSString *reply = [iTermXTGETXRESReply replyForNames:token.string ?: @""];
+            if (reply && [delegate terminalShouldSendReport:NO]) {
+                [delegate terminalSendReport:[reply dataUsingEncoding:NSUTF8StringEncoding]];
+            }
+            break;
+        }
+
         case DCS_SIXEL:
             if (_vtLevel >= iTermEmulationLevel200) {
                 [delegate terminalAppendSixelData:token.savedData];
@@ -4096,6 +4126,9 @@ static BOOL VT100TokenIsTmux(VT100Token *token) {
     }
     if (graphicRendition.strikethrough) {
         [result addObject:@"9"];
+    }
+    if (graphicRendition.overline) {
+        [result addObject:@"53"];
     }
     if (graphicRendition.hasUnderlineColor) {
         const VT100TerminalColorValue uc = graphicRendition.underlineColor;
@@ -5561,6 +5594,52 @@ typedef NS_ENUM(int, iTermDECRPMSetting)  {
     [_delegate terminalSendReport:[_output reportSavedColorsUsed:_savedColors.used largestUsed:_savedColors.last]];
 }
 
+// XTSAVE: CSI ? Pm s. Records whether each listed DEC private mode is set. Modes whose value
+// can't be read (or that are permanently set or reset) are not recorded, so XTRESTORE leaves
+// them alone.
+- (void)executeXTSAVE:(VT100Token *)token {
+    for (int i = 0; i < token.csi->count; i++) {
+        const int mode = token.csi->p[i];
+        if (mode <= 0) {
+            continue;
+        }
+        __weak __typeof(self) weakSelf = self;
+        [[self promiseOfSettingForDECRequestMode:mode] then:^(NSNumber * _Nonnull value) {
+            [weakSelf didReadSetting:value.intValue forXTSAVEOfMode:mode];
+        }];
+    }
+}
+
+- (void)didReadSetting:(iTermDECRPMSetting)setting forXTSAVEOfMode:(int)mode {
+    switch (setting) {
+        case iTermDECRPMSettingSet:
+            _xtsavedModes[@(mode)] = @YES;
+            break;
+        case iTermDECRPMSettingReset:
+            _xtsavedModes[@(mode)] = @NO;
+            break;
+        default:
+            DLog(@"Not saving DEC mode %d with setting %d", mode, (int)setting);
+            break;
+    }
+}
+
+// XTRESTORE: CSI ? Pm r. Puts each listed DEC private mode back the way XTSAVE found it.
+- (void)executeXTRESTORE:(VT100Token *)token {
+    for (int i = 0; i < token.csi->count; i++) {
+        const int mode = token.csi->p[i];
+        NSNumber *saved = _xtsavedModes[@(mode)];
+        if (!saved) {
+            continue;
+        }
+        VT100Token *setReset = [VT100Token token];
+        setReset->type = saved.boolValue ? VT100CSI_DECSET : VT100CSI_DECRST;
+        setReset.csi->count = 1;
+        setReset.csi->p[0] = mode;
+        [self executeDecSetReset:setReset];
+    }
+}
+
 - (void)executeSetRequestGraphics:(VT100Token *)token {
     if (token.csi->count < 2) {
         return;
@@ -6164,6 +6243,10 @@ static iTermPromise<NSNumber *> *VT100TerminalPromiseOfDECRPMSettingFromBoolean(
         dict[kGraphicRenditionBgDarkBlueKey] = @(graphicRendition.bgDarkBlue);
         dict[kGraphicRenditionBgDarkModeKey] = @(graphicRendition.bgDarkColorMode);
     }
+    // Written only when set, so other renditions keep the shape older versions wrote.
+    if (graphicRendition.overline) {
+        dict[kGraphicRenditionOverlineKey] = @YES;
+    }
     if (graphicRendition.hasUnderlineColor && graphicRendition.underlineColor.hasDarkVariant) {
         dict[kGraphicRenditionHasDarkUnderlineKey] = @YES;
         dict[kGraphicRenditionUnderlineDarkRedKey] = @(graphicRendition.underlineColor.redDark);
@@ -6200,6 +6283,7 @@ static iTermPromise<NSNumber *> *VT100TerminalPromiseOfDECRPMSettingFromBoolean(
     graphicRendition.underlineColor.green = [dict[kGraphicRenditionUnderlineGreenKey] intValue];
     graphicRendition.underlineColor.blue = [dict[kGraphicRenditionUnderlineBlueKey] intValue];
     graphicRendition.underlineColor.mode = [dict[kGraphicRenditionUnderlineModeKey] intValue];
+    graphicRendition.overline = [dict[kGraphicRenditionOverlineKey] boolValue];
 
     // Dual-mode fields. Missing keys (older state files) default to NO/0
     // via boolValue/intValue on nil, so a single-color rendition is fully

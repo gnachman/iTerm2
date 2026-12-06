@@ -10,7 +10,6 @@
 #import "iTermProfileHotKey.h"
 #import "iTermOpenQuicklyItem.h"
 #import "iTermOpenQuicklyModel.h"
-#import "iTermOpenQuicklyTableCellView.h"
 #import "iTermOpenQuicklyTextField.h"
 #import "iTermScriptsMenuController.h"
 #import "iTermSessionLauncher.h"
@@ -348,11 +347,13 @@
         return @"";
     }
     PTYTab *tab = (PTYTab *)session.delegate;
+    // The label names the tab by its position. -objectCount would not do: it
+    // is the number the tab bar draws, which is 0 when tab numbers are hidden.
     NSString *windowTitle = tab.realParentWindow.window.title ?: @"";
     if (windowTitle.length == 0) {
-        return [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"OpenQuickly.TabNumber", nil, [NSBundle mainBundle], @"Tab %d", @"Open Quickly preview label for a tab; %d is the tab number"), tab.objectCount];
+        return [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"OpenQuickly.TabNumber", nil, [NSBundle mainBundle], @"Tab %d", @"Open Quickly preview label for a tab; %d is the tab number"), tab.tabNumber];
     }
-    return [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"OpenQuickly.TabNumberWithWindow", nil, [NSBundle mainBundle], @"Tab %1$d · %2$@", @"Open Quickly preview label for a tab; %d is the tab number and %@ is the window title"), tab.objectCount, windowTitle];
+    return [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"OpenQuickly.TabNumberWithWindow", nil, [NSBundle mainBundle], @"Tab %1$d · %2$@", @"Open Quickly preview label for a tab; %d is the tab number and %@ is the window title"), tab.tabNumber, windowTitle];
 }
 
 - (void)refreshPreview {
@@ -494,7 +495,7 @@
             NSString *guid = [item identifier];
             Profile *profile = [[ProfileModel sharedInstance] bookmarkWithGuid:guid];
             if (profile) {
-                [session setProfile:profile preservingName:YES];
+                [self changeProfileOfSession:session toProfile:profile];
                 // Make sure the OS doesn't pick some random window to make key
                 [term.window makeKeyAndOrderFront:nil];
             }

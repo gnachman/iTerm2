@@ -307,7 +307,7 @@ named; "0" means no Swift call site has to change.
 
 | Unit | Files | Rows | Expected Swift fallout | Kind |
 |---|---|---|---|---|
-| N1 profile preferences | `sources/Settings/iTermProfilePreferences.h`, `sources/DataStructuresAlgorithms/iTermTuple.h` | 13 | 0 if both headers change together (7 references, all compatible except `PTYSession.swift:3196`, which `iTermTuple.h:19` fixes); 1 otherwise | annotate. **Done** (unit `nullability-n1-profile-preferences`): all 13 claims made nullable. No line failed to compile, but two Swift sites changed meaning silently and were preserved by hand: `GetProfilePropertyBuiltInFunction.swift` (a missing key reached the completion as `NSNull`, now `value ?? NSNull()`) and the five `iTermProfilePreferenceObserver.value(_:)` accessors (an implicitly unwrapped `bookmark(withGuid:)` passed to the formerly nonnull `profile` trapped when the profile was missing; the trap is now explicit, see `bugs.md`) |
+| N1 profile preferences | `sources/Settings/iTermProfilePreferences.h`, `sources/DataStructuresAlgorithms/iTermTuple.h` | 13 | 0 if both headers change together (7 references, all compatible except `PTYSession.swift:3196`, which `iTermTuple.h:19` fixes); 1 otherwise | annotate. **Done** (unit `nullability-n1-profile-preferences`): all 13 claims made nullable. No line failed to compile, but two Swift sites changed meaning silently and were preserved by hand: `GetProfilePropertyBuiltInFunction.swift` (a missing key reached the completion as `NSNull`, now `value ?? NSNull()`) and the five `iTermProfilePreferenceObserver.value(_:)` accessors (an implicitly unwrapped `bookmark(withGuid:)` passed to the formerly nonnull `profile` trapped when the profile was missing; the trap is now explicit, see `bugs.md`; since fixed) |
 | N2 settings panel | `sources/Settings/PreferencePanel.h`, `sources/Settings/iTermPreferencesBaseViewController.h` | 3 | 3 if `allSettings` becomes nullable: `SettingPopupView.swift:13`, `ProfileBoolSettingCatalog.swift:43`, `ModernTests/ProfileBoolSettingCatalogTests.swift:32` iterate `allSettings()`; 0 with the alternative below | annotate, or the alternative below for `allSettings`. **Done** (unit `nullability-n2-settings-panel`, two commits): a `fix` commit takes the alternative, so `allSettings` keeps its nonnull claim and returns `@[]` before the nib loads (Objective-C no longer sees nil; Swift sees the `[]` it already got); an `annotate` commit makes the other two claims nullable, with no Swift site for either |
 | N3 function call suggester | `sources/Language/iTermFunctionCallSuggester.h` | 1 | up to 89 references, all tests: 88 in `ModernTests/iTermFunctionCallSuggesterTests.swift` and 1 at `ModernTests/FunctionCallSuggesterLegacyCasesTests.swift:88`. Many only assign or compare the result, so fewer lines would change (a reviewer estimated about 20; not counted line by line) | annotate, or the alternative below |
 | N4 scripts | `sources/API/iTermScriptsMenuController.h`, `.m`, `sources/API/iTermScriptHistory.h` | 4 | 1 (`ModernTests/iTermScriptHistoryTests.swift:368` reads `entryWithIdentifier:`) | annotate; then remove the two `iTermScriptsMenuController` suppressions. **Done** (unit `nullability-n4-scripts`): all 4 claims made nullable and both suppressions removed. The implementations in `iTermScriptHistory.m` and `iTermScriptsMenuController.m` also changed, because an implementation under `NS_ASSUME_NONNULL` that conflicts with a nullable declaration is a compile error. The one Swift reader compiles unchanged and behaves the same when an entry exists; for a missing entry it now gets a real nil, where before `XCTUnwrap` let the hidden nil through. `iTermScriptsMenuController.h` is not visible to Swift; both Objective-C callers of `scriptItems`, `-addMenuItemsTo:` and `iTermDependencyEditorWindowController.m:264`, tolerate nil |
@@ -772,3 +772,66 @@ failures), none of the 18 and not the PTYTab location. One location outside
 the baseline appeared in the after run, `-[PSMTabBarControl
 setSearchHighlightQuery:]` from `TabBarSearchWindowTests`, a class first
 included there; it is in the tab bar and left to that work.
+
+## 14. Two SDK calls from the combined run of 2026-11-30
+
+The combined closing-check run of 2026-11-30 (15092 tests executed, none
+failed) failed its nullability verdict on two reports outside the
+baseline, which was then empty. Both are nil passed to an Apple method on
+a path the app takes every day, and both behave correctly today. Each got
+an `sdk-claim` row in the TSV (which now has 208 rows) and was guarded
+(unit `openquickly-notification-nullability-guards`, class B of section
+11.2): the call is skipped when its argument is nil, which keeps the
+result the call gave with nil. The baseline stays empty.
+
+| Call | Where | Why nil arrives | What nil does |
+|---|---|---|---|
+| `-[NSMutableIndexSet addIndexes:]` | `-[iTermOpenQuicklyModel qualityOfMatchWithMatcher:document:indexSet:]` | The subsequence matcher returns nil for a document the query does not match | Nothing: the set, emptied before each document, stays empty and the document scores 0. The guard skips the call for a nil index set |
+| `+[NSURL URLWithString:]` | `-[iTermNotificationController notificationWasClicked:]` | Only a URL notification's user info has a URL key: a session notification carries only its session's stable ID (or nothing), and a `-notify:` notification and a web page notification carry no URL | `+URLWithString:` returns nil, so the click goes on to reveal the session. The guard leaves the URL nil without the call when the key is absent |
+
+The tests that reached them, `iTermOpenQuicklyModelHighlightTests` and
+`iTermNotificationControllerClickTests`, were new since the previous
+combined run. Both classes reported their site in the aborting targeted
+form of `sanitizer_tests.sh nullability` before the guards and pass in it
+after them.
+
+## 15. Five reports from the combined run of 2026-12-01
+
+The combined closing-check run of 2026-12-01 passed its tests and failed
+its nullability verdict on five reports outside the empty baseline (unit
+`combined-run-nullability-reports-2026-12-01`). The TSV, which now has 212
+rows, gained four rows and an updated `-[NSMutableData appendData:]` row;
+each reason starts with “2026-12-02 (combined closing-check run of
+2026-12-01; nullability-triage.md section 15)”. The baseline stays empty.
+
+| Report | Verdict | Fix |
+|---|---|---|
+| `-[iTermWebSocketFrame data]` passes `self.payload` to `-[NSMutableData appendData:]` | `sdk-claim` | A guard: the close frame from `+closeFrame`, which `iTermWebSocketConnection` sends when it closes, has no payload, and appending nil did nothing, so the call is skipped for a nil payload and the encoding still ends after the length byte |
+| `-[PTYSession setScreenSize:parent:]` passes a nil profile to `+[iTermFontTable fontTableForProfile:]` (a non-optional Swift parameter) | `test-only` | The test gives the session a profile |
+| `-[PTYSession textViewBadgeColor]` passes a nil profile to `+colorForKey:dark:profile:`, which passes it to `+objectForColorKey:dark:profile:` and then to `+amendedColorKey:dark:profile:` | `test-only` | The same |
+
+**Why the profile reports are test-only.** All four came from the set-up
+of `CompanionTerminalFrameSourceDetachedTests`, which sized a
+`PTYSession(synthetic: true)` that it never gave a profile. A session's
+profile is nil only between `-initSynthetic:` and the first
+`-setProfile:`, which asserts a non-nil profile. Every app path that calls
+`-setScreenSize:parent:` sets the profile first:
+`-[iTermSessionFactory newSessionWithProfile:parent:]` asserts a profile
+and sets it, `+sessionFromArrangement:...` sets it on the line before
+sizing, and the synthetic sessions of instant replay, the recording codec
+and the rendering comparer assign one before `-setupSession:withSize:` or
+`-setScreenSize:parent:`; the workgroup peer and layout mutator paths go
+through the factory. The text view, the only asker of the badge color, is
+created inside `-setScreenSize:parent:`. So no app path reaches either
+line with a nil profile, and the test now assigns the default profile
+before sizing, as `FindIndicatorClipTests` and
+`SessionArchivePropertyListTests` do. The three `iTermProfilePreferences`
+bodies would accept nil (they only pass the profile on to methods declared
+`nullable` and subscript it), so if a real nil path is ever found, the
+remedy is to make the three parameters `nullable`; `sources/Settings/` is
+reserved ([reserved.md](reserved.md)), and nothing there was changed.
+
+**Verification.** `sanitizer_tests.sh nullability --recover` over
+`iTermHTTPConnectionCloseTests` and
+`CompanionTerminalFrameSourceDetachedTests` (9 tests, 0 failures) reported
+the five locations before the change and none after it.

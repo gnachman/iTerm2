@@ -11,6 +11,7 @@
 #import "DebugLogging.h"
 #import "FutureMethods.h"
 #import "iTermSystemVersion.h"
+#import "iTerm2SharedARC-Swift.h"
 #import "iTermToolbeltView.h"
 #import "NSObject+iTerm.h"
 
@@ -40,6 +41,7 @@ static NSString *const iTermToolWebViewLogger = @"logger";
     NSString *_identifier;
     iTermLoggingScriptMessageHandler *_messageHandler;
     WKUserContentController *_contentController;
+    iTermToolWebViewLoadRetrier *_loadRetrier;
 }
 
 - (instancetype)initWithFrame:(NSRect)frame URL:(NSURL *)url identifier:(NSString *)identifier {
@@ -106,6 +108,13 @@ static NSString *const iTermToolWebViewLogger = @"logger";
 
             _url = [url copy];
             _identifier = [identifier copy];
+
+            __weak __typeof(self) weakSelf = self;
+            _loadRetrier = [[iTermToolWebViewLoadRetrier alloc] initWithReload:^{
+                [weakSelf startLoad];
+            }];
+            // The web view holds its navigation delegate weakly; _loadRetrier keeps it alive.
+            webView.navigationDelegate = _loadRetrier;
             [self loadURL];
         }
     }
@@ -122,9 +131,15 @@ static NSString *const iTermToolWebViewLogger = @"logger";
 }
 
 - (void)loadURL {
-    NSURLRequest *request = [[NSURLRequest alloc] initWithURL:_url];
+    [_loadRetrier reset];
     RLog(@"%@: load %@", self, _url);
-    [_webView loadRequest:request];
+    [self startLoad];
+}
+
+// The retrier calls this directly so its backoff carries on.
+- (void)startLoad {
+    NSURLRequest *request = [[NSURLRequest alloc] initWithURL:_url];
+    [_loadRetrier didStartNavigation:[_webView loadRequest:request]];
 }
 
 - (CGFloat)minimumHeight {

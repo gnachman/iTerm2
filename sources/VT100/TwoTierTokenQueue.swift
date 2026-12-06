@@ -14,6 +14,13 @@ class TokenArrayGroup {
     var isEmpty: Bool {
         return arrays.isEmpty
     }
+    // Whether every token of every array in the group has been consumed. This is the queue's
+    // removal rule applied to the whole group: after the group is enumerated,
+    // TwoTierTokenQueue.enumerateTokenArrayGroups removes the leading run of its arrays that have
+    // no tokens left, so a fully consumed group leaves the queue then.
+    var isFullyConsumed: Bool {
+        return arrays.allSatisfy { !$0.hasNext }
+    }
     let coalescable: Bool
     init(_ arrays: [TokenArray], coalescable: Bool, lengthTotal: Int, lengthExcludingInBandSignaling: Int) {
         self.arrays = arrays
@@ -40,10 +47,13 @@ class TokenArrayGroup {
         it_assert(arrays.count == 1)
         return arrays[0].peek
     }
+    // Consumes the token peek returned. Returns whether the group has another token. A
+    // coalescable group's gang token holds every remaining token of every array, so consuming it
+    // consumes all of them.
     func consume() -> Bool {
         if coalescable {
             for array in arrays {
-                _ = array.consume()
+                array.consumeAll()
             }
             return false
         }
@@ -96,15 +106,20 @@ class TwoTierTokenQueue {
         while let tuple = nextQueueAndTokenArrayGroup {
             let (queue, tokenArrayGroup, priority) = tuple
             let shouldContinue = closure(tokenArrayGroup, priority)
+            // The group's arrays are at the head of the queue, in order, and execution consumes
+            // them in order. Remove the leading run of finished ones. An array behind an
+            // unfinished one stays queued even if it has no tokens left, and leaves when it
+            // reaches the head, so each array is finished exactly once.
             for tokenArray in tokenArrayGroup.arrays {
-                if !tokenArray.hasNext {
-                    if gDebugLogging.boolValue {
-                        DLog("Token array fully consumed")
-                    }
-                    tokenArray.didFinish()
-                    garbage.append(tokenArray)
-                    queue.removeFirst()
+                if tokenArray.hasNext {
+                    break
                 }
+                if gDebugLogging.boolValue {
+                    DLog("Token array fully consumed")
+                }
+                queue.removeFirst(ifIdenticalTo: tokenArray)
+                tokenArray.didFinish()
+                garbage.append(tokenArray)
             }
             if !shouldContinue {
                 if gDebugLogging.boolValue {
@@ -113,7 +128,9 @@ class TwoTierTokenQueue {
                 break
             }
         }
-        if garbage.count >= 16 {
+        // Batch the cleanup while output is flowing, but don't let a session that goes quiet hold
+        // on to its last batch of tokens until it has more output.
+        if garbage.count >= 16 || (!garbage.isEmpty && isEmpty) {
             let arrays = garbage
             garbage = []
             TokenArray.destroyQueue.async {
@@ -224,6 +241,18 @@ fileprivate class Queue: CustomDebugStringConvertible {
     func removeFirst() {
         mutex.sync {
             guard !arrays.isEmpty else {
+                return
+            }
+            arrays.removeFirst()
+        }
+    }
+
+    // Removes the first array if it is tokenArray. It may not be, because the queue can be emptied
+    // while the group's tokens execute (a high-priority task run between tokens can call
+    // invalidate() or discardTokensFromPTY()), and arrays read afterwards are then at its head.
+    func removeFirst(ifIdenticalTo tokenArray: TokenArray) {
+        mutex.sync {
+            guard arrays.first === tokenArray else {
                 return
             }
             arrays.removeFirst()

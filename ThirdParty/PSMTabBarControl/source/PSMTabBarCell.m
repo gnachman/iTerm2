@@ -192,6 +192,11 @@ static NSRect PSMConvertAccessibilityFrameToScreen(NSView *view, NSRect frame) {
     NSMutableArray<PSMCachedTitle *> *_subtitleCache;
     NSTrackingArea *_cellTrackingArea;
     NSTrackingArea *_closeButtonTrackingArea;
+    // The views the tracking areas above were added to. Remembering these
+    // avoids searching view.trackingAreas, which copies an array and made
+    // relayout quadratic in the number of tabs.
+    __weak NSView *_cellTrackingAreaView;
+    __weak NSView *_closeButtonTrackingAreaView;
 }
 
 #pragma mark - Creation/Destruction
@@ -666,19 +671,25 @@ static NSRect PSMConvertAccessibilityFrameToScreen(NSView *view, NSRect frame) {
 }
 
 - (void)removeCloseButtonTrackingRectFrom:(NSView *)view {
-    [self removeTrackingArea:&_closeButtonTrackingArea from:view];
+    [self removeTrackingArea:&_closeButtonTrackingArea
+                     addedTo:&_closeButtonTrackingAreaView
+                        from:view];
 }
 
 - (void)removeCellTrackingRectFrom:(NSView *)view {
-    [self removeTrackingArea:&_cellTrackingArea from:view];
+    [self removeTrackingArea:&_cellTrackingArea
+                     addedTo:&_cellTrackingAreaView
+                        from:view];
 }
 
-- (void)removeTrackingArea:(NSTrackingArea * __strong *)areaPtr from:(NSView *)view {
+- (void)removeTrackingArea:(NSTrackingArea * __strong *)areaPtr
+                   addedTo:(NSView * __weak *)ownerPtr
+                      from:(NSView *)view {
     NSTrackingArea *area = *areaPtr;
     if (!area) {
         return;
     }
-    if (![view.trackingAreas containsObject:area]) {
+    if (view == nil || *ownerPtr != view) {
         return;
     }
     @try {
@@ -686,6 +697,7 @@ static NSRect PSMConvertAccessibilityFrameToScreen(NSView *view, NSRect frame) {
     } @catch (NSException *exception) {
     }
     *areaPtr = nil;
+    *ownerPtr = nil;
 }
 
 - (void)setCellTrackingRect:(NSRect)rect
@@ -701,6 +713,7 @@ static NSRect PSMConvertAccessibilityFrameToScreen(NSView *view, NSRect frame) {
                                                        userInfo:userData];
     [view addTrackingArea:area];
     _cellTrackingArea = area;
+    _cellTrackingAreaView = view;
 }
 
 - (void)setCloseButtonTrackingRect:(NSRect)rect
@@ -716,6 +729,7 @@ static NSRect PSMConvertAccessibilityFrameToScreen(NSView *view, NSRect frame) {
                                                        userInfo:userData];
     [view addTrackingArea:area];
     _closeButtonTrackingArea = area;
+    _closeButtonTrackingAreaView = view;
 }
 
 - (void)moveCloseButtonTrackingRectTo:(NSRect)rect

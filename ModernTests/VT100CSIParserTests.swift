@@ -394,6 +394,15 @@ final class VT100CSIParserTests: XCTestCase {
     func testDefaultParameters_PopKeyReportingMode() { assertDefaults("<u", VT100CSI_POP_KEY_REPORTING_MODE, [0]) }
     func testDefaultParameters_QueryKeyReportingMode() { assertDefaults("?u", VT100CSI_QUERY_KEY_REPORTING_MODE, []) }
 
+    // MARK: - An explicit count of 0 for the line and scrolling sequences
+
+    // Scroll Up and Scroll Down keep an explicit 0, so that they scroll nothing, while Insert
+    // Line and Delete Line turn an explicit 0 into 1.
+    func testExplicitZero_SU() { assertDefaults("0S", XTERMCC_SU, [0]) }
+    func testExplicitZero_SD() { assertDefaults("0T", XTERMCC_SD, [0]) }
+    func testExplicitZero_INSLN() { assertDefaults("0L", XTERMCC_INSLN, [1]) }
+    func testExplicitZero_DELLN() { assertDefaults("0M", XTERMCC_DELLN, [1]) }
+
     // MARK: - Unsupported codes
     // These are here to remind you to write a test when implementing support for a new CSI code.
 

@@ -668,6 +668,16 @@ screen_char_t *ScreenCharLineCopyWithBoldCursorCell(const screen_char_t *line,
                                                     int cursorX,
                                                     BOOL doubleWidth);
 
+// Whether setting the bold bit on `c` can change how its cell is drawn. An empty cell or a plain
+// space draws nothing in its text color unless it is underlined, struck through, or a hyperlink
+// (`hasURL`), whose underline can be drawn, so bolding it changes nothing.
+NS_INLINE BOOL ScreenCharBoldCanChangeDrawing(screen_char_t c, BOOL hasURL) {
+    if (c.complexChar || c.image || c.underline || c.strikethrough || hasURL) {
+        return YES;
+    }
+    return !(c.code == 0 || c.code == ' ');
+}
+
 // Returns true if any RTL was found. Sets the rtlState on all characters in c.
 BOOL AnnotateRightToLeftInScreenChars(screen_char_t *c, int len);
 

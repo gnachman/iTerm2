@@ -10,7 +10,6 @@
 #import "DebugLogging.h"
 #import "iTermAdvancedSettingsModel.h"
 #import "iTermStatusBarBaseComponent.h"
-#import "iTermUnreadCountView.h"
 #import "iTerm2SharedARC-Swift.h"
 #import "NSDictionary+iTerm.h"
 #import "NSEvent+iTerm.h"

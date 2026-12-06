@@ -116,6 +116,7 @@ final class BrowserPopupUserContentControllerTests: XCTestCase {
                                                              navigationState: navigationState),
             navigationState: navigationState,
             profileObserver: iTermProfilePreferenceObserver(guid: profileGuid, model: model),
+            sharedStateProfileObserver: iTermProfilePreferenceObserver(guid: profileGuid, model: model),
             profileMutator: iTermProfilePreferenceMutator(model: model, guid: profileGuid),
             pointerController: PointerController())
         managers.append(manager)

@@ -25,7 +25,17 @@ typedef NS_OPTIONS(int, kTmuxGatewayCommandOptions) {
     // state, but should always be able to run it, so an error saying it couldn't (a parse error,
     // an unknown flag) is a bug in iTerm2 and is reported. Don't use this on commands that are
     // expected to fail that way, such as the phony command or probes for newer tmux features.
-    kTmuxGatewayCommandReportMalformedCommandErrors = (1 << 3)
+    kTmuxGatewayCommandReportMalformedCommandErrors = (1 << 3),
+
+    // The selector is run with nil output, as for an error, when tmux will never answer:
+    // sendCommand: refuses the command because detach was already sent or the connection is gone,
+    // or the connection is lost before tmux finishes its reply and the gateway or its owner
+    // calls failCommandsThatWillNeverBeAnswered. The selector may then run before sendCommand:
+    // returns, or while the gateway or its session is disconnecting. Use it with
+    // kTmuxGatewayCommandShouldTolerateErrors so that an error from tmux also reaches the
+    // selector instead of ending the connection. When sendCommandList: refuses a list, it runs
+    // no selector, whatever this flag says.
+    kTmuxGatewayCommandFailIfNeverAnswered = (1 << 4)
 };
 
 @class TmuxController;
@@ -197,6 +207,13 @@ typedef NS_ENUM(NSInteger, ControlCommand) {
 - (BOOL)serverEncodesAllKeys;
 - (void)detach;
 - (void)forceDetach;
+
+// Call this when the connection is over, or when the gateway is about to be dropped, so that
+// nothing will read tmux's replies any more.
+// Runs the selector of each pending command sent with kTmuxGatewayCommandFailIfNeverAnswered with
+// nil output, at most once per command, and leaves every other command as it is. Calling this
+// again does nothing for a command already answered this way.
+- (void)failCommandsThatWillNeverBeAnswered;
 - (void)doubleAttachDetectedForSessionGUID:(NSString *)sessionGuid;
 - (BOOL)havePendingCommandEqualTo:(NSString *)command;
 

@@ -7,11 +7,17 @@
 
 #import <Cocoa/Cocoa.h>
 
-#import "iTermStatusBarAutoRainbowController.h"
 #import "iTermStatusBarComponent.h"
 #import "iTermStatusBarLayoutAlgorithm.h"
 
 NS_ASSUME_NONNULL_BEGIN
+
+typedef NS_ENUM(NSUInteger, iTermStatusBarAutoRainbowStyle) {
+    iTermStatusBarAutoRainbowStyleDisabled,
+    iTermStatusBarAutoRainbowStyleLight,
+    iTermStatusBarAutoRainbowStyleDark,
+    iTermStatusBarAutoRainbowStyleAutomatic
+};
 
 extern NSString *const iTermStatusBarLayoutKeyComponents;
 extern NSString *const iTermStatusBarLayoutKeyAdvancedConfiguration;

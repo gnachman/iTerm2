@@ -14,7 +14,6 @@
 #import "iTermCursorBlinkFadePreset.h"
 #import "iTerm2SharedARC-Swift.h"
 #import "iTermFontPanel.h"
-#import "iTermPreferenceDidChangeNotification.h"
 #import "iTermSizeRememberingView.h"
 #import "iTermWarning.h"
 #import "NSDictionary+iTerm.h"

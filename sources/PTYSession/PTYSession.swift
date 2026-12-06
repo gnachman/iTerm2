@@ -1689,9 +1689,8 @@ extension PTYSession {
         let vc = iTermBrowserViewController(
             configuration: configuration,
             sessionGuid: guid,
-            profileObserver: iTermProfilePreferenceObserver(
-                guid: justProfile[KEY_GUID]! as! String,
-                model: isDivorced ? ProfileModel.sessionsInstance() : ProfileModel.sharedInstance()),
+            profileObserver: makeBrowserProfileObserver(),
+            sharedStateProfileObserver: makeBrowserSharedStateProfileObserver(),
             profileMutator: iTermProfilePreferenceMutator(
                 model: model,
                 guid: guid),
@@ -1715,6 +1714,34 @@ extension PTYSession {
         return true
     }
 
+    // Makes the observer given to the browser user state (which holds the extension manager).
+    // Browser sessions of the same user share one user state, and it keeps the observer it was
+    // created with. This observer watches the profile this session has now, by its GUID, in
+    // the sessions model if the session is divorced and in the shared model otherwise.
+    func makeBrowserSharedStateProfileObserver() -> iTermProfilePreferenceObserver {
+        return iTermProfilePreferenceObserver(
+            guid: justProfile[KEY_GUID]! as! String,
+            model: isDivorced ? ProfileModel.sessionsInstance() : ProfileModel.sharedInstance())
+    }
+
+    // Makes the observer through which this session's browser reads the settings that belong
+    // to it alone, such as zoom, triggers and Instant Replay. It reports this session's current
+    // profile, whichever profile that is, so those settings follow edits for this session
+    // alone, edits to the shared profile it follows, and switches to another profile. A
+    // deleted shared profile changes nothing, because the session keeps its own copy.
+    func makeBrowserProfileObserver() -> iTermSessionProfileObserver {
+        return iTermSessionProfileObserver(changesFrom: self) { [weak self] in
+            self?.profile
+        }
+    }
+
+    // Called whenever this session's profile has been replaced. Observers made by
+    // makeBrowserProfileObserver() then report the keys whose values changed.
+    @objc
+    func profileMayHaveChanged() {
+        iTermSessionProfileObserver.profileMayHaveChanged(for: self)
+    }
+
     @objc
     func terminateBrowser(){
         view?.browserViewController?.terminate()
@@ -1734,24 +1761,51 @@ extension PTYSession {
 @objc
 extension PTYSession {
     func willOpenEditSessionSettings() {
-        if var triggerDicts = self.justProfile[KEY_TRIGGERS] as? [NSDictionary] {
-            var haveStats = false
-            screen.performBlock(joinedThreads: { _, state, _ in
-                let stats = state.triggerStats()
-                if stats.count == triggerDicts.count {
-                    for i in 0..<stats.count {
-                        if var dict = triggerDicts[i] as? [String: Any] {
-                            haveStats = true
-                            dict[kTriggerPerformanceKey] = stats[i].dictionaryValue
-                            triggerDicts[i] = dict as NSDictionary
-                        }
-                    }
-                }
-            })
-            if haveStats {
-                setSessionSpecificProfileValues([KEY_TRIGGERS: triggerDicts])
+        guard let triggerDicts = self.justProfile[KEY_TRIGGERS] as? [NSDictionary] else {
+            return
+        }
+        var stats = [iTermHistogram]()
+        screen.performBlock(joinedThreads: { _, state, _ in
+            stats = state.triggerStats()
+        })
+        if let updated = PTYSession.triggerDicts(triggerDicts, addingStats: stats) {
+            setSessionSpecificProfileValues([KEY_TRIGGERS: updated])
+        }
+    }
+}
+
+extension PTYSession {
+    // Trigger stats come from PTYTriggerEvaluator, which keeps only some of the profile's
+    // triggers. These are the profile indexes of the ones it keeps, in order.
+    static func indexesOfEvaluatedTriggers(in triggerDicts: [NSDictionary]) -> [Int] {
+        return triggerDicts.indices.filter { i in
+            guard let dict = triggerDicts[i] as? [AnyHashable: Any],
+                  let trigger = Trigger(fromUntrustedDict: dict) else {
+                return false
+            }
+            return PTYTriggerEvaluator.evaluatesTrigger(trigger)
+        }
+    }
+
+    // Returns the profile's triggers with each evaluated trigger's stats added, or nil if there
+    // is nothing to add or the stats don't line up with the triggers.
+    static func triggerDicts(_ triggerDicts: [NSDictionary],
+                             addingStats stats: [iTermHistogram]) -> [NSDictionary]? {
+        let indexes = indexesOfEvaluatedTriggers(in: triggerDicts)
+        guard stats.count == indexes.count else {
+            DLog("Have \(stats.count) trigger stats for \(indexes.count) evaluated triggers")
+            return nil
+        }
+        var result = triggerDicts
+        var haveStats = false
+        for (stat, i) in zip(stats, indexes) {
+            if var dict = result[i] as? [String: Any] {
+                haveStats = true
+                dict[kTriggerPerformanceKey] = stat.dictionaryValue
+                result[i] = dict as NSDictionary
             }
         }
+        return haveStats ? result : nil
     }
 }
 
@@ -2481,12 +2535,18 @@ extension PTYSession {
     }
 
     // Whether the user can currently see this session: it has a live
-    // delegate (a buried peer has none) and its tab is the selected one.
-    // Gates the deferred .diff launch so the diff runs against the tree
-    // as it stands when the session is actually shown, not whenever the
-    // poller first happened to see a change.
+    // delegate (a buried peer has none) and its tab is the selected one,
+    // or the companion app is streaming it. Gates the deferred .diff
+    // launch so the diff runs against the tree as it stands when the
+    // session is actually shown, not whenever the poller first happened
+    // to see a change.
     var isVisibleForDeferredDiff: Bool {
-        return delegate?.sessionBelongsToVisibleTab() ?? false
+        if delegate?.sessionBelongsToVisibleTab() ?? false {
+            return true
+        }
+        return MainActor.assumeIsolated {
+            CompanionWatchedSessions.contains(self)
+        }
     }
 
     // Called when a .diff session may have become visible (a peer swapped
@@ -3802,5 +3862,22 @@ extension PTYSession {
                                  host: host,
                                  windowName: windowName,
                                  text: text)
+    }
+}
+
+// MARK: - Profile switching
+extension PTYSession {
+    /// Whether the session's name was given to this session alone. That is
+    /// the case when the session is divorced from the shared profile it came
+    /// from and its name differs from that profile's name, as it does after
+    /// the user renames the session. A session switching to another shared
+    /// profile keeps such a name and otherwise takes the new profile's name.
+    @objc var hasNameOfItsOwn: Bool {
+        guard isDivorced,
+              let originalGuid = justProfile[KEY_ORIGINAL_GUID] as? String,
+              let originalProfile = ProfileModel.sharedInstance().bookmark(withGuid: originalGuid) else {
+            return false
+        }
+        return (originalProfile[KEY_NAME] as? String) != (justProfile[KEY_NAME] as? String)
     }
 }

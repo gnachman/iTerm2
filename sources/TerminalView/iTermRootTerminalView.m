@@ -9,7 +9,7 @@
 #import "iTermRootTerminalView.h"
 
 #import "DebugLogging.h"
-#import "iTermLayoutCalculator.h"
+#import "iTermLayoutCalculatorTypes.h"
 
 #import "NSAppearance+iTerm.h"
 #import "NSColor+iTerm.h"
@@ -40,7 +40,12 @@
 #import "iTermToolbeltView.h"
 #import "iTermUserDefaults.h"
 #import "iTermWindowShortcutLabelTitlebarAccessoryViewController.h"
-#import "iTermWindowSizeView.h"
+
+// These match the PSMTabBarControl constants
+const int kLayoutTabPositionTop = 0;
+const int kLayoutTabPositionBottom = 1;
+const int kLayoutTabPositionLeft = 2;
+const int kLayoutTabPositionRight = 3;
 
 const CGFloat iTermStandardButtonsViewHeight = 25;
 const CGFloat iTermStandardButtonsViewWidth = 69;

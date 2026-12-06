@@ -77,9 +77,9 @@ final class IntervalTreeRestoreClassCheckTests: XCTestCase {
     // MARK: - Accepted
 
     // One instance of each class that is stored in interval trees, keyed by
-    // its runtime name (the name the tree writes and looks up). The headers
-    // of iTermCapturedOutputMark and VT100WorkingDirectory are not visible to
-    // Swift, so those two are made through the runtime: the first with
+    // its runtime name (the name the tree writes and looks up).
+    // iTermCapturedOutputMark and VT100WorkingDirectory are made through the
+    // runtime, by the names saved state uses: the first with
     // iTermMark's -init, which it inherits, and the second with
     // -initWithDictionary: on a hand-written dictionary in the form its
     // -dictionaryValue produces.

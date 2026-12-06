@@ -150,6 +150,19 @@ final class MentionComposerController {
         textView.delegate?.textViewDidChange?(textView)
     }
 
+    /// End iOS keyboard dictation (the system mic key), if it is running, so
+    /// it stops listening when the user sends. There is no public API to stop
+    /// it directly, but dictation ends when its text view loses first
+    /// responder; becoming first responder again in the same pass keeps the
+    /// keyboard up. Any marked (uncommitted) text is committed first so the
+    /// draft read afterward includes it.
+    func endSystemDictation() {
+        guard let textView, textView.isFirstResponder else { return }
+        textView.unmarkText()
+        textView.resignFirstResponder()
+        textView.becomeFirstResponder()
+    }
+
     func clear() {
         guard let textView else { return }
         textView.attributedText = NSAttributedString(string: "", attributes: Self.typingAttributes)
@@ -369,15 +382,19 @@ struct MentionComposerView: UIViewRepresentable {
 
         // Focus changes land outside SwiftUI's update; defer the state write
         // a tick so it never mutates state mid render pass.
+        // Read the live first-responder state when the deferred write runs
+        // rather than assuming begin=true/end=false: endSystemDictation()
+        // resigns and immediately re-becomes first responder, and writing a
+        // stale false would make updateUIView dismiss the keyboard.
         func textViewDidBeginEditing(_ textView: UITextView) {
             Task { @MainActor [parent] in
-                parent.isFocused = true
+                parent.isFocused = textView.isFirstResponder
             }
         }
 
         func textViewDidEndEditing(_ textView: UITextView) {
             Task { @MainActor [parent] in
-                parent.isFocused = false
+                parent.isFocused = textView.isFirstResponder
             }
         }
     }

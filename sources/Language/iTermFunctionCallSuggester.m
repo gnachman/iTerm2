@@ -10,11 +10,7 @@
 #import "CPParser+Cache.h"
 #import "DebugLogging.h"
 #import "iTermExpressionParser+Private.h"
-#import "iTermGrammarProcessor.h"
 #import "iTerm2SharedARC-Swift.h"
-#import "iTermSwiftyStringParser.h"
-#import "iTermSwiftyStringRecognizer.h"
-#import "iTermTruncatedQuotedRecognizer.h"
 #import "NSArray+iTerm.h"
 #import "NSDictionary+iTerm.h"
 #import "NSObject+iTerm.h"
@@ -714,9 +710,23 @@
         //
         // Use iTermExpressionSuggester (not iTermFunctionCallSuggester) because the
         // truncated part could be a simple path, not necessarily a function call.
+        //
+        // The inner suggester returns whole expressions, each beginning with the truncated
+        // expression, but this method returns only the text that follows what was typed, so
+        // the truncated expression is removed from the front of each suggestion.
         iTermExpressionSuggester *inner = [[iTermExpressionSuggester alloc] initWithFunctionSignatures:_functionSignatures
                                                                                             pathSource:_pathSource];
-        return [inner suggestionsForString:expression[@"truncated_interpolation"]];
+        NSString *truncatedExpression = expression[@"truncated_interpolation"];
+        return [[inner suggestionsForString:truncatedExpression] mapWithBlock:^id(NSString *suggestion) {
+            // The inner suggester always begins its suggestions with the text it was given.
+            // A suggestion that does not is dropped rather than cut in the wrong place.
+            // -[NSString hasPrefix:] is false for an empty prefix, and every string begins
+            // with an empty truncated expression, so only a nonempty one is checked.
+            if (truncatedExpression.length > 0 && ![suggestion hasPrefix:truncatedExpression]) {
+                return nil;
+            }
+            return [suggestion substringFromIndex:truncatedExpression.length];
+        }];
     } else {
         NSArray<NSString *> *legalPaths = [_pathSource(expression[@"path"]) allObjects];
         const BOOL insideTruncatedArrayLiteral = [expression[@"inside-truncated-array-literal"] boolValue];

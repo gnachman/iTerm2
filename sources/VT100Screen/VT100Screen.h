@@ -8,7 +8,6 @@
 #import "PTYTextViewDataSource.h"
 #import "PTYTriggerEvaluator.h"
 #import "Trigger.h"
-#import "SCPPath.h"
 #import "ScreenCharArray.h"
 #import "VT100ScreenDelegate.h"
 #import "VT100ScreenProgress.h"
@@ -18,6 +17,7 @@
 #import "iTermRowContentIdentity.h"
 
 @class DVR;
+@class SCPPath;
 @class iTermByteBudget;
 @class iTermNotificationController;
 @class iTermMark;
@@ -88,6 +88,13 @@ extern const NSInteger VT100ScreenBigFileDownloadThreshold;
 @property(nonatomic, readonly) VT100GridAbsCoord startOfRunningCommandOutput;
 @property(nonatomic, readonly) int lineNumberOfCursor;
 @property(nonatomic, readonly) NSSize viewSize;
+
+// Main thread only. Advances each time a sync brings a change to the line
+// buffer, a grid line, or the terminal state into the main thread's copy.
+// Lets an observer that doesn't get the textview's dirty-rect callbacks (the
+// companion app streaming a hidden session) tell whether anything changed,
+// whichever sync brought it in.
+@property(nonatomic, readonly) NSUInteger syncedContentChangeCount;
 
 // Valid only if its x component is nonnegative.
 // Gives the coordinate where the current command begins.
@@ -288,6 +295,14 @@ typedef NS_ENUM(NSUInteger, VT100ScreenTriggerCheckType) {
                            checkTriggers:(VT100ScreenTriggerCheckType)checkTriggers
                            resetOverflow:(BOOL)resetOverflow
                             mutableState:(VT100ScreenMutableState *)mutableState;
+// As above. `afterConfig`, when not nil, runs once the configuration has been applied to the
+// mutable state and before the state is copied for the main thread.
+- (VT100SyncResult)synchronizeWithConfig:(VT100MutableScreenConfiguration *)sourceConfig
+                                  expect:(nullable iTermExpect *)maybeExpect
+                           checkTriggers:(VT100ScreenTriggerCheckType)checkTriggers
+                           resetOverflow:(BOOL)resetOverflow
+                            mutableState:(VT100ScreenMutableState *)mutableState
+                     afterApplyingConfig:(void (^ _Nullable NS_NOESCAPE)(VT100ScreenMutableState *mutableState))afterConfig;
 - (void)performBlockWithJoinedThreads:(void (^ NS_NOESCAPE)(VT100Terminal * _Nullable terminal,
                                                             VT100ScreenMutableState *mutableState,
                                                             id<VT100ScreenDelegate> _Nullable delegate))block;

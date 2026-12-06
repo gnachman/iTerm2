@@ -75,7 +75,7 @@
     <class name="application" code="capp"
         description="The application's top-level scripting object.">
       <cocoa class="iTermApplication"/>
-      <property name="current window" code="Crwn" type="window"
+      <property name="current window" code="Crwn" type="window" access="r"
         description="The frontmost window">
         <cocoa key="currentScriptingWindow" />
       </property>
@@ -145,7 +145,7 @@
         description="Whether the window is currently zoomed."> 
         <cocoa key="isZoomed"/> 
       </property>
-      <property name="frontmost" description="Whether the window is currently the frontmost window." code="pisf" type="boolean">
+      <property name="frontmost" description="Whether the window is currently the frontmost window." code="pisf" type="boolean" access="r">
         <cocoa key="scriptFrontmost"/>
       </property>
       <responds-to command="close"> 
@@ -169,22 +169,22 @@
         <cocoa key="tabs" />
       </element>
 
-      <property name="current tab" code="Crtb" type="tab"
+      <property name="current tab" code="Crtb" type="tab" access="r"
           description="The currently selected tab">
         <cocoa key="currentTab" />
       </property>
 
-      <property name="current session" code="Wcsn" type="session"
+      <property name="current session" code="Wcsn" type="session" access="r"
           description="The current session in a window">
         <cocoa key="currentSession" />
       </property>
 
-      <property name="is hotkey window" code="ihkw" type="boolean"
+      <property name="is hotkey window" code="ihkw" type="boolean" access="r"
           description="Whether the window is a hotkey window.">
           <cocoa key="isHotkeyWindow"/>
       </property>
 
-      <property name="hotkey window profile" code="hkwp" type="text"
+      <property name="hotkey window profile" code="hkwp" type="text" access="r"
           description="If the window is a hotkey window, this gives the name of the profile that created the window. ">
           <cocoa key="hotkeyWindowProfile"/>
       </property>
@@ -528,12 +528,12 @@
           description="The current session in a tab">
         <cocoa key="currentSession" />
       </property>
-      <property name="index" code="Indx" type="integer"
+      <property name="index" code="Indx" type="integer" access="r"
           description="Index of tab in parent tab view control">
         <cocoa key="indexOfTab" />
       </property>
 
-      <property name="title" code="titl" type="text">
+      <property name="title" code="titl" type="text" access="r">
         <cocoa key="title" />
       </property>
     </class>
@@ -575,11 +575,11 @@
       <property name="id" code="ID  " description="The unique identifier of the session." type="text" access="r">
               <cocoa key="guid"/>
       </property>
-      <property name="is processing" code="Prcs" type="boolean"
+      <property name="is processing" code="Prcs" type="boolean" access="r"
           description="The session has received output recently.">
         <cocoa key="isProcessing" />
       </property>
-      <property name="is at shell prompt" code="Iaps" type="boolean"
+      <property name="is at shell prompt" code="Iaps" type="boolean" access="r"
           description="The terminal is at the shell prompt. Requires shell integration.">
         <cocoa key="isAtShellPrompt" />
       </property>
@@ -592,7 +592,7 @@
       <property name="tty" code="Stty" type="text" access="r">
         <cocoa key="tty" />
       </property>
-      <property name="contents" code="Cntt" type="text" description="The currently visible contents of the session.">
+      <property name="contents" code="Cntt" type="text" access="r" description="The currently visible contents of the session.">
         <cocoa key="text" />
       </property>
       <property name="text" description="The currently visible contents of the session." code="pcnt" type="text" access="r">

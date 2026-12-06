@@ -22,7 +22,6 @@
 #import "NSMutableAttributedString+iTerm.h"
 #import "RegexKitLite.h"
 #import "PreferencePanel.h"
-#import "SmartMatch.h"
 #import "SmartSelectionController.h"
 
 // Must find at least this many divider chars in a row for it to count as a divider.

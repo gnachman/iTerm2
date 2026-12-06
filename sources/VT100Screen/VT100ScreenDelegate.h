@@ -147,6 +147,9 @@ typedef NS_ENUM(NSUInteger, VT100ScreenWorkingDirectoryLocality) {
                                      atPrompt:(BOOL)atPrompt;
 
 - (void)screenRevealComposerWithPrompt:(NSArray<ScreenCharArray *> * _Nonnull)prompt;
+// Like -screenRevealComposerWithPrompt: but for a prompt the shell redrew while the user was
+// entering a command at it, so the text in the composer is kept.
+- (void)screenRevealComposerForRedrawnPrompt:(NSArray<ScreenCharArray *> * _Nonnull)prompt;
 - (void)screenDidBecomeAutoComposerEligible;
 - (void)screenDismissComposer;
 - (void)screenAppendStringToComposer:(NSString * _Nonnull)string;

@@ -1029,6 +1029,12 @@ typedef GPB_ENUM(ITMCreateTabResponse_Status) {
 
   /** A $VAR$ substitution was not provided by the user. */
   ITMCreateTabResponse_Status_MissingSubstitution = 4,
+
+  /** No profile has the GUID given in profile_guid. */
+  ITMCreateTabResponse_Status_InvalidProfileGuid = 5,
+
+  /** Both profile_name and profile_guid were set. */
+  ITMCreateTabResponse_Status_ConflictingProfileSources = 6,
 };
 
 GPBEnumDescriptor *ITMCreateTabResponse_Status_EnumDescriptor(void);
@@ -1070,6 +1076,12 @@ typedef GPB_ENUM(ITMSplitPaneResponse_Status) {
 
   /** Couldn't decode JSON */
   ITMSplitPaneResponse_Status_MalformedCustomProfileProperty = 4,
+
+  /** No profile has the GUID given in profile_guid. */
+  ITMSplitPaneResponse_Status_InvalidProfileGuid = 5,
+
+  /** Both profile_name and profile_guid were set. */
+  ITMSplitPaneResponse_Status_ConflictingProfileSources = 6,
 };
 
 GPBEnumDescriptor *ITMSplitPaneResponse_Status_EnumDescriptor(void);
@@ -5517,6 +5529,7 @@ typedef GPB_ENUM(ITMCreateTabRequest_FieldNumber) {
   ITMCreateTabRequest_FieldNumber_Command = 4,
   ITMCreateTabRequest_FieldNumber_CustomProfilePropertiesArray = 5,
   ITMCreateTabRequest_FieldNumber_SelectTab = 6,
+  ITMCreateTabRequest_FieldNumber_ProfileGuid = 7,
 };
 
 GPB_FINAL @interface ITMCreateTabRequest : GPBMessage
@@ -5553,6 +5566,16 @@ GPB_FINAL @interface ITMCreateTabRequest : GPBMessage
 @property(nonatomic, readwrite) BOOL selectTab;
 
 @property(nonatomic, readwrite) BOOL hasSelectTab;
+/**
+ * The GUID of the profile to use. This may be the GUID of a profile in Settings, or of a
+ * session's own modified copy of its profile, which gives the new session that copy, local
+ * changes included, like Shell > New Tab with Current Profile. Mutually exclusive with
+ * profile_name.
+ **/
+@property(nonatomic, readwrite, copy, null_resettable) NSString *profileGuid;
+/** Test to see if @c profileGuid has been set. */
+@property(nonatomic, readwrite) BOOL hasProfileGuid;
+
 @end
 
 #pragma mark - ITMCreateTabResponse
@@ -5590,6 +5613,7 @@ typedef GPB_ENUM(ITMSplitPaneRequest_FieldNumber) {
   ITMSplitPaneRequest_FieldNumber_Before = 3,
   ITMSplitPaneRequest_FieldNumber_ProfileName = 4,
   ITMSplitPaneRequest_FieldNumber_CustomProfilePropertiesArray = 5,
+  ITMSplitPaneRequest_FieldNumber_ProfileGuid = 6,
 };
 
 GPB_FINAL @interface ITMSplitPaneRequest : GPBMessage
@@ -5615,6 +5639,16 @@ GPB_FINAL @interface ITMSplitPaneRequest : GPBMessage
 @property(nonatomic, readwrite, strong, null_resettable) NSMutableArray<ITMProfileProperty*> *customProfilePropertiesArray;
 /** The number of items in @c customProfilePropertiesArray without causing the array to be created. */
 @property(nonatomic, readonly) NSUInteger customProfilePropertiesArray_Count;
+
+/**
+ * The GUID of the profile to use. This may be the GUID of a profile in Settings, or of a
+ * session's own modified copy of its profile (which need not be the session being split).
+ * Mutually exclusive with profile_name. Ignored, like profile_name and
+ * custom_profile_properties, when splitting a tmux pane, which always gets the tmux profile.
+ **/
+@property(nonatomic, readwrite, copy, null_resettable) NSString *profileGuid;
+/** Test to see if @c profileGuid has been set. */
+@property(nonatomic, readwrite) BOOL hasProfileGuid;
 
 @end
 

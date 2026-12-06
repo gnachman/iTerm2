@@ -42,6 +42,17 @@ class iTermSavePanelItem: NSObject {
         URL(fileURLWithPath: filename).deletingLastPathComponent().path
     }
 
+    /// The folder a save panel remembers after this item is saved, so that the
+    /// next panel of the same kind opens there. The folder is remembered as a
+    /// local path, so an item on a remote host gives nil: its folder would name
+    /// an unrelated folder, or none, on this Mac.
+    @objc var directoryToRemember: String? {
+        guard host.isLocalhost else {
+            return nil
+        }
+        return directory
+    }
+
     @objc func setLastPathComponent(_ value: String) {
         filename = URL(fileURLWithPath:filename).deletingLastPathComponent().appendingPathComponent(value).path
     }
@@ -135,6 +146,17 @@ class iTermModernSavePanel: NSObject {
 extension iTermModernSavePanel {
     var directoryURL: URL? {
         return _directoryURL
+    }
+
+    // Gives the system save panel the directory this panel should open in.
+    // The system save panel shows only the local file system. When the panel
+    // prefers a remote host, its directory is a path on that host, so it is
+    // not applied. When no host is preferred, the directory comes from a local
+    // caller and is applied.
+    func applyDirectory(toSystemPanel savePanel: iTermDirectoryURLSetting) {
+        if preferredSSHIdentity == nil || preferredSSHIdentity == .localhost {
+            savePanel.setDirectoryURL(directoryURL)
+        }
     }
 }
 
@@ -282,9 +304,7 @@ private extension iTermModernSavePanel {
         Self.panels.append(self)
         let savePanel = NSSavePanel()
         savePanel.nameFieldStringValue = defaultFilename ?? ""
-        if preferredSSHIdentity == .localhost {
-            savePanel.directoryURL = directoryURL
-        }
+        applyDirectory(toSystemPanel: savePanel)
         savePanel.isExtensionHidden = isExtensionHidden
         savePanel.allowedContentTypes = allowedContentTypes
         savePanel.nameFieldStringValue = nameFieldStringValue
@@ -528,6 +548,6 @@ extension iTermModernSavePanel: NSOpenSavePanelDelegate {
 @objc
 extension iTermModernSavePanel: iTermDirectoryURLSetting {
     func setDirectoryURL(_ url: URL!) {
-        _directoryURL = directoryURL
+        _directoryURL = url
     }
 }

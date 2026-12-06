@@ -6,7 +6,8 @@
 //  of one of them act on all of them: Add Tabs to Group puts every selected tab
 //  in the chosen group (each taking on the group's pinned state, as a single
 //  tab does), and Remove Tabs from Group takes them all out. A menu opened on a
-//  tab outside the selection still acts on that one tab.
+//  tab outside the selection still acts on that one tab. The selection need not
+//  include the tab on show.
 //
 
 import XCTest
@@ -79,6 +80,22 @@ final class TabMultiSelectionGroupingTests: XCTestCase {
         click(all[first])
         click(all[last], modifiers: .shift)
         XCTAssertEqual(tabBar.multiSelectedTabViewItems.count, abs(last - first) + 1)
+    }
+
+    // Select `selected` by Cmd-clicking while `active` is on show, then take
+    // `active` out of the selection unless it is one of `selected`.
+    private func cmdSelect(_ selected: [Int], active: Int) {
+        let all = tabs
+        tabBar.windowIsKeyForTesting = NSNumber(value: true)
+        click(all[active])
+        for index in selected where index != active {
+            click(all[index], modifiers: .command)
+        }
+        if !selected.contains(active) {
+            click(all[active], modifiers: .command)
+        }
+        XCTAssertEqual(tabBar.multiSelectedTabViewItems.count, selected.count)
+        XCTAssertTrue(terminal.currentTab() === all[active])
     }
 
     private func contextMenu(for tab: PTYTab) -> NSMenu {
@@ -201,6 +218,32 @@ final class TabMultiSelectionGroupingTests: XCTestCase {
         XCTAssertEqual(all[3].tabGroupName, "Work")
         XCTAssertEqual(all[1].tabGroupColor, all[2].tabGroupColor)
         XCTAssertEqual(tabBar.multiSelectedTabViewItems.count, 0)
+    }
+
+    func testNewGroupFromASelectionThatLeavesOutTheTabOnShow() {
+        let all = tabs
+        cmdSelect([1, 3], active: 0)
+        guard let item = newGroupItem(in: contextMenu(for: all[3])) else {
+            return
+        }
+        makeNewGroup(from: item, named: "Work")
+
+        guard let groupID = all[3].tabGroupID else {
+            XCTFail("The right-clicked tab is not in a group")
+            return
+        }
+        XCTAssertEqual(all[1].tabGroupID, groupID)
+        XCTAssertNil(all[0].tabGroupID)
+        XCTAssertNil(all[2].tabGroupID)
+        XCTAssertTrue(terminal.currentTab() === all[0])
+        XCTAssertEqual(tabBar.multiSelectedTabViewItems.count, 0)
+    }
+
+    func testMenuOnTheTabOnShowOutsideTheSelectionActsOnThatTab() {
+        cmdSelect([1, 3], active: 0)
+        let menu = contextMenu(for: tabs[0])
+        XCTAssertEqual(items(in: menu, action: "addTabToNewGroup:").count, 1)
+        XCTAssertEqual(items(in: menu, action: "addSelectedTabsToNewGroup:").count, 0)
     }
 
     func testNewGroupFromPartOfAGroupKeepsTheOldGroupTogether() {

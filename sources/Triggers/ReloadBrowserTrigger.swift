@@ -8,7 +8,7 @@
 @objc(ReloadBrowserTrigger)
 class ReloadBrowserTrigger: Trigger {
     override var description: String {
-        return "Reload After Delay)"
+        return String(localized: "Trigger.ReloadBrowser.Description", defaultValue: "Reload After Delay", comment: "Description of a Reload Page browser trigger")
     }
 
     override static var title: String {
@@ -22,7 +22,7 @@ class ReloadBrowserTrigger: Trigger {
         false
     }
     override func triggerOptionalParameterPlaceholder(withInterpolation interpolation: Bool) -> String? {
-        return "Delay in seconds"
+        return String(localized: "Trigger.ReloadBrowser.Placeholder", defaultValue: "Delay in seconds", comment: "Placeholder for the parameter field of a Reload Page trigger: how long to wait before reloading")
     }
     override func triggerOptionalDefaultParameterValue(withInterpolation interpolation: Bool) -> String? {
         "60"

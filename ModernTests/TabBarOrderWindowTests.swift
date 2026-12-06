@@ -576,6 +576,25 @@ final class TabBarOrderWindowTests: XCTestCase {
         XCTAssertEqual(try shortcutOrder(tabs), [0, 1, 2])
     }
 
+    // Closing a tab clears its status before the tab goes away. The tab
+    // chosen next is the one below it where the bar showed it, not where
+    // that cleared status would sort it.
+    func testClosingATabSelectsTheOneBelowItInTheBar() throws {
+        try XCTSkipIf(iTermAdvancedSettingsModel.moveLeftAfterClosingTab(), "expects the tab below to be chosen")
+        let tabs = try makeTabs()
+        setStatus("Working", on: tabs[0])
+        setStatus("Waiting", on: tabs[1])
+        setStatus("Working", on: tabs[2])
+        setStatus("Done", on: tabs[3])
+        try pick(.status)
+        XCTAssertEqual(try shown(tabs), ["[Waiting]", "1", "[Done]", "3", "[Working]", "0", "2"])
+        fixture.terminal.tabView().selectTabViewItem(tabs[3].tabViewItem)
+        fixture.terminal.close(tabs[3])
+        let selected = tabs.firstIndex { $0 === fixture.terminal.currentTab() }
+        XCTAssertEqual(selected, 0, "the tab below it in the bar")
+        XCTAssertEqual(try shown(tabs), ["[Waiting]", "1", "[Working]", "0", "2"])
+    }
+
     // A swipe goes in the order the bar shows, like Next Tab.
     func testSwipingGoesInTheOrderTheBarShows() throws {
         let tabs = try makeTabs(3)
@@ -850,5 +869,35 @@ final class TabBarOrderWindowTests: XCTestCase {
         iTermPreferences.setInt(0 /* PSMTab_TopTab */, forKey: kPreferenceKeyTabPosition)
         fixture.terminal.updateTabColors()
         XCTAssertEqual(try shown(tabs), ["0", "1", "2"])
+    }
+
+    // Moving the active tab with others shows the tab next to it in the
+    // order the bar shows, as closing it would, not its neighbor in the
+    // window's order.
+    func testMovingTheActiveTabWithOthersShowsItsNeighborInTheSortedBar() throws {
+        let tabs = try makeTabs()
+        setStatus("Working", on: tabs[1])
+        setStatus("Done", on: tabs[2])
+        setStatus("Waiting", on: tabs[3])
+        try pick(.status)
+        XCTAssertEqual(try shown(tabs), ["[Waiting]", "3", "[Done]", "2", "[Working]", "1", "[No Status]", "0"],
+                       "precondition")
+        fixture.terminal.tabView().selectTabViewItem(tabs[2].tabViewItem)
+        XCTAssertFalse(iTermAdvancedSettingsModel.moveLeftAfterClosingTab(), "precondition")
+
+        fixture.terminal.moveTabsToNewWindow([tabs[1], tabs[2]])
+
+        let dest = try XCTUnwrap(tabs[2].realParentWindow() as? PseudoTerminal)
+        defer {
+            if let window = dest.window {
+                TerminalWindowTestFixture.noteClosedWindow(window)
+                window.close()
+            }
+        }
+        XCTAssertFalse(dest === fixture.terminal, "The tabs did not move")
+        XCTAssertTrue(try XCTUnwrap(fixture.terminal.tabs()).elementsEqual([tabs[0], tabs[3]], by: ===))
+        // Below 2 in the bar, past 1, which moved too, is 0. Window order
+        // would have picked 3.
+        XCTAssertTrue(fixture.terminal.currentTab() === tabs[0])
     }
 }

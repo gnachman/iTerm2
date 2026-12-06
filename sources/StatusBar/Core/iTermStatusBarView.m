@@ -7,7 +7,7 @@
 
 #import "iTermStatusBarView.h"
 #import "PTYWindow.h"
-#import "iTermPreferenceDidChangeNotification.h"
+#import "iTerm2SharedARC-Swift.h"
 #import "iTermPreferences.h"
 
 @implementation iTermStatusBarView {

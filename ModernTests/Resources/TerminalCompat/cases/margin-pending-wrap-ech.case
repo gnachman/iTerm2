@@ -1,0 +1,9 @@
+# margin-pending-wrap-ech
+description: Text printed up to a right margin at column 6 (margins 3 to 6), then ECH and a probe.
+send: \e[1;1H01234567890123456789
+# Enable left and right margins and set them to columns 3 through 6.
+send: \e[?69h\e[3;6s
+# Print up to the right margin, so a wrap is pending at column 6.
+send: \e[1;3Habcd
+send: \e[X
+send: Z

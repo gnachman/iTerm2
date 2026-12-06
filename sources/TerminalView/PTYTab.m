@@ -1,6 +1,4 @@
 #import "PTYTab.h"
-#import "FakeWindow.h"
-#import "IntervalMap.h"
 #import "ITAddressBookMgr.h"
 #import "iTerm2SharedARC-Swift.h"
 #import "iTermAPIHelper.h"
@@ -14,14 +12,12 @@
 #import "iTermObject.h"
 #import "iTermOrderedDictionary.h"
 #import "iTermPowerManager.h"
-#import "iTermPreferenceDidChangeNotification.h"
 #import "iTermPreferences.h"
 #import "iTermPresentationController.h"
 #import "iTermPromptOnCloseReason.h"
 #import "iTermProfilePreferences.h"
 #import "iTermSwiftyString.h"
 #import "iTermSwiftyStringGraph.h"
-#import "iTermTmuxLayoutBuilder.h"
 #import "iTermUserDefaults.h"
 #import "iTermVariableReference.h"
 #import "iTermVariableScope.h"
@@ -634,9 +630,11 @@ static void SetAgainstGrainDim(BOOL isVertical, NSSize *dest, CGFloat value) {
     __weak __typeof(self) weakSelf = self;
     _tabTitleOverrideSwiftyString.observer = ^(NSString * _Nonnull newValue, NSError *error) {
         if (error) {
+            RLog(@"%@: tab title override failed to evaluate: %@", weakSelf, error.localizedDescription);
             // Localization unneeded
             return [NSString stringWithFormat:@"🐞 %@", error.localizedDescription];
         }
+        RLog(@"%@: tab title override evaluated to %@", weakSelf, newValue);
         [weakSelf updateTitleOverrideFromFormatVariable];
         return newValue;
     };
@@ -1097,16 +1095,21 @@ static void SetAgainstGrainDim(BOOL isVertical, NSSize *dest, CGFloat value) {
 - (void)updateTabTitleForCurrentSessionName:(NSString *)newName {
     NSString *const tmuxPrefix = [iTermAdvancedSettingsModel tmuxTitlePrefix];
     NSString *value = self.variablesScope.tabTitleOverride;
+    // Localization unneeded: these only go to the log.
+    NSString *source = @"override";
     if (value.length == 0) {
         if (self.tmuxTab) {
             NSString *tmuxWindowName = [self.variablesScope valueForVariableName:iTermVariableKeyTabTmuxWindowName];
             if (newName.length) {
                 value = newName;
+                source = @"session name (tmux)";
             } else if (tmuxWindowName.length) {
                 value = [tmuxPrefix stringByAppendingString:tmuxWindowName];
+                source = @"tmux window name";
             } else {
                 // activeSession can be nil (see the non-tmux branch below).
                 value = [tmuxPrefix stringByAppendingString:self.activeSession.name ?: @""];
+                source = @"active session name (tmux)";
             }
         } else {
             // Fall back to the session's name rather than storing an empty tab
@@ -1125,9 +1128,15 @@ static void SetAgainstGrainDim(BOOL isVertical, NSSize *dest, CGFloat value) {
             // and a nil value would remove tab.title from the scope and draw the
             // literal text “(null)” in the tab bar.
             value = newName.length ? newName : (self.activeSession.name ?: @"");
+            source = newName.length ? @"session name" : @"active session name";
         }
     } else if (self.tmuxTab && ![value hasPrefix:tmuxPrefix]) {
         value = [tmuxPrefix stringByAppendingString:value];
+    }
+    NSString *const oldTitle = [self.variablesScope valueForVariableName:iTermVariableKeyTabTitle];
+    if (![NSObject object:oldTitle isEqualToObject:value]) {
+        RLog(@"%@: tab title changes from %@ to %@ (from %@; override format is %@)",
+             self, oldTitle, value, source, self.variablesScope.tabTitleOverrideFormat);
     }
     [self.variablesScope setValue:value forVariableNamed:iTermVariableKeyTabTitle];
     // Derive the label through -tabBarLabel rather than assembling it from `value`:
@@ -2835,64 +2844,50 @@ static void SetAgainstGrainDim(BOOL isVertical, NSSize *dest, CGFloat value) {
 
 #pragma mark - Content Snapshot
 
-- (NSImage *)contentSnapshot {
+- (void)requestContentSnapshot:(void (^)(NSImage *))completion {
     NSView *canvasView = root_;
     const NSSize size = canvasView.bounds.size;
     if (size.width <= 0 || size.height <= 0) {
-        return nil;
+        completion(nil);
+        return;
     }
     const BOOL flipped = canvasView.isFlipped;
-    NSMutableArray<NSDictionary *> *pieces = [NSMutableArray array];
-    // Render every pane now. The drawing handler below runs each time the image is drawn, so it
-    // must only composite what is already rendered.
+    NSMutableArray<iTermTabContentSnapshotPiece *> *pieces = [NSMutableArray array];
+    NSMutableArray<PTYSession *> *piecesSessions = [NSMutableArray array];
     for (PTYSession *session in [self tiledSessions]) {
         SessionView *sessionView = session.view;
         if (![sessionView isDescendantOf:canvasView] || sessionView.isHidden) {
             continue;
         }
         NSView *contentView = sessionView.scrollview ?: sessionView;
-        NSMutableDictionary *piece = [NSMutableDictionary dictionary];
-        piece[@"sessionRect"] = [NSValue valueWithRect:[canvasView convertRect:sessionView.bounds fromView:sessionView]];
-        piece[@"contentRect"] = [NSValue valueWithRect:[canvasView convertRect:contentView.bounds fromView:contentView]];
-        piece[@"background"] = [session.processedBackgroundColor colorWithAlphaComponent:1] ?: [NSColor blackColor];
-        NSImage *image = [session terminalContentSnapshot];
-        if (image) {
-            piece[@"image"] = image;
-        }
+        NSColor *background = [session.processedBackgroundColor colorWithAlphaComponent:1] ?: [NSColor blackColor];
+        iTermTabContentSnapshotPiece *piece =
+            [[iTermTabContentSnapshotPiece alloc] initWithSessionRect:[canvasView convertRect:sessionView.bounds fromView:sessionView]
+                                                          contentRect:[canvasView convertRect:contentView.bounds fromView:contentView]
+                                                           background:background];
         [pieces addObject:piece];
+        [piecesSessions addObject:session];
     }
     DLog(@"Content snapshot of %@ has %@ panes", self, @(pieces.count));
     if (pieces.count == 0) {
-        return nil;
+        completion(nil);
+        return;
     }
-    return [NSImage imageWithSize:size flipped:flipped drawingHandler:^BOOL(NSRect dstRect) {
-        // What shows between panes.
-        [[NSColor colorWithWhite:0.35 alpha:1] set];
-        NSRectFill(NSMakeRect(0, 0, size.width, size.height));
-        for (NSDictionary *piece in pieces) {
-            const NSRect sessionRect = [piece[@"sessionRect"] rectValue];
-            const NSRect contentRect = [piece[@"contentRect"] rectValue];
-            [(NSColor *)piece[@"background"] set];
-            NSRectFill(sessionRect);
-            NSImage *image = piece[@"image"];
-            if (!image || image.size.width <= 0 || image.size.height <= 0) {
-                continue;
+    // Every pane's picture is made before the image is built. The image's drawing handler runs
+    // each time the image is drawn, so it must only composite pictures that already exist. A
+    // browser pane's picture arrives later than a terminal pane's, so the image is built when
+    // the last picture arrives. Every callback runs on the main thread.
+    __block NSUInteger remaining = pieces.count;
+    for (NSUInteger i = 0; i < pieces.count; i++) {
+        iTermTabContentSnapshotPiece *piece = pieces[i];
+        [piecesSessions[i] requestPreviewSnapshot:^(NSImage *image) {
+            piece.image = image;
+            remaining -= 1;
+            if (remaining == 0) {
+                completion([PTYTab imageWithContentSnapshotPieces:pieces size:size flipped:flipped]);
             }
-            // Fill the pane’s width and keep the aspect ratio, pinned to the top of the pane.
-            const CGFloat height = contentRect.size.width * image.size.height / image.size.width;
-            const CGFloat y = flipped ? NSMinY(contentRect) : NSMaxY(contentRect) - height;
-            [NSGraphicsContext saveGraphicsState];
-            NSRectClip(contentRect);
-            [image drawInRect:NSMakeRect(NSMinX(contentRect), y, contentRect.size.width, height)
-                     fromRect:NSZeroRect
-                    operation:NSCompositingOperationSourceOver
-                     fraction:1
-               respectFlipped:YES
-                        hints:nil];
-            [NSGraphicsContext restoreGraphicsState];
-        }
-        return YES;
-    }];
+        }];
+    }
 }
 
 #pragma mark - Screenshot Mode
@@ -4756,6 +4751,7 @@ static void SetAgainstGrainDim(BOOL isVertical, NSSize *dest, CGFloat value) {
     if (activeFloat) {
         [theTab setActiveSession:activeFloat];
     }
+    RLog(@"%@: restoring tab title override from arrangement", theTab);
     theTab.titleOverride = [arrangement[TAB_ARRANGEMENT_TITLE_OVERRIDE] nilIfNull];
     theTab->_pinned = [arrangement[TAB_ARRANGEMENT_PINNED] boolValue];
     theTab.tabGroupID = [arrangement[TAB_ARRANGEMENT_GROUP_ID] nilIfNull];
@@ -4816,6 +4812,21 @@ static void SetAgainstGrainDim(BOOL isVertical, NSSize *dest, CGFloat value) {
                                     TAB_ARRANGEMENT_GROUP_PARENT_NAME,
                                     TAB_ARRANGEMENT_GROUP_PARENT_COLOR,
                                     TAB_ARRANGEMENT_GROUP_PARENT_COLLAPSED ]];
+    return result;
+}
+
++ (NSDictionary *)arrangementRemovingTabGroup:(NSDictionary *)arrangement {
+    NSMutableDictionary *result = [[self arrangementRemovingTabGroupParent:arrangement] mutableCopy];
+    [result removeObjectsForKeys:@[ TAB_ARRANGEMENT_GROUP_ID,
+                                    TAB_ARRANGEMENT_GROUP_NAME,
+                                    TAB_ARRANGEMENT_GROUP_COLOR,
+                                    TAB_ARRANGEMENT_GROUP_COLLAPSED ]];
+    return result;
+}
+
++ (NSDictionary *)arrangement:(NSDictionary *)arrangement settingPinned:(BOOL)pinned {
+    NSMutableDictionary *result = [arrangement mutableCopy];
+    result[TAB_ARRANGEMENT_PINNED] = @(pinned);
     return result;
 }
 
@@ -6486,13 +6497,22 @@ typedef struct {
                                                               windowPane:session.tmuxPane];
 }
 
+// A node with a single link is not a split: a single session link is that
+// pane alone, and a single node link is the nested node's layout. tmux is
+// never sent a split with one child.
 - (iTermTmuxLayoutBuilderNode *)layoutBuilderNodeForSplitTreeNode:(ITMSplitTreeNode *)node {
-    if (node.linksArray.count == 1 &&
-        node.linksArray[0].childOneOfCase == ITMSplitTreeNode_SplitTreeLink_Child_OneOfCase_Node) {
+    if (node.linksArray.count == 1) {
         ITMSplitTreeNode_SplitTreeLink *link = node.linksArray[0];
-        return [self layoutBuilderLeafNodeForLink:link];
+        switch (link.childOneOfCase) {
+            case ITMSplitTreeNode_SplitTreeLink_Child_OneOfCase_Session:
+                return [self layoutBuilderLeafNodeForLink:link];
+            case ITMSplitTreeNode_SplitTreeLink_Child_OneOfCase_Node:
+                return [self layoutBuilderNodeForSplitTreeNode:link.node];
+            case ITMSplitTreeNode_SplitTreeLink_Child_OneOfCase_GPBUnsetOneOfCase:
+                return nil;
+        }
     }
-    
+
     iTermTmuxLayoutBuilderInteriorNode *result = [[iTermTmuxLayoutBuilderInteriorNode alloc] initWithVerticalDividers:node.vertical];
     for (ITMSplitTreeNode_SplitTreeLink *link in node.linksArray) {
         switch (link.childOneOfCase) {
@@ -6519,8 +6539,14 @@ typedef struct {
     return result;
 }
 
-- (void)setTmuxSizesFromSplitTreeNode:(ITMSplitTreeNode *)node {
+// Returns NO, and tells tmux nothing, when the tree cannot be turned into a
+// layout, as when it names a session that is not in this tab.
+- (BOOL)setTmuxSizesFromSplitTreeNode:(ITMSplitTreeNode *)node {
     iTermTmuxLayoutBuilderNode *root = [self layoutBuilderNodeForSplitTreeNode:node];
+    if (!root) {
+        DLog(@"Cannot make a tmux layout from split tree %@", node);
+        return NO;
+    }
     iTermTmuxLayoutBuilder *builder = [[iTermTmuxLayoutBuilder alloc] initWithRootNode:root];
     // Add back the row(s) tmux reserves for pane-border-status so the size and
     // layout we report keep the window at its true height (issue 12925).
@@ -6531,12 +6557,12 @@ typedef struct {
                               window:self.tmuxWindow];
     }
     [self.tmuxController setLayoutInWindow:self.tmuxWindow toLayout:builder.layoutString];
+    return YES;
 }
 
-- (void)setSizesFromSplitTreeNode:(ITMSplitTreeNode *)node {
+- (BOOL)setSizesFromSplitTreeNode:(ITMSplitTreeNode *)node {
     if (self.tmuxTab) {
-        [self setTmuxSizesFromSplitTreeNode:node];
-        return;
+        return [self setTmuxSizesFromSplitTreeNode:node];
     }
     CGSize newRootSize = [self setSizesFromSplitTreeNode:node splitView:root_];
     if (!self.realParentWindow.anyFullScreen) {
@@ -6552,6 +6578,7 @@ typedef struct {
             [self fitSessionToCurrentViewSize:session];
         }
     }
+    return YES;
 }
 
 - (CGSize)setSizesFromSplitTreeNode:(ITMSplitTreeNode *)node splitView:(NSSplitView *)splitView {
@@ -6695,6 +6722,8 @@ typedef struct {
     if (self.titleOverride.length == 0) {
         // Show the tmux window title if both the tmux option set-titles is on and the user hasn't
         // already set a title override.
+        RLog(@"%@: tmux set-titles monitor replaces empty tab title override format %@", self,
+             self.variablesScope.tabTitleOverrideFormat);
         self.variablesScope.tabTitleOverrideFormat = [NSString stringWithFormat:@"%@\\(%@?)",
                                                       [iTermAdvancedSettingsModel tmuxTitlePrefix],
                                                       iTermVariableKeyTabTmuxWindowTitle];
@@ -8224,6 +8253,8 @@ typedef struct {
             NSString *titleOverride = [kvp.secondObject stringByBase64DecodingStringWithEncoding:NSUTF8StringEncoding];
             if (titleOverride.length > 0) {
                 if (![NSObject object:titleOverride isEqualToObject:self.variablesScope.tabTitleOverrideFormat]) {
+                    RLog(@"%@: tmux per-tab settings change tab title override format from %@ to %@",
+                         self, self.variablesScope.tabTitleOverrideFormat, titleOverride);
                     self.variablesScope.tabTitleOverrideFormat = titleOverride;
                 }
             }
@@ -8329,6 +8360,8 @@ typedef struct {
 
 - (void)setTitleOverride:(NSString *)titleOverride {
     NSString *const sanitized = titleOverride.length ? titleOverride : nil;
+    RLog(@"%@: setTitleOverride changes tab title override format from %@ to %@",
+         self, self.variablesScope.tabTitleOverrideFormat, sanitized);
     self.variablesScope.tabTitleOverrideFormat = sanitized;
     if (self.tmuxTab) {
         if (titleOverride) {
@@ -8357,6 +8390,7 @@ typedef struct {
                         completion:^(iTermExpressionEvaluator *evaluator) {
         NSString *evaluated = [NSString castFrom:evaluator.value];
         if (evaluated.length > 0) {
+            RLog(@"%@: applying profile custom tab title to new tmux window", self);
             [self setTitleOverride:evaluated];
         }
     }];
@@ -10287,6 +10321,7 @@ backgroundColor:(NSColor *)backgroundColor {
 
 - (void)setTitleWithCompletion:(void (^)(id, NSError *))completion
                          title:(NSString *)title {
+    RLog(@"%@: iterm2.set_title sets tab title override", self);
     [self setTitleOverride:title];
     completion(nil, nil);
 }

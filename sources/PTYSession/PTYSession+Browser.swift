@@ -52,6 +52,10 @@ extension PTYSession: iTermBrowserViewControllerDelegate {
         nameController.setNeedsUpdate()
     }
 
+    func browserViewControllerSessionStableID(_ controller: iTermBrowserViewController) -> String? {
+        return stableID
+    }
+
     func browserViewController(_ controller: iTermBrowserViewController, didUpdateFavicon favicon: NSImage?) {
         if let favicon {
             delegate?.sessionDidChangeGraphic(self, shouldShow: true, image: favicon)
@@ -223,14 +227,28 @@ extension PTYSession: iTermBrowserViewControllerDelegate {
     
     func browserViewControllerOnboardingSwitchToProfile(_ controller: iTermBrowserViewController,
                                                         guid: String) {
+        switchToProfileFromBrowserOnboarding(guid: guid)
+    }
+
+    // Switches this session to the shared profile `guid`, so that the session
+    // takes that profile's settings and follows later edits to it rather than
+    // to the profile it had before.
+    func switchToProfileFromBrowserOnboarding(guid: String) {
         guard let newProfile = ProfileModel.sharedInstance().bookmark(withGuid: guid) else {
+            DLog("No shared profile with guid \(guid) to switch to")
             return
         }
-        divorceAddressBookEntryFromPreferences()
-        let origGuid = justProfile[KEY_GUID] as! String
-        ProfileModel.sessionsInstance().setProfilePreservingGuidWithGuid(origGuid,
-                                                                         fromProfile: newProfile,
-                                                                         overrides: [:])
+        // A session renamed for itself alone keeps that name. Any other
+        // session takes the new profile's name.
+        let preserveName = hasNameOfItsOwn
+        DLog("Switch to profile \(guid) preserving name: \(preserveName)")
+        // setProfile(_:preservingName:) makes the new profile the one this
+        // session follows and ends any divorce, so later edits to the new
+        // profile in Settings reach the session. It refuses a profile whose
+        // type (terminal or browser) differs from this session's.
+        if !setProfile(newProfile, preservingName: preserveName) {
+            DLog("Could not switch to profile \(guid) because its type differs from this session's")
+        }
     }
     
     func browserViewControllerOnboardingCheckBrowserProfileExists(_ controller: iTermBrowserViewController) -> Bool {
