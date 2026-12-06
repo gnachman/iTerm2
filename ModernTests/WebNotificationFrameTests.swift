@@ -13,6 +13,7 @@
 //  notification and geolocation scripts in the page.
 //
 
+import CoreLocation
 import UserNotifications
 import WebKit
 import XCTest
@@ -242,9 +243,10 @@ final class WebNotificationFrameTests: XCTestCase {
 
     // An iframe that closes its own notification by calling close() gets the
     // notification's close event, and the notification is removed from
-    // Notification Center. The iframe's onclose handler marks whether it ran
-    // within 25 seconds of posting, so that a close started by a timer
-    // cannot pass for the one the test asks for.
+    // Notification Center. The iframe's onclose handler records whether it
+    // ran within 25 seconds of posting, so that the test fails if the page
+    // script ever closes the notification by itself after a delay instead
+    // of when the test asks.
     @MainActor
     func testAnIframeClosingItsNotificationRunsTheIframesCloseHandler() async throws {
         let manager = try await makeBrowserShowingPageWithFrame()
@@ -549,6 +551,10 @@ final class WebNotificationFrameTests: XCTestCase {
         // How many messages to the notification or geolocation message
         // handler went through the page's replacement for postMessage.
         var bridgeMessagesSeenByReplacedPostMessage: Int
+        // How many times an enumerable getter that the page put on
+        // Object.prototype ran on an object that holds a secret, as it would
+        // if WebKit read inherited properties of a message for the app.
+        var probeReadsOfSecretBearingObjects: Int
     }
 
     @MainActor
@@ -585,37 +591,107 @@ final class WebNotificationFrameTests: XCTestCase {
         XCTAssertFalse(findings.notificationPermissionChanged)
         XCTAssertFalse(findings.geolocationPermissionChanged)
         XCTAssertEqual(findings.bridgeMessagesSeenByReplacedPostMessage, 0)
+        XCTAssertEqual(findings.probeReadsOfSecretBearingObjects, 0)
     }
 
-    // The geolocation script's secret, which the app passes to it when it
-    // reports the permission and a denied request, and which goes with every
-    // message the script sends to the app, never reaches a page that
+    // The geolocation script's secret, which goes with every message the
+    // script sends to the app and which the app passes to it when it reports
+    // the permission and answers a request, never reaches a page that
     // replaced built-in methods before asking for its position.
     @MainActor
     func testAHostilePageCannotLearnTheGeolocationScriptsSecret() async throws {
         try XCTSkipUnless(iTermBrowserGateway.browserAllowed(checkIfNo: true), "Browser plugin not installed")
         // A decision already made answers the request without asking the
-        // user or the system for the position.
+        // user, and Core Location is never started: the test delivers the
+        // position itself.
         await iTermBrowserPermissionManager(user: .devNull).savePermissionDecision(origin: Self.webPageOrigin,
                                                                                    permissionType: .geolocation,
-                                                                                   decision: .denied)
+                                                                                   decision: .granted)
+        iTermBrowserGeolocationHandler.coreLocationIsDetachedForTesting = true
+        let handled = expectation(description: "The app acts on the page's request")
+        iTermBrowserGeolocationHandler.messageHandledRecorderForTesting = { type in
+            if type == "getCurrentPosition" {
+                handled.fulfill()
+            }
+        }
         addTeardownBlock { @MainActor in
+            iTermBrowserGeolocationHandler.messageHandledRecorderForTesting = nil
+            iTermBrowserGeolocationHandler.coreLocationIsDetachedForTesting = false
             await iTermBrowserPermissionManager(user: .devNull).resetPermission(origin: Self.webPageOrigin,
                                                                                  permissionType: .geolocation)
         }
         let manager = try makeBrowser()
         try await loadTestPage(named: "hostile-page.html", in: manager.webView)
-        let reply = try await manager.webView.callAsyncJavaScript("return await requestPosition();",
+        _ = try await manager.webView.callAsyncJavaScript("startPositionRequest();", contentWorld: .page)
+        await fulfillment(of: [handled], timeout: 30)
+        let geolocationHandler = try XCTUnwrap(iTermBrowserGeolocationHandler.instance(for: .devNull))
+        geolocationHandler.locationManager(CLLocationManager(),
+                                           didUpdateLocations: [CLLocation(latitude: 10, longitude: 20)])
+        let reply = try await manager.webView.callAsyncJavaScript("return await positionAnswer();",
                                                                   contentWorld: .page)
-        // 1 is PERMISSION_DENIED.
-        XCTAssertEqual(reply as? String, "error 1")
+        XCTAssertEqual(reply as? String, "position")
 
         let findings = try await hostilePageFindings(in: manager.webView)
 
-        XCTAssertEqual(findings.geolocationPermissionBefore, "denied")
+        XCTAssertEqual(findings.geolocationPermissionBefore, "granted")
         XCTAssertFalse(findings.geolocationPermissionChanged)
         XCTAssertFalse(findings.notificationPermissionChanged)
         XCTAssertEqual(findings.bridgeMessagesSeenByReplacedPostMessage, 0)
+        XCTAssertEqual(findings.probeReadsOfSecretBearingObjects, 0)
+    }
+
+    // Replaces built-in methods in a same-origin iframe while the iframe
+    // still shows its initial empty document, gives it a document of the
+    // page's origin as `how` says (see addFrameReplacingItsBuiltInsEarly in
+    // the test page), has that document post a notification, clicks it, and
+    // checks that the page learned nothing that only the notification
+    // script's secret should give. Returns "kept" if the iframe's document
+    // took over the replaced built-ins and "fresh" if it did not.
+    @MainActor
+    private func replaceAnIframesBuiltInsEarlyAndPost(how: String) async throws -> String? {
+        try await grantPermission()
+        let manager = try makeBrowser()
+        try await loadTestPage(named: "hostile-page.html", in: manager.webView)
+        let globals = try await manager.webView.callAsyncJavaScript("return await addFrameReplacingItsBuiltInsEarly(how);",
+                                                                    arguments: ["how": how],
+                                                                    contentWorld: .page)
+        let posted = expectation(description: "The iframe posts a notification")
+        expectedRequest = posted
+        let reply = try await manager.webView.callAsyncJavaScript("return await frameWindow().requestPermissionAndPostFromFrame();",
+                                                                  contentWorld: .page)
+        await fulfillment(of: [posted], timeout: 30)
+        expectedRequest = nil
+        let postedID = try XCTUnwrap(reply as? String)
+        XCTAssertEqual(try notificationID(of: try XCTUnwrap(requests.last)), postedID)
+        manager.webNotificationWasClicked(id: postedID)
+        await waitForTitle("frame clicked", in: manager.webView)
+
+        let findings = try await hostilePageFindings(in: manager.webView)
+
+        XCTAssertFalse(findings.notificationPermissionChanged)
+        XCTAssertEqual(findings.bridgeMessagesSeenByReplacedPostMessage, 0)
+        XCTAssertEqual(findings.probeReadsOfSecretBearingObjects, 0)
+        return globals as? String
+    }
+
+    // A page cannot learn the notification script's secret by replacing
+    // built-in methods in a same-origin iframe while the iframe still shows
+    // its initial empty document and then giving it a document through its
+    // srcdoc attribute. That document has globals of its own.
+    @MainActor
+    func testAPageCannotLearnTheSecretByReplacingAnIframesBuiltInsBeforeItsSrcdocLoads() async throws {
+        let globals = try await replaceAnIframesBuiltInsEarlyAndPost(how: "srcdoc")
+        XCTAssertEqual(globals, "fresh")
+    }
+
+    // The same when the page navigates the iframe from its initial empty
+    // document to a real URL of the page's origin, where a browser may let
+    // the new document keep the empty document's globals. WebKit gives that
+    // document globals of its own too.
+    @MainActor
+    func testAPageCannotLearnTheSecretByReplacingAnIframesBuiltInsBeforeItNavigates() async throws {
+        let globals = try await replaceAnIframesBuiltInsEarlyAndPost(how: "url")
+        XCTAssertEqual(globals, "fresh")
     }
 
     // MARK: - The retrospective log

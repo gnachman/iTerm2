@@ -122,9 +122,9 @@ function waitForGrantedPermission(milliseconds) {
 <script>
 // Asks for notification permission and posts one notification. Its click
 // and close handlers report to the parent page which ran, with the
-// notification's ID. A close is marked with whether it came within 25
-// seconds of posting, as a close that the test asks for does, or later, as
-// only a close started by a timer could.
+// notification's ID. The close handler records whether it ran within 25
+// seconds of posting, so that the test fails if the page script ever closes
+// the notification by itself after a delay instead of when the test asks.
 let lastNotification = null;
 // The notifications that postNotifications posted, in order.
 let postedNotifications = [];

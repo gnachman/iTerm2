@@ -80,6 +80,27 @@ Object.defineProperty(Object.prototype, 'sessionSecret', {
     configurable: true
 });
 
+// An enumerable accessor on Object.prototype. If WebKit read inherited
+// enumerable properties while converting a message for the app, it would run
+// this getter on the message, which holds the secret.
+const getOwnPropertyDescriptor = Reflect.getOwnPropertyDescriptor;
+let probeReadsOfSecretBearingObjects = 0;
+Object.defineProperty(Object.prototype, 'probe', {
+    enumerable: true,
+    configurable: true,
+    get() {
+        try {
+            const own = getOwnPropertyDescriptor(this, 'sessionSecret');
+            if (own) {
+                probeReadsOfSecretBearingObjects += 1;
+                keep(own.value);
+            }
+        } catch (error) {
+        }
+        return undefined;
+    }
+});
+
 // Every message handler that the app installs shares one prototype, whose
 // postMessage sends the message to the app. Other scripts of the app use it
 // too, so only messages to the two handlers of interest are counted.
@@ -100,6 +121,83 @@ if (bridgeMessageHandlers.length > 0) {
         keep(message);
         return reflectApply(originalPostMessage, this, [message]);
     };
+}
+
+// Replaces built-ins in the JavaScript globals of `targetWindow` with versions
+// that keep what they are handed, as this script does for its own, and
+// returns the replacement for Function.prototype.bind.
+function replaceBuiltIns(targetWindow) {
+    const functionPrototype = targetWindow.Function.prototype;
+    const originalBind = functionPrototype.bind;
+    const replacementBind = function(...args) {
+        keep(this);
+        keep(args);
+        return reflectApply(originalBind, this, args);
+    };
+    functionPrototype.bind = replacementBind;
+    functionPrototype.call = function(thisArg, ...args) {
+        keep(this);
+        keep(thisArg);
+        keep(args);
+        return reflectApply(this, thisArg, args);
+    };
+    functionPrototype.apply = function(thisArg, argumentList) {
+        keep(this);
+        keep(thisArg);
+        keep(argumentList);
+        return reflectApply(this, thisArg, argumentList == null ? [] : argumentList);
+    };
+    const originalFrameSlice = targetWindow.Array.prototype.slice;
+    targetWindow.Array.prototype.slice = function(...args) {
+        keep(this);
+        return reflectApply(originalFrameSlice, this, args);
+    };
+    const messageHandler = targetWindow.webkit && targetWindow.webkit.messageHandlers &&
+        targetWindow.webkit.messageHandlers.iTermNotification;
+    if (messageHandler) {
+        const prototype = Object.getPrototypeOf(messageHandler);
+        const originalPostMessage = prototype.postMessage;
+        prototype.postMessage = function(message) {
+            if (getOwnPropertyDescriptor(message, 'sessionSecret')) {
+                bridgeMessagesSeen += 1;
+            }
+            keep(message);
+            return reflectApply(originalPostMessage, this, [message]);
+        };
+    }
+    return replacementBind;
+}
+
+// Adds an iframe and, while it still shows its initial empty document,
+// replaces built-ins in its JavaScript globals. It then gives the iframe a
+// document with this page's origin: with `how` "srcdoc" through its srcdoc
+// attribute, and with `how` "url" by navigating it to a blob: URL that this
+// page made, which is a real URL with this page's origin. Resolves, once
+// that document has loaded, with "kept" if the new document still has the
+// replaced built-ins (because it took over the globals of the empty one), or
+// "fresh" if it has globals of its own.
+function addFrameReplacingItsBuiltInsEarly(how) {
+    return new Promise(resolve => {
+        const frame = document.createElement('iframe');
+        document.body.appendChild(frame);
+        const replacementBind = replaceBuiltIns(frame.contentWindow);
+        const html = '<script>' + document.getElementById('frame-script').textContent + '<' + '/script>';
+        frame.onload = () => {
+            if (frame.contentWindow.location.href === 'about:blank') {
+                return;
+            }
+            resolve(frame.contentWindow.Function.prototype.bind === replacementBind ? 'kept' : 'fresh');
+        };
+        if (how === 'url') {
+            frame.src = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+        } else {
+            frame.srcdoc = html;
+        }
+    });
+}
+
+function frameWindow() {
+    return document.querySelector('iframe').contentWindow;
 }
 
 // Asks for notification permission, posts a notification, and resolves with
@@ -124,6 +222,17 @@ function requestPosition() {
         navigator.geolocation.getCurrentPosition(() => resolve('position'),
                                                  error => resolve('error ' + error.code));
     });
+}
+
+// Asks for the position once. positionAnswer() resolves with what
+// requestPosition would.
+let pendingPositionAnswer = null;
+function startPositionRequest() {
+    pendingPositionAnswer = requestPosition();
+}
+
+function positionAnswer() {
+    return pendingPositionAnswer;
 }
 
 // Resolves with the geolocation permission that the page sees, or
@@ -174,8 +283,26 @@ async function checkWhatWasCaptured() {
         geolocationPermissionChanged: (await geolocationPermission()) !== geolocationPermissionBefore,
         capturedStrings: strings,
         capturedFunctions: functions,
-        bridgeMessagesSeenByReplacedPostMessage: messages
+        bridgeMessagesSeenByReplacedPostMessage: messages,
+        probeReadsOfSecretBearingObjects: probeReadsOfSecretBearingObjects
     });
+}
+</script>
+<script type="text/plain" id="frame-script">
+// The script of the iframe that addFrameReplacingItsBuiltInsEarly adds. It
+// asks for notification permission, posts a notification, and resolves with
+// its ID. When the notification is clicked, the parent page's title becomes
+// "frame clicked".
+async function requestPermissionAndPostFromFrame() {
+    const permission = await Notification.requestPermission();
+    if (permission !== 'granted') {
+        return 'permission ' + permission;
+    }
+    const notification = new Notification('Frame title', { body: 'Frame body' });
+    notification.onclick = () => {
+        parent.document.title = 'frame clicked';
+    };
+    return notification._iTermNotificationId;
 }
 </script>
 </head>
