@@ -977,3 +977,9 @@ Bug Fixes:
   after restoring a session that was saved
   while a full-screen program such as vim was
   running, even once the program had exited.
+- A notification that a web page in a browser
+  session posted disappeared from Notification
+  Center 30 seconds later, and the page was told
+  it had been closed. It now stays until you
+  click or clear it, or its page closes it or
+  goes away.

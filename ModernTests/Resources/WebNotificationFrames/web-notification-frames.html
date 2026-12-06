@@ -63,6 +63,32 @@ function closeNotificationInFrame() {
     document.querySelector('iframe').contentWindow.postMessage('close', '*');
 }
 
+// Asks the iframe to post a notification while every timer that the page
+// script starts runs at once, and resolves with the notification's ID
+// followed by "closed" if the notification was closed by the time those
+// timers ran, or "open" if it was not.
+function postNotificationAndRunItsTimersFromFrame() {
+    return new Promise(resolve => {
+        pendingReplies.push(resolve);
+        document.querySelector('iframe').contentWindow.postMessage('post and run timers', '*');
+    });
+}
+
+// Asks the iframe to post `count` notifications and resolves with their IDs,
+// separated by spaces, in the order they were posted.
+function postNotificationsFromFrame(count) {
+    return new Promise(resolve => {
+        pendingReplies.push(resolve);
+        document.querySelector('iframe').contentWindow.postMessage({ postCount: count }, '*');
+    });
+}
+
+// Asks the iframe to call close() on the notification that it posted at
+// position `index` of its last postNotificationsFromFrame.
+function closeNotificationAtIndexInFrame(index) {
+    document.querySelector('iframe').contentWindow.postMessage({ closeIndex: index }, '*');
+}
+
 // Resolves with "granted" as soon as Notification.permission is "granted",
 // or with its value after `milliseconds`.
 function waitForGrantedPermission(milliseconds) {
@@ -86,9 +112,12 @@ function waitForGrantedPermission(milliseconds) {
 <script>
 // Asks for notification permission and posts one notification. Its click
 // and close handlers report to the parent page which ran, with the
-// notification's ID. A close is marked with whether it came before the
-// page's own automatic close, which happens 30 seconds after posting.
+// notification's ID. A close is marked with whether it came within 25
+// seconds of posting, as a close that the test asks for does, or later, as
+// only a close started by a timer could.
 let lastNotification = null;
+// The notifications that postNotifications posted, in order.
+let postedNotifications = [];
 async function postFrameNotification() {
     const permission = await Notification.requestPermission();
     if (permission !== 'granted') {
@@ -107,8 +136,70 @@ async function postFrameNotification() {
     };
     return id;
 }
+// Posts one notification while every timer that is started meanwhile runs
+// at once instead of after its delay, waits for those timers to run, and
+// returns the notification's ID followed by "closed" if its close event
+// fired by then, or "open" if it did not.
+async function postNotificationAndRunItsTimers() {
+    const permission = await Notification.requestPermission();
+    if (permission !== 'granted') {
+        return 'permission ' + permission;
+    }
+    const originalSetTimeout = window.setTimeout;
+    window.setTimeout = function(callback) {
+        return originalSetTimeout(callback, 0);
+    };
+    let notification;
+    try {
+        notification = new Notification('Frame title', { body: 'Frame body' });
+    } finally {
+        window.setTimeout = originalSetTimeout;
+    }
+    let closed = false;
+    notification.onclose = () => {
+        closed = true;
+    };
+    // A timer with no delay runs after every timer with no delay that was
+    // started before it.
+    await new Promise(resolve => originalSetTimeout(resolve, 0));
+    return notification._iTermNotificationId + (closed ? ' closed' : ' open');
+}
+
+// Asks for notification permission, posts `count` notifications, and
+// returns their IDs separated by spaces.
+async function postNotifications(count) {
+    const permission = await Notification.requestPermission();
+    if (permission !== 'granted') {
+        return 'permission ' + permission;
+    }
+    postedNotifications = [];
+    const ids = [];
+    for (let i = 0; i < count; i++) {
+        const notification = new Notification('Frame title ' + i, { body: 'Frame body' });
+        postedNotifications.push(notification);
+        ids.push(notification._iTermNotificationId);
+    }
+    return ids.join(' ');
+}
+
+async function replyTo(makeReply) {
+    let reply;
+    try {
+        reply = await makeReply();
+    } catch (error) {
+        reply = 'error ' + error.name;
+    }
+    parent.postMessage({ reply: reply }, '*');
+}
+
 window.addEventListener('message', async event => {
-    if (event.data === 'post') {
+    if (event.data === 'post and run timers') {
+        await replyTo(postNotificationAndRunItsTimers);
+    } else if (event.data && event.data.postCount !== undefined) {
+        await replyTo(() => postNotifications(event.data.postCount));
+    } else if (event.data && event.data.closeIndex !== undefined) {
+        postedNotifications[event.data.closeIndex].close();
+    } else if (event.data === 'post') {
         let reply;
         try {
             reply = await postFrameNotification();

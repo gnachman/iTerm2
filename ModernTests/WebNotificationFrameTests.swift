@@ -231,9 +231,9 @@ final class WebNotificationFrameTests: XCTestCase {
 
     // An iframe that closes its own notification by calling close() gets the
     // notification's close event, and the notification is removed from
-    // Notification Center. The page script also closes each notification
-    // by itself 30 seconds after posting it, so the iframe's onclose handler
-    // marks whether it ran before that.
+    // Notification Center. The iframe's onclose handler marks whether it ran
+    // within 25 seconds of posting, so that a close started by a timer
+    // cannot pass for the one the test asks for.
     @MainActor
     func testAnIframeClosingItsNotificationRunsTheIframesCloseHandler() async throws {
         let manager = try await makeBrowserShowingPageWithFrame()
@@ -357,9 +357,8 @@ final class WebNotificationFrameTests: XCTestCase {
         XCTAssertEqual(removals, [])
     }
 
-    // A notification that the page closed itself, as the page script does
-    // for every notification after 30 seconds, has left Notification Center,
-    // so it is not removed again when the app quits.
+    // A notification that the page closed itself has left Notification
+    // Center, so it is not removed again when the app quits.
     @MainActor
     func testANotificationThePageClosedIsNotRemovedWhenQuitting() async throws {
         let manager = try await makeBrowserShowingPageWithFrame()
@@ -403,6 +402,71 @@ final class WebNotificationFrameTests: XCTestCase {
         iTermBrowserNotificationHandler.removeAllDeliveredWebNotifications()
 
         XCTAssertEqual(removals, [[notificationID]])
+    }
+
+    // A notification stays in Notification Center until the page closes it,
+    // the user clicks or clears it, or its page goes away: no timer in the
+    // page script closes it. The iframe's page makes every timer that the
+    // page script starts run at once, so a timer that would close the
+    // notification after a delay closes it before the iframe replies.
+    @MainActor
+    func testNoTimerClosesANotification() async throws {
+        let manager = try await makeBrowserShowingPageWithFrame()
+        let posted = expectation(description: "The iframe posts a notification")
+        expectedRequest = posted
+
+        let reply = try await manager.webView.callAsyncJavaScript("return await postNotificationAndRunItsTimersFromFrame();",
+                                                                  contentWorld: .page)
+
+        await fulfillment(of: [posted], timeout: 30)
+        expectedRequest = nil
+        let notificationID = try notificationID(of: try XCTUnwrap(requests.last))
+        XCTAssertEqual(reply as? String, "\(notificationID) open")
+        XCTAssertEqual(removals, [])
+    }
+
+    // A page that keeps posting notifications without closing them does not
+    // make the app's records grow without limit. Once a page has 100
+    // notifications that may still be in Notification Center, posting
+    // another removes the oldest from Notification Center, and the page
+    // script forgets it too, so that the page closing it later asks the app
+    // for nothing.
+    @MainActor
+    func testPostingMoreThanTheLimitRemovesTheOldestNotification() async throws {
+        let limit = 100
+        let manager = try await makeBrowserShowingPageWithFrame()
+        let posted = expectation(description: "The iframe posts every notification")
+        posted.expectedFulfillmentCount = limit + 1
+        expectedRequest = posted
+
+        let reply = try await manager.webView.callAsyncJavaScript("return await postNotificationsFromFrame(count);",
+                                                                  arguments: ["count": limit + 1],
+                                                                  contentWorld: .page)
+
+        await fulfillment(of: [posted], timeout: 60)
+        expectedRequest = nil
+        let ids = try XCTUnwrap(reply as? String).components(separatedBy: " ")
+        XCTAssertEqual(ids.count, limit + 1)
+        // The app may finish handling the page's messages in a different
+        // order from the one they were sent in.
+        XCTAssertEqual(Set(try requests.map { try notificationID(of: $0) }), Set(ids))
+        XCTAssertEqual(removals, [[ids[0]]])
+        let handler = try XCTUnwrap(manager.notificationHandler)
+        XCTAssertEqual(handler.numberOfRecordedPostingFrames, limit)
+
+        // Closing the forgotten notification sends nothing to the app.
+        // Closing the newest one does. A close of the oldest would be sent
+        // first and take the same path through the app, so it would arrive
+        // before the newest one's removal.
+        let removed = expectation(description: "The page's close of the newest notification reaches the app")
+        expectedRemoval = removed
+        _ = try await manager.webView.callAsyncJavaScript("closeNotificationAtIndexInFrame(0); closeNotificationAtIndexInFrame(last);",
+                                                          arguments: ["last": limit],
+                                                          contentWorld: .page)
+        await fulfillment(of: [removed], timeout: 30)
+        expectedRemoval = nil
+        XCTAssertEqual(removals, [[ids[0]], [ids[limit]]])
+        XCTAssertEqual(handler.numberOfRecordedPostingFrames, limit - 1)
     }
 
     // MARK: - The retrospective log

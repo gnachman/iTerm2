@@ -26,9 +26,31 @@
         const pendingPermissionRequests = new Map();
         let requestId = 0;
 
-        // Active notifications - keyed by ID, with tag tracking
+        // Active notifications - keyed by ID, with tag tracking. A Map
+        // keeps its entries in the order they were added, so the first entry
+        // is the oldest notification.
         const activeNotifications = new Map();
         const notificationsByTag = new Map();
+
+        // The most notifications this script keeps track of. When the page
+        // posts one more, the oldest is forgotten, so that a long-lived page
+        // that posts many notifications does not make the map grow without
+        // limit. A click on a forgotten notification and its close() then do
+        // nothing. The app keeps at most the same number for all the frames
+        // of a page and removes the oldest from Notification Center when it
+        // forgets one.
+        const maximumNumberOfNotifications = {{MAXIMUM_NOTIFICATIONS}};
+
+        // Forgets the oldest notification without telling the app or firing
+        // its close event.
+        function forgetOldestNotification() {
+            const oldestId = activeNotifications.keys().next().value;
+            const oldest = activeNotifications.get(oldestId);
+            activeNotifications.delete(oldestId);
+            if (oldest.tag && notificationsByTag.get(oldest.tag) === oldestId) {
+                notificationsByTag.delete(oldest.tag);
+            }
+        }
 
         // Unique ID generator. The app posts each notification under its ID,
         // and the user notification center replaces or removes every
@@ -155,6 +177,9 @@
                 }
                 throw new DOMException("Failed to show notification: " + error.message, 'AbortError');
             }
+            if (activeNotifications.size > maximumNumberOfNotifications) {
+                forgetOldestNotification();
+            }
 
             // Dispatch show event asynchronously
             setTimeout(() => {
@@ -168,13 +193,6 @@
                     }
                 }
             }, 0);
-
-            // Auto-cleanup after 30 seconds to prevent memory leaks
-            setTimeout(() => {
-                if (activeNotifications.has(notificationId)) {
-                    this.close();
-                }
-            }, 30000);
         }
 
         // Static permission property

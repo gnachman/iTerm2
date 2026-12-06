@@ -40,26 +40,52 @@ class iTermBrowserNotificationHandler {
     // default.
     static var frameDecisionRecorderForTesting: ((String, Bool) -> Void)?
 
+    // The most notifications that one handler keeps a record of. When a page
+    // posts one more, the oldest that the handler recorded is removed from
+    // Notification Center and forgotten, so that a long-lived page that posts
+    // many notifications does not make the records grow without limit. The
+    // page script keeps the same limit for each frame.
+    static let maximumNumberOfRecordedNotifications = 100
+
     // The identifiers of the notifications that web pages posted and that may
     // still be in Notification Center, across every browser. They are
     // removed when the app quits, so that a click on one cannot reach a page
     // in the next run of the app. An identifier leaves the set when its page
     // closes the notification, when the user clicks it, when its page goes
-    // away and when the app quits. A notification that the user clears in
-    // Notification Center is not reported, so its identifier stays until
-    // one of those happens.
+    // away, when its handler forgets it for having too many, and when the
+    // app quits. A notification that the user clears in Notification Center
+    // is not reported, so its identifier stays until one of those happens.
+    // Every identifier in the set is also recorded by the handler of the
+    // page that posted it, so the set holds at most
+    // maximumNumberOfRecordedNotifications identifiers for each handler.
     private static var deliveredNotificationIDs = Set<String>()
     private static var terminationObserver: NSObjectProtocol?
 
     private let secret: String
     private let user: iTermBrowserUser
 
+    // A notification that a page posted, as this handler records it.
+    private struct PostedNotification {
+        // The frame whose script posted the notification.
+        var frame: WKFrameInfo
+        // The position of the page's message among the show messages this
+        // handler received. A smaller number means an older notification.
+        var sequenceNumber: Int
+    }
+
     // Maps the ID of each notification shown so far to the frame whose
     // script posted it. The script runs in every frame and each frame keeps
     // its own notifications, so a click must be passed to the frame that
     // posted the notification. An entry is removed when the page closes the
-    // notification, when the user clicks it and when the page goes away.
-    private var postingFrames = [String: WKFrameInfo]()
+    // notification, when the user clicks it, when the page goes away, and
+    // when it is the oldest of more than
+    // maximumNumberOfRecordedNotifications.
+    private var postingFrames = [String: PostedNotification]()
+
+    // The sequence number that the next show message gets. Messages are
+    // numbered as they arrive, because the work that each one starts can
+    // finish in a different order.
+    private var nextSequenceNumber = 0
 
     init?(user: iTermBrowserUser) {
         guard let secret = String.makeSecureHexString() else {
@@ -70,9 +96,13 @@ class iTermBrowserNotificationHandler {
     }
 
     var javascript: String {
-        return iTermBrowserTemplateLoader.loadTemplate(named: "notification-bridge",
-                                                       type: "js",
-                                                       substitutions: [ "SECRET": secret ])
+        return iTermBrowserTemplateLoader.loadTemplate(
+            named: "notification-bridge",
+            type: "js",
+            substitutions: [
+                "SECRET": secret,
+                "MAXIMUM_NOTIFICATIONS": String(Self.maximumNumberOfRecordedNotifications)
+            ])
 
     }
 
@@ -92,6 +122,8 @@ class iTermBrowserNotificationHandler {
         let frame = message.frameInfo
         let origin = frame.securityOrigin
         let pageURL = webView.url
+        let sequenceNumber = nextSequenceNumber
+        nextSequenceNumber += 1
         Task {
             let originString = iTermBrowserPermissionManager.normalizeOrigin(from: origin)
             let frameMayUseNotifications = Self.frameMayUseNotifications(frameOrigin: originString,
@@ -117,6 +149,7 @@ class iTermBrowserNotificationHandler {
                 }
                 await handleShowNotification(messageDict,
                                              frame: frame,
+                                             sequenceNumber: sequenceNumber,
                                              originString: originString,
                                              sessionStableID: sessionStableID)
             case "close":
@@ -197,6 +230,7 @@ class iTermBrowserNotificationHandler {
     
     private func handleShowNotification(_ messageDict: [String: Any],
                                         frame: WKFrameInfo,
+                                        sequenceNumber: Int,
                                         originString: String,
                                         sessionStableID: String?) async {
         guard let notificationId = messageDict["id"] as? String,
@@ -211,6 +245,7 @@ class iTermBrowserNotificationHandler {
         await showNotification(
             id: notificationId,
             frame: frame,
+            sequenceNumber: sequenceNumber,
             title: title,
             body: body,
             icon: icon,
@@ -234,6 +269,7 @@ class iTermBrowserNotificationHandler {
 
     private func showNotification(id: String,
                                   frame: WKFrameInfo,
+                                  sequenceNumber: Int,
                                   title: String,
                                   body: String,
                                   icon: String?,
@@ -270,9 +306,18 @@ class iTermBrowserNotificationHandler {
             trigger: nil // Show immediately
         )
         
-        postingFrames[id] = frame
+        postingFrames[id] = PostedNotification(frame: frame, sequenceNumber: sequenceNumber)
         Self.deliveredNotificationIDs.insert(id)
         Self.removeDeliveredNotificationsWhenTheAppQuits()
+        forgetOldestNotificationsBeyondTheLimit()
+        if postingFrames[id] == nil {
+            // This notification's message arrived before those of every
+            // other notification still recorded, so it was the oldest and
+            // has just been forgotten. Showing it now would leave in
+            // Notification Center a notification that nothing records.
+            DLog("Not showing notification \(id) because newer ones replaced it")
+            return
+        }
         if let interceptor = Self.notificationRequestInterceptorForTesting {
             interceptor(request)
             return
@@ -299,7 +344,7 @@ class iTermBrowserNotificationHandler {
     // argument, not written into the script, because the page chose it.
     func notificationWasClicked(id notificationID: String, webView: iTermBrowserWebView) {
         DLog("Notification click for ID: \(notificationID)")
-        let frame = postingFrames.removeValue(forKey: notificationID)
+        let frame = postingFrames.removeValue(forKey: notificationID)?.frame
         // A clicked notification has left Notification Center.
         Self.deliveredNotificationIDs.remove(notificationID)
         Task {
@@ -313,6 +358,20 @@ class iTermBrowserNotificationHandler {
                 // The error's user info can hold the frame's URL.
                 RLog("Error sending a web notification click: \(redacted: error, or: (error as NSError).code)")
             }
+        }
+    }
+
+    // While more than maximumNumberOfRecordedNotifications notifications are
+    // recorded, removes the oldest from Notification Center and forgets it.
+    private func forgetOldestNotificationsBeyondTheLimit() {
+        while postingFrames.count > Self.maximumNumberOfRecordedNotifications {
+            guard let oldest = postingFrames.min(by: { $0.value.sequenceNumber < $1.value.sequenceNumber })?.key else {
+                return
+            }
+            DLog("Forgetting notification \(oldest) because its page posted too many")
+            postingFrames.removeValue(forKey: oldest)
+            Self.deliveredNotificationIDs.remove(oldest)
+            Self.removeDeliveredNotifications(withIdentifiers: [oldest])
         }
     }
 
