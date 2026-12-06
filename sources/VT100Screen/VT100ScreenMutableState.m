@@ -3694,6 +3694,9 @@ void VT100ScreenEraseCell(screen_char_t *sct,
     }
     for (iTermSavedIntervalTreeObject *saved in foldMark.savedITOs) {
         id<IntervalTreeObject> carried = saved.object;
+        // A fold that was folded into this one goes with it, and so do the
+        // portholes it carries.
+        [self reclaimPortholesCarriedByPermanentlyRemovedFold:carried];
         if (iTermIntervalTreeObjectTypeForObject(carried) != iTermIntervalTreeObjectTypePorthole) {
             continue;
         }
