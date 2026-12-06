@@ -169,4 +169,16 @@ final class SettingsHelpButtonTests: XCTestCase {
         let markdown = SettingsHelpText.markdown(for: help)
         XCTAssertEqual(markdown, "Some help.\n\n[Learn More](https://iterm2.com/x.html)")
     }
+
+    /// A browser profile has only its hotkey window here, as in the classic window.
+    func testBrowserProfilesShowOnlyTheHotkeyWindow() throws {
+        let context = FakeSettingsConditionContext()
+        context.profileType = .browser
+        let form = SettingsFormRenderer(context: context).render(ProfilesKeysGeneralPage().define())
+        form.refresh(in: context)
+        let leftOption = try XCTUnwrap(form.control(for: SettingReference(ProfileKey<Int>.optionKeySends)))
+        XCTAssertTrue(leftOption.isHiddenOrHasHiddenAncestor)
+        let hotkey = try XCTUnwrap(form.control(forNodeIdentifier: "keys.configureHotkey"))
+        XCTAssertFalse(hotkey.isHiddenOrHasHiddenAncestor)
+    }
 }

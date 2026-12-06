@@ -19,7 +19,15 @@ final class ProfilesSessionPage: SettingsPage {
     init() {}
 
     func define() -> [SettingsNode] {
-        [closing, statusBar, logging, archiving, progressBars, timestamps, miscellaneous, system]
+        // Logging, archiving, progress bars, timestamps and the rest are about terminals.
+        let terminal = SettingsCondition.profileType(.terminal)
+        return [closing, statusBar,
+                logging.visible(when: terminal),
+                archiving.visible(when: terminal),
+                progressBars.visible(when: terminal),
+                timestamps.visible(when: terminal),
+                miscellaneous.visible(when: terminal),
+                system]
     }
 
     // MARK: - Closing
@@ -29,84 +37,107 @@ final class ProfilesSessionPage: SettingsPage {
         return .section(LocalizedStringResource("Settings.Profiles.Session.Closing",
                                                 defaultValue: "Closing",
                                                 comment: "Header of settings about closing sessions and what happens when they end"), [
-            .row(LocalizedStringResource("Settings.Profiles.Session.PromptBeforeClosing",
-                                         defaultValue: "Prompt before closing:",
-                                         comment: "Label for when closing a session asks first"),
-                 .popup(.promptBeforeClosing2, [
-                    .item(LocalizedStringResource("Settings.Profiles.Session.PromptNever",
-                                                  defaultValue: "Never",
-                                                  comment: "Prompt before closing: never"),
-                          tag: 0),
-                    .item(LocalizedStringResource("Settings.Profiles.Session.PromptAlways",
-                                                  defaultValue: "Always",
-                                                  comment: "Prompt before closing: always"),
-                          tag: 1),
-                    .item(LocalizedStringResource("Settings.Profiles.Session.PromptIfJobs",
-                                                  defaultValue: "If There Are Jobs Besides These",
-                                                  comment: "Prompt before closing: only when something other than the listed jobs is running"),
-                          tag: Int(PROMPT_EX_JOBS)),
-                 ])
-                 .refinedBy(when: .equals(Int(PROMPT_EX_JOBS)), [
-                    .custom(id: "session.jobs", edits: [SettingReference(ProfileKey<[Any]>.jobsToIgnore)]) { context in
-                        JobsToIgnoreEditor(context: context)
-                    }
-                    // Only for that choice, and part of its row.
-                    .visible(when: .setting(.promptBeforeClosing2, .equals(Int(PROMPT_EX_JOBS))))
-                    .attachedToPreviousRow(),
-                 ])),
-            .row(LocalizedStringResource("Settings.Profiles.Session.AfterSessionEnds",
-                                         defaultValue: "After a session ends:",
-                                         comment: "Label for what happens when a session's program exits"),
-                 .popup(.closeSessionsOnEnd, [
-                    .item(LocalizedStringResource("Settings.Profiles.Session.EndNoAction",
-                                                  defaultValue: "No Action",
-                                                  comment: "After a session ends: leave it open"),
-                          tag: Int(iTermSessionEndAction.default.rawValue)),
-                    .item(LocalizedStringResource("Settings.Profiles.Session.EndClose",
-                                                  defaultValue: "Close",
-                                                  comment: "After a session ends: close it"),
-                          tag: Int(iTermSessionEndAction.close.rawValue)),
-                    .item(LocalizedStringResource("Settings.Profiles.Session.EndRestart",
-                                                  defaultValue: "Restart",
-                                                  comment: "After a session ends: run its command again"),
-                          tag: Int(iTermSessionEndAction.restart.rawValue)),
-                 ])
-                 .displayName(LocalizedStringResource("Settings.Profiles.Session.EndActionName",
-                                                      defaultValue: "Close or restart session on end",
-                                                      comment: "Name of the after-a-session-ends setting in Settings search results"))),
-            .checkbox(LocalizedStringResource("Settings.Profiles.Session.WarnShortLived",
-                                              defaultValue: "Warn about short-lived sessions",
-                                              comment: "Checkbox: say so when a session ends right after it starts"),
-                      synthetic: "session.warnAboutShortLivedSessions",
-                      get: { context in
-                          guard let identifier = Self.shortLivedWarning(context) else {
-                              return false
-                          }
-                          return !iTermWarning.identifierIsSilenced(identifier)
-                      },
-                      set: { context, on in
-                          guard let identifier = Self.shortLivedWarning(context) else {
-                              return
-                          }
-                          if on {
-                              iTermWarning.unsilenceIdentifier(identifier)
-                          } else {
-                              iTermWarning.setIdentifier(identifier, permanentSelection: .kiTermWarningSelection0)
-                          }
-                      })
-                .toolTip(LocalizedStringResource("Settings.Profiles.Session.WarnShortLivedToolTip",
-                                                 defaultValue: "If a session ends immediately after starting and this setting is enabled, keep it open so you can see what went wrong.",
-                                                 comment: "Tooltip of the short-lived sessions checkbox"))
-                // Only a session that closes when it ends can be short-lived.
-                .enabled(when: .setting(.closeSessionsOnEnd, .equals(Int(iTermSessionEndAction.close.rawValue))))
-                .edits([endAction]),
-            .row(LocalizedStringResource("Settings.Profiles.Session.UndoTimeout",
-                                         defaultValue: "Undo can revive a closed session for (seconds):",
-                                         comment: "Label for how many seconds after closing a session Undo can bring it back"),
-                 .textField(.sessionCloseUndoTimeout, range: 0...Int(Int32.max))
-                    .displayName(LocalizedStringResource("Settings.Profiles.Session.UndoTimeoutName",
-                                                         defaultValue: "Undo close session timeout",
-                                                         comment: "Name of the undo timeout setting in Settings search results"))),
+            // A browser has no jobs, so it only prompts always or never.
+            .browserOnly([
+                .row(LocalizedStringResource("Settings.Profiles.Session.PromptBeforeClosing",
+                                             defaultValue: "Prompt before closing:",
+                                             comment: "Label for when closing a session asks first"),
+                     .popup(synthetic: "session.promptBeforeClosing.browser", .fixed([
+                        .item(LocalizedStringResource("Settings.Profiles.Session.PromptNever",
+                                                      defaultValue: "Never",
+                                                      comment: "Prompt before closing: never"),
+                              tag: 0),
+                        .item(LocalizedStringResource("Settings.Profiles.Session.PromptAlways",
+                                                      defaultValue: "Always",
+                                                      comment: "Prompt before closing: always"),
+                              tag: 1),
+                     ]), get: { context in
+                        (SettingsValueConversion.convert(context.value(of: SettingReference(ProfileKey<Int>.promptBeforeClosing2)),
+                                                         to: Int.self) ?? 0) == 0 ? 0 : 1
+                     }, set: { context, tag in
+                        context.set(tag, for: SettingReference(ProfileKey<Int>.promptBeforeClosing2))
+                     })),
+            ]),
+            .terminalOnly([
+                .row(LocalizedStringResource("Settings.Profiles.Session.PromptBeforeClosing",
+                                             defaultValue: "Prompt before closing:",
+                                             comment: "Label for when closing a session asks first"),
+                     .popup(.promptBeforeClosing2, [
+                        .item(LocalizedStringResource("Settings.Profiles.Session.PromptNever",
+                                                      defaultValue: "Never",
+                                                      comment: "Prompt before closing: never"),
+                              tag: 0),
+                        .item(LocalizedStringResource("Settings.Profiles.Session.PromptAlways",
+                                                      defaultValue: "Always",
+                                                      comment: "Prompt before closing: always"),
+                              tag: 1),
+                        .item(LocalizedStringResource("Settings.Profiles.Session.PromptIfJobs",
+                                                      defaultValue: "If There Are Jobs Besides These",
+                                                      comment: "Prompt before closing: only when something other than the listed jobs is running"),
+                              tag: Int(PROMPT_EX_JOBS)),
+                     ])
+                     .refinedBy(when: .equals(Int(PROMPT_EX_JOBS)), [
+                        .custom(id: "session.jobs", edits: [SettingReference(ProfileKey<[Any]>.jobsToIgnore)]) { context in
+                            JobsToIgnoreEditor(context: context)
+                        }
+                        // Only for that choice, and part of its row.
+                        .visible(when: .setting(.promptBeforeClosing2, .equals(Int(PROMPT_EX_JOBS))))
+                        .attachedToPreviousRow(),
+                     ])),
+                .row(LocalizedStringResource("Settings.Profiles.Session.AfterSessionEnds",
+                                             defaultValue: "After a session ends:",
+                                             comment: "Label for what happens when a session's program exits"),
+                     .popup(.closeSessionsOnEnd, [
+                        .item(LocalizedStringResource("Settings.Profiles.Session.EndNoAction",
+                                                      defaultValue: "No Action",
+                                                      comment: "After a session ends: leave it open"),
+                              tag: Int(iTermSessionEndAction.default.rawValue)),
+                        .item(LocalizedStringResource("Settings.Profiles.Session.EndClose",
+                                                      defaultValue: "Close",
+                                                      comment: "After a session ends: close it"),
+                              tag: Int(iTermSessionEndAction.close.rawValue)),
+                        .item(LocalizedStringResource("Settings.Profiles.Session.EndRestart",
+                                                      defaultValue: "Restart",
+                                                      comment: "After a session ends: run its command again"),
+                              tag: Int(iTermSessionEndAction.restart.rawValue)),
+                     ])
+                     .displayName(LocalizedStringResource("Settings.Profiles.Session.EndActionName",
+                                                          defaultValue: "Close or restart session on end",
+                                                          comment: "Name of the after-a-session-ends setting in Settings search results"))),
+                .checkbox(LocalizedStringResource("Settings.Profiles.Session.WarnShortLived",
+                                                  defaultValue: "Warn about short-lived sessions",
+                                                  comment: "Checkbox: say so when a session ends right after it starts"),
+                          synthetic: "session.warnAboutShortLivedSessions",
+                          get: { context in
+                              guard let identifier = Self.shortLivedWarning(context) else {
+                                  return false
+                              }
+                              return !iTermWarning.identifierIsSilenced(identifier)
+                          },
+                          set: { context, on in
+                              guard let identifier = Self.shortLivedWarning(context) else {
+                                  return
+                              }
+                              if on {
+                                  iTermWarning.unsilenceIdentifier(identifier)
+                              } else {
+                                  iTermWarning.setIdentifier(identifier, permanentSelection: .kiTermWarningSelection0)
+                              }
+                          })
+                    .toolTip(LocalizedStringResource("Settings.Profiles.Session.WarnShortLivedToolTip",
+                                                     defaultValue: "If a session ends immediately after starting and this setting is enabled, keep it open so you can see what went wrong.",
+                                                     comment: "Tooltip of the short-lived sessions checkbox"))
+                    // Only a session that closes when it ends can be short-lived.
+                    .enabled(when: .setting(.closeSessionsOnEnd, .equals(Int(iTermSessionEndAction.close.rawValue))))
+                    .edits([endAction]),
+                .row(LocalizedStringResource("Settings.Profiles.Session.UndoTimeout",
+                                             defaultValue: "Undo can revive a closed session for (seconds):",
+                                             comment: "Label for how many seconds after closing a session Undo can bring it back"),
+                     .textField(.sessionCloseUndoTimeout, range: 0...Int(Int32.max))
+                        .displayName(LocalizedStringResource("Settings.Profiles.Session.UndoTimeoutName",
+                                                             defaultValue: "Undo close session timeout",
+                                                             comment: "Name of the undo timeout setting in Settings search results"))),
+            ]),
         ])
     }
 

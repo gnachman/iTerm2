@@ -18,7 +18,13 @@ final class ProfilesKeysGeneralPage: SettingsPage {
     init() {}
 
     func define() -> [SettingsNode] {
-        [optionKeys, otherModifiers, keyReporting, keyBehavior, hotkey]
+        // A browser profile has only its hotkey window here, as in the classic window.
+        let terminal = SettingsCondition.profileType(.terminal)
+        return [optionKeys.visible(when: terminal),
+                otherModifiers.visible(when: terminal),
+                keyReporting.visible(when: terminal),
+                keyBehavior.visible(when: terminal),
+                hotkey]
     }
 
     // MARK: - Option keys

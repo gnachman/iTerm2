@@ -195,4 +195,28 @@ private extension NSView {
         }
         return nil
     }
+
+    /// A browser profile has no jobs, logs, progress bars and the like: only the settings that
+    /// make sense for it show, and prompting before closing is always or never.
+    func testBrowserProfilesShowOnlyWhatAppliesToThem() throws {
+        let context = FakeSettingsConditionContext()
+        context.profileType = .browser
+        context.values[SettingReference(ProfileKey<Int>.promptBeforeClosing2)] = 1
+        let form = SettingsFormRenderer(context: context).render(ProfilesSessionPage().define())
+        form.refresh(in: context)
+        let terminalPrompt = try XCTUnwrap(form.control(for: SettingReference(ProfileKey<Int>.promptBeforeClosing2)))
+        XCTAssertTrue(terminalPrompt.isHiddenOrHasHiddenAncestor)
+        let browserPrompt = try XCTUnwrap(form.control(forNodeIdentifier: "session.promptBeforeClosing.browser") as? NSPopUpButton)
+        XCTAssertFalse(browserPrompt.isHiddenOrHasHiddenAncestor)
+        XCTAssertEqual(browserPrompt.itemArray.map(\.tag), [0, 1])
+        XCTAssertEqual(browserPrompt.selectedTag(), 1)
+        for setting in [SettingReference(ProfileKey<Int>.closeSessionsOnEnd), SettingReference(ProfileKey<Bool>.automaticallyLog)] {
+            let control = try XCTUnwrap(form.control(for: setting), "\(setting)")
+            XCTAssertTrue(control.isHiddenOrHasHiddenAncestor, "\(setting)")
+        }
+        context.profileType = .terminal
+        form.refresh(in: context)
+        XCTAssertFalse(terminalPrompt.isHiddenOrHasHiddenAncestor)
+        XCTAssertTrue(browserPrompt.isHiddenOrHasHiddenAncestor)
+    }
 }
