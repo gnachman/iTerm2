@@ -1056,3 +1056,9 @@ Bug Fixes:
   default on battery power), the cursor did not
   turn into a key at a password prompt until
   something else redrew the window. Fixed.
+- Settings from versions before Control had
+  separate left and right remappings made
+  iTerm2 think Control was remapped, so it
+  intercepted every keystroke while active.
+  Resetting modifier remapping to its defaults
+  now also stops the interception.
