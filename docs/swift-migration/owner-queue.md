@@ -211,9 +211,82 @@ Things only the owner can do, noted on 2026-11-20 at his request.
    (and, separately, kill it with kill -9), then clear the banner in
    Notification Center, and see whether macOS launches iTerm2. Dismissal
    from Notification Center was also not checked by hand. Nothing is
-   blocked meanwhile; it needs a test VM of your choosing.
+   blocked meanwhile; it needs a test VM, and which one is asked in Q37
+   item 1.
 
 ## Needs a decision
+
+### Q37. Questions left by the day's bug fixes (2026-12-05)
+
+- **Added:** 2026-12-05, by the orchestrator's housekeeping after the day
+  lanes stopped. Each item is open; the code stays as it is until you
+  answer.
+- **What:**
+  1. **Which test VM for the web notification checks?** The checks owed
+     by hand in item 11 of “For the owner, when back at the computer”
+     (quit iTerm2 normally within 30 seconds of a web notification, and
+     separately kill it with kill -9, then clear the banner and see
+     whether macOS launches iTerm2; and dismissal from Notification
+     Center) need a VM. `CLAUDE.md` says to ask which one.
+  2. **Two test failures inherited from origin.**
+     `TabBarSearchWindowTests.testCancellingEditTabTitleKeepsTheSearch`
+     and `VT100CSIParserTests.testUnsupported_SaveDECPrivateModes` were
+     reported by the day's fixers as failures inherited from
+     `origin/master`, not caused by the migration's commits. Should the
+     migration fix them here, or leave them to whoever owns that work?
+     Meanwhile the gate treats them as failures already in the tree.
+  3. **The rest of the unredacted `RLog` sites.** About 100 call sites
+     outside `sources/Settings/` still put paths, hosts, URLs or command
+     text into the always-on retrospective log; they are listed in
+     `bugs/2-wrong-behavior-paths-and-other-private-text-go-to-the-always-on-retrospective-log.md`.
+     Sweep them all now, in a few commits by area, or leave them in the
+     bug folder's order?
+  4. **Cross-origin iframes and notification permission (the
+     orchestrator's decision, which you may override).** Since the fix
+     “Let same-site iframes post web notifications and report
+     dismissals”, an iframe whose origin differs from the page's is
+     answered “denied” when it asks for notification permission, without
+     a prompt, and its notifications are dropped
+     (`iTermBrowserNotificationHandler.frameMayUseNotifications`). An
+     iframe with the page's origin is treated as the page. Keep the
+     refusal, or prompt for the iframe's own origin?
+  5. **The HDR cursor's bold rule ignores the cell's background.** Since
+     “Bold the HDR cursor's character only while it is brighter than
+     white”, both renderers bold the character under a fading HDR block
+     cursor while the cursor's white times the fade alpha is above white
+     (`iTermHDRCursorBoldCharacter`). The cursor is drawn over the cell's
+     background, so on a background that is not black the color shown is
+     brighter than that product, and the character stops being bold a
+     little before the cursor actually dims to white. Accept this, or
+     include the background in the rule?
+  6. **Open Quickly ranks initials below substrings.** Since “Stop
+     scoring a scattered Open Quickly match as exact or a prefix”, a
+     match that starts a name but has gaps, such as the initials “ab”
+     for “a_bxyz”, scores below any name that contains the query as a
+     substring; before, it scored as a prefix (0.9) or exact (1.0) and
+     ranked above substrings. Some users may rely on typing initials.
+     Keep the new order, or rank a gapped match that starts the name
+     above substrings again?
+  7. **HDR text under a block cursor fading over a kitty image**
+     (`bugs/2-wrong-behavior-hdr-text-under-a-block-cursor-fading-over-a-kitty-image-is-brighter-in-the-legacy-renderer.md`).
+     Matching the GPU renderer needs more drawing complexity in the
+     legacy cursor than your direction for cursor drawing allows (skip
+     drawing a character that will be drawn again, add no complexity, no
+     extra layers). Leave the low-severity difference, or accept the
+     complexity?
+  9. **Stacking of kitty Unicode placeholder images**
+     (`bugs/2-wrong-behavior-kitty-unicode-placeholder-images-differ-from-kitty-in-small-ways.md`).
+     Matching kitty's order needs the legacy renderer refactored to draw
+     placeholder images in its image pass instead of with the text. Do
+     the refactor, or leave placeholder images above every direct
+     placement with a negative z?
+- **Blocked:** item 1 until a VM is named; the bugs of items 7 and 9,
+  which carry `Waiting on the owner` lines. Nothing else. Item 8 (thin
+  strokes on saturated backgrounds) was answered on 2026-12-05 and is
+  recorded in decisions.md.
+- **Meanwhile:** the night skips the two bugs of items 7 and 9 and
+  takes the others in the folder's order; items 2 to 6 keep their
+  current behavior.
 
 ### Q35. Kitty graphics after the rework to match kitty 0.51.1, and three other items (2026-12-02)
 
@@ -354,8 +427,10 @@ Things only the owner can do, noted on 2026-11-20 at his request.
   should bump the limit up. Then, APC as kitty, skip OSC”; no bump is
   needed (kitty's own limit is 256 KiB and a chunk is at most 4096
   bytes), and skipping an over-long OSC to its terminator stays filed in
-  `bugs/`. 13: remove the note (done). 15: fix it now; it was a real bug,
-  an uncounted batch when token execution paused, fixed in “Count a batch
+  `bugs/`. Later, on 2026-12-04, he chose to leave the OSC side as it is
+  (Q36 item 7): the bug file is removed and the decision is in bugs.md.
+  13: remove the note (done). 15: fix it now; it was a real bug, an
+  uncounted batch when token execution paused, fixed in “Count a batch
   of output that finishes just as token execution pauses”. 18: keep all
   three. 14, 16 and 17 were information.
 
@@ -395,7 +470,9 @@ Things only the owner can do, noted on 2026-11-20 at his request.
 - **Blocked:** item 4 (items 1 and 2 moved to Q35). Nothing else.
 - **Meanwhile:** the bug files carry `Waiting on the owner` lines for 4,
   and for 1 and 2 under Q35.
-- **Answer:**
+- **Answer:** item 4 was answered on 2026-12-04 in Q36 item 13: the
+  prefix is still reserved, and the two fixes are to be coordinated with
+  the session reworking `sources/Settings/`.
 
 ### Q32. Choices the migration made in the lighter process (2026-11-24)
 
@@ -1612,6 +1689,95 @@ None.
 
 ## Answered
 
+### Q36. Thirteen questions about filed bugs (2026-12-04)
+
+- **Added:** 2026-12-04, by the orchestrator, from the bugs in `bugs/`
+  that waited on the owner or had a fix needing his word. Asked one at a
+  time on 2026-12-04; each answer is quoted as he chose it.
+- **What, with each answer:**
+  1. **The Show Alert trigger's disabled flag race**
+     (`bugs/3-latent-alert-trigger-disabled-flag-crosses-threads-without-synchronization.md`).
+     The fix's race test has not been run under the thread sanitizer, the
+     only run in which it could be seen failing. Land the fix without that
+     run? **Answer:** “Land it as is”. The bug file stays until the fix
+     lands and deletes it; the acceptance is in decisions.md.
+  2. **The cursor guide drawn above the text**
+     (`bugs/2-wrong-behavior-cursor-guide-drawn-above-text-covers-the-block-cursor-only-in-the-gpu-renderer.md`).
+     Should the cursor's cell show the block cursor untinted, as the
+     legacy renderer draws it, or tinted by the guide, as the GPU renderer
+     does? **Answer:** “Cursor untinted”. The GPU renderer changes; the
+     bug stays open with the decision in its file.
+  3. **The cursor outline setting**
+     (`bugs/2-wrong-behavior-cursor-outline-setting-works-only-in-the-legacy-renderer.md`).
+     Draw the outline in the GPU renderer, or fall back to the legacy
+     renderer while it is on? **Answer:** “Leave it legacy-only”.
+     Declined: the file is removed and the decision is in bugs.md.
+  4. **The cursor guide and badge hidden under a block cursor fading over
+     a kitty image**
+     (`bugs/2-wrong-behavior-a-fading-block-cursor-over-a-kitty-image-hides-the-cursor-guide-and-badge.md`).
+     Fix the guide only, take the clip-based option, or leave it?
+     **Answer:** “Leave it”. Declined: the file is removed and the
+     decision is in bugs.md.
+  5. **The GPU block cursor fading over a kitty image drawn opaque in a
+     transparent window**
+     (`bugs/2-wrong-behavior-gpu-fading-block-cursor-over-a-kitty-image-is-opaque-in-a-transparent-window.md`).
+     Fix it with a new blending mode and pipeline? **Answer:** “Leave it”.
+     Declined: the file is removed and the decision is in bugs.md.
+  6. **A cursor just right of a right margin taken for a pending wrap**
+     (`bugs/2-wrong-behavior-cursor-just-right-of-a-right-margin-is-taken-for-a-pending-wrap.md`).
+     Is a pending-wrap flag kept apart from the cursor position wanted?
+     **Answer:** “Leave it”. Declined: the file is removed and the
+     decision is in bugs.md.
+  7. **An OSC string over 1 MiB**
+     (`bugs/2-wrong-behavior-osc-over-1mib-prints-rest-as-text.md`). Queue
+     the discarding parser state that skipping like xterm (his choice of
+     2026-11-28) needs? **Answer:** “Leave it”: the truncate-and-print
+     behavior stays and the work is not queued. Declined: the file is
+     removed, the decision is in bugs.md, and Q35 item 12 notes it.
+  8. **Saving the screen before a repaint under ISO protection**
+     (`bugs/2-wrong-behavior-saving-the-screen-before-a-repaint-erases-unprotected-text-and-leaves-kitty-images-by-folds.md`).
+     Save the whole screen, protected text included, or not save at all?
+     **Answer:** “Leave it”. The ISO half is declined and recorded in
+     bugs.md; the file keeps only the kitty images left behind at a fold,
+     which needed no decision, renamed
+     `bugs/2-wrong-behavior-saving-the-screen-above-a-fold-leaves-kitty-images-behind.md`.
+  9. **A color reset after a preset changed the separate light and dark
+     colors setting**
+     (`bugs/2-wrong-behavior-settings-light-dark-toggle-undone-by-later-color-reset.md`).
+     What should the reset show? **Answer:** “Put the setting back”: once
+     every color the preset changed that can be reset has been reset, the
+     profile's separate colors setting is restored, so the session shows
+     the profile's colors again. Stays open with the decision in its file.
+  10. **The SetProfile escape sequence keeping the old profile's name**
+     (`bugs/2-wrong-behavior-setprofile-escape-sequence-keeps-the-old-profiles-name.md`).
+     Give an unrenamed session the new profile's name? **Answer:** “Keep
+     the old name”. Declined: the file is removed and the decision is in
+     bugs.md. The Change Profile key binding bug stays open.
+  11. **The scroll wheel arrow key offer and the custom scroll strings**
+     (`bugs/2-wrong-behavior-scroll-wheel-arrow-key-offer-and-custom-scroll-strings-never-work.md`).
+     Restore the offer, make the strings work, or both? **Answer:**
+     “Both”. Stays open with the decision in its file.
+  12. **The session picker's help popover**
+     (`bugs/2-wrong-behavior-session-picker-help-popover-never-appears.md`).
+     Which test VM may be used to find the cause? **Answer:** “Hold on
+     this. I'll let you know when a vm frees up”. It keeps a `Waiting on
+     the owner` line until he says a VM is free.
+  13. **The two fixes inside the reserved `sources/Settings/`**
+     (`bugs/2-wrong-behavior-imported-triggers-are-not-saved.md`,
+     `bugs/2-wrong-behavior-edit-session-use-selected-profile-keeps-old-overrides.md`;
+     also Q34 item 4). May they be fixed now? **Answer:** “Still reserved.
+     Talk to claude code instance iterm2-alt5-09 using SendMessage to
+     coordinate the fix; I don't care which one of you does it as long as
+     you don't step on each other's work”. Both keep `Waiting on the owner`
+     lines saying that the fix is being coordinated with that session
+     (asked 2026-12-04, answer pending) and is not to be started without
+     its agreement.
+- **Not asked again:** the browser extensions bug keeps its `Waiting on
+  the owner` line from his deferral of 2026-11-28.
+- **Blocked:** item 12 until a VM is free; item 13 until the session
+  reworking `sources/Settings/` agrees.
+- **Answer:** 2026-12-04, as quoted under each item.
+
 ### Q33. Three questions from the bug folder (2026-11-27)
 
 - **Added:** 2026-11-27, by the orchestrator, with the change that made
@@ -1646,9 +1812,9 @@ None.
   `bugs/2-wrong-behavior-dch-and-ech-do-nothing-when-a-wrap-is-pending.md`.
   That file is gone: the bug was fixed for a wrap pending at the last column
   of the screen (EditingWithPendingWrapTests). A wrap pending at a right
-  margin left of the last column remains in
-  `bugs/2-wrong-behavior-cursor-just-right-of-a-right-margin-is-taken-for-a-pending-wrap.md`,
-  which waits on the owner.
+  margin left of the last column was filed separately; on 2026-12-04 the
+  owner chose to leave it (Q36 item 6), and it is recorded in bugs.md, “A
+  cursor just right of a right margin is taken for a pending wrap”.
   3, bug 1: “Fix it now”; reserved.md names the one file excepted. The
   rules are recorded in decisions.md.
 

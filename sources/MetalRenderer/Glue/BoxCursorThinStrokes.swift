@@ -3,7 +3,9 @@
 //  iTerm2
 //
 //  Thin strokes for the GPU renderer's glyphs, including those under a filled block cursor,
-//  whose colors the cursor changes after the row's glyphs were chosen.
+//  whose colors the cursor changes after the row's glyphs were chosen, and the color comparison
+//  that both the GPU and the legacy renderer use for the thin strokes settings that depend on the
+//  background.
 //
 
 import Foundation
@@ -11,6 +13,16 @@ import simd
 
 @objc(iTermBoxCursorThinStrokes)
 final class BoxCursorThinStrokes: NSObject {
+    // Whether `background` counts as darker than `foreground` for the thin strokes settings for
+    // dark backgrounds: its perceived brightness, 0.30 R + 0.59 G + 0.11 B, is lower than the
+    // text's. Both renderers decide with this function so that the same colors get the same
+    // strokes in each. Alpha is ignored.
+    @objc(backgroundIsDarker:thanForeground:)
+    static func backgroundIsDarker(_ background: vector_float4,
+                                   than foreground: vector_float4) -> Bool {
+        return SIMDPerceivedBrightness(background) < SIMDPerceivedBrightness(foreground)
+    }
+
     // Whether a glyph in `foreground` over `background` is drawn with thin strokes under the
     // profile's setting. The settings for dark backgrounds use thin strokes when the background
     // is darker than the text.
@@ -35,7 +47,7 @@ final class BoxCursorThinStrokes: NSObject {
         @unknown default:
             break
         }
-        return SIMDPerceivedBrightness(background) < SIMDPerceivedBrightness(foreground)
+        return backgroundIsDarker(background, than: foreground)
     }
 
     // Gives each of the `count` glyph keys in `keys` that is drawn in a column the cursor covers

@@ -606,6 +606,11 @@ placeholderLinesOfHiddenScreen:(iTermKittyLineSet *)placeholderLinesOfHiddenScre
 // tell whether a frame takes that path.
 @interface iTermTextDrawingHelper (Testing)
 - (NSColor *)displayedTextColorOfCursorCell;
+
+// Whether text in `foregroundColor` over `backgroundColor` is drawn with thin strokes under the
+// helper's thin strokes setting. Exposed so a test can check the decision the text pass makes.
+- (BOOL)useThinStrokesAgainstBackgroundColor:(NSColor *)backgroundColor
+                             foregroundColor:(CGColorRef)foregroundColor;
 @end
 
 NS_INLINE BOOL iTermTextDrawingHelperIsCharacterDrawable(const screen_char_t *const c,

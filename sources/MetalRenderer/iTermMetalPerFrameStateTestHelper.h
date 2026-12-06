@@ -35,6 +35,10 @@ NS_ASSUME_NONNULL_BEGIN
 // The cells around the cursor that Smart Cursor Color contrasts with.
 @property (nonatomic, readonly) iTermCursorNeighbors cursorNeighbors;
 
+// Whether each glyph the frame draws in visible row `row` has thin strokes, keyed by the glyph's
+// visual column.
+- (NSDictionary<NSNumber *, NSNumber *> *)thinStrokesOfGlyphsInRow:(int)row;
+
 @end
 
 NS_ASSUME_NONNULL_END

@@ -1,8 +1,11 @@
 #import "iTermMetalPerFrameStateTestHelper.h"
 
+#import "iTermData.h"
 #import "iTermMetalGlue.h"
+#import "iTermMetalGlyphKey.h"
 #import "iTermMetalPerFrameState.h"
 #import "PTYTextView.h"
+#import "ScreenCharArray.h"
 #import "VT100Screen.h"
 
 @implementation iTermMetalPerFrameStateTestHelper {
@@ -59,6 +62,47 @@
 
 - (iTermCursorNeighbors)cursorNeighbors {
     return [_state cursorNeighbors];
+}
+
+- (NSDictionary<NSNumber *, NSNumber *> *)thinStrokesOfGlyphsInRow:(int)row {
+    const int width = _state.gridSize.width;
+    iTermGlyphKeyData *keysData = [iTermGlyphKeyData dataOfLength:sizeof(iTermMetalGlyphKey) * width];
+    iTermAttributesData *attributesData = [iTermAttributesData dataOfLength:sizeof(iTermMetalGlyphAttributes) * width];
+    NSMutableData *backgrounds = [NSMutableData dataWithLength:sizeof(iTermMetalBackgroundColorRLE) * width];
+    NSUInteger glyphKeyCount = 0;
+    int rleCount = 0;
+    iTermMarkStyle markStyle;
+    BOOL hoverState = NO;
+    BOOL lineStyleMark = NO;
+    int lineStyleMarkRightInset = 0;
+    int drawableGlyphs = 0;
+    NSDate *date = nil;
+    BOOL belongsToBlock = NO;
+    BOOL hasUnderlineOrStrikethrough = NO;
+    [_state metalGetGlyphKeysData:keysData
+                    glyphKeyCount:&glyphKeyCount
+                       attributes:attributesData.mutableBytes
+                        imageRuns:[NSMutableArray array]
+                   kittyImageRuns:[NSMutableArray array]
+                       background:backgrounds.mutableBytes
+                         rleCount:&rleCount
+                        markStyle:&markStyle
+                       hoverState:&hoverState
+                    lineStyleMark:&lineStyleMark
+          lineStyleMarkRightInset:&lineStyleMarkRightInset
+                              row:row
+                            width:width
+                         bidiInfo:[_state screenCharArrayForRow:row].bidiInfo
+                   drawableGlyphs:&drawableGlyphs
+                             date:&date
+                   belongsToBlock:&belongsToBlock
+      hasUnderlineOrStrikethrough:&hasUnderlineOrStrikethrough];
+    NSMutableDictionary<NSNumber *, NSNumber *> *result = [NSMutableDictionary dictionary];
+    const iTermMetalGlyphKey *keys = keysData.basePointer;
+    for (NSUInteger i = 0; i < glyphKeyCount; i++) {
+        result[@(keys[i].visualColumn)] = @(keys[i].thinStrokes);
+    }
+    return result;
 }
 
 @end

@@ -948,3 +948,10 @@ Bug Fixes:
   key could be drawn for a light background,
   and the letter under a fading block cursor
   could get light fringes.
+- With Thin Strokes set for dark backgrounds
+  only, text on a saturated background such as
+  pure red or blue could get thin strokes with
+  the GPU renderer on and normal strokes with it
+  off. Both now judge the background by its
+  perceived brightness, so light text on such
+  colors is drawn thin either way.

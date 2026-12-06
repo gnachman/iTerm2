@@ -3400,7 +3400,17 @@ void iTermKittyPlaceholderScannerAddCellsBefore(iTermKittyPlaceholderScanner *sc
     }
     ITAssertWithMessage(CGColorGetNumberOfComponents(foregroundColor) >= 3,
                         @"Foreground color %@ has too few components", foregroundColor);
-    return [backgroundColor brightnessComponent] < PerceivedBrightness(components[0], components[1], components[2]);
+    // The background's components are read in its own color space, as the text's are, and a nil
+    // background reads as black.
+    const vector_float4 background = simd_make_float4((float)backgroundColor.redComponent,
+                                                      (float)backgroundColor.greenComponent,
+                                                      (float)backgroundColor.blueComponent,
+                                                      1);
+    const vector_float4 foreground = simd_make_float4((float)components[0],
+                                                      (float)components[1],
+                                                      (float)components[2],
+                                                      1);
+    return [iTermBoxCursorThinStrokes backgroundIsDarker:background thanForeground:foreground];
 }
 
 // Larger values are lower
