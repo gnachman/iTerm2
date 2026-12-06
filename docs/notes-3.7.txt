@@ -959,3 +959,7 @@ Bug Fixes:
   the broadcast stripes, the cursor guide and
   the edges of neighboring letters. They are now
   drawn under them, as with the GPU renderer on.
+- The offer to make the scroll wheel move the
+  cursor could appear at the shell prompt after
+  a full-screen program exited on its own, or
+  stay up after the program exited. Fixed.

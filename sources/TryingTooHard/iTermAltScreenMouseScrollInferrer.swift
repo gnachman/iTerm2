@@ -33,13 +33,14 @@ class iTermAltScreenMouseScrollInferrer: NSObject {
     private var haveInferred = false
 
     @objc func firstResponderDidChange() {
-        setState(.initial)
+        reset()
     }
 
     // Forgets a scroll in progress and, if the user was trying to scroll,
-    // tells the delegate that the user stopped. Called when the terminal
-    // leaves the alternate screen, since scrolls on the main screen never
-    // reach the inferrer and an arrow key there is not an attempt to scroll.
+    // tells the delegate that the user stopped. Called when the first
+    // responder changes, and when the terminal leaves the alternate screen,
+    // since scrolls on the main screen never reach the inferrer and an arrow
+    // key there is not an attempt to scroll.
     @objc func reset() {
         setState(.initial)
     }
