@@ -1321,7 +1321,9 @@ private extension ToolStatus {
                       snoozed: isSnoozed(sessionID))
     }
 
-    func configureCell(_ cell: ToolStatusCellView, for row: Int) {
+    /// Pass `measuring` for a cell that only measures a row's height and is
+    /// never shown.
+    func configureCell(_ cell: ToolStatusCellView, for row: Int, measuring: Bool = false) {
         let hasChildren: Bool
         switch displayedRows[row] {
         case .session(_, let children):
@@ -1382,7 +1384,8 @@ private extension ToolStatus {
                            : tabStatus.detailText,
                        armed: NotifyOnStatusChangeController.instance.isSessionArmed(forGuid: status.sessionID),
                        dimmed: status.snoozed,
-                       showSeparator: isFirstSnoozedRow(row))
+                       showSeparator: isFirstSnoozedRow(row),
+                       liveName: !measuring)
     }
 }
 
@@ -1469,7 +1472,7 @@ extension ToolStatus: NSTableViewDelegate {
         if measuringCell == nil {
             measuringCell = ToolStatusCellView(frame: .zero)
         }
-        configureCell(measuringCell!, for: row)
+        configureCell(measuringCell!, for: row, measuring: true)
         measuringCell!.frame = NSRect(x: 0, y: 0, width: tableView.frame.width, height: 0)
         measuringCell!.needsLayout = true
         measuringCell!.layoutSubtreeIfNeeded()
