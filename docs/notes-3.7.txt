@@ -1018,3 +1018,8 @@ Bug Fixes:
   same time, one could stop getting location
   updates or never get an answer, and stopping
   one could stop the other.
+- When a web page in a browser session posted a
+  notification that replaced an earlier one with
+  the same tag right away, the earlier one could
+  stay in Notification Center next to the new
+  one.

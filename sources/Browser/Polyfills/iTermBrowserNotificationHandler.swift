@@ -40,6 +40,12 @@ class iTermBrowserNotificationHandler {
     // default.
     static var frameDecisionRecorderForTesting: ((String, Bool) -> Void)?
 
+    // When this is set, it is called with the handler and the type of each
+    // message from a page as soon as the message arrives, before the handler
+    // acts on it. Tests set it. It is read only on the main actor. Nil by
+    // default.
+    static var messageArrivalRecorderForTesting: ((iTermBrowserNotificationHandler, String) -> Void)?
+
     // The most notifications that one handler keeps a record of. When a page
     // posts one more, the oldest that the handler recorded is removed from
     // Notification Center and forgotten, so that a long-lived page that posts
@@ -87,6 +93,21 @@ class iTermBrowserNotificationHandler {
     // finish in a different order.
     private var nextSequenceNumber = 0
 
+    // The work started for the last show or close message. The work for the
+    // next one waits for it to finish, so that the page's shows and closes
+    // take effect in the order the page sent them, although each waits for
+    // permission lookups that can finish in any order. Without this, a close
+    // that the page sends right after a show could be acted on first and
+    // leave the notification in Notification Center. Permission requests are
+    // not ordered with them, because one can wait for the user to answer.
+    private var lastShowOrCloseWork: Task<Void, Never>?
+
+    // Counts the times forgetPostingFrames ran, that is, the pages that went
+    // away. A show remembers the count when its message arrives and posts
+    // nothing if the count has changed by the time it is acted on, because
+    // its page is gone and nothing could handle a click on it.
+    private var pagesGone = 0
+
     init?(user: iTermBrowserUser) {
         guard let secret = String.makeSecureHexString() else {
             return nil
@@ -124,7 +145,11 @@ class iTermBrowserNotificationHandler {
         let pageURL = webView.url
         let sequenceNumber = nextSequenceNumber
         nextSequenceNumber += 1
-        Task {
+        let pagesGoneWhenTheMessageArrived = pagesGone
+        let isShowOrClose = type == "show" || type == "close"
+        let previousWork = isShowOrClose ? lastShowOrCloseWork : nil
+        let work = Task {
+            await previousWork?.value
             let originString = iTermBrowserPermissionManager.normalizeOrigin(from: origin)
             let frameMayUseNotifications = Self.frameMayUseNotifications(frameOrigin: originString,
                                                                          isMainFrame: frame.isMainFrame,
@@ -150,6 +175,7 @@ class iTermBrowserNotificationHandler {
                 await handleShowNotification(messageDict,
                                              frame: frame,
                                              sequenceNumber: sequenceNumber,
+                                             pagesGone: pagesGoneWhenTheMessageArrived,
                                              originString: originString,
                                              sessionStableID: sessionStableID)
             case "close":
@@ -162,6 +188,10 @@ class iTermBrowserNotificationHandler {
                 RLog("Unknown notification message type: \(type)")
             }
         }
+        if isShowOrClose {
+            lastShowOrCloseWork = work
+        }
+        Self.messageArrivalRecorderForTesting?(self, type)
     }
 
     // Whether a frame whose origin is `frameOrigin` may ask for notification
@@ -231,6 +261,7 @@ class iTermBrowserNotificationHandler {
     private func handleShowNotification(_ messageDict: [String: Any],
                                         frame: WKFrameInfo,
                                         sequenceNumber: Int,
+                                        pagesGone: Int,
                                         originString: String,
                                         sessionStableID: String?) async {
         guard let notificationId = messageDict["id"] as? String,
@@ -246,6 +277,7 @@ class iTermBrowserNotificationHandler {
             id: notificationId,
             frame: frame,
             sequenceNumber: sequenceNumber,
+            pagesGone: pagesGone,
             title: title,
             body: body,
             icon: icon,
@@ -267,9 +299,12 @@ class iTermBrowserNotificationHandler {
 
     // MARK: - Notification Display
 
+    // `pagesGone` is the value of the property of that name when the page's
+    // message arrived.
     private func showNotification(id: String,
                                   frame: WKFrameInfo,
                                   sequenceNumber: Int,
+                                  pagesGone: Int,
                                   title: String,
                                   body: String,
                                   icon: String?,
@@ -306,6 +341,10 @@ class iTermBrowserNotificationHandler {
             trigger: nil // Show immediately
         )
         
+        if pagesGone != self.pagesGone {
+            DLog("Not showing notification \(id) because its page went away")
+            return
+        }
         postingFrames[id] = PostedNotification(frame: frame, sequenceNumber: sequenceNumber)
         Self.deliveredNotificationIDs.insert(id)
         Self.removeDeliveredNotificationsWhenTheAppQuits()
@@ -380,6 +419,7 @@ class iTermBrowserNotificationHandler {
     // frame navigates or the web view is torn down, because every frame of
     // the old page is gone then and nothing could handle a click on them.
     func forgetPostingFrames() {
+        pagesGone += 1
         let identifiers = postingFrames.keys.sorted()
         postingFrames.removeAll()
         if !identifiers.isEmpty {

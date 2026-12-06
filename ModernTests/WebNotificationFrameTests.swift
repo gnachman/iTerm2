@@ -28,6 +28,9 @@ final class WebNotificationFrameTests: XCTestCase {
     // Each element is one request to remove delivered notifications.
     private var removals = [[String]]()
     private var expectedRemoval: XCTestExpectation?
+    // What reached the user notification center, in order: "show ID" for
+    // each request and "remove ID" for each identifier removed.
+    private var events = [String]()
 
     // The origin of the test page, which is loaded from a string with this as
     // its base URL. The .invalid top-level domain never resolves, so any fetch
@@ -79,10 +82,12 @@ final class WebNotificationFrameTests: XCTestCase {
     private func makeBrowser() throws -> iTermBrowserManager {
         iTermBrowserNotificationHandler.notificationRequestInterceptorForTesting = { [weak self] request in
             self?.requests.append(request)
+            self?.events.append("show " + request.identifier)
             self?.expectedRequest?.fulfill()
         }
         iTermBrowserNotificationHandler.notificationRemovalInterceptorForTesting = { [weak self] identifiers in
             self?.removals.append(identifiers)
+            self?.events.append(contentsOf: identifiers.map { "remove " + $0 })
             self?.expectedRemoval?.fulfill()
         }
         addTeardownBlock { @MainActor [weak self] in
@@ -92,6 +97,7 @@ final class WebNotificationFrameTests: XCTestCase {
             iTermBrowserNotificationHandler.removeAllDeliveredWebNotifications()
             iTermBrowserNotificationHandler.notificationRemovalInterceptorForTesting = nil
             iTermBrowserNotificationHandler.frameDecisionRecorderForTesting = nil
+            iTermBrowserNotificationHandler.messageArrivalRecorderForTesting = nil
             iTermBrowserNotificationHandler.notificationRequestInterceptorForTesting = nil
             self?.managers.removeAll()
             for window in self?.windows ?? [] {
@@ -472,6 +478,59 @@ final class WebNotificationFrameTests: XCTestCase {
         expectedRemoval = nil
         XCTAssertEqual(removals, [[ids[0]], [ids[limit]]])
         XCTAssertEqual(handler.numberOfRecordedPostingFrames, limit - 1)
+    }
+
+    // A page that posts two notifications with the same tag at once sends
+    // the app a show for the first, a close for the first and a show for the
+    // second, in that order. The app acts on them in that order, so the first
+    // is removed after it is shown and only the second is left in
+    // Notification Center.
+    @MainActor
+    func testANotificationReplacedByTagAtOnceIsRemovedAfterItIsShown() async throws {
+        let manager = try await makeBrowserShowingPageWithFrame()
+        let posted = expectation(description: "The iframe posts both notifications")
+        posted.expectedFulfillmentCount = 2
+        expectedRequest = posted
+        let removed = expectation(description: "The first notification is removed")
+        expectedRemoval = removed
+
+        let reply = try await manager.webView.callAsyncJavaScript("return await postTwoNotificationsWithTheSameTagFromFrame();",
+                                                                  contentWorld: .page)
+
+        await fulfillment(of: [posted, removed], timeout: 30)
+        expectedRequest = nil
+        expectedRemoval = nil
+        let ids = try XCTUnwrap(reply as? String).components(separatedBy: " ")
+        XCTAssertEqual(ids.count, 2)
+        XCTAssertEqual(events, ["show \(ids[0])", "remove \(ids[0])", "show \(ids[1])"])
+    }
+
+    // A notification whose show message is still waiting to be acted on
+    // when its page goes away is not posted, because nothing could handle a
+    // click on it. Here the page goes away the moment the show arrives.
+    @MainActor
+    func testAShowStillWaitingWhenItsPageGoesAwayPostsNothing() async throws {
+        let manager = try await makeBrowserShowingPageWithFrame()
+        iTermBrowserNotificationHandler.messageArrivalRecorderForTesting = { handler, type in
+            if type == "show" {
+                handler.forgetPostingFrames()
+            }
+        }
+        let notificationID = try await askFrameToPost(manager.webView)
+        XCTAssertTrue(notificationID.hasPrefix("iterm_notification_"), notificationID)
+        iTermBrowserNotificationHandler.messageArrivalRecorderForTesting = nil
+
+        // The app acts on the page's close after the show, so once the close
+        // has been acted on, the show has been too.
+        let removed = expectation(description: "The page's close reaches the app")
+        expectedRemoval = removed
+        _ = try await manager.webView.callAsyncJavaScript("closeNotificationInFrame();", contentWorld: .page)
+        await fulfillment(of: [removed], timeout: 30)
+        expectedRemoval = nil
+
+        XCTAssertEqual(requests, [])
+        XCTAssertEqual(events, ["remove \(notificationID)"])
+        XCTAssertEqual(try XCTUnwrap(manager.notificationHandler).numberOfRecordedPostingFrames, 0)
     }
 
     // MARK: - Hostile pages

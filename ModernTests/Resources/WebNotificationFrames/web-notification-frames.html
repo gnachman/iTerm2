@@ -74,6 +74,16 @@ function postNotificationAndRunItsTimersFromFrame() {
     });
 }
 
+// Asks the iframe to post two notifications with the same tag in one go, so
+// that the second replaces the first, and resolves with their IDs separated
+// by a space.
+function postTwoNotificationsWithTheSameTagFromFrame() {
+    return new Promise(resolve => {
+        pendingReplies.push(resolve);
+        document.querySelector('iframe').contentWindow.postMessage('post two with the same tag', '*');
+    });
+}
+
 // Asks the iframe to post `count` notifications and resolves with their IDs,
 // separated by spaces, in the order they were posted.
 function postNotificationsFromFrame(count) {
@@ -182,6 +192,19 @@ async function postNotifications(count) {
     return ids.join(' ');
 }
 
+// Asks for notification permission, then posts two notifications with the
+// same tag without waiting in between, and returns their IDs separated by a
+// space. Posting the second closes the first.
+async function postTwoNotificationsWithTheSameTag() {
+    const permission = await Notification.requestPermission();
+    if (permission !== 'granted') {
+        return 'permission ' + permission;
+    }
+    const first = new Notification('First', { tag: 'same' });
+    const second = new Notification('Second', { tag: 'same' });
+    return first._iTermNotificationId + ' ' + second._iTermNotificationId;
+}
+
 async function replyTo(makeReply) {
     let reply;
     try {
@@ -193,7 +216,9 @@ async function replyTo(makeReply) {
 }
 
 window.addEventListener('message', async event => {
-    if (event.data === 'post and run timers') {
+    if (event.data === 'post two with the same tag') {
+        await replyTo(postTwoNotificationsWithTheSameTag);
+    } else if (event.data === 'post and run timers') {
         await replyTo(postNotificationAndRunItsTimers);
     } else if (event.data && event.data.postCount !== undefined) {
         await replyTo(() => postNotifications(event.data.postCount));
