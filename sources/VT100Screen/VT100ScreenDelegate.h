@@ -276,7 +276,12 @@ typedef NS_ENUM(NSUInteger, PTYSessionResizePermission) {
 
 // PTYTextView deselect
 - (void)screenRemoveSelection;
-- (void)screenDidClearFromAbsoluteLineToEnd:(long long)absY;
+// Every line from `absY` on was removed, except that the text of the lines from `keptFrom` through
+// `keptThrough` (or none when `keptFrom` is -1) was put back `movedUpBy` lines higher.
+- (void)screenDidClearFromAbsoluteLineToEnd:(long long)absY
+                        keepingAbsLinesFrom:(long long)keptFrom
+                                    through:(long long)keptThrough
+                                  movedUpBy:(long long)movedUpBy;
 // `regionAbsTop` is the absolute line number of the region's top row, computed on the mutation
 // thread because lines may have scrolled into history since the main thread's last sync.
 - (void)screenMoveSelectionUpBy:(int)n

@@ -2650,6 +2650,42 @@ void VT100ScreenEraseCell(screen_char_t *sct,
     // is among the removed lines (see above), so this distance is never negative then.
     const BOOL keptCursorLine = absCursorCoord.y >= absLine;
     const long long keptLineShift = cursorLineRange.coordRange.start.y + totalScrollbackOverflow - absLine;
+    const long long cursorLineFirstAbsLine = cursorLineRange.coordRange.start.y + totalScrollbackOverflow;
+    const long long cursorLineLastAbsLine = cursorLineRange.coordRange.end.y + totalScrollbackOverflow;
+    const long long keptFromAbsLine = keptCursorLine ? cursorLineFirstAbsLine : -1;
+    const long long keptLinesMovedUpBy = keptCursorLine ? MAX(0, keptLineShift) : 0;
+
+    // Locations from absLine on lost their text, except those on the cursor's wrapped line when it
+    // is put back: they move up with its text, by nothing when the line is put back where it was.
+    // This is announced before the line is put back, because putting it back records locations in
+    // the prompt mark (see the command range update below) that must not be moved again, and
+    // before the marks on the line move, so that a fold or porthole on the line is recognized by
+    // where it was. The main thread's announcement is a side effect queued here, ahead of the side
+    // effects that move its copies of the marks, so it too sees them where they were.
+    // Post immediately for mutation-thread ResilientCoordinates.
+    {
+        const long long overflow = self.cumulativeScrollbackOverflow;
+        VT100GridAbsCoordRange (^intervalConverter)(id<IntervalTreeImmutableObject>) =
+            ^VT100GridAbsCoordRange(id<IntervalTreeImmutableObject> obj) {
+                const VT100GridCoordRange range = [self coordRangeForInterval:obj.entry.interval];
+                return VT100GridAbsCoordRangeFromCoordRange(range, overflow);
+            };
+        [iTermRCClearToEndNotification postWithGuid:self.uniqueIdentifier
+                                               absY:absLine
+                                       keptFromAbsY:keptFromAbsLine
+                                    keptThroughAbsY:cursorLineLastAbsLine
+                                 keptLinesMovedUpBy:keptLinesMovedUpBy
+                                  intervalConverter:intervalConverter];
+        // That moved resilient coordinates in the tree's marks, which the tree can't see.
+        [self.mutableIntervalTree noteContentsChanged];
+    }
+    [self addSideEffect:^(id<VT100ScreenDelegate>  _Nonnull delegate) {
+        [delegate screenDidClearFromAbsoluteLineToEnd:absLine
+                                  keepingAbsLinesFrom:keptFromAbsLine
+                                              through:cursorLineLastAbsLine
+                                            movedUpBy:keptLinesMovedUpBy];
+    } name:@"really clear from absline to end 2"];
+
     if (keptCursorLine) {
         Interval *cursorLineInterval = [self intervalForGridCoordRange:cursorLineRange.coordRange];
         for (id<IntervalTreeObject> obj in [self.intervalTree objectsInInterval:cursorLineInterval]) {
@@ -2740,36 +2776,21 @@ void VT100ScreenEraseCell(screen_char_t *sct,
     }
     // Move the shell integration locations as the marks were moved.
     [self moveCommandCoordinatesAfterClearingFromAbsLine:absLine
-                                     keepingAbsLinesFrom:keptCursorLine ? cursorLineRange.coordRange.start.y + totalScrollbackOverflow : -1
-                                                 through:cursorLineRange.coordRange.end.y + totalScrollbackOverflow
-                                                    upBy:MAX(0, keptLineShift)];
+                                     keepingAbsLinesFrom:keptFromAbsLine
+                                                 through:cursorLineLastAbsLine
+                                                    upBy:keptLinesMovedUpBy];
     [self reloadMarkCache];
-
-    // Locations from this line on lost their text. When the removal began at the first row of the
-    // cursor's wrapped line only to put that line back where it was, the line's text did not move,
-    // so only the locations below it are lost.
-    const long long firstLostAbsLine =
-        clearingFromInsideCursorLine ? cursorLineRange.coordRange.end.y + totalScrollbackOverflow + 1 : absLine;
-
-    // Post immediately for mutation-thread ResilientCoordinates.
-    {
-        const long long overflow = self.cumulativeScrollbackOverflow;
-        VT100GridAbsCoordRange (^intervalConverter)(id<IntervalTreeImmutableObject>) =
-            ^VT100GridAbsCoordRange(id<IntervalTreeImmutableObject> obj) {
-                const VT100GridCoordRange range = [self coordRangeForInterval:obj.entry.interval];
-                return VT100GridAbsCoordRangeFromCoordRange(range, overflow);
-            };
-        [iTermRCClearToEndNotification postWithGuid:self.uniqueIdentifier
-                                               absY:firstLostAbsLine
-                                  intervalConverter:intervalConverter];
-        // That moved resilient coordinates in the tree's marks, which the tree can't see.
-        [self.mutableIntervalTree noteContentsChanged];
+    if (keptCursorLine && self.commandStartCoord.x != -1) {
+        // Putting the line back updated the command range while the command start and the last
+        // prompt line still held their old rows, which leaves the prompt mark with ranges on the
+        // wrong rows when the line moved up. Now that they and the marks have moved, update it
+        // again.
+        [self commandRangeDidChange];
     }
 
     [self addSideEffect:^(id<VT100ScreenDelegate>  _Nonnull delegate) {
         [delegate screenRemoveSelection];
-        [delegate screenDidClearFromAbsoluteLineToEnd:firstLostAbsLine];
-    } name:@"really clear from absline to end 2"];
+    } name:@"really clear from absline to end 3"];
     [self setNeedsRedraw];
 }
 

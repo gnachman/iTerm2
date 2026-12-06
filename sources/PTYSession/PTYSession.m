@@ -18343,7 +18343,10 @@ static NSUInteger PTYSessionMinimumTurdLength(PTYSessionTurdType turdType) {
     [_textview deselect];
 }
 
-- (void)screenDidClearFromAbsoluteLineToEnd:(long long)absY {
+- (void)screenDidClearFromAbsoluteLineToEnd:(long long)absY
+                        keepingAbsLinesFrom:(long long)keptFrom
+                                    through:(long long)keptThrough
+                                  movedUpBy:(long long)movedUpBy {
     // Copy block to the heap. PTYSession.m is MRR, so block literals are stack
     // blocks. NSDictionary only retains (doesn't copy), which is a no-op for
     // stack blocks.
@@ -18356,6 +18359,9 @@ static NSUInteger PTYSessionMinimumTurdLength(PTYSessionTurdType turdType) {
     // VT100ScreenMutableState.m and uses its uniqueIdentifier.
     [iTermRCClearToEndNotification postWithGuid:self.screen.immutableState.mainThreadPoolGuid
                                            absY:absY
+                                   keptFromAbsY:keptFrom
+                                keptThroughAbsY:keptThrough
+                             keptLinesMovedUpBy:movedUpBy
                               intervalConverter:converter];
 }
 

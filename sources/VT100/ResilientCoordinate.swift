@@ -209,9 +209,18 @@ extension ResilientCoordinate {
                                                object: guid)
     }
 
-    private func invalidateIfCleared(mark: iTermMark?, intervalConverterObj: Any?, absY: Int) {
+    /// A fold or porthole mark that starts on a kept line moves with its text, and a coordinate
+    /// inside it is relative to the mark, so it stays as it is. Otherwise a mark at or below
+    /// `absY` lost its text.
+    private func invalidateIfCleared(mark: iTermMark?,
+                                     intervalConverterObj: Any?,
+                                     absY: Int,
+                                     kept: RCClearToEndNotification.KeptLines?) {
         if let intervalConverterObj, let mark {
             let markAbsCoord = VT100GridAbsCoordRangeByInvokingIntervalConverter(intervalConverterObj, mark)
+            if let kept, kept.lines.contains(markAbsCoord.start.y) {
+                return
+            }
             if markAbsCoord.start.y >= absY {
                 location = .invalid
             }
@@ -448,15 +457,21 @@ extension ResilientCoordinate {
             it_fatalError("No absY in user info \(d(notification.userInfo))")
         }
         let intervalConverterObj = notification.userInfo?[RCClearToEndNotification.intervalConverterKey]
+        let kept = RCClearToEndNotification.KeptLines(userInfo: notification.userInfo)
         switch location {
         case .coord(let coord):
-            if coord.y >= absY {
+            if let kept, kept.lines.contains(coord.y) {
+                // The text of this line was put back higher up, so the location moves with it.
+                if kept.movedUpBy != 0 {
+                    location = .coord(VT100GridAbsCoord(x: coord.x, y: coord.y - kept.movedUpBy))
+                }
+            } else if coord.y >= absY {
                 location = .invalid
             }
         case .fold(mark: let mark, coord: _):
-            invalidateIfCleared(mark: mark.value, intervalConverterObj: intervalConverterObj, absY: absY)
+            invalidateIfCleared(mark: mark.value, intervalConverterObj: intervalConverterObj, absY: absY, kept: kept)
         case .porthole(mark: let mark, coord: _):
-            invalidateIfCleared(mark: mark.value, intervalConverterObj: intervalConverterObj, absY: absY)
+            invalidateIfCleared(mark: mark.value, intervalConverterObj: intervalConverterObj, absY: absY, kept: kept)
         case .unresolvedCoord, .unresolvedFold, .unresolvedPorthole:
             // Unresolved RCs are pre-resolution: until bind/resolveUnresolved
             // runs, the notification handlers leave them alone. (For .unresolved*

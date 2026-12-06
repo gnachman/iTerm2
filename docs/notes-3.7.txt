@@ -963,3 +963,7 @@ Bug Fixes:
   cursor could appear at the shell prompt after
   a full-screen program exited on its own, or
   stay up after the program exited. Fixed.
+- After Clear to Start of Selection or Clear to
+  Last Mark moved the command line being typed
+  up, the Python API gave no lines for its
+  prompt and command.

@@ -203,6 +203,19 @@ final class ClearToEndCommandCoordinatesTests: XCTestCase {
         return result
     }
 
+    /// The command range kept inside the only prompt mark in the interval tree.
+    private func promptMarkCommandRange(_ screen: VT100Screen) -> VT100GridAbsCoordRange {
+        var result = VT100GridAbsCoordRangeMake(-2, -2, -2, -2)
+        screen.performBlock(joinedThreads: { _, ms, _ in
+            let marks = ms.intervalTree.allObjects().compactMap { $0 as? VT100ScreenMark }.filter { $0.isPrompt }
+            XCTAssertEqual(marks.count, 1)
+            if let mark = marks.first {
+                result = mark.commandRange
+            }
+        })
+        return result
+    }
+
     /// The prompt is on row 4 and the command wraps onto row 5, where the cursor is. Clearing from
     /// line 1 puts the wrapped line back on rows 1 and 2, so the prompt's text moves up by three
     /// rows, not by the four rows between the cursor and line 1. The prompt mark and every location
@@ -236,6 +249,31 @@ final class ClearToEndCommandCoordinatesTests: XCTestCase {
         XCTAssertEqual(promptRange.start.y, 1, VT100GridAbsCoordRangeDescription(promptRange))
         XCTAssertEqual(promptRange.end.y, 1, VT100GridAbsCoordRangeDescription(promptRange))
         XCTAssertEqual(promptLine, 1)
+    }
+
+    /// The same screen. The prompt mark keeps its own prompt range and command range, which were on
+    /// rows 4 and 5 before the clear. They must move up by three rows with the text, as the mark
+    /// does, and not become unknown.
+    func testClearingToEndAboveTheCursorsWrappedLineMovesTheRangesKeptInItsPromptMark() {
+        let screen = makeScreen()
+        typePromptAndCommand(screen, "echo hi")
+        let promptRangeBefore = promptMarkPromptRange(screen)
+        let commandRangeBefore = promptMarkCommandRange(screen)
+        XCTAssertTrue(VT100GridAbsCoordRangeEquals(promptRangeBefore, VT100GridAbsCoordRangeMake(0, 4, 2, 4)),
+                      "precondition: " + VT100GridAbsCoordRangeDescription(promptRangeBefore))
+        XCTAssertTrue(VT100GridAbsCoordRangeEquals(commandRangeBefore, VT100GridAbsCoordRangeMake(2, 4, 4, 5)),
+                      "precondition: " + VT100GridAbsCoordRangeDescription(commandRangeBefore))
+
+        screen.performBlock(joinedThreads: { _, ms, _ in
+            ms.clearFromAbsoluteLine(toEnd: 1)
+        })
+        screen.waitForQueuedTokensForTesting()
+        let promptRange = promptMarkPromptRange(screen)
+        let commandRange = promptMarkCommandRange(screen)
+        XCTAssertTrue(VT100GridAbsCoordRangeEquals(promptRange, VT100GridAbsCoordRangeMake(0, 1, 2, 1)),
+                      VT100GridAbsCoordRangeDescription(promptRange))
+        XCTAssertTrue(VT100GridAbsCoordRangeEquals(commandRange, VT100GridAbsCoordRangeMake(2, 1, 4, 2)),
+                      VT100GridAbsCoordRangeDescription(commandRange))
     }
 
     /// The prompt is on row 3 and the command wraps onto rows 4 and 5, with the cursor on row 5.
@@ -415,6 +453,32 @@ final class ClearToEndCommandCoordinatesTests: XCTestCase {
         screen.waitForQueuedTokensForTesting()
         XCTAssertEqual(cursor.x, 2)
         XCTAssertEqual(cursor.y, 2)
+    }
+
+    /// The prompt is on row 4 and the command wraps onto row 5. Clearing from line 3 puts the
+    /// wrapped line back on rows 3 and 4, one row up, so the line's new rows overlap its old ones.
+    /// The prompt and command ranges kept in the prompt mark must describe the rows where the text
+    /// ends up, not ranges built from the command start's old row.
+    func testClearingToEndOneRowAboveTheCursorsWrappedLineKeepsTheRangesInItsPromptMark() {
+        let screen = makeScreen()
+        typePromptAndCommand(screen, "echo hi")
+        XCTAssertTrue(VT100GridAbsCoordRangeEquals(promptMarkCommandRange(screen), VT100GridAbsCoordRangeMake(2, 4, 4, 5)),
+                      "precondition: " + VT100GridAbsCoordRangeDescription(promptMarkCommandRange(screen)))
+
+        screen.performBlock(joinedThreads: { _, ms, _ in
+            ms.clearFromAbsoluteLine(toEnd: 3)
+        })
+        screen.waitForQueuedTokensForTesting()
+        let rows = screen.compactLineDump().components(separatedBy: "\n")
+        XCTAssertEqual(Array(rows.prefix(5)), ["A....", "B....", "C....", "$ ech", "o hi."],
+                       "precondition: the wrapped line is back on rows 3 and 4")
+        XCTAssertEqual(promptMarkLines(screen), [3], "precondition: the prompt mark moved up with its text")
+        let promptRange = promptMarkPromptRange(screen)
+        let commandRange = promptMarkCommandRange(screen)
+        XCTAssertTrue(VT100GridAbsCoordRangeEquals(promptRange, VT100GridAbsCoordRangeMake(0, 3, 2, 3)),
+                      VT100GridAbsCoordRangeDescription(promptRange))
+        XCTAssertTrue(VT100GridAbsCoordRangeEquals(commandRange, VT100GridAbsCoordRangeMake(2, 3, 4, 4)),
+                      VT100GridAbsCoordRangeDescription(commandRange))
     }
 
     /// The prompt and command fill row 3 exactly, “x” wrapped onto row 4 and was then erased with a
