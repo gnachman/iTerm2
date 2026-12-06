@@ -907,6 +907,18 @@ final class SettingsWindowTests: XCTestCase {
     private static func labels(in view: NSView) -> [String] {
         views(of: NSTextField.self, in: view).filter { !$0.isEditable }.map(\.stringValue)
     }
+
+    /// The sidebar is wide enough for its titles in bold (a selected row's), and no narrower than
+    /// its usual width.
+    func testSidebarFitsItsTitles() {
+        XCTAssertGreaterThanOrEqual(SettingsWindowController.sidebarWidth(for: SettingsNavigation.tree),
+                                    SettingsWindowController.minimumSidebarWidth)
+        let long = SettingsCategory(identifier: "test.long",
+                                    title: LocalizedStringResource(stringLiteral: String(repeating: "Navigation Shortcuts ", count: 3)),
+                                    content: .classic(.setting("AI Safety Check")),
+                                    icon: nil)
+        XCTAssertGreaterThan(SettingsWindowController.sidebarWidth(for: SettingsNavigation.tree + [long]), 300)
+    }
 }
 
 /// A page using what the renderer supports beyond Pointer > General.

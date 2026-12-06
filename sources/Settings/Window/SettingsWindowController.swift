@@ -49,7 +49,34 @@ final class SettingsWindowController: NSWindowController {
             pageWidth
         }
     }
-    static let sidebarWidth: CGFloat = 220
+    static let minimumSidebarWidth: CGFloat = 220
+
+    /// Wide enough for every place's title in the sidebar, in the bold a selected row uses, at its
+    /// level, with room for a scroller where scrollers take space (a mouse rather than a trackpad).
+    /// Measured from the sidebar's cells: the outline indents 13 points a level from 12, a title's
+    /// text starts 28 points into its cell, a category's chevron takes 20 more, and the outline
+    /// ends 16 points past the cells.
+    static func sidebarWidth(for tree: [SettingsCategory]) -> CGFloat {
+        let font = NSFont.systemFont(ofSize: NSFont.systemFontSize, weight: .semibold)
+        func widest(_ places: [SettingsCategory], level: Int) -> CGFloat {
+            places.map { place -> CGFloat in
+                let text = (String(localized: place.title) as NSString).size(withAttributes: [.font: font]).width
+                var needed = 12 + 13 * CGFloat(level) + 28 + ceil(text) + 2 + 4 + 16
+                if case .categories(let children) = place.content {
+                    needed += 20
+                    return max(needed, widest(children, level: level + 1))
+                }
+                return needed
+            }.max() ?? 0
+        }
+        let scroller = NSScroller.preferredScrollerStyle == .legacy
+            ? NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy)
+            : 0
+        return max(minimumSidebarWidth, ceil(widest(tree, level: 0) + scroller))
+    }
+
+    /// This window's sidebar's width (sidebarWidth(for:)).
+    let sidebarWidth: CGFloat
     /// The height of the window's content when it opens without a saved frame: enough for the
     /// tallest page (Edit Session's General page) without scrolling.
     static let defaultHeight: CGFloat = 740
@@ -77,6 +104,7 @@ final class SettingsWindowController: NSWindowController {
         self.kind = kind
         self.tree = tree
         self.persistent = persistent
+        sidebarWidth = Self.sidebarWidth(for: tree)
         sidebar = SettingsSidebarViewController(tree: tree)
         content = SettingsContentViewController(profileModel: profileModel,
                                                 showsProfileList: kind == .settings)
@@ -94,7 +122,7 @@ final class SettingsWindowController: NSWindowController {
         let height = Self.defaultHeight
         let contentWidth = Self.contentWidth(kind)
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0,
-                                                  width: Self.sidebarWidth + contentWidth,
+                                                  width: sidebarWidth + contentWidth,
                                                   height: height),
                               styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                               backing: .buffered,
@@ -121,8 +149,8 @@ final class SettingsWindowController: NSWindowController {
         let split = NSSplitViewController()
         let sidebarItem = NSSplitViewItem(sidebarWithViewController: sidebar)
         sidebarItem.canCollapse = false
-        sidebarItem.minimumThickness = Self.sidebarWidth
-        sidebarItem.maximumThickness = Self.sidebarWidth
+        sidebarItem.minimumThickness = sidebarWidth
+        sidebarItem.maximumThickness = sidebarWidth
         let contentItem = NSSplitViewItem(viewController: content)
         contentItem.minimumThickness = contentWidth
         contentItem.maximumThickness = contentWidth
@@ -130,7 +158,7 @@ final class SettingsWindowController: NSWindowController {
         split.addSplitViewItem(contentItem)
         window.contentViewController = split
         // Fixed width, resizable height.
-        let width = Self.sidebarWidth + contentWidth
+        let width = sidebarWidth + contentWidth
         window.setContentSize(NSSize(width: width, height: height))
         window.contentMinSize = NSSize(width: width, height: 300)
         window.contentMaxSize = NSSize(width: width, height: .greatestFiniteMagnitude)
@@ -375,7 +403,8 @@ final class SettingsWindowController: NSWindowController {
         let vc = DonateViewController(maxTextWidth: Self.maxDonateTextWidth(windowWidth: window.frame.width,
                                                                              title: window.title,
                                                                              paths: Self.titlePaths(in: tree),
-                                                                             navigationWidth: navigationControl.fittingSize.width))
+                                                                             navigationWidth: navigationControl.fittingSize.width,
+                                                                             sidebarWidth: sidebarWidth))
         window.addTitlebarAccessoryViewController(vc)
         donateAccessory = vc
     }
@@ -385,7 +414,8 @@ final class SettingsWindowController: NSWindowController {
     /// buttons, with the path to the place (“Pointer › General”) as its subtitle, which changes
     /// with the place, so this leaves room for the longest.
     static func maxDonateTextWidth(windowWidth: CGFloat, title: String, paths: [String],
-                                   navigationWidth: CGFloat) -> CGFloat {
+                                   navigationWidth: CGFloat,
+                                   sidebarWidth: CGFloat = minimumSidebarWidth) -> CGFloat {
         let font = NSFont.titleBarFont(ofSize: 0)
         // The subtitle's font is smaller; measuring it in the title's leaves some to spare.
         let widths = ([title] + paths).map { ($0 as NSString).size(withAttributes: [.font: font]).width }
