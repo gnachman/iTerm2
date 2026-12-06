@@ -73,6 +73,9 @@ extern PSMTabBarControlOptionKey PSMTabBarControlOptionTextColor;  // NSColor
 extern PSMTabBarControlOptionKey PSMTabBarControlOptionLightModeInactiveTabDarkness;  // NSNumber in 0-1
 extern PSMTabBarControlOptionKey PSMTabBarControlOptionDarkModeInactiveTabDarkness;  // NSNumber in 0-1
 extern PSMTabBarControlOptionKey PSMTabBarControlOptionPUAFontProvider;  // id<PSMPUAFontProvider> for Private Use Area characters
+// NSNumber bool. When the bar is too short for a subtitle line, whether a style shows the subtitle on
+// the title line (YES, the default when nil) or not at all (NO).
+extern PSMTabBarControlOptionKey PSMTabBarControlOptionFoldsSubtitleIntoTitle;
 
 // Tab views controlled by the tab bar may expect this protocol to be conformed to by their delegate.
 @protocol PSMTabViewDelegate<NSTabViewDelegate>

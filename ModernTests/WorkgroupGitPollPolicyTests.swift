@@ -176,6 +176,93 @@ final class WorkgroupGitPollPolicyTests: XCTestCase {
         }))
     }
 
+    // MARK: Tree-change reports
+
+    func testTreeChangeReportPollsWhenIdle() {
+        // The leader went idle long ago, but a background job's Bash just
+        // finished.
+        XCTAssertTrue(WorkgroupGitPollPolicy.shouldPoll(inputs(.idle) {
+            $0.lastPoll = self.now.addingTimeInterval(-1)
+            $0.lastTreeChangeReport = self.now
+        }))
+    }
+
+    func testTreeChangeReportWaitsAfterATimeout() {
+        // Reports come with nearly every tool call. In a repository too big
+        // to scan in time, polling on each would be a timed-out scan per
+        // tool call. The slower triggers still run.
+        XCTAssertFalse(WorkgroupGitPollPolicy.shouldPoll(inputs(.working) {
+            $0.lastPoll = self.now.addingTimeInterval(-1)
+            $0.lastPollTimedOut = true
+            $0.lastTreeChangeReport = self.now
+            $0.leaderLastTreeChangeReport = self.now
+        }))
+        XCTAssertTrue(WorkgroupGitPollPolicy.shouldPoll(inputs(.working) {
+            $0.lastPoll = self.now.addingTimeInterval(-WorkgroupGitPollPolicy.fallbackInterval - 1)
+            $0.lastPollTimedOut = true
+            $0.lastTreeChangeReport = self.now
+            $0.leaderLastTreeChangeReport = self.now
+        }))
+    }
+
+    func testTreeChangeReportAlreadyPolledForDoesNotPollAgain() {
+        XCTAssertFalse(WorkgroupGitPollPolicy.shouldPoll(inputs(.idle) {
+            $0.lastPoll = self.now.addingTimeInterval(-1)
+            $0.lastTreeChangeReport = self.now.addingTimeInterval(-2)
+        }))
+    }
+
+    func testTreeChangeReportDoesNotPollWhenHidden() {
+        XCTAssertFalse(WorkgroupGitPollPolicy.shouldPoll(inputs(.working) {
+            $0.lastPoll = self.now.addingTimeInterval(-1)
+            $0.anyMemberVisible = false
+            $0.lastTreeChangeReport = self.now
+        }))
+    }
+
+    func testWorkingLeaderThatReportsTreeChangesPollsOnlyEveryFewSeconds() {
+        // Its reports trigger the polls that matter, so the working tick
+        // slows to a fallback.
+        XCTAssertFalse(WorkgroupGitPollPolicy.shouldPoll(inputs(.working) {
+            $0.lastPoll = self.now.addingTimeInterval(-2)
+            $0.lastTreeChangeReport = self.now.addingTimeInterval(-5)
+            $0.leaderLastTreeChangeReport = self.now.addingTimeInterval(-5)
+        }))
+        XCTAssertTrue(WorkgroupGitPollPolicy.shouldPoll(inputs(.working) {
+            $0.lastPoll = self.now.addingTimeInterval(-WorkgroupGitPollPolicy.reportedWorkingInterval)
+            $0.lastTreeChangeReport = self.now.addingTimeInterval(-5)
+            $0.leaderLastTreeChangeReport = self.now.addingTimeInterval(-5)
+        }))
+    }
+
+    func testWorkingLeaderWhoseReportsStoppedPollsEveryTickAgain() {
+        // The agent that reported may have exited, and whatever now works
+        // in the leader may not report, so a long silence restores the
+        // every-tick poll.
+        XCTAssertTrue(WorkgroupGitPollPolicy.shouldPoll(inputs(.working) {
+            $0.lastPoll = self.now.addingTimeInterval(-2)
+            $0.lastTreeChangeReport = self.now.addingTimeInterval(-WorkgroupGitPollPolicy.reportedWorkingWindow)
+            $0.leaderLastTreeChangeReport = self.now.addingTimeInterval(-WorkgroupGitPollPolicy.reportedWorkingWindow)
+        }))
+    }
+
+    func testAnotherMembersReportsDoNotSlowTheWorkingLeader() {
+        // A peer's agent reports, but the leader's doesn't, so the leader's
+        // own edits still need the every-tick poll.
+        XCTAssertTrue(WorkgroupGitPollPolicy.shouldPoll(inputs(.working) {
+            $0.lastPoll = self.now.addingTimeInterval(-2)
+            $0.lastTreeChangeReport = self.now.addingTimeInterval(-5)
+            $0.leaderLastTreeChangeReport = nil
+        }))
+    }
+
+    func testWorkingLeaderWithoutTreeChangeReportsPollsEveryTick() {
+        // Hooks not installed, or too old to report: keep the old behavior.
+        XCTAssertTrue(WorkgroupGitPollPolicy.shouldPoll(inputs(.working) {
+            $0.lastPoll = self.now.addingTimeInterval(-2)
+        }))
+    }
+
     func testNoStatusPollsOnlyOnNewlineOrFallback() {
         XCTAssertFalse(WorkgroupGitPollPolicy.shouldPoll(inputs(.unknown)))
         XCTAssertTrue(WorkgroupGitPollPolicy.shouldPoll(inputs(.unknown) {

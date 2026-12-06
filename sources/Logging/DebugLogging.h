@@ -119,6 +119,17 @@ void DLogOncePerLoggingSession(NSString *key, NSString *(^messageBlock)(void));
     RetrospectiveLogImpl(__FILE__, __LINE__, __FUNCTION__, [NSString stringWithFormat:args])
 #endif
 
+// System log: like RLog, and it also writes the message to the macOS unified log
+// (subsystem com.googlecode.iterm2, category SLog) at the default level, which is
+// persisted for days. Use it for rare, high-value events whose cause is otherwise
+// lost when the process exits, such as decisions made while quitting or
+// upgrading. The message is stored as public, so it must never contain private
+// information (paths, commands, terminal contents, hosts, user text) and must
+// not use RLogRedact. Retrieve with:
+//   log show --last 1d --predicate 'subsystem == "com.googlecode.iterm2" AND category == "SLog"'
+#define SLog(args...) \
+    iTermSystemLogImpl(__FILE__, __LINE__, __FUNCTION__, [NSString stringWithFormat:args])
+
 // For use as an RLog format argument. Resolves to `full` when debug logging is
 // enabled and `redacted` when it is not. RLog feeds the live debug log when the
 // user has opted into debug logging and the always-on retrospective ring
@@ -460,6 +471,8 @@ NSString *iTermDebugLogHeaderString(void);
 void ToggleDebugLogging(void);
 int DebugLogImpl(const char *file, int line, const char *function, NSString* value);
 void RetrospectiveLogImpl(const char *file, int line, const char *function, NSString *value);
+// Implemented in SwiftDebugLogging.swift. Use the SLog macro rather than calling this directly.
+void iTermSystemLogImpl(const char *file, int line, const char *function, NSString *message);
 // Returns the current contents of the retrospective ring (lines retained by
 // RLog while debug logging was off). Deliberately NOT included in debug logs,
 // since the user never opted into capturing it; surface it only when you have a

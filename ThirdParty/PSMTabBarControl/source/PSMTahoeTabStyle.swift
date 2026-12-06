@@ -155,8 +155,73 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
         if orientation == .horizontalOrientation {
             return Self.horizontalTabBarHeight
         } else {
-            return max(26.0, iTermAdvancedSettingsModel.defaultTabBarHeight())
+            // Every vertical tab is tall enough for a title and subtitle,
+            // whether or not one is showing, so rows never change height when
+            // a subtitle comes or goes. The extra height keeps the two lines
+            // from looking crowded at the usual font size; a large font size
+            // override can need more than that.
+            let base = max(26.0, iTermAdvancedSettingsModel.defaultTabBarHeight()) + Self.verticalTabExtraHeight
+            return max(base, verticalTabHeightFittingSubtitle)
         }
+    }
+
+    // Added to every vertical tab's height so a subtitle isn't crowded.
+    private static let verticalTabExtraHeight = 8.0
+
+    // The shortest vertical tab whose pill holds the stacked title and
+    // subtitle with room to spare. Mirrors adjustedCellRect (the cell is a
+    // point shorter than the row) and backgroundRect(for:) (the pill is three
+    // points shorter than the cell).
+    private var verticalTabHeightFittingSubtitle: CGFloat {
+        let sample = PSMCachedTitle(PSMCachedTitleInputs(title: "Xg",
+                                                         truncationStyle: .byTruncatingTail,
+                                                         color: .black,
+                                                         graphic: nil,
+                                                         orientation: .verticalOrientation,
+                                                         fontSize: fontSize,
+                                                         parseHTML: false,
+                                                         puaFontProvider: nil))
+        let titleHeight = sample.boundingRect(with: NSSize(width: 1000, height: 1000)).height
+        let inkHeight = stackedLabelMetrics(titleHeight: titleHeight).inkHeight
+        return ceil(inkHeight + 2 * Self.minimumStackedLabelMargin) + 4
+    }
+
+    // Space to keep between stacked labels' ink and the pill's top and bottom.
+    private static let minimumStackedLabelMargin = 1.0
+
+    // A title and the subtitle under it. Measured from the top of the title's
+    // line box: subtitleOffset is where the subtitle's line box starts, and
+    // the ink runs from inkTop (the top of the title's capitals) to inkTop +
+    // inkHeight (the bottom of the subtitle's descenders).
+    private struct StackedLabelMetrics {
+        var subtitleOffset: CGFloat
+        var inkTop: CGFloat
+        var inkHeight: CGFloat
+    }
+
+    private func stackedLabelMetrics(titleHeight: CGFloat) -> StackedLabelMetrics {
+        let titleFont = NSFont.systemFont(ofSize: fontSize)
+        let subtitleFont = NSFont.systemFont(ofSize: subtitleFontSize)
+        // A line's baseline is its font's ascender below the top of its box.
+        let titleInkTop = titleFont.ascender - titleFont.capHeight
+        let subtitleInkBottom = subtitleFont.ascender - subtitleFont.descender
+        // The subtitle's line box overlaps the title's: both boxes have room
+        // above the ink, so this still leaves a gap between the lines.
+        let subtitleOffset = titleHeight - 2
+        return StackedLabelMetrics(subtitleOffset: subtitleOffset,
+                                   inkTop: titleInkTop,
+                                   inkHeight: subtitleOffset + subtitleInkBottom - titleInkTop)
+    }
+
+    // Where the title's and subtitle's line boxes start so that their ink is
+    // centered in the pill.
+    private func stackedLabelOrigins(cellFrame: NSRect, titleHeight: CGFloat) -> (title: CGFloat, subtitle: CGFloat) {
+        let pill = backgroundRect(for: cellFrame)
+        let metrics = stackedLabelMetrics(titleHeight: titleHeight)
+        // Centered ink looks a little high in a horizontal bar, so nudge it down half a point.
+        let nudge: CGFloat = orientation == .horizontalOrientation ? 0.5 : 0
+        let titleY = round(pill.minY + (pill.height - metrics.inkHeight) / 2.0 - metrics.inkTop) + nudge
+        return (titleY, titleY + metrics.subtitleOffset)
     }
 
     func frameForOverflowButton(withAddTabButton showAddTabButton: Bool, enclosureSize: NSSize, standardHeight: CGFloat) -> NSRect {
@@ -2086,8 +2151,7 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
                       orientation: PSMTabBarOrientation,
                       xOrigin: CGFloat,
                       maxWidth: CGFloat,
-                      labelOffset: CGFloat,
-                      mainLabelHeight: CGFloat) {
+                      y: CGFloat) {
         guard let cachedSubtitle = cell.cachedSubtitle, !cachedSubtitle.isEmpty else {
             return
         }
@@ -2097,7 +2161,7 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
         let boundingSize = cachedSubtitle.boundingRect(with: NSSize(width: maxWidth, height: cell.frame.height)).size
         var labelRect = NSRect()
         labelRect.origin.x = xOrigin
-        labelRect.origin.y = cell.frame.origin.y + floor((cell.frame.size.height - boundingSize.height) / 2.0) + labelOffset + mainLabelHeight + verticalOffsetForSubtitle()
+        labelRect.origin.y = y
         labelRect.size.height = boundingSize.height
         labelRect.size.width = maxWidth
         
@@ -2178,18 +2242,6 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
     
     private static func willDrawSubtitle(_ subtitle: PSMCachedTitle?) -> Bool {
         return subtitle?.isEmpty == false
-    }
-    
-    @objc func verticalOffsetForTitleWhenSubtitlePresent() -> CGFloat {
-        return Self.verticalOffsetForTitleWhenSubtitlePresent
-    }
-    
-    private static var verticalOffsetForTitleWhenSubtitlePresent: CGFloat {
-        return -5
-    }
-    
-    @objc func verticalOffsetForSubtitle() -> CGFloat {
-        return -2
     }
     
     @objc func shouldDrawTopLineSelected(_ selected: Bool, attached: Bool, position: PSMTabPosition) -> Bool {
@@ -2926,8 +2978,15 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
                                   minWidth: 8,
                                   attributedStringWidth: labelWidth,
                                   gravity: contentGravity) { resolved in
-                let labelOffset: CGFloat
-                let mainLabelHeight: CGFloat
+                // Never a subtitle for compact pinned tabs.
+                let drawsSubtitle = supportsMultiLineLabels &&
+                    !compactPinned &&
+                    PSMTahoeTabStyle.willDrawSubtitle(cell.cachedSubtitle)
+                let titleHeight = cell.cachedTitle?.boundingRect(with: NSSize(width: resolved.frame.width,
+                                                                              height: cell.frame.height)).height ??
+                    0
+                let stackedOrigins = drawsSubtitle ? self.stackedLabelOrigins(cellFrame: cell.frame,
+                                                                              titleHeight: titleHeight) : nil
                 if let cachedTitle = cell.cachedTitle,
                    !cachedTitle.isEmpty {
                     let drawString: NSAttributedString
@@ -2946,25 +3005,21 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
                             truncatedForWidth: resolved.frame.size.width)
                     }
                     var rect = resolved.frame
-                    let boundingSize = cachedTitle.boundingRect(with: NSSize(width: resolved.frame.width, height: cell.frame.height)).size
-                    mainLabelHeight = boundingSize.height
-                    labelOffset = PSMTahoeTabStyle.willDrawSubtitle(cell.cachedSubtitle) ? PSMTahoeTabStyle.verticalOffsetForTitleWhenSubtitlePresent : 0
-                    rect.origin.y = cell.frame.origin.y + floor((cell.frame.size.height - boundingSize.height) / 2.0) + labelOffset + textShift
-                    rect.size.height = boundingSize.height
+                    if let stackedOrigins {
+                        rect.origin.y = stackedOrigins.title
+                    } else {
+                        rect.origin.y = cell.frame.origin.y + floor((cell.frame.size.height - titleHeight) / 2.0) + textShift
+                    }
+                    rect.size.height = titleHeight
                     PSMTabSearchHighlight.highlighting(drawString, query: self.tabBar?.searchHighlightQuery).draw(in: rect)
-                } else {
-                    labelOffset = 0
-                    mainLabelHeight = 0
                 }
 
-                // Draw subtitle (never for compact pinned tabs).
-                if supportsMultiLineLabels && !compactPinned {
+                if let stackedOrigins {
                     self.drawSubtitle(cell: cell,
                                       orientation: orientation,
                                       xOrigin: resolved.frame.minX,
                                       maxWidth: resolved.frame.width,
-                                      labelOffset: labelOffset,
-                                      mainLabelHeight: mainLabelHeight)
+                                      y: stackedOrigins.subtitle)
                 }
             })
         }

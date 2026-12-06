@@ -120,7 +120,7 @@ class SoftwareUpdater: NSObject {
     }
 
     private func willInstallAndRelaunch(reason: String) {
-        RLog("Sparkle will install an update and relaunch (\(reason))")
+        SLog("Sparkle will install an update and relaunch (\(reason))")
         delegate?.softwareUpdaterWillInstallUpdateAndRelaunch()
     }
 }
@@ -178,7 +178,7 @@ extension SoftwareUpdater: SPUUpdaterDelegate {
     // if the user never presses Install and Relaunch. If launching the installer fails (for
     // example, authorization is declined) didAbortWithError clears this again.
     func updater(_ updater: SPUUpdater, didExtractUpdate item: SUAppcastItem) {
-        RLog("Update \(item.displayVersionString) extracted; it will install after the next quit")
+        SLog("Update \(item.displayVersionString) extracted; it will install after the next quit")
         installPendingOnQuit = true
     }
 
@@ -186,7 +186,7 @@ extension SoftwareUpdater: SPUUpdaterDelegate {
                  userDidMake choice: SPUUserUpdateChoice,
                  forUpdate updateItem: SUAppcastItem,
                  state: SPUUserUpdateState) {
-        RLog("User chose \(choice.rawValue) for update \(updateItem.displayVersionString) at stage \(state.stage.rawValue)")
+        SLog("User chose \(choice.rawValue) for update \(updateItem.displayVersionString) at stage \(state.stage.rawValue)")
         switch choice {
         case .dismiss:
             if state.stage == .installing {
@@ -209,12 +209,14 @@ extension SoftwareUpdater: SPUUpdaterDelegate {
     func updater(_ updater: SPUUpdater,
                  willInstallUpdateOnQuit item: SUAppcastItem,
                  immediateInstallationBlock immediateInstallHandler: @escaping () -> Void) -> Bool {
-        RLog("Update \(item.displayVersionString) was downloaded automatically and will install on quit")
+        SLog("Update \(item.displayVersionString) was downloaded automatically and will install on quit")
         installPendingOnQuit = true
         return false
     }
 
     func updater(_ updater: SPUUpdater, failedToDownloadUpdate item: SUAppcastItem, error: Error) {
+        let nsError = error as NSError
+        SLog("Failed to download update \(item.displayVersionString): \(nsError.domain) \(nsError.code)")
         RLog("Failed to download update \(item.displayVersionString): \(error)")
         installPendingOnQuit = false
     }
@@ -227,9 +229,13 @@ extension SoftwareUpdater: SPUUpdaterDelegate {
     func updater(_ updater: SPUUpdater, didAbortWithError error: Error) {
         // SUNoUpdateError and SUInstallationCanceledError are routine; log them all anyway so a
         // field report shows the whole update cycle.
+        // The full error can name files under the home directory, so only its domain and code
+        // go to the system log.
+        let nsError = error as NSError
+        SLog("Update cycle ended: \(nsError.domain) \(nsError.code)")
         RLog("Update cycle ended: \(error)")
         if installPendingOnQuit {
-            RLog("Clearing pending install because the update cycle aborted")
+            SLog("Clearing pending install because the update cycle aborted")
             installPendingOnQuit = false
         }
     }

@@ -12858,6 +12858,12 @@ static CGFloat iTermDimmingAmount(PSMTabBarControl *tabView) {
         // Return self as the PUA font provider. PseudoTerminal delegates to the current
         // session's font table, so font table changes are automatically picked up.
         return self;
+    } else if ([option isEqualToString:PSMTabBarControlOptionFoldsSubtitleIntoTitle]) {
+        // A Compact tab bar too short for a subtitle line shows none, as the
+        // Settings window says. The tab's status dot is its icon, which stays
+        // on the title line.
+        const iTermPreferencesTabStyle preferredStyle = [iTermPreferences intForKey:kPreferenceKeyTabStyle];
+        return @(preferredStyle != TAB_STYLE_COMPACT);
     }
     return nil;
 }

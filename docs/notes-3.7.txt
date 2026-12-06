@@ -171,13 +171,17 @@ Improvements:
 - Workgroups no longer check git status every
   two seconds no matter what. A workgroup that
   isn’t on screen doesn’t check at all until it
-  comes back. On screen, it checks every two
-  seconds while the agent is working, every
+  comes back. On screen, with iTerm2’s Claude
+  Code or Codex hooks installed, it checks
+  right after the agent edits files or runs a
+  command, and every ten seconds while the
+  agent works; without them, every two seconds
+  while the agent works. It also checks every
   five seconds while a Diff session waits for
-  changes, and otherwise when you press Return,
-  when the agent’s turn ends, and every 30
-  seconds. This cuts CPU use in large
-  repositories. Issue 13243.
+  changes, when you press Return, when the
+  agent’s turn ends, and every 30 seconds. This
+  cuts CPU use in large repositories. Issue
+  13243.
 - Windows with many tabs use much less CPU when
   tab titles change often, as when a program
   animates its title, and respond faster to key
@@ -834,9 +838,14 @@ Bug Fixes:
   listed a model several times when the server
   repeated it, as some gateways do. Each model
   now appears once.
+- With the Tahoe tab style on macOS 26, a tab’s
+  subtitle could run past the bottom of the
+  tab, and tabs on the left or right were too
+  short to show one. Subtitles now fit, and
+  side tabs are taller. In the Compact theme,
+  a tab bar too short for a subtitle no longer
+  squeezes it onto the title line.
 - With many tabs open, switching away from
-  iTerm2 could freeze it for seconds. Each new
-  tab, split or floating pane made the session
-  it came from save a copy of that session’s
-  own parent, and so on up the chain, so saved
-  window state grew with every tab opened.
+  iTerm2 could freeze it for seconds, and saved
+  window state grew with every new tab. Thanks
+  to Beau Gunderson for the fix.

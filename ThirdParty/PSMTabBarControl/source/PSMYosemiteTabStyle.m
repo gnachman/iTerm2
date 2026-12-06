@@ -548,9 +548,10 @@
     const BOOL parseHTML = [[_tabBar.delegate tabView:_tabBar valueOfOption:PSMTabBarControlOptionHTMLTabTitles] boolValue];
     id<PSMPUAFontProvider> puaFontProvider = [_tabBar.delegate tabView:_tabBar valueOfOption:PSMTabBarControlOptionPUAFontProvider];
     // When the style can't draw a separate subtitle line (short bar / single-line
-    // style), fold subtitleString into the title so its content still shows.
+    // style), fold subtitleString into the title so its content still shows,
+    // unless the delegate would rather not show it at all.
     NSString *title = cell.stringValue;
-    if (!self.supportsMultiLineLabels && cell.subtitleString.length > 0) {
+    if (!self.supportsMultiLineLabels && cell.subtitleString.length > 0 && [self foldsSubtitleIntoTitle]) {
         title = [NSString stringWithFormat:@"%@ %@", cell.stringValue, cell.subtitleString];
     }
     PSMCachedTitleInputs *inputs = [[PSMCachedTitleInputs alloc] initWithTitle:title
@@ -562,6 +563,12 @@
                                                                      parseHTML:parseHTML
                                                                puaFontProvider:puaFontProvider];
     return inputs;
+}
+
+- (BOOL)foldsSubtitleIntoTitle {
+    PSMTabBarControl *tabBar = _tabBar;
+    NSNumber *value = tabBar ? [tabBar.delegate tabView:tabBar valueOfOption:PSMTabBarControlOptionFoldsSubtitleIntoTitle] : nil;
+    return value ? value.boolValue : YES;
 }
 
 - (PSMCachedTitleInputs *)cachedSubtitleInputsForTabCell:(PSMTabBarCell *)cell {

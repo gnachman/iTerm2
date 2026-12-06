@@ -381,6 +381,8 @@ final class VT100CSIParserTests: XCTestCase {
     func testDefaultParameters_DECSTR() { assertDefaults("!p", VT100CSI_DECSTR, []) }
     func testDefaultParameters_DECRQM_ANSI() { assertDefaults("$p", VT100CSI_DECRQM_ANSI, [0]) }
     func testDefaultParameters_DECRQM_DEC() { assertDefaults("?$p", VT100CSI_DECRQM_DEC, [0]) }
+    func testXTSAVEKeepsItsModes() { assertDefaults("?1;2004s", XTERMCC_XTSAVE, [1, 2004]) }
+    func testXTRESTOREKeepsItsModes() { assertDefaults("?1;2004r", XTERMCC_XTRESTORE, [1, 2004]) }
     func testDefaultParameters_DECSCUSR() { assertDefaults(" q", VT100CSI_DECSCUSR, [0]) }
     // The legacy test listed DECSCL as unsupported; support was added for issue 11690.
     func testDefaultParameters_DECSCL() { assertDefaults("\"p", VT100CSI_DECSCL, [0, 1]) }
@@ -410,7 +412,6 @@ final class VT100CSIParserTests: XCTestCase {
     func testUnsupported_DECMediaCopy() { assertUnsupported("?1i") }
     func testUnsupported_PointerMode() { assertUnsupported(">0p") }
     func testUnsupported_DECLL() { assertUnsupported("q") }
-    func testUnsupported_SaveDECPrivateModes() { assertUnsupported("?1s") }
     func testUnsupported_TitleModes() { assertUnsupported(">1;60t") }
     func testUnsupported_DECSWBV() { assertUnsupported("0 t") }
     func testUnsupported_DECSMBV() { assertUnsupported("1 u") }

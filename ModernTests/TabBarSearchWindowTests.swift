@@ -102,6 +102,18 @@ final class TabBarSearchWindowTests: XCTestCase {
         field.sendAction(field.action, to: field.target)
     }
 
+    // Ends the Set Tab Title sheet. iTermWarning runs its completion on a
+    // later pass of the main queue, once the sheet is gone. The main queue is
+    // FIFO, so a block queued now runs after it.
+    private func answerTitleSheet(_ sheet: NSWindow, with returnCode: NSApplication.ModalResponse) {
+        fixture.window.endSheet(sheet, returnCode: returnCode)
+        let completionRan = expectation(description: "Title sheet completion ran")
+        DispatchQueue.main.async {
+            completionRan.fulfill()
+        }
+        wait(for: [completionRan], timeout: 10)
+    }
+
     private func press(_ command: Selector) throws {
         let field = try searchField()
         let delegate = try XCTUnwrap(field.delegate as? NSControlTextEditingDelegate)
@@ -677,10 +689,10 @@ final class TabBarSearchWindowTests: XCTestCase {
         _ = fixture.terminal.perform(NSSelectorFromString("editTabTitle:"), with: nil)
         let sheet = try XCTUnwrap(fixture.window.attachedSheet)
         XCTAssertEqual(try searchField().stringValue, "alpha", "not before the answer")
-        fixture.window.endSheet(sheet, returnCode: .alertSecondButtonReturn)
+        answerTitleSheet(sheet, with: .alertSecondButtonReturn)
         XCTAssertEqual(try searchField().stringValue, "alpha")
         _ = fixture.terminal.perform(NSSelectorFromString("editTabTitle:"), with: nil)
-        fixture.window.endSheet(try XCTUnwrap(fixture.window.attachedSheet), returnCode: .alertFirstButtonReturn)
+        answerTitleSheet(try XCTUnwrap(fixture.window.attachedSheet), with: .alertFirstButtonReturn)
         XCTAssertEqual(try searchField().stringValue, "")
     }
 

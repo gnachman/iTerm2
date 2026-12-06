@@ -383,6 +383,16 @@ final class iTermWorkgroupInstance: NSObject {
     private var gitPollLastContext: String?
     // Set by requestFreshGitState so the policy doesn't decline the poll.
     private var gitPollRequested = false
+    // When an agent in a member last reported a tool call that may have
+    // changed files. See memberReportedTreeChange.
+    private var gitPollLastTreeChangeReport: Date?
+    // When the leader's own agent last reported a tree change, so its
+    // tool calls trigger polls and the policy can slow the working tick.
+    // A report from another member says nothing about the leader. Cleared
+    // when the leader stops working, so whatever works in it next, which
+    // may be another agent or one that doesn't report, has to show that
+    // it reports before the tick slows again.
+    private var gitPollLeaderLastTreeChangeReport: Date?
     // Whether the poller's state is current enough to launch a diff.
     private var gitStateFreshness = WorkgroupGitStateFreshness()
 
@@ -1932,6 +1942,24 @@ final class iTermWorkgroupInstance: NSObject {
         return true
     }
 
+    // An agent running in a member just finished a tool call that may
+    // have changed files, as its hook reported through set_status. Poll
+    // now if the policy agrees (it won't while the workgroup is off
+    // screen). A burst of reports costs at most one extra scan, since a
+    // bump during a poll only polls once more after it.
+    @objc func memberReportedTreeChange(_ session: PTYSession) {
+        guard let poller = gitPoller else {
+            return
+        }
+        DLog("Workgroup \(instanceUniqueIdentifier): \(session) reported a tree change")
+        let now = Date()
+        gitPollLastTreeChangeReport = now
+        if session === mainSession {
+            gitPollLeaderLastTreeChangeReport = now
+        }
+        poller.bumpAfterTreeChange()
+    }
+
     // A peer was just swapped into its tab. Give a deferred Diff launch
     // its chance to fire, then poll now if the peer is on screen. The
     // poll policy would poll on the next tick anyway, because the peer
@@ -2032,6 +2060,9 @@ extension iTermWorkgroupInstance: iTermGitPollerDelegate {
             gitPollLeaderQuietSince = now
         }
         gitPollLeaderState = leaderState
+        if leaderState != .working {
+            gitPollLeaderLastTreeChangeReport = nil
+        }
 
         let context = Self.gitPollContext(poller)
 
@@ -2048,7 +2079,9 @@ extension iTermWorkgroupInstance: iTermGitPollerDelegate {
             lastNewline: members.map { $0.activityInfo.lastNewline }.max().map {
                 NSDate.it_dateWithTime(sinceBoot: $0)
             },
-            lastPollTimedOut: poller.lastPollTimedOut)
+            lastPollTimedOut: poller.lastPollTimedOut,
+            lastTreeChangeReport: gitPollLastTreeChangeReport,
+            leaderLastTreeChangeReport: gitPollLeaderLastTreeChangeReport)
         let result = WorkgroupGitPollPolicy.shouldPoll(inputs)
         DLog("Workgroup git poll for \(instanceUniqueIdentifier): \(result) leader=\(leaderState) visible=\(visible.count) becameVisible=\(memberBecameVisible) awaitsChanges=\(visibleMemberAwaitsChanges) lastPoll=\(lastPoll.d)")
         if result {
