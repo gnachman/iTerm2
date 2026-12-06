@@ -2676,19 +2676,28 @@ void VT100ScreenEraseCell(screen_char_t *sct,
         // while the line was appended move the line's first row up by as many rows.
         const long long rowsScrolledByAppend =
             self.numberOfScrollbackLines + self.cumulativeScrollbackOverflow - absLinesAboveScreenBeforeAppend;
-        const long long cursorRow = restoredLineStartRow - rowsScrolledByAppend + (cursorCoord.y - cursorLineRange.coordRange.start.y);
+        const long long restoredLineFirstRow = restoredLineStartRow - rowsScrolledByAppend;
+        const long long cursorRow = restoredLineFirstRow + (cursorCoord.y - cursorLineRange.coordRange.start.y);
+        const long long lineLastRow = restoredLineFirstRow + (cursorLineRange.coordRange.end.y - cursorLineRange.coordRange.start.y);
         const int lastRestoredRow = self.currentGrid.cursor.y;
+        // When the text filled its last row exactly, the line may have wrapped onto an empty row
+        // after it, so the line had more rows than the restored text fills. The restored text
+        // ends in the pending-wrap position without a soft wrap, so mark the rows from its last
+        // row up to the line's last row as wrapping, as they were before, whichever of those rows
+        // the cursor is on, so that what is typed next continues the same line. A last row that
+        // is not full did not wrap.
+        const BOOL lineWrappedPastText = (self.currentGrid.cursor.x >= self.width &&
+                                          lineLastRow > lastRestoredRow &&
+                                          lineLastRow < self.height);
+        if (lineWrappedPastText) {
+            for (int row = lastRestoredRow; row < lineLastRow; row++) {
+                [self.currentGrid setContinuationMarkOnLine:row to:EOL_SOFT];
+            }
+        }
         if (cursorRow > lastRestoredRow) {
-            // The cursor was on a row after the line's last character, which happens when the
-            // text filled its last row exactly and the line had wrapped onto the cursor's row.
-            // The restored text ends in the pending-wrap position without a soft wrap, so mark
-            // the rows up to the cursor's as wrapping, as they were before, so that what is
-            // typed next continues the same line. A last row that is not full did not wrap, so
-            // then the cursor stays after the text.
-            if (cursorRow < self.height && self.currentGrid.cursor.x >= self.width) {
-                for (int row = lastRestoredRow; row < cursorRow; row++) {
-                    [self.currentGrid setContinuationMarkOnLine:row to:EOL_SOFT];
-                }
+            // The cursor was on a row after the line's last character. It goes back there only
+            // when that row is still joined to the text; otherwise it stays after the text.
+            if (lineWrappedPastText) {
                 self.currentGrid.cursor = VT100GridCoordMake(cursorCoord.x, (int)cursorRow);
             }
         } else if (cursorRow >= 0) {

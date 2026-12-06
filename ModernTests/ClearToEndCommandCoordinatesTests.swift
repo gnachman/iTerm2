@@ -429,9 +429,13 @@ final class ClearToEndCommandCoordinatesTests: XCTestCase {
             XCTAssertEqual(ms.currentGrid.cursor.x, 0, "precondition")
             XCTAssertEqual(ms.currentGrid.cursor.y, 4, "precondition")
         })
+        var cursor = VT100GridCoord(x: -2, y: -2)
         screen.performBlock(joinedThreads: { _, ms, _ in
             ms.clearFromAbsoluteLine(toEnd: 4)
+            cursor = ms.currentGrid.cursor
         })
+        XCTAssertEqual(cursor.x, 0)
+        XCTAssertEqual(cursor.y, 4, "the cursor stays at the start of the empty row after the wrap")
         screen.waitForQueuedTokensForTesting()
         feed(screen, "y")
         XCTAssertEqual(screen.compactLineDumpWithHistory(),
@@ -445,6 +449,69 @@ final class ClearToEndCommandCoordinatesTests: XCTestCase {
         XCTAssertTrue(wrapped, "row 3 still wraps softly onto row 4, so “$ abcy” is one line")
         XCTAssertEqual(commandStart.x, 2)
         XCTAssertEqual(commandStart.y, 3)
+    }
+
+    /// Makes the screen of the test above (the prompt and “abc” fill row `promptRow` exactly and
+    /// the row wraps softly onto the empty row below it) and then moves the cursor up onto the
+    /// full row, to its last column, as a line editor does when the user presses the left arrow
+    /// key there.
+    private func makeScreenWithTheCursorOnAFullWrappedRow(lines: [String]) -> VT100Screen {
+        let screen = makeScreen(lines: lines)
+        typePromptAndCommand(screen, "abc")
+        feed(screen, "x\u{08}\u{1b}[K\u{1b}[A\u{1b}[5G")
+        let promptRow = Int32(lines.count)
+        screen.performBlock(joinedThreads: { _, ms, _ in
+            XCTAssertEqual(ms.currentGrid.cursor.x, 4, "precondition")
+            XCTAssertEqual(ms.currentGrid.cursor.y, promptRow, "precondition")
+            XCTAssertEqual(ms.currentGrid.screenChars(atLineNumber: promptRow)[5].code, unichar(EOL_SOFT),
+                           "precondition: the full row wraps softly")
+        })
+        return screen
+    }
+
+    /// Whether row `row` of the screen ends in a soft wrap.
+    private func rowWrapsSoftly(_ screen: VT100Screen, _ row: Int32) -> Bool {
+        var result = false
+        screen.performBlock(joinedThreads: { _, ms, _ in
+            result = ms.currentGrid.screenChars(atLineNumber: row)[5].code == unichar(EOL_SOFT)
+        })
+        return result
+    }
+
+    /// The cursor is on the full row 3, which wraps softly onto the empty row 4. Clearing from
+    /// line 3 puts the line back where it was: row 3 must still wrap, so that text typed past its
+    /// end continues the same line, and the cursor stays on its column of row 3.
+    func testClearingToEndWithTheCursorOnAFullWrappedRowKeepsTheWrap() {
+        let screen = makeScreenWithTheCursorOnAFullWrappedRow(lines: ["A", "B", "C"])
+        var cursor = VT100GridCoord(x: -2, y: -2)
+        screen.performBlock(joinedThreads: { _, ms, _ in
+            ms.clearFromAbsoluteLine(toEnd: 3)
+            cursor = ms.currentGrid.cursor
+        })
+        screen.waitForQueuedTokensForTesting()
+        XCTAssertEqual(screen.compactLineDumpWithHistory(),
+                       ["A....", "B....", "C....", "$ abc", ".....", "....."].joined(separator: "\n"))
+        XCTAssertEqual(cursor.x, 4)
+        XCTAssertEqual(cursor.y, 3)
+        XCTAssertTrue(rowWrapsSoftly(screen, 3), "row 3 still wraps softly onto row 4")
+    }
+
+    /// The same when the line moves up: the full row is row 4 and clearing from line 1 puts the
+    /// line back on row 1, which must wrap softly onto row 2, with the cursor on its column of
+    /// row 1.
+    func testClearingToEndAboveTheCursorOnAFullWrappedRowKeepsTheWrap() {
+        let screen = makeScreenWithTheCursorOnAFullWrappedRow(lines: ["A", "B", "C", "D"])
+        var cursor = VT100GridCoord(x: -2, y: -2)
+        screen.performBlock(joinedThreads: { _, ms, _ in
+            ms.clearFromAbsoluteLine(toEnd: 1)
+            cursor = ms.currentGrid.cursor
+        })
+        screen.waitForQueuedTokensForTesting()
+        XCTAssertEqual(screen.compactLineDumpWithHistory(),
+                       ["A....", "$ abc", ".....", ".....", ".....", "....."].joined(separator: "\n"))
+        XCTAssertEqual(cursor.x, 4)
+        XCTAssertEqual(cursor.y, 1)
+        XCTAssertTrue(rowWrapsSoftly(screen, 1), "row 1 wraps softly onto row 2")
     }
 
     /// The command wraps over seven rows from absolute line 5, so putting it back from the top of
