@@ -838,3 +838,10 @@ Bug Fixes:
   listed a model several times when the server
   repeated it, as some gateways do. Each model
   now appears once.
+- With the Tahoe tab style on macOS 26, a tab’s
+  subtitle could run past the bottom of the
+  tab, and tabs on the left or right were too
+  short to show one. Subtitles now fit, and
+  side tabs are taller. In the Compact theme,
+  a tab bar too short for a subtitle no longer
+  squeezes it onto the title line.
