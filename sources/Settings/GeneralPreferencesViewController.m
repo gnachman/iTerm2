@@ -8,7 +8,6 @@
 
 #import "GeneralPreferencesViewController.h"
 #import "iTermManualAIModelsPanelController.h"
-#import "iTermAIKeyHint.h"
 
 #import "iTermMigrationHelper.h"
 #import "SFSymbolEnum/SFSymbolEnum.h"
@@ -199,7 +198,6 @@ static NSString *const kAIDefaultModelManualPrefix = @"manual:";
 
     IBOutlet NSButton *_openAIAPIKey;
     IBOutlet NSTextField *_openAIAPIKeyLabel;
-    NSMutableArray<NSSecureTextField *> *_aiAPIKeySheetFields;
 
     IBOutlet NSPopUpButton *_promptSelector;
     IBOutlet NSTextView *_aiPrompt;
@@ -1085,33 +1083,9 @@ static NSString *const kAIDefaultModelManualPrefix = @"manual:";
     return [iTermAIModelSettings identifierForManualModelName:name];
 }
 
-- (NSString *)manualModelNameFromDefaultAIModelIdentifier:(NSString *)identifier {
-    return [iTermAIModelSettings manualModelNameFromIdentifier:identifier];
-}
-
-- (NSNumber *)providerFromDefaultAIModelIdentifier:(NSString *)identifier {
-    return [iTermAIModelSettings providerFromIdentifier:identifier];
-}
-
-- (NSString *)currentDefaultManualModelName {
-    return iTermAIModelSettings.shared.defaultManualModelName;
-}
-
-- (NSString *)currentEconomyModelName {
-    return iTermAIModelSettings.shared.economyModelName;
-}
-
-- (void)setCurrentEconomyModelName:(NSString *)name {
-    iTermAIModelSettings.shared.economyModelName = name;
-}
-
 - (NSDictionary *)manualAIModelConfigurationNamed:(NSString *)name
                                 inConfigurations:(NSArray<NSDictionary *> *)configurations {
     return [iTermAIModelSettings.shared configurationNamed:name in:configurations];
-}
-
-- (iTermAIVendor)providerForManualAIModelConfiguration:(NSDictionary *)configuration {
-    return [iTermAIModelSettings.shared vendorForConfiguration:configuration];
 }
 
 - (void)setupDefaultAIModelSelector {
@@ -1304,10 +1278,6 @@ static NSString *const kAIDefaultModelManualPrefix = @"manual:";
     [self updateAIEnabled];
 }
 
-- (void)selectProviderAsDefaultForNewChats:(iTermAIVendor)provider {
-    [iTermAIModelSettings.shared selectProviderAsDefault:provider];
-}
-
 // The resolved manual model with this (possibly disambiguated) name, or nil. Used
 // to apply a dynamic-expanded discovered tag as the default, since its name is not
 // a config label and so isn't found by manualAIModelConfigurationNamed:.
@@ -1315,163 +1285,18 @@ static NSString *const kAIDefaultModelManualPrefix = @"manual:";
     return [iTermAIModelSettings.shared settingsManualModelNamed:name];
 }
 
-// Make a resolved manual model the default for new chats. The request path uses
-// the resolved model (LLMMetadata.model()) keyed on kPreferenceKeyAIModel, so the
-// name is what matters; the transport prefs are set from the model to keep the
-// hint/legacy path consistent.
-- (void)selectManualModelAsDefaultForNewChats:(iTermAIModel *)model {
-    [iTermAIModelSettings.shared selectModelAsDefault:model];
-}
-
-- (void)selectManualConfigurationAsDefaultForNewChats:(NSDictionary *)configuration {
-    [iTermAIModelSettings.shared selectConfigurationAsDefault:configuration];
-}
-
 - (IBAction)updateAIModels:(id)sender {
     _updateAIModelsNowButton.enabled = NO;
     __weak __typeof(self) weakSelf = self;
-    [[iTermAIModelCatalogUpdater instance] checkNowWithCompletion:^(AIModelCatalogUpdateOutcome outcome) {
-        __strong __typeof(weakSelf) strongSelf = weakSelf;
-        if (!strongSelf) {
-            return;
-        }
-        // Recompute enabled state (this re-enables the button unless AI was
-        // turned off while the check was running).
-        [strongSelf updateAIEnabled];
-        [strongSelf presentAIModelUpdateOutcome:outcome];
-    }];
-}
-
-- (void)presentAIModelUpdateOutcome:(AIModelCatalogUpdateOutcome)outcome {
-    NSString *title;
-    switch (outcome) {
-        case AIModelCatalogUpdateOutcomeUpdated:
-            title = NSLocalizedStringWithDefaultValue(@"GeneralPrefs.ModelUpdateDownloaded", nil, [NSBundle mainBundle], @"A newer AI model list was downloaded. It will take effect the next time you launch iTerm2.", @"Alert shown after a newer AI model list was downloaded");
-            break;
-        case AIModelCatalogUpdateOutcomeUpToDate:
-            title = NSLocalizedStringWithDefaultValue(@"GeneralPrefs.ModelUpdateUpToDate", nil, [NSBundle mainBundle], @"Your AI model list is already up to date.", @"Alert shown when the AI model list is already current");
-            break;
-        case AIModelCatalogUpdateOutcomeFailed:
-            title = NSLocalizedStringWithDefaultValue(@"GeneralPrefs.ModelUpdateFailed", nil, [NSBundle mainBundle], @"Couldn’t check for AI model updates. Please try again later.", @"Alert shown when checking for AI model updates fails");
-            break;
-        case AIModelCatalogUpdateOutcomeDisabled:
-            title = NSLocalizedStringWithDefaultValue(@"GeneralPrefs.ModelUpdateDisabled", nil, [NSBundle mainBundle], @"AI model updates are turned off in Advanced Settings (the update URL is empty).", @"Alert shown when AI model updates are disabled");
-            break;
-        case AIModelCatalogUpdateOutcomeNotEnabled:
-            title = NSLocalizedStringWithDefaultValue(@"GeneralPrefs.ModelUpdateNotEnabled", nil, [NSBundle mainBundle], @"Turn on AI features before checking for model updates.", @"Alert shown when AI is not enabled but the user checks for model updates");
-            break;
-        case AIModelCatalogUpdateOutcomeBusy:
-            title = NSLocalizedStringWithDefaultValue(@"GeneralPrefs.ModelUpdateBusy", nil, [NSBundle mainBundle], @"A check for AI model updates is already in progress.", @"Alert shown when an AI model update check is already running");
-            break;
-        case AIModelCatalogUpdateOutcomeDeclined:
-            // The user just dismissed or declined the consent modal; a second
-            // alert would be redundant.
-            return;
-    }
-    [iTermWarning showWarningWithTitle:title
-                               actions:@[ iTermLocalizedOK() ]
-                            identifier:nil
-                           silenceable:kiTermWarningTypePersistent
-                                window:self.view.window];
-}
-
-// Probe the local Ollama server with a blocking sheet: an indeterminate spinner
-// while /api/tags is fetched (which also seeds the model cache), then dismiss on
-// success or surface an error if the server can't be reached. A Cancel button
-// lets the user bail out of a hung server. Interactive-only (see the caller).
-//
-// priorDefault is the default-model selection in effect BEFORE the caller switched
-// to the Ollama vendor. If the probe fails or the user cancels, it is restored so
-// the default is never left on an Ollama vendor whose models never loaded (which
-// would resolve new chats to the "discovering models…" placeholder).
-- (void)probeOllamaServerWithBlockingUIRestoringDefault:(NSDictionary *)priorDefault {
-    NSWindow *window = self.view.window;
-    if (!window) {
-        // No window to host the sheet: we can't probe or report, so don't leave the
-        // default switched to an unverified Ollama vendor.
-        [self restoreDefaultAIModelSnapshot:priorDefault];
-        return;
-    }
-    NSString *endpoint = [iTermLLMMetadata defaultOllamaEndpoint];
-
-    NSAlert *probe = [[NSAlert alloc] init];
-    probe.messageText = NSLocalizedStringWithDefaultValue(@"AISettings.ContactingOllamaTitle", nil, [NSBundle mainBundle], @"Contacting Ollama…", @"Progress alert title while contacting the local Ollama server");
-    probe.informativeText = NSLocalizedStringWithDefaultValue(@"AISettings.ContactingOllamaBody", nil, [NSBundle mainBundle], @"Fetching the models installed on your local Ollama server.", @"Progress alert body while contacting the local Ollama server");
-    NSProgressIndicator *spinner =
-        [[NSProgressIndicator alloc] initWithFrame:NSMakeRect(0, 0, 320, 20)];
-    spinner.style = NSProgressIndicatorStyleBar;
-    spinner.indeterminate = YES;
-    [spinner startAnimation:nil];
-    probe.accessoryView = spinner;
-    [probe addButtonWithTitle:NSLocalizedStringWithDefaultValue(@"General.Cancel", nil, [NSBundle mainBundle], @"Cancel", @"Cancel button")];
-
-    // resultFailed is filled in by the fetch completion before it ends the sheet
-    // with NSModalResponseContinue; a Cancel click ends it with a different code.
-    __block BOOL resultFailed = NO;
-    __weak __typeof(self) weakSelf = self;
-    [probe beginSheetModalForWindow:window completionHandler:^(NSModalResponse response) {
-        __strong __typeof(weakSelf) strongSelf = weakSelf;
-        if (response != NSModalResponseContinue) {
-            // User cancelled the probe: roll back to the prior default rather than
-            // stranding it on an Ollama vendor whose models never loaded.
-            [strongSelf restoreDefaultAIModelSnapshot:priorDefault];
-            return;
-        }
-        if (!resultFailed) {
-            return;  // success: the populated model picker is the feedback
-        }
-        if (!strongSelf) {
-            return;
-        }
-        // Probe failed (server down/unreachable): roll back and tell the user.
-        [strongSelf restoreDefaultAIModelSnapshot:priorDefault];
-        iTermGeneralPreferencesShowSheet(NSLocalizedStringWithDefaultValue(@"AISettings.CouldNotReachOllamaTitle", nil, [NSBundle mainBundle], @"Could Not Reach Ollama", @"Alert title shown when the local Ollama server can't be reached"),
-                                         [NSString stringWithFormat:
-                                             NSLocalizedStringWithDefaultValue(@"AISettings.CouldNotReachOllamaBody", nil, [NSBundle mainBundle], @"Could not reach the Ollama server at %@. Make sure Ollama is running, then try again.", @"Alert body shown when the local Ollama server can't be reached; %@ is the server endpoint URL"),
-                                             endpoint],
-                                         strongSelf.view.window);
-    }];
-
-    [iTermOllamaModelCache.shared refreshEndpoint:endpoint
-                                          headers:@[]
-                                            force:YES
-                                       completion:^(NSInteger count, BOOL failed) {
-        resultFailed = failed;
-        [window endSheet:probe.window returnCode:NSModalResponseContinue];
+    [iTermAISettingsActions updateModelsInWindow:self.view.window completion:^{
+        // Enables the button again unless AI was turned off meanwhile.
+        [weakSelf updateAIEnabled];
     }];
 }
 
 - (IBAction)defaultAIModelPopupDidChange:(id)sender {
-    // Snapshot the current default BEFORE committing, so an Ollama probe that fails
-    // or is cancelled below can roll back instead of stranding the default on a
-    // vendor whose models never loaded.
-    NSDictionary *priorDefault = [self currentDefaultAIModelSnapshot];
-    NSNumber *committedVendor = [self commitSelectedDefaultAIModel];
-    // Interactively picking the Ollama vendor probes the local server now with a
-    // blocking sheet, so the user gets immediate feedback and a slow/hung server is
-    // obvious. Only here in the popup action, never for a programmatic pref change
-    // or a prefs load (those also commit the default but do not run this).
-    if (committedVendor && (iTermAIVendor)committedVendor.unsignedIntegerValue == iTermAIVendorLlama) {
-        [self probeOllamaServerWithBlockingUIRestoringDefault:priorDefault];
-    }
-}
-
-// Applies the currently-selected default-model popup item to the prefs. Returns the
-// committed provider vendor (boxed) when a built-in vendor was selected, or nil for
-// a manual model / no match. Factored out of the IBAction so the popup-rebuild
-// fallback can re-commit its own selection without re-running the interactive probe.
-- (NSNumber *)commitSelectedDefaultAIModel {
-    return [iTermAIModelSettings.shared selectIdentifierAsDefault:_aiVendor.selectedItem.representedObject];
-}
-
-// The persisted default-model selection (vendor tier + manual model name), captured
-// so a failed/cancelled Ollama probe can restore exactly what was in effect.
-- (NSDictionary *)currentDefaultAIModelSnapshot {
-    return iTermAIModelSettings.shared.snapshot;
-}
-
-- (void)restoreDefaultAIModelSnapshot:(NSDictionary *)snapshot {
-    [iTermAIModelSettings.shared restoreSnapshot:snapshot];
+    [iTermAISettingsActions chooseDefaultModelIdentifier:_aiVendor.selectedItem.representedObject
+                                                   window:self.view.window];
 }
 
 - (void)updateCoarseAIModelSettingsEnabled {
@@ -1480,10 +1305,6 @@ static NSString *const kAIDefaultModelManualPrefix = @"manual:";
     _manualAIConfiguration.enabled = allowed;
     _aiVendor.enabled = allowed;
     [self reloadDefaultAIModelPopup];
-}
-
-- (void)aiModelDidChange {
-    [iTermAIModelSettings.shared modelDidChange];
 }
 
 - (void)validatePlugin {
@@ -1519,16 +1340,6 @@ static NSString *const kAIDefaultModelManualPrefix = @"manual:";
     [self updateAIEnabled];
 }
 
-- (NSArray<NSNumber *> *)aiAPIKeyProviderVendors {
-    return @[
-        @(iTermAIVendorOpenAI),
-        @(iTermAIVendorAnthropic),
-        @(iTermAIVendorGemini),
-        @(iTermAIVendorDeepSeek),
-        @(iTermAIVendorXAI)
-    ];
-}
-
 - (NSString *)aiAPIKeyProviderNameForVendor:(iTermAIVendor)vendor {
     return iTermAIVendorProviderName(vendor);
 }
@@ -1558,73 +1369,14 @@ static NSString *const kAIDefaultModelManualPrefix = @"manual:";
     if (!_mainAIAPIKeyHint) {
         return;
     }
-    // Show/hide the Ollama Regular/Budget pickers (which overlap the hint) and, for
-    // the Ollama vendor, suppress the hint below. Must run before the early return.
+    // Shows or hides the Ollama Regular and Budget menus, which take the hint's place.
     [self updateLocalModelSettingsUI];
-    // The Ollama vendor uses this space for the Regular/Budget model pickers, so
-    // updateLocalModelSettingsUI already hid the hint; leave it hidden.
-    if ([self selectedDefaultIsOllamaVendor]) {
+    NSString *hint = [iTermAISettingsActions keyHintForIdentifier:_aiVendor.selectedItem.representedObject];
+    if (!hint) {
         return;
     }
-    // For every other selection (a built-in vendor OR a manual model) spell out
-    // which key authorizes it, and whether that key is set, so the situation is
-    // clear before starting a chat.
-    const iTermAIVendor inferredVendor = [self vendorForSelectedDefaultAIModel];
     _mainAIAPIKeyHint.hidden = NO;
-    // A manual model pointed at a local endpoint never receives the vendor
-    // key, whatever vendor it classifies as, so this must not promise one.
-    // Uses the same policy the request path and the model editor's own hint
-    // use, so the two hints cannot contradict each other (issue 13021).
-    NSString *modelURL = nil;
-    iTermAIAPI modelAPI = iTermAIAPIChatCompletions;
-    const BOOL isManual = [self selectedDefaultAIModelEndpoint:&modelURL api:&modelAPI];
-    const BOOL withheld = isManual && [AITermControllerObjC modelWithholdsAPIKeyForLocalEndpointURL:modelURL
-                                                                                               api:modelAPI];
-    // Automatic also sends nothing to a host that isn't the vendor's own.
-    const BOOL withheldFromHost = isManual && [AITermControllerObjC automaticWithholdsAPIKeyFromUnrecognizedHostURL:modelURL
-                                                                                                             api:modelAPI
-                                                                                                       keyVendor:inferredVendor];
-    // A manual model may name its key explicitly (issue 13105).
-    NSDictionary *configuration = nil;
-    if (isManual) {
-        NSString *identifier = _aiVendor.selectedItem.representedObject;
-        configuration = [self manualAIModelConfigurationNamed:[self manualModelNameFromDefaultAIModelIdentifier:identifier]
-                                             inConfigurations:[self mutableManualAIModelConfigurations]];
-    }
-    id storedCredential = configuration ? [iTermLLMMetadata effectiveCredentialStoredValueForConfiguration:configuration] : nil;
-    const iTermAICredentialKind kind = [iTermAIModelCredential kindForStoredValue:storedCredential];
-    // Whether the key is set comes from the in-memory cache ONLY. This runs every
-    // time the pane renders or the model list refreshes, so reading the keychain
-    // here made opening Settings prompt for keychain access, repeatedly. Until
-    // the user forces a read (the Manage AI API Keys sheet, a chat) the presence
-    // is unknown and the hint names the key without claiming it is missing.
-    iTermAIKeyPresence presence = iTermAIKeyPresencePresent;
-    iTermAIVendor vendor = inferredVendor;
-    switch (kind) {
-        case iTermAICredentialKindModelKey: {
-            NSString *configurationID = configuration[kAIManualModelIDKey];
-            if ([configurationID isKindOfClass:NSString.class]) {
-                presence = [AITermControllerObjC cachedModelAPIKeyPresenceForConfigurationID:configurationID];
-            } else {
-                presence = iTermAIKeyPresenceAbsent;
-            }
-            break;
-        }
-        case iTermAICredentialKindVendorKey:
-            vendor = [iTermAIModelCredential vendorForStoredValue:storedCredential];
-            presence = [AITermControllerObjC cachedAPIKeyPresenceForVendor:vendor];
-            break;
-        case iTermAICredentialKindAutomatic:
-            if (!withheld && !withheldFromHost) {
-                presence = [AITermControllerObjC cachedAPIKeyPresenceForVendor:vendor];
-            }
-            break;
-        case iTermAICredentialKindNone:
-            break;
-    }
-    const BOOL reportMissingKey = (presence != iTermAIKeyPresenceUnknown);
-    const BOOL keyIsSet = (presence == iTermAIKeyPresencePresent);
-    _mainAIAPIKeyHint.stringValue = iTermAIKeyHint(kind, vendor, withheld, withheldFromHost, reportMissingKey, keyIsSet);
+    _mainAIAPIKeyHint.stringValue = hint;
     // This label has room for two wrapped lines in the xib, which every
     // shipped translation fits (QA finding F-140). Should a future one need
     // more, truncate the second line visibly rather than clipping mid-glyph,
@@ -1634,29 +1386,6 @@ static NSString *const kAIDefaultModelManualPrefix = @"manual:";
     _mainAIAPIKeyHint.cell.truncatesLastVisibleLine = YES;
     _mainAIAPIKeyHint.maximumNumberOfLines = 2;
     _mainAIAPIKeyHint.toolTip = _mainAIAPIKeyHint.stringValue;
-}
-
-// The vendor whose stored key authorizes the model currently selected in the
-// default-model popup. Mirrors the routing in defaultAIModelPopupDidChange: so
-// the hint agrees with what actually gets used.
-- (iTermAIVendor)vendorForSelectedDefaultAIModel {
-    return [iTermAIModelSettings.shared vendorForIdentifier:_aiVendor.selectedItem.representedObject];
-}
-
-// The endpoint of the model currently selected in the default-model popup, when
-// that model is a manual entry. Only manual models carry a URL the user chose,
-// so only they can be local; a built-in vendor model always uses
-// that vendor's own https endpoint and never changes the key policy, so it
-// returns NO. Mirrors the lookup order in vendorForSelectedDefaultAIModel.
-- (BOOL)selectedDefaultAIModelEndpoint:(out NSString **)urlOut
-                                   api:(out iTermAIAPI *)apiOut {
-    iTermAIModelEndpoint *endpoint = [iTermAIModelSettings.shared endpointForIdentifier:_aiVendor.selectedItem.representedObject];
-    if (!endpoint) {
-        return NO;
-    }
-    *urlOut = endpoint.url;
-    *apiOut = endpoint.api;
-    return YES;
 }
 
 - (BOOL)modelSupportsModernAPI {
@@ -1854,86 +1583,9 @@ static NSString *const kAIDefaultModelManualPrefix = @"manual:";
 }
 
 - (IBAction)changeAPIKey:(id)sender {
-    NSAlert *alert = [[NSAlert alloc] init];
-    alert.messageText = NSLocalizedStringWithDefaultValue(@"GeneralPrefs.ManageAIAPIKeys", nil, [NSBundle mainBundle], @"Manage AI API Keys", @"Title for the AI API keys management UI");
-    alert.informativeText = NSLocalizedStringWithDefaultValue(@"GeneralPrefs.KeysStoredInKeychain", nil, [NSBundle mainBundle], @"Keys are stored securely in the macOS Keychain.", @"Explanation that API keys are stored in the Keychain");
-    [alert addButtonWithTitle:iTermLocalizedOK()];
-    [alert addButtonWithTitle:iTermLocalizedCancel()];
-
-    NSArray<NSNumber *> *vendors = [self aiAPIKeyProviderVendors];
-    const CGFloat width = 620;
-    const CGFloat rowHeight = 36;
-    const CGFloat topPadding = 10;
-    const CGFloat bottomPadding = 10;
-    const CGFloat labelWidth = 90;
-    const CGFloat fieldX = labelWidth + 14;
-    const CGFloat fieldWidth = width - fieldX;
-    NSView *accessory = [[NSView alloc] initWithFrame:NSMakeRect(0,
-                                                                0,
-                                                                width,
-                                                                topPadding + bottomPadding +
-                                                                rowHeight * vendors.count)];
-    _aiAPIKeySheetFields = [NSMutableArray array];
-    // The value each field was prefilled with, so OK only rewrites keys the
-    // user actually changed. Without this, a field that prefilled blank because
-    // the keychain read failed (locked/denied/prompt dismissed) would, on OK,
-    // overwrite the still-good stored key with an empty string.
-    NSMutableArray<NSString *> *initialFieldValues = [NSMutableArray array];
-
-    for (NSInteger i = 0; i < vendors.count; i++) {
-        iTermAIVendor vendor = (iTermAIVendor)vendors[i].unsignedIntegerValue;
-        NSString *name = [self aiAPIKeyProviderNameForVendor:vendor];
-        CGFloat y = bottomPadding + rowHeight * (vendors.count - 1 - i);
-
-        NSTextField *label = [NSTextField labelWithString:name];
-        label.frame = NSMakeRect(0, y + 5, labelWidth, 22);
-        label.alignment = NSTextAlignmentRight;
-        [accessory addSubview:label];
-
-        NSSecureTextField *field =
-            [[NSSecureTextField alloc] initWithFrame:NSMakeRect(fieldX, y + 2, fieldWidth, 24)];
-        field.usesSingleLineMode = YES;
-        field.editable = YES;
-        field.selectable = YES;
-        field.placeholderString = [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"GeneralPrefs.APIKeyPlaceholder", nil, [NSBundle mainBundle], @"%@ API key", @"Placeholder for an API key field; %@ is the provider name"), name];
-        field.stringValue = [AITermControllerObjC apiKeyForVendor:vendor] ?: @"";
-        [accessory addSubview:field];
-        [_aiAPIKeySheetFields addObject:field];
-        [initialFieldValues addObject:field.stringValue];
-    }
-
-    alert.accessoryView = accessory;
-    [alert layout];
-    if (_aiAPIKeySheetFields.count > 0) {
-        [[alert window] makeFirstResponder:_aiAPIKeySheetFields[0]];
-    }
-
-    [NSApp activateIgnoringOtherApps:YES];
-    [alert beginSheetModalForWindow:self.view.window completionHandler:^(NSModalResponse returnCode) {
-        switch (returnCode) {
-            case NSAlertFirstButtonReturn: {
-                for (NSInteger i = 0; i < vendors.count && i < self->_aiAPIKeySheetFields.count; i++) {
-                    NSString *newValue = self->_aiAPIKeySheetFields[i].stringValue ?: @"";
-                    NSString *initialValue = i < initialFieldValues.count ? initialFieldValues[i] : @"";
-                    // Only write vendors the user actually changed. Leaving a
-                    // field at its prefilled value (including a blank left blank
-                    // because the keychain read failed) must not touch the key.
-                    if ([newValue isEqualToString:initialValue]) {
-                        continue;
-                    }
-                    iTermAIVendor vendor = (iTermAIVendor)vendors[i].unsignedIntegerValue;
-                    [AITermControllerObjC setAPIKey:newValue forVendor:vendor];
-                }
-                break;
-            }
-            case NSAlertSecondButtonReturn: {
-                break;
-            }
-        }
-        self->_aiAPIKeySheetFields = nil;
-        // Prefilling the fields read the keys, so the cache the hint relies on
-        // is now warm (and OK may have changed a key). Cancel included.
-        [self updateAIAPIKeyHint];
+    __weak __typeof(self) weakSelf = self;
+    [iTermAISettingsActions manageAPIKeysInWindow:self.view.window completion:^{
+        [weakSelf updateAIAPIKeyHint];
     }];
 }
 
@@ -1951,14 +1603,6 @@ static NSString *const kAIDefaultModelManualPrefix = @"manual:";
                           integerForKey:(NSString *)key
                                fallback:(NSInteger)fallback {
     return [iTermAIModelSettings integerIn:configuration forKey:key fallback:fallback];
-}
-
-- (NSMutableArray<NSMutableDictionary *> *)mutableManualAIModelConfigurations {
-    return [iTermAIModelSettings.shared mutableConfigurations];
-}
-
-- (void)saveManualAIModelConfigurations:(NSArray<NSDictionary *> *)configurations {
-    [iTermAIModelSettings.shared saveConfigurations:configurations];
 }
 
 - (NSString *)titleForAIAPI:(iTermAIAPI)api {
@@ -1998,21 +1642,11 @@ static NSString *const kAIDefaultModelManualPrefix = @"manual:";
 }
 
 - (IBAction)installPlugin:(id)sender {
-    [[NSWorkspace sharedWorkspace] it_openURL:[NSURL URLWithString:@"https://iterm2.com/ai-plugin.html"]
-                                       target:nil
-                                configuration:[NSWorkspaceOpenConfiguration configuration]
-                                        style:iTermOpenStyleTab
-                                       upsell:NO
-                                       window:self.view.window];
+    [iTermAISettingsActions installPluginForWindow:self.view.window];
 }
 
 - (void)revealPlugin:(id)sender {
-    NSURL *url = [[NSWorkspace sharedWorkspace] URLForApplicationWithBundleIdentifier:@"com.googlecode.iterm2.iTermAI"];
-    if (!url) {
-        NSBeep();
-        return;
-    }
-    [[NSWorkspace sharedWorkspace] activateFileViewerSelectingURLs:@[url]];
+    [iTermAISettingsActions revealPlugin];
 }
 
 - (IBAction)exportAllSettingsAndData:(id)sender {

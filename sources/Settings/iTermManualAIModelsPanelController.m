@@ -6,7 +6,6 @@
 //
 
 #import "iTermManualAIModelsPanelController.h"
-#import "iTermAIKeyHint.h"
 
 #import "GeneralPreferencesViewController.h"
 
@@ -87,19 +86,6 @@ void iTermGeneralPreferencesShowSheet(NSString *heading, NSString *body, NSWindo
     warning.warningType = kiTermWarningTypePersistent;
     warning.window = window;
     [warning runModalAsync:^(iTermWarningSelection selection, iTermWarning *shownWarning) {}];
-}
-
-// The two hints that explain a withheld API key. Shared by the main AI panel
-// (under the default-model popup) and the manual model editor's own hint, so
-// the same model can never be described two different ways in two places
-// (issue 13021). Worded without "below", since only the editor has the Custom
-// headers table beneath it.
-static NSString *iTermAIKeyHintSelfHosted(void) {
-    // The second clause is conditional, matching AIWithheldKeyAdvice: plain
-    // Ollama or LM Studio on localhost needs no credential at all, and a bare
-    // imperative would send those users to the Custom headers table for
-    // nothing.
-    return NSLocalizedStringWithDefaultValue(@"AIKeyHint.SelfHosted", nil, [NSBundle mainBundle], @"No API key is sent to a local endpoint. If it requires authentication, use a custom header.", @"Hint shown when the model URL is on the local network, where iTerm2 withholds the API key");
 }
 
 static NSString *const kAIManualModelsDefaultColumn = @"default";
@@ -184,102 +170,6 @@ NSString *iTermAIVendorProviderName(iTermAIVendor vendor) {
             return NSLocalizedStringWithDefaultValue(@"AIProvider.Grok", nil, [NSBundle mainBundle], @"Grok", @"Grok (xAI) provider name");
     }
     return NSLocalizedStringWithDefaultValue(@"AIProvider.OpenAI", nil, [NSBundle mainBundle], @"OpenAI", @"OpenAI provider name");
-}
-
-// Whether the user can actually configure a key for this vendor. Only the
-// vendors in the "Set API Key" sheet (see aiAPIKeyProviderVendors) have one.
-// Llama endpoints are self-hosted and Apple runs on-device, so neither has an
-// enterable key; the hint must not claim one exists.
-static BOOL iTermAIVendorHasEnterableKey(iTermAIVendor vendor) {
-    switch (vendor) {
-        case iTermAIVendorOpenAI:
-        case iTermAIVendorAnthropic:
-        case iTermAIVendorGemini:
-        case iTermAIVendorDeepSeek:
-        case iTermAIVendorXAI:
-            return YES;
-        case iTermAIVendorLlama:
-        case iTermAIVendorApple:
-            return NO;
-    }
-    return YES;
-}
-
-// The hint that says which key authorizes a model. Shared by the main AI panel
-// and the manual model editor so the two never describe the same model
-// differently. `vendor` is the vendor whose stored key would be used (the chosen
-// one for iTermAICredentialKindVendorKey, else the inferred one).
-// `withheldForLocalEndpoint` and `withheldForUnrecognizedHost` apply only to
-// automatic, which is the only kind that withholds a key from a local endpoint
-// or from a host that is not the vendor's own. When `reportMissingKey` is set, a
-// key that has not been entered is called out using `keyIsSet`.
-NSString *iTermAIKeyHint(iTermAICredentialKind kind,
-                         iTermAIVendor vendor,
-                         BOOL withheldForLocalEndpoint,
-                         BOOL withheldForUnrecognizedHost,
-                         BOOL reportMissingKey,
-                         BOOL keyIsSet) {
-    switch (kind) {
-        case iTermAICredentialKindNone:
-            return NSLocalizedStringWithDefaultValue(@"AIKeyHint.NoneSelected", nil, [NSBundle mainBundle], @"No API key is sent. If the endpoint requires authentication, use a custom header.", @"Hint shown when the user chose to send no API key for a manual AI model");
-        case iTermAICredentialKindModelKey:
-            if (reportMissingKey && !keyIsSet) {
-                return NSLocalizedStringWithDefaultValue(@"AIKeyHint.ModelKeyMissing", nil, [NSBundle mainBundle], @"No API key has been entered for this model yet.", @"Hint shown when a manual AI model is set to use its own API key but none is stored");
-            }
-            return NSLocalizedStringWithDefaultValue(@"AIKeyHint.ModelKey", nil, [NSBundle mainBundle], @"Authorizes with the API key entered for this model.", @"Hint shown when a manual AI model uses its own API key");
-        case iTermAICredentialKindAutomatic:
-            if (withheldForLocalEndpoint) {
-                return iTermAIKeyHintSelfHosted();
-            }
-            if (withheldForUnrecognizedHost) {
-                return NSLocalizedStringWithDefaultValue(@"AIKeyHint.UnrecognizedHost", nil, [NSBundle mainBundle], @"No API key is sent automatically, since this endpoint is not run by the model’s provider. Choose the key it needs, or use a custom header.", @"Hint shown when a manual AI model’s endpoint is not its provider’s own server (for example a third-party gateway), where the automatic API key choice sends no key");
-            }
-            break;
-        case iTermAICredentialKindVendorKey:
-            break;
-    }
-    if (!iTermAIVendorHasEnterableKey(vendor)) {
-        // No key can be configured: self-hosted (Llama) or Apple Intelligence
-        // (which runs on-device or via Private Cloud Compute).
-        return NSLocalizedStringWithDefaultValue(@"AIKeyHint.NoKeyUsed", nil, [NSBundle mainBundle], @"No API key is used.", @"Hint shown when the selected model needs no API key");
-    }
-    if (reportMissingKey && !keyIsSet) {
-        return [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"AIKeyHint.NoKeySet", nil, [NSBundle mainBundle], @"No %@ API key is set yet.", @"Hint telling the user no API key is set yet for a provider; %@ is the provider name"),
-                iTermAIVendorProviderName(vendor)];
-    }
-    return [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"AIKeyHint.Authorizes", nil, [NSBundle mainBundle], @"Authorizes with your %@ API key.", @"Hint telling the user which provider's API key authorizes the model; %@ is the provider name"),
-            iTermAIVendorProviderName(vendor)];
-}
-
-// Every hint the manual model editor can show (it never reports a missing key),
-// in the running language, so it can reserve room for the longest.
-static NSArray<NSString *> *iTermAIKeyHintEditorVariants(void) {
-    NSMutableOrderedSet<NSString *> *result = [NSMutableOrderedSet orderedSet];
-    const iTermAICredentialKind kinds[] = {
-        iTermAICredentialKindAutomatic,
-        iTermAICredentialKindVendorKey,
-        iTermAICredentialKindModelKey,
-        iTermAICredentialKindNone
-    };
-    const iTermAIVendor vendors[] = {
-        iTermAIVendorDeepSeek,
-        iTermAIVendorGemini,
-        iTermAIVendorOpenAI,
-        iTermAIVendorLlama,
-        iTermAIVendorAnthropic,
-        iTermAIVendorApple,
-        iTermAIVendorXAI
-    };
-    for (size_t k = 0; k < sizeof(kinds) / sizeof(*kinds); k++) {
-        for (size_t v = 0; v < sizeof(vendors) / sizeof(*vendors); v++) {
-            for (int withheld = 0; withheld < 2; withheld++) {
-                for (int withheldFromHost = 0; withheldFromHost < 2; withheldFromHost++) {
-                    [result addObject:iTermAIKeyHint(kinds[k], vendors[v], withheld, withheldFromHost, NO, YES)];
-                }
-            }
-        }
-    }
-    return result.array;
 }
 
 static NSString *iTermManualAIModelHost(NSDictionary *configuration) {
@@ -704,7 +594,7 @@ static NSString *iTermManualAIModelEditorFetchingTitle(void) {
                             isEditing:(BOOL)isEditing {
     return [self initWithConfiguration:configuration
                              isEditing:isEditing
-                     apiKeyHintStrings:iTermAIKeyHintEditorVariants()];
+                     apiKeyHintStrings:iTermAISettingsActions.editorKeyHintVariants];
 }
 
 // apiKeyHintStrings are the hints the API key hint must have room for. Tests
@@ -1295,7 +1185,7 @@ static NSString *iTermManualAIModelEditorFetchingTitle(void) {
         : inferredVendor;
     _modelAPIKeyField.hidden = (kind != iTermAICredentialKindModelKey);
     [self sizeCredentialPopupToFit];
-    _apiKeyHintLabel.stringValue = iTermAIKeyHint(kind, vendor, withheld, withheldFromHost, NO, YES);
+    _apiKeyHintLabel.stringValue = [iTermAISettingsActions keyHintForKind:kind vendor:vendor withheldForLocalEndpoint:withheld withheldForUnrecognizedHost:withheldFromHost reportMissingKey:NO keyIsSet:YES];
     // The field is sized for the longest hint, but keep the whole sentence
     // reachable on hover anyway.
     _apiKeyHintLabel.toolTip = _apiKeyHintLabel.stringValue;
@@ -1330,7 +1220,7 @@ static NSString *iTermManualAIModelEditorFetchingTitle(void) {
         title = NSLocalizedStringWithDefaultValue(@"AIModelEditor.AutomaticNoKeyLocal", nil, [NSBundle mainBundle], @"Automatic (none for a local endpoint)", @"API key popup option that infers the key; shown when the endpoint is local, so no key is sent");
     } else if (withheldFromHost) {
         title = NSLocalizedStringWithDefaultValue(@"AIModelEditor.AutomaticNoKeyUnrecognizedHost", nil, [NSBundle mainBundle], @"Automatic (none for this endpoint)", @"API key popup option that infers the key; shown when the endpoint is not the model’s provider’s own server (for example a third-party gateway), so no key is sent");
-    } else if (!iTermAIVendorHasEnterableKey(vendor)) {
+    } else if (![iTermAISettingsActions vendorHasEnterableKey:vendor]) {
         title = NSLocalizedStringWithDefaultValue(@"AIModelEditor.AutomaticNoKey", nil, [NSBundle mainBundle], @"Automatic (none)", @"API key popup option that infers the key; shown when the inferred provider uses no key");
     } else {
         title = [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"AIModelEditor.AutomaticVendorKey", nil, [NSBundle mainBundle], @"Automatic (%@ API key)", @"API key popup option that infers which provider's key to send; %@ is the provider it currently resolves to"),

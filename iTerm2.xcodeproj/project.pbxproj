@@ -4797,6 +4797,7 @@
 		B9B050C66BE98825D6AFEE47 /* cloak-page-world.js in Resources */ = {isa = PBXBuildFile; fileRef = ED1DEABF73F84ABCF9B2FDC8 /* cloak-page-world.js */; };
 		BA4A8323819612C25758920D /* EmbeddedPanelLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3D60A34C9AD908B6B9843F6 /* EmbeddedPanelLayout.swift */; };
 		BA4C304EDA97BE8F1E96BDE4 /* iTermCorruptApplicationAlert.m in Sources */ = {isa = PBXBuildFile; fileRef = C5E1A0E13FB6B39D3EE2F02D /* iTermCorruptApplicationAlert.m */; };
+		BA7595F5970A3F4D57644D4D /* AISettingsActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8112C8659E1D4E9BA7956B6 /* AISettingsActions.swift */; };
 		BA92EFE30108CC1ED8491814 /* ChatBlobAssembler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4836A8DAE973FFD820A3513A /* ChatBlobAssembler.swift */; };
 		BB3599576D131056222AF693 /* PSMTabDragSessionDriver.m in Sources */ = {isa = PBXBuildFile; fileRef = D5B22C5FAF61770FD55AD000 /* PSMTabDragSessionDriver.m */; };
 		BB4ECCB6C145CDE401FE7EE7 /* CompanionPluginTransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16244DB19048FCA0614235A6 /* CompanionPluginTransport.swift */; };
@@ -9197,6 +9198,7 @@
 		C77BC307D285E491B575D1E1 /* WorkgroupCodeReviewModelSelectorItem.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WorkgroupCodeReviewModelSelectorItem.swift; sourceTree = "<group>"; };
 		C78C2666BDAB4973BE1F00B6 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = Base; path = Base.lproj/iTermStatusBarKnobFontViewController.xib; sourceTree = "<group>"; };
 		C7F8E4B139D63B87BBCC27AC /* SessionCommand.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SessionCommand.swift; path = it2cli/Sources/it2core/Commands/SessionCommand.swift; sourceTree = "<group>"; };
+		C8112C8659E1D4E9BA7956B6 /* AISettingsActions.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AISettingsActions.swift; sourceTree = "<group>"; };
 		C832F1FDBC038F9C98F04DE7 /* RemoteCommand+Mac.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "RemoteCommand+Mac.swift"; sourceTree = "<group>"; };
 		C86AA2CE9FBCD93BA4A85B35 /* SettingsState.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SettingsState.swift; sourceTree = "<group>"; };
 		C86B5CE4F7F3519B29EA1C72 /* FrameDelayBaseline.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FrameDelayBaseline.swift; sourceTree = "<group>"; };
@@ -13561,6 +13563,7 @@
 				B35DCED2FFB88004754AF36C /* iTermAIKeyHint.h */,
 				641C11771B941E26C716B7B0 /* AIModelSettings.swift */,
 				B7072D78FEFB8207A7AC8879 /* ManualAIModelsCoordinator.swift */,
+				C8112C8659E1D4E9BA7956B6 /* AISettingsActions.swift */,
 			);
 			path = Settings;
 			sourceTree = "<group>";
@@ -21244,6 +21247,7 @@
 				3B45AB895E26D8D3A840F52E /* iTermAIKeyHint.h in Sources */,
 				400D641678E57927D6824920 /* AIModelSettings.swift in Sources */,
 				358A8CA3474E5B2A07996DA9 /* ManualAIModelsCoordinator.swift in Sources */,
+				BA7595F5970A3F4D57644D4D /* AISettingsActions.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
