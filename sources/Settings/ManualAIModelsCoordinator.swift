@@ -27,8 +27,8 @@ final class ManualAIModelsCoordinator: NSObject, iTermManualAIModelsPanelDelegat
         settings.warnAboutLegacyGlobalHeadersIfNeeded()
         let configurations = settings.configurations.map { $0 as? [AnyHashable: Any] ?? [:] }
         guard let panel = iTermManualAIModelsPanelController(configurations: configurations,
-                                                             defaultModelName: settings.defaultManualModelName ?? "",
-                                                             economyModelName: settings.economyModelName ?? "",
+                                                             defaultModelName: settings.defaultManualModelName,
+                                                             economyModelName: settings.economyModelName,
                                                              selectedIndex: 0) else {
             return
         }
@@ -69,8 +69,8 @@ final class ManualAIModelsCoordinator: NSObject, iTermManualAIModelsPanelDelegat
     }
 
     private func updateDesignations(of panel: iTermManualAIModelsPanelController) {
-        panel.defaultModelName = settings.defaultManualModelName ?? ""
-        panel.economyModelName = settings.economyModelName ?? ""
+        panel.defaultModelName = settings.defaultManualModelName
+        panel.economyModelName = settings.economyModelName
     }
 
     private func save(_ panel: iTermManualAIModelsPanelController) {
@@ -189,7 +189,7 @@ final class ManualAIModelsCoordinator: NSObject, iTermManualAIModelsPanelDelegat
             }
             settings.economyModelName = rowName
         }
-        panel.economyModelName = settings.economyModelName ?? ""
+        panel.economyModelName = settings.economyModelName
         panel.reloadSelecting(row)
     }
 

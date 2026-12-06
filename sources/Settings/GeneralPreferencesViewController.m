@@ -900,6 +900,11 @@ static NSString *const kAIDefaultModelManualPrefix = @"manual:";
     [_observer observeKey:kPreferenceKeyAIManualModelConfigurations block:^{
         [weakSelf reloadDefaultAIModelPopup];
     }];
+    // Consent or a model list update changed in the new Settings window.
+    [[NSNotificationCenter defaultCenter] addObserver:self
+                                             selector:@selector(aiAvailabilityDidChange:)
+                                                 name:iTermAISettingsActions.availabilityDidChange
+                                               object:nil];
     // The default model or manual models changed through the shared settings object, here or
     // in the new Settings window.
     [[NSNotificationCenter defaultCenter] addObserver:self
@@ -924,6 +929,8 @@ static NSString *const kAIDefaultModelManualPrefix = @"manual:";
         DLog(@"set enableAI<-%@\n%@", newValue, [NSThread callStackSymbols]);
         iTermSecureUserDefaults.instance.enableAI = [newValue boolValue];
         [weakSelf updateAIEnabled];
+        // The new Settings window shows it too.
+        [[NSNotificationCenter defaultCenter] postNotificationName:iTermAISettingsActions.availabilityDidChange object:nil];
     };
     PreferenceInfo *enableAIInfo = info;
 
@@ -1271,6 +1278,11 @@ static NSString *const kAIDefaultModelManualPrefix = @"manual:";
         [_aiVendor selectItemAtIndex:0];
     }
     [self updateAIAPIKeyHint];
+}
+
+- (void)aiAvailabilityDidChange:(NSNotification *)notification {
+    [self updateValueForInfo:[self infoForControl:_enableAI]];
+    [self updateAIEnabled];
 }
 
 - (void)aiModelSettingsDidChange:(NSNotification *)notification {

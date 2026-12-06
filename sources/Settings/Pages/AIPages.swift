@@ -104,7 +104,7 @@ final class AIFeaturesPage: SettingsPage {
 /// while there's a problem, every ten seconds after that, as the classic window does.
 final class AIPluginStatus {
     static let shared = AIPluginStatus()
-    static let didChange = Notification.Name("iTermSettingsAIPluginStatusDidChange")
+    static let didChange = AISettingsActions.availabilityDidChange
 
     /// The plugin's problem, if it has one; nil if it works or hasn't been checked yet.
     private(set) var problem: String?
@@ -446,6 +446,15 @@ final class AIGeneralPage: SettingsPage {
         return id
     }()
 
+    /// The model list is being updated.
+    static let updatingModels: SettingsStateID = {
+        let id = SettingsStateID("general.ai.updatingModels")
+        SettingsStateRegistry.shared.register(SettingsStateSource(id: id, read: {
+            AISettingsActions.isUpdatingModels
+        }, changes: [AISettingsActions.availabilityDidChange]))
+        return id
+    }()
+
     /// The local Ollama server's models have been found.
     static let ollamaHasModels: SettingsStateID = {
         let id = SettingsStateID("general.ai.ollamaHasModels")
@@ -628,7 +637,7 @@ final class AIGeneralPage: SettingsPage {
                             id: "general.ai.updateNow") { context in
                         AISettingsActions.updateModels(window: context.window) {}
                     }
-                    .enabled(when: allowed),
+                    .enabled(when: allowed && !.state(Self.updatingModels)),
                 ]),
             ]),
             .section(LocalizedStringResource("Settings.AI.General.Requests",

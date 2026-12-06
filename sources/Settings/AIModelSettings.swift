@@ -287,7 +287,7 @@ final class AIModelSettings: NSObject {
         guard let configuration else {
             return
         }
-        if (configuration[kAIManualModelDynamicModelsKey] as? NSNumber)?.boolValue == true {
+        if Self.bool(in: configuration as? [AnyHashable: Any] ?? [:], forKey: kAIManualModelDynamicModelsKey) {
             return
         }
         // The default can't also be the economy model.

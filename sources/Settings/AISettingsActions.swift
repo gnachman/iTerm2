@@ -12,6 +12,13 @@ import AppKit
 
 @objc(iTermAISettingsActions)
 final class AISettingsActions: NSObject {
+    /// Posted when whether AI may be used could have changed (consent, the plugin) or a model list
+    /// update starts or ends, so both Settings windows show it.
+    @objc static let availabilityDidChange = Notification.Name("iTermSettingsAIPluginStatusDidChange")
+
+    /// A model list update is under way.
+    @objc private(set) static var isUpdatingModels = false
+
     /// The vendors whose API keys can be entered.
     @objc static let apiKeyVendors: [NSNumber] = [
         iTermAIVendor.openAI, .anthropic, .gemini, .deepSeek, .xAI,
@@ -218,6 +225,7 @@ final class AISettingsActions: NSObject {
         warning.remoteInputs = remoteInputs
         warning.warningType = .kiTermWarningTypePersistent
         warning.window = window
+        warning.initialFirstResponder = fields.first
         let selection = warning.runModal()
         if selection == .kiTermWarningSelection0 {
             for (index, vendor) in vendors.enumerated() where fields[index].stringValue != initialValues[index] {
@@ -302,7 +310,11 @@ final class AISettingsActions: NSObject {
     /// Checks for a newer list of AI models now and says what happened.
     @objc(updateModelsInWindow:completion:)
     static func updateModels(window: NSWindow?, completion: @escaping () -> Void) {
+        isUpdatingModels = true
+        NotificationCenter.default.post(name: availabilityDidChange, object: nil)
         AIModelCatalogUpdater.instance.checkNow { outcome in
+            isUpdatingModels = false
+            NotificationCenter.default.post(name: availabilityDidChange, object: nil)
             completion()
             let title: String
             switch outcome {
