@@ -572,7 +572,10 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
     }
     CGContextRef ctx = [[NSGraphicsContext currentContext] CGContext];
 
-    const BOOL drawCursorBeforeText = (_cursorType == CURSOR_UNDERLINE || _cursorType == CURSOR_VERTICAL);
+    // At a password prompt the key image replaces the cursor. Like a block cursor, it is drawn
+    // after the text, whatever the cursor's type, and gets no outline.
+    const BOOL drawCursorBeforeText = ((_cursorType == CURSOR_UNDERLINE || _cursorType == CURSOR_VERTICAL) &&
+                                       !_passwordInput);
     iTermCursor *cursor = nil;
     if (drawCursorBeforeText) {
         cursor = [self drawCursor:NO

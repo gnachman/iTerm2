@@ -1009,3 +1009,7 @@ Bug Fixes:
   right-to-left text, a block cursor’s color
   was chosen against cells that are not drawn
   next to it.
+- With the GPU renderer off and an underline or
+  bar cursor, the key shown at a password
+  prompt was drawn under the letter in its cell
+  and under the cursor guide.
