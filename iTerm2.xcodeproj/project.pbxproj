@@ -795,7 +795,6 @@
 		3B049F12D648A9AFEEFCA7A1 /* OpenDirectory.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A60BD9181B3F5D76007D7F11 /* OpenDirectory.framework */; };
 		3B70D1EB941BFD9362AFDEC8 /* PTYSession+ClaudeInteractivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C9FCD67A328BE0D26CB3D57 /* PTYSession+ClaudeInteractivity.swift */; };
 		3B283BF5C33CA79E276B29E2 /* SIGCHLDObserver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53AF77FC23773CAC7517C317 /* SIGCHLDObserver.swift */; };
-		3B45AB895E26D8D3A840F52E /* iTermAIKeyHint.h in Sources */ = {isa = PBXBuildFile; fileRef = B35DCED2FFB88004754AF36C /* iTermAIKeyHint.h */; };
 		3B7DA5807C8D054592F05EEC /* iTermInstanceLock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3488E4BB13CB8F7C32CCB1AF /* iTermInstanceLock.swift */; };
 		3B8B6BC97238C89BF17B474B /* iTermWindowSpace.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00531426DCDEA978FC98C55A /* iTermWindowSpace.swift */; };
 		3C8FED766F941C2CB0A070E4 /* iTermCharacterSets.h in Sources */ = {isa = PBXBuildFile; fileRef = 46019892B59C674931043643 /* iTermCharacterSets.h */; };
@@ -9140,7 +9139,6 @@
 		B2E33078D989EAC0091D22CA /* SIGArchiveAESGCMCipher.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SIGArchiveAESGCMCipher.swift; path = SignedArchive/SIGArchiveAESGCMCipher.swift; sourceTree = "<group>"; };
 		B2E9259E166F4E598495CEAD /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = Base; path = Base.lproj/CommandInfoViewController.xib; sourceTree = "<group>"; };
 		B305F43B6A524414B31EA982 /* mul */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; name = mul; path = mul.lproj/iTermWindowShortcutAccessoryView.xcstrings; sourceTree = "<group>"; };
-		B35DCED2FFB88004754AF36C /* iTermAIKeyHint.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = iTermAIKeyHint.h; sourceTree = "<group>"; };
 		B390BE58146B8EF9B77B29AC /* ProfileListActions.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ProfileListActions.swift; sourceTree = "<group>"; };
 		B391267E5EE9115AFB3E94B1 /* AISafetyClassifierBackend.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AISafetyClassifierBackend.swift; sourceTree = "<group>"; };
 		B577B7726D9E6991593F0069 /* CompanionStreamPacer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CompanionStreamPacer.swift; sourceTree = "<group>"; };
@@ -13560,7 +13558,6 @@
 				70449032D41F4A5F666CE5AB /* ProfileColorModes.swift */,
 				497D65789B2C79922BD3D4EB /* iTermManualAIModelsPanelController.m */,
 				2652F305CD295538EC309ED4 /* iTermManualAIModelsPanelController.h */,
-				B35DCED2FFB88004754AF36C /* iTermAIKeyHint.h */,
 				641C11771B941E26C716B7B0 /* AIModelSettings.swift */,
 				B7072D78FEFB8207A7AC8879 /* ManualAIModelsCoordinator.swift */,
 				C8112C8659E1D4E9BA7956B6 /* AISettingsActions.swift */,
@@ -21244,7 +21241,6 @@
 				F7B6A2BA2F377F07E264AFEA /* AIPages.swift in Sources */,
 				8DE4CD6BC09B04B4D5DBBD68 /* iTermManualAIModelsPanelController.m in Sources */,
 				1FBDDF6049E455550BC59696 /* iTermManualAIModelsPanelController.h in Sources */,
-				3B45AB895E26D8D3A840F52E /* iTermAIKeyHint.h in Sources */,
 				400D641678E57927D6824920 /* AIModelSettings.swift in Sources */,
 				358A8CA3474E5B2A07996DA9 /* ManualAIModelsCoordinator.swift in Sources */,
 				BA7595F5970A3F4D57644D4D /* AISettingsActions.swift in Sources */,
