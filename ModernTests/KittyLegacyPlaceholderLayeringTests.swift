@@ -212,6 +212,76 @@ class KittyLegacyPlaceholderLayeringTests: LegacyCursorDrawingTestCase {
                        "\(wrong.count) pixels do not show the image, for example \(wrong.prefix(3)) is \(wrong.first.map { Self.components(bitmap, $0) } ?? (0, 0, 0))")
     }
 
+    // Only the fourth row has placeholder cells and the cursor is hidden, so the lines without
+    // placeholders are drawn in the same frame as the one with them, and only the frame's own
+    // drawing of that line can show the image there.
+    func testPlaceholderLineAmongLinesWithoutPlaceholdersShowsItsImage() {
+        let screen = makeScreen()
+        feed(screen, KittyPlaceholderScreens.virtualPlacement(id: 7,
+                                                              payload: KittyPlaceholderScreens.red,
+                                                              columns: Int(Self.columns),
+                                                              rows: Int(Self.rows)))
+        let row = Int(Self.rows) - 1
+        XCTAssertNotEqual(row, Int(Self.cursorCoord.y))
+        feed(screen, goto(row + 1, 1), KittyPlaceholderScreens.placeholderRow(id: 7, row: row, columns: Int(Self.columns)))
+        feed(screen, gotoCursor)
+        let bitmap = render(screen, cursor: .block, images: true, options: noCursor)
+        let top = Int(Self.cellSize.height) * row
+        let wrong = gridPixels().filter { $0.y >= top && !Self.isImageColor(Self.components(bitmap, $0)) }
+        XCTAssertEqual(wrong.count, 0,
+                       "\(wrong.count) pixels of the placeholder line do not show the image, for example \(wrong.prefix(3))")
+    }
+
+    // The background run builder notes whether a cell in the range it walks is a placeholder,
+    // so the drawing of placeholder images can skip the other lines. A placeholder after the
+    // walked range is not noted: on a line without bidi info its cell lies to the right of every
+    // rect being drawn. A line with bidi info is always noted, because there the walked range
+    // does not bound the columns being drawn.
+    func testBackgroundRunsNoteWhetherTheLineMayHaveAPlaceholder() {
+        let width = 8
+        let placeholderColumn = 5
+        var plain = [screen_char_t](repeating: screen_char_t(), count: width + 1)
+        for i in 0..<width {
+            plain[i].code = unichar(UInt8(ascii: "a"))
+        }
+        var withPlaceholder = plain
+        withPlaceholder[placeholderColumn].image = 1
+        withPlaceholder[placeholderColumn].virtualPlaceholder = 1
+        // An image cell that is not a placeholder does not count.
+        var withPlainImage = plain
+        withPlainImage[placeholderColumn].image = 1
+
+        func noted(_ line: [screen_char_t], _ range: NSRange, bidi: BidiDisplayInfoObjc? = nil) -> Bool {
+            var anyBlink: ObjCBool = false
+            return line.withUnsafeBufferPointer { buffer in
+                let runs = iTermBackgroundColorRunsInLine.backgroundRuns(
+                    inLine: buffer.baseAddress!,
+                    lineLength: Int32(width),
+                    sourceLineNumber: 0,
+                    displayLineNumber: 0,
+                    selectedIndexes: IndexSet(),
+                    within: range,
+                    matches: nil,
+                    anyBlink: &anyBlink,
+                    y: 0,
+                    bidi: bidi,
+                    eaIndex: nil,
+                    darkMode: false)
+                return runs?.mayHaveKittyPlaceholder ?? false
+            }
+        }
+        let whole = NSRange(location: 0, length: width)
+        XCTAssertTrue(noted(withPlaceholder, whole))
+        XCTAssertTrue(noted(withPlaceholder, NSRange(location: 0, length: placeholderColumn + 1)))
+        XCTAssertFalse(noted(withPlaceholder, NSRange(location: 0, length: placeholderColumn)))
+        XCTAssertFalse(noted(plain, whole))
+        XCTAssertFalse(noted(withPlainImage, whole))
+
+        let rtl = screenCharArrayWithDefaultStyle("ابجد", eol: EOL_HARD)
+        guard let bidi = BidiDisplayInfoObjc(rtl) else { return XCTFail("no bidi info") }
+        XCTAssertTrue(noted(plain, NSRange(location: 0, length: 2), bidi: bidi))
+    }
+
     // With line spacing of 150%, a cell is 30 points high and its glyphs 20. A placeholder
     // image fills its whole cell from the cell's top, as the GPU renderer and direct kitty
     // images place it, not shifted up by half the spacing as glyphs are. Only the second row

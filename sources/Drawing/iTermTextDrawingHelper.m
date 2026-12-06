@@ -3934,14 +3934,16 @@ iTermKittyPlaceholderDrawInstructions iTermKittyPlaceholderDrawInstructionsForSp
 }
 
 // Draws the images that the kitty Unicode placeholder cells of the lines in `backgroundRunArrays`
-// show. Lines that may not be drawn are skipped, as the text pass skips them.
+// show. Lines that may not be drawn are skipped, as the text pass skips them. So are lines whose
+// run arrays saw no placeholder cell while they were built, which spares nearly every line a
+// second pass over its cells.
 - (void)drawKittyPlaceholderImagesForBackgroundRunArrays:(NSArray<iTermBackgroundColorRunsInLine *> *)backgroundRunArrays
                                            virtualOffset:(CGFloat)virtualOffset {
     if (!_kittyPlaceholderDrawIndex) {
         return;
     }
     for (iTermBackgroundColorRunsInLine *runArray in backgroundRunArrays) {
-        if ([self canDrawLine:runArray.line]) {
+        if (runArray.mayHaveKittyPlaceholder && [self canDrawLine:runArray.line]) {
             [self drawKittyPlaceholderImagesOnLine:runArray.sourceLine
                                                  y:runArray.y
                                            columns:NSMakeRange(0, _gridSize.width)

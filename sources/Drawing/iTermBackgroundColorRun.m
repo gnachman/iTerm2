@@ -116,8 +116,12 @@ static NSRange NSMakeRangeFromEndpointsInclusive(NSUInteger start, NSUInteger in
 
     int lastVisualColumn = -1;
     int visualColumn = -1;
+    BOOL mayHaveKittyPlaceholder = (bidi != nil);
     for (j = charRange.location; j < charRange.location + charRange.length; j++) {
         lastVisualColumn = visualColumn;
+        if (theLine[j].image && theLine[j].virtualPlaceholder) {
+            mayHaveKittyPlaceholder = YES;
+        }
         int x = j;
         if (ScreenCharIsDWC_RIGHT(theLine[j]) || ScreenCharIsDWL_SPACER(theLine[j])) {
             // Back up to the real character. On double-width lines, DWL_SPACER
@@ -179,6 +183,7 @@ static NSRange NSMakeRangeFromEndpointsInclusive(NSUInteger start, NSUInteger in
     backgroundColorRuns.y = y;
     backgroundColorRuns.line = displayLineNumber;
     backgroundColorRuns.sourceLine = sourceLineNumber;
+    backgroundColorRuns.mayHaveKittyPlaceholder = mayHaveKittyPlaceholder;
     return backgroundColorRuns;
 }
 
