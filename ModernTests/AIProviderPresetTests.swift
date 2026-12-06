@@ -5,7 +5,8 @@
 //  The provider presets are the guided setup path for third-party / local
 //  gateways. These pin the native Ollama preset so the one-click setup keeps
 //  filling in the native /api/chat endpoint, the .llama (Ollama) API type, and
-//  the Think toggle.
+//  the Think toggle. They also pin the AI/ML API gateway preset's endpoint and
+//  check that Automatic never sends a first-party vendor's key to it.
 //
 
 import XCTest
