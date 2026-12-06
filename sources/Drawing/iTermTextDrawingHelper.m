@@ -5348,7 +5348,11 @@ static CGRect iTermHDRTextGlyphBounds(CTFontRef font,
     // renderer counts them, from the first visible row for the height of the grid.
     const int firstVisibleScreenRow = (int)[self rangeOfVisibleRows].location - _numberOfScrollbackLines;
     const int numberOfVisibleRows = _gridSize.height;
+    // On a line with right-to-left text the cursor is drawn at another column than its cell is
+    // stored at, and its neighbors are the cells drawn around it.
+    const int visualColumn = [self coordinateByTransformingScreenCoordinateForRTL:_cursorCoord].x;
     return [iTermSmartCursorColor neighborsForCursorAtCoord:_cursorCoord
+                                               visualColumn:visualColumn
                                                    gridSize:_gridSize
                                                    darkMode:_colorMap.backgroundIsDark
                                                  lineSource:^const screen_char_t *(int y) {
@@ -5358,14 +5362,24 @@ static CGRect iTermHDRTextGlyphBounds(CTFontRef font,
         return [self lineAtScreenIndex:y];
     }
                                    externalAttributesSource:^id<iTermExternalAttributeIndexReading>(int y) {
-        int line = y + self->_numberOfScrollbackLines;
-        if (self->_offscreenCommandLine && line == [self rangeOfVisibleRows].location) {
-            // The first visible row shows the offscreen command line, whose external attributes
-            // are those of the line it was copied from.
-            line = (int)(self->_offscreenCommandLine.absoluteLineNumber - self->_totalScrollbackOverflow);
-        }
+        const int line = [self sourceLineOfScreenRow:y];
         return line >= 0 ? [self.delegate drawingHelperExternalAttributesOnLine:line] : nil;
+    }
+                                             bidiInfoSource:^iTermBidiDisplayInfo *(int y) {
+        const int line = [self sourceLineOfScreenRow:y];
+        return line >= 0 ? [self.delegate drawingHelperBidiInfoForLine:line] : nil;
     }];
+}
+
+// The line whose external attributes and bidi information go with the cells shown in screen row
+// `y`. The first visible row can show the offscreen command line, which was copied from another
+// line.
+- (int)sourceLineOfScreenRow:(int)y {
+    const int line = y + _numberOfScrollbackLines;
+    if (_offscreenCommandLine && line == [self rangeOfVisibleRows].location) {
+        return (int)(_offscreenCommandLine.absoluteLineNumber - _totalScrollbackOverflow);
+    }
+    return line;
 }
 
 // When a kitty image is at the cursor, or the cell is a Unicode placeholder showing an image, a

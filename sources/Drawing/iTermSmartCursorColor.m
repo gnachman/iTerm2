@@ -10,72 +10,69 @@
 #import "DebugLogging.h"
 #import "iTermAdvancedSettingsModel.h"
 #import "iTermExternalAttributeIndex.h"
+#import "iTerm2SharedARC-Swift.h"
 #import "NSColor+iTerm.h"
 
 @implementation iTermSmartCursorColor
 
 + (iTermCursorNeighbors)neighborsForCursorAtCoord:(VT100GridCoord)cursorCoord
+                                     visualColumn:(int)visualColumn
                                          gridSize:(VT100GridSize)gridSize
                                          darkMode:(BOOL)darkMode
                                        lineSource:(const screen_char_t *(^NS_NOESCAPE)(int))lineSource
-                         externalAttributesSource:(id<iTermExternalAttributeIndexReading> (^NS_NOESCAPE)(int))externalAttributesSource {
+                         externalAttributesSource:(id<iTermExternalAttributeIndexReading> (^NS_NOESCAPE)(int))externalAttributesSource
+                                   bidiInfoSource:(iTermBidiDisplayInfo *(^NS_NOESCAPE)(int))bidiInfoSource {
     iTermCursorNeighbors neighbors;
     memset(&neighbors, 0, sizeof(neighbors));
-    static NSArray *coords;
-    static dispatch_once_t onceToken;
-    dispatch_once(&onceToken, ^{
-        coords = @[ @[ @0,    @(-1) ],     // Above
-                    @[ @(-1), @0    ],     // Left
-                    @[ @1,    @0    ],     // Right
-                    @[ @0,    @1    ] ];   // Below
-    });
-    int prevY = -2;
-    // The line of the previous neighbor, which the next neighbor reuses when it is on the same
-    // row, as the right neighbor is after the left one.
-    const screen_char_t *theLine = nil;
-    // The external attributes of row eaY, fetched only for a neighbor that needs them.
-    int eaY = -2;
-    id<iTermExternalAttributeIndexReading> eaIndex = nil;
-
-    for (NSArray *tuple in coords) {
-        int dx = [tuple[0] intValue];
-        int dy = [tuple[1] intValue];
-        int x = cursorCoord.x + dx;
-        int y = cursorCoord.y + dy;
-        if (dx == 1 && dy == 0 && theLine && x < gridSize.width &&
-            (ScreenCharIsDWC_RIGHT(theLine[x]) || ScreenCharIsDWL_SPACER(theLine[x]))) {
-            // The cursor is on a double-width character, or on a character of a double-width
-            // line, whose second cell is the cell to its right, so the neighbor on the right is
-            // the cell after that. theLine is the cursor's row, fetched for the left neighbor.
-            x += 1;
+    // The rows above, at and below the cursor, with their bidi information. A line is nil where
+    // the row is off the screen or not shown.
+    const screen_char_t *lines[3];
+    iTermBidiDisplayInfo *bidiInfos[3];
+    for (int i = 0; i < 3; i++) {
+        const int y = cursorCoord.y + i - 1;
+        lines[i] = (y >= 0 && y < gridSize.height) ? lineSource(y) : nil;
+        bidiInfos[i] = (lines[i] && bidiInfoSource) ? bidiInfoSource(y) : nil;
+    }
+    const screen_char_t *cursorLine = lines[1];
+    // On a double-width character, or on a character of a double-width line, the cursor covers
+    // the character's second cell too, which is stored right after the character's own.
+    const int secondX = cursorCoord.x + 1;
+    const BOOL doubleWidth = (cursorLine && secondX >= 0 && secondX < gridSize.width &&
+                              (ScreenCharIsDWC_RIGHT(cursorLine[secondX]) ||
+                               ScreenCharIsDWL_SPACER(cursorLine[secondX])));
+    // Each neighbor's place in `neighbors` and the column where it is drawn. On a row with
+    // right-to-left text a cell is drawn in another column than it is stored in, so the
+    // neighbors are found by the columns where cells are drawn.
+    const struct {
+        int yi;
+        int xi;
+        int visualColumn;
+    } places[] = {
+        { 0, 1, visualColumn },                          // Above
+        { 1, 0, visualColumn - 1 },                      // Left
+        { 1, 2, visualColumn + (doubleWidth ? 2 : 1) },  // Right
+        { 2, 1, visualColumn }                           // Below
+    };
+    for (size_t i = 0; i < sizeof(places) / sizeof(*places); i++) {
+        const int yi = places[i].yi;
+        const int xi = places[i].xi;
+        const screen_char_t *line = lines[yi];
+        const int visualX = places[i].visualColumn;
+        if (!line || visualX < 0 || visualX >= gridSize.width) {
+            continue;
         }
-
-        if (y != prevY) {
-            if (y >= 0 && y < gridSize.height) {
-                theLine = lineSource(y);
-            } else {
-                theLine = nil;
-            }
+        const int x = [iTermBidiDisplayInfo logicalColumnForVisualColumn:visualX info:bidiInfos[yi]];
+        if (x < 0 || x >= gridSize.width) {
+            continue;
         }
-        prevY = y;
-
-        int xi = dx + 1;
-        int yi = dy + 1;
-        if (theLine && x >= 0 && x < gridSize.width) {
-            screen_char_t c = theLine[x];
-            if (c.backgroundColorMode == ColorModeExternal && externalAttributesSource) {
-                // The cell holds the light variant of a dual-mode background. The pair is in
-                // its external attribute.
-                if (eaY != y) {
-                    eaIndex = externalAttributesSource(y);
-                    eaY = y;
-                }
-                c = iTermMetalCellWithResolvedBackground(c, eaIndex[x], darkMode);
-            }
-            neighbors.chars[yi][xi] = c;
-            neighbors.valid[yi][xi] = YES;
+        screen_char_t c = line[x];
+        if (c.backgroundColorMode == ColorModeExternal && externalAttributesSource) {
+            // The cell holds the light variant of a dual-mode background. The pair is in its
+            // external attribute.
+            c = iTermMetalCellWithResolvedBackground(c, externalAttributesSource(cursorCoord.y + yi - 1)[x], darkMode);
         }
-
+        neighbors.chars[yi][xi] = c;
+        neighbors.valid[yi][xi] = YES;
     }
     return neighbors;
 }

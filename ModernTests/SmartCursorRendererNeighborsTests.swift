@@ -136,3 +136,47 @@ final class MetalSmartCursorNeighborsScrolledBackTests: MetalPerFrameStateTestCa
         XCTAssertFalse(n.valid.2.1.boolValue, "the row below the view was read: \(letter(n.chars.2.1))")
     }
 }
+
+// On a line with right-to-left text the cells are displayed in another order than they are
+// stored. The cursor is drawn at the column where its cell is displayed, and Smart Cursor Color's
+// neighbors are the cells displayed around it there.
+final class LegacySmartCursorNeighborsRightToLeftTests: LegacyCursorDrawingTestCase {
+    // Row 0 is "abcdef". Row 1, the cursor's, starts with “שלום”, whose letters are stored in
+    // columns 0 to 3 and displayed in columns 3 to 0. Row 2 starts with “אבג”, stored in
+    // columns 0 to 2 and displayed in columns 2 to 0.
+    private func screen() -> VT100Screen {
+        let screen = makeScreen()
+        feed(screen, goto(1, 1) + "abcdef")
+        feed(screen, goto(2, 1) + "\u{05E9}\u{05DC}\u{05D5}\u{05DD}")
+        feed(screen, goto(3, 1) + "\u{05D0}\u{05D1}\u{05D2}")
+        return screen
+    }
+
+    private func lut(_ screen: VT100Screen, row: Int32) -> [Int32] {
+        guard let info = BidiDisplayInfoObjc(screen.screenCharArray(forLine: row)) else {
+            XCTFail("row \(row) has no right-to-left text")
+            return []
+        }
+        return (0..<Int(info.numberOfCells)).map { info.lut[$0] }
+    }
+
+    // The cursor is on “ל”, stored in column 1 and displayed in column 2. Displayed left of it is
+    // “ו” (stored in column 2), right of it “ש” (stored in column 0), above it “c” and below it
+    // “א” (stored in column 0 of its row).
+    func testNeighborsAreTheCellsDisplayedAroundTheCursor() {
+        let screen = screen()
+        XCTAssertEqual(lut(screen, row: 1), [3, 2, 1, 0], "the cursor's row is not displayed as expected")
+        XCTAssertEqual(lut(screen, row: 2), [2, 1, 0], "the row below is not displayed as expected")
+        var options = Options(smartCursorColor: true)
+        options.bidi = true
+        options.cursorColumn = 1
+        let prepared = prepare(screen, cursor: .block, images: false, options: options)
+        prepared.helper.configureForOffscreenRendering(withFrame: prepared.frame, visibleRect: prepared.visibleRect)
+        let n = prepared.helper.cursorNeighbors()
+        XCTAssertEqual(n.chars.1.0.code, 0x05D5, "left")
+        XCTAssertEqual(n.chars.1.2.code, 0x05E9, "right")
+        XCTAssertEqual(n.chars.0.1.code, UInt16(UInt8(ascii: "c")), "above")
+        XCTAssertEqual(n.chars.2.1.code, 0x05D0, "below")
+        withExtendedLifetime(prepared.delegate) {}
+    }
+}

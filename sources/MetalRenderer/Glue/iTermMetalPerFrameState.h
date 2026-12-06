@@ -17,6 +17,7 @@ NS_ASSUME_NONNULL_BEGIN
 @class VT100Screen;
 @class iTermAttributedStringBuilder;
 @class iTermColorMap;
+@class iTermBidiDisplayInfo;
 @class iTermExternalAttribute;
 @class iTermFontTable;
 @class iTermImageWrapper;
@@ -78,19 +79,23 @@ int iTermGetMetalBackgroundColors(iTermMetalPerFrameState *self,
                                   iTermBidiDisplayInfo *_Nullable bidiInfo,
                                   iTermLineAttribute lineAttribute);
 
-// The cells around the cursor that Smart Cursor Color contrasts with. `visibleCoord` is the
-// cursor's logical column and its row counted from the first visible row, as the cursor info
-// holds it. `firstVisibleScreenRow` is the screen row of the first visible row, which is
-// negative while the view is scrolled back into the scrollback. `lineForVisibleRow` returns the
-// line of a visible row from 0 to numberOfVisibleRows - 1, and `externalAttributesForVisibleRow`
-// its external attributes, which give the neighbors with a dual-mode background the variant for
-// the current appearance (dark when `darkMode` is YES). Exposed for testing.
+// The cells drawn around the cursor that Smart Cursor Color contrasts with. `visibleCoord` is the
+// cursor's logical column and its row counted from the first visible row. `visualColumn` is the
+// column where the cursor is drawn. `firstVisibleScreenRow` is the screen row of the first
+// visible row, which is negative while the view is scrolled back into the scrollback.
+// `lineForVisibleRow` returns the cells of a visible row, from 0 to numberOfVisibleRows - 1.
+// `externalAttributesForVisibleRow` returns that row's external attributes, used to give a
+// neighbor with a dual-mode background its variant for the current appearance (dark when
+// `darkMode` is YES). `bidiInfoForVisibleRow` returns the row's bidi information when its cells
+// are reordered for display. Exposed for testing.
 iTermCursorNeighbors iTermMetalCursorNeighbors(VT100GridCoord visibleCoord,
+                                               int visualColumn,
                                                int firstVisibleScreenRow,
                                                VT100GridSize gridSize,
                                                int numberOfVisibleRows,
                                                BOOL darkMode,
                                                const screen_char_t *(^NS_NOESCAPE lineForVisibleRow)(int),
-                                               id<iTermExternalAttributeIndexReading> _Nullable (^NS_NOESCAPE _Nullable externalAttributesForVisibleRow)(int));
+                                               id<iTermExternalAttributeIndexReading> _Nullable (^NS_NOESCAPE _Nullable externalAttributesForVisibleRow)(int),
+                                               iTermBidiDisplayInfo * _Nullable (^NS_NOESCAPE _Nullable bidiInfoForVisibleRow)(int));
 
 NS_ASSUME_NONNULL_END

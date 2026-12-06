@@ -2893,6 +2893,7 @@ static int iTermEmitGlyphsAndSetAttributes(iTermMetalPerFrameState *self,
 
 - (iTermCursorNeighbors)cursorNeighbors {
     return iTermMetalCursorNeighbors(VT100GridCoordMake(_cursorLogicalColumn, _cursorInfo.coord.y),
+                                     _cursorInfo.coord.x,
                                      _visibleRange.start.y - _numberOfScrollbackLines,
                                      _configuration->_gridSize,
                                      (int)_rows.count,
@@ -2902,6 +2903,9 @@ static int iTermEmitGlyphsAndSetAttributes(iTermMetalPerFrameState *self,
     },
                                      ^id<iTermExternalAttributeIndexReading>(int i) {
         return self->_rows[i]->_eaIndex;
+    },
+                                     ^iTermBidiDisplayInfo *(int i) {
+        return self->_rows[i]->_screenCharLine.bidiInfo;
     });
 }
 
@@ -3060,17 +3064,20 @@ static int iTermEmitGlyphsAndSetAttributes(iTermMetalPerFrameState *self,
 NS_ASSUME_NONNULL_END
 
 iTermCursorNeighbors iTermMetalCursorNeighbors(VT100GridCoord visibleCoord,
+                                               int visualColumn,
                                                int firstVisibleScreenRow,
                                                VT100GridSize gridSize,
                                                int numberOfVisibleRows,
                                                BOOL darkMode,
                                                const screen_char_t *(^NS_NOESCAPE lineForVisibleRow)(int),
-                                               id<iTermExternalAttributeIndexReading> _Nullable (^NS_NOESCAPE _Nullable externalAttributesForVisibleRow)(int)) {
+                                               id<iTermExternalAttributeIndexReading> _Nullable (^NS_NOESCAPE _Nullable externalAttributesForVisibleRow)(int),
+                                               iTermBidiDisplayInfo * _Nullable (^NS_NOESCAPE _Nullable bidiInfoForVisibleRow)(int)) {
     // The neighbors are found by screen row, as the legacy renderer finds them, so that rows
     // outside the screen (the scrollback) are not read. Each screen row is then looked up among
     // the visible rows.
     const VT100GridCoord screenCoord = VT100GridCoordMake(visibleCoord.x, visibleCoord.y + firstVisibleScreenRow);
     return [iTermSmartCursorColor neighborsForCursorAtCoord:screenCoord
+                                               visualColumn:visualColumn
                                                    gridSize:gridSize
                                                    darkMode:darkMode
                                                  lineSource:^const screen_char_t *(int y) {
@@ -3083,5 +3090,9 @@ iTermCursorNeighbors iTermMetalCursorNeighbors(VT100GridCoord visibleCoord,
                                    externalAttributesSource:^id<iTermExternalAttributeIndexReading>(int y) {
         // Only rows the line source returned are asked for, so y is a visible row.
         return externalAttributesForVisibleRow ? externalAttributesForVisibleRow(y - firstVisibleScreenRow) : nil;
+    }
+                                             bidiInfoSource:^iTermBidiDisplayInfo *(int y) {
+        // Only rows the line source returned are asked for, so y is a visible row.
+        return bidiInfoForVisibleRow ? bidiInfoForVisibleRow(y - firstVisibleScreenRow) : nil;
     }];
 }

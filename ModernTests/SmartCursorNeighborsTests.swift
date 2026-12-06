@@ -4,7 +4,7 @@
 //
 //  Smart Cursor Color picks the cursor's color to contrast with the backgrounds of the four
 //  cells around the cursor: above, left, right and below. Both renderers get those cells from
-//  +[iTermSmartCursorColor neighborsForCursorAtCoord:gridSize:darkMode:lineSource:externalAttributesSource:].
+//  +[iTermSmartCursorColor neighborsForCursorAtCoord:visualColumn:gridSize:darkMode:lineSource:externalAttributesSource:bidiInfoSource:].
 //
 
 import XCTest
@@ -34,12 +34,14 @@ final class SmartCursorNeighborsTests: XCTestCase {
             pointers.forEach { $0.deallocate() }
         }
         return iTermSmartCursorColor.neighbors(cursorCoord: coord,
+                                               visualColumn: coord.x,
                                                gridSize: VT100GridSize(width: Int32(grid[0].count), height: Int32(grid.count)),
                                                darkMode: false,
                                                lineSource: { y in
             UnsafePointer(pointers[Int(y)])
         },
-                                               externalAttributesSource: nil)
+                                               externalAttributesSource: nil,
+                                               bidiInfoSource: nil)
     }
 
     private func valid(_ n: iTermCursorNeighbors, _ y: Int, _ x: Int) -> Bool {
