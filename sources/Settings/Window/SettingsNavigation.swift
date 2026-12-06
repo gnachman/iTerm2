@@ -18,7 +18,7 @@ enum SettingsNavigation {
             .page(GeneralMagicPage.self),
             .category("general.ai", LocalizedStringResource("Settings.Navigation.General.AI", defaultValue: "AI", comment: "Title of General › AI in the Settings sidebar"), [
                 classic("general.ai.general", LocalizedStringResource("Settings.Navigation.General.AI.General", defaultValue: "General", comment: "Title of General › AI › General in the Settings sidebar"), .setting("AI Safety Check")),
-                classic("general.ai.prompts", LocalizedStringResource("Settings.Navigation.General.AI.Prompts", defaultValue: "Prompts", comment: "Title of General › AI › Prompts in the Settings sidebar"), .setting("NoUserDefaultAIPromptPlaceholder")),
+                .page(AIPromptsPage.self),
                 .page(AIFeaturesPage.self),
             ]),
             .page(GeneralSoftwareUpdatePage.self),

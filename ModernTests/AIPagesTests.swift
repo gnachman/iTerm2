@@ -10,7 +10,7 @@ import XCTest
 
 final class AIPagesTests: XCTestCase {
     func testPagesValidate() {
-        for page in [AIFeaturesPage()] as [SettingsPage] {
+        for page in [AIFeaturesPage(), AIPromptsPage()] as [SettingsPage] {
             XCTAssertEqual(page.define().validate(), [], "\(type(of: page))")
         }
     }
@@ -32,5 +32,29 @@ final class AIPagesTests: XCTestCase {
         XCTAssertEqual(context.values[runCommands] as? Int, 1)
         let check = try XCTUnwrap(form.control(for: checkState) as? NSPopUpButton)
         XCTAssertEqual(check.item(at: 1)?.title, "Provide Automatically")
+    }
+
+    /// Every prompt is in the menu, by its tag, and choosing one shows it.
+    func testPromptEditorShowsTheChosenPrompt() {
+        let editor = AIPromptEditor()
+        XCTAssertEqual(editor.selector.itemArray.filter { !$0.isSeparatorItem }.map(\.tag), Array(0...9))
+        XCTAssertEqual(editor.textView.string, iTermPreferences.string(forKey: kPreferenceKeyAIPrompt) ?? "")
+        editor.selector.selectItem(withTag: Int(iTermAIPrompt.chatIcon.rawValue))
+        _ = editor.selector.target?.perform(editor.selector.action, with: editor.selector)
+        XCTAssertEqual(editor.textView.string, iTermPreferences.string(forKey: kPreferenceKeyAIPromptChatIcon) ?? "")
+    }
+
+    /// The prompt can be edited only while AI may be used.
+    func testPromptIsEditableOnlyWhenAIIsAllowed() throws {
+        let context = FakeSettingsConditionContext()
+        let form = SettingsFormRenderer(context: context).render(AIPromptsPage().define())
+        form.refresh(in: context)
+        let editor = try XCTUnwrap(form.control(forNodeIdentifier: "general.ai.prompts.editor") as? AIPromptEditor)
+        XCTAssertFalse(editor.textView.isEditable)
+        XCTAssertFalse(editor.reset.isEnabled)
+        XCTAssertTrue(editor.selector.isEnabled, "Prompts can still be read")
+        context.states = [AIPluginStatus.aiAllowed]
+        form.refresh(in: context)
+        XCTAssertTrue(editor.textView.isEditable)
     }
 }

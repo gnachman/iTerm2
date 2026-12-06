@@ -54,6 +54,7 @@ enum SettingsPageCatalog {
         GeneralSettingsPage.self,
         KeysHotkeyPage.self,
         AIFeaturesPage.self,
+        AIPromptsPage.self,
     ]
 
     static func page(identifier: String) -> SettingsPage.Type? {
