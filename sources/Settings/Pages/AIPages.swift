@@ -417,3 +417,362 @@ final class AIPromptEditor: NSView, SettingsFormCustomView, NSTextViewDelegate {
         sender.it_showInformativeMessage(withMarkdown: text)
     }
 }
+
+/// General › AI › General: the AI plugin, consent, the default model for new chats, model
+/// updates, the timeout, safety checks and API keys.
+final class AIGeneralPage: SettingsPage {
+    static let identifier = "general.ai.general"
+    static let title = LocalizedStringResource("Settings.Navigation.General.AI.General",
+                                               defaultValue: "General",
+                                               comment: "Title of General › AI › General in the Settings sidebar")
+    static let scope = SettingReference.Scope.global
+
+    /// Generative AI isn't turned off by an administrator (an advanced setting).
+    static let generativeAIAllowed: SettingsStateID = {
+        let id = SettingsStateID("general.ai.generativeAIAllowed")
+        SettingsStateRegistry.shared.register(SettingsStateSource(id: id, read: {
+            iTermAdvancedSettingsModel.generativeAIAllowed()
+        }, changes: []))
+        return id
+    }()
+
+    /// The built-in Ollama vendor is the default, so its Regular and Budget model menus show in
+    /// place of the API key hint.
+    static let ollamaIsDefault: SettingsStateID = {
+        let id = SettingsStateID("general.ai.ollamaIsDefault")
+        SettingsStateRegistry.shared.register(SettingsStateSource(id: id, read: {
+            AIModelSettings.shared.defaultIsOllamaVendor
+        }, changes: [AIModelSettings.didChange]))
+        return id
+    }()
+
+    /// The local Ollama server's models have been found.
+    static let ollamaHasModels: SettingsStateID = {
+        let id = SettingsStateID("general.ai.ollamaHasModels")
+        SettingsStateRegistry.shared.register(SettingsStateSource(id: id, read: {
+            !LLMMetadata.discoveredOllamaModelNames().isEmpty
+        }, changes: [OllamaModelCache.didChangeNotification]))
+        return id
+    }()
+
+    /// What the default model's menu and hint show.
+    private static let modelSettings: [SettingReference] = [
+        SettingReference(GlobalKey<String>.aiModel),
+        SettingReference(GlobalKey<Bool>.useRecommendedAIModel),
+        SettingReference(GlobalKey<Int>.aiVendor),
+        SettingReference(GlobalKey<[Any]>.aiManualModelConfigurations),
+    ]
+
+    /// Kept while its sheet is up.
+    private var manualModels: ManualAIModelsCoordinator?
+
+    init() {}
+
+    func pageWillAppear(context: PageContext) {
+        AIPluginStatus.shared.startWatching()
+    }
+
+    func pageWillDisappear(context: PageContext) {
+        AIPluginStatus.shared.stopWatching()
+    }
+
+    /// The local Ollama server's models, for its Regular and Budget model menus.
+    private static func ollamaItems(sameAsRegular: Bool) -> [SettingsPopupItem] {
+        let names = LLMMetadata.discoveredOllamaModelNames()
+        guard !names.isEmpty else {
+            // Still looking, or the server isn't running; refilled when models are found.
+            return [.item(LocalizedStringResource("Settings.AI.General.OllamaNoModels",
+                                                  defaultValue: "No models found (is Ollama running?)",
+                                                  comment: "Disabled popup item shown when no Ollama models have been discovered for the Regular/Budget pickers"),
+                          tag: 0)]
+        }
+        let first: [SettingsPopupItem] = sameAsRegular
+            ? [.item(LocalizedStringResource("Settings.AI.General.OllamaSameAsRegular",
+                                             defaultValue: "Same as regular model",
+                                             comment: "Budget-model popup choice meaning reuse the regular model"),
+                     tag: 0)]
+            : []
+        let offset = first.count
+        return first + names.enumerated().map { .item(verbatim: $1, tag: $0 + offset) }
+    }
+
+    func define() -> [SettingsNode] {
+        let allowed = SettingsCondition.state(AIPluginStatus.aiAllowed)
+        let ollama = SettingsCondition.state(Self.ollamaIsDefault)
+        let rebuildModels = [AIModelSettings.didChange, OllamaModelCache.didChangeNotification]
+        return [
+            .section(LocalizedStringResource("Settings.AI.General.Plugin",
+                                             defaultValue: "Plugin",
+                                             comment: "Header of the AI plugin's status"), [
+                .label(LocalizedStringResource("Settings.AI.General.PluginNote",
+                                               defaultValue: "To ensure privacy, the AI features in iTerm2 require the installation of a plugin.",
+                                               comment: "Explains why AI needs a plugin")),
+                .custom(id: "general.ai.pluginStatus") { _ in AIPluginStatusView() },
+            ]),
+            .section(LocalizedStringResource("Settings.AI.General.Consent",
+                                             defaultValue: "Consent",
+                                             comment: "Header of the setting that turns on generative AI"), [
+                // Kept in secure user defaults, so changing it may ask for an administrator's
+                // password.
+                .checkbox(LocalizedStringResource("Settings.AI.General.EnableAI",
+                                                  defaultValue: "Enable generative AI features",
+                                                  comment: "Checkbox: iTerm2's AI features may be used"),
+                          synthetic: "Enable AI",
+                          get: { _ in iTermSecureUserDefaults.instance.enableAI },
+                          set: { _, on in
+                              DLog("set enableAI<-\(on)")
+                              iTermSecureUserDefaults.instance.enableAI = on
+                              NotificationCenter.default.post(name: AIPluginStatus.didChange, object: nil)
+                          })
+                    .enabled(when: .state(Self.generativeAIAllowed)),
+                .label(LocalizedStringResource("Settings.AI.General.NoThirdParties",
+                                               defaultValue: "No data is sent to third parties without your explicit permission.",
+                                               comment: "Assurance about AI and privacy")),
+                .label(LocalizedStringResource("Settings.AI.General.AlwaysPrompted",
+                                               defaultValue: "You will always be prompted before data is shared.",
+                                               comment: "Assurance about AI and privacy")),
+            ]),
+            .section(LocalizedStringResource("Settings.AI.General.Model",
+                                             defaultValue: "Model",
+                                             comment: "Header of the default AI model settings"), [
+                .row(LocalizedStringResource("Settings.AI.General.AIModel",
+                                             defaultValue: "AI Model:",
+                                             comment: "Label of the default model for new AI chats"), [
+                    .popup(synthetic: "AiModel", .lazy(rebuildOn: rebuildModels) { _ in
+                        AIModelSettings.shared.defaultModelMenuItems.enumerated().flatMap { index, item -> [SettingsPopupItem] in
+                            (item.startsGroup ? [.separator] : []) + [.item(verbatim: item.title, tag: index)]
+                        }
+                    }, get: { _ in
+                        // The stored default, or the first item while it has none (a discovered
+                        // model that's missing for the moment), without storing that.
+                        let settings = AIModelSettings.shared
+                        return settings.defaultModelMenuItems.firstIndex { $0.identifier == settings.selectedIdentifier } ?? 0
+                    }, set: { context, tag in
+                        let items = AIModelSettings.shared.defaultModelMenuItems
+                        guard tag >= 0, tag < items.count else {
+                            return
+                        }
+                        AISettingsActions.chooseDefaultModel(identifier: items[tag].identifier, window: context.window)
+                    })
+                    .edits(Self.modelSettings),
+                    .button(LocalizedStringResource("Settings.AI.General.ManageModels",
+                                                    defaultValue: "Manage AI Models…",
+                                                    comment: "Button that shows the manually configured AI models"),
+                            id: "general.ai.manageModels") { [weak self] context in
+                        let coordinator = ManualAIModelsCoordinator()
+                        self?.manualModels = coordinator
+                        coordinator.present(in: context.window) { [weak self] in
+                            self?.manualModels = nil
+                        }
+                    },
+                ])
+                .enabled(when: allowed),
+                .custom(id: "general.ai.keyHint", edits: Self.modelSettings) { _ in AIKeyHintLabel() }
+                    .visible(when: !ollama)
+                    .attachedToPreviousRow(),
+                .row(LocalizedStringResource("Settings.AI.General.OllamaRegular",
+                                             defaultValue: "Regular:",
+                                             comment: "Label of the Ollama model used for most AI requests"),
+                     .popup(synthetic: "AIOllamaRegularModel",
+                            .lazy(rebuildOn: [OllamaModelCache.didChangeNotification]) { _ in Self.ollamaItems(sameAsRegular: false) },
+                            get: { _ in
+                                let names = LLMMetadata.discoveredOllamaModelNames()
+                                // Unset or gone: the first, as requests resolve it.
+                                return names.firstIndex(of: iTermPreferences.string(forKey: kPreferenceKeyAIOllamaRegularModel) ?? "") ?? 0
+                            }, set: { context, tag in
+                                let names = LLMMetadata.discoveredOllamaModelNames()
+                                if tag >= 0, tag < names.count {
+                                    context.set(names[tag], for: SettingReference(GlobalKey<String>.aiOllamaRegularModel))
+                                }
+                            })
+                        .edits([SettingReference(GlobalKey<String>.aiOllamaRegularModel)])
+                        .enabled(when: allowed && .state(Self.ollamaHasModels)))
+                    .visible(when: ollama),
+                .row(LocalizedStringResource("Settings.AI.General.OllamaBudget",
+                                             defaultValue: "Budget:",
+                                             comment: "Label of the Ollama model used for simple, cheap AI requests"),
+                     .popup(synthetic: "AIOllamaEconomyModel",
+                            .lazy(rebuildOn: [OllamaModelCache.didChangeNotification]) { _ in Self.ollamaItems(sameAsRegular: true) },
+                            get: { _ in
+                                let names = LLMMetadata.discoveredOllamaModelNames()
+                                // 0 is “Same as regular model”, stored as nothing.
+                                return names.firstIndex(of: iTermPreferences.string(forKey: kPreferenceKeyAIOllamaEconomyModel) ?? "").map { $0 + 1 } ?? 0
+                            }, set: { context, tag in
+                                let names = LLMMetadata.discoveredOllamaModelNames()
+                                let name = tag >= 1 && tag <= names.count ? names[tag - 1] : ""
+                                context.set(name, for: SettingReference(GlobalKey<String>.aiOllamaEconomyModel))
+                            })
+                        .edits([SettingReference(GlobalKey<String>.aiOllamaEconomyModel)])
+                        .enabled(when: allowed && .state(Self.ollamaHasModels)))
+                    .visible(when: ollama),
+                .checkbox(LocalizedStringResource("Settings.AI.General.ZeroDataRetention",
+                                                  defaultValue: "Enable “zero data retention” (send whole conversation every time)",
+                                                  comment: "Checkbox: AI providers keep nothing, so each request sends the whole conversation"),
+                          .aiZeroDataRetention),
+                .checkbox(LocalizedStringResource("Settings.AI.General.UpdateModels",
+                                                  defaultValue: "Automatically update available AI models from live online database",
+                                                  comment: "Checkbox: iTerm2 downloads the latest list of AI models"),
+                          .aiModelUpdatesEnabled)
+                    .onChange { context in
+                        // Checking the box is consent to the download on this Mac, so it isn't
+                        // asked for again. Another Mac syncing this setting still asks.
+                        if context.value(of: SettingReference(GlobalKey<Bool>.aiModelUpdatesEnabled)) as? Bool == true {
+                            iTermUserDefaults.aiModelCatalogUpdateConsent = .granted
+                        }
+                    }
+                    .enabled(when: allowed),
+                .buttons([
+                    .button(LocalizedStringResource("Settings.AI.General.UpdateNow",
+                                                    defaultValue: "Update Now",
+                                                    comment: "Button that checks for a newer list of AI models"),
+                            id: "general.ai.updateNow") { context in
+                        AISettingsActions.updateModels(window: context.window) {}
+                    }
+                    .enabled(when: allowed),
+                ]),
+            ]),
+            .section(LocalizedStringResource("Settings.AI.General.Requests",
+                                             defaultValue: "Requests",
+                                             comment: "Header of settings about AI requests"), [
+                .row(LocalizedStringResource("Settings.AI.General.Timeout",
+                                             defaultValue: "Timeout (seconds):",
+                                             comment: "Label of how long to wait for an AI response, in seconds"),
+                     .textField(.aiTimeout, range: 0...Double(Int32.max))),
+                .checkbox(LocalizedStringResource("Settings.AI.General.SafetyCheck",
+                                                  defaultValue: "Use AI to check safety of commands before running them",
+                                                  comment: "Checkbox: the AI checks a command before it's run"),
+                          .aiSafetyCheck)
+                    .onChange { _ in
+                        // A choice made here is never a 3.6 setting to migrate.
+                        iTermMigrationHelper.noteAISafetyCheckChosenByUser()
+                    }
+                    .enabled(when: allowed),
+                .buttons([
+                    .button(LocalizedStringResource("Settings.AI.General.SetAPIKey",
+                                                    defaultValue: "Set API Key…",
+                                                    comment: "Button that asks for AI providers' API keys"),
+                            id: "general.ai.setAPIKey") { context in
+                        AISettingsActions.manageAPIKeys(window: context.window) {
+                            // Reading the keys warmed the cache the hint relies on.
+                            NotificationCenter.default.post(name: AIModelSettings.didChange, object: nil)
+                        }
+                    }
+                    .enabled(when: allowed),
+                ]),
+            ]),
+        ]
+    }
+}
+
+/// The AI plugin's status, with buttons to check it again and to install or reveal it.
+final class AIPluginStatusView: NSView, SettingsFormCustomView {
+    let status = NSTextField(labelWithString: "")
+    let action = NSButton()
+    private let reload = NSButton()
+
+    init() {
+        super.init(frame: .zero)
+        translatesAutoresizingMaskIntoConstraints = false
+        status.lineBreakMode = .byWordWrapping
+        status.maximumNumberOfLines = 0
+        status.setContentHuggingPriority(.init(200), for: .horizontal)
+        status.setContentCompressionResistancePriority(.init(200), for: .horizontal)
+        reload.bezelStyle = .rounded
+        reload.title = "↻"
+        reload.setAccessibilityLabel(String(localized: "Settings.AI.General.CheckPluginAgain",
+                                            defaultValue: "Check the plugin again",
+                                            comment: "VoiceOver name of the button that checks the AI plugin's status again"))
+        reload.toolTip = reload.accessibilityLabel()
+        reload.target = self
+        reload.action = #selector(reloadPlugin(_:))
+        action.bezelStyle = .rounded
+        action.target = self
+        action.action = #selector(performAction(_:))
+        let stack = NSStackView(views: [status, reload, action])
+        stack.orientation = .horizontal
+        stack.alignment = .centerY
+        stack.spacing = 8
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(stack)
+        NSLayoutConstraint.activate([
+            stack.leadingAnchor.constraint(equalTo: leadingAnchor),
+            stack.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor),
+            stack.topAnchor.constraint(equalTo: topAnchor),
+            stack.bottomAnchor.constraint(equalTo: bottomAnchor),
+        ])
+    }
+
+    required init?(coder: NSCoder) {
+        it_fatalError("init(coder:) has not been implemented")
+    }
+
+    func refresh(in context: SettingsNodeContext, enabled: Bool) {
+        let plugin = AIPluginStatus.shared
+        if plugin.checking || !plugin.checked {
+            status.stringValue = String(localized: "GeneralPrefs.CheckingPluginStatus",
+                                        defaultValue: "Checking plugin status…",
+                                        comment: "Status shown while the AI plugin is being validated")
+        } else if let problem = plugin.problem {
+            status.stringValue = problem
+        } else {
+            status.stringValue = String(localized: "GeneralPrefs.PluginInstalledWorking",
+                                        defaultValue: "Plugin installed and working ✅",
+                                        comment: "Status shown when the AI plugin is installed and working")
+        }
+        if plugin.isOK {
+            action.title = String(localized: "GeneralPrefs.RevealInFinder",
+                                  defaultValue: "Reveal in Finder",
+                                  comment: "Title of button that reveals the plugin in Finder")
+            action.isEnabled = true
+        } else {
+            action.title = String(localized: "GeneralPrefs.InstallEllipsis",
+                                  defaultValue: "Install…",
+                                  comment: "Title of button that installs the AI plugin")
+            action.isEnabled = iTermAdvancedSettingsModel.generativeAIAllowed()
+        }
+    }
+
+    @objc private func reloadPlugin(_ sender: Any?) {
+        iTermAITermGatekeeper.reloadPlugin {
+            AIPluginStatus.shared.validate()
+        }
+    }
+
+    @objc private func performAction(_ sender: Any?) {
+        if AIPluginStatus.shared.isOK {
+            AISettingsActions.revealPlugin()
+        } else {
+            AISettingsActions.installPlugin(window: window)
+        }
+    }
+}
+
+/// Which API key authorizes the default model, and whether it's set.
+final class AIKeyHintLabel: NSTextField, SettingsFormCustomView {
+    init() {
+        super.init(frame: .zero)
+        isEditable = false
+        isSelectable = false
+        isBordered = false
+        drawsBackground = false
+        textColor = .secondaryLabelColor
+        lineBreakMode = .byWordWrapping
+        maximumNumberOfLines = 0
+        translatesAutoresizingMaskIntoConstraints = false
+    }
+
+    required init?(coder: NSCoder) {
+        it_fatalError("init(coder:) has not been implemented")
+    }
+
+    func refresh(in context: SettingsNodeContext, enabled: Bool) {
+        let settings = AIModelSettings.shared
+        let items = settings.defaultModelMenuItems
+        // The item the menu shows: the stored default, or the first while it has none.
+        let identifier = items.contains { $0.identifier == settings.selectedIdentifier }
+            ? settings.selectedIdentifier
+            : items.first?.identifier
+        stringValue = AISettingsActions.keyHint(forIdentifier: identifier) ?? ""
+        toolTip = stringValue
+    }
+}

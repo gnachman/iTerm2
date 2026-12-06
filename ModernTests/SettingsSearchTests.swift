@@ -240,12 +240,17 @@ final class SettingsSearchTests: XCTestCase {
                                                   key: GlobalKey<Bool>.focusFollowsMouse.name,
                                                   bindingIdentifier: GlobalKey<Bool>.focusFollowsMouse.name)
     // A page that's still classic.
+    // Every page is in the new window now, so a classic page of the tests' own.
     private let classicResult = SettingsSearchResult(title: "Use AI to check safety of commands",
-                                                     identifierPath: ["general", "general.ai", "general.ai.general"],
+                                                     identifierPath: ["test.classic"],
                                                      key: "AI Safety Check")
+    private let classicPlace = SettingsCategory(identifier: "test.classic",
+                                                title: LocalizedStringResource(stringLiteral: "Classic Test"),
+                                                content: .classic(.setting("AI Safety Check")),
+                                                icon: nil)
 
     private func makeController(_ search: FakeSearch) -> SettingsWindowController {
-        let controller = SettingsWindowController(tree: SettingsNavigation.tree, persistent: false, search: search)
+        let controller = SettingsWindowController(tree: SettingsNavigation.tree + [classicPlace], persistent: false, search: search)
         controller.select(identifierPath: ["appearance", "appearance.tabs"])
         return controller
     }
@@ -264,7 +269,7 @@ final class SettingsSearchTests: XCTestCase {
         XCTAssertEqual(sidebar.results.results, [pageResult, classicResult])
         XCTAssertFalse(sidebar.results.isShowingNoResults)
         XCTAssertEqual(sidebar.results.path(of: pageResult), "Pointer › General")
-        XCTAssertEqual(sidebar.results.path(of: classicResult), "General › AI › General")
+        XCTAssertEqual(sidebar.results.path(of: classicResult), "Classic Test")
         // Nothing is chosen until the user chooses.
         XCTAssertEqual(controller.selectedPlace?.identifier, "appearance.tabs")
 
@@ -309,7 +314,7 @@ final class SettingsSearchTests: XCTestCase {
         controller.openClassic = { opened.append($0) }
         controller.sidebar.setQuery("safety")
         controller.sidebar.results.choose(row: 1)
-        XCTAssertEqual(controller.selectedPlace?.identifier, "general.ai.general")
+        XCTAssertEqual(controller.selectedPlace?.identifier, "test.classic")
         let placeholder = try XCTUnwrap(controller.content.shown as? SettingsPlaceholderViewController)
         _ = placeholder.view
         placeholder.button?.performClick(nil)
@@ -324,9 +329,9 @@ final class SettingsSearchTests: XCTestCase {
         sidebar.results.choose(row: 1)
         sidebar.setQuery("")
         XCTAssertTrue(sidebar.results.view.isHidden)
-        XCTAssertEqual(sidebar.selectedPath, ["general", "general.ai", "general.ai.general"])
-        XCTAssertTrue(sidebar.rows.contains("    general.ai.features"))
-        XCTAssertEqual(controller.selectedPlace?.identifier, "general.ai.general")
+        XCTAssertEqual(sidebar.selectedPath, ["test.classic"])
+        XCTAssertTrue(sidebar.rows.contains("test.classic"))
+        XCTAssertEqual(controller.selectedPlace?.identifier, "test.classic")
     }
 
     func testReturnInTheSearchFieldChoosesTheFirstResult() {

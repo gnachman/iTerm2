@@ -10,7 +10,7 @@ import XCTest
 
 final class AIPagesTests: XCTestCase {
     func testPagesValidate() {
-        for page in [AIFeaturesPage(), AIPromptsPage()] as [SettingsPage] {
+        for page in [AIFeaturesPage(), AIPromptsPage(), AIGeneralPage()] as [SettingsPage] {
             XCTAssertEqual(page.define().validate(), [], "\(type(of: page))")
         }
     }

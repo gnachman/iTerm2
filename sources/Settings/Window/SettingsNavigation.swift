@@ -17,7 +17,7 @@ enum SettingsNavigation {
             .page(GeneralClosingPage.self),
             .page(GeneralMagicPage.self),
             .category("general.ai", LocalizedStringResource("Settings.Navigation.General.AI", defaultValue: "AI", comment: "Title of General › AI in the Settings sidebar"), [
-                classic("general.ai.general", LocalizedStringResource("Settings.Navigation.General.AI.General", defaultValue: "General", comment: "Title of General › AI › General in the Settings sidebar"), .setting("AI Safety Check")),
+                .page(AIGeneralPage.self),
                 .page(AIPromptsPage.self),
                 .page(AIFeaturesPage.self),
             ]),
@@ -108,11 +108,5 @@ enum SettingsNavigation {
         ProfilesSmartSelectionPage.identifier: .textCursor,
     ]
 
-    /// A place under Profiles is found by a setting every profile type it's for has (so the
-    /// classic window doesn't switch to another profile to show it); SettingsSearchTests checks.
-    private static func classic(_ identifier: String, _ title: LocalizedStringResource,
-                                _ location: SettingsClassicLocation, icon: SFSymbol? = nil) -> SettingsCategory {
-        SettingsCategory(identifier: identifier, title: title, content: .classic(location), icon: icon)
-    }
 
 }
