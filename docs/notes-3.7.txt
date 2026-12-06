@@ -973,3 +973,7 @@ Bug Fixes:
   API’s information about that prompt said the
   prompt reached into the command, and folding
   that command left some of its rows showing.
+- Annotations on the screen were not shown
+  after restoring a session that was saved
+  while a full-screen program such as vim was
+  running, even once the program had exited.

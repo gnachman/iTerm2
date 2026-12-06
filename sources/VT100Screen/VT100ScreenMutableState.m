@@ -5174,6 +5174,18 @@ localityVerified:(BOOL)localityVerified
                                            ofType:type
                                            onLine:line];
         } name:@"swap onscreen interval tree objects 1"];
+
+        // An annotation that a restored session kept off screen was not given a view, so the
+        // delegate is asked to make one now that it is shown. An annotation that already has a
+        // view has that view's controller as its delegate, so it is skipped.
+        id<PTYAnnotationReading> annotation = [PTYAnnotation castFrom:ito.doppelganger];
+        if (annotation) {
+            [self addSideEffect:^(id<VT100ScreenDelegate>  _Nonnull delegate) {
+                if (!annotation.delegate) {
+                    [delegate screenDidAddNote:annotation focus:NO visible:YES];
+                }
+            } name:@"swap onscreen interval tree objects 3"];
+        }
     }
     for (iTermTuple<id<IntervalTreeObject>, Interval *> *tuple in formerlyInPrimary) {
         id<IntervalTreeObject> ito = tuple.firstObject;
