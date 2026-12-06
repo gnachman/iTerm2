@@ -19873,9 +19873,13 @@ static NSString *PTYSessionDECRQCRANoLabel(void) {
 
     // Every key this preset writes goes into
     // _colorKeysToRestoreWithSeparateColorsSetting, so that the last reset puts
-    // it back. A preset that changes the separate colors setting writes the
-    // variants of the other format, which the loop above does not remember;
-    // remember those too, as NSNull where the profile lacks one.
+    // it back, and gets a remembered value if it has none yet: the profile's,
+    // or NSNull where the profile lacks the key. The loop above remembers only
+    // keys the profile has, in the format of the session's current setting, so
+    // this covers the variants of the other format that a preset changing the
+    // setting writes, and keys the profile lacks. A key with no remembered
+    // value would be taken by the last reset for a color the user set after
+    // the preset, and kept.
     const BOOL presetUsesModes = iTermColorPresetHasModes(settings);
     if (!_colorKeysToRestoreWithSeparateColorsSetting) {
         _colorKeysToRestoreWithSeparateColorsSetting = [[NSMutableSet alloc] init];
@@ -19885,9 +19889,7 @@ static NSString *PTYSessionDECRQCRANoLabel(void) {
             continue;
         }
         [_colorKeysToRestoreWithSeparateColorsSetting addObject:key];
-        if (presetUsesModes != currentlyUsesModes) {
-            baselinesToPreserve[key] = _preEscapeSequenceColors[key] ?: (_profile[key] ?: [NSNull null]);
-        }
+        baselinesToPreserve[key] = _preEscapeSequenceColors[key] ?: (_profile[key] ?: [NSNull null]);
     }
 
     [self setColorsFromPresetNamed:name];

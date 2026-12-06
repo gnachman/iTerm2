@@ -76,8 +76,12 @@ final class ColorPresetResetSeparateColorsTests: XCTestCase {
 
     // A new shared profile with separate colors on or off as `separate`
     // says, and a session using it. Every color has its base variant, and
-    // its Light and Dark variants unless `baseOnly`.
-    private func makeSession(separate: Bool, baseOnly: Bool = false, tabColor: Bool = true) -> (String, PTYSession) {
+    // its Light and Dark variants unless `baseOnly`. The colors in
+    // `withoutBaseVariant` have only their Light and Dark variants.
+    private func makeSession(separate: Bool,
+                             baseOnly: Bool = false,
+                             tabColor: Bool = true,
+                             withoutBaseVariant: Set<String> = []) -> (String, PTYSession) {
         var profile = ProfileModel.sharedInstance().defaultBookmark() ?? [:]
         let guid = ProfileModel.freshGuid()!
         profile[KEY_GUID] = guid
@@ -93,6 +97,9 @@ final class ColorPresetResetSeparateColorsTests: XCTestCase {
             } else {
                 profile[lightKey] = ITAddressBookMgr.encode(lightColor(index))
                 profile[darkKey] = ITAddressBookMgr.encode(darkColor(index))
+            }
+            if withoutBaseVariant.contains(key) {
+                profile.removeValue(forKey: key)
             }
         }
         profile[KEY_USE_SEPARATE_COLORS_FOR_LIGHT_AND_DARK_MODE] = separate
@@ -354,6 +361,27 @@ final class ColorPresetResetSeparateColorsTests: XCTestCase {
                                 equals: profileColor(key, separate: false, dark: dark),
                                 "After every reset")
             }
+        }
+    }
+
+    // The first preset turns separate colors off, so the second one, which
+    // has no separate colors either, keeps the session's setting. Only the
+    // second writes the link, badge and cursor guide colors, which the
+    // profile has only in their Light and Dark variants. Once every color a
+    // program can reset has been reset, those colors are the profile's again
+    // and the base variants the second preset wrote are gone.
+    func testResettingEverythingAfterTwoPresetsWhereOnlyTheSecondWritesColorsTheProfileLacks() {
+        let lacking: Set<String> = [KEY_LINK_COLOR, KEY_BADGE_COLOR, KEY_CURSOR_GUIDE_COLOR]
+        let (_, session) = makeSession(separate: true, withoutBaseVariant: lacking)
+        session.screenSelectColorPresetNamed("Dark Background")
+        session.screenSelectColorPresetNamed("Smoooooth")
+        XCTAssertFalse(sessionSeparate(session), "The presets turn separate colors off")
+        XCTAssertNotNil(session.profile?[KEY_LINK_COLOR], "precondition: the second preset writes the link color")
+
+        resetAll(session)
+        assertLooksLikeProfile(session, separate: true, "After every reset")
+        for key in lacking {
+            XCTAssertNil(session.profile?[key], "The base variant the preset wrote for \(key) is gone")
         }
     }
 
