@@ -8637,12 +8637,14 @@ allowDragBeforeMouseDown:(BOOL)allowDragBeforeMouseDown
 
 - (BOOL)mouseHandlerAlternateScrollModeIsEnabled:(PTYMouseHandler *)handler
                                     verticalOnly:(out BOOL *)verticalOnly {
+    // The delegate always sets verticalOnly from the profile's restriction,
+    // which holds whichever setting turned alternate mouse scroll on.
+    const BOOL profileEnablesAlternateMouseScroll = [self.delegate textViewAlternateMouseScroll:verticalOnly];
     if ([iTermAdvancedSettingsModel alternateMouseScroll]) {
         DLog(@"Alternate mouse scroll on because of advanced setting having a non-default value");
-        *verticalOnly = NO;
         return YES;
     }
-    if ([self.delegate textViewAlternateMouseScroll:verticalOnly]) {
+    if (profileEnablesAlternateMouseScroll) {
         return YES;
     }
     return self.dataSource.terminalAlternateScrollMode;

@@ -983,3 +983,10 @@ Bug Fixes:
   it had been closed. It now stays until you
   click or clear it, or its page closes it or
   goes away.
+- With “Restrict alternate mouse scroll to
+  vertical scrolling” on in a profile, sideways
+  trackpad movement in programs like vim still
+  sent left and right arrow keys if you had
+  answered Yes to the offer to make the scroll
+  wheel move the cursor. The restriction now
+  applies then too.
