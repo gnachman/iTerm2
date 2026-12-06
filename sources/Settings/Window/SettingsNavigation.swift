@@ -56,7 +56,7 @@ enum SettingsNavigation {
         .category("keys", LocalizedStringResource("Settings.Navigation.Keys", defaultValue: "Keys", comment: "Title of the Keys category in the Settings sidebar"), icon: .keyboard, [
             .page(KeysKeyBindingsPage.self),
             .page(KeysNavigationShortcutsPage.self),
-            classic("keys.hotkey", LocalizedStringResource("Settings.Navigation.Keys.Hotkey", defaultValue: "Hotkey", comment: "Title of Keys › Hotkey in the Settings sidebar"), .setting("Hotkey")),
+            .page(KeysHotkeyPage.self),
             .page(KeysRemapModifiersPage.self),
             .page(KeysSystemPage.self),
         ]),

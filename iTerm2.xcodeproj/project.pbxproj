@@ -4844,6 +4844,7 @@
 		CDEE15BFBB0B5E3439BA2BFC /* ProfilesTerminalViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1FA1C4F77819682AA7465C0 /* ProfilesTerminalViews.swift */; };
 		CE3AEF383DC80AB7D6F50C83 /* ProfilesGeneralViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25DB8156FB36144B15A01F5C /* ProfilesGeneralViews.swift */; };
 		CE902D9AE7A0A17744578496 /* iTermRecordingProfileSanitizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25F400887FD7A5B23D916AD9 /* iTermRecordingProfileSanitizer.swift */; };
+		CEA1F3C759CA553A1191A2A6 /* KeysHotkeyPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A38A6870259DE747C63865F8 /* KeysHotkeyPage.swift */; };
 		CF138846630690AA6A7BCFD5 /* iTermGitClient.m in Sources */ = {isa = PBXBuildFile; fileRef = A687B66925AD6FF600E0A658 /* iTermGitClient.m */; };
 		D06315E67520C141AF048D7D /* ProfilesSmartSelectionPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F964264B4F707B2A7235424 /* ProfilesSmartSelectionPage.swift */; };
 		D0FFF60F28B20947E4BD8F12 /* TmuxAddress.swift in Sources */ = {isa = PBXBuildFile; fileRef = F30D7F2F2EFCBD6F0ADB7393 /* TmuxAddress.swift */; };
@@ -6447,6 +6448,7 @@
 		A289859EF5CE3EC1C14E85F4 /* OrchestratorDispatcher.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OrchestratorDispatcher.swift; sourceTree = "<group>"; };
 		A2F9C3B6CCF4E64C392DA6F3 /* CompanionChatMuteRegistry.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CompanionChatMuteRegistry.swift; sourceTree = "<group>"; };
 		A30B49BF4023602AF9C339F8 /* InterpolateBuiltInFunction.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = InterpolateBuiltInFunction.swift; sourceTree = "<group>"; };
+		A38A6870259DE747C63865F8 /* KeysHotkeyPage.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KeysHotkeyPage.swift; sourceTree = "<group>"; };
 		A3C1A8905A6728CBE90BCD09 /* CompanionSessionStreamer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CompanionSessionStreamer.swift; sourceTree = "<group>"; };
 		A3DF35BFFD9246A081734F2C /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = Base; path = Base.lproj/iTermPasteSpecialViewController.xib; sourceTree = "<group>"; };
 		A3E936BE5BDA0FCBDA5EC2D5 /* ProfilesWebPage.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ProfilesWebPage.swift; sourceTree = "<group>"; };
@@ -13581,6 +13583,7 @@
 				BE56F709C57F851EBF9A0F1B /* KeysPages.swift */,
 				B5D96668447C67BA9D373421 /* GeneralMagicPage.swift */,
 				4C2069AD14FCE4C2A7B6B03D /* SettingsFolderField.swift */,
+				A38A6870259DE747C63865F8 /* KeysHotkeyPage.swift */,
 			);
 			path = Pages;
 			sourceTree = "<group>";
@@ -21216,6 +21219,7 @@
 				D440A56171B6475CD42DDFD4 /* KeysPages.swift in Sources */,
 				03520C6ACC009E6D2D2A569B /* GeneralMagicPage.swift in Sources */,
 				ACB70BE155D536C9ED3CC5B4 /* SettingsFolderField.swift in Sources */,
+				CEA1F3C759CA553A1191A2A6 /* KeysHotkeyPage.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

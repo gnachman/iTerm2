@@ -217,6 +217,18 @@ final class SettingsWindowController: NSWindowController {
         }
     }
 
+    /// Shows a profile's Keys page and its hotkey window's settings, as Configure… there does.
+    func configureHotkey(profileGuid guid: String) {
+        it_assert(kind == .settings, "Only Settings chooses profiles")
+        content.profileList.select(guid: guid)
+        sidebar.select(identifierPath: ["profiles", "profiles.keys", ProfilesKeysGeneralPage.identifier])
+        guard let page = content.shown as? SettingsPageViewController else {
+            DLog("Profiles › Keys isn't shown")
+            return
+        }
+        HotkeyWindowConfiguration.begin(in: page)
+    }
+
     /// Settings and Edit Session can both be open, and open in the same place at first: moves
     /// this window down and right of `other` if it would cover it.
     func moveAside(from other: NSWindow?) {

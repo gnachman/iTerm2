@@ -109,16 +109,19 @@ final class KeysRemapModifiersPage: SettingsPage {
                     // Remapped keys stand out, as in the classic window.
                     .titleHighlighted(when: !.setting(entry.key, .equals(entry.unremapped))))
             } + [
-                .button(LocalizedStringResource("Settings.Keys.Remap.Reset",
-                                                defaultValue: "Reset to Defaults",
-                                                comment: "Button that puts every modifier key back to itself"),
-                        id: "keys.remap.reset") { context in
-                    for entry in Self.keys {
-                        context.set(entry.unremapped, for: SettingReference(entry.key))
+                // Lined up with the rows' titles, where it's easy to find.
+                .buttons([
+                    .button(LocalizedStringResource("Settings.Keys.Remap.Reset",
+                                                    defaultValue: "Reset to Defaults",
+                                                    comment: "Button that puts every modifier key back to itself"),
+                            id: "keys.remap.reset") { context in
+                        for entry in Self.keys {
+                            context.set(entry.unremapped, for: SettingReference(entry.key))
+                        }
+                        Self.startRemapping(context)
                     }
-                    Self.startRemapping(context)
-                }
-                .enabled(when: !anyRemapped),
+                    .enabled(when: !anyRemapped),
+                ]),
             ]),
             .section([
                 .checkbox(LocalizedStringResource("Settings.Keys.Remap.Globally",

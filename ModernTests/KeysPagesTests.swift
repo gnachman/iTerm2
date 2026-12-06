@@ -17,7 +17,8 @@ final class KeysPagesTests: XCTestCase {
     }
 
     func testPagesValidate() {
-        for page in [KeysNavigationShortcutsPage(), KeysRemapModifiersPage(), KeysSystemPage()] as [SettingsPage] {
+        for page in [KeysNavigationShortcutsPage(), KeysRemapModifiersPage(), KeysSystemPage(),
+                     KeysHotkeyPage()] as [SettingsPage] {
             XCTAssertEqual(page.define().validate(), [], "\(type(of: page))")
         }
     }
@@ -68,5 +69,44 @@ final class KeysPagesTests: XCTestCase {
         context.values[leftControl] = 12
         form.refresh(in: context)
         XCTAssertEqual(title.textColor, NSColor.it_blue())
+    }
+
+    /// Turning the hotkey on with none set gives it ⌥Space, and the recorder shows it.
+    func testEnablingTheHotkeyGivesItOne() throws {
+        let context = FakeSettingsConditionContext()
+        let enabled = SettingReference(GlobalKey<Bool>.hotkey)
+        let character = SettingReference(GlobalKey<Int>.hotkeyChar)
+        context.values[enabled] = false
+        context.values[character] = 0
+        context.values[SettingReference(GlobalKey<Int>.hotkeyCode)] = 0
+        context.values[SettingReference(GlobalKey<Int>.hotkeyModifiers)] = 0
+        let form = SettingsFormRenderer(context: context).render(KeysHotkeyPage().define())
+        form.refresh(in: context)
+        let checkbox = try XCTUnwrap(form.control(for: enabled) as? NSButton)
+        let recorder = try XCTUnwrap(form.control(forNodeIdentifier: "keys.hotkey.shortcut") as? HotkeyRecorderField)
+        XCTAssertFalse(recorder.input.isEnabled)
+        checkbox.performClick(nil)
+        XCTAssertEqual(context.values[character] as? Int, 32)
+        XCTAssertEqual(context.values[SettingReference(GlobalKey<Int>.hotkeyCode)] as? Int, kVK_Space)
+        XCTAssertEqual(context.values[SettingReference(GlobalKey<Int>.hotkeyModifiers)] as? Int,
+                       Int(NSEvent.ModifierFlags.option.rawValue))
+        XCTAssertTrue(recorder.input.isEnabled)
+        XCTAssertTrue(recorder.isAppHotkey)
+        XCTAssertFalse(recorder.input.stringValue.isEmpty)
+    }
+
+    /// The warning that a profile uses the same shortcut shows only then.
+    func testOverloadedShortcutWarning() throws {
+        let context = FakeSettingsConditionContext()
+        context.values[SettingReference(GlobalKey<Bool>.hotkey)] = true
+        context.states = [KeysHotkeyPage.shortcutIsOverloaded]
+        let form = SettingsFormRenderer(context: context).render(KeysHotkeyPage().define())
+        form.refresh(in: context)
+        let recorder = try XCTUnwrap(form.control(forNodeIdentifier: "keys.hotkey.shortcut"))
+        let warning = try XCTUnwrap(recorder.window == nil ? recorder.superview?.superview?.superview?.subviews.lazy.flatMap(\.subviews).compactMap { $0 as? NSTextField }.first { $0.stringValue.contains("A profile also uses") } : nil)
+        XCTAssertFalse(warning.isHiddenOrHasHiddenAncestor)
+        context.states = []
+        form.refresh(in: context)
+        XCTAssertTrue(warning.isHiddenOrHasHiddenAncestor)
     }
 }

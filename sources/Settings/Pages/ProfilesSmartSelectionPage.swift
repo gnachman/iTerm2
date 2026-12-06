@@ -70,13 +70,20 @@ final class SmartSelectionEditor: NSView, SettingsFormCustomView, SettingsFormSt
         heightAnchor.constraint(equalToConstant: panelLayout?.height ?? 0).isActive = true
     }
 
-    /// The height of a scrolling table showing `rows` rows, with its header and border.
+    /// The height of a scrolling table showing its first `rows` rows (which are as tall as
+    /// their rules need), with its header and border.
     private static func height(of scrollView: NSScrollView, rows: Int) -> CGFloat {
         guard let table = scrollView.documentView as? NSTableView else {
             return scrollView.frame.height
         }
         let header = table.headerView?.frame.height ?? 0
-        let rowsHeight = CGFloat(rows) * (table.rowHeight + table.intercellSpacing.height)
+        let count = table.dataSource?.numberOfRows?(in: table) ?? 0
+        let rowsHeight = (0..<rows).reduce(CGFloat(0)) { total, row in
+            // Rows past the last are as tall as the last (or the nominal height, with none).
+            let measured = min(row, count - 1)
+            let height = measured >= 0 ? (table.delegate?.tableView?(table, heightOfRow: measured) ?? table.rowHeight) : table.rowHeight
+            return total + height + table.intercellSpacing.height
+        }
         let content = NSSize(width: scrollView.frame.width, height: header + rowsHeight)
         return NSScrollView.frameSize(forContentSize: content,
                                       horizontalScrollerClass: nil,

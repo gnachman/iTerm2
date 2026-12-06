@@ -196,10 +196,30 @@ final class SettingsRouter: NSObject {
         // Don't load the Settings window just to check whether it's in use: if it was never
         // loaded, it can't be. Loading it needlessly also surfaces a damaged bundle (e.g., after
         // the app was replaced while running) on an unrelated keystroke.
+        // The new window's app hotkey field.
+        if let keyWindow = NSApp.keyWindow, keyWindow === newWindowIfMade?.window,
+           let field = (keyWindow.firstResponder as? NSView)?.superview as? HotkeyRecorderField,
+           field.isAppHotkey {
+            return true
+        }
         guard panel.isWindowLoaded, let window = panel.window, window == NSApp.keyWindow else {
             return false
         }
         return window.firstResponder == panel.hotkeyField()
+    }
+
+    /// Shows a profile's hotkey window settings, as after choosing to configure an existing hotkey
+    /// window profile instead of making another.
+    static func configureHotkey(forProfileGuid guid: String?) {
+        guard let guid, let profile = ProfileModel.sharedInstance().bookmark(withGuid: guid) else {
+            return
+        }
+        guard usesNewWindow else {
+            sharedPanel.configureHotkey(forProfile: profile)
+            return
+        }
+        showSettings()
+        newWindow.configureHotkey(profileGuid: guid)
     }
 
     /// Shows Edit Session for a session's own (divorced) profile. With the new window in use,

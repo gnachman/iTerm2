@@ -39,7 +39,6 @@
 
 // Localization unneeded: a generated profile name that is matched and created by this exact string;
 // localizing it would fork the profile's identity across locales (duplicate profiles per language).
-static NSString *const kHotkeyWindowGeneratedProfileNameKey = @"Hotkey Window";
 static NSString *const kKeyCode0MitigationSuffixGlobal = @"Global";
 
 @interface KeysPreferencesViewController () <iTermKeyMappingViewControllerDelegate>
@@ -87,7 +86,6 @@ static NSString *const kKeyCode0MitigationSuffixGlobal = @"Global";
     // Open Quickly global hotkey
     IBOutlet iTermShortcutInputView *_openQuicklyHotkeyField;
 
-    iTermHotkeyPreferencesWindowController *_hotkeyPanel;
 
     IBOutlet NSTabView *_tabView;
     IBOutlet iTermShortcutInputView *_leader;
@@ -386,112 +384,8 @@ static NSString *const kKeyCode0MitigationSuffixGlobal = @"Global";
 }
 
 - (void)generateHotkeyWindowProfile {
-    NSArray<iTermProfileHotKey *> *profileHotKeys = [[iTermHotKeyController sharedInstance] profileHotKeys];
-    if (profileHotKeys.count > 0) {
-        NSArray<NSString *> *names = [profileHotKeys mapWithBlock:^id(iTermProfileHotKey *profileHotKey) {
-            return [NSString stringWithFormat:@"“%@”", profileHotKey.profile[KEY_NAME]];
-        }];
-        NSString *joinedNames = [names componentsJoinedWithOxfordComma];
-        NSString *namesSentence = nil;
-        // OK goes on to a sheet on the Settings window where a hotkey must be typed.
-        iTermWarningAction *const ok = [iTermWarningAction localOnlyActionWithLabel:iTermLocalizedOK()];
-        NSArray *actions = @[ ok, iTermLocalizedCancel()];
-
-        iTermWarningSelection cancel = kiTermWarningSelection1;
-        iTermWarningSelection edit = kItermWarningSelectionError;
-
-        if (profileHotKeys.count == 1) {
-            namesSentence = [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"KeysPreferences.ExistingHotkeyProfileSingular", nil, [NSBundle mainBundle], @"You already have a Profile with a Hotkey Window named %@", @"Warning when one existing profile already has a hotkey window; %@ is the profile name"), joinedNames];
-            // Configure Existing Profile opens Settings to that profile's hotkey editor.
-            actions = @[ ok, [iTermWarningAction localOnlyActionWithLabel:NSLocalizedStringWithDefaultValue(@"KeysPreferences.ConfigureExistingProfile", nil, [NSBundle mainBundle], @"Configure Existing Profile", @"Button to configure an existing hotkey window profile")], iTermLocalizedCancel()];
-            edit = kiTermWarningSelection1;
-            cancel = kiTermWarningSelection2;
-        } else {
-            namesSentence = [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"KeysPreferences.ExistingHotkeyProfilePlural", nil, [NSBundle mainBundle], @"You already have Profiles with Hotkey Windows named %@", @"Warning when multiple existing profiles already have hotkey windows; %@ is the profile names"), joinedNames];
-        }
-        namesSentence = [namesSentence stringByInsertingTerminalPunctuation:@"."];
-
-        iTermWarningSelection selection = [iTermWarning showWarningWithTitle:[NSString stringWithFormat:@"%@", namesSentence]
-                                                                     actions:actions
-                                                                   accessory:nil
-                                                                  identifier:@"NoSyncSuppressAddAnotherHotkeyProfileWarning"
-                                                                 silenceable:kiTermWarningTypePersistent
-                                                                     heading:NSLocalizedStringWithDefaultValue(@"KeysPreferences.AddAnotherHotkeyProfileHeading", nil, [NSBundle mainBundle], @"Add Another Hotkey Window Profile?", @"Heading asking whether to add another hotkey window profile")
-                                                                      window:self.view.window];
-        if (selection == cancel) {
-            return;
-        } else if (selection == edit) {
-            [[PreferencePanel sharedInstance] configureHotkeyForProfile:[profileHotKeys.firstObject profile]];
-        }
-    }
-    iTermHotkeyPreferencesModel *model = [[iTermHotkeyPreferencesModel alloc] init];
-    _hotkeyPanel = [[iTermHotkeyPreferencesWindowController alloc] init];
-    [_hotkeyPanel setExplanation:NSLocalizedStringWithDefaultValue(@"KeysPreferences.HotkeyPanelExplanation", nil, [NSBundle mainBundle], @"This panel helps you configure a new profile that will be bound to a keystroke you assign. Pressing the hotkey (even when iTerm2 is not active) will toggle a special window.", @"Explanation shown in the hotkey window configuration panel")];
-    _hotkeyPanel.descriptorsInUseByOtherProfiles = [[iTermHotKeyController sharedInstance] descriptorsForProfileHotKeysExcept:nil];
-    _hotkeyPanel.model = model;
-
-    [self.view.window beginSheet:_hotkeyPanel.window completionHandler:^(NSModalResponse returnCode) {
-        if (returnCode == NSModalResponseOK) {
-            if (!model.hotKeyAssigned) {
-                return;
-            }
-            NSMutableDictionary *dict = [[[ProfileModel sharedInstance] defaultBookmark] mutableCopy];
-            dict[KEY_WINDOW_TYPE] = @(WINDOW_TYPE_TOP_PERCENTAGE);
-            dict[KEY_WIDTH_PERCENTAGE] = @100;
-            dict[KEY_HEIGHT_PERCENTAGE] = @-1;
-            dict[KEY_ROWS] = @25;
-            dict[KEY_TRANSPARENCY] = @0.3;
-            dict[KEY_INITIAL_USE_TRANSPARENCY] = @YES;
-            dict[KEY_BLEND] = @0.5;
-            dict[KEY_BLUR_RADIUS] = @2.0;
-            dict[KEY_BLUR] = @YES;
-            dict[KEY_SCREEN] = @-1;
-            dict[KEY_SPACE] = @(iTermProfileJoinsAllSpaces);
-            dict[KEY_SHORTCUT] = @"";
-            NSString *newProfileName = kHotkeyWindowGeneratedProfileNameKey;
-            NSInteger number = 1;
-            while ([[ProfileModel sharedInstance] bookmarkWithName:newProfileName]) {
-                newProfileName = [NSString stringWithFormat:@"%@ (%@)", kHotkeyWindowGeneratedProfileNameKey, @(number)];
-                number++;
-            }
-            dict[KEY_NAME] = newProfileName;
-            dict[KEY_DEFAULT_BOOKMARK] = @"No";
-            dict[KEY_GUID] = [ProfileModel freshGuid];
-
-            // Assign cmd-t to "new tab with profile" with this profile.
-            NSMutableDictionary *keyboardMap = [dict[KEY_KEYBOARD_MAP] ?: @{} mutableCopy];
-            iTermKeyBindingAction *action = [iTermKeyBindingAction withAction:KEY_ACTION_NEW_TAB_WITH_PROFILE
-                                                                    parameter:dict[KEY_GUID]
-                                                                     escaping:iTermSendTextEscapingCommon
-                                                                    applyMode:iTermActionApplyModeCurrentSession];
-            iTermKeystroke *keystroke = [iTermKeystroke withCharacter:'t' modifierFlags:NSEventModifierFlagCommand];
-            keyboardMap[keystroke.serialized] = action.dictionaryValue;
-            dict[KEY_KEYBOARD_MAP] = keyboardMap;
-
-            [dict removeObjectForKey:KEY_TAGS];
-
-            // Copy values from the profile model's generated dictionary.
-            [model.dictionaryValue enumerateKeysAndObjectsUsingBlock:^(NSString *_Nonnull key,
-                                                                       id _Nonnull obj,
-                                                                       BOOL *_Nonnull stop) {
-                [dict setObject:obj forKey:key];
-            }];
-            [[ProfileModel sharedInstance] addBookmark:dict];
-            [[ProfileModel sharedInstance] flush];
-            [[NSNotificationCenter defaultCenter] postNotificationName:kReloadAllProfiles
-                                                                object:nil
-                                                              userInfo:nil];
-            NSString *const heading = NSLocalizedStringWithDefaultValue(@"KeysPreferences.HotkeyConfiguredTitle", nil, [NSBundle mainBundle], @"Hotkey Window Successfully Configured", @"Title shown after successfully configuring a hotkey window profile");
-            NSString *const title = [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"KeysPreferences.HotkeyConfiguredBody", nil, [NSBundle mainBundle], @"A new profile called “%@” was created for you. It is tuned to work well for the Hotkey Window feature and it can be customized in the Profiles tab.", @"Body explaining the newly created hotkey window profile; the placeholder is the profile name"),
-                                     newProfileName];
-            [iTermWarning showWarningWithTitle:title
-                                       actions:@[ iTermLocalizedOK() ]
-                                     accessory:nil
-                                    identifier:nil
-                                   silenceable:kiTermWarningTypePersistent
-                                       heading:heading
-                                        window:nil];
-        }
+    [iTermDedicatedHotkeyWindow createInWindow:self.view.window configureExisting:^(Profile *profile) {
+        [[PreferencePanel sharedInstance] configureHotkeyForProfile:profile];
     }];
 }
 
