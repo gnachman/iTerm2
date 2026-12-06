@@ -328,3 +328,15 @@ Asked in [owner-queue.md](owner-queue.md) Q37.
 | Decision | Reason |
 |---|---|
 | Both renderers draw the images that kitty Unicode placeholder cells show with the images under the text, after the cells' backgrounds and the direct placements with z from -1073741824 to -1, and before the badge, the broadcast stripes, a cursor guide below the text, underline and bar cursors and the text; a block cursor, which kitty draws as the cell's background, is under them. The legacy renderer was changed to do so (it drew them as the cells' characters during the text pass); placeholder images are not sorted among the direct placements. kitty's implementation, not the protocol's specification, gives them z -1 and orders them with direct placements by when each image was sent, so a direct image at z -1 sent after the placeholder image is over it in kitty and under it in iTerm2. This difference is accepted: the usual programs that use placeholders never overlap a direct z -1 image with placeholder cells | The owner, 2026-12-05, offered moving the legacy renderer's placeholder drawing under the text (A) and then sorting placeholder draws at z -1 among the direct draws in both renderers (B): “Do A”, then “Skip B then” |
+
+## 2026-12-05: two kitty upload replies left as they are
+
+| Decision | Reason |
+|---|---|
+| A zlib-compressed PNG (`o=z`, `f=100`) is inflated to whatever size it has and shown; kitty inflates it into a buffer of exactly `S` bytes (102400 when `S` is absent) and refuses it unless `S` is its inflated size. When an ordinary query (`a=q`) supplies the last bytes of an upload that a transmission began, iTerm2 keeps the pixels and draws the image; kitty keeps the image, and places it for an `a=T` first chunk, but keeps no pixels, so it draws nothing. Both are accepted differences from kitty (`kitty/graphics.c`) | Matching kitty would refuse or blank images iTerm2 shows. Asked on 2026-12-05, the owner chose “Leave both (Recommended)” |
+
+## 2026-12-05: kitty images on a width change
+
+| Decision | Reason |
+|---|---|
+| When the window's width changes, every kitty image placement, of either screen, keeps its position relative to the screen's top: an image on the screen keeps its rows and one in the scrollback its distance above the screen, as kitty's `grman_resize` (`kitty/graphics.c`) leaves placements alone on a width change. Images are not moved with their rewrapped text, so they can end up off the text they were placed after, as in kitty. The record of which screen wrote each scrollback line does move with the text, because Unicode placeholder cells are looked up by it | Asked whether images should follow their rewrapped text or keep their screen row as kitty does, the owner answered on 2026-12-05: “Do whatever is simpler”. Keeping the screen-relative position is one shift; following the text needs every placement, and those held by folds and portholes, mapped through the reflow |

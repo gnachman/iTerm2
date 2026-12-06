@@ -990,3 +990,8 @@ Bug Fixes:
   answered Yes to the offer to make the scroll
   wheel move the cursor. The restriction now
   applies then too.
+- When the window’s width changes, kitty
+  graphics images now keep their place on the
+  screen, as in kitty, instead of jumping up or
+  down by the lines the rewrapped text gained or
+  lost above them.

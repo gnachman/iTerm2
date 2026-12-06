@@ -1343,4 +1343,79 @@ final class KittyScreenStateTests: XCTestCase {
         XCTAssertEqual(drawn(screen), [image(1322, rows: -8...(-7))])
         XCTAssertEqual(putReply(screen, 1321), ok(1321))
     }
+
+    // MARK: - Width changes
+
+    // Transmits and displays a 4x2-cell image at the cursor without moving it and without a reply.
+    private func putHere(_ id: Int) -> String {
+        return kitty("a=T,f=32,s=56,v=68,i=\(id),C=1,q=2", payload: Self.fourByTwo)
+    }
+
+    // `count` lines of 30 characters, each ending in a newline, so that each takes two rows on a
+    // screen 20 columns wide.
+    private func longLines(_ count: Int, label: String) -> String {
+        return (0..<count).map { i in
+            let text = "\(label) \(i)"
+            return text + String(repeating: ".", count: 30 - text.count) + "\r\n"
+        }.joined()
+    }
+
+    // Making the window narrower rewraps the lines into more rows, which moves the screen's top
+    // down the scrollback, and making it wider again moves it back. As kitty's grman_resize does
+    // when the width changes, images keep their place relative to the screen: an image on the
+    // screen keeps its rows and one in the scrollback its distance above the screen.
+    func testImagesKeepTheirPlaceOnTheScreenWhenTheWidthChanges() {
+        let screen = makeScreen()
+        feed(screen, longLines(25, label: "history") + "before\r\n" + putHere(1401) + "\n\n\n" +
+             longLines(3, label: "middle") + "second\r\n" + "\u{1b}[5C" + putHere(1402) + "\n\n\nend\r\n" +
+             longLines(12, label: "after"))
+        let before = drawn(screen)
+        XCTAssertEqual(before.count, 2)
+        XCTAssertLessThan(before[0].lastRow, 1, "the first image is in the scrollback")
+        XCTAssertGreaterThan(before[1].firstRow, 0, "the second image is on the screen")
+        XCTAssertEqual(before[1].firstColumn, 6)
+        let top = screenTop(screen)
+        screen.size = VT100GridSizeMake(20, 20)
+        XCTAssertGreaterThan(screenTop(screen), top, "the screen's top moved")
+        XCTAssertEqual(drawn(screen), before, "narrower")
+        screen.size = VT100GridSizeMake(40, 20)
+        XCTAssertEqual(drawn(screen), before, "wider again")
+    }
+
+    // While the alternate screen is shown, a width change rewraps the scrollback above it and
+    // moves the screen's top. The alternate screen's image keeps its row of the screen, and the
+    // main screen's image in the scrollback keeps its distance above the screen.
+    func testAlternateScreenImagesKeepTheirPlaceOnTheScreenWhenTheWidthChanges() {
+        let screen = makeScreen()
+        feed(screen, longLines(5, label: "history") + "before\r\n" + putHere(1404) + "\n\n\n" +
+             longLines(30, label: "more"))
+        feed(screen, "\u{1b}[?1049h" + put(1405, row: 5))
+        let before = drawn(screen)
+        XCTAssertEqual(before.map(\.imageID), [1404, 1405])
+        let top = screenTop(screen)
+        screen.size = VT100GridSizeMake(20, 20)
+        XCTAssertNotEqual(screenTop(screen), top, "the screen's top moved")
+        XCTAssertEqual(drawn(screen), before)
+    }
+
+    // After leaving the alternate screen, its image in the scrollback keeps its distance above
+    // the screen when the width changes, and its image on the hidden screen is on the same row
+    // when that screen is shown again.
+    func testHiddenAlternateScreenImagesKeepTheirPlaceWhenTheWidthChanges() {
+        let screen = makeScreen { config in
+            config.saveToScrollbackInAlternateScreen = true
+        }
+        feed(screen, longLines(30, label: "history"))
+        feed(screen, "\u{1b}[?47h\u{1b}[20;1Halternate\r\n" + putHere(1406) + "\n\n\n" +
+             longLines(25, label: "more"))
+        feed(screen, put(1407, row: 5) + "\u{1b}[?47l")
+        let before = drawn(screen)
+        XCTAssertEqual(before.map(\.imageID), [1406])
+        let top = screenTop(screen)
+        screen.size = VT100GridSizeMake(20, 20)
+        XCTAssertNotEqual(screenTop(screen), top, "the screen's top moved")
+        XCTAssertEqual(drawn(screen), before)
+        feed(screen, "\u{1b}[?47h")
+        XCTAssertEqual(drawn(screen).filter { $0.imageID == 1407 }, [image(1407, rows: 5...6)])
+    }
 }

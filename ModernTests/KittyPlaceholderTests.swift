@@ -879,6 +879,42 @@ final class KittyPlaceholderTests: XCTestCase {
         XCTAssertEqual(size(screen, 3806, 1), Self.mainSize)
     }
 
+    // The absolute line of the first line that contains `text`, or nil if none does.
+    private func absLine(of text: String, in screen: VT100Screen) -> Int64? {
+        var overflow = Int64(0)
+        screen.performBlock(joinedThreads: { _, mutableState, _ in
+            overflow = mutableState.cumulativeScrollbackOverflow
+        })
+        for line in 0..<(screen.numberOfScrollbackLines() + screen.height())
+        where screen.screenCharArray(forLine: line).stringValueIncludingEmbeddedNulls.contains(text) {
+            return Int64(line) + overflow
+        }
+        return nil
+    }
+
+    // Making the window narrower rewraps the main screen's long lines above the lines the
+    // alternate screen saved into the scrollback, so those lines move down. Their placeholder
+    // cells still name the alternate screen's image, and the main screen's own lines after them
+    // still name the main screen's.
+    func testAlternateScreensLinesInTheScrollbackStayItsAfterAWidthChange() {
+        let screen = makeScreen { config in
+            config.saveToScrollbackInAlternateScreen = true
+        }
+        virtualPlacement(screen, 3809, alternate: false)
+        let longLine = String(repeating: "m", count: 150) + "\r\n"
+        feed(screen, goto(1, 1) + String(repeating: longLine, count: 60) + scroll(44) + "\u{1b}[?1049h")
+        virtualPlacement(screen, 3809, alternate: true)
+        feed(screen, block(20, 1, image: 3809, rows: 1, columns: 2) + goto(20, 10) + "alternate line" + scroll(50))
+        feed(screen, "\u{1b}[?1049l" + block(2, 1, image: 3809) + goto(2, 10) + "main line" + scroll(50))
+        let alternateBefore = absLine(of: "alternate line", in: screen)!
+        XCTAssertEqual(size(screen, 3809, alternateBefore), Self.alternateSize)
+        screen.size = VT100GridSizeMake(100, 44)
+        let alternateAfter = absLine(of: "alternate line", in: screen)!
+        XCTAssertEqual(alternateAfter - alternateBefore, 60, "each long line above it now takes two rows")
+        XCTAssertEqual(size(screen, 3809, alternateAfter), Self.alternateSize)
+        XCTAssertEqual(size(screen, 3809, absLine(of: "main line", in: screen)!), Self.mainSize)
+    }
+
     // A session restored with the alternate screen in use records the lines that screen saves
     // afterwards.
     func testRestoredAlternateScreenRecordsItsLines() {

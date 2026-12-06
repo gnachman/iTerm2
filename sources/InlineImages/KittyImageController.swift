@@ -640,8 +640,9 @@ class KittyImageController: NSObject {
     // recordsScrollbackLinesItWrites): its lines go into the scrollback only when the user asked
     // for it, and every other scrollback line is the main screen's. It lets Unicode placeholder
     // cells on those lines be looked up in the store whose image ids they name. Like the
-    // placements, it moves with lines that are removed or replaced, but not with a reflow of the
-    // text for a new width.
+    // placements, it moves with lines that are removed or replaced. Unlike them, it also moves
+    // with the text when the text is rewrapped for a new width, because Unicode placeholder cells
+    // on a line are looked up by that line.
     private var scrollbackLinesWritten: ScrollbackLineRecord?
 
     // Whether this store records the scrollback lines its screen writes (see
@@ -687,6 +688,67 @@ class KittyImageController: NSObject {
         }
         record.open(at: newTop)
         scrollbackLinesWritten = record
+    }
+
+    // MARK: - Width changes
+
+    // What reflow(screenTop:converter:) found, for finish(_:newScreenTop:) once the screen's new
+    // top is known.
+    @objc(iTermKittyReflow)
+    final class Reflow: NSObject {
+        // The screen's top before the width changed.
+        fileprivate let oldScreenTop: Int64
+        // The new absolute line of the text that was on the screen's first row.
+        fileprivate let reflowedScreenTop: Int64
+
+        fileprivate init(oldScreenTop: Int64, reflowedScreenTop: Int64) {
+            self.oldScreenTop = oldScreenTop
+            self.reflowedScreenTop = reflowedScreenTop
+        }
+    }
+
+    // Called while the text is rewrapped for a new width, before the screen's rows are taken back
+    // out of the line buffer. `screenTop` is the absolute line of the screen's first row before
+    // the change, and `converter` maps an absolute coordinate of the text before the change to
+    // where that text is after it, returning a coordinate with a negative x or y when the text is
+    // not in the line buffer. The record of the scrollback lines this store's screen wrote labels
+    // text, so it moves with the text.
+    @objc(reflowWithScreenTop:converter:)
+    func reflow(screenTop: Int64, converter: (VT100GridAbsCoord) -> VT100GridAbsCoord) -> Reflow {
+        func mappedLine(_ line: Int64) -> Int64? {
+            let result = converter(VT100GridAbsCoord(x: 0, y: line))
+            return result.x >= 0 && result.y >= 0 ? result.y : nil
+        }
+        let reflowedScreenTop = mappedLine(screenTop) ?? screenTop
+        if var record = scrollbackLinesWritten {
+            record.map { line in
+                mappedLine(line) ?? (line >= screenTop ? line + reflowedScreenTop - screenTop : line)
+            }
+            scrollbackLinesWritten = record
+        }
+        return Reflow(oldScreenTop: screenTop, reflowedScreenTop: reflowedScreenTop)
+    }
+
+    // Called at the end of a width change that reflow(screenTop:converter:) began. `newScreenTop`
+    // is the absolute line of the screen's first row after it. As kitty's grman_resize does when
+    // the width changes, every placement keeps its position relative to the screen's top: those
+    // on the screen keep their rows and those in the scrollback their distance above the screen.
+    // While this store's screen is hidden, its recorded top moves the same way. While this
+    // store's screen is shown, the record of the scrollback lines it wrote is closed at the line
+    // where the old first row's text went and reopened at the new top, because the lines between
+    // came from the other screen or from rewrapping, not from this screen.
+    @objc(finishReflow:newScreenTop:)
+    func finish(_ reflow: Reflow, newScreenTop: Int64) {
+        let delta = newScreenTop - reflow.oldScreenTop
+        if delta != 0, usableCellSize != nil {
+            shift(placements.values.filter { !$0.virtual }.map(\.refId), by: delta)
+            if let hiddenScreenTop {
+                self.hiddenScreenTop = hiddenScreenTop + delta
+            }
+        }
+        if hiddenScreenTop == nil {
+            screenTopMovedWithoutWriting(from: reflow.reflowedScreenTop, to: newScreenTop)
+        }
     }
 
     // Whether any virtual placement is stored.
@@ -5040,6 +5102,18 @@ private struct ScrollbackLineRecord {
         }
         if let openStart {
             self.openStart = min(openStart, line)
+        }
+    }
+
+    // The text was rewrapped and `transform` gives the new absolute line of each old one. It
+    // must keep the order of lines.
+    mutating func map(_ transform: (Int64) -> Int64) {
+        closed = Self.normalized(closed.map { range in
+            let lowerBound = transform(range.lowerBound)
+            return lowerBound..<max(lowerBound, transform(range.upperBound))
+        })
+        if let openStart {
+            self.openStart = transform(openStart)
         }
     }
 
