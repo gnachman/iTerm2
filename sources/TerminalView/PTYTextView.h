@@ -949,6 +949,11 @@ extendResultsAcrossSoftBoundaries:(BOOL)extendResultsAcrossSoftBoundaries;
 - (iTermSelection *)selectionForCommandAndOutputOfMark:(id<VT100ScreenMarkReading>)mark;
 - (void)smearCursorIfNeededWithDrawingHelper:(iTermTextDrawingHelper *)drawingHelper;
 - (void)didFoldOrUnfold;
+
+// Called by the delegate when the terminal enters or leaves the alternate
+// screen.
+- (void)softAlternateScreenModeDidChangeTo:(BOOL)enabled;
+
 - (BOOL)updateMarginColor;
 - (NSRect)configureIndicatorsHelperWithRightMargin:(CGFloat)rightMargin;
 

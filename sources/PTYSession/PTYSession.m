@@ -22009,6 +22009,7 @@ static const NSTimeInterval PTYSessionFocusReportBellSquelchTimeIntervalThreshol
 - (void)screenSoftAlternateScreenModeDidChangeTo:(BOOL)enabled
                                 showingAltScreen:(BOOL)showing {
     _textview.marginColorAllowed = showing;
+    [_textview softAlternateScreenModeDidChangeTo:enabled];
     [self.processInfoProvider setNeedsUpdate:YES];
     [self.tmuxForegroundJobMonitor updateOnce];
     [self.variablesScope setValue:@(showing)

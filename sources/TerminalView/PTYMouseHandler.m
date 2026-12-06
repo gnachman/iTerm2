@@ -1286,6 +1286,12 @@ typedef NS_ENUM(NSUInteger, iTermScrollWheelDisposition) {
     [_altScreenMouseScrollInferrer keyDown:event];
 }
 
+- (void)softAlternateScreenModeDidChangeTo:(BOOL)enabled {
+    if (!enabled) {
+        [_altScreenMouseScrollInferrer reset];
+    }
+}
+
 - (void)selectionScrollWillStart {
     _committedToDrag = YES;
 }

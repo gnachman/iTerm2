@@ -7255,6 +7255,10 @@ extendResultsAcrossSoftBoundaries:(BOOL)extendResultsAcrossSoftBoundaries {
     [self.selection clearSelection];
 }
 
+- (void)softAlternateScreenModeDidChangeTo:(BOOL)enabled {
+    [_mouseHandler softAlternateScreenModeDidChangeTo:enabled];
+}
+
 - (void)updateButtonHover:(NSPoint)locationInWindow pressed:(BOOL)pressed {
     NSPoint point = [self convertPoint:locationInWindow fromView:nil];
     DLog(@"updateHover location=%@ pressed=%@", NSStringFromPoint(locationInWindow), @(pressed));

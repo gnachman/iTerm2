@@ -36,6 +36,14 @@ class iTermAltScreenMouseScrollInferrer: NSObject {
         setState(.initial)
     }
 
+    // Forgets a scroll in progress and, if the user was trying to scroll,
+    // tells the delegate that the user stopped. Called when the terminal
+    // leaves the alternate screen, since scrolls on the main screen never
+    // reach the inferrer and an arrow key there is not an attempt to scroll.
+    @objc func reset() {
+        setState(.initial)
+    }
+
     // Returns the one character of a key event that has the numeric keypad
     // modifier flag and produces exactly one character, as arrow keys do, or
     // 0 for any other event. Callers compare the result with the arrow keys'

@@ -217,6 +217,8 @@ NS_DESIGNATED_INITIALIZER;
 - (void)performBlockWithThreeTouches:(void (^)(void))block;
 - (BOOL)threeFingerTap:(NSEvent *)ev;
 - (void)keyDown:(NSEvent *)event;
+// Tells the handler that the terminal entered or left the alternate screen.
+- (void)softAlternateScreenModeDidChangeTo:(BOOL)enabled;
 - (void)selectionScrollWillStart;
 - (void)didDragSemanticHistory;
 - (BOOL)mouseReportingAllowedForEvent:(nullable NSEvent *)event;

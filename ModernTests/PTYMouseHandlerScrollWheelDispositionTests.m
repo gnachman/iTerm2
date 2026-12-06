@@ -337,6 +337,40 @@ static struct objc_method_description ScrollDispositionFindMethod(Protocol *prot
     XCTAssertEqualObjects(_delegate.stringRequests, @[]);
 }
 
+#pragma mark Leaving the alternate screen
+
+// A program can leave the alternate screen without a key press, for example
+// when it finishes. A scroll made in the program must then be forgotten, so
+// that the up arrow pressed at the shell prompt to recall a command is not
+// taken as an attempt to scroll.
+- (void)testLeavingAlternateScreenForgetsAnEarlierScroll {
+    XCTAssertEqual([self dispositionFor:[self verticalScrollUp]], ScrollDispositionDefault);
+    [_handler softAlternateScreenModeDidChangeTo:NO];
+    _delegate.showingAlternateScreen = NO;
+    [_handler keyDown:[self upArrowKeyDown]];
+    XCTAssertEqualObjects(_delegate.inferredIntents, @[]);
+}
+
+// If the offer is showing when the program leaves the alternate screen, the
+// delegate is told that the user stopped trying, which removes the offer.
+- (void)testLeavingAlternateScreenWithdrawsTheOffer {
+    XCTAssertEqual([self dispositionFor:[self verticalScrollUp]], ScrollDispositionDefault);
+    [_handler keyDown:[self upArrowKeyDown]];
+    XCTAssertEqualObjects(_delegate.inferredIntents, @[ @YES ]);
+    [_handler softAlternateScreenModeDidChangeTo:NO];
+    NSArray *expected = @[ @YES, @NO ];
+    XCTAssertEqualObjects(_delegate.inferredIntents, expected);
+}
+
+// Entering the alternate screen does not end an attempt to scroll that is
+// in progress.
+- (void)testEnteringAlternateScreenKeepsTheOffer {
+    XCTAssertEqual([self dispositionFor:[self verticalScrollUp]], ScrollDispositionDefault);
+    [_handler keyDown:[self upArrowKeyDown]];
+    [_handler softAlternateScreenModeDidChangeTo:YES];
+    XCTAssertEqualObjects(_delegate.inferredIntents, @[ @YES ]);
+}
+
 #pragma mark Horizontal scroll, arrow keys off
 
 // A mostly horizontal scroll with the feature off scrolls normally even
