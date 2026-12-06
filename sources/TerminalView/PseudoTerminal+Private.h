@@ -184,6 +184,12 @@ extern NSString *const TERMINAL_ARRANGEMENT_LAYOUT_LOCKED;
                 partialAttachments:(NSDictionary *)partialAttachments
                            options:(NSDictionary *)options;
 - (PseudoTerminal *)it_moveTabToNewWindow:(PTYTab *)aTab ungroup:(BOOL)ungroup NS_SWIFT_NAME(it_moveTab(toNewWindow:ungroup:));
+// For dragging several selected tabs together.
+- (NSArray<PTYTab *> *)tabOrderMovingTabs:(NSArray<PTYTab *> *)tabs beforeTabViewItem:(NSTabViewItem *)anchor NS_SWIFT_NAME(tabOrder(moving:before:));
+- (void)applyTabOrder:(NSArray<PTYTab *> *)target;
+- (PseudoTerminal *)terminalForTabBar:(PSMTabBarControl *)bar NS_SWIFT_NAME(terminal(forTabBar:));
+- (void)resolveDroppedTabGroupMembership:(PTYTab *)droppedTab
+                       insideGroupWithID:(NSString *)insideGroup;
 
 @end
 

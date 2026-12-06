@@ -8862,9 +8862,17 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
     if ([destination isKindOfClass:[PseudoTerminal class]] &&
         [(PseudoTerminal *)destination isSearchingTabBar] &&
         ([[aTabBarControl tabView] indexOfTabViewItem:tabViewItem] != NSNotFound ||
-         [[PSMTabDragAssistant sharedDragAssistant] isDraggingTabGroup])) {
-        // A whole group from elsewhere is refused too: groups aren't dragged
-        // during a search.
+         [[PSMTabDragAssistant sharedDragAssistant] isDraggingTabGroup] ||
+         [[PSMTabDragAssistant sharedDragAssistant] isDraggingSelectedTabs])) {
+        // A whole group or several selected tabs from elsewhere are refused
+        // too: where several tabs land among the shown ones is unclear.
+        return NO;
+    }
+    if ([destination isKindOfClass:[PseudoTerminal class]] &&
+        [(PseudoTerminal *)destination layoutLocked] &&
+        [[PSMTabDragAssistant sharedDragAssistant] isDraggingSelectedTabs]) {
+        // -tabView:dropTabViewItems:inTabBar:beforeTabViewItem: won't move
+        // tabs into a locked window.
         return NO;
     }
     if (![aTabBarControl tabView]) {

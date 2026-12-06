@@ -4,9 +4,10 @@
 //
 //  What a window does with several selected tabs: the
 //  context menu of one of them closes, duplicates, pins, saves, or keeps them
-//  all, and Move N Tabs to New Window moves them together. The rules live in
-//  iTermTabSelectionTargets and iTermTabsToNewWindowPlan; this carries them
-//  out.
+//  all, Move N Tabs to New Window moves them together, and dragging them drops
+//  them next to each other in a tab bar or tears them off into a new window.
+//  The rules live in iTermTabSelectionTargets and iTermTabsToNewWindowPlan;
+//  this carries them out.
 //
 
 import AppKit
@@ -347,6 +348,13 @@ extension PseudoTerminal {
     /// tab still active.
     @objc(moveTabsToNewWindow:)
     func moveTabsToNewWindow(_ tabs: [PTYTab]) {
+        moveTabsToNewWindow(tabs, topLeft: nil)
+    }
+
+    /// As moveTabsToNewWindow(_:), with the new window's top left corner at
+    /// `topLeft` when it is given, as where tabs dragged out of the tab bar
+    /// were dropped.
+    private func moveTabsToNewWindow(_ tabs: [PTYTab], topLeft: NSPoint?) {
         guard let plan = planForMovingTabsToNewWindow(tabs) else {
             return
         }
@@ -392,6 +400,9 @@ extension PseudoTerminal {
             dest.tabView().selectTabViewItem(item)
         }
         dest.fitWindowToTabs()
+        if let topLeft {
+            dest.window?.setFrameTopLeftPoint(topLeft)
+        }
         dest.tabsDidReorder()
         dest.settleTabGroupCollapsedStateAfterReorder()
         dest.contentView.tabBarControl.updateWithoutAnimation()
@@ -436,6 +447,164 @@ extension PseudoTerminal {
         }
         DLog("Show \(allTabs[index]) before moving the active tab \(active) away")
         contentView.tabView.selectTabViewItem(item)
+    }
+
+    // MARK: - Drag
+
+    /// A drag that starts on a selected tab takes the whole selection only if
+    /// the drop handlers below could move it. During a search hidden tabs
+    /// could split a group, so the drag moves just the pressed tab, which can
+    /// leave a searched window. A locked or sorted window can't start a drag.
+    @objc(tabView:shouldDragTabViewItems:fromTabBar:)
+    func tabView(_ tabView: NSTabView,
+                 shouldDragTabViewItems items: [NSTabViewItem],
+                 fromTabBar tabBarControl: PSMTabBarControl) -> Bool {
+        let tabs = tabsForTabViewItems(items) ?? []
+        return (!layoutLocked &&
+                !isSearchingTabBar() &&
+                !tabBarIsSorted() &&
+                tabs.count >= 2 &&
+                !tabs.contains(where: { $0.isPinned }))
+    }
+
+    /// Selected tabs dragged together out of the tab bar and dropped outside
+    /// any tab bar go to a new window where they were dropped, as Move N Tabs
+    /// to New Window would move them.
+    @objc(tabView:tearOffTabViewItems:atScreenPoint:)
+    func tabView(_ tabView: NSTabView,
+                 tearOffTabViewItems items: [NSTabViewItem],
+                 atScreenPoint screenPoint: NSPoint) {
+        moveTabsToNewWindow(tabsForTabViewItems(items), topLeft: screenPoint)
+    }
+
+    /// Selected tabs dragged together and dropped on a tab bar, this window's
+    /// or another's, end up next to each other there, in window order, before
+    /// `anchor` (at the end if nil). Dropped inside a group, named by
+    /// `groupID`, they all join it, as a single tab dropped there would.
+    /// Otherwise a tab keeps its group only if the whole group moves, as for
+    /// Move N Tabs to New Window. The tab on show stays on show if it moved,
+    /// and in another window the first moved tab is shown otherwise.
+    @objc(tabView:dropTabViewItems:inTabBar:beforeTabViewItem:joiningGroupWithID:)
+    func tabView(_ tabView: NSTabView,
+                 dropTabViewItems items: [NSTabViewItem],
+                 inTabBar destTabBar: PSMTabBarControl,
+                 beforeTabViewItem anchor: NSTabViewItem?,
+                 joiningGroupWithID groupID: String?) {
+        guard !layoutLocked,
+              let dest = terminal(forTabBar: destTabBar),
+              !dest.layoutLocked,
+              !isSearchingTabBar(), !dest.isSearchingTabBar(),
+              !tabBarIsSorted(), !dest.tabBarIsSorted() else {
+            return
+        }
+        let allTabs = self.tabs() ?? []
+        let indexes = windowIndexes(of: tabsForTabViewItems(items)).sorted()
+        let moving = indexes.map { allTabs[$0] }
+        guard moving.count >= 2, !moving.contains(where: { $0.isPinned }) else {
+            return
+        }
+        let joining = (groupID?.isEmpty ?? true) ? nil : groupID
+        RLog("Dropping \(moving.count) dragged tabs in \(dest === self ? "the same" : "another") window, joining group \(joining ?? "(none)")")
+        tabBarControl()?.clearTabMultiSelection()
+        // Tabs that join a group leave theirs anyway.
+        let actions = joining == nil ? TabGroupMoveAction.actions(for: indexes, of: tabMoveCandidates()) : []
+        for (tab, action) in zip(moving, actions) {
+            switch action {
+            case .notGrouped, .keepGroup:
+                break
+            case .leaveParentGroup:
+                // The sub-group leaves its parent behind, so it is top-level now.
+                tab.clearGroupParent()
+            case .leaveGroup:
+                // Part of its group stays behind.
+                tab.tabGroupID = nil
+                reconcileTabGroupDefinition(for: tab)
+            }
+        }
+        if dest === self {
+            reorderDroppedTabs(moving, before: anchor, joining: joining)
+        } else {
+            moveDroppedTabs(moving, to: dest, before: anchor, joining: joining)
+        }
+    }
+
+    /// Put the dropped `moving` tabs, now in this window, in the group they
+    /// were dropped inside, as
+    /// -didDonateTab:toWindowController:joiningGroupWithID: does for one tab.
+    /// Call it before -applyTabOrder: or -tabsDidReorder, which would
+    /// otherwise move them out of the group's run to keep its tabs together.
+    private func joinDroppedTabs(_ moving: [PTYTab], toGroupWithID groupID: String?) {
+        guard let groupID else {
+            return
+        }
+        for tab in moving {
+            resolveDroppedTabGroupMembership(tab, insideGroupWithID: groupID)
+        }
+    }
+
+    /// Put `moving` next to each other before `anchor` in this window, as
+    /// -reorderGroupTabs:beforeTabViewItem: does for a group.
+    private func reorderDroppedTabs(_ moving: [PTYTab], before anchor: NSTabViewItem?, joining groupID: String?) {
+        let order = tabOrder(moving: moving, before: anchor)
+        performWithTabGroupAutoExpandSuppressed {
+            // Before the reorder, which keeps each group's tabs together.
+            joinDroppedTabs(moving, toGroupWithID: groupID)
+            applyTabOrder(order)
+            tabsDidReorder()
+            // The tab bar put the tabs back where they started before the
+            // drop, so an animated update would slide them from there.
+            contentView.tabBarControl.updateWithoutAnimation()
+        }
+        settleTabGroupCollapsedStateAfterReorder()
+        updateTabColors()
+    }
+
+    /// Move `moving` to `dest`, next to each other before `anchor`, as
+    /// -moveTabGroup:members:toTerminal:atIndex:parentGroupID: does for a
+    /// group.
+    private func moveDroppedTabs(_ moving: [PTYTab],
+                                 to dest: PseudoTerminal,
+                                 before anchor: NSTabViewItem?,
+                                 joining groupID: String?) {
+        let destTabs = dest.tabs() ?? []
+        var index = Int32(destTabs.count)
+        if let anchorTab = anchor?.identifier as? PTYTab,
+           let anchorIndex = destTabs.firstIndex(where: { $0 === anchorTab }) {
+            index = Int32(anchorIndex)
+        }
+        let shown = moving.first { $0 === currentTab() } ?? moving.first
+        showRemainingTab(insteadOf: moving)
+        dest.performWithTabGroupAutoExpandSuppressed {
+            for tab in moving {
+                // Holding the item keeps it alive between the windows.
+                let item = tab.tabViewItem
+                if let item {
+                    self.contentView.tabView.removeTabViewItem(item)
+                }
+                dest.insert(tab, at: index)
+                index += 1
+            }
+            dest.joinDroppedTabs(moving, toGroupWithID: groupID)
+        }
+        if let item = shown?.tabViewItem {
+            dest.tabView().selectTabViewItem(item)
+        }
+        dest.fitWindowToTabs()
+        dest.window?.makeKeyAndOrderFront(nil)
+        dest.tabsDidReorder()
+        dest.settleTabGroupCollapsedStateAfterReorder()
+        // Inserting the tabs one at a time animated the destination through
+        // each tab count. Snap straight to the final layout.
+        dest.contentView.tabBarControl.updateWithoutAnimation()
+        // Moving every tab out empties this window; close it rather than
+        // leaving a tabless window behind.
+        if numberOfTabs() == 0 {
+            window?.close()
+            return
+        }
+        updateTabColors()
+        // Keep each group that lost members in one block.
+        tabsDidReorder()
     }
 
     /// The Window menu's item names how many tabs it would move, and says

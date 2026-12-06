@@ -16,6 +16,7 @@
 #import <sys/time.h>
 
 NSString *const PSMTabDragIsGroupPasteboardType = @"com.iterm2.psm.tabgroup";
+NSString *const PSMTabDragIsSelectionPasteboardType = @"com.iterm2.psm.tabselection";
 
 #if PSM_DEBUG_DRAG_PERFORMANCE
 static os_log_t PSMTabDragLog(void) {
@@ -89,6 +90,23 @@ static os_log_t PSMTabDragLog(void) {
     // its sub-group (it has no sub-groups of its own).
     BOOL _draggedGroupCanNest;
     NSArray<PSMTabBarCell *> *_draggedGroupMembers;
+
+    // Selection drag: the tabs of a multiple selection dragged together. It
+    // runs as a group drag with no group: _draggedGroupMembers holds the
+    // selected cells in bar order, and draggedCell is the one the drag began
+    // on. They need not be next to each other, so each one's tab index before
+    // the drag (ascending, chips not counted) is kept to put it back.
+    BOOL _draggingSelection;
+    NSArray<NSNumber *> *_draggedSelectionIndexes;
+    // The source's tab on show when a selection drag began, if it is one of the
+    // dragged tabs. The source bar shows another tab while the drag is out of
+    // it, so this one is shown again before the tabs move (which keeps it on
+    // show where they land) or snap back.
+    NSTabViewItem *_draggedSelectionShownItem;
+    // Where the drag image's leading corner was in the source bar. The dragged
+    // cell isn't at the image's start, so the tear-off preview places the
+    // image from here.
+    NSPoint _dragImageOriginInSourceBar;
 
     // Where the mouse was when -slotInGapAroundPlaceholder:... last chose a slot
     // in a gap with several join slots. The choice holds until the mouse moves,
@@ -254,6 +272,8 @@ static os_log_t PSMTabDragLog(void) {
     [_draggedGroupID release];
     [_draggedGroupParentID release];
     [_draggedGroupMembers release];
+    [_draggedSelectionIndexes release];
+    [_draggedSelectionShownItem release];
     [_temporarilyHiddenWindow release];
 #if PSM_DEBUG_DRAG_PERFORMANCE
     [_timerFireTimes release];
@@ -458,10 +478,15 @@ static os_log_t PSMTabDragLog(void) {
     NSPasteboardItem *pbItem = [[[NSPasteboardItem alloc] init] autorelease];
     [pbItem setString:[@([[control cells] indexOfObject:cell]) stringValue]
               forType:@"com.iterm2.psm.controlitem"];
-    // Mark whole-group drags so a drop target can tell them apart from a single
-    // tab by inspecting the pasteboard, without reaching into this assistant.
+    // Mark whole-group and selection drags so a drop target can tell them
+    // apart from a single tab by inspecting the pasteboard, without reaching
+    // into this assistant.
     if (_draggedGroupID != nil) {
         [pbItem setString:_draggedGroupID forType:PSMTabDragIsGroupPasteboardType];
+    }
+    if (_draggingSelection) {
+        [pbItem setString:[@(_draggedGroupMembers.count) stringValue]
+                  forType:PSMTabDragIsSelectionPasteboardType];
     }
 
     NSImage *imageToDrag;
@@ -647,6 +672,157 @@ static os_log_t PSMTabDragLog(void) {
                            cellFrame:cellFrame];
 }
 
+// Start dragging the tabs of a multiple selection together. Runs as a group
+// drag with no group (see _draggingSelection): one placeholder as wide as all
+// the selected tabs stands in for them, and the drag image is their images
+// side by side, placed so the pressed tab's part stays under the pointer.
+- (void)startDraggingSelectedCells:(NSArray<PSMTabBarCell *> *)members
+                       pressedCell:(PSMTabBarCell *)pressedCell
+                        fromTabBar:(PSMTabBarControl *)control
+                withMouseDownEvent:(NSEvent *)event {
+    _refusingTabBar = nil;
+    if (members.count < 2 || ![members containsObject:pressedCell]) {
+        return;
+    }
+    // Each tab's index before the drag, in the chip-free world the drag runs
+    // in, so -restoreDraggedGroupToSource can put it back where it was.
+    NSArray *startCells = [control cells];
+    NSMutableArray<NSNumber *> *indexes = [NSMutableArray array];
+    for (PSMTabBarCell *member in members) {
+        const NSInteger rawIndex = [startCells indexOfObject:member];
+        if (rawIndex == NSNotFound) {
+            return;
+        }
+        [indexes addObject:@([PSMTabBarControl tabIndexForCellIndex:rawIndex inCells:startCells])];
+    }
+    [self setIsDragging:YES];
+    [self setSourceTabBar:control];
+    [self setDestinationTabBar:control];
+    [_participatingTabBars addObject:control];
+    [self setDraggedCell:pressedCell];
+    _draggingSelection = YES;
+    [_draggedSelectionIndexes release];
+    _draggedSelectionIndexes = [indexes copy];
+    NSTabViewItem *shown = control.tabView.selectedTabViewItem;
+    BOOL shownIsDragged = NO;
+    for (PSMTabBarCell *member in members) {
+        if (member.representedObject == shown) {
+            shownIsDragged = YES;
+            break;
+        }
+    }
+    [_draggedSelectionShownItem release];
+    _draggedSelectionShownItem = shownIsDragged ? [shown retain] : nil;
+    [_draggedGroupMembers release];
+    _draggedGroupMembers = [members copy];
+    _draggedGroupCanNest = NO;
+    [self setDraggedCellIndex:indexes.firstObject.intValue];
+
+    // The drop slot is as long as the selected tabs together.
+    const BOOL horizontal = ([control orientation] == PSMTabBarHorizontalOrientation);
+    NSRect slotFrame = [self dropSlotFrameForSelectedCells:members
+                                               pressedCell:pressedCell
+                                                horizontal:horizontal];
+    [self addSineCurveWidthsWithOrientation:[control orientation] size:slotFrame.size];
+
+    [[control overflowPopUpButton] setHidden:YES];
+    [[control addTabButton] setHidden:YES];
+    [[NSCursor closedHandCursor] set];
+
+    // The drag image is each tab's own image, without group decorations as for
+    // a single tab, side by side (stacked, first on top, in a vertical bar).
+    [control setSuppressTabGroupRunDecoration:YES];
+    NSMutableArray<NSImage *> *images = [NSMutableArray array];
+    for (PSMTabBarCell *member in members) {
+        [images addObject:[member dragImage]];
+    }
+    [control setSuppressTabGroupRunDecoration:NO];
+    CGFloat extent = 0;
+    CGFloat thickness = 0;
+    CGFloat extentBeforePressed = 0;
+    for (NSUInteger i = 0; i < members.count; i++) {
+        const NSSize size = images[i].size;
+        if (members[i] == pressedCell) {
+            extentBeforePressed = extent;
+        }
+        extent += horizontal ? size.width : size.height;
+        thickness = MAX(thickness, horizontal ? size.height : size.width);
+    }
+    const NSSize imageSize = horizontal ? NSMakeSize(extent, thickness) : NSMakeSize(thickness, extent);
+    NSImage *dragImage = [[[NSImage alloc] initWithSize:imageSize] autorelease];
+    [dragImage lockFocus];
+    CGFloat along = 0;
+    for (NSImage *image in images) {
+        NSRect destination;
+        if (horizontal) {
+            destination = NSMakeRect(along, imageSize.height - image.size.height, image.size.width, image.size.height);
+            along += image.size.width;
+        } else {
+            along += image.size.height;
+            destination = NSMakeRect(0, imageSize.height - along, image.size.width, image.size.height);
+        }
+        [image drawInRect:destination
+                 fromRect:NSZeroRect
+                operation:NSCompositingOperationSourceOver
+                 fraction:1];
+    }
+    [dragImage unlockFocus];
+
+    for (PSMTabBarCell *member in members) {
+        [[member indicator] removeFromSuperview];
+    }
+    // The image starts before the pressed tab by the images of the tabs before
+    // it. The bar is flipped, so in a vertical bar they are above it.
+    NSRect cellFrame = pressedCell.frame;
+    if (horizontal) {
+        cellFrame.origin.x -= extentBeforePressed;
+    } else {
+        cellFrame.origin.y -= extentBeforePressed;
+    }
+    cellFrame.size = imageSize;
+    _dragImageOriginInSourceBar = cellFrame.origin;
+
+    [self distributePlaceholdersInTabBar:control
+                    withDraggedSelection:members
+                             pressedCell:pressedCell
+                               slotFrame:slotFrame];
+
+    [self setCurrentMouseLoc:[control convertPoint:[event locationInWindow] fromView:nil]];
+    if ([control isFlipped]) {
+        cellFrame.origin.y += cellFrame.size.height;
+    }
+    [pressedCell setHighlighted:NO];
+    [self calculateDragAnimationForTabBar:control];
+    [control setNeedsDisplay:YES];
+    [self startAnimation];
+
+    [[NSNotificationCenter defaultCenter] postNotificationName:PSMTabDragDidBeginNotification
+                                                        object:nil];
+
+    [self beginDragSessionForControl:control
+                                cell:pressedCell
+                               image:dragImage
+                      mouseDownEvent:event
+                           cellFrame:cellFrame];
+}
+
+// Where the pressed tab is, as long as all the selected tabs together.
+- (NSRect)dropSlotFrameForSelectedCells:(NSArray<PSMTabBarCell *> *)members
+                            pressedCell:(PSMTabBarCell *)pressedCell
+                             horizontal:(BOOL)horizontal {
+    NSRect frame = pressedCell.frame;
+    CGFloat extent = 0;
+    for (PSMTabBarCell *member in members) {
+        extent += horizontal ? member.frame.size.width : member.frame.size.height;
+    }
+    if (horizontal) {
+        frame.size.width = extent;
+    } else {
+        frame.size.height = extent;
+    }
+    return frame;
+}
+
 - (void)draggingEnteredTabBar:(PSMTabBarControl *)control atPoint:(NSPoint)mouseLoc {
     if (!_animationTimer) {
         [self startAnimation];
@@ -758,7 +934,12 @@ static os_log_t PSMTabDragLog(void) {
                 viewImage = [[control delegate] tabView:[control tabView]
                                     imageForTabViewItem:[[self draggedCell] representedObject]
                                               styleMask:&styleMask];
-                const NSRect draggedCellFrame = self.draggedCell.frame;
+                // Where the drag image starts. For a selection that's before the
+                // dragged cell, by the tabs before it.
+                NSRect draggedCellFrame = self.draggedCell.frame;
+                if (_draggingSelection) {
+                    draggedCellFrame.origin = _dragImageOriginInSourceBar;
+                }
                 NSPoint drawOffset = [control convertPoint:draggedCellFrame.origin toView:nil];
                 drawOffset.y = control.window.frame.size.height - drawOffset.y;
                 const NSRect controlFrameInWindowCoords = [control convertRect:control.bounds toView:nil];
@@ -893,6 +1074,16 @@ static os_log_t PSMTabDragLog(void) {
     [self removeAllPlaceholdersFromTabBar:source];
     [source removeAllTabGroupChipCells];
     NSMutableArray *cells = [source cells];
+    if (_draggingSelection) {
+        // Each selected tab goes back to its own index. They are ascending, so
+        // putting them back in order rebuilds the bar as it was.
+        for (NSUInteger k = 0; k < _draggedGroupMembers.count && k < _draggedSelectionIndexes.count; k++) {
+            const NSInteger idx = MIN(MAX(0, _draggedSelectionIndexes[k].integerValue), (NSInteger)cells.count);
+            [cells insertObject:_draggedGroupMembers[k] atIndex:idx];
+        }
+        [source normalizeTabGroupChipCells];
+        return;
+    }
     NSInteger idx = [self draggedCellIndex];
     if (idx < 0) {
         idx = 0;
@@ -910,15 +1101,17 @@ static os_log_t PSMTabDragLog(void) {
 // the group should land before (the drop anchor), restore the source, and let the
 // delegate do the actual move (which handles same-window reorder, cross-window
 // move + group-def transfer).
-- (void)performGroupDropOntoBar {
-    PSMTabBarControl *destination = [self destinationTabBar];
+// The tab a dragged block (a group or a selection) lands before in
+// `destination`: the first real tab at or after the target slot that isn't
+// being dragged. Nil means the end.
+- (NSTabViewItem *)dropAnchorInTabBar:(PSMTabBarControl *)destination {
     NSTabViewItem *anchor = nil;
     if (destination) {
         NSArray *dcells = [destination cells];
         NSInteger tIdx = [dcells indexOfObject:[self targetCell]];
         if (tIdx == NSNotFound) {
             // No live target slot (the drop can race a relayout that removed
-            // it). Fall past the end so the group appends, rather than
+            // it). Fall past the end so the block appends, rather than
             // snapping to the front of the bar.
             tIdx = (NSInteger)dcells.count;
         }
@@ -933,12 +1126,24 @@ static os_log_t PSMTabDragLog(void) {
             }
         }
     }
+    return anchor;
+}
+
+// The tab view items of a dragged block's tabs, in order.
+- (NSArray<NSTabViewItem *> *)draggedMemberTabViewItems {
     NSMutableArray<NSTabViewItem *> *items = [NSMutableArray array];
     for (PSMTabBarCell *c in _draggedGroupMembers) {
         if ([c representedObject]) {
             [items addObject:[c representedObject]];
         }
     }
+    return items;
+}
+
+- (void)performGroupDropOntoBar {
+    PSMTabBarControl *destination = [self destinationTabBar];
+    NSTabViewItem *anchor = [self dropAnchorInTabBar:destination];
+    NSArray<NSTabViewItem *> *items = [self draggedMemberTabViewItems];
     RLog(@"tabGroup: groupDrop dest=%p target=%p tIdx=%ld anchor=%@",
          destination, [self targetCell],
          (long)(destination ? (NSInteger)[[destination cells] indexOfObject:[self targetCell]] : -1),
@@ -967,7 +1172,65 @@ static os_log_t PSMTabDragLog(void) {
     [self finishDrag];
 }
 
+// While a dragged selection was out of the source bar, the bar showed some
+// other tab. Show the dragged tab that was on show when the drag began again,
+// so that the delegate sees it on show and keeps it so where the tabs land, and
+// so a snap-back leaves the window as it was. Does nothing for other drags.
+- (void)showDraggedSelectionShownItemInSource {
+    NSTabView *tabView = [[self sourceTabBar] tabView];
+    NSTabViewItem *shown = _draggedSelectionShownItem;
+    if (shown && tabView.selectedTabViewItem != shown &&
+        [tabView indexOfTabViewItem:shown] != NSNotFound) {
+        [tabView selectTabViewItem:shown];
+    }
+}
+
+// Selected tabs were dropped onto a tab bar (this window's or another's). Put
+// the source back as it was and let the delegate move them, together, before
+// the anchor, into the group they were dropped inside, if any.
+- (void)performSelectionDropOntoBar {
+    PSMTabBarControl *destination = [self destinationTabBar];
+    NSTabViewItem *anchor = [self dropAnchorInTabBar:destination];
+    NSArray<NSTabViewItem *> *items = [self draggedMemberTabViewItems];
+    // Before the source is put back, while the destination still has its
+    // chips and drop slots.
+    NSString *groupID = destination ? [self groupContainingDropOfCell:[self draggedCell] inTabBar:destination] : nil;
+    RLog(@"Selection drop of %@ into %p before %@ joining %@",
+         @(items.count), destination, anchor ? [anchor label] : @"(end)", groupID ?: @"(no group)");
+    [self restoreDraggedGroupToSource];
+    [self showDraggedSelectionShownItemInSource];
+    id delegate = [[self sourceTabBar] delegate];
+    if (items.count > 0 && destination &&
+        [delegate respondsToSelector:@selector(tabView:dropTabViewItems:inTabBar:beforeTabViewItem:joiningGroupWithID:)]) {
+        [delegate tabView:[[self sourceTabBar] tabView]
+         dropTabViewItems:items
+                 inTabBar:destination
+        beforeTabViewItem:anchor
+       joiningGroupWithID:groupID];
+    }
+    [self finishDrag];
+}
+
+// Selected tabs were dropped outside any tab bar: put the source back and let
+// the delegate move them to a new window at `origin`.
+- (void)performSelectionTearOffAtScreenPoint:(NSPoint)origin {
+    NSArray<NSTabViewItem *> *items = [self draggedMemberTabViewItems];
+    [self restoreDraggedGroupToSource];
+    [self showDraggedSelectionShownItemInSource];
+    id delegate = [[self sourceTabBar] delegate];
+    if (items.count > 0 &&
+        [delegate respondsToSelector:@selector(tabView:tearOffTabViewItems:atScreenPoint:)]) {
+        [delegate tabView:[[self sourceTabBar] tabView]
+      tearOffTabViewItems:items
+            atScreenPoint:origin];
+    }
+}
+
 - (void)reallyPerformDragOperation:(id<NSDraggingInfo>)sender {
+    if (_draggingSelection) {
+        [self performSelectionDropOntoBar];
+        return;
+    }
     // A group drag moves the whole block, not a single cell: hand it off.
     if (_draggedGroupID) {
         [self performGroupDropOntoBar];
@@ -1314,6 +1577,7 @@ static os_log_t PSMTabDragLog(void) {
     if (_draggedGroupMembers.count > 0) {
         // Group snap-back: restore the whole block to the source.
         [self restoreDraggedGroupToSource];
+        [self showDraggedSelectionShownItemInSource];
     } else {
         // _draggedCellIndex was captured in the chip-free world at drag start;
         // strip the mid-drag chips so the snap-back insert lands at that same
@@ -1388,10 +1652,30 @@ static os_log_t PSMTabDragLog(void) {
 
     const NSPoint origin = [self topLeftPointOfDragViewWindowForMouseLocation:aPoint];
     BOOL moveSourceWindow = NO;
-    if (_draggedGroupID) {
-        // A group dropped outside any bar: tear off the whole group, else snap back.
+    if (_draggingSelection && [self draggedSelectionIsWholeSourceBar]) {
+        // Every tab in the window was dragged out of it. A new window would
+        // leave this one empty, so move this one there instead, as for a
+        // window's only tab. Snap back where its tab would.
+        if ([self shouldCreateNewWindowOnDrop:&moveSourceWindow] || moveSourceWindow) {
+            DLog(@"Whole-window selection dropped outside any bar; moving the window");
+            [self cancelDragMovingWindowTo:origin];
+        } else {
+            [self cancelDrag];
+        }
+        [[NSNotificationCenter defaultCenter] postNotificationName:PSMTabDragDidEndNotification object:nil];
+        [self finishDrag];
+        [source sanityCheck:@"draggedImageEndedAt - whole-window selection"];
+        return;
+    }
+    if (_draggedGroupID || _draggingSelection) {
+        // A group or a selection dropped outside any bar: tear it off whole,
+        // else snap back.
         if ([self shouldCreateNewWindowOnDrop:&moveSourceWindow]) {
-            [self performGroupTearOffAtScreenPoint:origin];
+            if (_draggingSelection) {
+                [self performSelectionTearOffAtScreenPoint:origin];
+            } else {
+                [self performGroupTearOffAtScreenPoint:origin];
+            }
         } else {
             [self cancelDrag];
         }
@@ -1447,6 +1731,16 @@ static os_log_t PSMTabDragLog(void) {
 
 - (BOOL)isDraggingTabGroup {
     return _draggedGroupID != nil;
+}
+
+- (BOOL)isDraggingSelectedTabs {
+    return _draggingSelection;
+}
+
+// Whether the selection being dragged is every tab in its window.
+- (BOOL)draggedSelectionIsWholeSourceBar {
+    const NSInteger count = [[[self sourceTabBar] tabView] numberOfTabViewItems];
+    return _draggingSelection && count > 0 && (NSInteger)_draggedGroupMembers.count >= count;
 }
 
 // Whether a release now would snap back: over a bar that refuses the tab, or
@@ -1594,6 +1888,11 @@ static os_log_t PSMTabDragLog(void) {
     [_draggedGroupMembers release];
     _draggedGroupMembers = nil;
     _draggedGroupCanNest = NO;
+    _draggingSelection = NO;
+    [_draggedSelectionIndexes release];
+    _draggedSelectionIndexes = nil;
+    [_draggedSelectionShownItem release];
+    _draggedSelectionShownItem = nil;
     _haveGapChoiceMouse = NO;
     [self resetCollapsedDragTargetingState];
 #if PSM_DEBUG_DRAG_PERFORMANCE
@@ -2544,6 +2843,8 @@ static os_log_t PSMTabDragLog(void) {
         // A whole group can be dropped inside an expanded top-level group to
         // become its sub-group, if it has no sub-groups of its own. Any other
         // group's interior is off limits; snap the slot to that group's near edge.
+        // A selection targets like a single tab: dropped inside a group, its
+        // tabs join it.
         if (_draggedGroupID.length > 0 && proposedTarget) {
             proposedTarget = [self groupDropTargetForProposedTarget:proposedTarget
                                                             inCells:cells
@@ -2968,7 +3269,8 @@ static os_log_t PSMTabDragLog(void) {
         [withSlots addObject:c];
         // The front-of-group and end-of-group slots are "join this group"
         // affordances. A whole-group drag gets them only for expanded top-level
-        // groups, and only when the dragged group can be nested.
+        // groups, and only when the dragged group can be nested. A selection
+        // gets them as a single tab does.
         const BOOL draggingGroup = (_draggedGroupID.length > 0);
         if ([c isTabGroupChip]) {
             // A group that can be nested may drop at the front of an expanded
@@ -3766,6 +4068,72 @@ holdsOwnSlotOfTabGroup:(NSString *)gid {
     // Remove the placeholder before the first member.
     if (cA - 1 >= 0 && !keepLeadingPlaceholder) {
         [cells removeObjectAtIndex:(cA - 1)];
+    }
+    [self setTargetCell:pc];
+    [self reinsertDragChipsInTabBar:control];
+    [self latchDragOriginSlotOpen];
+}
+
+// Selection variant of -distributePlaceholdersInTabBar:withDraggedCell:. The
+// selected tabs needn't be next to each other. After the base 2*i stride
+// (chips stripped), each one but the pressed tab goes with the slot after it,
+// which leaves one slot in its gap. The pressed tab is replaced by one
+// placeholder as long as all of them, as a single tab is, so the slot the
+// drag starts from is the one under the pointer.
+- (void)distributePlaceholdersInTabBar:(PSMTabBarControl *)control
+                  withDraggedSelection:(NSArray<PSMTabBarCell *> *)members
+                           pressedCell:(PSMTabBarCell *)first
+                             slotFrame:(NSRect)slotFrame {
+    [self distributePlaceholdersInTabBar:control];
+    NSMutableArray *cells = [control cells];
+    for (PSMTabBarCell *member in [members reverseObjectEnumerator]) {
+        if (member == first) {
+            continue;
+        }
+        const NSInteger i = [cells indexOfObject:member];
+        if (i == NSNotFound) {
+            continue;
+        }
+        if (i + 1 < (NSInteger)cells.count && [cells[i + 1] isPlaceholder]) {
+            [cells removeObjectAtIndex:i + 1];
+        }
+        [cells removeObjectAtIndex:i];
+    }
+    const NSInteger i = [cells indexOfObject:first];
+    if (i == NSNotFound) {
+        [self reinsertDragChipsInTabBar:control];
+        return;
+    }
+    PSMTabBarCell *pc = [[[PSMTabBarCell alloc] initPlaceholderWithFrame:slotFrame
+                                                               expanded:YES
+                                                          inControlView:control] autorelease];
+    pc.truncationStyle = first.truncationStyle;
+    // As for a single tab, the slot carries the pressed tab's group so the
+    // group's run stays in one piece around it. Dropped back here, the
+    // selection joins that group.
+    pc.tabGroupIdentifier = first.tabGroupIdentifier;
+    pc.tabGroupParentIdentifier = first.tabGroupParentIdentifier;
+    // Also as for a single tab, a pressed tab at the edge of its group keeps
+    // the placeholder on its outward side, the slot just outside the group.
+    // Without it the selection couldn't be dropped there from this side.
+    // The other members and their trailing placeholders are gone, so the
+    // cells still alternate: the neighboring tabs are at i - 2 and i + 2.
+    NSString *gid = first.tabGroupIdentifier;
+    BOOL keepLeadingPlaceholder = NO;
+    BOOL keepTrailingPlaceholder = NO;
+    if (gid.length > 0) {
+        const NSInteger prev = i - 2;
+        keepLeadingPlaceholder = (prev < 0 || ![[cells[prev] tabGroupIdentifier] isEqualToString:gid]);
+        const NSInteger next = i + 2;
+        keepTrailingPlaceholder = (next >= (NSInteger)cells.count ||
+                                   ![[cells[next] tabGroupIdentifier] isEqualToString:gid]);
+    }
+    [cells replaceObjectAtIndex:i withObject:pc];
+    if (!keepTrailingPlaceholder && i + 1 < (NSInteger)cells.count && [cells[i + 1] isPlaceholder]) {
+        [cells removeObjectAtIndex:i + 1];
+    }
+    if (!keepLeadingPlaceholder && i - 1 >= 0 && [cells[i - 1] isPlaceholder]) {
+        [cells removeObjectAtIndex:i - 1];
     }
     [self setTargetCell:pc];
     [self reinsertDragChipsInTabBar:control];

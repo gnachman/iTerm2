@@ -2095,11 +2095,13 @@ typedef struct {
 
 #pragma mark NSDraggingDestination protocol
 
-// Dropping a whole tab group onto a session pane has no sensible meaning (it
-// would split off just the first member), so refuse it. A single-tab drop is
-// still fine. Whole-group drags carry a marker on their pasteboard.
-- (BOOL)draggingIsWholeTabGroup:(id<NSDraggingInfo>)sender {
-    return [[sender draggingPasteboard] availableTypeFromArray:@[ PSMTabDragIsGroupPasteboardType ]] != nil;
+// Dropping a whole tab group or several selected tabs onto a session pane has
+// no sensible meaning (it would split off just one of the tabs), so refuse it.
+// A single-tab drop is still fine. Such drags carry a marker on their
+// pasteboard.
+- (BOOL)draggingIsMultiTab:(id<NSDraggingInfo>)sender {
+    return [[sender draggingPasteboard] availableTypeFromArray:@[ PSMTabDragIsGroupPasteboardType,
+                                                                  PSMTabDragIsSelectionPasteboardType ]] != nil;
 }
 
 // A tab drag still locked to its tab bar can only reorder, so it must not split
@@ -2128,7 +2130,7 @@ typedef struct {
 }
 
 - (NSDragOperation)draggingEntered:(id < NSDraggingInfo >)sender {
-    if ([self draggingIsWholeTabGroup:sender]) {
+    if ([self draggingIsMultiTab:sender]) {
         return NSDragOperationNone;
     }
     if ([self draggingIsLockedTab:sender]) {
@@ -2158,7 +2160,7 @@ typedef struct {
 }
 
 - (NSDragOperation)draggingUpdated:(id<NSDraggingInfo>)sender {
-    if ([self draggingIsWholeTabGroup:sender]) {
+    if ([self draggingIsMultiTab:sender]) {
         return NSDragOperationNone;
     }
     if (_tabDragEntryDeferred) {
@@ -2200,7 +2202,7 @@ typedef struct {
 
 - (BOOL)performDragOperation:(id<NSDraggingInfo>)sender {
     RLog(@"performDragOperation: %@", sender);
-    if ([self draggingIsWholeTabGroup:sender] || [self draggingIsLockedTab:sender]) {
+    if ([self draggingIsMultiTab:sender] || [self draggingIsLockedTab:sender]) {
         return NO;
     }
     if ([self dragPlacesFloatingPane:sender]) {
@@ -2217,7 +2219,7 @@ typedef struct {
 }
 
 - (BOOL)prepareForDragOperation:(id<NSDraggingInfo>)sender {
-    return ![self draggingIsWholeTabGroup:sender] && ![self draggingIsLockedTab:sender];
+    return ![self draggingIsMultiTab:sender] && ![self draggingIsLockedTab:sender];
 }
 
 - (BOOL)wantsPeriodicDraggingUpdates {

@@ -67,7 +67,10 @@ New Features:
   one new window (also in Window > Move Tab).
   Close, Duplicate, Close Other Tabs, Pin, Tab
   Color, and Save as Window Arrangement in that
-  menu also act on all the selected tabs.
+  menu also act on all the selected tabs. Drag
+  one of them to move them all, side by side, to
+  another place in the tab bar, another window’s
+  tab bar, or a new window.
 - In the Python API, Window.async_create_tab,
   Window.async_create and
   Session.async_split_pane take a new

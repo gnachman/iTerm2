@@ -4401,8 +4401,14 @@ typedef struct {
                                                      ? self.tabView.selectedTabViewItem
                                                      : nil)];
                 // A Cmd-click toggles the tab in the multiple selection. That
-                // isn't idempotent, so it happens once, on the way up.
-                if (_selectsTabsOnMouseDown && plainClick && !_mouseDownTogglesTabSelection) {
+                // isn't idempotent, so it happens once, on the way up. Pressing
+                // a tab in the selection waits for the mouse-up too, so a drag
+                // can take the whole selection along; without one, the click
+                // on the way up selects just that tab.
+                const BOOL pressedSelectedTab =
+                    (![self eventExtendsTabSelection:theEvent] &&
+                     [[self multiSelectedTabViewItems] containsObject:cell.representedObject]);
+                if (_selectsTabsOnMouseDown && plainClick && !_mouseDownTogglesTabSelection && !pressedSelectedTab) {
                     // _preDragSelectedTabIndex drives restoring the selection if the
                     // drag is cancelled -- a select-on-mouse-down concern only, so it
                     // stays gated on that setting (unlike the item above).
@@ -4538,13 +4544,60 @@ typedef struct {
                 [[self delegate] respondsToSelector:@selector(tabView:shouldDragTabViewItem:fromTabBar:)] &&
                 [[self delegate] tabView:_tabView shouldDragTabViewItem:[cell representedObject] fromTabBar:self]) {
             _didDrag = YES;
-            // A drag moves only the dragged tab, which would leave the rest of a
-            // multiple selection behind, so a drag ends the selection.
+            // Dragging a tab in the multiple selection takes the whole
+            // selection along. Otherwise a drag moves only the dragged tab,
+            // which would leave the rest of the selection behind. Either way
+            // the drag ends the selection.
+            NSArray<PSMTabBarCell *> *selectedCells = [self selectedCellsToDragWithCell:cell];
             [self clearTabMultiSelection];
             ILog(@"Start dragging with mouse down event %@ in window %p with frame %@", [self lastMouseDownEvent], self.window, NSStringFromRect(self.window.frame));
-            [[PSMTabDragAssistant sharedDragAssistant] startDraggingCell:cell fromTabBar:self withMouseDownEvent:[self lastMouseDownEvent]];
+            if (selectedCells) {
+                [[PSMTabDragAssistant sharedDragAssistant] startDraggingSelectedCells:selectedCells
+                                                                          pressedCell:cell
+                                                                           fromTabBar:self
+                                                                   withMouseDownEvent:[self lastMouseDownEvent]];
+            } else {
+                [[PSMTabDragAssistant sharedDragAssistant] startDraggingCell:cell fromTabBar:self withMouseDownEvent:[self lastMouseDownEvent]];
+            }
         }
     }
+}
+
+// The cells of the multiple selection in bar order, when a drag that starts
+// on `cell` should move them all: `cell` is selected, no selected tab is
+// pinned (pinned tabs stay at the front of the bar, and can't go to a new
+// window), and the delegate can move several tabs at once and agrees to move
+// these. Otherwise nil.
+- (NSArray<PSMTabBarCell *> *)selectedCellsToDragWithCell:(PSMTabBarCell *)cell {
+    NSArray<NSTabViewItem *> *items = [self multiSelectedTabViewItems];
+    if (![items containsObject:cell.representedObject] ||
+        ![[self delegate] respondsToSelector:@selector(tabView:dropTabViewItems:inTabBar:beforeTabViewItem:joiningGroupWithID:)] ||
+        ![[self delegate] respondsToSelector:@selector(tabView:tearOffTabViewItems:atScreenPoint:)]) {
+        return nil;
+    }
+    NSMutableArray<PSMTabBarCell *> *result = [NSMutableArray array];
+    for (PSMTabBarCell *candidate in _cells) {
+        if (![self cellIsSelectableTab:candidate] || ![items containsObject:candidate.representedObject]) {
+            continue;
+        }
+        if (candidate.isPinned) {
+            return nil;
+        }
+        [result addObject:candidate];
+    }
+    if (result.count < 2) {
+        return nil;
+    }
+    if ([[self delegate] respondsToSelector:@selector(tabView:shouldDragTabViewItems:fromTabBar:)]) {
+        NSMutableArray<NSTabViewItem *> *resultItems = [NSMutableArray array];
+        for (PSMTabBarCell *selected in result) {
+            [resultItems addObject:selected.representedObject];
+        }
+        if (![[self delegate] tabView:_tabView shouldDragTabViewItems:resultItems fromTabBar:self]) {
+            return nil;
+        }
+    }
+    return result;
 }
 
 #pragma mark - Group (chip) drag

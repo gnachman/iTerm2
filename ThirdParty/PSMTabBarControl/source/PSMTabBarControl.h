@@ -181,6 +181,31 @@ extern PSMTabBarControlOptionKey PSMTabBarControlOptionFoldsSubtitleIntoTitle;
     tearOffGroupWithID:(NSString *)groupID
                members:(NSArray<NSTabViewItem *> *)members
          atScreenPoint:(NSPoint)screenPoint;
+// Whether a drag that starts on one of `items`, the multiple selection in bar
+// order, should take them all along. When this returns NO the drag moves only
+// the pressed tab. Not implementing it means YES.
+- (BOOL)tabView:(NSTabView *)aTabView
+    shouldDragTabViewItems:(NSArray<NSTabViewItem *> *)items
+                fromTabBar:(PSMTabBarControl *)tabBarControl
+    NS_SWIFT_NAME(tabView(_:shouldDragTabViewItems:fromTabBar:));
+// Several selected tabs were dragged together and dropped onto `destTabBar`
+// (this window's or another's). `items` are in bar order. They should end up
+// next to each other, in that order, before `anchor` (or at the end if nil).
+// When the drop lands inside a tab group, `groupID` names it and they all join
+// it, as a single tab dropped there would. A multiple selection is dragged as
+// one only when the delegate implements this and the next method.
+- (void)tabView:(NSTabView *)aTabView
+    dropTabViewItems:(NSArray<NSTabViewItem *> *)items
+            inTabBar:(PSMTabBarControl *)destTabBar
+   beforeTabViewItem:(nullable NSTabViewItem *)anchor
+  joiningGroupWithID:(nullable NSString *)groupID
+    NS_SWIFT_NAME(tabView(_:dropTabViewItems:inTabBar:beforeTabViewItem:joiningGroupWithID:));
+// Several selected tabs were dragged together and dropped outside any tab bar:
+// move them, in order, to a new window positioned at `screenPoint` (top-left).
+- (void)tabView:(NSTabView *)aTabView
+    tearOffTabViewItems:(NSArray<NSTabViewItem *> *)items
+          atScreenPoint:(NSPoint)screenPoint
+    NS_SWIFT_NAME(tabView(_:tearOffTabViewItems:atScreenPoint:));
 
 //Tear-off tabs methods
 - (nullable NSImage *)tabView:(NSTabView *)aTabView imageForTabViewItem:(NSTabViewItem *)tabViewItem styleMask:(NSWindowStyleMask *)styleMask;
