@@ -18,19 +18,32 @@ final class ProfilesSmartSelectionPage: SettingsPage {
 
     init() {}
 
+    /// The rules' editor, whose playground the Playground section shows.
+    private weak var editor: SmartSelectionEditor?
+
     func define() -> [SettingsNode] {
         [
             .section(LocalizedStringResource("Settings.Profiles.SmartSelection.Rules",
                                              defaultValue: "Rules",
                                              comment: "Header of the smart selection rules"), [
-                .custom(id: "smartSelection.editor", edits: [SmartSelectionEditor.setting]) { context in
-                    SmartSelectionEditor(context: context)
+                .custom(id: "smartSelection.editor", edits: [SmartSelectionEditor.setting]) { [weak self] context in
+                    let editor = SmartSelectionEditor(context: context)
+                    self?.editor = editor
+                    return editor
                 },
             ])
             .help(LocalizedStringResource("Settings.Profiles.SmartSelection.Help",
                                           defaultValue: "Quadruple-clicking selects the text around the click that best matches one of these rules, like a URL, an email address or a file path. A rule’s actions are offered in the context menu when you right-click text it matches.",
                                           comment: "Help for smart selection"),
                   learnMore: URL(string: "https://iterm2.com/smartselection.html")),
+            // Tests every rule, whichever is selected, so not with the selected rule.
+            .section(LocalizedStringResource("Settings.Profiles.SmartSelection.Playground",
+                                             defaultValue: "Playground",
+                                             comment: "Header of the text area for trying smart selection rules"), [
+                .custom(id: "smartSelection.playground") { [weak self] _ in
+                    self?.editor?.playground ?? SmartSelectionPlayground(views: [])
+                },
+            ]),
             // In the classic panel, beside the rules' controls: too long for them in many
             // languages.
             .section(LocalizedStringResource("Settings.Profiles.SmartSelection.Debugging",
@@ -58,6 +71,8 @@ final class SmartSelectionEditor: NSView, SettingsFormCustomView, SettingsFormSt
     private var content: NSView?
     private var panelLayout: EmbeddedPanelLayout?
     private var shownGuid: String?
+    /// The playground, which the page shows in a section of its own.
+    private(set) var playground = SmartSelectionPlayground(views: [])
 
     init(context: SettingsNodeContext) {
         self.context = context
@@ -140,6 +155,14 @@ final class SmartSelectionEditor: NSView, SettingsFormCustomView, SettingsFormSt
                 view.autoresizingMask.insert(.minXMargin)
             }
         }
+        // The playground goes to its own section, with the divider between it and the rule.
+        let playgroundViews = [(controller.value(forKey: "_playgroundTextView") as? NSView)?.enclosingScrollView,
+                               controller.value(forKey: "_playgroundResultLabel") as? NSView].compactMap { $0 }
+        for divider in detailViews.compactMap({ $0 as? NSBox }) where divider.boxType == .separator {
+            divider.removeFromSuperview()
+        }
+        detailViews.removeAll { view in playgroundViews.contains { $0 === view } || (view as? NSBox)?.boxType == .separator }
+        playground = SmartSelectionPlayground(views: playgroundViews)
         let union = detailViews.map(\.frame).reduce(NSRect.null) { $0.union($1) }
         let detail = NSView(frame: union)
         detail.autoresizesSubviews = true
@@ -223,4 +246,28 @@ final class SmartSelectionEditor: NSView, SettingsFormCustomView, SettingsFormSt
         ProfileModel.sharedInstance().flush()
         NotificationCenter.default.post(name: NSNotification.Name(kReloadAllProfiles), object: nil)
     }
+}
+
+/// The classic panel's playground (its text and what the rules match in it), in a section of the
+/// page.
+final class SmartSelectionPlayground: NSView, SettingsFormCustomView, SettingsFormStretchingView {
+    init(views: [NSView]) {
+        let union = views.map(\.frame).reduce(NSRect.null) { $0.union($1) }
+        super.init(frame: union.isNull ? .zero : NSRect(origin: .zero, size: union.size))
+        translatesAutoresizingMaskIntoConstraints = false
+        autoresizesSubviews = true
+        for view in views {
+            view.removeFromSuperview()
+            view.frame = view.frame.offsetBy(dx: -union.minX, dy: -union.minY)
+            view.autoresizingMask = [.width]
+            addSubview(view)
+        }
+        heightAnchor.constraint(equalToConstant: union.isNull ? 0 : union.height).isActive = true
+    }
+
+    required init?(coder: NSCoder) {
+        it_fatalError("init(coder:) has not been implemented")
+    }
+
+    func refresh(in context: SettingsNodeContext, enabled: Bool) {}
 }

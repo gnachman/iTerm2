@@ -1169854,12 +1169854,6 @@
       "comment" : "AI prompt: AI chat without functions",
       "extractionState" : "extracted_with_value",
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "AI Chat (no function calling)"
-          }
-        },
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1169888,6 +1169882,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Συνομιλία AI (χωρίς κλήσεις συναρτήσεων)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "AI Chat (no function calling)"
           }
         },
         "en-AU" : {
@@ -1170118,12 +1170118,6 @@
       "comment" : "AI prompt: AI chat that can use the browser",
       "extractionState" : "extracted_with_value",
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "AI Chat + Browser Access"
-          }
-        },
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1170152,6 +1170146,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Συνομιλία AI + πρόσβαση στο πρόγραμμα περιήγησης"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "AI Chat + Browser Access"
           }
         },
         "en-AU" : {
@@ -1170382,12 +1170382,6 @@
       "comment" : "AI prompt: AI chat that can use the terminal",
       "extractionState" : "extracted_with_value",
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "AI Chat + Full Terminal Access"
-          }
-        },
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1170416,6 +1170410,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Συνομιλία AI + πλήρης πρόσβαση στο τερματικό"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "AI Chat + Full Terminal Access"
           }
         },
         "en-AU" : {
@@ -1170646,12 +1170646,6 @@
       "comment" : "AI prompt: AI chat that can use the terminal and the browser",
       "extractionState" : "extracted_with_value",
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "AI Chat + Full Terminal + Browser Access"
-          }
-        },
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1170680,6 +1170674,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Συνομιλία AI + πλήρες τερματικό + πρόσβαση στο πρόγραμμα περιήγησης"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "AI Chat + Full Terminal + Browser Access"
           }
         },
         "en-AU" : {
@@ -1170910,12 +1170910,6 @@
       "comment" : "AI prompt: the one that picks an icon for a chat in the chat list",
       "extractionState" : "extracted_with_value",
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Chat List Icon"
-          }
-        },
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1170944,6 +1170938,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Εικονίδιο λίστας συνομιλιών"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Chat List Icon"
           }
         },
         "en-AU" : {
@@ -1171174,12 +1171174,6 @@
       "comment" : "AI prompt: AI chat that orchestrates other chats",
       "extractionState" : "extracted_with_value",
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "AI Chat + Orchestration"
-          }
-        },
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1171208,6 +1171202,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Συνομιλία AI + ενορχήστρωση"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "AI Chat + Orchestration"
           }
         },
         "en-AU" : {
@@ -1171438,12 +1171438,6 @@
       "comment" : "AI prompt: AI chat that can read the terminal",
       "extractionState" : "extracted_with_value",
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "AI Chat + Read-Only Terminal Access"
-          }
-        },
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1171472,6 +1171466,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Συνομιλία AI + πρόσβαση μόνο για ανάγνωση στο τερματικό"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "AI Chat + Read-Only Terminal Access"
           }
         },
         "en-AU" : {
@@ -1171702,12 +1171702,6 @@
       "comment" : "AI prompt: AI chat that can read the terminal and use the browser",
       "extractionState" : "extracted_with_value",
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "AI Chat + Read-Only Terminal + Browser Access"
-          }
-        },
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1171736,6 +1171730,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Συνομιλία AI + τερματικό μόνο για ανάγνωση + πρόσβαση στο πρόγραμμα περιήγησης"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "AI Chat + Read-Only Terminal + Browser Access"
           }
         },
         "en-AU" : {
@@ -1171966,12 +1171966,6 @@
       "comment" : "AI prompt: the system prompt for code review",
       "extractionState" : "extracted_with_value",
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Code Review System Prompt"
-          }
-        },
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1172000,6 +1171994,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Προτροπή συστήματος για έλεγχο κώδικα"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Code Review System Prompt"
           }
         },
         "en-AU" : {
@@ -1172230,12 +1172230,6 @@
       "comment" : "AI prompt: the one for the Engage Artificial Intelligence menu item",
       "extractionState" : "extracted_with_value",
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Edit › Engage Artificial Intelligence"
-          }
-        },
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1172264,6 +1172258,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Επεξεργασία > Ενεργοποίηση τεχνητής νοημοσύνης"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Edit › Engage Artificial Intelligence"
           }
         },
         "en-AU" : {
@@ -1172494,12 +1172494,6 @@
       "comment" : "Button that puts the AI prompt shown back to its default",
       "extractionState" : "extracted_with_value",
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Reset"
-          }
-        },
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1172528,6 +1172522,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Επαναφορά"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Reset"
           }
         },
         "en-AU" : {
@@ -1172758,12 +1172758,6 @@
       "comment" : "VoiceOver name of the menu choosing which AI prompt to edit",
       "extractionState" : "extracted_with_value",
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Prompt to edit"
-          }
-        },
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1172792,6 +1172786,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Οδηγία προς επεξεργασία"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Prompt to edit"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prompt to edit"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prompt to edit"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prompt to edit"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prompt to edit"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prompt to edit"
           }
         },
         "es" : {
@@ -1172985,36 +1173015,6 @@
             "state" : "translated",
             "value" : "要編輯的提示"
           }
-        },
-        "en-AU" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prompt to edit"
-          }
-        },
-        "en-CA" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prompt to edit"
-          }
-        },
-        "en-GB" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prompt to edit"
-          }
-        },
-        "en-IN" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prompt to edit"
-          }
-        },
-        "en-PH" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prompt to edit"
-          }
         }
       }
     },
@@ -1173022,12 +1173022,6 @@
       "comment" : "VoiceOver name of the text of the AI prompt being edited",
       "extractionState" : "extracted_with_value",
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Prompt"
-          }
-        },
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1173056,6 +1173050,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Προτροπή"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Prompt"
           }
         },
         "en-AU" : {
@@ -1173286,12 +1173286,6 @@
       "comment" : "Note that AI prompts cost money per token",
       "extractionState" : "extracted_with_value",
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Your AI provider may charge for each token used."
-          }
-        },
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1173320,6 +1173314,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ο πάροχος AI σας μπορεί να χρεώνει για κάθε token που χρησιμοποιείται."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Your AI provider may charge for each token used."
           }
         },
         "en-AU" : {
@@ -1351334,6 +1351334,270 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "將除錯資訊記錄到 Console.app"
+          }
+        }
+      }
+    },
+    "Settings.Profiles.SmartSelection.Playground" : {
+      "comment" : "Header of the text area for trying smart selection rules",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Playground"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zona de proves"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Testovací plocha"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legeplads"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spielwiese"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Χώρος δοκιμών"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zona de pruebas"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zona de pruebas"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zona de pruebas"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kokeilualue"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bac à sable"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bac à sable"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "प्लेग्राउंड"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Igralište"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Próbaterület"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Area uji coba"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Area di prova"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プレイグラウンド"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "플레이그라운드"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ruang ujian"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lekeplass"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speeltuin"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Piaskownica"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Área de testes"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Área de testes"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zonă de test"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Песочница"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Testovacia plocha"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preizkusni prostor"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lekplats"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "พื้นที่ทดลอง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deneme alanı"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пісочниця"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Khu thử nghiệm"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "试验区"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "試驗區"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "试验区"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "試驗區"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Playground"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Playground"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Playground"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Playground"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Playground"
           }
         }
       }

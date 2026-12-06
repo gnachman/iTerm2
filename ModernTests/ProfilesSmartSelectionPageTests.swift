@@ -70,8 +70,12 @@ final class ProfilesSmartSelectionPageTests: XCTestCase {
         XCTAssertLessThan(add.convert(add.bounds, to: editor).maxY, tableFrame.minY)
         XCTAssertGreaterThan(add.convert(add.bounds, to: editor).minY, separator.convert(separator.bounds, to: editor).maxY)
         XCTAssertGreaterThanOrEqual(separator.convert(separator.bounds, to: editor).minY, detailFrame.maxY)
+        // The playground is in a section of its own, as wide as the rules.
         let playground = try XCTUnwrap((editor.smartSelectionController.value(forKey: "_playgroundTextView") as? NSView)?.enclosingScrollView)
-        XCTAssertEqual(playground.convert(playground.bounds, to: editor).width, tableFrame.width, accuracy: 3)
+        XCTAssertFalse(playground.isDescendant(of: editor))
+        XCTAssertTrue(playground.isDescendant(of: try XCTUnwrap(controller.form?.control(forNodeIdentifier: "smartSelection.playground"))))
+        XCTAssertGreaterThanOrEqual(playground.convert(playground.bounds, to: nil).width,
+                                    table.enclosingScrollView!.convert(table.enclosingScrollView!.bounds, to: nil).width - 3)
         let help = try XCTUnwrap(all(editor).compactMap { $0 as? NSButton }.first { $0.bezelStyle == .helpButton })
         XCTAssertTrue(help.isHidden, "The help is beside the section's title")
         let log = try XCTUnwrap(all(editor).compactMap { $0 as? NSButton }.first { $0.action == #selector(SmartSelectionController.logDebugInfoChanged(_:)) })
