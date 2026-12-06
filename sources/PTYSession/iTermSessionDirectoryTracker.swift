@@ -236,7 +236,7 @@ class iTermSessionDirectoryTracker: NSObject {
     /// Encode arrangement to the encoder.
     @objc
     func encodeArrangement(with encoder: any iTermEncoderAdapter) {
-        RLog("\(d(delegate)): Saving arrangement with lastDirectory of \(d(lastDirectory))");
+        RLog("\(d(delegate)): Saving arrangement with lastDirectory of \(redacted: d(lastDirectory), or: lastDirectory == nil ? "nil" : "[path]")");
         if let dir = lastDirectory {
             encoder.setObject(dir, forKey: ArrangementKeys.lastDirectory)
         }
@@ -769,7 +769,7 @@ class iTermSessionDirectoryTracker: NSObject {
         recordPolledLocalDirectory(pwd, stale: stale)
 
         if lastLocalDirectoryWasPushed, lastLocalDirectory != nil {
-            RLog("\(d(delegate)): Looks like there was a race because there is now a last local directory of \(d(lastLocalDirectory)). Keep it")
+            RLog("\(d(delegate)): Looks like there was a race because there is now a last local directory of \(redacted: d(lastLocalDirectory), or: lastLocalDirectory == nil ? "nil" : "[path]"). Keep it")
             return
         }
 

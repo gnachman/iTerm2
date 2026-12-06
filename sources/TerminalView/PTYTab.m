@@ -634,7 +634,7 @@ static void SetAgainstGrainDim(BOOL isVertical, NSSize *dest, CGFloat value) {
             // Localization unneeded
             return [NSString stringWithFormat:@"🐞 %@", error.localizedDescription];
         }
-        RLog(@"%@: tab title override evaluated to %@", weakSelf, newValue);
+        RLog(@"%@: tab title override evaluated to %@", weakSelf, RLogRedact(newValue, @"[title]"));
         [weakSelf updateTitleOverrideFromFormatVariable];
         return newValue;
     };
@@ -1136,7 +1136,7 @@ static void SetAgainstGrainDim(BOOL isVertical, NSSize *dest, CGFloat value) {
     NSString *const oldTitle = [self.variablesScope valueForVariableName:iTermVariableKeyTabTitle];
     if (![NSObject object:oldTitle isEqualToObject:value]) {
         RLog(@"%@: tab title changes from %@ to %@ (from %@; override format is %@)",
-             self, oldTitle, value, source, self.variablesScope.tabTitleOverrideFormat);
+             self, RLogRedact(oldTitle, @"[title]"), RLogRedact(value, @"[title]"), source, RLogRedact(self.variablesScope.tabTitleOverrideFormat, @"[title]"));
     }
     [self.variablesScope setValue:value forVariableNamed:iTermVariableKeyTabTitle];
     // Derive the label through -tabBarLabel rather than assembling it from `value`:
@@ -6723,7 +6723,7 @@ typedef struct {
         // Show the tmux window title if both the tmux option set-titles is on and the user hasn't
         // already set a title override.
         RLog(@"%@: tmux set-titles monitor replaces empty tab title override format %@", self,
-             self.variablesScope.tabTitleOverrideFormat);
+             RLogRedact(self.variablesScope.tabTitleOverrideFormat, @"[title]"));
         self.variablesScope.tabTitleOverrideFormat = [NSString stringWithFormat:@"%@\\(%@?)",
                                                       [iTermAdvancedSettingsModel tmuxTitlePrefix],
                                                       iTermVariableKeyTabTmuxWindowTitle];
@@ -8254,7 +8254,7 @@ typedef struct {
             if (titleOverride.length > 0) {
                 if (![NSObject object:titleOverride isEqualToObject:self.variablesScope.tabTitleOverrideFormat]) {
                     RLog(@"%@: tmux per-tab settings change tab title override format from %@ to %@",
-                         self, self.variablesScope.tabTitleOverrideFormat, titleOverride);
+                         self, RLogRedact(self.variablesScope.tabTitleOverrideFormat, @"[title]"), RLogRedact(titleOverride, @"[title]"));
                     self.variablesScope.tabTitleOverrideFormat = titleOverride;
                 }
             }
@@ -8361,7 +8361,7 @@ typedef struct {
 - (void)setTitleOverride:(NSString *)titleOverride {
     NSString *const sanitized = titleOverride.length ? titleOverride : nil;
     RLog(@"%@: setTitleOverride changes tab title override format from %@ to %@",
-         self, self.variablesScope.tabTitleOverrideFormat, sanitized);
+         self, RLogRedact(self.variablesScope.tabTitleOverrideFormat, @"[title]"), RLogRedact(sanitized, @"[title]"));
     self.variablesScope.tabTitleOverrideFormat = sanitized;
     if (self.tmuxTab) {
         if (titleOverride) {

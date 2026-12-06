@@ -1424,7 +1424,7 @@ extension PTYSession {
     @discardableResult
     func open(url: URL) -> Bool {
         guard view?.isBrowser == true, let browser = view?.browserViewController else {
-            RLog("Can't open \(url), not a browser")
+            RLog("Can't open \(redacted: url, or: "\(url.scheme ?? "no-scheme") URL"), not a browser")
             return false
         }
         browser.loadURL(url.absoluteString)
@@ -1878,7 +1878,7 @@ extension PTYSession {
         do {
             data = try arrangement.it_propertyListData()
         } catch {
-            RLog("Can't serialize archive for \(location.description): \(error)")
+            RLog("Can't serialize archive for \(redacted: location.description, or: "[path]"): \(error)")
             DLog("Invalid plist at \(arrangement.it_invalidPathInPlist().d)")
             notifyArchivingFailed(location, error)
             return false
@@ -1890,7 +1890,7 @@ extension PTYSession {
                 ArchivesMenuBuilder.shared?.didAdd(path: location.filename)
                 return true
             } catch {
-                RLog("Saving to \(location.description) failed: \(error)")
+                RLog("Saving to \(redacted: location.description, or: "[path]") failed: \(error)")
                 notifyArchivingFailed(location, error)
             }
             return false
@@ -1902,7 +1902,7 @@ extension PTYSession {
                     ArchivesMenuBuilder.shared?.didAdd(path: location.filename)
                 }
             } catch {
-                RLog("Saving to \(location.description) failed: \(error)")
+                RLog("Saving to \(redacted: location.description, or: "[path]") failed: \(error)")
                 notifyArchivingFailed(location, error)
             }
         }

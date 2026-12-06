@@ -216,3 +216,54 @@ extension RetrospectiveLogPrivacyTests {
         XCTAssertTrue(log.contains("notificationWasClicked:[keys: "), "The click is still logged")
     }
 }
+
+// MARK: - URLs, commands and titles
+
+extension RetrospectiveLogPrivacyTests {
+    // Asking a terminal session to open a URL, which only a browser session
+    // can do, logs the refusal but not the URL.
+    func testOpeningAURLInATerminalSessionDoesNotLogTheURL() throws {
+        let session = try XCTUnwrap(PTYSession(synthetic: false))
+        let host = uniqueValue("private-host").lowercased() + ".example.com"
+        let url = try XCTUnwrap(URL(string: "https://\(host)/page"))
+        XCTAssertFalse(session.open(url: url))
+        let log = iTermRetrospectiveLogString() ?? ""
+        XCTAssertFalse(log.contains(host))
+        XCTAssertTrue(log.contains("Can't open https URL, not a browser"), "The refusal is still logged")
+    }
+
+    // A line from tmux that looks like a notification but is not one is logged
+    // without its text, which can hold a command or a pane's contents.
+    func testAnUnrecognizedTmuxNotificationDoesNotLogItsText() {
+        let text = uniqueValue("private-command")
+        let gateway = TmuxGateway(delegate: nil, dcsID: "dcs")!
+        let line = "%no-such-notification " + text
+        let token = VT100Token()
+        token.type = TMUX_LINE
+        token.string = line
+        token.savedData = line.data(using: .utf8)
+        gateway.execute(token)
+        let log = iTermRetrospectiveLogString() ?? ""
+        XCTAssertFalse(log.contains(text))
+        XCTAssertTrue(log.contains("Unrecognized notification: [\(line.count) characters]"),
+                      "The notification is still logged")
+    }
+
+    // A tab whose title changes logs the change without the new title. The
+    // message also includes the tab's description, which shows the label the
+    // tab had before the change, so only the new title is checked.
+    func testATabTitleChangeDoesNotLogTheNewTitle() throws {
+        let session = try XCTUnwrap(PTYSession(synthetic: false))
+        session.view = SessionView(frame: NSRect(x: 0, y: 0, width: 400, height: 300))
+        let tab = try XCTUnwrap(PTYTab(session: session, parentWindow: nil))
+        let item = NSTabViewItem(identifier: tab)
+        tab.tabViewItem = item
+        let firstTitle = uniqueValue("private-first-title")
+        let secondTitle = uniqueValue("private-second-title")
+        tab.name(of: session, didChangeTo: firstTitle)
+        tab.name(of: session, didChangeTo: secondTitle)
+        let log = iTermRetrospectiveLogString() ?? ""
+        XCTAssertFalse(log.contains(secondTitle))
+        XCTAssertTrue(log.contains("tab title changes from [title] to [title]"), "The change is still logged")
+    }
+}

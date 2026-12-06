@@ -5382,7 +5382,7 @@ placeholderLinesOfHiddenScreen:[self.dataSource kittyPlaceholderLinesOfHiddenScr
 - (void)maybeUpload:(NSArray *)tuple {
     NSArray *propertyList = tuple[0];
     SCPPath *dropScpPath = tuple[1];
-    RLog(@"Confirm upload to %@", dropScpPath);
+    RLog(@"Confirm upload to %@", RLogRedact(dropScpPath, @"[path]"));
     if ([self confirmUploadOfFiles:propertyList toPath:dropScpPath]) {
         RLog(@"initiating upload");
         [self.delegate uploadFiles:propertyList toPath:dropScpPath];

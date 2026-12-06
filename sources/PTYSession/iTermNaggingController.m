@@ -289,7 +289,7 @@ static NSString *const iTermNaggingControllerRestoreIconAndWindowNameChoiceAlway
 - (void)arrangementWithName:(NSString *)savedArrangementName
         missingProfileNamed:(NSString *)missingProfileName
                        guid:(NSString *)guid {
-    RLog(@"Can’t find profile %@ guid %@", missingProfileName, guid);
+    RLog(@"Can’t find profile %@ guid %@", RLogRedact(missingProfileName, @"[name]"), guid);
     NSString *notice;
     NSArray<NSString *> *actions = @[ NSLocalizedStringWithDefaultValue(@"NaggingController.DontWarnAgain", nil, [NSBundle mainBundle], @"Don’t Warn Again", @"Button that suppresses future warnings") ];
     if ([[ProfileModel sharedInstance] bookmarkWithName:missingProfileName]) {
@@ -327,7 +327,7 @@ static NSString *const iTermNaggingControllerRestoreIconAndWindowNameChoiceAlway
 - (void)arrangementWithName:(NSString *)arrangementName
               hasInvalidPWD:(NSString *)badPWD
          forSessionWithGuid:(NSString *)sessionGUID {
-    RLog(@"Arrangement %@ has bad pwd of %@ for session guid %@", arrangementName, badPWD, sessionGUID);
+    RLog(@"Arrangement %@ has bad pwd of %@ for session guid %@", RLogRedact(arrangementName, @"[name]"), RLogRedact(badPWD, @"[path]"), sessionGUID);
     NSString *notice = [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"NaggingController.ArrangementBadPWD", nil, [NSBundle mainBundle], @"The saved arrangement “%1$@” has a bad initial directory of “%2$@” for this session.", @"Announcement that a saved arrangement has an invalid initial directory; first placeholder is the arrangement name, second is the directory"), arrangementName, badPWD];
     // One choice covers every arrangement, so the panel uses a fixed title rather than this one.
     iTermAnnouncementSuppression *suppression = [iTermAnnouncementSuppression suppressionWithUserDefaultsKey:[iTermAdvancedSettingsModel noSyncSuppressBadPWDInArrangementWarningUserDefaultsKey]

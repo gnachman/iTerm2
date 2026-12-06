@@ -97,14 +97,14 @@ static void iTermOrphanServerAdopterFindMultiServers(void (^completion)(NSArray<
         if ([iTermMultiServerJobManager available]) {
             dispatch_group_enter(_group);
             iTermOrphanServerAdopterFindMultiServers(^(NSArray<NSString *> *paths) {
-                RLog(@"Have found multiservers at %@", paths);
+                RLog(@"Have found multiservers at %@", RLogRedact(paths, [NSString stringWithFormat:@"[%@ paths]", @(paths.count)]));
                 self->_pathsOfMultiServers = paths;
                 dispatch_group_leave(self->_group);
             });
         }
         dispatch_group_enter(_group);
         iTermOrphanServerAdopterFindMonoServers(^(NSArray<NSString *> *paths) {
-            RLog(@"Have found monoservers at %@", paths);
+            RLog(@"Have found monoservers at %@", RLogRedact(paths, [NSString stringWithFormat:@"[%@ paths]", @(paths.count)]));
             self->_pathsOfOrphanedMonoServers = paths;
             dispatch_group_leave(self->_group);
         });
@@ -147,10 +147,10 @@ static void iTermOrphanServerAdopterFindMultiServers(void (^completion)(NSArray<
 }
 
 - (void)adoptMonoServerOrphanWithPath:(NSString *)filename completion:(void (^)(PTYSession *))completion {
-    RLog(@"Try to connect to orphaned server at %@", filename);
+    RLog(@"Try to connect to orphaned server at %@", RLogRedact(filename, @"[path]"));
     pid_t pid = iTermFileDescriptorProcessIdFromPath(filename.UTF8String);
     if (pid < 0) {
-        RLog(@"Invalid pid in filename %@", filename);
+        RLog(@"Invalid pid in filename %@", RLogRedact(filename, @"[path]"));
         return;
     }
 
@@ -177,7 +177,7 @@ static void iTermOrphanServerAdopterFindMultiServers(void (^completion)(NSArray<
 }
 
 - (void)enqueueAdoptionsOfMultiServerOrphansWithPath:(NSString *)filename completion:(void (^)(void))completion {
-    RLog(@"Try to connect to multiserver at %@", filename);
+    RLog(@"Try to connect to multiserver at %@", RLogRedact(filename, @"[path]"));
     NSString *basename = filename.lastPathComponent.stringByDeletingPathExtension;
     NSString *const prefix = @"iterm2-daemon-";
     // Transitional: a pre-fix 3.7 beta wrote {suite}-daemon-N.socket. Accept either form.
@@ -207,7 +207,7 @@ static void iTermOrphanServerAdopterFindMultiServers(void (^completion)(NSArray<
                                               state:state
                                          completion:completion];
         } error:^(NSError * _Nonnull error) {
-            RLog(@"Orphan server adopter: Failed to connect to %@", filename);
+            RLog(@"Orphan server adopter: Failed to connect to %@", RLogRedact(filename, @"[path]"));
             completion();
         }];
     }]];

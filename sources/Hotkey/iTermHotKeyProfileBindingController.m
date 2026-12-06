@@ -72,13 +72,13 @@
 
 - (void)registerHotKeysForProfile:(Profile *)profile {
     NSString *guid = [iTermProfilePreferences stringForKey:KEY_GUID inProfile:profile];
-    RLog(@"Register hotkey for guid %@ (%@)", guid, profile[KEY_NAME]);
+    RLog(@"Register hotkey for guid %@ (%@)", guid, RLogRedact(profile[KEY_NAME], @"[name]"));
 
     BOOL hasModifierActivation = [iTermProfilePreferences boolForKey:KEY_HOTKEY_ACTIVATE_WITH_MODIFIER inProfile:profile];
     iTermHotKeyModifierActivation modifierActivation = [iTermProfilePreferences unsignedIntegerForKey:KEY_HOTKEY_MODIFIER_ACTIVATION inProfile:profile];
     NSArray<iTermShortcut *> *shortcuts = [iTermShortcut shortcutsForProfile:profile];
     if (!shortcuts.count) {
-        RLog(@"None of the shortcuts in profile %@ are assigned", profile[KEY_NAME]);
+        RLog(@"None of the shortcuts in profile %@ are assigned", RLogRedact(profile[KEY_NAME], @"[name]"));
 
         // Check if there's double-tap of modifier enabled.
         if (![profile[KEY_HOTKEY_ACTIVATE_WITH_MODIFIER] boolValue]) {

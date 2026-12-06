@@ -99,7 +99,7 @@ class FilteringUpdater: HexAddressFormatting {
                                                absLineRange: absLineRange,
                                                cumulativeOverflow: cumulativeOverflow,
                                                width: width)
-        RLog("\(hexAddress): FilteringUpdater: Initialize with query=\(query) absLineRange=\(absLineRange)")
+        RLog("\(hexAddress): FilteringUpdater: Initialize with query=\(redacted: query, or: "[query]") absLineRange=\(absLineRange)")
         if absLineRange.count == 0 {
             begin(at: lineBuffer.firstPosition())
         } else {

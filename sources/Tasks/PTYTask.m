@@ -313,7 +313,7 @@ static void HandleSigChld(int n) {
     // Keep argv and env out of the always-on ring (argv can carry passwords, env
     // can carry exported secrets); the opt-in debug log still gets the full values.
     RLog(@"launchWithPath:%@ args:%@ env:%@ grisSize:%@ isUTF8:%@",
-         progpath, RLogRedact(args, @(args.count)), RLogRedact(env, @(env.count)),
+         RLogRedact(progpath, @"[path]"), RLogRedact(args, @(args.count)), RLogRedact(env, @(env.count)),
          VT100GridSizeDescription(gridSize), @(isUTF8));
 
     if ([iTermAdvancedSettingsModel runJobsInServers] && ![iTermMultiServerJobManager available]) {
@@ -972,7 +972,7 @@ static void HandleSigChld(int n) {
             break;
 
         case iTermJobManagerForkAndExecStatusFailedToFork: {
-            RLog(@"Unable to fork %@: %s", progpath, strerror(optionalErrorCode.intValue));
+            RLog(@"Unable to fork %@: %s", RLogRedact(progpath, @"[path]"), strerror(optionalErrorCode.intValue));
             NSString *error = NSLocalizedStringWithDefaultValue(@"PTYTask.UnableToForkMessage", nil, [NSBundle mainBundle], @"Unable to fork child process: you may have too many processes already running.", @"Message shown when the app cannot fork a child process.");
             if (optionalErrorCode) {
                 error = [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"PTYTask.ForkErrorWithSystemError", nil, [NSBundle mainBundle], @"%1$@ The system error was: %2$s", @"Appends the system error to a fork-failure message. First %@ is the base message, %s is the system error string."), error, strerror(optionalErrorCode.intValue)];

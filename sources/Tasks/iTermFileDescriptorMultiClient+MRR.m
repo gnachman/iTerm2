@@ -42,11 +42,11 @@ iTermFileDescriptorMultiClientAttachStatus iTermConnectToUnixDomainSocket(NSStri
     int flags;
 
     const char *path = pathString.UTF8String;
-    RLog(@"Trying to connect to %s", path);
+    RLog(@"Trying to connect to %@", RLogRedact(pathString, @"[path]"));
     do {
         struct sockaddr_un remote;
         if (strlen(path) + 1 > sizeof(remote.sun_path)) {
-            RLog(@"Path is too long: %s", path);
+            RLog(@"Path is too long: %@", RLogRedact(pathString, @"[path]"));
             return iTermFileDescriptorMultiClientAttachStatusFatalError;
         }
 
@@ -124,7 +124,7 @@ iTermUnixDomainSocketConnectResult iTermCreateConnectedUnixDomainSocket(NSString
     // To do an async connect you have to first listen, then connect, then accept.
     result.listenFD = iTermFileDescriptorServerSocketBindListen(path);
 
-    RLog(@"Connect asynchronously to UDS at %s", path);
+    RLog(@"Connect asynchronously to UDS at %@", RLogRedact(pathString, @"[path]"));
     const iTermFileDescriptorMultiClientAttachStatus connectStatus =
         iTermConnectToUnixDomainSocket(pathString,
                                        &result.connectedFD,

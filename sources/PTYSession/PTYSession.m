@@ -3905,10 +3905,10 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
          @(ssh),
          @(browser),
          RLogRedact(environment, environment.allKeys),
-         customShell,
+         RLogRedact(customShell, @"[path]"),
          @(isUTF8),
          RLogRedact(substitutions, @(substitutions.count)),
-         arrangementName,
+         RLogRedact(arrangementName, @"[name]"),
          @(fromArrangement),
          self);
     if (_startNextProgramLocally) {
@@ -12164,7 +12164,7 @@ typedef NS_ENUM(NSUInteger, PTYSessionTmuxReport) {
             DLog(@"Restored tmux gateway's foreground job is %@; keeping tmux mode", job);
             return;
         }
-        RLog(@"Restored tmux gateway %@ is at a shell (%@), not in tmux; leaving tmux mode", strongSelf, job.name);
+        RLog(@"Restored tmux gateway %@ is at a shell (%@), not in tmux; leaving tmux mode", strongSelf, RLogRedact(job.name, @"[command]"));
         [gateway cancelDelayedWritesAndDiscardQueue];
         [strongSelf tmuxHostDisconnected:[[gateway.dcsID copy] autorelease]];
     }];
@@ -19124,7 +19124,7 @@ static NSUInteger PTYSessionMinimumTurdLength(PTYSessionTurdType turdType) {
                         return [NSURL fileURLWithPath:[anObject.path stringByDeletingLastPathComponent]];
                     }
                 } else {
-                    RLog(@"Could not find %@", anObject.path);
+                    RLog(@"Could not find %@", RLogRedact(anObject.path, @"[path]"));
                     return nil;
                 }
             }];
@@ -19338,7 +19338,7 @@ static NSString *PTYSessionDECRQCRANoLabel(void) {
     NSString *theFormat = [base64Format stringByBase64DecodingStringWithEncoding:self.encoding];
     iTermParsedExpression *parsedExpression = [iTermExpressionParser parsedExpressionWithInterpolatedString:theFormat scope:self.variablesScope];
     if ([parsedExpression containsAnyFunctionCall]) {
-        RLog(@"Rejected control-sequence provided badge format containing function calls: %@", theFormat);
+        RLog(@"Rejected control-sequence provided badge format containing function calls: %@", RLogRedact(theFormat, [NSString stringWithFormat:@"[%@ characters]", @(theFormat.length)]));
         [self showSimpleWarningAnnouncment:NSLocalizedStringWithDefaultValue(@"PTYSession.UnsafeBadgeFormat", nil, [NSBundle mainBundle], @"The application attempted to set the badge to a value that would invoke a function call. For security reasons, this is not allowed and the badge was not updated.", @"Warning that a badge format was rejected because it contained a function call")
                                 identifier:@"UnsaveBadgeFormatRejected"];
         return;
@@ -19347,7 +19347,7 @@ static NSString *PTYSessionDECRQCRANoLabel(void) {
         [self setSessionSpecificProfileValues:@{ KEY_BADGE_FORMAT: theFormat }];
         _textview.badgeLabel = [self badgeLabel];
     } else {
-        RLog(@"Badge is not properly base64 encoded: %@", base64Format);
+        RLog(@"Badge is not properly base64 encoded: %@", RLogRedact(base64Format, [NSString stringWithFormat:@"[%@ characters]", @(base64Format.length)]));
     }
 }
 
@@ -25367,7 +25367,7 @@ static const int iTermNestedFramerRecoveryMaximumExtensions = 4;
         NSString *key = tuple.firstObject;
         id value = tuple.secondObject;
         if (![iTermProfilePreferences valueIsLegal:value forKey:key]) {
-            RLog(@"Value %@ is not legal for key %@", value, key);
+            RLog(@"Value %@ is not legal for key %@", RLogRedact(value, @"[value]"), key);
             [scriptHistoryEntry addOutput:[NSString stringWithFormat:@"Value %@ is not legal type for key %@\n", value, key]
                                completion:^{}];
             return ITMSetProfilePropertyResponse_Status_RequestMalformed;

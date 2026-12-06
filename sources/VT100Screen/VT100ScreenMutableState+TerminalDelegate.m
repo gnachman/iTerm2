@@ -3212,7 +3212,7 @@ typedef struct {
 - (void)terminalWillReceiveFileNamed:(NSString *)name
                               ofSize:(NSInteger)size
                           completion:(void (^)(BOOL ok))completion {
-    RLog(@"begin name=%@ size=%@", name, @(size));
+    RLog(@"begin name=%@ size=%@", RLogRedact(name, @"[name]"), @(size));
     dispatch_queue_t queue = _queue;
     __weak __typeof(self) weakSelf = self;
     [self addUnmanagedPausedSideEffect:^(id<VT100ScreenDelegate>  _Nonnull delegate,
@@ -3253,7 +3253,7 @@ typedef struct {
                                  forceWide:(BOOL)forceWide
                                 completion:(void (^)(BOOL ok))completion {
     RLog(@"begin name=%@ size=%@ width=%@ widthUnits=%@ height=%@ heightUnits=%@ preserveAR=%@ inset=%f,%f,%f,%f type=%@",
-         name, @(size), @(width), @(widthUnits), @(height), @(heightUnits), @(preserveAspectRatio), inset.top, inset.bottom, inset.left, inset.right, type);
+         RLogRedact(name, @"[name]"), @(size), @(width), @(widthUnits), @(height), @(heightUnits), @(preserveAspectRatio), inset.top, inset.bottom, inset.left, inset.right, type);
     __weak __typeof(self) weakSelf = self;
     dispatch_queue_t queue = _queue;
     [self addUnmanagedPausedSideEffect:^(id<VT100ScreenDelegate>  _Nonnull delegate,
@@ -4103,7 +4103,7 @@ static BOOL iTermStringIsASCIIDecimal(NSString *string) {
     RLog(@"%@", RLogRedact(param, @(param.length)));
     NSArray<NSString *> *parts = [param componentsSeparatedByString:@" "];
     if (parts.count < 5) {
-        RLog(@"Bad param %@", param);
+        RLog(@"Bad param %@", RLogRedact(param, [NSString stringWithFormat:@"[%@ characters]", @(param.length)]));
         return nil;
     }
     NSInteger i = 0;
@@ -4281,7 +4281,7 @@ static BOOL iTermStringIsASCIIDecimal(NSString *string) {
 }
 
 - (void)terminalBeginSSHIntegeration:(NSString *)args {
-    RLog(@"begin %@", args);
+    RLog(@"begin %@", RLogRedact(args, [NSString stringWithFormat:@"[%@ characters]", @(args.length)]));
     if (args) {
         // Save args
         NSArray<NSString *> *parts = [args componentsSeparatedByString:@" "];
@@ -4298,7 +4298,7 @@ static BOOL iTermStringIsASCIIDecimal(NSString *string) {
 }
 
 - (void)terminalSendConductor:(NSString *)args {
-    RLog(@"begin %@", args);
+    RLog(@"begin %@", RLogRedact(args, [NSString stringWithFormat:@"[%@ characters]", @(args.length)]));
     if (!_sshIntegrationFlags) {
         return;
     }

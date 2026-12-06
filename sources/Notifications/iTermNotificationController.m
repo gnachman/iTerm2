@@ -153,7 +153,7 @@
           tabIndex:(int)tabIndex
          viewIndex:(int)viewIndex {
     RLog(@"Notify title=%@ description=%@ window=%@ tab=%@ view=%@",
-            title, description, @(windowIndex), @(tabIndex), @(viewIndex));
+            RLogRedact(title, @"[title]"), RLogRedact(description, [NSString stringWithFormat:@"[%@ characters]", @(description.length)]), @(windowIndex), @(tabIndex), @(viewIndex));
 
     if (description == nil) {
         DLog(@"notifyRich passed nil description.");
@@ -176,7 +176,7 @@
           viewIndex:(int)viewIndex
              sticky:(BOOL)sticky {
     RLog(@"Notify title=%@ description=%@ window=%@ tab=%@ view=%@ sticky=%@",
-         title, description, @(windowIndex), @(tabIndex), @(viewIndex), @(sticky));
+         RLogRedact(title, @"[title]"), RLogRedact(description, [NSString stringWithFormat:@"[%@ characters]", @(description.length)]), @(windowIndex), @(tabIndex), @(viewIndex), @(sticky));
     [self postNotificationAboutSessionAtWindowIndex:windowIndex
                                            tabIndex:tabIndex
                                           viewIndex:viewIndex

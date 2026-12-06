@@ -4296,6 +4296,7 @@ class KittyImageController: NSObject {
 
         default:
             // Undocumented
+            // Not private: the delete command is a protocol letter, not user text.
             RLog("executeDeleteImage: unrecognized delete command '\(command.d)'")
             break
         }

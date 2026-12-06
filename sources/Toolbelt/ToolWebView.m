@@ -29,7 +29,7 @@ static NSString *const iTermToolWebViewLogger = @"logger";
 - (void)userContentController:(WKUserContentController *)userContentController
       didReceiveScriptMessage:(WKScriptMessage *)message {
     if ([message.name isEqualToString:iTermToolWebViewLogger]) {
-        RLog(@"console.log for %@: %@", self.identifier, message.body);
+        RLog(@"console.log for %@: %@", self.identifier, RLogRedact(message.body, @"[message]"));
     }
 }
 
@@ -132,7 +132,7 @@ static NSString *const iTermToolWebViewLogger = @"logger";
 
 - (void)loadURL {
     [_loadRetrier reset];
-    RLog(@"%@: load %@", self, _url);
+    RLog(@"%@: load %@", self, RLogRedact(_url, @"[url]"));
     [self startLoad];
 }
 

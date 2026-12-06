@@ -467,17 +467,17 @@ class PromptStateMachine: NSObject {
     }
 
     private func revealComposer(prompt: [ScreenCharArray]) {
-        RLog("revealComposer because \(currentEvent) in \(state)")
+        RLog("revealComposer because \(redacted: currentEvent, or: currentEvent.hasPrefix("handleToken") ? "handleToken" : currentEvent) in \(state)")
         delegate?.promptStateMachineRevealComposer(prompt: prompt)
     }
 
     private func revealComposer(redrawnPrompt: [ScreenCharArray]) {
-        RLog("revealComposer for a redrawn prompt because \(currentEvent) in \(state)")
+        RLog("revealComposer for a redrawn prompt because \(redacted: currentEvent, or: currentEvent.hasPrefix("handleToken") ? "handleToken" : currentEvent) in \(state)")
         delegate?.promptStateMachineRevealComposer(redrawnPrompt: redrawnPrompt)
     }
 
     private func dismissComposer() {
-        RLog("dismissComposer because \(currentEvent) in \(state)")
+        RLog("dismissComposer because \(redacted: currentEvent, or: currentEvent.hasPrefix("handleToken") ? "handleToken" : currentEvent) in \(state)")
         delegate?.promptStateMachineDismissComposer()
     }
 

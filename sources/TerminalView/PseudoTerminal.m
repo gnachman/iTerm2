@@ -979,7 +979,7 @@ typedef NS_ENUM(int, iTermShouldHaveTitleSeparator) {
     _shortcutAccessoryViewController.ordinal = number_ + 1;
     _shortcutAccessoryViewController.titlebarStyle = [iTermWindowShortcutLabelTitlebarAccessoryViewController titlebarStyleForWindowType:self.windowType];
 
-    RLog(@"Creating window with profile:%@", profile);
+    RLog(@"Creating window with profile:%@", RLogRedact(profile, @"[profile]"));
     DLog(@"%@\n%@", self, [NSThread callStackSymbols]);
     if ([iTermProfilePreferences boolForKey:KEY_USE_CUSTOM_WINDOW_TITLE inProfile:profile]) {
         NSString *override = [iTermProfilePreferences stringForKey:KEY_CUSTOM_WINDOW_TITLE inProfile:profile];
@@ -3651,7 +3651,7 @@ typedef NS_ENUM(NSInteger, iTermCloseSubject) {
         // session is created from the arrangement. See +[PTYSession sessionFromArrangement:…].
         profile[KEY_GUID] = [[NSUUID UUID] UUIDString];
     }
-    RLog(@"Will use profile:\n%@", profile);
+    RLog(@"Will use profile:\n%@", RLogRedact(profile, @"[profile]"));
     NSMutableDictionary *dict = [NSMutableDictionary dictionary];
     iTermMutableDictionaryEncoderAdapter *encoder =
         [[[iTermMutableDictionaryEncoderAdapter alloc] initWithMutableDictionary:dict] autorelease];
@@ -4115,7 +4115,7 @@ typedef NS_ENUM(NSInteger, iTermCloseSubject) {
         DLog(@"schedule timer to set window title");
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(iTermWindowTitleChangeMinimumInterval * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
             if (!(weakSelf.window.title == weakSelf.desiredTitle || [weakSelf.window.title isEqualToString:weakSelf.desiredTitle])) {
-                RLog(@"timer fired. Set title to %@", weakSelf.desiredTitle);
+                RLog(@"timer fired. Set title to %@", RLogRedact(weakSelf.desiredTitle, @"[title]"));
                 weakSelf.window.title = weakSelf.desiredTitle;
                 [weakSelf updateWindowMenu];
             }
@@ -4533,7 +4533,7 @@ typedef NS_ENUM(NSInteger, iTermCloseSubject) {
         if ([[iTermHotKeyMigrationHelper sharedInstance] didMigration] && [[[iTermHotKeyController sharedInstance] profileHotKeys] count] == 1) {
             iTermProfileHotKey *profileHotKey = [[[iTermHotKeyController sharedInstance] profileHotKeys] firstObject];
             guid = profileHotKey.profile[KEY_GUID];
-            RLog(@"Restoring an arrangement with a hotkey window but its profile's GUID is missing. Guessing that it's the profile named %@ because there is only one hotkey profile", profileHotKey.profile[KEY_NAME]);
+            RLog(@"Restoring an arrangement with a hotkey window but its profile's GUID is missing. Guessing that it's the profile named %@ because there is only one hotkey profile", RLogRedact(profileHotKey.profile[KEY_NAME], @"[name]"));
         } else {
             RLog(@"Restoring an arrangement with a hotkey window but its profile's GUID is missing. There is more than one hotkey profile so I give up.");
             return NO;
@@ -4873,7 +4873,7 @@ typedef NS_ENUM(NSInteger, iTermCloseSubject) {
     RLog(@"begin");
     iTermFindDriver *findDriver = self.currentSession.view.findDriverCreatingIfNeeded;
     NSString *regex = [iTermAdvancedSettingsModel findUrlsRegex];
-    RLog(@"findDriver=%@ regex=%@", findDriver, regex);
+    RLog(@"findDriver=%@ regex=%@", findDriver, RLogRedact(regex, @"[query]"));
     __weak PTYSession *session = self.currentSession;
     __block BOOL done = NO;
     const BOOL browser = session.isBrowserSession;
@@ -8681,7 +8681,7 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
     id<iTermOrderedToken> token = [[_proxyIconOrderEnforcer newToken] autorelease];
     RLog(@"Getting current location async for prixy icon");
     [session asyncGetCurrentLocationWithCompletion:^(NSURL *url) {
-        RLog(@"Got updated local pwd for proxy icon for %@: %@", session, url);
+        RLog(@"Got updated local pwd for proxy icon for %@: %@", session, RLogRedact(url, @"[path]"));
         if (weakSelf.currentSession != session) {
             RLog(@"Current session changed, ignore it");
             return;
@@ -9961,7 +9961,7 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
     // group membership.
     if (aTab.tabGroupID != nil) {
         RLog(@"tabGroup: clearing group %@ from tab %@ torn off into a new window",
-             aTab.tabGroupID, [tabViewItem label]);
+             aTab.tabGroupID, RLogRedact([tabViewItem label], @"[title]"));
         aTab.tabGroupID = nil;
         [self reconcileTabGroupDefinitionForTab:aTab];
     }
@@ -10800,7 +10800,7 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
     [self performUserChangeToTabs:@[ theTab ] block:^{
         gid = [self addTab:theTab toNewGroupWithName:name];
     }];
-    RLog(@"tabGroup: New Group %@ (%@) from tab %@", gid, name, label);
+    RLog(@"tabGroup: New Group %@ (%@) from tab %@", gid, RLogRedact(name, @"[name]"), RLogRedact(label, @"[title]"));
 }
 
 - (NSString *)addTab:(PTYTab *)theTab toNewGroupWithName:(NSString *)name {
@@ -10901,7 +10901,7 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
     [self performUserChangeToTabs:tabs block:^{
         [self startTabGroupNamed:name withTab:founder addingTabs:tabs];
     }];
-    RLog(@"tabGroup: New Group %@ (%@) from %@ selected tabs", founder.tabGroupID, name, @(tabs.count));
+    RLog(@"tabGroup: New Group %@ (%@) from %@ selected tabs", founder.tabGroupID, RLogRedact(name, @"[name]"), @(tabs.count));
 }
 
 - (void)addSelectedTabsToExistingGroup:(id)sender {
@@ -10957,7 +10957,7 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
         if (!aTab.tabGroupID) {
             continue;
         }
-        RLog(@"tabGroup: removed selected tab %@ from group %@", [aTab.tabViewItem label], aTab.tabGroupID);
+        RLog(@"tabGroup: removed selected tab %@ from group %@", RLogRedact([aTab.tabViewItem label], @"[title]"), aTab.tabGroupID);
         // Leaving a sub-group puts the tab directly in the parent group; leaving
         // a top-level group ungroups it (as in -removeTabFromGroup:label:).
         aTab.tabGroupID = aTab.tabGroupParentID;
@@ -10977,7 +10977,7 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
     if (!theTab || !groupID) {
         return;
     }
-    RLog(@"tabGroup: added tab %@ to existing group %@", [tabViewItem label], groupID);
+    RLog(@"tabGroup: added tab %@ to existing group %@", RLogRedact([tabViewItem label], @"[title]"), groupID);
     [self performUserChangeToTabs:@[ theTab ] block:^{
         theTab.tabGroupID = groupID;
         // Copy the definition from an existing member, repair contiguity (the
@@ -11073,7 +11073,7 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
     if (!theTab) {
         return;
     }
-    RLog(@"tabGroup: removed tab %@ from group %@", label, theTab.tabGroupID);
+    RLog(@"tabGroup: removed tab %@ from group %@", RLogRedact(label, @"[title]"), theTab.tabGroupID);
     // Leaving a sub-group puts the tab directly in the parent group; leaving a
     // top-level group ungroups it.
     theTab.tabGroupID = theTab.tabGroupParentID;
@@ -11140,7 +11140,7 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
         }
     }
     RLog(@"tabGroup: grouped %@ tabs into new group %@ (%@) parent=%@",
-         @(tabs.count), gid, name, parentCarrier ? parentGroupID : @"(none)");
+         @(tabs.count), gid, RLogRedact(name, @"[name]"), parentCarrier ? parentGroupID : @"(none)");
     [self updateTabColors];
     // The members are likely scattered (the initial tab plus tabs appended at
     // the end); repair the contiguity invariant so they become one block.
@@ -11763,7 +11763,7 @@ deferringExpansion:(BOOL)deferExpansion {
         return;
     }
     RLog(@"tabGroup: dropped tab %@ membership %@ -> %@",
-         [droppedTab.tabViewItem label],
+         RLogRedact([droppedTab.tabViewItem label], @"[title]"),
          droppedTab.tabGroupID ?: @"(none)",
          resolved ?: @"(none)");
     droppedTab.tabGroupID = resolved;
@@ -12346,7 +12346,7 @@ deferringExpansion:(BOOL)deferExpansion {
         for (PTYTab *member in members) {
             [member setName:name ofTabGroup:groupID];
         }
-        RLog(@"tabGroup: renamed group %@ to %@", groupID, name);
+        RLog(@"tabGroup: renamed group %@ to %@", groupID, RLogRedact(name, @"[name]"));
         [self updateTabColors];
         // The chip's width is derived from the name, so re-derive and relay out
         // the chips now; otherwise the chip keeps its old width until some later
@@ -12997,7 +12997,7 @@ static CGFloat iTermDimmingAmount(PSMTabBarControl *tabView) {
                                inSession:(PTYSession *)session
                                  forUser:(BOOL)forUser
                          didSendUserName:(void (^)(void))didSendUserName {
-    RLog(@"openPasswordManagerToAccountName:%@ inSession:%@", name, session);
+    RLog(@"openPasswordManagerToAccountName:%@ inSession:%@", RLogRedact(name, @"[name]"), session);
     if (session && !session.canOpenPasswordManager) {
         RLog(@"Can't open password manager right now");
         return;
@@ -14292,7 +14292,7 @@ static CGFloat iTermDimmingAmount(PSMTabBarControl *tabView) {
     // profileIsWellFormed: accepts nil. -[iTermSessionFactory newSessionWithProfile:parent:]
     // asserts it is nonnil.
     if (!theBookmark || ![iTermSessionLauncher profileIsWellFormed:theBookmark]) {
-        RLog(@"Refusing to split with profile %@", theBookmark[KEY_NAME]);
+        RLog(@"Refusing to split with profile %@", RLogRedact(theBookmark[KEY_NAME], @"[name]"));
         if (ready) {
             ready(nil, NO);
         }
@@ -14306,7 +14306,7 @@ static CGFloat iTermDimmingAmount(PSMTabBarControl *tabView) {
     if (currentSession) {
         [currentSession asyncInitialDirectoryForNewSessionBasedOnCurrentDirectoryWithSSHIdentity:theBookmark.sshIdentity
                                                                                        completion:^(NSString *oldCWD) {
-            RLog(@"Get local pwd so I can split: %@", oldCWD);
+            RLog(@"Get local pwd so I can split: %@", RLogRedact(oldCWD, @"[path]"));
             PTYSession *session = [self splitVertically:isVertical
                                                  before:before
                                                 profile:theBookmark
@@ -18307,7 +18307,7 @@ typedef NS_ENUM(NSUInteger, iTermBroadcastCommand) {
     ITAssertWithMessage([self.tabs containsObject:aTab], @"Called on wrong window");
     if (ungroup && aTab.tabGroupID != nil) {
         RLog(@"tabGroup: clearing group %@ from tab %@ moved to a new window",
-             aTab.tabGroupID, [aTab.tabViewItem label]);
+             aTab.tabGroupID, RLogRedact([aTab.tabViewItem label], @"[title]"));
         aTab.tabGroupID = nil;
         [self reconcileTabGroupDefinitionForTab:aTab];
     }
@@ -18674,7 +18674,7 @@ typedef NS_ENUM(NSUInteger, iTermBroadcastCommand) {
     __weak __typeof(self) weakSelf = self;
     [currentSession asyncInitialDirectoryForNewSessionBasedOnCurrentDirectoryWithSSHIdentity:profile.sshIdentity
                                                                                    completion:^(NSString *pwd) {
-        RLog(@"Got local pwd so I can create a tab: %@", pwd);
+        RLog(@"Got local pwd so I can create a tab: %@", RLogRedact(pwd, @"[path]"));
         PseudoTerminal *strongSelf = [[weakSelf retain] autorelease];
         if (!strongSelf) {
             return;
@@ -19996,7 +19996,7 @@ backgroundColor:(NSColor *)backgroundColor {
     // group is moved out of it and into the new one, and the members are
     // compacted into one block (inside the parent's run for a sub-group).
     NSString *gid = [self groupTabs:tabs withName:name color:color parentGroupID:parentID];
-    RLog(@"tabGroup: API created group %@ (%@) from %@ tabs", gid, name, @(tabs.count));
+    RLog(@"tabGroup: API created group %@ (%@) from %@ tabs", gid, RLogRedact(name, @"[name]"), @(tabs.count));
     completion(gid, nil);
 }
 
@@ -20042,7 +20042,7 @@ backgroundColor:(NSColor *)backgroundColor {
     for (PTYTab *member in members) {
         [member setName:name ofTabGroup:groupID];
     }
-    RLog(@"tabGroup: API renamed group %@ to %@", groupID, name);
+    RLog(@"tabGroup: API renamed group %@ to %@", groupID, RLogRedact(name, @"[name]"));
     [self updateTabColors];
     // The chip's width is derived from the name, so re-derive and relay out now.
     [self relayoutTabGroupChipsSynchronously];

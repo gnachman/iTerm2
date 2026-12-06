@@ -161,6 +161,7 @@ class MenuItemTipController: NSObject, NSMenuDelegate {
         windowOrigin.y += inset
         tipWindow.setFrameOrigin(windowOrigin)
 
+        // Not private: the origin is a point on the screen.
         RLog("Show tip window at \(windowOrigin) of size \(tipWindow.frame.size)")
 
         self.tipWindow = tipWindow

@@ -7946,7 +7946,7 @@ lengthExcludingInBandSignaling:data.length
 }
 
 - (void)reallyAppendBannerMessage:(NSString *)message {
-    RLog(@"Append banner %@", message);
+    RLog(@"Append banner %@", RLogRedact(message, [NSString stringWithFormat:@"[%@ characters]", @(message.length)]));
     // Save graphic rendition. Set to system message color.
     const VT100GraphicRendition saved = self.terminal.graphicRendition;
 

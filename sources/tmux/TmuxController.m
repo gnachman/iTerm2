@@ -824,7 +824,7 @@ static NSDictionary *iTermTmuxControllerDefaultFontOverridesFromProfile(Profile 
     RLog(@"initialListWindowsResponse called");
     TSVDocument *doc = [response tsvDocumentWithFields:[self listWindowFields] workAroundTabBug:_shouldWorkAroundTabBug];
     if (!doc) {
-        RLog(@"Failed to parse %@", response);
+        RLog(@"Failed to parse %@", RLogRedact(response, [NSString stringWithFormat:@"[%@ characters]", @(response.length)]));
         [gateway_ abortWithErrorMessage:[NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"TmuxController.BadInitialListWindowsResponse", nil, [NSBundle mainBundle], @"Bad response for initial list windows request: %@", @"Error shown when tmux returns an unparseable response to the initial list-windows request; %@ is the raw response"), response]];
         return;
     }
@@ -2329,7 +2329,7 @@ growingSplitWindowsToClientSize:openWindowsMode != kOpenTmuxWindowsAsNativeTabsI
         }
     } else {
         RLog(@"Tmux server identity reply was unusable (%@); pane lookups for this server will not match.",
-             response);
+             RLogRedact(response, [NSString stringWithFormat:@"[%@ characters]", @(response.length)]));
     }
     // Socket path to DLog only: it reflects whatever `tmux -S` was given, often under $HOME and
     // sometimes carrying a user or project name, and the retrospective ring ships in
@@ -4350,7 +4350,7 @@ static NSString *iTermTmuxRelativeFlags(int columns, int rows, NSString *right, 
     }
     NSString *paneID = [response stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
     if (![paneID hasPrefix:@"%"]) {
-        RLog(@"new-pane failed: %@", response);
+        RLog(@"new-pane failed: %@", RLogRedact(response, [NSString stringWithFormat:@"[%@ characters]", @(response.length)]));
         completion(nil);
         return;
     }
@@ -5077,7 +5077,7 @@ static NSString *iTermTmuxRelativeFlags(int columns, int rows, NSString *right, 
         }
     } else {
         // A nil response means new-window failed.
-        RLog(@"Response to new-window doesn't look like a window id: \"%@\"", responseStr);
+        RLog(@"Response to new-window doesn't look like a window id: \"%@\"", RLogRedact(responseStr, [NSString stringWithFormat:@"[%@ characters]", @(responseStr.length)]));
         void (^completion)(int) = tuple.secondObject;
         if (completion) {
             completion(-1);

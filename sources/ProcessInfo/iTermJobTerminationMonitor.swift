@@ -69,7 +69,7 @@ class iTermJobTerminationMonitor: NSObject {
             self?.processDidTerminate(pid)
         }
         source.resume()
-        RLog("Began monitoring pid \(pid) (\(name ?? "")) for termination")
+        RLog("Began monitoring pid \(pid) (\(redacted: name ?? "", or: name == nil ? "" : "[name]")) for termination")
         postStateDidChange()
         return true
     }

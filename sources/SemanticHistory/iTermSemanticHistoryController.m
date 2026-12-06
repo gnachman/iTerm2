@@ -845,7 +845,7 @@ NSString *const kSemanticHistoryColumnNumberKey = @"semanticHistory.columnNumber
           window:(NSWindow *)window
       completion:(void (^)(BOOL))completion {
     RLog(@"openPath:%@ rawFileName:%@ substitutions:%@ lineNumber:%@ columnNumber:%@",
-         cleanedUpPath, rawFileName, RLogRedact(substitutions, @(substitutions.count)), lineNumber, columnNumber);
+         RLogRedact(cleanedUpPath, @"[path]"), RLogRedact(rawFileName, @"[path]"), RLogRedact(substitutions, @(substitutions.count)), lineNumber, columnNumber);
 
     NSString *path;
     BOOL isRawAction = [[self action] isEqualToString:kSemanticHistoryRawCommandAction];
@@ -899,7 +899,7 @@ NSString *const kSemanticHistoryColumnNumberKey = @"semanticHistory.columnNumber
     // path is nil when it could not be cleaned up. -fileExistsAtPath:isDirectory: is declared
     // nonnull; for nil it returns NO without calling any other file manager method.
     if (!path || ![self.fileManager fileExistsAtPath:path isDirectory:&isDirectory]) {
-        RLog(@"No file exists at %@, not running semantic history", path);
+        RLog(@"No file exists at %@, not running semantic history", RLogRedact(path, @"[path]"));
         completion(NO);
         return;
     }

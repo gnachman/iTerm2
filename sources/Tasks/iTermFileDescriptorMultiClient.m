@@ -154,17 +154,17 @@ NSString *const iTermFileDescriptorMultiClientErrorDomain = @"iTermFileDescripto
     switch (status) {
         case iTermFileDescriptorMultiClientAttachStatusInProgress:
         case iTermFileDescriptorMultiClientAttachStatusSuccess:
-            RLog(@"Attached to %@. Will handshake.", _socketPath);
+            RLog(@"Attached to %@. Will handshake.", RLogRedact(_socketPath, @"[path]"));
             [self handshakeWithState:state callback:callback];
             return;
 
         case iTermFileDescriptorMultiClientAttachStatusConnectFailed:
-            RLog(@"Connection failed to %@. Will launch..", _socketPath);
+            RLog(@"Connection failed to %@. Will launch..", RLogRedact(_socketPath, @"[path]"));
             [self launchNewDaemonAndHandshakeWithState:state callback:callback];
             return;
 
         case iTermFileDescriptorMultiClientAttachStatusFatalError:
-            RLog(@"Fatal error attaching to %@.", _socketPath);
+            RLog(@"Fatal error attaching to %@.", RLogRedact(_socketPath, @"[path]"));
             assert(state.readFD < 0);
             if (state.writeFD >= 0) {
                 int fd = state.writeFD;
@@ -246,15 +246,15 @@ NSString *const iTermFileDescriptorMultiClientErrorDomain = @"iTermFileDescripto
     // Just launched the server. Now handshake with it.
     assert(state.readFD >= 0);
     assert(state.writeFD >= 0);
-    RLog(@"Handshake with %@", _socketPath);
+    RLog(@"Handshake with %@", RLogRedact(_socketPath, @"[path]"));
 
     iTermCallback<id, NSNumber *> *innerCallback =
     [_thread newCallbackWithBlock:^(iTermFileDescriptorMultiClientState *state,
                                     NSNumber *handshakeOK) {
         // All child reports have been read, or it failed and we're giving up.
-        RLog(@"Handshake completed for %@", self->_socketPath);
+        RLog(@"Handshake completed for %@", RLogRedact(self->_socketPath, @"[path]"));
         if (!handshakeOK.boolValue) {
-            RLog(@"HANDSHAKE FAILED FOR %@", self->_socketPath);
+            RLog(@"HANDSHAKE FAILED FOR %@", RLogRedact(self->_socketPath, @"[path]"));
             [self closeWithState:state];
         }
         [callback invokeWithObject:handshakeOK];
@@ -295,7 +295,7 @@ NSString *const iTermFileDescriptorMultiClientErrorDomain = @"iTermFileDescripto
                        childDiscoveryBlock:(void (^)(iTermFileDescriptorMultiClientState *state,
                                                      iTermMultiServerReportChild *))block {
     if (!sendOK) {
-        RLog(@"FAILED: Send handshake request for %@", _socketPath);
+        RLog(@"FAILED: Send handshake request for %@", RLogRedact(_socketPath, @"[path]"));
         [callback invokeWithObject:@NO];
         return;
     }
@@ -315,7 +315,7 @@ NSString *const iTermFileDescriptorMultiClientErrorDomain = @"iTermFileDescripto
                                 state:state
                                 block:block
                            completion:^(iTermFileDescriptorMultiClientState *state, BOOL ok) {
-            RLog(@"Done reading child reports for %@ with ok=%@", socketPath, @(ok));
+            RLog(@"Done reading child reports for %@ with ok=%@", RLogRedact(socketPath, @"[path]"), @(ok));
             if (!ok) {
                 [callback invokeWithObject:@NO];
                 return;
@@ -361,7 +361,7 @@ NSString *const iTermFileDescriptorMultiClientErrorDomain = @"iTermFileDescripto
                        boxedMessage.decoded->payload.handshake.numChildren,
                        boxedMessage.decoded->payload.handshake.pid);
         } error:^(NSError * _Nonnull error) {
-            RLog(@"FAILED: Invalid handshake response for %@", socketPath);
+            RLog(@"FAILED: Invalid handshake response for %@", RLogRedact(socketPath, @"[path]"));
             completion(state, NO, 0, -1);
         }];
     }]];
@@ -488,7 +488,7 @@ static unsigned long long MakeUniqueID(void) {
     };
     iTermMultiServerClientOriginatedMessage messageCopy = [self copyLaunchRequest:message];
 
-    RLog(@"Add pending launch %@ for %@", @(message.payload.launch.uniqueId), _socketPath);
+    RLog(@"Add pending launch %@ for %@", @(message.payload.launch.uniqueId), RLogRedact(_socketPath, @"[path]"));
     state.pendingLaunches[@(message.payload.launch.uniqueId)] =
         [[iTermFileDescriptorMultiClientPendingLaunch alloc] initWithRequest:messageCopy.payload.launch
                                                                     callback:callback
@@ -585,7 +585,7 @@ static NSString *iTermMultiServerStringForMessageFromClient(iTermMultiServerClie
     [state.pendingLaunches removeObjectForKey:@(launch.uniqueId)];
 
     if (launch.status != 0) {
-        RLog(@"handleLaunch: error status %@ for %@", @(launch.status), _socketPath);
+        RLog(@"handleLaunch: error status %@ for %@", @(launch.status), RLogRedact(_socketPath, @"[path]"));
         [pendingLaunch.launchCallback invokeWithObject:[iTermResult withError:[self forkErrorWithCode:launch.status]]];
         [pendingLaunch invalidate];
         return;
@@ -610,7 +610,7 @@ static NSString *iTermMultiServerStringForMessageFromClient(iTermMultiServerClie
     iTermFileDescriptorMultiClientChild *child = [[iTermFileDescriptorMultiClientChild alloc] initWithReport:&fakeReport
                                                                                                       thread:_thread];
     [self addChild:child state:state attached:YES];
-    RLog(@"handleLaunch: Success for pid %@ from %@", @(launch.pid), _socketPath);
+    RLog(@"handleLaunch: Success for pid %@ from %@", @(launch.pid), RLogRedact(_socketPath, @"[path]"));
     [pendingLaunch.launchCallback invokeWithObject:[iTermResult withObject:child]];
 
     iTermMultiServerClientOriginatedMessage temp;
@@ -689,7 +689,7 @@ static NSString *iTermMultiServerStringForMessageFromClient(iTermMultiServerClie
         return;
     }
     [child invokeAllWaitCallbacks:[iTermResult withError:self.ioError]];
-    RLog(@"Close client for %@ because of failed write", _socketPath);
+    RLog(@"Close client for %@ because of failed write", RLogRedact(_socketPath, @"[path]"));
     [self closeWithState:state];
 }
 
@@ -697,7 +697,7 @@ static NSString *iTermMultiServerStringForMessageFromClient(iTermMultiServerClie
 - (void)handleWait:(iTermMultiServerResponseWait)wait
              state:(iTermFileDescriptorMultiClientState *)state {
     RLog(@"handleWait for socket %@ pid %@ with error %@, status %@",
-          _socketPath, @(wait.pid), @(wait.resultType), @(wait.status));
+          RLogRedact(_socketPath, @"[path]"), @(wait.pid), @(wait.resultType), @(wait.status));
         iTermFileDescriptorMultiClientChild *child = [self childWithPID:wait.pid state:state];
     switch (wait.resultType) {
         case iTermMultiServerResponseWaitResultTypeNotTerminated:
@@ -722,7 +722,7 @@ static NSString *iTermMultiServerStringForMessageFromClient(iTermMultiServerClie
 // Handle a termination notification from the daemon. Notifies the delegate.
 - (void)handleTermination:(iTermMultiServerReportTermination)termination
                     state:(iTermFileDescriptorMultiClientState *)state {
-    RLog(@"handleTermination for %@", _socketPath);
+    RLog(@"handleTermination for %@", RLogRedact(_socketPath, @"[path]"));
     iTermFileDescriptorMultiClientChild *child = [self childWithPID:termination.pid state:state];
     if (child) {
         [child didTerminate];
@@ -953,17 +953,17 @@ static NSString *iTermMultiServerStringForMessageFromClient(iTermMultiServerClie
         const pid_t reaped = waitpid(serverPID, &statLoc, WNOHANG);
         if (reaped != serverPID) {
             RLog(@"Server %@ (pid %d) exited but waitpid returned %d, errno %d (%s)",
-                 socketPath, serverPID, reaped, errno, strerror(errno));
+                 RLogRedact(socketPath, @"[path]"), serverPID, reaped, errno, strerror(errno));
         } else if (WIFSIGNALED(statLoc)) {
             RLog(@"Server %@ (pid %d) was killed by signal %d%@",
-                 socketPath, serverPID, WTERMSIG(statLoc),
+                 RLogRedact(socketPath, @"[path]"), serverPID, WTERMSIG(statLoc),
                  WCOREDUMP(statLoc) ? @" (core dumped)" : @"");
         } else if (WIFEXITED(statLoc)) {
             RLog(@"Server %@ (pid %d) exited with status %d",
-                 socketPath, serverPID, WEXITSTATUS(statLoc));
+                 RLogRedact(socketPath, @"[path]"), serverPID, WEXITSTATUS(statLoc));
         } else {
             RLog(@"Server %@ (pid %d) terminated with wait status 0x%x",
-                 socketPath, serverPID, statLoc);
+                 RLogRedact(socketPath, @"[path]"), serverPID, statLoc);
         }
     });
     dispatch_resume(state.daemonProcessSource);
@@ -991,7 +991,7 @@ static NSString *iTermMultiServerStringForMessageFromClient(iTermMultiServerClie
         DLog(@"Already closed %@, doing nothing", _socketPath);
         return;
     }
-    RLog(@"CLOSE %@", _socketPath);
+    RLog(@"CLOSE %@", RLogRedact(_socketPath, @"[path]"));
 
     // Use the property setters to ensure dispatch sources are properly canceled
     // Set to -1 first to trigger cleanup, then close the actual FDs
@@ -1056,10 +1056,10 @@ static NSString *iTermMultiServerStringForMessageFromClient(iTermMultiServerClie
         [result handleObject:^(iTermClientServerProtocolMessageBox * _Nonnull object) {
             ok = [self dispatch:object state:state];
             if (!ok) {
-                RLog(@"Close connection because dispatch failed %@", socketPath);
+                RLog(@"Close connection because dispatch failed %@", RLogRedact(socketPath, @"[path]"));
             }
         } error:^(NSError * _Nonnull error) {
-            RLog(@"FAILED to read message to be dispatched %@: %@", socketPath, error);
+            RLog(@"FAILED to read message to be dispatched %@: %@", RLogRedact(socketPath, @"[path]"), error);
             ok = NO;
         }];
         if (!ok) {
@@ -1094,7 +1094,7 @@ static NSString *iTermMultiServerStringForMessageFromClient(iTermMultiServerClie
         case iTermMultiServerRPCTypeHello:  // Shouldn't happen at this point
         case iTermMultiServerRPCTypeHandshake:
         case iTermMultiServerRPCTypeReportChild:
-            RLog(@"Close %@ because of unexpected message of type %@", _socketPath, @(decoded->type));
+            RLog(@"Close %@ because of unexpected message of type %@", RLogRedact(_socketPath, @"[path]"), @(decoded->type));
             [self closeWithState:state];
             break;
     }
@@ -1380,7 +1380,7 @@ static void HexDump(NSData *data) {
     ITAssertWithMessage(bytesWritten <= dataLength, @"Data length is %@ but wrote %@. errno is %d",  @(dataLength), @(bytesWritten), savedErrno);
     DLog(@"Wrote %@/%@ error=%s", @(bytesWritten), @(dataLength), strerror(savedErrno));
     if (bytesWritten < 0 && errno != EAGAIN) {
-        RLog(@"Write failed to %@: %s", _socketPath, strerror(errno));
+        RLog(@"Write failed to %@: %s", RLogRedact(_socketPath, @"[path]"), strerror(errno));
         [callback invokeWithObject:@NO];
         return;
     }

@@ -452,7 +452,7 @@ const double iTermStatusBarBaseComponentDefaultPriority = 5;
 }
 
 - (void)itermWebViewWillExecuteJavascript:(NSString *)javascript {
-    RLog(@"Unexpected javascript execution: %@", javascript);
+    RLog(@"Unexpected javascript execution: %@", RLogRedact(javascript, [NSString stringWithFormat:@"[%@ characters]", @(javascript.length)]));
 }
 
 - (BOOL)itermWebViewShouldAllowInvocation {

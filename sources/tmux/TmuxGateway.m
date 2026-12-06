@@ -495,7 +495,7 @@ static NSString *kCommandTimestamp = @"timestamp";
     // It's an instance of attacker-controlled values that we then output which could be used as user input.
     NSArray<NSString *> *components = [command captureComponentsMatchedByRegex:@"^%paste-buffer-changed (buffer[0-9]+)"];
     if (components.count != 2) {
-        RLog(@"Unexpected syntax: %@", command);
+        RLog(@"Unexpected syntax: %@", RLogRedact(command, [NSString stringWithFormat:@"[%@ characters]", @(command.length)]));
         return;
     }
     [delegate_ tmuxSessionPasteDidChange:components[1]];
@@ -535,7 +535,7 @@ static NSString *kCommandTimestamp = @"timestamp";
         NSString *clientName = components[1];
         [delegate_ tmuxClientSessionChanged:clientName];
     } else {
-        RLog(@"Unexpected client-session-changed syntax: %@", command);
+        RLog(@"Unexpected client-session-changed syntax: %@", RLogRedact(command, [NSString stringWithFormat:@"[%@ characters]", @(command.length)]));
     }
 }
 
@@ -546,7 +546,7 @@ static NSString *kCommandTimestamp = @"timestamp";
         NSString *clientName = components[1];
         [delegate_ tmuxClientDetached:clientName];
     } else {
-        RLog(@"Unexpected client-detached syntax: %@", command);
+        RLog(@"Unexpected client-detached syntax: %@", RLogRedact(command, [NSString stringWithFormat:@"[%@ characters]", @(command.length)]));
     }
 }
 
@@ -1027,7 +1027,7 @@ static NSString *kCommandTimestamp = @"timestamp";
         [self parseBegin:command];
     } else {
         if ([command hasPrefix:@"%"]) {
-            RLog(@"Unrecognized notification: %@", command);
+            RLog(@"Unrecognized notification: %@", RLogRedact(command, [NSString stringWithFormat:@"[%@ characters]", @(command.length)]));
             return;
         }
         if (![iTermAdvancedSettingsModel tolerateUnrecognizedTmuxCommands]) {
@@ -1037,7 +1037,7 @@ static NSString *kCommandTimestamp = @"timestamp";
             return;
         }
         // We'll be tolerant of unrecognized commands.
-        RLog(@"Unrecognized command \"%@\"", command);
+        RLog(@"Unrecognized command \"%@\"", RLogRedact(command, [NSString stringWithFormat:@"[%@ characters]", @(command.length)]));
         [strayMessages_ appendFormat:@"%@\n", command];
     }
 }
@@ -1525,7 +1525,7 @@ static const NSTimeInterval TmuxUnresponsiveTimeout = 5;
 
 - (void)cancelDelayedWritesAndDiscardQueue {
     [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(enableWrites) object:nil];
-    RLog(@"Discarding unwritten commands: %@", _writeQueue);
+    RLog(@"Discarding unwritten commands: %@", RLogRedact(_writeQueue, [NSString stringWithFormat:@"[%@ characters]", @(_writeQueue.length)]));
     [_writeQueue setString:@""];
 }
 
@@ -1539,12 +1539,12 @@ static const NSTimeInterval TmuxUnresponsiveTimeout = 5;
         [delegate_ tmuxWriteString:string];
         return;
     }
-    RLog(@"Defer writing %@", string);
+    RLog(@"Defer writing %@", RLogRedact(string, [NSString stringWithFormat:@"[%@ characters]", @(string.length)]));
     [_writeQueue appendString:string];
 }
 
 - (void)flushWriteQueue {
-    RLog(@"flushWriteQueue: %@", _writeQueue);
+    RLog(@"flushWriteQueue: %@", RLogRedact(_writeQueue, [NSString stringWithFormat:@"[%@ characters]", @(_writeQueue.length)]));
     if (!_writeQueue.length) {
         return;
     }

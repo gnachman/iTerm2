@@ -2862,7 +2862,7 @@ typedef NS_OPTIONS(NSUInteger, iTermCornerFlags) {
 }
 
 - (void)addAnnouncement:(iTermAnnouncementViewController *)announcement {
-    RLog(@"Add announcement %@ to %@", announcement.title, self.delegate);
+    RLog(@"Add announcement %@ to %@", RLogRedact(announcement.title, [NSString stringWithFormat:@"[%@ characters]", @(announcement.title.length)]), self.delegate);
     [_announcements addObject:announcement];
     announcement.delegate = self;
     if (!_currentAnnouncement) {

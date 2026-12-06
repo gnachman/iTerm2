@@ -102,7 +102,7 @@ const CGFloat iTermTextPopoverViewControllerHorizontalMarginWidth = 4;
 #pragma mark - NSTextViewDelegate
 
 - (BOOL)textView:(NSTextView *)textView clickedOnLink:(id)link atIndex:(NSUInteger)charIndex {
-    RLog(@"Click on %@", link);
+    RLog(@"Click on %@", RLogRedact(link, @"[url]"));
     NSURL *url = nil;
     if ([link isKindOfClass:[NSString class]]) {
         url = [NSURL URLWithString:link];
