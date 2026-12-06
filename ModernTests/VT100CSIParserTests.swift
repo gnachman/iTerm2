@@ -395,6 +395,20 @@ final class VT100CSIParserTests: XCTestCase {
     func testDefaultParameters_PushKeyReportingMode() { assertDefaults(">u", VT100CSI_PUSH_KEY_REPORTING_MODE, [0]) }
     func testDefaultParameters_PopKeyReportingMode() { assertDefaults("<u", VT100CSI_POP_KEY_REPORTING_MODE, [0]) }
     func testDefaultParameters_QueryKeyReportingMode() { assertDefaults("?u", VT100CSI_QUERY_KEY_REPORTING_MODE, []) }
+    func testDefaultParameters_XTSAVE() { assertDefaults("?s", XTERMCC_XTSAVE, []) }
+    func testDefaultParameters_XTRESTORE() { assertDefaults("?r", XTERMCC_XTRESTORE, []) }
+
+    // MARK: - Save and restore DEC private modes (CSI ? Pm s and CSI ? Pm r)
+
+    // XTSAVE and XTRESTORE keep every mode number they are given, in order.
+    func testXTSAVE_OneMode() { assertDefaults("?1s", XTERMCC_XTSAVE, [1]) }
+    func testXTSAVE_SeveralModes() { assertDefaults("?1;1049;2004s", XTERMCC_XTSAVE, [1, 1049, 2004]) }
+    func testXTRESTORE_OneMode() { assertDefaults("?1r", XTERMCC_XTRESTORE, [1]) }
+    func testXTRESTORE_SeveralModes() { assertDefaults("?1;1049;2004r", XTERMCC_XTRESTORE, [1, 1049, 2004]) }
+
+    // Without the ? prefix, s and r are still the cursor save and scroll region sequences.
+    func testSWithoutPrefixIsNotXTSAVE() { assertDefaults("1s", VT100CSI_DECSLRM_OR_ANSICSI_SCP, [1]) }
+    func testRWithoutPrefixIsNotXTRESTORE() { assertDefaults("1;5r", VT100CSI_DECSTBM, [1, 5]) }
 
     // MARK: - An explicit count of 0 for the line and scrolling sequences
 
