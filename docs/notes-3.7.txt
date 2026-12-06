@@ -834,3 +834,9 @@ Bug Fixes:
   listed a model several times when the server
   repeated it, as some gateways do. Each model
   now appears once.
+- With many tabs open, switching away from
+  iTerm2 could freeze it for seconds. Each new
+  tab, split or floating pane made the session
+  it came from save a copy of that session’s
+  own parent, and so on up the chain, so saved
+  window state grew with every tab opened.

@@ -194,6 +194,7 @@
 #import "iTermVariableReference.h"
 #import "iTermVariableScope+Session.h"
 #import "iTermVariableScope.h"
+#import "iTermVariables+Private.h"
 #import "iTermWarning.h"
 #import "iTermWebSocketCookieJar.h"
 #import "iTermWorkingDirectoryPoller.h"
@@ -4102,12 +4103,15 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
         *stop = YES;
     }];
 
-    // Find non-root frames (e.g., tab) and add their variables as nonterminals to parentSession (becoming, e.g., parentSession.tab)
+    // Find non-root frames (e.g., iterm2, parentSession) and add their variables as nonterminals to parentSession (becoming, e.g., parentSession.iterm2).
+    // Link them weakly, like session.tab. A strong link makes the parent's variables own the globals
+    // and the grandparent's variables, so the parent's saved arrangement contains them, and the
+    // grandparent's own links in turn: one more copy for every generation of new sessions.
     [parentScope.frames enumerateObjectsUsingBlock:^(iTermTuple<NSString *,iTermVariables *> * _Nonnull tuple, NSUInteger idx, BOOL * _Nonnull stop) {
         if (!tuple.firstObject) {
             return;
         }
-        [variables setValue:tuple.secondObject forVariableNamed:tuple.firstObject];
+        [variables setValue:tuple.secondObject forVariableNamed:tuple.firstObject weak:YES];
     }];
 }
 
