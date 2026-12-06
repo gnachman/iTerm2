@@ -5343,10 +5343,18 @@ static CGRect iTermHDRTextGlyphBounds(CTFontRef font,
 #pragma mark - iTermCursorDelegate
 
 - (iTermCursorNeighbors)cursorNeighbors {
+    // Only the rows shown are read: while the view is scrolled back, the screen rows below the
+    // view are not around the cursor on screen. The visible rows are counted as the GPU
+    // renderer counts them, from the first visible row for the height of the grid.
+    const int firstVisibleScreenRow = (int)[self rangeOfVisibleRows].location - _numberOfScrollbackLines;
+    const int numberOfVisibleRows = _gridSize.height;
     return [iTermSmartCursorColor neighborsForCursorAtCoord:_cursorCoord
                                                    gridSize:_gridSize
                                                    darkMode:_colorMap.backgroundIsDark
                                                  lineSource:^const screen_char_t *(int y) {
+        if (y < firstVisibleScreenRow || y >= firstVisibleScreenRow + numberOfVisibleRows) {
+            return nil;
+        }
         return [self lineAtScreenIndex:y];
     }
                                    externalAttributesSource:^id<iTermExternalAttributeIndexReading>(int y) {

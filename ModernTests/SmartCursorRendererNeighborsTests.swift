@@ -72,3 +72,67 @@ final class MetalSmartCursorNeighborsTests: MetalPerFrameStateTestCase {
         assertIsDarkVariant(n.chars.2.1, "below")
     }
 }
+
+// Each screen row holds six distinct letters: "abcdef", "ghijkl", "mnopqr" and "stuvwx".
+private func letteredScreen(_ test: LegacyCursorDrawingTestCase) -> VT100Screen {
+    let screen = test.makeScreen()
+    for (i, row) in ["abcdef", "ghijkl", "mnopqr", "stuvwx"].enumerated() {
+        test.feed(screen, test.goto(i + 1, 1) + row)
+    }
+    test.feed(screen, test.gotoCursor)
+    return screen
+}
+
+private func letter(_ c: screen_char_t) -> Character {
+    return Character(UnicodeScalar(UInt8(truncatingIfNeeded: c.code)))
+}
+
+// Scrolled back two lines, the view shows the two lines of scrollback and screen rows 0 and 1, so
+// the cursor (screen row 1, column 2) is on the bottom row of the view. The screen row below it is
+// not shown, so it is not a neighbor; the row above it, “c”, and the cells beside it, “h” and
+// “j”, are.
+final class LegacySmartCursorNeighborsScrolledBackTests: LegacyCursorDrawingTestCase {
+    override class var scrollbackLines: Int32 { 2 }
+
+    func testRowBelowTheViewIsNotANeighbor() {
+        let screen = letteredScreen(self)
+        let prepared = prepare(screen, cursor: .block, images: false, options: Options(smartCursorColor: true))
+        let scrolledBack = prepared.visibleRect.offsetBy(dx: 0, dy: -2 * Self.cellSize.height)
+        prepared.helper.configureForOffscreenRendering(withFrame: prepared.frame, visibleRect: scrolledBack)
+        let n = prepared.helper.cursorNeighbors()
+        XCTAssertTrue(n.valid.0.1.boolValue)
+        XCTAssertEqual(letter(n.chars.0.1), "c")
+        XCTAssertEqual(letter(n.chars.1.0), "h")
+        XCTAssertEqual(letter(n.chars.1.2), "j")
+        XCTAssertFalse(n.valid.2.1.boolValue, "the row below the view was read: \(letter(n.chars.2.1))")
+        withExtendedLifetime(prepared.delegate) {}
+    }
+
+    // Not scrolled back, the row below is shown and is a neighbor.
+    func testRowBelowIsANeighborAtTheBottom() {
+        let screen = letteredScreen(self)
+        let prepared = prepare(screen, cursor: .block, images: false, options: Options(smartCursorColor: true))
+        prepared.helper.configureForOffscreenRendering(withFrame: prepared.frame, visibleRect: prepared.visibleRect)
+        let n = prepared.helper.cursorNeighbors()
+        XCTAssertTrue(n.valid.2.1.boolValue)
+        XCTAssertEqual(letter(n.chars.2.1), "o")
+        XCTAssertEqual(letter(n.chars.0.1), "c")
+        withExtendedLifetime(prepared.delegate) {}
+    }
+}
+
+// The GPU renderer in the same position, which the legacy renderer must agree with.
+final class MetalSmartCursorNeighborsScrolledBackTests: MetalPerFrameStateTestCase {
+    override class var scrollbackLines: Int32 { 2 }
+
+    func testRowBelowTheViewIsNotANeighbor() {
+        let screen = letteredScreen(self)
+        let state = perFrameState(makeView(screen, scrolledBack: 2), screen: screen)
+        XCTAssertEqual(state.cursorCoord.y, Self.cursorCoord.y + 2, "the view is not scrolled back two lines")
+        let n = state.cursorNeighbors
+        XCTAssertEqual(letter(n.chars.0.1), "c")
+        XCTAssertEqual(letter(n.chars.1.0), "h")
+        XCTAssertEqual(letter(n.chars.1.2), "j")
+        XCTAssertFalse(n.valid.2.1.boolValue, "the row below the view was read: \(letter(n.chars.2.1))")
+    }
+}

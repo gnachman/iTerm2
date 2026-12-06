@@ -1001,3 +1001,7 @@ Bug Fixes:
   their background has separate light and dark
   mode colors, so the cursor could blend into
   them.
+- With the GPU renderer off and Smart Cursor
+  Color on, a block cursor on the bottom row of
+  a view scrolled back took its color partly
+  from the hidden row below it.
