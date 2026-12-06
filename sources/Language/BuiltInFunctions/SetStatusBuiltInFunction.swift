@@ -28,6 +28,7 @@ extension SetStatusBuiltInFunction: iTermBuiltInFunctionProtocol {
     private static let thenDotColorArg = "then_dot_color"
     private static let thenDetailArg = "then_detail"
     private static let agentArg = "agent"
+    private static let treeChangedArg = "tree_changed"
     private static let sessionIDArg = "session_id"
 
     /// What the Claude Code hook passes as `agent`.
@@ -305,9 +306,31 @@ extension SetStatusBuiltInFunction: iTermBuiltInFunctionProtocol {
     // reads back. Writes from anything else, the Codex hook included, apply in full, and so do
     // the Claude Code hook's own when Claude Code is not reporting.
     // internal (not private) for unit testing via @testable import.
+    //
+    // tree_changed says the session's agent just ran a tool that may have changed files. It is not
+    // part of the status: the session's workgroup, if any, refreshes its git state. A write that
+    // carries nothing else leaves the status alone.
     static func apply(_ parameters: [AnyHashable: Any],
                       to session: PTYSession,
                       completion: (Any?, Error?) -> Void) {
+        let treeChanged = (parameters[treeChangedArg] as? NSNumber)?.boolValue ?? false
+        defer {
+            if treeChanged {
+                // After the status is applied, so the workgroup's poll policy sees the state this
+                // write left behind.
+                session.workgroupInstance?.memberReportedTreeChange(session)
+            }
+        }
+        let carriesStatus = parameters.keys.contains { key in
+            guard let key = key as? String else {
+                return false
+            }
+            return key != agentArg && key != treeChangedArg && statusArguments[key] != nil
+        }
+        if !carriesStatus {
+            completion(statusDictionary(for: session.tabStatus), nil)
+            return
+        }
         let update: VT100TabStatusUpdate
         do {
             update = try self.update(from: parameters)
@@ -375,7 +398,8 @@ extension SetStatusBuiltInFunction: iTermBuiltInFunctionProtocol {
                 thenTextColorArg: NSString.self,
                 thenDotColorArg: NSString.self,
                 thenDetailArg: NSString.self,
-                agentArg: NSString.self]
+                agentArg: NSString.self,
+                treeChangedArg: NSNumber.self]
     }
 
     private static var optionalStatusArguments: Set<String> {

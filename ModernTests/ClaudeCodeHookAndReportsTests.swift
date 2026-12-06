@@ -38,6 +38,11 @@ private enum Hook {
     static let userPromptSubmit = marked(working().merging(expires) { $1 }.merging(["turn_open": NSNumber(value: true)]) { $1 })
     /// PreToolUse or PostToolUse of the session's own.
     static let toolUse = userPromptSubmit
+    /// PostToolUse of a tool that may have changed files.
+    static let fileToolUse = toolUse.merging(["tree_changed": NSNumber(value: true)]) { $1 }
+    /// The write a tool call that may have changed files makes when nothing else wrote, such as
+    /// a background sub-agent's Bash while background already shows.
+    static let treeChangedOnly = marked(["tree_changed": NSNumber(value: true)])
     static let permissionRequest = marked(["status": "waiting", "dot_color": "#5f87ff", "text_color": "#5f87ff",
                                            "detail": "Allow Bash: touch /tmp/x?"].merging(expires) { $1 })
 
@@ -125,6 +130,47 @@ final class ClaudeCodeHookAndReportsTests: XCTestCase {
             return Int((min(1, max(0, value)) * 255).rounded())
         }
         return String(format: "#%02x%02x%02x", component(color.r), component(color.g), component(color.b))
+    }
+
+    // MARK: Tree changes
+
+    // tree_changed is for the session's workgroup, not the status. Alone it changes nothing.
+    func testATreeChangeAloneLeavesTheHookDrivenStatusAlone() {
+        let session = PTYSession(synthetic: false)!
+        setStatus(session, Hook.stop(running: 1))
+        XCTAssertEqual(session.tabStatus?.statusText, "background")
+
+        let reply = setStatus(session, Hook.treeChangedOnly)
+
+        XCTAssertEqual(session.tabStatus?.statusText, "background")
+        XCTAssertEqual(session.tabStatus?.backgroundTasks, 1)
+        XCTAssertEqual(session.tabStatus?.turnOpen, false)
+        XCTAssertEqual(reply?["status"] as? String, "background")
+    }
+
+    // Where Claude Code reports its own status, a hook write is kept as facts. One that only says
+    // the tree changed must not be taken for one.
+    func testATreeChangeAloneLeavesTheReportedStatusAlone() {
+        let session = claudeCodeSession()
+        setStatus(session, Hook.stop(running: 1))
+        let before = session.tabStatus?.statusText
+
+        setStatus(session, Hook.treeChangedOnly)
+
+        XCTAssertEqual(session.tabStatus?.statusText, before)
+        XCTAssertEqual(session.tabStatus?.backgroundTasks, 1)
+        XCTAssertEqual(session.tabStatus?.turnOpen, false)
+    }
+
+    // A tool call's own write carrying tree_changed still sets the status it carries.
+    func testATreeChangeRidesAlongOnAToolCallsStatus() {
+        let session = PTYSession(synthetic: false)!
+        setStatus(session, Hook.stop(message: "HELLO"))
+
+        setStatus(session, Hook.fileToolUse)
+
+        XCTAssertEqual(session.tabStatus?.statusText, "working")
+        XCTAssertEqual(session.tabStatus?.turnOpen, true)
     }
 
     // MARK: Both present

@@ -73,6 +73,28 @@ enum AgentHookDetail {
         return String(collapsed[..<end]) + "\u{2026}"
     }
 
+    /// Whether a hook event is a finished tool call that may have changed files in the working
+    /// tree. A workgroup showing the session's git state refreshes on it instead of polling for
+    /// the change while the agent works.
+    ///
+    /// Claude Code's file tools and shells count, and so do MCP tools, which may do anything.
+    /// Codex calls its file edit apply_patch and its shell Bash. Anything else, such as Read,
+    /// Grep, TodoWrite or Task (whose sub-agent's own tool calls run these hooks too), is left
+    /// out: a refresh walks the whole tree, and those tools are frequent. A change one of them
+    /// makes anyway is picked up by the workgroup's slower poll.
+    static func toolMayHaveChangedFiles(eventName: String, json: [String: Any]) -> Bool {
+        guard eventName == "PostToolUse",
+              let toolName = json["tool_name"] as? String else {
+            return false
+        }
+        switch toolName {
+        case "Edit", "Write", "MultiEdit", "NotebookEdit", "Bash", "apply_patch":
+            return true
+        default:
+            return toolName.hasPrefix("mcp__")
+        }
+    }
+
     /// "Allow <tool>: <key field>?" for a PermissionRequest payload.
     static func permissionDetail(_ json: [String: Any]) -> String? {
         guard let toolName = json["tool_name"] as? String else {

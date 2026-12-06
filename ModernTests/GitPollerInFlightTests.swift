@@ -24,6 +24,7 @@ final class GitPollerInFlightTests: XCTestCase {
     // Holds each request until the test completes it.
     private final class ManualWorker: NSObject, iTermGitPollWorkerProtocol {
         var requests: [(path: String, completion: (iTermGitState?, Bool) -> Void)] = []
+        var invalidatedPaths: [String] = []
 
         func requestPath(_ path: String,
                          gitBase: String?,
@@ -32,7 +33,9 @@ final class GitPollerInFlightTests: XCTestCase {
             requests.append((path, completion))
         }
 
-        func invalidateCache(forPath path: String) {}
+        func invalidateCache(forPath path: String) {
+            invalidatedPaths.append(path)
+        }
 
         func complete(_ index: Int, branch: String, timedOut: Bool = false) {
             let state = iTermGitState()
@@ -87,6 +90,32 @@ final class GitPollerInFlightTests: XCTestCase {
         worker.complete(1, branch: "after")
         XCTAssertEqual(poller.deliveryCount, 2)
         XCTAssertEqual(poller.state?.branch, "after")
+        XCTAssertEqual(worker.requests.count, 2)
+    }
+
+    // An agent's back-to-back edits land within the worker's one-second
+    // cache, so a poll after a tree change must not be answered from it.
+    func testTreeChangeInvalidatesTheCacheBeforePolling() {
+        worker.complete(0, branch: "before")
+        let invalidatedBefore = worker.invalidatedPaths.count
+
+        poller.bumpAfterTreeChange()
+
+        XCTAssertEqual(Array(worker.invalidatedPaths.dropFirst(invalidatedBefore)), ["/repo"])
+        XCTAssertEqual(worker.requests.count, 2)
+    }
+
+    // During a poll, the follow-up it schedules invalidates when it runs.
+    // Invalidating now as well would drop the request in flight.
+    func testTreeChangeDuringPollInvalidatesOnlyForTheFollowUp() {
+        let invalidatedBefore = worker.invalidatedPaths.count
+
+        poller.bumpAfterTreeChange()
+        XCTAssertEqual(worker.invalidatedPaths.count, invalidatedBefore)
+        XCTAssertEqual(worker.requests.count, 1)
+
+        worker.complete(0, branch: "before")
+        XCTAssertEqual(Array(worker.invalidatedPaths.dropFirst(invalidatedBefore)), ["/repo"])
         XCTAssertEqual(worker.requests.count, 2)
     }
 
