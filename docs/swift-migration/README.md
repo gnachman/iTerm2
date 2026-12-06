@@ -448,7 +448,9 @@ steps, the migration's existing rules add only this:
   failing and then passing runs. It checks that the test fails for the
   right reason, that the fix is correct and complete for every input the
   bug's file describes and for neighbours of the same shape in the same
-  function, and that nothing else changed.
+  function, and that nothing else changed. A neighbour counts only if a
+  user could plausibly reach it with the advanced settings at their
+  defaults (section 7, “Bugs in the app”).
 - **Step 5.** A nontrivial finding sends the bug back to step 1, a failing
   test for what was missed, with the same author and then a new reviewer.
   Trivial findings (wording, a comment) are fixed without another round.
@@ -587,8 +589,8 @@ always up to date.” The rule:
 
 - **What goes in `bugs/`.** A real bug in the app that still exists in the
   tree and is worth the owner's attention: a crash; a memory-safety
-  problem; wrong behavior a user can see; or a latent hazard that a small
-  future change would turn into one of those. The source is read to
+  problem; or wrong behavior a user can see, under the next two rules (a
+  latent hazard is no longer filed, by the first of them). The source is read to
   confirm the bug before its file is written.
 - **What does not** (it goes to `bugs.md`, or nowhere): defects in the
   migration's own tools; flaky, slow or disabled tests; notes about the
@@ -601,6 +603,21 @@ always up to date.” The rule:
   owner has said it is a bug; before that, the other terminal's source is
   read, not recalled (the owner, 2026-11-27, of DCH and ECH with a wrap pending:
   “Check xterm's code”, then “File and fix to match xterm”).
+- **Only what a user could plausibly hit** (the owner, 2026-12-05,
+  decisions.md). A bug outside the change at hand, whether an author, a
+  reviewer or the orchestrator finds it, is reported, filed or fixed only
+  if a real user could plausibly hit it, and its report or file states
+  that user's scenario. Latent hazards with no reachable trigger,
+  hardening-only findings and bugs that need a contrived combination of
+  settings or input are left out. Small real errors are still wanted:
+  the port is a chance to find them, so long as it keeps moving.
+- **Advanced settings are taken at their defaults** (the owner,
+  2026-12-05, decisions.md). A bug or code path that needs an advanced
+  setting at a value other than its default is out of scope, unless the
+  app itself sets that setting: answering Yes to the scroll wheel's
+  arrow key offer turns on the arrow keys setting, so a bug behind that
+  setting counts. A port still carries such code over faithfully; only
+  the hunt for its bugs is skipped.
 - **The file.** Named `<severity>-<short-kebab-description>.md`, the
   severity being `1-crash`, `2-wrong-behavior` or `3-latent`, so that the
   folder sorts by severity; the names are the index, and the folder has no

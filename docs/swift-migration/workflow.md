@@ -29,6 +29,13 @@ a single review pass.
 
 Rules for the loop:
 
+- **Bugs outside the change** that an author or reviewer comes across are
+  reported only if a real user could plausibly hit one, with the scenario
+  stated, and only with the advanced settings at their defaults unless
+  the app itself sets the one involved ([README.md §7](README.md), “Bugs
+  in the app”; decisions.md, 2026-12-05). Latent, hardening-only and
+  contrived findings are left out of the report.
+
 - **A reviewer is never reused.** Every review, in every round, is done by a
   fresh subagent that has seen nothing of the earlier rounds: not the earlier
   findings, not the author's responses, not the author's reasoning. It judges

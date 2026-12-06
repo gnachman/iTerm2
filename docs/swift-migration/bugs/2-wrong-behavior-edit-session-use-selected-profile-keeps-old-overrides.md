@@ -1,6 +1,6 @@
 # After Edit Session > Use Selected Profile, later edits to the chosen profile do not reach the session
 
-**Waiting on the owner:** the fix would change `sources/Settings/ProfilesGeneralPreferencesViewController.m`, which is under the reserved prefix `sources/Settings/`.
+**Waiting on the owner:** the fix would change `sources/Settings/ProfilesGeneralPreferencesViewController.m`, which is under the reserved prefix `sources/Settings/`. The owner said on 2026-12-04 that the prefix is still reserved and that the fix is to be coordinated with the session reworking `sources/Settings/` (either side may make it, so long as neither steps on the other's work). That session was asked on 2026-12-04 and has not answered yet; do not start the fix without its agreement.
 
 **Where:** `-changeProfile:` in `sources/Settings/ProfilesGeneralPreferencesViewController.m` (near line 1124), reached from the Use Selected Profile button and from double-clicking a profile in that list; `-setProfilePreservingGuidWithGuid:fromProfile:overrides:` in `sources/Settings/Profiles/ProfileModel.m`; `reloadProfile` and `sessionProfileDidChange` in `sources/PTYSession/PTYSession.m`.
 

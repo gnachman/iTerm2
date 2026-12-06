@@ -212,59 +212,56 @@ Things only the owner can do, noted on 2026-11-20 at his request.
 ### Q37. Questions left by the day's bug fixes (2026-12-05)
 
 - **Added:** 2026-12-05, by the orchestrator's housekeeping after the day
-  lanes stopped. Each item is open; the code stays as it is until you
+  lanes stopped; items 7 to 9 added on 2026-12-05 with the answers to
+  items 1 to 5. The code stays as it is for every open item until you
   answer.
 - **What:**
-  1. **Two test failures inherited from origin.**
-     `TabBarSearchWindowTests.testCancellingEditTabTitleKeepsTheSearch`
-     and `VT100CSIParserTests.testUnsupported_SaveDECPrivateModes` were
-     reported by the day's fixers as failures inherited from
-     `origin/master`, not caused by the migration's commits. Should the
-     migration fix them here, or leave them to whoever owns that work?
-     Meanwhile the gate treats them as failures already in the tree.
-  2. **Cross-origin iframes and notification permission (the
-     orchestrator's decision, which you may override).** Since the fix
-     “Let same-site iframes post web notifications and report
-     dismissals”, an iframe whose origin differs from the page's is
-     answered “denied” when it asks for notification permission, without
-     a prompt, and its notifications are dropped
-     (`iTermBrowserNotificationHandler.frameMayUseNotifications`). An
-     iframe with the page's origin is treated as the page. Keep the
-     refusal, or prompt for the iframe's own origin?
-  3. **The HDR cursor's bold rule ignores the cell's background.** Since
-     “Bold the HDR cursor's character only while it is brighter than
-     white”, both renderers bold the character under a fading HDR block
-     cursor while the cursor's white times the fade alpha is above white
-     (`iTermHDRCursorBoldCharacter`). The cursor is drawn over the cell's
-     background, so on a background that is not black the color shown is
-     brighter than that product, and the character stops being bold a
-     little before the cursor actually dims to white. Accept this, or
-     include the background in the rule?
-  4. **Open Quickly ranks initials below substrings.** Since “Stop
-     scoring a scattered Open Quickly match as exact or a prefix”, a
-     match that starts a name but has gaps, such as the initials “ab”
-     for “a_bxyz”, scores below any name that contains the query as a
-     substring; before, it scored as a prefix (0.9) or exact (1.0) and
-     ranked above substrings. Some users may rely on typing initials.
-     Keep the new order, or rank a gapped match that starts the name
-     above substrings again?
-  5. **HDR text under a block cursor fading over a kitty image**
-     (`bugs/2-wrong-behavior-hdr-text-under-a-block-cursor-fading-over-a-kitty-image-is-brighter-in-the-legacy-renderer.md`).
-     Matching the GPU renderer needs more drawing complexity in the
-     legacy cursor than your direction for cursor drawing allows (skip
-     drawing a character that will be drawn again, add no complexity, no
-     extra layers). Leave the low-severity difference, or accept the
-     complexity?
+  1. **Two test failures inherited from origin.** Answered on
+     2026-12-05, “You can fix the inherited test failures”, and recorded
+     in decisions.md. Both were fixed that day, and the whole suite has
+     passed with no failures since.
+  2. **Cross-origin iframes and notification permission.** Answered on
+     2026-12-05, “Keep refusing”, and recorded in decisions.md.
+  3. **The HDR cursor's bold rule ignores the cell's background.**
+     Answered on 2026-12-05, “Leave it”, and recorded in decisions.md.
+  4. **Open Quickly ranks initials below substrings.** Answered on
+     2026-12-05, “Keep the new ordering”, and recorded in decisions.md.
+  5. **HDR text under a block cursor fading over a kitty image.**
+     Answered on 2026-12-05, “accept the difference”, and recorded in
+     decisions.md; its bug file is removed.
   6. **Stacking of kitty Unicode placeholder images.** Answered on
      2026-12-05 and recorded in decisions.md: both renderers draw
      placeholder images with the images under the text, and they are not
      sorted among direct placements at z -1 as kitty sorts them. Its bug
      file was removed the same day. Nothing is left to decide.
-- **Blocked:** the bug of item 6, which carries a `Waiting on the owner`
-  line. Nothing else. The item on thin strokes on saturated backgrounds
-  was answered on 2026-12-05 and is recorded in decisions.md.
-- **Meanwhile:** the night skips the bug of item 6 and takes the others
-  in the folder's order; items 1 to 5 keep their current behavior.
+  7. **The retrospective log sites under `sources/Settings/`.** The
+     `RLog` call sites there that put private text into the always-on log
+     are not redacted yet, because the directory is reserved for the
+     Settings rework
+     (`bugs/2-wrong-behavior-paths-and-other-private-text-go-to-the-always-on-retrospective-log.md`
+     lists them). The most frequently hit is the computed login command,
+     which includes the account name, in `ITAddressBookMgr.m`, logged on
+     ordinary session launches. Answered 2026-12-06: the session doing
+     the Settings rework was asked to redact that one line; the rest wait
+     for the rework.
+  8. **The 1Password `op signin` error output (the orchestrator's
+     decision, which you may override).** What `op signin` writes to its
+     standard error is redacted in the always-on log, although errors
+     otherwise keep their full text there by your answer of 2026-12-05.
+     Answered 2026-12-06: keep the redaction.
+  9. **The HDR block cursor over bold colored text.** Fixed on
+     2026-12-07 and its bug file removed. Not seen by eye: on an HDR
+     display, with the HDR cursor and Smooth Blink on and a red custom
+     Bold color, the letter under a fading block cursor should fade
+     between its own color and the cursor's text color in both
+     renderers, without turning reddish or jumping.
+- **Blocked:** nothing. Items 1 to 8 are answered; item 9 keeps
+  its current behavior until you say otherwise. Also on 2026-12-06 you
+  allowed `.claude/agents/migration-reviewer.md` to carry the two rules
+  for which bugs to report.
+- **Meanwhile:** the Settings sites of item 7 wait for the rework;
+  the redaction of item 8 stays; the bug of item 9 is taken by a night in
+  the folder's order.
 
 ### Q35. Kitty graphics after the rework to match kitty 0.51.1, and three other items (2026-12-02)
 
@@ -303,13 +300,13 @@ Things only the owner can do, noted on 2026-11-20 at his request.
      anywhere and only deletes it under those conditions. Keep the
      restriction?
   6. **Two limits across the alternate screen**
-     (`bugs/2-wrong-behavior-kitty-images-in-the-scrollback-are-lost-across-the-alternate-screen.md`):
+     (both fixed; the bug file was removed on 2026-12-05):
      alternate-screen images in the scrollback vanished after leaving the
      alternate screen (fixed 2026-12-03, tested by
      KittyScreenStateTests/testAlternateScreenImagesInTheScrollbackAreDrawnAfterLeavingIt),
      and the hidden screen's placeholder images in the scrollback are
-     looked up in the shown screen's store (still open). Fix before the
-     next release, or leave in the bug folder's order?
+     looked up in the shown screen's store (fixed 2026-12-04, tested by
+     KittyPlaceholderTests). Nothing is left to decide.
   7. **Animation replies (`a=f`, `a=c` on an image that exists).**
      Replaces Q34 item 1. iTerm2 sends nothing; kitty replies OK, which here
      would claim a frame was loaded. Recommended: reply

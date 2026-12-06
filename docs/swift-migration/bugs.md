@@ -704,7 +704,7 @@ Fixed: the parser makes the Nil expression from a nil interpolated string (Expre
     kitty (owner-queue.md Q35).
   - Fixed: `S=` and `O=` are honored for files, temporary files and shared
     memory, and `o=z` is inflated for every medium.
-  - An OSC string cut at 1 MiB, the rest printed as text: [bugs/2-wrong-behavior-osc-over-1mib-prints-rest-as-text.md](bugs/2-wrong-behavior-osc-over-1mib-prints-rest-as-text.md) (checked 2026-12-02). An APC string over 1 MiB is now dropped.
+  - An OSC string cut at 1 MiB, the rest printed as text: left as it is by the owner's decision of 2026-12-04, below, “An OSC string over 1 MiB is cut off and the rest printed as text”. An APC string over 1 MiB is now dropped.
 - **Meanwhile:** the items not marked fixed and not linked to a file are
   left as they are: by design or needing a local program (the `t=f`
   items).
@@ -718,8 +718,8 @@ Fixed: the parser makes the Nil expression from a nil interpolated string (Expre
   ECH act on the last column and cancel the wrap, as in xterm
   (EditingWithPendingWrapTests). A wrap pending at a right margin left of
   the last column cannot be told from a cursor moved just right of that
-  margin; that remains, in
-  [bugs/2-wrong-behavior-cursor-just-right-of-a-right-margin-is-taken-for-a-pending-wrap.md](bugs/2-wrong-behavior-cursor-just-right-of-a-right-margin-is-taken-for-a-pending-wrap.md).
+  margin; the owner chose on 2026-12-04 to leave that as it is (below,
+  “A cursor just right of a right margin is taken for a pending wrap”).
 
 ## `-screenRestoreState:` receives nil while a session is created
 
@@ -1665,8 +1665,9 @@ Fixed: `-[iTermTip attributedString]`, whose only caller is the tip window's Sha
   that arrives over several reads is usually ignored by kitty, which then
   prints the rest, while iTerm2 carries it out.
   kitty also sends an over-long OSC 52 in parts instead of ignoring it.
-  The OSC side, cut at 1 MiB and carried out, is
-  [bugs/2-wrong-behavior-osc-over-1mib-prints-rest-as-text.md](bugs/2-wrong-behavior-osc-over-1mib-prints-rest-as-text.md).
+  The OSC side, cut at 1 MiB and carried out, is left as it is by the
+  owner (below, “An OSC string over 1 MiB is cut off and the rest printed
+  as text”).
 - **Meanwhile:** left as it is; kept out of [bugs/](bugs/) because carrying
   out a command kitty would ignore harms nothing that a well-behaved
   program sends (kitty's protocol asks for chunks of 4096 bytes).
@@ -1759,3 +1760,164 @@ Fixed: `-[iTermTip attributedString]`, whose only caller is the tip window's Sha
   with the reason, or a fix commit, for example making `ready` atomic or
   reading it under the gateway's lock), then runs the thread check again.
 - **Found:** 2026-12-03, the night's closing checks.
+
+## The cursor outline advanced setting works only in the legacy renderer, left as it is 2026-12-04
+
+- **Where:** `sources/Settings/iTermAdvancedSettingsModel.m`,
+  `drawOutlineAroundCursor`; read only by `-drawRanges:...` in
+  `sources/Drawing/iTermTextDrawingHelper.m`. `iTermMetalDriver.m` never
+  reads it.
+- **What:** “Draw outline around underline and vertical bar cursors using
+  background color” draws its outline in the legacy renderer only. With
+  the GPU renderer the setting does nothing and does not make the app fall
+  back to the legacy renderer.
+- **Reproduce:** turn the setting on, use a vertical bar cursor, and
+  compare the cursor with the GPU renderer on and off.
+- **Decision:** asked on 2026-12-04 whether to draw the outline in the GPU
+  renderer or fall back to the legacy renderer while the setting is on,
+  the owner answered “Leave it legacy-only”. Its file in `bugs/` is
+  removed; do not raise it again.
+- **Found:** 2026-12-02, in the cursor layering work for kitty graphics
+  images.
+
+## A block cursor fading over a kitty image hides the cursor guide and the badge in its cell, left as it is 2026-12-04
+
+- **Where:** `-cursorRefillRect:fillColor:virtualOffset:` in
+  `sources/Drawing/iTermTextDrawingHelper.m`;
+  `-applyFadeOfTransientState:toDescription:` in
+  `sources/MetalRenderer/Renderers/iTermCursorRenderer.m`, with
+  `fadeBackground` from `-drawBlockCursorWithKittyImagesWithFrameData:` in
+  `sources/MetalRenderer/iTermMetalDriver.m`.
+- **What:** with Smooth Blink and a block cursor in a cell that a kitty
+  image reaches, both renderers fill the cursor's cell opaquely during the
+  fade, mixing the cursor's color over the cell's background color alone,
+  so a cursor guide or badge in that cell is painted over for the whole
+  fade. Without an image at the cursor they show through.
+- **Reproduce:** Highlight Cursor Line and Smooth Blink on, a kitty image
+  sent with `a=T,z=-1`, the cursor moved into it; watch the guide in the
+  cursor's cell during a fade.
+- **Decision:** asked on 2026-12-04 whether to fix only the guide, take
+  the clip-based option (keeping the guide, the badge and a background
+  image), or leave it, the owner answered “Leave it”. Its file in `bugs/`
+  is removed; do not raise it again.
+- **Found:** 2026-12-02, in the reviews of the cursor layering work for
+  kitty graphics images.
+
+## In a transparent window the GPU renderer draws a block cursor fading over a kitty image opaque, left as it is 2026-12-04
+
+- **Where:** `-applyFadeOfTransientState:toDescription:` in
+  `sources/MetalRenderer/Renderers/iTermCursorRenderer.m`, which sets the
+  color's alpha to 1, and `-drawBlockCursorWithKittyImagesWithFrameData:`
+  in `sources/MetalRenderer/iTermMetalDriver.m`.
+- **What:** with Smooth Blink, window transparency, and a block cursor in
+  a cell that a kitty image reaches, the GPU renderer fills the cursor's
+  cell opaquely for the whole fade; the legacy renderer keeps the cell as
+  transparent as its neighbors in proportion to the fade. A fix would need
+  a new blending mode and a second block cursor pipeline.
+- **Reproduce:** transparency at 50 percent, Smooth Blink on, a kitty image
+  sent with `a=T,z=-1` covering the cursor's cell; compare a fade with the
+  GPU renderer on and off.
+- **Decision:** asked on 2026-12-04 whether it should be fixed, the owner
+  answered “Leave it”. Its file in `bugs/` is removed; do not raise it
+  again.
+- **Found:** 2026-12-02, in the cursor layering work for kitty graphics
+  images.
+
+## A cursor just right of a right margin is taken for a pending wrap, left as it is 2026-12-04
+
+- **Where:** `sources/VT100/VT100Grid.m`, the printing loop in
+  `-appendCharsAtCursor:...` (the test `cursor_.x <= scrollRight + 1`);
+  `-cancelPendingWrapRespectingMargins:` and
+  `-eraseCharactersAfterCursor:` in
+  `sources/VT100Screen/VT100ScreenMutableState.m`; the ICH, IL, DCH and DL
+  handlers in `VT100ScreenMutableState+TerminalDelegate.m`.
+- **What:** with left and right margins set and the right margin left of
+  the last column, a wrap pending at the right margin and a cursor moved
+  by CUP to the column just right of it are the same state. A character
+  printed after such a CUP wraps instead of appearing in that column; with
+  a wrap pending at the margin, DCH, ICH, IL and DL do nothing and ECH
+  erases the column outside the margin and keeps the wrap. xterm keeps a
+  separate pending-wrap flag and acts on the margin's column. kitty has no
+  left and right margins.
+- **Reproduce:** on a 10-column screen print `0123456789`, send
+  `CSI ?69h`, `CSI 3;6s`, `CSI 1;3H` and `abcd`, then `CSI X`: column 7 is
+  erased and the next character goes to column 3 of the next row (seen in
+  a test run on 2026-11-27). `tests/terminal-compat/` lists the case as
+  `margin-pending-wrap-ech`.
+- **Decision:** asked on 2026-12-04 whether a pending-wrap flag kept apart
+  from the cursor position (which every cursor movement, save and restore
+  would have to clear or carry) is wanted, the owner answered “Leave it”.
+  Its file in `bugs/` is removed; do not raise it again.
+- **Found:** 2026-11-27, while making DCH, ICH and ECH match xterm when a
+  wrap is pending at the right edge.
+
+## An OSC string over 1 MiB is cut off and the rest printed as text, left as it is 2026-12-04
+
+- **Where:** `sources/VT100/VT100XtermParser.m`,
+  `+parseNextCharsInStringFromContext:...` (the OSC truncation at
+  `kXtermParserMaxStringLength`), and the failing state in
+  `+decodeFromContext:...`.
+- **What:** the parser stops collecting an OSC string at 1,048,576 bytes
+  and carries out the command with its data cut short; the bytes after it,
+  up to the terminator, are printed as ordinary output (for example a
+  large OSC 52 clipboard write). Separately, a malformed OSC whose mode is
+  not a number, and the body of an `OSC 1337 ; File=` image, are never
+  capped: until the terminator arrives the input stream keeps every byte,
+  up to `VT100ByteStreamAppend`'s limit of about 2.1 GB, after which
+  output is lost. Skipping like xterm needs a new discarding parser state
+  that keeps no bytes and watches only for the terminator.
+- **Reproduce:**
+  `printf '\e]52;c;%s\a' "$(head -c 900000 /dev/zero | base64)"` should
+  print the tail of the base64 text. Read from the code; not run.
+- **Decision:** on 2026-11-28 the owner chose “Skip like xterm”; the first
+  fix stalled the input stream (kept outside the tree as
+  `refs/ports/fix-osc-1` in the main checkout) and the parser work it
+  needs was put to him. Asked on 2026-12-04 whether to queue that work, he
+  answered “Leave it”: today's truncate-and-print behavior stays and the
+  discarding parser is not queued. Its file in `bugs/` is removed; do not
+  raise it again. APC strings are dropped past the limit, as kitty does
+  (owner-queue.md Q35 item 12).
+- **Found:** 2026-11-21, hardening of the kitty graphics protocol.
+
+## Under ISO protection, saving the screen before a repaint erases unprotected text without saving it, left as it is 2026-12-04
+
+- **Where:** `-saveScreenToScrollbackIfCursorMovedAboveCommandOutput` in
+  `sources/VT100Screen/VT100ScreenMutableState+TerminalDelegate.m`, which
+  calls `-eraseScreenKeepingKittyImages` and so the ED 2 path in
+  `sources/VT100Screen/VT100ScreenMutableState.m` with `decProtect:NO`.
+- **What:** when a program leaves ISO protected mode on (`ESC V` without
+  `ESC W`) and then moves the cursor above its output, the save, done as
+  an erase of the whole screen, honors the protection: it moves nothing
+  into the scrollback and erases every unprotected character, which is all
+  the text written before the `ESC V`.
+- **Reproduce:** with shell integration and output on the screen, run
+  `printf '\eV'`, then `printf '\e[1;1H'`. Read from the code; not run.
+- **Decision:** asked on 2026-12-04 whether to save the whole screen
+  (protected text included) or not save at all, the owner answered “Leave
+  it”. The other half of the same file, kitty images left behind by the
+  fold variant, needed no decision and was fixed on 2026-12-04, tested by
+  KittyScreenStateTests/testSavingTheScreenAboveAFoldMovesAnImageStartingOnTheFoldIntoTheScrollbackWhole
+  and testSavingTheScreenAboveAFoldDeletesAnImageTallerThanTheScreenStartingOnTheFold.
+  Do not raise the ISO half again.
+- **Found:** 2026-12-02, while fixing kitty images in the command-output
+  variant.
+
+## The SetProfile escape sequence keeps the old profile's name, left as it is 2026-12-04
+
+- **Where:** `-[PTYSession screenSetProfileToProfileNamed:]` in
+  `sources/PTYSession/PTYSession.m`, which calls
+  `-setProfile:preservingName:YES`.
+- **What:** a session that was never renamed keeps the old profile's name
+  after `OSC 1337 ; SetProfile=P ST`, where Open Quickly's Change Profile
+  gives it the new profile's name. Programs and shell integrations that
+  switch profiles (for example on ssh) may rely on the name staying.
+- **Reproduce:** `printf '\e]1337;SetProfile=P\a'` in a session with
+  profile B: the settings change to P's and the name stays “B”.
+- **Decision:** asked on 2026-12-04 whether the sequence should give an
+  unrenamed session the new profile's name, the owner answered “Keep the
+  old name”. Its file in `bugs/` is removed; do not raise it again. The
+  Change Profile key binding action, which keeps the name the same way,
+  is a separate question and stays filed in
+  [bugs/2-wrong-behavior-change-profile-key-binding-keeps-the-old-profiles-name.md](bugs/2-wrong-behavior-change-profile-key-binding-keeps-the-old-profiles-name.md).
+- **Found:** 2026-12-03, while fixing the same behavior in Open Quickly's
+  Change Profile.

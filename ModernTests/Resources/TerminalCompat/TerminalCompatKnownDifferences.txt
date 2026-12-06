@@ -46,7 +46,7 @@ zero-decdc | kitty does not implement | kitty does not implement DECDC; iTerm2 d
 # reads CSI s as save cursor), so these show iTerm2's margins against a
 # terminal without them.
 margin-dch-at-right-margin | kitty does not implement | kitty ignores the margins and shifts the whole line; iTerm2 deletes within columns 3 to 10.
-margin-pending-wrap-ech | kitty does not implement | kitty ignores the margins and prints Z in column 7; iTerm2 erases column 7 and wraps Z to column 3 of row 2 (docs/swift-migration/bugs/2-wrong-behavior-cursor-just-right-of-a-right-margin-is-taken-for-a-pending-wrap.md).
+margin-pending-wrap-ech | kitty does not implement | kitty ignores the margins and prints Z in column 7; iTerm2 erases column 7 and wraps Z to column 3 of row 2 (docs/swift-migration/bugs.md, “A cursor just right of a right margin is taken for a pending wrap, left as it is 2026-12-04”).
 margin-cup-just-right-of-margin | kitty does not implement | kitty ignores the margins and prints Z in column 7; iTerm2 takes column 7 for a pending wrap and wraps Z to column 3 of row 2.
 
 # Rectangle operations, which kitty does not implement.
