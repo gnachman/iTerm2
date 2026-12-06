@@ -153,43 +153,43 @@ static NSString *const kKeyCode0MitigationSuffixGlobal = @"Global";
                            key:kPreferenceKeyLeftControlRemapping
                    relatedView:_leftControlButtonLabel
                           type:kPreferenceInfoTypePopup];
-    info.onChange = ^() { [weakSelf startEventTapIfNecessary]; [weakSelf updateRemapLabelColors]; };
+    info.onChange = ^() { [weakSelf updateEventTap]; [weakSelf updateRemapLabelColors]; };
 
     info = [self defineControl:_rightControlButton
                            key:kPreferenceKeyRightControlRemapping
                    relatedView:_rightControlButtonLabel
                           type:kPreferenceInfoTypePopup];
-    info.onChange = ^() { [weakSelf startEventTapIfNecessary]; [weakSelf updateRemapLabelColors]; };
+    info.onChange = ^() { [weakSelf updateEventTap]; [weakSelf updateRemapLabelColors]; };
 
     info = [self defineControl:_leftOptionButton
                            key:kPreferenceKeyLeftOptionRemapping
                    relatedView:_leftOptionButtonLabel
                           type:kPreferenceInfoTypePopup];
-    info.onChange = ^() { [weakSelf startEventTapIfNecessary]; [weakSelf updateRemapLabelColors]; };
+    info.onChange = ^() { [weakSelf updateEventTap]; [weakSelf updateRemapLabelColors]; };
 
     info = [self defineControl:_rightOptionButton
                            key:kPreferenceKeyRightOptionRemapping
                    relatedView:_rightOptionButtonLabel
                           type:kPreferenceInfoTypePopup];
-    info.onChange = ^() { [weakSelf startEventTapIfNecessary]; [weakSelf updateRemapLabelColors]; };
+    info.onChange = ^() { [weakSelf updateEventTap]; [weakSelf updateRemapLabelColors]; };
 
     info = [self defineControl:_leftCommandButton
                            key:kPreferenceKeyLeftCommandRemapping
                    relatedView:_leftCommandButtonLabel
                           type:kPreferenceInfoTypePopup];
-    info.onChange = ^() { [weakSelf startEventTapIfNecessary]; [weakSelf updateRemapLabelColors]; };
+    info.onChange = ^() { [weakSelf updateEventTap]; [weakSelf updateRemapLabelColors]; };
 
     info = [self defineControl:_rightCommandButton
                            key:kPreferenceKeyRightCommandRemapping
                    relatedView:_rightCommandButtonLabel
                           type:kPreferenceInfoTypePopup];
-    info.onChange = ^() { [weakSelf startEventTapIfNecessary]; [weakSelf updateRemapLabelColors]; };
+    info.onChange = ^() { [weakSelf updateEventTap]; [weakSelf updateRemapLabelColors]; };
 
     info = [self defineControl:_functionButton
                            key:kPreferenceKeyFunctionRemapping
                    relatedView:_functionButtonLabel
                           type:kPreferenceInfoTypePopup];
-    info.onChange = ^() { [weakSelf startEventTapIfNecessary]; [weakSelf updateRemapLabelColors]; };
+    info.onChange = ^() { [weakSelf updateEventTap]; [weakSelf updateRemapLabelColors]; };
     [self updateRemapLabelColors];
 
     // ---------------------------------------------------------------------------------------------
@@ -587,10 +587,11 @@ static NSString *const kKeyCode0MitigationSuffixGlobal = @"Global";
              [iTermTuple tupleWithObject:_functionButton andObject:@(kPreferenceModifierTagFunction)]];
 }
 
-- (void)startEventTapIfNecessary {
-    if ([[iTermModifierRemapper sharedInstance] isAnyModifierRemapped]) {
-        [[iTermModifierRemapper sharedInstance] setRemapModifiers:YES];
-    }
+// Also stops remapping once nothing is remapped, so the filtering event taps don't outlive the
+// last remapping.
+- (void)updateEventTap {
+    iTermModifierRemapper *remapper = [iTermModifierRemapper sharedInstance];
+    remapper.remapModifiers = remapper.isAnyModifierRemapped;
 }
 
 - (void)updateRemapLabelColors {
@@ -625,7 +626,7 @@ static NSString *const kKeyCode0MitigationSuffixGlobal = @"Global";
         [self setObject:tuple.secondObject forKey:info.key];
         [self updateValueForInfo:info];
     }
-    [self startEventTapIfNecessary];
+    [self updateEventTap];
     [self updateRemapLabelColors];
 }
 
