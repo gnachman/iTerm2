@@ -169,14 +169,18 @@
         // Send message to native code with error handling. The secret is
         // added in an object literal, which defines it on the new object.
         // Assigning it to `message` instead would run a setter for
-        // sessionSecret that the page put on Object.prototype.
+        // sessionSecret that the page put on Object.prototype. The object
+        // has no prototype, because when WebKit converts a message for the
+        // app it also reads enumerable properties that the message inherits,
+        // and would otherwise run any getter that the page put on
+        // Object.prototype with the message as `this`.
         function sendMessage(message) {
             if (!postToApp) {
                 throw createPositionError(2, 'Geolocation service unavailable');
             }
             
             try {
-                postToApp({ ...message, sessionSecret: sessionSecret });
+                postToApp({ __proto__: null, ...message, sessionSecret: sessionSecret });
             } catch (error) {
                 throw createPositionError(2, 'Failed to communicate with geolocation service: ' + error.message);
             }

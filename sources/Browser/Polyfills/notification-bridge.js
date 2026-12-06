@@ -20,7 +20,11 @@
         const originalNotification = window.Notification;
 
         // Sends a message to the app, or is null if the app's message
-        // handler is missing. Every message carries the session secret. This
+        // handler is missing. Every message carries the session secret, so
+        // each is an object without a prototype: when WebKit converts a
+        // message for the app it also reads enumerable properties that the
+        // message inherits, and would otherwise run any getter that the page
+        // put on Object.prototype with the message as `this`. This
         // script runs before any of the page's scripts, but the page can
         // later replace postMessage on the message handler's prototype, or
         // window.webkit itself, and so receive every message. The handler's
@@ -153,6 +157,7 @@
 
             try {
                 postToApp({
+                    __proto__: null,
                     type: 'show',
                     id: notificationId,
                     title: this.title,
@@ -234,6 +239,7 @@
                 try {
                     // Send permission request to native code
                     postToApp({
+                        __proto__: null,
                         type: 'requestPermission',
                         requestId: currentRequestId,
                         sessionSecret: sessionSecret
@@ -266,6 +272,7 @@
             if (postToApp) {
                 try {
                     postToApp({
+                        __proto__: null,
                         type: 'close',
                         id: notificationId,
                         sessionSecret: sessionSecret
