@@ -9,8 +9,9 @@
 //    see PSMTabBarControl.pointerIsHoldingTabs), tabs keep the places they
 //    were last shown in, so nothing moves under it. The window asks with
 //    useSnapshot.
-//  - Directories change without telling anyone, so while ordering by
-//    directory a timer checks for changes.
+//  - Most of what orders depend on, such as directories, titles, and
+//    output, changes without telling anyone, so while the order depends on
+//    any of them a timer checks for changes.
 //  - The bar may not hear the pointer leave, so while changes wait for it a
 //    timer checks whether it's gone or stopped moving.
 //
@@ -21,25 +22,18 @@ import Foundation
 @objc(iTermTabBarOrderLiveTab)
 final class TabBarOrderLiveTab: NSObject {
     let key: Int
-    let pinned: Bool
-    let statusPriority: Int
-    let snoozed: Bool
-    let directory: String?
-    let group: String?
+    let tab: TabBarOrderTab
 
-    @objc init(key: Int, pinned: Bool, statusPriority: Int, snoozed: Bool, directory: String?, group: String?) {
+    @objc init(key: Int, tab: TabBarOrderTab) {
         self.key = key
-        self.pinned = pinned
-        self.statusPriority = statusPriority
-        self.snoozed = snoozed
-        self.directory = directory
-        self.group = group
+        self.tab = tab
     }
 }
 
 @objc(iTermTabBarOrderController)
 final class TabBarOrderController: NSObject {
-    /// How often to check for changes while ordering by directory.
+    /// How often to check for changes while the order depends on something
+    /// that changes without telling anyone.
     static let pollInterval: TimeInterval = 0.5
 
     @objc var mode = TabBarOrderMode.manual {
@@ -51,6 +45,31 @@ final class TabBarOrderController: NSObject {
             snapshot.removeAll()
             heldBackByPointer = false
             updateTimer()
+        }
+    }
+
+    /// How tabs are sorted within each section.
+    @objc var sort = TabBarSortMode.manual {
+        didSet {
+            guard sort != oldValue else {
+                return
+            }
+            DLog("Tab bar sort \(oldValue.rawValue) -> \(sort.rawValue)")
+            snapshot.removeAll()
+            heldBackByPointer = false
+            updateTimer()
+        }
+    }
+
+    /// Whether the sort is reversed.
+    @objc var reversed = false {
+        didSet {
+            guard reversed != oldValue else {
+                return
+            }
+            DLog("Tab bar sort reversed \(oldValue) -> \(reversed)")
+            snapshot.removeAll()
+            heldBackByPointer = false
         }
     }
 
@@ -92,23 +111,13 @@ final class TabBarOrderController: NSObject {
         var differsFromSnapshot = false
         var liveTabs = [TabBarOrderTab]()
         let orderTabs = tabs.map { live -> TabBarOrderTab in
-            let tab = TabBarOrderTab(pinned: live.pinned,
-                                     statusPriority: live.statusPriority,
-                                     snoozed: live.snoozed,
-                                     directory: live.directory,
-                                     group: live.group)
+            let tab = live.tab
             liveTabs.append(tab)
             if useSnapshot, let held = snapshot[live.key] {
-                if held.statusPriority != tab.statusPriority ||
-                    held.snoozed != tab.snoozed ||
-                    held.directory != tab.directory {
+                if held.placementDiffers(from: tab) {
                     differsFromSnapshot = true
                 }
-                return TabBarOrderTab(pinned: live.pinned,
-                                      statusPriority: held.statusPriority,
-                                      snoozed: held.snoozed,
-                                      directory: held.directory,
-                                      group: live.group)
+                return held.with(pinned: tab.pinned, group: tab.group)
             }
             if store {
                 snapshot[live.key] = tab
@@ -119,9 +128,9 @@ final class TabBarOrderController: NSObject {
             let keys = Set(tabs.map(\.key))
             snapshot = snapshot.filter { keys.contains($0.key) }
         }
-        let result = TabBarOrder.apply(mode: mode, tabs: orderTabs)
+        let result = TabBarOrder.apply(mode: mode, tabs: orderTabs, sort: sort, reversed: reversed)
         if store && differsFromSnapshot && !heldBackByPointer {
-            let now = Self.summary(of: TabBarOrder.apply(mode: mode, tabs: liveTabs))
+            let now = Self.summary(of: TabBarOrder.apply(mode: mode, tabs: liveTabs, sort: sort, reversed: reversed))
             let shown = Self.summary(of: result)
             if now.order != shown.order || now.sections != shown.sections || now.membership != shown.membership {
                 // Shown as it was, so the change waits for the pointer to
@@ -211,8 +220,22 @@ final class TabBarOrderController: NSObject {
         }
     }
 
+    /// Whether the order depends on something that changes without telling
+    /// anyone. The Manual order isn't sorted; status changes and creation
+    /// times are the only inputs that don't need checking.
+    private var needsPolling: Bool {
+        switch mode {
+        case .manual:
+            return false
+        case .workingDirectory:
+            return true
+        case .status:
+            return sort != .manual && sort != .created
+        }
+    }
+
     private func updateTimer() {
-        if mode == .workingDirectory {
+        if needsPolling {
             guard timer == nil else {
                 return
             }

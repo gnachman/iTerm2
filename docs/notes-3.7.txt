@@ -45,10 +45,12 @@ New Features:
   lines, or tab group name don’t match. Return
   selects the first match and Esc shows every
   tab again.
-- A button beside that search field shows a
-  vertical tab bar’s tabs in your order, in a
-  section for each status, or in a section for
-  each working directory. Tab numbers, the
+- Buttons beside that search field group a
+  vertical tab bar’s tabs into sections (by
+  status or directory) and sort them within
+  each section by name, creation time, last
+  output, recent use, unread first, or
+  scrollback size. Tab numbers, the
   shortcuts to select a tab by number, and Next
   and Previous Tab follow the order shown. The
   window’s own tab order doesn’t change.
