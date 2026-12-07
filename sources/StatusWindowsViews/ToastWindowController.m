@@ -8,6 +8,7 @@
 
 #import "ToastWindowController.h"
 #import <QuartzCore/QuartzCore.h>
+#import "DebugLogging.h"
 #import "NSAppearance+iTerm.h"
 #import "NSScreen+iTerm.h"
 #import "PTYSession.h"
@@ -196,7 +197,7 @@ static NSMutableArray *visibleToast;
 
     [toast setWindow:panel];
     [toast hideAfterDelay:duration];
-    for (ToastWindowController *other in visibleToast) {
+    for (ToastWindowController *other in [visibleToast copy]) {
         [other hideToast];
     }
     [visibleToast addObject:toast];
@@ -219,10 +220,20 @@ static NSMutableArray *visibleToast;
         return;
     }
     hiding_ = YES;
-    [[self.window.contentView animator] setAlphaValue:0];
-    [visibleToast performSelector:@selector(removeObject:)
-                       withObject:self
-                       afterDelay:[[NSAnimationContext currentContext] duration]];
+    [hideTimer_ invalidate];
+    hideTimer_ = nil;
+    NSWindow *window = self.window;
+    [NSAnimationContext runAnimationGroup:^(NSAnimationContext *context) {
+        [[window.contentView animator] setAlphaValue:0];
+    } completionHandler:^{
+        // Fading the content leaves the panel ordered in. If it isn't ordered
+        // out it lingers invisibly, and because a panel hides on deactivate,
+        // AppKit orders it back in each time iTerm2 activates, which switches
+        // to the Space it was created on.
+        DLog(@"Order out toast window %@", window);
+        [window orderOut:nil];
+        [visibleToast removeObject:self];
+    }];
 }
 
 @end

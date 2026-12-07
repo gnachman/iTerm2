@@ -1034,3 +1034,8 @@ Bug Fixes:
   default on battery power), the cursor did not
   turn into a key at a password prompt until
   something else redrew the window. Fixed.
+- After iTerm2 briefly showed a message such as
+  “Copied” in the middle of the screen, an
+  invisible window stayed behind. Coming back to
+  iTerm2 could then switch to the Space where
+  the message had appeared. Fixed.
