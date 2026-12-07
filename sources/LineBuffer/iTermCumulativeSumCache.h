@@ -35,6 +35,9 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)removeFirstValue;
 - (void)removeLastValue;
 
+// Returns a copy without the first startIndex values. Requires 0 <= startIndex <= count.
+- (iTermCumulativeSumCache *)copyFromIndex:(NSInteger)startIndex;
+
 // Update the first or last value in O(1) time.
 - (void)setLastValue:(NSInteger)value;
 - (void)setFirstValue:(NSInteger)value;
