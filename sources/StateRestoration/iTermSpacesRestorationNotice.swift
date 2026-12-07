@@ -235,9 +235,9 @@ final class SpacesRestorationNotice: NSObject {
         warning.heading = String(localized: "SpacesRestorationNotice.Heading",
                                  defaultValue: "Windows Restored to Their Spaces",
                                  comment: "Heading of a one-time notice shown after iTerm2 relaunches and puts restored windows back on the Spaces (virtual desktops) they were on, instead of on the current Space")
-        warning.title = String(localized: "SpacesRestorationNotice.Body",
-                               defaultValue: "iTerm2 now puts restored windows back on the Spaces they were on when it quit, so some of your windows are on other Spaces. You can change this later with “Restore windows to same Spaces” in Settings > General > Startup.",
-                               comment: "Body of a one-time notice explaining that restored windows were put back on their original Spaces (virtual desktops). “Restore windows to same Spaces” is the title of a checkbox in Settings and should match its translation.")
+        warning.title = String(localized: "SpacesRestorationNotice.BodyIn",
+                               defaultValue: "iTerm2 now puts restored windows back on the Spaces they were on when it quit, so some of your windows are on other Spaces. You can change this later in “\(SettingsPathReference.restoreWindowsToSameSpaces.path)”.",
+                               comment: "Body of a one-time notice explaining that restored windows were put back on their original Spaces (virtual desktops). %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”).")
         warning.actionLabels = [
             String(localized: "SpacesRestorationNotice.Keep",
                    defaultValue: "Keep Windows on Their Spaces",

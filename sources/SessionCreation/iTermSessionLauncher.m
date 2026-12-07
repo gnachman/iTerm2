@@ -755,8 +755,9 @@
     if (username) {
         NSString *part = [self validatedAndShellEscapedUsername:username];
         if (!part) {
-            NSString *message = [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"SessionLauncher.IllegalUsernameMessage", nil, [NSBundle mainBundle], @"The SSH user name “%@” contained a disallowed character. The set of allowed characters is limited for security reasons. You can modify it in Settings > Advanced > Valid characters in SSH user names.", @"Warning message when an SSH username contains a disallowed character. %@ is the username."),
-                                 username];
+            NSString *message = [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"SessionLauncher.IllegalUsernameMessageIn", nil, [NSBundle mainBundle], @"The SSH user name “%1$@” contained a disallowed character. The set of allowed characters is limited for security reasons. You can change it with “Valid characters in SSH user names” in “%2$@”.", @"Warning message when an SSH username contains a disallowed character. The first placeholder is the username. “Valid characters in SSH user names” is the name of an advanced setting. The second placeholder is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."),
+                                 username,
+                                 [iTermSettingsPath pathToReference:iTermSettingsPathReferenceAdvanced]];
             [iTermWarning showWarningWithTitle:message
                                        actions:@[ iTermLocalizedOK() ]
                                      accessory:nil

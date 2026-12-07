@@ -716,7 +716,7 @@ extension Conductor {
                                            apiEnabled: Conductor.it2APIEnabledForTesting ?? iTermAPIHelper.isEnabled(),
                                            decision: self.it2Authorized) {
                 case .reportAPIDisabled:
-                    emitStderr(String(localized: "IT2Proxy.APINotEnabled", defaultValue: "The iTerm2 Python API is not enabled (Settings > General > Magic).", comment: "Error when the iTerm2 Python API is disabled"))
+                    emitStderr(String(localized: "IT2Proxy.APINotEnabledIn", defaultValue: "The iTerm2 Python API is not enabled. You can enable it in “\(SettingsPathReference.pythonAPI.path)”.", comment: "Error when the iTerm2 Python API is disabled. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."))
                     finish(2)
                     return cancel
                 case .succeedSilently:

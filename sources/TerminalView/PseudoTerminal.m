@@ -48,7 +48,6 @@
 #import "PasteboardHistory.h"
 #import "PopupModel.h"
 #import "PopupWindow.h"
-#import "PreferencePanel.h"
 #import "PseudoTerminalRestorer.h"
 #import "SessionView.h"
 #import "SplitPanel.h"
@@ -6094,7 +6093,7 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
                    afterDelay:0];
     }
     [[NSNotificationCenter defaultCenter] postNotificationName:kCurrentSessionDidChange object:nil];
-    if ([[PreferencePanel sessionsInstance] isWindowLoaded] && ![iTermAdvancedSettingsModel pinEditSession]) {
+    if (iTermSettingsRouter.editSessionIsLoaded && ![iTermAdvancedSettingsModel pinEditSession]) {
         [self editSession:self.currentSession makeKey:NO];
     }
     [self notifyTmuxOfTabChange];
@@ -8340,14 +8339,11 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
     }
     NSString *newGuid = [session divorceAddressBookEntryFromPreferences];
     [session willOpenEditSessionSettings];
-    [[PreferencePanel sessionsInstance] openToProfileWithGuid:newGuid
-                                             selectGeneralTab:makeKey
-                                                         tmux:session.isTmuxClient
-                                                        scope:session.variablesScope
-                                                   showWindow:YES];
-    if (makeKey) {
-        [[[PreferencePanel sessionsInstance] window] makeKeyAndOrderFront:nil];
-    }
+    [iTermSettingsRouter editSessionProfileWithGuid:newGuid
+                                   selectGeneralTab:makeKey
+                                               tmux:session.isTmuxClient
+                                              scope:session.variablesScope
+                                            makeKey:makeKey];
 }
 
 - (void)menuForEvent:(NSEvent *)theEvent menu:(NSMenu *)theMenu
@@ -8576,7 +8572,7 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
     [self updateToolbeltAppearance];
     [[NSNotificationCenter defaultCenter] postNotificationName:kCurrentSessionDidChange object:nil];
     [self notifyTmuxOfTabChange];
-    if ([[PreferencePanel sessionsInstance] isWindowLoaded] && ![iTermAdvancedSettingsModel pinEditSession]) {
+    if (iTermSettingsRouter.editSessionIsLoaded && ![iTermAdvancedSettingsModel pinEditSession]) {
         [self editSession:self.currentSession makeKey:NO];
     }
     [self updateTouchBarIfNeeded:NO];
@@ -14807,7 +14803,7 @@ static CGFloat iTermDimmingAmount(PSMTabBarControl *tabView) {
 
     [[NSNotificationCenter defaultCenter] postNotificationName:iTermSnippetsTagsDidChange object:nil];
     [[NSNotificationCenter defaultCenter] postNotificationName:kCurrentSessionDidChange object:nil];
-    if ([[PreferencePanel sessionsInstance] isWindowLoaded] && ![iTermAdvancedSettingsModel pinEditSession]) {
+    if (iTermSettingsRouter.editSessionIsLoaded && ![iTermAdvancedSettingsModel pinEditSession]) {
         [self editSession:self.currentSession makeKey:NO];
     }
     if ([iTermAdvancedSettingsModel clearBellIconAggressively]) {
@@ -18393,9 +18389,9 @@ typedef NS_ENUM(NSUInteger, iTermBroadcastCommand) {
                 [session profileNameDidChangeTo:profile[KEY_NAME]];
             }
             if ([session isDivorced] &&
-                [[[PreferencePanel sessionsInstance] currentProfileGuid] isEqualToString:guid] &&
-                [[PreferencePanel sessionsInstance] isWindowLoaded]) {
-                [[PreferencePanel sessionsInstance] underlyingProfileDidChange];
+                [iTermSettingsRouter.editSessionProfileGuid isEqualToString:guid] &&
+                iTermSettingsRouter.editSessionIsLoaded) {
+                [iTermSettingsRouter editSessionProfileDidChange];
             }
         }
         [session updateStatusBarStyle];
@@ -19010,16 +19006,16 @@ typedef NS_ENUM(NSUInteger, iTermBroadcastCommand) {
         _directoriesPopupWindowController.delegate = nil;
     }
     [[NSNotificationCenter defaultCenter] postNotificationName:kCurrentSessionDidChange object:nil];
-    if ([[PreferencePanel sessionsInstance] isWindowLoaded]) {
+    if (iTermSettingsRouter.editSessionIsLoaded) {
         if ([iTermAdvancedSettingsModel pinEditSession] &&
-            ![NSObject object:session.profile[KEY_GUID] isEqualToObject:[[PreferencePanel sessionsInstance] currentProfileGuid]]) {
+            ![NSObject object:session.profile[KEY_GUID] isEqualToObject:iTermSettingsRouter.editSessionProfileGuid]) {
             // Some other session closed while pinned
             return;
         }
         if (self.currentSession) {
             [self editSession:self.currentSession makeKey:NO];
         } else {
-            [[[PreferencePanel sessionsInstance] window] close];
+            [iTermSettingsRouter closeEditSession];
         }
     }
 }
@@ -19658,11 +19654,11 @@ typedef NS_ENUM(NSUInteger, iTermBroadcastCommand) {
 }
 
 - (void)tabEditActions:(PTYTab *)tab {
-    [[PreferencePanel sharedInstance] openToPreferenceWithKey:kPreferenceKeyActions];
+    [iTermSettingsRouter revealSettingWithKey:kPreferenceKeyActions];
 }
 
 - (void)tabEditSnippets:(PTYTab *)tab {
-    [[PreferencePanel sharedInstance] openToPreferenceWithKey:kPreferenceKeySnippets];
+    [iTermSettingsRouter revealSettingWithKey:kPreferenceKeySnippets];
 }
 
 - (void)updateBackgroundImage {

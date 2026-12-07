@@ -162,6 +162,13 @@ typedef enum {
     IBOutlet NSView *_pasteSpecialViewContainer;
 
     IBOutlet iTermMenuItemPopupView *_menuItemPopupView;
+    // In PreferencePanel.xib: where the classic window's Bindings tab shows the editor.
+    IBOutlet NSView *_bindingsContainer;
+    // In PointerBindingsEditor.xib: the editor.
+    IBOutlet NSView *_editorView;
+    BOOL _setUp;
+    // The editor nib's top-level objects (the edit panel is one): kept with this object.
+    NSArray *_topLevelObjects;
 
     iTermFunctionCallTextFieldDelegate *_invocationDelegate;
 
@@ -657,8 +664,51 @@ typedef enum {
     return keys;
 }
 
+- (void)pointerPrefsDidChange {
+    [tableView_ reloadData];
+    self.hasSelection = [tableView_ numberOfSelectedRows] > 0;
+}
+
+- (NSView *)editorView {
+    return _editorView;
+}
+
+- (void)loadEditorIntoContainer:(NSView *)container {
+    if (_editorView) {
+        return;
+    }
+    // Wakes this object up again, with the editor's outlets connected.
+    NSArray *topLevelObjects = nil;
+    if (![[NSBundle bundleForClass:self.class] loadNibNamed:@"PointerBindingsEditor" owner:self topLevelObjects:&topLevelObjects]) {
+        ITAssertWithMessage(NO, @"Couldn't load PointerBindingsEditor");
+        return;
+    }
+    _topLevelObjects = topLevelObjects;
+    // At its place in the classic tab, which sizes the window to it. The new window's page sizes
+    // it to fill the page.
+    container.autoresizesSubviews = YES;
+    [container addSubview:_editorView];
+}
+
 - (void)awakeFromNib
 {
+    if (_bindingsContainer && !_editorView) {
+        // PreferencePanel.xib woke this up; the editor's nib wakes it again, connected.
+        [self loadEditorIntoContainer:_bindingsContainer];
+        return;
+    }
+    if (_setUp || !tableView_) {
+        return;
+    }
+    _setUp = YES;
+    // The bindings can change in another window's table: this one mustn't keep rows that are gone.
+    __weak __typeof(self) weakSelf = self;
+    [[NSNotificationCenter defaultCenter] addObserverForName:kPointerPrefsChangedNotification
+                                                      object:nil
+                                                       queue:[NSOperationQueue mainQueue]
+                                                  usingBlock:^(NSNotification * _Nonnull note) {
+        [weakSelf pointerPrefsDidChange];
+    }];
     [tableView_ setDoubleAction:@selector(tableViewRowDoubleClicked:)];
     [tableView_ setTarget:self];
     NSArray *actions = [[[PointerPrefsController localizedActionMap] allValues] sortedArrayUsingSelector:@selector(localizedCaseInsensitiveCompare:)];
@@ -1114,7 +1164,8 @@ typedef enum {
 - (void)editKey:(NSString *)key {
     [self loadKeyIntoEditPane:key];
     __weak __typeof(self) weakSelf = self;
-    [[[PreferencePanel sharedInstance] window] beginSheet:panel_
+    // On the window the bindings are shown in: the classic Settings window or the new one.
+    [tableView_.window beginSheet:panel_
                                         completionHandler:^(NSModalResponse returnCode) {
                                             __strong __typeof(weakSelf) strongSelf = self;
                                             if (strongSelf) {
@@ -1188,11 +1239,11 @@ typedef enum {
     [temp setObject:newValue forKey:newKey];
     [PointerPrefsController setSettings:temp];
     [tableView_ reloadData];
-    [[[PreferencePanel sharedInstance] window] endSheet:panel_];
+    [panel_.sheetParent endSheet:panel_];
 }
 
 - (IBAction)cancel:(id)sender {
-    [[[PreferencePanel sharedInstance] window] endSheet:panel_];
+    [panel_.sheetParent endSheet:panel_];
 }
 
 - (IBAction)add:(id)sender
@@ -1233,6 +1284,8 @@ typedef enum {
 }
 
 - (void)configurePasteSpecialWithArgument:(NSString *)parameterValue {
+    // The last binding's view goes: views stacked up would show its settings through this one's.
+    [_pasteSpecialViewController.view removeFromSuperview];
     _pasteSpecialViewController = [[iTermPasteSpecialViewController alloc] init];
     [_pasteSpecialViewController view];
 

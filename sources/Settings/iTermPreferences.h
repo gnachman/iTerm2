@@ -444,6 +444,9 @@ extern NSString *const iTermDefaultAIPrompt;
 + (NSString *)appVersionBeforeThisLaunch;
 + (NSSet<NSString *> *)allAppVersionsUsedOnThisMachine;
 
+// Every global setting's key and its default value.
++ (NSDictionary<NSString *, id> *)defaultValueMap;
+
 + (void)setObject:(id)object forKey:(NSString *)key;
 + (NSObject *)objectForKey:(NSString *)key;
 

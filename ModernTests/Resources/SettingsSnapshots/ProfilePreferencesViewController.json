@@ -1,0 +1,58 @@
+{
+  "otherControls" : [
+    {
+      "action" : "addProfile:",
+      "class" : "NSButton"
+    },
+    {
+      "action" : "removeProfile:",
+      "class" : "NSButton"
+    },
+    {
+      "action" : "toggleTags:",
+      "class" : "NSButton",
+      "title" : "Tags >"
+    },
+    {
+      "class" : "NSPopUpButton",
+      "items" : [
+        "Other Actions… [0] (hidden)",
+        "Set as Default [0]",
+        "---",
+        "Duplicate Profile [0]",
+        "Bulk Copy from Selected Profile… [0]",
+        "---",
+        "Save Profile as JSON… [0]",
+        "Save All Profiles as JSON… [0]",
+        "---",
+        "Import JSON Profiles… [0]"
+      ]
+    },
+    {
+      "class" : "NSTableView",
+      "columns" : [
+        "tags: Tag Name"
+      ]
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "No profile selected."
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Select a profile on the left to access its settings."
+    },
+    {
+      "class" : "ProfileTableView",
+      "columns" : [
+        "name: Profile Name"
+      ]
+    },
+    {
+      "class" : "iTermSearchField"
+    }
+  ],
+  "settings" : [
+
+  ]
+}

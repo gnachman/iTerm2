@@ -9,6 +9,8 @@
 #import "ArrangementPreviewView.h"
 #import "NSAppearance+iTerm.h"
 #import "PseudoTerminal.h"
+#import "WindowArrangements.h"
+#import "iTerm2SharedARC-Swift.h"
 
 @implementation ArrangementPreviewView
 
@@ -65,6 +67,9 @@
         [PseudoTerminal drawArrangementPreview:terminalArrangement
                                   screenFrames:screenFrames
                                           dark:self.effectiveAppearance.it_isDark];
+    }
+    if (!arrangement_) {
+        [self it_drawPlaceholderWithSavedArrangements:[WindowArrangements count] > 0];
     }
 }
 

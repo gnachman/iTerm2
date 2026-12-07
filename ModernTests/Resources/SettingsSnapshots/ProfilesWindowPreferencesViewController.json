@@ -1,0 +1,881 @@
+{
+  "otherControls" : [
+    {
+      "accessibilityIdentifier" : "<uuid>",
+      "action" : "editTabContent:",
+      "class" : "NSButton",
+      "tag" : -1,
+      "title" : "Rich Tab Content…"
+    },
+    {
+      "accessibilityIdentifier" : "<uuid>",
+      "action" : "useBackgroundImageDidChange:",
+      "class" : "SettingsCheckbox",
+      "nextKeyView" : "key:Background Image Source Mode",
+      "title" : "Use background image"
+    },
+    {
+      "action" : "unitsChanged:",
+      "class" : "NSPopUpButton",
+      "items" : [
+        "Columns [0]",
+        "% of screen width [1]"
+      ]
+    },
+    {
+      "action" : "unitsChanged:",
+      "class" : "NSPopUpButton",
+      "items" : [
+        "Rows [0]",
+        "% of screen height [1]"
+      ]
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "<set in code>",
+      "toolTip" : "<set in code>"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Background Color"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Background Image:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Blending:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Blur:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Image"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Large Radius"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "New tabs:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "New windows:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Opaque"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Rotation Interval:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Scaling mode:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Screen:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Small Radius"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Source:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Space:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Style:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Transparency:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Transparent"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "View > Use Transparency can override this setting temporarily per window."
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "by"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "columns by"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "points high"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "points wide by"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "rows"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "seconds"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "⚠️ Large radius may reduce performance"
+    },
+    {
+      "class" : "iTermImageWell"
+    }
+  ],
+  "searchDocuments" : [
+    {
+      "displayName" : "Always open in a new window, never in a tab",
+      "identifier" : "Prevent Opening in a Tab",
+      "keywordPhrases" : [
+        "Always open in a new window, never in a tab"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Background image blending",
+      "identifier" : "Blend",
+      "keywordPhrases" : [
+        "How much of the background image is visible through the background color.",
+        "slider"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Background image enabled",
+      "identifier" : "<uuid>",
+      "keywordPhrases" : [
+
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Background image folder interval",
+      "identifier" : "Background Image Folder Interval",
+      "keywordPhrases" : [
+
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Background image scaling mode",
+      "identifier" : "Background Image Mode",
+      "keywordPhrases" : [
+        "Stretch",
+        "Stretch",
+        "Tile",
+        "Scale to Fill",
+        "Scale to Fit",
+        "Stretch"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Background image source mode",
+      "identifier" : "<uuid>",
+      "keywordPhrases" : [
+
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Background image source mode",
+      "identifier" : "Background Image Source Mode",
+      "keywordPhrases" : [
+        "Single Image",
+        "Single Image",
+        "Folder Rotation",
+        "Single Image"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Blur content behind the window",
+      "identifier" : "Blur",
+      "keywordPhrases" : [
+        "Blur content behind the window"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Blur radius",
+      "identifier" : "Blur Radius",
+      "keywordPhrases" : [
+        "slider"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Custom tab title for new tabs",
+      "identifier" : "Custom Tab Title",
+      "keywordPhrases" : [
+        "Tab Title (Interpolated String)"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Custom window title for new windows",
+      "identifier" : "Custom Window Title",
+      "keywordPhrases" : [
+        "Window Title (Interpolated String)"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Enable custom tab title for new tabs",
+      "identifier" : "Use Custom Tab Title",
+      "keywordPhrases" : [
+        "Use custom title for new tabs using this profile"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Enable custom window title for new windows",
+      "identifier" : "Use Custom Window Title",
+      "keywordPhrases" : [
+        "Use custom window title for new windows using this profile"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Hide after opening",
+      "identifier" : "Hide After Opening",
+      "keywordPhrases" : [
+        "Hide after opening"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Initial desktop/space for new windows",
+      "identifier" : "Space",
+      "keywordPhrases" : [
+        "Current Space",
+        "Current Space",
+        "All Spaces",
+        "",
+        "Space 1",
+        "Space 2",
+        "Space 3",
+        "Space 4",
+        "Space 5",
+        "Space 6",
+        "Space 7",
+        "Space 8",
+        "Space 9",
+        "Current Space"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Initial screen for new windows",
+      "identifier" : "Screen",
+      "keywordPhrases" : "dynamic",
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Keep background colors opaque",
+      "identifier" : "Only The Default BG Color Uses Transparency",
+      "keywordPhrases" : [
+        "Enable this to make non-default background colors always opaque. This is useful when using Powerline in a translucent window.",
+        "Keep background colors opaque"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Lock window size automatically",
+      "identifier" : "Lock Window Size Automatically",
+      "keywordPhrases" : [
+        "Lock window size automatically"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Open toolbelt",
+      "identifier" : "Open Toolbelt",
+      "keywordPhrases" : [
+        "Open toolbelt"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Path to background image folder",
+      "identifier" : "Background Image Folder Location",
+      "keywordPhrases" : [
+        "Folder path"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Path to background image",
+      "identifier" : "Background Image Location",
+      "keywordPhrases" : [
+        "Path (Interpolated String)"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Rich tab content",
+      "identifier" : "<uuid>",
+      "keywordPhrases" : [
+        "Tab content",
+        "Rich tabs",
+        "Tab lines",
+        "Vertical tabs",
+        "Tab height"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Show rich tab content",
+      "identifier" : "Show Rich Tab Content",
+      "keywordPhrases" : [
+        "Show rich tab content"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Transparency",
+      "identifier" : "Transparency",
+      "keywordPhrases" : [
+        "slider",
+        "Transparency"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Use transparency",
+      "identifier" : "Initial Use Transparency",
+      "keywordPhrases" : [
+        "Use transparency"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Window height in percentage of screen height",
+      "identifier" : "Height Percentage",
+      "keywordPhrases" : [
+
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Window height in pixels",
+      "identifier" : "Height in Points",
+      "keywordPhrases" : [
+
+      ],
+      "profileTypes" : 2
+    },
+    {
+      "displayName" : "Window height in rows",
+      "identifier" : "Rows",
+      "keywordPhrases" : [
+
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Window style for new windows",
+      "identifier" : "Window Type",
+      "keywordPhrases" : [
+        "Normal",
+        "Normal",
+        "Full Screen",
+        "Maximized",
+        "",
+        "No Title Bar",
+        "",
+        "Centered",
+        "Centered, No Title Bar",
+        "",
+        "Bottom of Screen",
+        "Top of Screen",
+        "Left of Screen",
+        "Right of Screen",
+        "Normal"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Window width in columns",
+      "identifier" : "Columns",
+      "keywordPhrases" : [
+
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Window width in percentage of screen width",
+      "identifier" : "Width Percentage",
+      "keywordPhrases" : [
+
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Window width in pixels",
+      "identifier" : "Width in Points",
+      "keywordPhrases" : [
+
+      ],
+      "profileTypes" : 2
+    }
+  ],
+  "settings" : [
+    {
+      "control" : {
+        "accessibilityIdentifier" : "<uuid>",
+        "action" : "settingChanged:",
+        "class" : "NSPopUpButton",
+        "items" : [
+          "Single Image [0]",
+          "Folder Rotation [1]"
+        ],
+        "nextKeyView" : "key:Background Image Location"
+      },
+      "key" : "Background Image Source Mode",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "popup"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "hiddenFromActions" : true,
+        "tag" : -1,
+        "title" : "Show rich tab content"
+      },
+      "key" : "Show Rich Tab Content",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "key:Only The Default BG Color Uses Transparency",
+        "title" : "Always open in a new window, never in a tab"
+      },
+      "key" : "Prevent Opening in a Tab",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "key:Only The Default BG Color Uses Transparency",
+        "title" : "Use transparency"
+      },
+      "key" : "Initial Use Transparency",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "title" : "Hide after opening"
+      },
+      "key" : "Hide After Opening",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "title" : "Lock window size automatically"
+      },
+      "key" : "Lock Window Size Automatically",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "title" : "Open toolbelt"
+      },
+      "key" : "Open Toolbelt",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "title" : "Use custom title for new tabs using this profile"
+      },
+      "key" : "Use Custom Tab Title",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "title" : "Use custom window title for new windows using this profile"
+      },
+      "key" : "Use Custom Window Title",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSPopUpButton",
+        "items" : "dynamic",
+        "nextKeyView" : "key:Space"
+      },
+      "key" : "Screen",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "popup"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSPopUpButton",
+        "items" : [
+          "Current Space [0]",
+          "All Spaces [-1]",
+          "---",
+          "Space 1 [1]",
+          "Space 2 [2]",
+          "Space 3 [3]",
+          "Space 4 [4]",
+          "Space 5 [5]",
+          "Space 6 [6]",
+          "Space 7 [7]",
+          "Space 8 [8]",
+          "Space 9 [9]"
+        ]
+      },
+      "key" : "Space",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "popup"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSPopUpButton",
+        "items" : [
+          "Normal [0]",
+          "Full Screen [1]",
+          "Maximized [15]",
+          "---",
+          "No Title Bar [12]",
+          "---",
+          "Centered [17]",
+          "Centered, No Title Bar [19]",
+          "---",
+          "Bottom of Screen [5]",
+          "Top of Screen [2]",
+          "Left of Screen [6]",
+          "Right of Screen [7]"
+        ],
+        "nextKeyView" : "key:Screen"
+      },
+      "key" : "Window Type",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "popup"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSPopUpButton",
+        "items" : [
+          "Stretch [0]",
+          "Tile [1]",
+          "Scale to Fill [2]",
+          "Scale to Fit [3]"
+        ]
+      },
+      "key" : "Background Image Mode",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "popup"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSSlider",
+        "continuous" : true,
+        "nextKeyView" : "id:<uuid>",
+        "range" : [
+          "0.1",
+          "64.0"
+        ]
+      },
+      "key" : "Blur Radius",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "slider"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSSlider",
+        "continuous" : true,
+        "nextKeyView" : "key:Blur",
+        "range" : [
+          "0.0",
+          "1.0"
+        ]
+      },
+      "key" : "Transparency",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "relatedView" : {
+        "class" : "NSTextField",
+        "label" : "Transparency:"
+      },
+      "type" : "slider"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSSlider",
+        "continuous" : true,
+        "nextKeyView" : "key:Blur",
+        "range" : [
+          "0.0",
+          "1.0"
+        ],
+        "toolTip" : "How much of the background image is visible through the background color."
+      },
+      "key" : "Blend",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "slider"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSTextField"
+      },
+      "key" : "Background Image Folder Interval",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "integerTextField"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSTextField",
+        "placeholder" : "Folder path"
+      },
+      "key" : "Background Image Folder Location",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "stringTextField"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSTextField",
+        "placeholder" : "Path (Interpolated String)"
+      },
+      "key" : "Background Image Location",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "stringTextField"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSTextField",
+        "placeholder" : "Tab Title (Interpolated String)"
+      },
+      "key" : "Custom Tab Title",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "stringTextField"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSTextField",
+        "placeholder" : "Window Title (Interpolated String)"
+      },
+      "key" : "Custom Window Title",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "stringTextField"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "nextKeyView" : "key:Transparency",
+        "title" : "Keep background colors opaque",
+        "toolTip" : "Enable this to make non-default background colors always opaque. This is useful when using Powerline in a translucent window."
+      },
+      "key" : "Only The Default BG Color Uses Transparency",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "title" : "Blur content behind the window"
+      },
+      "key" : "Blur",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "class" : "NSTextField",
+        "nextKeyView" : "key:Height in Points"
+      },
+      "key" : "Width in Points",
+      "range" : [
+        1,
+        1251
+      ],
+      "type" : "integerTextField"
+    },
+    {
+      "control" : {
+        "class" : "NSTextField",
+        "nextKeyView" : "key:Rows"
+      },
+      "key" : "Columns",
+      "range" : [
+        1,
+        1251
+      ],
+      "type" : "integerTextField"
+    },
+    {
+      "control" : {
+        "class" : "NSTextField",
+        "nextKeyView" : "key:Rows"
+      },
+      "key" : "Width Percentage",
+      "range" : [
+        1,
+        101
+      ],
+      "type" : "integerTextField"
+    },
+    {
+      "control" : {
+        "class" : "NSTextField",
+        "nextKeyView" : "key:Window Type"
+      },
+      "key" : "Height Percentage",
+      "range" : [
+        1,
+        101
+      ],
+      "type" : "integerTextField"
+    },
+    {
+      "control" : {
+        "class" : "NSTextField",
+        "nextKeyView" : "key:Window Type"
+      },
+      "key" : "Height in Points",
+      "range" : [
+        1,
+        1251
+      ],
+      "type" : "integerTextField"
+    },
+    {
+      "control" : {
+        "class" : "NSTextField",
+        "nextKeyView" : "key:Window Type"
+      },
+      "key" : "Rows",
+      "range" : [
+        1,
+        1251
+      ],
+      "type" : "integerTextField"
+    }
+  ]
+}

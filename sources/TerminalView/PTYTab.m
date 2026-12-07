@@ -5757,6 +5757,10 @@ static NSString *const PTYTabParseTreeRightExtraKey = @"iTerm2RightExtra";
 - (void)setTmuxWindowName:(NSString *)tmuxWindowName {
     [[self realParentWindow] setWindowTitle];
     [self.variablesScope setValue:tmuxWindowName forVariableNamed:iTermVariableKeyTabTmuxWindowName];
+    // The new Edit Session window shows it as the tab's title while open.
+    for (PTYSession *session in self.sessions) {
+        [iTermSettingsRouter editSessionValuesDidChangeForProfileGuid:session.profile[KEY_GUID]];
+    }
     // In case the name change causes the title to change
     [_tmuxTitleMonitor updateOnce];
     [self updateTabTitle];

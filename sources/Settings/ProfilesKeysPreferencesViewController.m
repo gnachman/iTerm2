@@ -200,7 +200,7 @@ static NSString *const kDeleteKeyString = @"0x7f-0x0";
     [self addViewToSearchIndex:_configureHotKey
                    displayName:NSLocalizedStringWithDefaultValue(@"ProfilesKeys.ConfigureHotkeySearch", nil, [NSBundle mainBundle], @"Configure hotkey window", @"Search index display name for the configure hotkey window control")
                        phrases:@[]
-                           key:nil];
+                           key:@"NoUserDefaultConfigureHotkeyWindow"];
 
     [self addViewToSearchIndex:_keyMappingViewController.view
                    displayName:NSLocalizedStringWithDefaultValue(@"ProfilesKeys.KeyBindingsSearch", nil, [NSBundle mainBundle], @"Profile key bindings", @"Search index display name for the profile key bindings control")

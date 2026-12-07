@@ -30,7 +30,7 @@ enum ProfileBoolSettingCatalog {
     ///     to On would store KEY_DISABLE_WINDOW_RESIZING=YES -- the opposite of the label. Until the
     ///     value is inverted per-setting, inverted checkboxes must not be offered.
     static func entries() -> [Entry] {
-        let panel = PreferencePanel.sharedInstance()
+        let panel = PreferencePanel.sharedInstance()  // settings-router-ok: lists settings from the classic window (phase 6 reads the tree instead)
         // allSettings() folds over the panel's tab views, which are nil until the window nib loads.
         // +sharedInstance does not force-load, so unless the user has opened the main Preferences
         // window this launch, allSettings() would be empty -- and this catalog is reached from

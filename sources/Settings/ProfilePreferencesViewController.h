@@ -12,6 +12,7 @@
 @class iTermProfilePreferencesBaseViewController;
 @protocol iTermSessionScope;
 @class iTermVariableScope;
+@class BulkCopyProfilePreferencesWindowController;
 @class ProfileModel;
 
 // Posted when the name field ends editing in the "get info" dialog. The object is the guid of the
@@ -48,6 +49,14 @@ extern NSString *const kProfileSessionHotkeyDidChange;
 - (void)selectFirstProfileIfNecessary;
 
 - (void)selectGeneralTab;
+
+// The view controllers for the profile sub-tabs (General, Colors, Text, ...), including ones
+// whose tabs are currently removed because they don't apply to the selected profile type.
+- (NSArray<iTermProfilePreferencesBaseViewController *> *)tabViewControllers;
+
+// A bulk copy window for copying from a profile, with every category or only the tabs shown.
+- (BulkCopyProfilePreferencesWindowController *)bulkCopyControllerForProfileWithGuid:(NSString *)guid
+                                                                       allCategories:(BOOL)allCategories;
 
 - (void)openToProfileWithGuid:(NSString *)guid
              selectGeneralTab:(BOOL)selectGeneralTab

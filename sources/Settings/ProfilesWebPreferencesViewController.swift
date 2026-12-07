@@ -19,24 +19,12 @@ class ProfilesWebPreferencesViewController: iTermProfilePreferencesBaseViewContr
         super.init(coder: coder)
     }
 
+    // Defined by ProfilesWebPage. The outlets above are found by name from its nodes.
+    private var page: SettingsLegacyPageHost?
+
     override func awakeFromNib() {
-        do {
-            let _ = defineControl(browserPageZoom,
-                                  key: KEY_BROWSER_ZOOM,
-                                  displayName: "Browser page zoom",
-                                  type: .slider)
-        }
-        do {
-            let _ = defineControl(devNullMode,
-                                  key: KEY_BROWSER_DEV_NULL,
-                                  relatedView: nil,
-                                  type: .checkbox)
-        }
-        do {
-            _ = defineControl(enableInstantReplay,
-                              key: KEY_INSTANT_REPLAY,
-                              relatedView: nil,
-                              type: .checkbox)
-        }
+        let host = SettingsLegacyPageHost(pageIdentifier: ProfilesWebPage.identifier, container: self)
+        host.bind()
+        page = host
     }
 }

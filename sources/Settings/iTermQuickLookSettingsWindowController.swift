@@ -354,9 +354,9 @@ final class iTermQuickLookSettingsWindowController: NSWindowController, CRUDTabl
             return nil
         }
         guard browserProfilesOn else {
-            return String(localized: "PointerPreferences.QuickLookBrowserProfilesOff",
-                          defaultValue: "“Enable browser-style profiles” is off in Settings > Advanced; using the basic preview.",
-                          comment: "Note under the Quick Look browser engine checkbox when the advanced setting that enables the built-in browser is off")
+            return String(localized: "PointerPreferences.QuickLookBrowserProfilesOffIn",
+                          defaultValue: "“Enable browser-style profiles” is off in “\(SettingsPathReference.advanced.path)”; using the basic preview.",
+                          comment: "Note under the Quick Look browser engine checkbox when the advanced setting that enables the built-in browser is off. %@ is the path to a setting in Settings, such as “Settings › Advanced”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”). “Enable browser-style profiles” is the name of an advanced setting.")
         }
         guard pluginAvailable() else {
             return String(localized: "PointerPreferences.QuickLookPluginNotInstalled",

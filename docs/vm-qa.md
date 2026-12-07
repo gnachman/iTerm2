@@ -111,6 +111,14 @@ case by case, and note how each was tested when it wasn't the way a user would d
   that matters by typing a unique word and checking where it appeared, in a screenshot or with
   `f`.
 - `ctl watchfocus PID 40` samples focus for two seconds to catch flicker.
+- Screenshots take several seconds, too slow to catch an animation. To see one, record a video:
+  `qa.sh video start SECONDS` (at most 55) starts recording the whole screen and returns once it
+  is running; drive the app; then `qa.sh video fetch` waits for the recording to end and copies
+  it to `tmp/vm-qa/video.mov`. Extract frames locally, e.g.
+  `ffmpeg -i tmp/vm-qa/video.mov -vf fps=60 tmp/vm-qa/frame-%04d.png`. It runs
+  `vmctl video` in the GUI session, so it relies on the same Screen Recording grant to
+  `~/iterm2-vm-test/qa/vmctl` as `shot` and needs no new permission. A copy of vmctl at any
+  other path has no grant and makes macOS ask again.
 - `qa.sh log` prints the app's stdout and stderr. For temporary diagnostics, add `NSFuckingLog`
   lines, rebuild, and read them there. Remove them before committing.
 - Debug logging through the app's menu may be blocked by the agent's permission checker; the log

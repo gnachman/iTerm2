@@ -7,6 +7,8 @@
 
 #import "iTermSessionNameController.h"
 
+#import "iTerm2SharedARC-Swift.h"
+
 #import "DebugLogging.h"
 #import "ITAddressBookMgr.h"
 #import "iTermAdvancedSettingsModel.h"
@@ -212,7 +214,7 @@ NSString *const iTermSessionNameControllerSystemTitleUniqueIdentifier = @"com.it
     }
     [entry addOutput:message completion:^{}];
     if ([self errorIsUnregisteredFunctionCall:error]) {
-        [self logMessage:[NSString stringWithFormat:@"Could not make a function call into a script. Either its unique identifier changed (in which case you should update your settings in Settings > Profiles > General > Title) or the script is not running. The failed invocation was:\n%@", invocation]
+        [self logMessage:[NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"SessionNameController.UnregisteredFunctionCall", nil, [NSBundle mainBundle], @"Could not make a function call into a script. Either its unique identifier changed (in which case you should update your settings in “%1$@”) or the script is not running. The failed invocation was:\n%2$@", @"Shown in the Script Console when a session title calls a script function that isn’t registered. The second placeholder is the failed function call. The first placeholder is the path to a setting in Settings, such as “Settings › Profiles › General › Title”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."), [iTermSettingsPath pathToReference:iTermSettingsPathReferenceTitleComponents], invocation]
               invocation:invocation];
     } else {
         [self logMessage:error.localizedDescription

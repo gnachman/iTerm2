@@ -27,6 +27,9 @@
 #   shot [--crop X Y W H] [--size PIXELS]
 #                         Screenshot to tmp/vm-qa/shot.png here. Crop is in screen points.
 #                         Prints how image pixels map back to screen points.
+#   video start SECONDS   Start recording the VM's screen for SECONDS (at most 55) and return
+#                         once it is running, so the commands that follow are captured.
+#   video fetch           Wait for the recording to finish and copy it to tmp/vm-qa/video.mov.
 #   sh COMMAND...         Run a shell command on the VM.
 #   profiles SUITE ...    Edit profiles in a settings suite (tools/vm/qa/profiles.py on the VM).
 #
@@ -295,6 +298,51 @@ shot)
     covered=$(( ${#crop[@]} == 4 ? crop[2] : screen_width ))
     echo "$out"
     echo "Screen point = ($origin_x + px * $covered / $final_width, $origin_y + py * $covered / $final_width) for image pixel (px, py)."
+    ;;
+
+video)
+    require_setup
+    case "${1:-}" in
+        start)
+            seconds="${2:-}"
+            [[ "$seconds" =~ ^[0-9]+$ ]] && (( seconds >= 1 && seconds <= 55 )) || usage
+            # Launching through guirun.sh can take several seconds. Wait on the VM until
+            # screencapture is running, plus a moment for it to start writing frames, so the
+            # caller's next commands are captured. The brackets keep pgrep from matching the
+            # shell's own command line.
+            remote "rm -f /tmp/vmqa-video.mov
+                nohup $REMOTE_DIR/guirun.sh \$HOME/$REMOTE_DIR/vmctl video /tmp/vmqa-video.mov $seconds >/dev/null 2>&1 &
+                for _ in \$(seq 1 300); do
+                    pgrep -f '[s]creencapture -v' >/dev/null && { sleep 1; exit 0; }
+                    sleep 0.1
+                done
+                exit 1" || {
+                echo "The recording didn't start within 30 seconds." >&2
+                exit 1
+            }
+            echo "Recording ${seconds}s on $host. Drive the app now, then run: video fetch"
+            ;;
+        fetch)
+            # screencapture writes the file when it finishes.
+            remote "for _ in \$(seq 1 600); do
+                    pgrep -f '[s]creencapture -v' >/dev/null || break
+                    sleep 0.1
+                done
+                for _ in \$(seq 1 100); do
+                    test -s /tmp/vmqa-video.mov && break
+                    sleep 0.1
+                done"
+            mkdir -p "$LOCAL_DIR"
+            out="$LOCAL_DIR/video.mov"
+            scp -q -o "ControlPath=/tmp/vmqa-%C" "$host:/tmp/vmqa-video.mov" "$out" || {
+                echo "No recording on $host. Is Screen Recording granted to vmctl? Run setup to check." >&2
+                exit 1
+            }
+            remote "rm -f /tmp/vmqa-video.mov"
+            echo "$out"
+            ;;
+        *) usage ;;
+    esac
     ;;
 
 sh)

@@ -5,8 +5,7 @@
 //  QA findings F-305 (Russian) and F-319 (German): the Smart Selection rules
 //  sheet clipped its title, the “No rule selected” placeholder, the Load
 //  Defaults button, the debug logging checkbox, the regular expression label
-//  and both links. The sheet lives in PreferencePanel.xib, which is too big
-//  to instantiate in a test, so these read frames from the xib in the source
+//  and both links. These read frames from SmartSelectionPanel.xib in the source
 //  tree, rebuild the controls the controller lays out, and check that every
 //  shipped translation fits.
 //
@@ -48,7 +47,7 @@ static NSMutableDictionary<NSString *, NSDictionary<NSString *, NSString *> *> *
     dispatch_once(&onceToken, ^{
         NSString *source = [NSString stringWithUTF8String:__FILE__];
         NSString *xibPath = [[[source stringByDeletingLastPathComponent] stringByDeletingLastPathComponent]
-                             stringByAppendingPathComponent:@"sources/Settings/Base.lproj/PreferencePanel.xib"];
+                             stringByAppendingPathComponent:@"sources/Settings/Base.lproj/SmartSelectionPanel.xib"];
         NSError *error = nil;
         gSmartSelectionXib = [[NSXMLDocument alloc] initWithContentsOfURL:[NSURL fileURLWithPath:xibPath] options:0 error:&error];
         gSmartSelectionXibError = error;
@@ -120,7 +119,7 @@ static NSMutableDictionary<NSString *, NSDictionary<NSString *, NSString *> *> *
 
 - (void)testTitleFits {
     const NSRect frame = [self frameOf:@"5924"];
-    for (NSString *string in [self translationsOfKey:@"5925.title" table:@"PreferencePanel"]) {
+    for (NSString *string in [self translationsOfKey:@"5925.title" table:@"SmartSelectionPanel"]) {
         XCTAssertLessThanOrEqual([self widthOfLabel:string font:[NSFont boldSystemFontOfSize:NSFont.systemFontSize]],
                                  NSWidth(frame), @"%@", string);
     }
@@ -130,7 +129,7 @@ static NSMutableDictionary<NSString *, NSDictionary<NSString *, NSString *> *> *
 
 - (void)testNoRuleSelectedFits {
     const NSRect frame = [self frameOf:@"ZJJ-tz-ZSD"];
-    for (NSString *string in [self translationsOfKey:@"Qbk-nR-LNI.title" table:@"PreferencePanel"]) {
+    for (NSString *string in [self translationsOfKey:@"Qbk-nR-LNI.title" table:@"SmartSelectionPanel"]) {
         XCTAssertLessThanOrEqual([self widthOfLabel:string font:[NSFont systemFontOfSize:NSFont.systemFontSize]],
                                  NSWidth(frame), @"%@", string);
     }
@@ -213,8 +212,8 @@ static NSMutableDictionary<NSString *, NSDictionary<NSString *, NSString *> *> *
 }
 
 - (void)testBottomRowFits {
-    NSArray<NSString *> *buttons = [self translationsOfKey:@"5880.title" table:@"PreferencePanel"];
-    NSArray<NSString *> *checkboxes = [self translationsOfKey:@"5962.title" table:@"PreferencePanel"];
+    NSArray<NSString *> *buttons = [self translationsOfKey:@"5880.title" table:@"SmartSelectionPanel"];
+    NSArray<NSString *> *checkboxes = [self translationsOfKey:@"5962.title" table:@"SmartSelectionPanel"];
     for (NSUInteger i = 0; i < buttons.count; i++) {
         id controller = [self controllerWithLoadDefaults:buttons[i] checkbox:checkboxes[i] regexLabel:@"x"];
         NSButton *button = [controller valueForKey:@"_loadDefaultsButton"];
@@ -228,7 +227,7 @@ static NSMutableDictionary<NSString *, NSDictionary<NSString *, NSString *> *> *
 }
 
 - (void)testRegexLabelFits {
-    for (NSString *string in [self translationsOfKey:@"yyK-z1-ogF.title" table:@"PreferencePanel"]) {
+    for (NSString *string in [self translationsOfKey:@"yyK-z1-ogF.title" table:@"SmartSelectionPanel"]) {
         id controller = [self controllerWithLoadDefaults:@"x" checkbox:@"x" regexLabel:string];
         NSTextField *label = [controller valueForKey:@"_regexLabel"];
         NSButton *syntax = [controller valueForKey:@"_syntaxHelpButton"];
@@ -242,12 +241,12 @@ static NSMutableDictionary<NSString *, NSDictionary<NSString *, NSString *> *> *
 
 - (void)testLinksFit {
     // The visualizer link swaps between three titles.
-    NSMutableArray<NSString *> *titles = [[self translationsOfKey:@"suE-7b-47n.title" table:@"PreferencePanel"] mutableCopy];
+    NSMutableArray<NSString *> *titles = [[self translationsOfKey:@"suE-7b-47n.title" table:@"SmartSelectionPanel"] mutableCopy];
     [titles addObjectsFromArray:[self translationsOfKey:@"SmartSelection.OpenVisualization" table:@"Localizable"]];
     [titles addObjectsFromArray:[self translationsOfKey:@"SmartSelection.CloseVisualization" table:@"Localizable"]];
     [titles addObjectsFromArray:@[ @"Open Regular Expression Visualization",
                                    @"Close Regular Expression Visualization" ]];
-    NSArray<NSString *> *syntaxTitles = [self translationsOfKey:@"JCo-OR-EqT.title" table:@"PreferencePanel"];
+    NSArray<NSString *> *syntaxTitles = [self translationsOfKey:@"JCo-OR-EqT.title" table:@"SmartSelectionPanel"];
     const NSRect detail = [self frameOf:@"G9P-jc-glM"];
     for (NSUInteger i = 0; i < titles.count; i++) {
         NSString *syntaxTitle = syntaxTitles[i % syntaxTitles.count];

@@ -155,18 +155,27 @@
 }
 
 - (IBAction)editAdditionalHotKeys:(id)sender {
-    _mutableShortcuts = [self.model.alternateShortcuts mutableCopy];
+    [self editAdditionalHotKeysInWindow:self.window completion:nil];
+}
+
+- (void)editAdditionalHotKeysInWindow:(NSWindow *)window completion:(void (^)(void))completion {
+    // Loads the nib, which has the panel.
+    [self window];
+    _mutableShortcuts = [self.model.alternateShortcuts mutableCopy] ?: [NSMutableArray array];
     [_tableView reloadData];
     __weak __typeof(self) weakSelf = self;
-    [self.window beginSheet:_editAdditionalWindow completionHandler:^(NSModalResponse returnCode) {
+    [window beginSheet:_editAdditionalWindow completionHandler:^(NSModalResponse returnCode) {
         __strong __typeof(self) strongSelf = weakSelf;
         if (!strongSelf) {
             return;
         }
-        self.model.alternateShortcuts = [strongSelf->_mutableShortcuts filteredArrayUsingBlock:^BOOL(iTermShortcut *shortcut) {
+        strongSelf.model.alternateShortcuts = [strongSelf->_mutableShortcuts filteredArrayUsingBlock:^BOOL(iTermShortcut *shortcut) {
             return shortcut.charactersIgnoringModifiers.length > 0;
         }];
         strongSelf->_mutableShortcuts = nil;
+        if (completion) {
+            completion();
+        }
     }];
     [self updateAdditionalHotKeysViews];
 }

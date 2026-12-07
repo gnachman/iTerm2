@@ -489,7 +489,10 @@ NSString *const kStatusTextComboBoxIdentifier = @"kStatusTextComboBoxIdentifier"
 }
 
 - (void)updateUseInterpolatedStringParametersState {
-    _interpolatedStringParameters.state = [iTermProfilePreferences boolForKey:KEY_TRIGGERS_USE_INTERPOLATED_STRINGS inProfile:[self bookmark]] ? NSControlStateValueOn : NSControlStateValueOff;
+    const BOOL interpolated = [iTermProfilePreferences boolForKey:KEY_TRIGGERS_USE_INTERPOLATED_STRINGS inProfile:[self bookmark]];
+    _interpolatedStringParameters.state = interpolated ? NSControlStateValueOn : NSControlStateValueOff;
+    // The trigger editor outlives a change of profile, or of this setting.
+    [_detailViewController setInterpolatedStrings:interpolated];
 }
 
 + (NSTextField *)labelWithString:(NSString *)string origin:(NSPoint)origin {
@@ -1159,7 +1162,7 @@ NSString *const kStatusTextComboBoxIdentifier = @"kStatusTextComboBoxIdentifier"
     iTermModernSavePanel *panel = [[iTermModernSavePanel alloc] init];
     panel.allowedContentTypes = @[ [UTType typeWithFilenameExtension:@"it2triggers"] ];
     panel.preferredSSHIdentity = SSHIdentity.localhost;
-    [panel beginWithFallbackWindow:self.window handler:^(NSModalResponse response, iTermSavePanelItem *item) {
+    [panel beginWithFallbackWindow:self.presentingWindow handler:^(NSModalResponse response, iTermSavePanelItem *item) {
         if (response != NSModalResponseOK) {
             return;
         }
@@ -1173,7 +1176,7 @@ NSString *const kStatusTextComboBoxIdentifier = @"kStatusTextComboBoxIdentifier"
                                         identifier:@"NoSyncTriggerWritingError"
                                        silenceable:kiTermWarningTypePersistent
                                            heading:NSLocalizedStringWithDefaultValue(@"Triggers.ExportFailedHeading", nil, [NSBundle mainBundle], @"Export Failed", @"Heading of the warning shown when exporting triggers fails")
-                                            window:self.window];
+                                            window:self.presentingWindow];
             } else {
                 [item revealInFinderIfLocal];
             }
@@ -1188,7 +1191,7 @@ NSString *const kStatusTextComboBoxIdentifier = @"kStatusTextComboBoxIdentifier"
     panel.canChooseDirectories = NO;
     panel.allowsMultipleSelection = YES;
     panel.preferredSSHIdentity = [SSHIdentity localhost];
-    [panel beginWithFallbackWindow:self.window handler:^(NSModalResponse response, NSArray<NSURL *> *urls) {
+    [panel beginWithFallbackWindow:self.presentingWindow handler:^(NSModalResponse response, NSArray<NSURL *> *urls) {
         if (response != NSModalResponseOK) {
             return;
         }
@@ -1199,7 +1202,7 @@ NSString *const kStatusTextComboBoxIdentifier = @"kStatusTextComboBoxIdentifier"
 }
 
 - (void)importTriggersFromFileURL:(NSURL *)url {
-    NSArray<Trigger *> *triggers = [TriggerController triggersFromFile:url.path window:self.window];
+    NSArray<Trigger *> *triggers = [TriggerController triggersFromFile:url.path window:self.presentingWindow];
     if (!triggers.count) {
         return;
     }
@@ -1242,12 +1245,24 @@ NSString *const kStatusTextComboBoxIdentifier = @"kStatusTextComboBoxIdentifier"
     const BOOL wasEnabled = [iTermProfilePreferences boolForKey:KEY_TRIGGERS_USE_INTERPOLATED_STRINGS inProfile:[self bookmark]];
     _interpolatedStringParameters.state = (!wasEnabled) ? NSControlStateValueOn : NSControlStateValueOff;
     [self.delegate triggerSetUseInterpolatedStrings:_interpolatedStringParameters.state == NSControlStateValueOn];
-    [self reloadData];
+    [self useInterpolatedStringsDidChange];
+}
+
+- (void)useInterpolatedStringsDidChange {
+    [self updateUseInterpolatedStringParametersState];
+    // The selected trigger stays selected.
+    NSIndexSet *selection = _tableView.selectedRowIndexes;
+    [_tableView reloadData];
+    [_tableView selectRowIndexes:selection byExtendingSelection:NO];
+}
+
+- (NSWindow *)presentingWindow {
+    return self.hostWindow ?: self.window;
 }
 
 - (void)doubleClick:(id)sender {
     NSPoint screenLocation = [NSEvent mouseLocation];
-    NSPoint windowLocation = [self.window convertRectFromScreen:NSMakeRect(screenLocation.x,
+    NSPoint windowLocation = [_tableView.window convertRectFromScreen:NSMakeRect(screenLocation.x,
                                                                            screenLocation.y,
                                                                            0,
                                                                            0)].origin;
@@ -1266,7 +1281,7 @@ NSString *const kStatusTextComboBoxIdentifier = @"kStatusTextComboBoxIdentifier"
     [[NSWorkspace sharedWorkspace] it_openURL:[NSURL URLWithString:@"https://www.iterm2.com/triggers.html"]
                                        target:nil
                                         style:iTermOpenStyleTab
-                                       window:self.window];
+                                       window:self.presentingWindow];
 }
 
 - (void)colorWellDidChange:(CPKColorWell *)colorWell {

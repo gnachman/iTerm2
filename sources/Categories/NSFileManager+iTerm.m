@@ -24,6 +24,8 @@
 
 #import "NSFileManager+iTerm.h"
 
+#import "iTerm2SharedARC-Swift.h"
+
 #import "iTermAdvancedSettingsModel.h"
 #import "DebugLogging.h"
 #import "iTermAdvancedSettingsModel.h"
@@ -402,7 +404,7 @@ NSString * const DirectoryLocationDomain = @"DirectoryLocationDomain";
         static dispatch_once_t onceToken;
         dispatch_once(&onceToken, ^{
             RLog(@"Failed to create the config directory: %@", error);
-            [iTermWarning showWarningWithTitle:[NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"NSFileManager.ConfigFolderError", nil, [NSBundle mainBundle], @"There was a problem finding or creating the config directory. You can set “Settings > Advanced > Folder for config files“ to set a custom location for this directory. Until this is fixed, some features will be disabled.\n%@", @"Error shown when the config directory could not be created; placeholder is the underlying error message"), error.localizedDescription]
+            [iTermWarning showWarningWithTitle:[NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"NSFileManager.ConfigFolderErrorIn", nil, [NSBundle mainBundle], @"There was a problem finding or creating the config directory. You can choose a custom location for this directory with “Folder for config files” in “%1$@”. Until this is fixed, some features will be disabled.\n%2$@", @"Error shown when the config directory could not be created. “Folder for config files” is the name of an advanced setting. The second placeholder is the underlying error message. The first placeholder is the path to a place in Settings, such as “Settings › Advanced”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."), [iTermSettingsPath pathToReference:iTermSettingsPathReferenceAdvanced], error.localizedDescription]
                                        actions:@[ iTermLocalizedOK() ]
                                      accessory:nil
                                     identifier:@"NoSyncErrorCreatingConfigFolder"

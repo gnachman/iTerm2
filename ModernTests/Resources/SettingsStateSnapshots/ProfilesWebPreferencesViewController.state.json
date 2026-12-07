@@ -1,0 +1,24 @@
+{
+  "baseline" : {
+    "hidden" : [
+      "NSTextField “Instant Replay:”",
+      "NSTextField “Page Zoom:”",
+      "NSTextField “Privacy:”",
+      "key:Browser Zoom",
+      "key:Dev Null Mode",
+      "key:Instant Replay"
+    ]
+  },
+  "changes" : {
+    "browser profile" : {
+      "shown" : [
+        "NSTextField “Instant Replay:”",
+        "NSTextField “Page Zoom:”",
+        "NSTextField “Privacy:”",
+        "key:Browser Zoom",
+        "key:Dev Null Mode",
+        "key:Instant Replay"
+      ]
+    }
+  }
+}

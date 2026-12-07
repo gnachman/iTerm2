@@ -22,4 +22,8 @@ extern BOOL gIntrospecting;
                                           toDict:(NSDictionary *)rhs
                           localizedCategoryBlock:(NSString *(^)(NSString *englishCategory))localizedCategoryBlock;
 
+// Searches for `query` in the search field and selects the setting with `identifier` if the
+// search shows it, as when the new Settings window's search finds it.
+- (void)revealAdvancedSettingWithIdentifier:(NSString *)identifier query:(NSString *)query;
+
 @end
