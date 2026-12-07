@@ -976,7 +976,10 @@ Bug Fixes:
 - Annotations on the screen were not shown
   after restoring a session that was saved
   while a full-screen program such as vim was
-  running, even once the program had exited.
+  running, and if the program did not survive
+  the restart, marks on the screen could not be
+  found and the program’s annotations were
+  drawn over the screen.
 - A notification that a web page in a browser
   session posted disappeared from Notification
   Center 30 seconds later, and the page was told

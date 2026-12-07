@@ -3057,7 +3057,12 @@ void VT100ScreenEraseCell(screen_char_t *sct,
 }
 
 - (void)hideOnScreenNotesAndTruncateSpanners {
-    int screenOrigin = self.numberOfScrollbackLines;
+    [self hideOnScreenNotesAndTruncateSpannersWithScreenOrigin:self.numberOfScrollbackLines];
+}
+
+// screenOrigin is the row, in the coordinates where row 0 is the first line of scrollback, of the
+// top of the screen whose annotations are hidden and whose spanners are truncated.
+- (void)hideOnScreenNotesAndTruncateSpannersWithScreenOrigin:(int)screenOrigin {
     VT100GridCoordRange screenRange =
     VT100GridCoordRangeMake(0,
                             screenOrigin,
@@ -5074,11 +5079,16 @@ localityVerified:(BOOL)localityVerified
 }
 
 - (void)swapOnscreenIntervalTreeObjects {
-    int historyLines = self.numberOfScrollbackLines;
+    [self swapOnscreenIntervalTreeObjectsWithScreenOrigin:self.numberOfScrollbackLines];
+}
+
+// screenOrigin is the row, in the coordinates where row 0 is the first line of scrollback, of the
+// top of the screen whose objects are exchanged with those of the saved interval tree.
+- (void)swapOnscreenIntervalTreeObjectsWithScreenOrigin:(int)screenOrigin {
     Interval *origin = [self intervalForGridCoordRange:VT100GridCoordRangeMake(0,
-                                                                               historyLines,
+                                                                               screenOrigin,
                                                                                1,
-                                                                               historyLines)];
+                                                                               screenOrigin)];
 
     DLog(@"- begin swap -");
     DLog(@"moving onscreen notes into savedNotes");
@@ -5087,7 +5097,7 @@ localityVerified:(BOOL)localityVerified
     NSArray<iTermTuple<id<IntervalTreeObject>, Interval *> *> *formerlyInPrimary =
     [self removeNotesOnScreenFrom:self.mutableIntervalTree
                            offset:-origin.location
-                     screenOrigin:self.numberOfScrollbackLines];
+                     screenOrigin:screenOrigin];
     DLog(@"after moving primary -> temp, primary:\n%@", self.mutableIntervalTree);
     DLog(@"after moving primary -> temp, formerlyInPrimary:\n%@", formerlyInPrimary);
 
@@ -7770,6 +7780,17 @@ lengthExcludingInBandSignaling:data.length
             [self.altGrid discardSavedScrollRegion];
         }
     }
+    // includeRestorationBanner is set exactly when the session's program did not survive, and in
+    // that case restoreFromDictionary:includeRestorationBanner:largeContentProvider: shows the
+    // main screen even if the session was saved on the alternate screen. The interval trees
+    // restored below are then still arranged for the alternate screen, so they are rearranged
+    // relative to the top of the screen as it was saved, because the banner appended next may
+    // scroll the screen.
+    const BOOL showMainScreenOfSessionSavedOnAlternateScreen =
+        (screenState != nil &&
+         ![screenState[kScreenStateCurrentGridIsPrimaryKey] boolValue] &&
+         includeRestorationBanner);
+    const long long savedScreenTopAbsLine = self.cumulativeScrollbackOverflow + self.numberOfScrollbackLines;
     if (includeRestorationBanner && [iTermAdvancedSettingsModel showSessionRestoredBanner]) {
         if (isArchive) {
             [self appendArchiveRestoredBanner];
@@ -7871,6 +7892,9 @@ lengthExcludingInBandSignaling:data.length
                       guidOfLastCommandMark:guidOfLastCommandMark
                     progenitorRCDataSource:(id<iTermResilientCoordinateDataSource>)self.savedTreeMutationThreadDataSource
                           mainRCDataSource:(id<iTermResilientCoordinateDataSource>)self.savedTreeMainThreadDataSource];
+        if (showMainScreenOfSessionSavedOnAlternateScreen) {
+            [self leaveAlternateScreenOfRestoredSessionWithScreenTopAbsLine:savedScreenTopAbsLine];
+        }
 
         Interval *interval = [self lastPromptMark].entry.interval;
         if (interval) {
@@ -7899,6 +7923,23 @@ lengthExcludingInBandSignaling:data.length
         // recording the scrollback lines it writes from here.
         [_alternateKittyImageController screenWasShownWithScreenTop:self.kittyScreenTopAbsLine];
     }
+}
+
+// A session saved while the alternate screen was shown and restored without its program shows
+// the main screen. This does to the interval trees what leaving the alternate screen does: the
+// objects on the alternate screen, which belong to the program that is gone, are hidden and moved
+// into the saved interval tree, and the main screen's objects (annotations, marks, folds,
+// portholes), which were kept in the saved interval tree, move into the main one, where
+// annotations get their views. screenTopAbsLine is the absolute line that was the top of the
+// screen when the session was saved; the restoration banner may have scrolled the screen since.
+- (void)leaveAlternateScreenOfRestoredSessionWithScreenTopAbsLine:(long long)screenTopAbsLine {
+    const int screenOrigin = (int)(screenTopAbsLine - self.cumulativeScrollbackOverflow);
+    DLog(@"Leave the alternate screen of a restored session whose screen top was at %@ (screen origin %@)",
+         @(screenTopAbsLine), @(screenOrigin));
+    [self hideOnScreenNotesAndTruncateSpannersWithScreenOrigin:screenOrigin];
+    [self swapOnscreenIntervalTreeObjectsWithScreenOrigin:screenOrigin];
+    // The swap moved on-screen folds between the primary and saved interval trees.
+    _foldCacheDirty = YES;
 }
 
 - (dispatch_queue_t)queueForTesting {
