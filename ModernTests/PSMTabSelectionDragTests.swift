@@ -85,6 +85,17 @@ private final class RecordingTabBarDelegate: NSObject, PSMTabBarControlDelegate 
     }
 }
 
+/// A window that keeps whatever frame it is given. A snap-back orders the
+/// source window front, and AppKit fits a window that comes on screen into
+/// the screen's visible area, which starts above the Dock. That would move a
+/// window at the bottom of the screen by however tall the Dock is just then,
+/// so tests that compare frames would depend on the machine's screen layout.
+private final class UnconstrainedWindow: NSWindow {
+    override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect {
+        return frameRect
+    }
+}
+
 final class PSMTabSelectionDragTests: XCTestCase {
     private var window: NSWindow!
     private var tabView: NSTabView!
@@ -105,10 +116,10 @@ final class PSMTabSelectionDragTests: XCTestCase {
         dragDriver = FakeTabDragSessionDriver()
         PSMTabDragAssistant.shared().dragSessionDriver = dragDriver
 
-        window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1000, height: 400),
-                          styleMask: [.titled],
-                          backing: .buffered,
-                          defer: false)
+        window = UnconstrainedWindow(contentRect: NSRect(x: 0, y: 0, width: 1000, height: 400),
+                                     styleMask: [.titled],
+                                     backing: .buffered,
+                                     defer: false)
         window.contentView?.wantsLayer = true
         tabView = NSTabView(frame: NSRect(x: 0, y: 0, width: 1000, height: 376))
         tabView.tabViewType = .noTabsNoBorder
