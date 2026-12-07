@@ -838,6 +838,10 @@ Bug Fixes:
   then jumped to its regular weight. It is now
   bold only while the cursor is brighter than
   white.
+- With the HDR cursor and Smooth Blink on and
+  the GPU renderer on, the letter under a fading
+  block cursor could start from its bold color,
+  then jump to its own color.
 - If you set a coprocess to run when files are
   dropped into a terminal window, dropping files
   into a remote session showed the Paste File

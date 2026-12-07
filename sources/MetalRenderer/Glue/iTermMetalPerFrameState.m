@@ -382,13 +382,21 @@ typedef struct {
     return [_configuration->_colorMap fastProcessedBackgroundColorForBackgroundColor:unprocessedBackgroundColor];
 
 }
+- (CGFloat)potentialEDRHeadroomForTextView:(PTYTextView *)textView {
+    return textView.window.screen.maximumPotentialExtendedDynamicRangeColorComponentValue;
+}
+
+- (CGFloat)cursorBlinkFadeAlphaWithDrawingHelper:(iTermTextDrawingHelper *)drawingHelper {
+    return [drawingHelper cursorBlinkFadeAlphaForBlinking:[self cursorBlinkConditionActive]];
+}
+
 // Decide whether this frame's text is drawn as HDR. Only the focused pane (the
 // active session in the key window, the same test the cursor uses to decide
 // between a filled and a hollow box) is boosted, so switching tabs, panes, or
 // apps moves the glow with focus.
 - (void)loadHDRTextWithDrawingHelper:(iTermTextDrawingHelper *)drawingHelper
                             textView:(PTYTextView *)textView {
-    const CGFloat potentialEDR = textView.window.screen.maximumPotentialExtendedDynamicRangeColorComponentValue;
+    const CGFloat potentialEDR = [self potentialEDRHeadroomForTextView:textView];
     const BOOL focused = (_configuration->_isInKeyWindow && _configuration->_textViewIsActiveSession);
     _hdrTextHeadroom = MAX(1.0, potentialEDR);
     _hdrTextGain = iTermHDRTextGain(drawingHelper.hdrTextBrightness,
@@ -400,7 +408,7 @@ typedef struct {
 
 - (void)loadCursorInfoWithDrawingHelper:(iTermTextDrawingHelper *)drawingHelper
                                textView:(PTYTextView *)textView {
-    const CGFloat potentialEDR = textView.window.screen.maximumPotentialExtendedDynamicRangeColorComponentValue;
+    const CGFloat potentialEDR = [self potentialEDRHeadroomForTextView:textView];
     _cursorVisible = drawingHelper.isCursorVisible;
     const int offset = _visibleRange.start.y - _numberOfScrollbackLines;
     _cursorInfo = [[iTermMetalCursorInfo alloc] init];
@@ -445,7 +453,7 @@ typedef struct {
     CGFloat fadeAlpha = 1.0;
     BOOL cursorPassesBlinkGate;
     if (smoothBlink) {
-        fadeAlpha = [drawingHelper cursorBlinkFadeAlphaForBlinking:[self cursorBlinkConditionActive]];
+        fadeAlpha = [self cursorBlinkFadeAlphaWithDrawingHelper:drawingHelper];
         cursorPassesBlinkGate = (fadeAlpha > 0.001) && [self shouldDrawCursorIgnoringBlink];
         if (drawingHelper.cursorBlinkFadeWantsRedraw) {
             // Keep the smooth-blink cycle going. Like the cursor slide animator
@@ -1733,8 +1741,13 @@ static BOOL iTermMetalSetUnderline(iTermMetalPerFrameState *self,
             attributes[visualX].overline);
 }
 
+// `line` gives the glyphs and `colorLine` the text colors. They differ only in the cell or cells
+// under an HDR block cursor (both halves of a double-width character), which `line` marks bold so
+// that the glyph is drawn bold while its color stays the one it has without the cursor. Both are
+// in logical order and cover `width` cells.
 static int iTermEmitGlyphsAndSetAttributes(iTermMetalPerFrameState *self,
                                            const screen_char_t *const line,
+                                           const screen_char_t *const colorLine,
                                            int row,
                                            int width,
                                            NSArray<id<iTermAttributedString>> * _Nullable attributedStrings,
@@ -1884,14 +1897,14 @@ static int iTermEmitGlyphsAndSetAttributes(iTermMetalPerFrameState *self,
                                 selected,
                                 isBlockCharacter,
                                 bgColor,
-                                &line[logicalIndex],
+                                &colorLine[logicalIndex],
                                 ea,
                                 darkMode,
                                 currentColorKey);
         if (logicalIndex > 0 && iTermColorKeysEqual(currentColorKey, previousColorKey)) {
             attributes[visualX].foregroundColor = attributes[previousVisualX].foregroundColor;
         } else {
-            vector_float4 textColor = [self textColorForCharacter:&line[logicalIndex]
+            vector_float4 textColor = [self textColorForCharacter:&colorLine[logicalIndex]
                                                 externalAttribute:ea
                                                              line:row
                                                   backgroundColor:attributes[visualX].unprocessedBackgroundColor
@@ -2015,6 +2028,9 @@ static int iTermEmitGlyphsAndSetAttributes(iTermMetalPerFrameState *self,
         annotatedIndexes = nil;
     }
     const screen_char_t *line = (const screen_char_t *)lineData.line;
+    // The cells the text colors come from. This stays the real line when `line` is replaced below
+    // by a copy in which the HDR cursor's cell is bold.
+    const screen_char_t *const colorLine = line;
     const iTermLineAttribute rowLineAttribute = _rows[row]->_screenCharLine.metadata.lineAttribute;
 
     // While an HDR box cursor is brighter than white at its Smooth Blink alpha, its character is
@@ -2193,6 +2209,7 @@ static int iTermEmitGlyphsAndSetAttributes(iTermMetalPerFrameState *self,
     BOOL rowContentIsVolatile = NO;
     *glyphKeyCountPtr = iTermEmitGlyphsAndSetAttributes(self,
                                                         line,
+                                                        colorLine,
                                                         row,
                                                         width,
                                                         allAttributedStrings,

@@ -114,6 +114,9 @@ class LegacyCursorDrawingTestCase: XCTestCase {
         // The whole document, scrollback included; viewFrame is the part that is visible.
         var documentFrame: NSRect
         var foreground = NSColor.white
+        // The color of bold default-colored text, as with a custom Bold color, or nil to draw it
+        // in foreground.
+        var boldForeground: NSColor?
         var cursorText = LegacyCursorDrawingTestCase.cursorTextColor
         // Whether text in a 24-bit color (SGR 38;2) is drawn in that color instead of foreground.
         var trueColorText = false
@@ -180,8 +183,9 @@ class LegacyCursorDrawingTestCase: XCTestCase {
                                blue: CGFloat(blue) / 255,
                                alpha: isFaint ? 0.5 : 1)
             }
+            let color = (isBold ? boldForeground : nil) ?? foreground
             // Faint text is drawn translucent, as the app draws it.
-            return isFaint ? foreground.withAlphaComponent(0.5) : foreground
+            return isFaint ? color.withAlphaComponent(0.5) : color
         }
         func drawingHelperFont(forChar ch: UniChar,
                                isComplex: Bool,
@@ -288,6 +292,9 @@ class LegacyCursorDrawingTestCase: XCTestCase {
         // The color of text that is not on the cursor. RGB, like the text colors in the app,
         // because thin strokes and the HDR text boost read its red, green and blue.
         var foreground = NSColor(srgbRed: 1, green: 1, blue: 1, alpha: 1)
+        // The color of bold text that is not on the cursor and has the default color, as with a
+        // custom Bold color, or nil for foreground.
+        var boldForeground: NSColor?
         var minimumContrast: Double = 0
         // The font, and whether ASCII ligatures are on.
         var font: NSFont?
@@ -359,6 +366,7 @@ class LegacyCursorDrawingTestCase: XCTestCase {
         let delegate = Delegate(screen: screen, frame: visibleRect)
         delegate.documentFrame = frame
         delegate.foreground = options.foreground
+        delegate.boldForeground = options.boldForeground
         delegate.cursorText = options.cursorTextColor
         delegate.bidi = options.bidi
         delegate.trueColorText = options.trueColorText

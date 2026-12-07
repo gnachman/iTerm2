@@ -22,6 +22,7 @@ NS_ASSUME_NONNULL_BEGIN
 @class iTermFontTable;
 @class iTermImageWrapper;
 @class iTermRowOutputCache;
+@class iTermTextDrawingHelper;
 
 @protocol iTermMetalPerFrameStateDelegate <NSObject>
 // Screen-relative cursor location on last frame
@@ -62,6 +63,16 @@ NS_ASSUME_NONNULL_BEGIN
          attributedStringBuilder:(iTermAttributedStringBuilder *)attributedStringBuilder
                   rowOutputCache:(nullable iTermRowOutputCache *)rowOutputCache NS_DESIGNATED_INITIALIZER;
 - (instancetype)init NS_UNAVAILABLE;
+
+// The potential EDR headroom of the display that shows `textView`, from its window's screen.
+// Called while the initializer builds the frame. A subclass that builds frames without a window
+// overrides it.
+- (CGFloat)potentialEDRHeadroomForTextView:(PTYTextView *)textView;
+
+// The alpha of a cursor fading with Smooth Blink in this frame. Called once, while the initializer
+// builds the frame, and only when Smooth Blink is on. A subclass that needs a fixed point in the
+// fade overrides it.
+- (CGFloat)cursorBlinkFadeAlphaWithDrawingHelper:(iTermTextDrawingHelper *)drawingHelper;
 
 @end
 
