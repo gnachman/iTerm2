@@ -115,6 +115,8 @@ class LegacyCursorDrawingTestCase: XCTestCase {
         var documentFrame: NSRect
         var foreground = NSColor.white
         var cursorText = LegacyCursorDrawingTestCase.cursorTextColor
+        // Whether text in a 24-bit color (SGR 38;2) is drawn in that color instead of foreground.
+        var trueColorText = false
         // Lines with right-to-left text are reordered for display.
         var bidi = false
         // Keeps the arrays whose lines the renderer reads alive until drawing is done.
@@ -171,6 +173,12 @@ class LegacyCursorDrawingTestCase: XCTestCase {
             if theMode == ColorModeNormal && theIndex == 1 {
                 // ANSI red (SGR 31).
                 return NSColor(srgbRed: 1, green: 0, blue: 0, alpha: isFaint ? 0.5 : 1)
+            }
+            if trueColorText && theMode == ColorMode24bit {
+                return NSColor(srgbRed: CGFloat(theIndex) / 255,
+                               green: CGFloat(green) / 255,
+                               blue: CGFloat(blue) / 255,
+                               alpha: isFaint ? 0.5 : 1)
             }
             // Faint text is drawn translucent, as the app draws it.
             return isFaint ? foreground.withAlphaComponent(0.5) : foreground
@@ -288,6 +296,9 @@ class LegacyCursorDrawingTestCase: XCTestCase {
         var thinStrokes = iTermThinStrokesSetting(rawValue: 0)!
         // HDR Text on, in a key window, on a display whose potential headroom is hdrHeadroom.
         var hdrText = false
+        // Used with hdrText as both the requested HDR text brightness and the display's potential
+        // headroom. Nil means hdrHeadroom.
+        var hdrTextBrightness: CGFloat?
         // A password prompt, at which a key image replaces the cursor.
         var passwordInput = false
         // The text color on a filled cursor.
@@ -304,6 +315,9 @@ class LegacyCursorDrawingTestCase: XCTestCase {
         var cursorColor: NSColor?
         // Smart Cursor Color, which picks the cursor's colors from the character under it.
         var smartCursorColor = false
+        // Text in a 24-bit color (SGR 38;2) is drawn in that color. Otherwise it is drawn in
+        // foreground.
+        var trueColorText = false
         // Bold text drawn bold, as with the profile's “Draw bold text in bold font” on.
         var boldAllowed = false
     }
@@ -347,6 +361,7 @@ class LegacyCursorDrawingTestCase: XCTestCase {
         delegate.foreground = options.foreground
         delegate.cursorText = options.cursorTextColor
         delegate.bidi = options.bidi
+        delegate.trueColorText = options.trueColorText
         if let font = options.font {
             delegate.font = PTYFontInfo(font: font)
         }
@@ -428,10 +443,11 @@ class LegacyCursorDrawingTestCase: XCTestCase {
         helper.thinStrokes = options.thinStrokes
         if options.hdrText {
             helper.hdrTextEnabled = true
-            helper.hdrTextBrightness = Self.hdrHeadroom
+            let brightness = options.hdrTextBrightness ?? Self.hdrHeadroom
+            helper.hdrTextBrightness = brightness
             helper.isInKeyWindow = true
             helper.textViewIsActiveSession = true
-            (helper as? FadingHelper)?.headroom = Self.hdrHeadroom
+            (helper as? FadingHelper)?.headroom = brightness
         }
         if options.blinkedOut {
             helper.blinkAllowed = true
@@ -519,12 +535,16 @@ class LegacyCursorDrawingTestCase: XCTestCase {
 
     // The same into an extended-range floating-point bitmap, so HDR values above 1 are kept.
     // Returns each pixel's premultiplied red, green and blue, as it looks over black.
+    // With `colorSpaceName` naming a space that is not extended-range, the bitmap still keeps
+    // sums above 1 that plusLighter builds up, but a color set on the context has its components
+    // clamped to 1, as a view's drawRect: context on an HDR display does.
     func renderExtended(_ screen: VT100Screen,
                         cursor: Cursor,
                         images: Bool = false,
-                        options: Options = Options()) -> (Pixel) -> RGB {
+                        options: Options = Options(),
+                        colorSpaceName: CFString = CGColorSpace.extendedSRGB) -> (Pixel) -> RGB {
         let prepared = prepare(screen, cursor: cursor, images: images, options: options)
-        let colorSpace = CGColorSpace(name: CGColorSpace.extendedSRGB)!
+        let colorSpace = CGColorSpace(name: colorSpaceName)!
         let bitmapInfo = CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.floatComponents.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
         let cgContext = CGContext(data: nil,
                                   width: prepared.width,

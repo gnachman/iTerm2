@@ -50,6 +50,7 @@
 #import "iTermAutomaticProfileSwitcher.h"
 #import "iTermCommandRunnerPool.h"
 #import "iTermBaseWKWebView.h"
+#import "iTermBoxDrawingBezierCurveFactory.h"
 #import "iTermBuriedSessions.h"
 #import "iTermCPUUtilization.h"
 #import "iTermCharacterSets.h"

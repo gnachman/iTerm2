@@ -2311,12 +2311,17 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
                                                           color:color
                                        useNativePowerlineGlyphs:self.useNativePowerlineGlyphs];
     // Box-drawing characters are text too, and the GPU renderer boosts them.
-    // Grouped because their strokes overlap where lines join. The context is
-    // translated so the character's cell starts at the origin.
-    const CGRect cellBounds = CGRectInset(CGRectMake(0, 0, cellSize.width, cellSize.height), -2, -2);
+    // A character that can paint a pixel more than once, such as a powerline
+    // glyph drawn from a PDF, is grouped into a layer the size of its cell; the
+    // context is translated so the cell starts at the origin. The others skip
+    // the layer, which is the expensive part of the boost.
+    const CGRect groupBounds =
+        [iTermBoxDrawingBezierCurveFactory drawingPaintsEachPixelOnceForCode:theCharacter]
+            ? CGRectNull
+            : CGRectInset(CGRectMake(0, 0, cellSize.width, cellSize.height), -2, -2);
     [self drawHDRTextBoostForColor:color
                          inContext:ctx.CGContext
-                       groupBounds:cellBounds
+                       groupBounds:groupBounds
                               draw:^(CGColorRef boostColor) {
         [iTermBoxDrawingBezierCurveFactory drawCodeInCurrentContext:theCharacter
                                                            cellSize:cellSize
@@ -4847,19 +4852,22 @@ static CGRect iTermHDRTextGlyphBounds(CTFontRef font,
 }
 
 // Call after drawing glyphs or lines normally in `color` to brighten them to the
-// HDR text color (iTermHDRTextBoostedColor). The difference is added in one
-// plusLighter pass with the same coverage as the normal draw, so antialiased
-// edges land where a single draw in the brighter color would put them, as in the
-// GPU renderer. The difference can exceed 1.0, so it is expressed in the
-// extended-range version of the color's space; in the normal space it would be
-// clamped to 1.0 when set on the context. `draw` repeats the normal drawing with
-// the context's fill and stroke colors, or with `boostColor` where it takes a
-// color. When `draw` paints shapes that overlap (a double strike, box drawing),
-// pass in `groupBounds` a rect in the current user space that contains
-// everything `draw` paints. The pass is then drawn into a transparency layer of
-// that size and added once, so overlaps get the color once per pixel. Keep the
-// rect tight: the layer is an offscreen buffer of that size. Pass CGRectNull
-// when the shapes don't overlap.
+// HDR text color (iTermHDRTextBoostedColor). The difference is added with
+// plusLighter and the same coverage as the normal draw, so antialiased edges land
+// where a single draw in the brighter color would put them, as in the GPU
+// renderer. A view's drawRect: context clamps each component of a color to 1.0
+// when the color is set, even in an extended-range color space, but plusLighter
+// still builds up sums above 1.0 in the extended-range backing store. So the
+// difference, which can exceed 1.0, is added in passes that each add at most 1.0
+// per component: one pass when the difference fits, and at most three at the
+// maximum gain. `draw` repeats the normal drawing with the context's fill and
+// stroke colors, or with `boostColor` where it takes a color, and is called once
+// per pass. When `draw` paints shapes that overlap (a double strike, box drawing),
+// pass in `groupBounds` a rect in the current user space that contains everything
+// `draw` paints. Each pass is then drawn into a transparency layer of that size
+// and added once, so overlaps get the color once per pixel. Keep the rect tight:
+// the layer is an offscreen buffer of that size. Pass CGRectNull when the shapes
+// don't overlap.
 - (void)drawHDRTextBoostForColor:(CGColorRef)color
                        inContext:(CGContextRef)ctx
                      groupBounds:(CGRect)groupBounds
@@ -4877,42 +4885,47 @@ static CGRect iTermHDRTextGlyphBounds(CTFontRef font,
         iTermHDRTextBoostedColor((iTermSRGBColor){ components[0], components[1], components[2] },
                                  _hdrTextGain,
                                  _hdrTextHeadroom);
-    const CGFloat difference[4] = {
+    // What is still to be added to each of red, green and blue.
+    CGFloat remaining[3] = {
         MAX(0, boosted.r - components[0]),
         MAX(0, boosted.g - components[1]),
-        MAX(0, boosted.b - components[2]),
-        components[3]
+        MAX(0, boosted.b - components[2])
     };
     // Differences this small can't be seen.
     const CGFloat epsilon = 1.0 / 1024.0;
-    if (difference[0] <= epsilon && difference[1] <= epsilon && difference[2] <= epsilon) {
+    if (remaining[0] <= epsilon && remaining[1] <= epsilon && remaining[2] <= epsilon) {
         return;
     }
-    CGColorSpaceRef extendedColorSpace = CGColorSpaceCreateExtended(colorSpace);
-    if (!extendedColorSpace) {
-        DLog(@"No extended-range version of %@; skipping HDR text boost", colorSpace);
-        return;
-    }
-    CGColorRef boostColor = CGColorCreate(extendedColorSpace, difference);
-    CGColorSpaceRelease(extendedColorSpace);
     CGContextSaveGState(ctx);
     CGContextSetBlendMode(ctx, kCGBlendModePlusLighter);
-    CGContextSetFillColorWithColor(ctx, boostColor);
-    CGContextSetStrokeColorWithColor(ctx, boostColor);
-    if (!CGRectIsNull(groupBounds)) {
-        // The layer is composited with plusLighter when it ends; inside it,
-        // overlapping shapes combine normally.
-        CGContextBeginTransparencyLayerWithRect(ctx, groupBounds, NULL);
-        CGContextSaveGState(ctx);
-        CGContextSetBlendMode(ctx, kCGBlendModeNormal);
-        draw(boostColor);
-        CGContextRestoreGState(ctx);
-        CGContextEndTransparencyLayer(ctx);
-    } else {
-        draw(boostColor);
+    while (remaining[0] > epsilon || remaining[1] > epsilon || remaining[2] > epsilon) {
+        const CGFloat step[4] = {
+            MIN(1.0, remaining[0]),
+            MIN(1.0, remaining[1]),
+            MIN(1.0, remaining[2]),
+            components[3]
+        };
+        for (int i = 0; i < 3; i++) {
+            remaining[i] -= step[i];
+        }
+        CGColorRef boostColor = CGColorCreate(colorSpace, step);
+        CGContextSetFillColorWithColor(ctx, boostColor);
+        CGContextSetStrokeColorWithColor(ctx, boostColor);
+        if (!CGRectIsNull(groupBounds)) {
+            // The layer is composited with plusLighter when it ends; inside it,
+            // overlapping shapes combine normally.
+            CGContextBeginTransparencyLayerWithRect(ctx, groupBounds, NULL);
+            CGContextSaveGState(ctx);
+            CGContextSetBlendMode(ctx, kCGBlendModeNormal);
+            draw(boostColor);
+            CGContextRestoreGState(ctx);
+            CGContextEndTransparencyLayer(ctx);
+        } else {
+            draw(boostColor);
+        }
+        CGColorRelease(boostColor);
     }
     CGContextRestoreGState(ctx);
-    CGColorRelease(boostColor);
 }
 
 - (BOOL)isFocused {

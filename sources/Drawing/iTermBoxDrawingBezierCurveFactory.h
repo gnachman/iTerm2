@@ -29,6 +29,11 @@ static const UTF32Char iTermBoxDrawingCharacterLowerBound = 0x2500;
                            color:(CGColorRef)color
         useNativePowerlineGlyphs:(BOOL)useNativePowerlineGlyphs;
 
+// Whether drawCodeInCurrentContext: paints no pixel more than once for this character, so that
+// drawing it with a blend mode such as plusLighter adds its color once per pixel without first
+// drawing it into a transparency layer.
++ (BOOL)drawingPaintsEachPixelOnceForCode:(UTF32Char)code;
+
 + (BOOL)isPowerlineGlyph:(UTF32Char)code;
 + (BOOL)isDoubleWidthPowerlineGlyph:(UTF32Char)code;
 
