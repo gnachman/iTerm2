@@ -1026,3 +1026,7 @@ Bug Fixes:
   the same tag right away, the earlier one could
   stay in Notification Center next to the new
   one.
+- When the GPU renderer was off (as it is by
+  default on battery power), the cursor did not
+  turn into a key at a password prompt until
+  something else redrew the window. Fixed.

@@ -8655,14 +8655,23 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
         [_passwordInputDebouncer debouncedStateWithTtyPasswordInput:_shell.passwordInput
                                              conductorPasswordInput:_conductor.atPasswordPrompt];
     DLog(@"passwordInput=%@", @(passwordInput));
-    if (passwordInput != _passwordInput) {
-        _passwordInput = passwordInput;
-        [[iTermSecureKeyboardEntryController sharedInstance] update];
-        if (passwordInput) {
-            [self didBeginPasswordInput];
-        }
-    }
+    [self updatePasswordInput:passwordInput];
     _timerRunning = NO;
+}
+
+- (void)updatePasswordInput:(BOOL)passwordInput {
+    if (passwordInput == _passwordInput) {
+        return;
+    }
+    _passwordInput = passwordInput;
+    // The cursor is drawn as a key at a password prompt. The legacy renderer redraws only the
+    // parts of the view marked as needing display, so ask for the cursor to be redrawn now
+    // instead of waiting for something else to redraw it.
+    [_textview setCursorNeedsDisplay];
+    [[iTermSecureKeyboardEntryController sharedInstance] update];
+    if (passwordInput) {
+        [self didBeginPasswordInput];
+    }
 }
 
 - (BOOL)shouldShowPasswordManagerAutomatically {

@@ -787,6 +787,11 @@ backgroundColor:(nullable NSColor *)backgroundColor;
 // Is the user currently typing at a password prompt?
 @property(nonatomic, readonly) BOOL passwordInput;
 
+// Records whether the user is typing at a password prompt. A change redraws the cursor, which is
+// drawn as a key at a password prompt, updates secure keyboard entry and, on entering a prompt,
+// may offer the password manager or Touch ID for sudo.
+- (void)updatePasswordInput:(BOOL)passwordInput;
+
 @property(nonatomic) BOOL isSingleUseSession;
 @property(nonatomic) BOOL overrideGlobalDisableMetalWhenIdleSetting;
 @property(nonatomic, readonly) BOOL canProduceMetalFramecap;
