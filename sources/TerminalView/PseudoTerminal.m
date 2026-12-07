@@ -6708,7 +6708,7 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
                 case TAB_STYLE_DARK:
                 case TAB_STYLE_DARK_HIGH_CONTRAST: {
                     CGFloat topInset = 0;
-                    CGFloat bottomInset = 8;
+                    CGFloat bottomInset = 4;
                     const CGFloat leftRightInset = 8;
 
                     if (self.window.titleVisibility == NSWindowTitleHidden) {
