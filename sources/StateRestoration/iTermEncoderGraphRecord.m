@@ -19,6 +19,21 @@
 
 NSString *const iTermEncoderGraphRecordGenerationKeySuffix = @"_Generation";
 
+// YES if obj holds only classes that -[NSData it_unarchivedObjectOfBasicClassesWithError:] decodes, so a pod can be read back. NO, keeping the
+// pod in memory, past 32 levels of collections or `remaining` objects, counted each time the walk reaches them, so shared or looping ones end it.
+static BOOL iTermPODIsReloadable(id obj, NSUInteger depth, NSInteger *remaining) {
+    if (--*remaining < 0) {
+        return NO;
+    }
+    if ([obj isKindOfClass:[NSDictionary class]]) {
+        return iTermPODIsReloadable([(NSDictionary *)obj allKeys], depth, remaining) && iTermPODIsReloadable([(NSDictionary *)obj allValues], depth, remaining);
+    }
+    if ([obj isKindOfClass:[NSArray class]] || [obj isKindOfClass:[NSSet class]]) {
+        return depth < 32 && [([NSArray castFrom:obj] ?: [(NSSet *)obj allObjects]) allWithBlock:^BOOL(id element) { return iTermPODIsReloadable(element, depth + 1, remaining); }];
+    }
+    return [obj isKindOfClass:[NSString class]] || [obj isKindOfClass:[NSValue class]] || [obj isKindOfClass:[NSDate class]] || [obj isKindOfClass:[NSData class]] || [obj isKindOfClass:[NSNull class]];
+}
+
 @implementation iTermEncoderGraphRecord {
     NSMutableDictionary<iTermTuple<NSString *, NSString *> *, iTermEncoderGraphRecord *> *_index;
     NSDictionary<NSString *, id> *_pod;
@@ -88,14 +103,63 @@ NSString *const iTermEncoderGraphRecordGenerationKeySuffix = @"_Generation";
     return self;
 }
 
-- (NSDictionary<NSString *, id> *)pod {
-    if (!_podLoaded && _hasLargeData && _rowid && _database) {
-        // Lazy load the large data from the database.
-        // This only happens during restoration (e.g., unfolding), not during save.
-        _pod = [_database loadLargeDataForRowID:_rowid];
-        _podLoaded = YES;
+- (NSDictionary<NSString *, id> *)loadedPod {
+    @synchronized(self) {
+        return _podLoaded ? (_pod ?: @{}) : nil;
     }
-    return _pod ?: @{};
+}
+
+- (BOOL)isPodLoaded {
+    return [self loadedPod] != nil;
+}
+
+- (NSDictionary<NSString *, id> *)pod {
+    iTermGraphDatabase *database = nil;
+    BOOL hasLargeData = NO;
+    @synchronized(self) {
+        database = _database;
+        if (_podLoaded || !_rowid || !database) {
+            return _pod ?: @{};
+        }
+        hasLargeData = _hasLargeData;
+    }
+    // Load without holding the lock: loading waits for the database thread, which takes this lock to evict and detach.
+    NSDictionary<NSString *, id> *pod = hasLargeData ? [database loadLargeDataForRowID:_rowid] : [database loadDataForRowID:_rowid];
+    @synchronized(self) {
+        // Don't publish if a save detached this record while it loaded: the row may be another record's.
+        if (!_podLoaded && _database == database) {
+            _pod = pod;
+            _podLoaded = YES;
+        }
+        return _pod ?: @{};
+    }
+}
+
+- (void)evictPersistedPODsWithDatabase:(iTermGraphDatabase *)database {
+    @synchronized(self) {
+        if (_rowid != nil) {
+            _hasLargeData = _hasLargeData || [self.key isEqualToString:iTermLargeContentMetadata.largeContentKey];
+            _database = database;  // Both are set even if the pod stays in memory: recovery uses them to tell which record has a row.
+            NSInteger remaining = 1 << 18;  // A scrollback block of 8192 one-character lines has about 123000 objects.
+            if (_pod.count > 0 && iTermPODIsReloadable(_pod, 0, &remaining)) {
+                _pod = nil;
+                _podLoaded = NO;
+            }
+        }
+    }
+    [_graphRecords makeObjectsPerformSelector:@selector(evictPersistedPODsWithDatabase:) withObject:database];
+}
+
+- (void)detachFromDatabase {
+    @synchronized(self) {
+        _database = nil;
+        _hasLargeData = NO;  // propertyListValue must not return lazy metadata for a row that isn't this record's.
+    }
+}
+
+- (void)detachTreeFromDatabase {
+    [self detachFromDatabase];
+    [_graphRecords makeObjectsPerformSelector:@selector(detachTreeFromDatabase)];
 }
 
 - (void)dump {
@@ -122,7 +186,7 @@ NSString *const iTermEncoderGraphRecordGenerationKeySuffix = @"_Generation";
             self.key,
             @(self.generation),
             self.identifier,
-            self.pod,
+            [self loadedPod] ?: @"<evicted>",
             [[self.graphRecords mapWithBlock:^id(iTermEncoderGraphRecord *anObject) {
         return [NSString stringWithFormat:@"<graph rowid=%@ key=%@ id=%@>",
                 anObject.rowid, anObject.key, anObject.identifier];
@@ -249,7 +313,7 @@ NSString *const iTermEncoderGraphRecordGenerationKeySuffix = @"_Generation";
         return object.firstObject.propertyListValue;
     }];
     [order enumerateObjectsUsingBlock:^(NSString * _Nonnull key, NSUInteger idx, BOOL * _Nonnull stop) {
-        id item = items[key] ?: record->_pod[key];
+        id item = items[key] ?: record.pod[key];
         if (item) {
             block(key, idx, item, stop);
         }
@@ -283,7 +347,7 @@ NSString *const iTermEncoderGraphRecordGenerationKeySuffix = @"_Generation";
 }
 
 - (id)objectWithKey:(NSString *)key class:(Class)desiredClass error:(out NSError *__autoreleasing  _Nullable * _Nullable)error {
-    id instance = [desiredClass castFrom:_pod[key]];
+    id instance = [desiredClass castFrom:self.pod[key]];
     if (!instance) {
         if (error) {
             *error = [[NSError alloc] initWithDomain:@"com.iterm2.graph-record" code:1 userInfo:@{ NSLocalizedDescriptionKey: NSLocalizedStringWithDefaultValue(@"GraphRecord.NoSuchRecord", nil, [NSBundle mainBundle], @"No such record or wrong type", @"Error description when a graph record is missing or has the wrong type") }];
@@ -376,7 +440,11 @@ NSString *const iTermEncoderGraphRecordGenerationKeySuffix = @"_Generation";
 
 - (id)propertyListValue {
     // For large content nodes with unloaded data, return metadata for lazy loading
-    if (_hasLargeData && !_podLoaded && [self.key isEqualToString:iTermLargeContentMetadata.largeContentKey]) {
+    BOOL unloadedLargeData;
+    @synchronized(self) {
+        unloadedLargeData = _hasLargeData && !_podLoaded;
+    }
+    if (unloadedLargeData && [self.key isEqualToString:iTermLargeContentMetadata.largeContentKey]) {
         return [iTermLargeContentMetadata metadataForRowID:self.rowid];
     }
 
@@ -414,7 +482,7 @@ NSString *const iTermEncoderGraphRecordGenerationKeySuffix = @"_Generation";
     }];
 }
 
-- (iTermEncoderGraphRecord *)deepCopyForRecovery {
+- (iTermEncoderGraphRecord *)deepCopyForRecoveryWithPODLoader:(NSDictionary<NSString *, id> *(^ NS_NOESCAPE)(iTermEncoderGraphRecord *record))podLoader largeDataCopies:(NSMutableDictionary<NSNumber *, iTermEncoderGraphRecord *> *)copies {
     NSMutableArray<iTermEncoderGraphRecord *> *children =
         [NSMutableArray arrayWithCapacity:_graphRecords.count];
     NSMutableSet<iTermTuple<NSString *, NSString *> *> *seen =
@@ -429,9 +497,9 @@ NSString *const iTermEncoderGraphRecordGenerationKeySuffix = @"_Generation";
             continue;
         }
         [seen addObject:tuple];
-        [children addObject:[child deepCopyForRecovery]];
+        [children addObject:[child deepCopyForRecoveryWithPODLoader:podLoader largeDataCopies:copies]];
     }
-    iTermEncoderGraphRecord *copy = [[iTermEncoderGraphRecord alloc] initWithPODs:[self.pod copy]
+    iTermEncoderGraphRecord *copy = [[iTermEncoderGraphRecord alloc] initWithPODs:[([self loadedPod] ?: podLoader(self)) copy]
                                                                            graphs:children
                                                                        generation:_generation
                                                                               key:_key
@@ -440,6 +508,9 @@ NSString *const iTermEncoderGraphRecordGenerationKeySuffix = @"_Generation";
                                                                      hasLargeData:NO
                                                                          database:nil];
     copy.alwaysEncoded = _alwaysEncoded;
+    if (_hasLargeData && _rowid) {
+        copies[_rowid] = copy;
+    }
     return copy;
 }
 

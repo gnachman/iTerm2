@@ -25,6 +25,8 @@
 
 @interface iTermGraphDatabaseState: iTermSynchronizedState<iTermGraphDatabaseState *>
 @property (nonatomic, strong) id<iTermDatabase> db;
+// The rowid a large-data row had before the first recovery renumbered the rows -> the record the latest recovery gave that row to.
+@property (nonatomic, strong) NSDictionary<NSNumber *, iTermEncoderGraphRecord *> *recoveredRows;
 
 - (instancetype)initWithQueue:(dispatch_queue_t)queue database:(id<iTermDatabase>)db;
 @end
@@ -317,7 +319,19 @@
         // INSERT pass, which keys on (key, identifier) via
         // iTermOrderedDictionary byMapping: and silently drops duplicates,
         // assigns a fresh rowid to every record this recovery publishes.
-        iTermEncoderGraphRecord *recoveryTree = [originalEncoder.record deepCopyForRecovery];
+        // A fold restored at launch loads its lines by the rowid its row had then, so keep track of which record gets each row.
+        NSMutableDictionary<NSNumber *, iTermEncoderGraphRecord *> *copies = [NSMutableDictionary dictionary];
+        // Pods that aren't in memory are read from the old database here, before attemptRecovery: deletes it.
+        iTermEncoderGraphRecord *recoveryTree = [originalEncoder.record deepCopyForRecoveryWithPODLoader:^NSDictionary<NSString *, id> *(iTermEncoderGraphRecord *record) {
+            return [self loadPODForRowID:record.rowid isLargeData:record.hasLargeData state:state];
+        } largeDataCopies:copies];
+        // A later recovery keeps the rowids from before the first one, moving each to the new copy or dropping it if its row is gone.
+        NSMutableDictionary<NSNumber *, iTermEncoderGraphRecord *> *recoveredRows = state.recoveredRows ? [NSMutableDictionary dictionary] : copies;
+        [state.recoveredRows enumerateKeysAndObjectsUsingBlock:^(NSNumber *rowid, iTermEncoderGraphRecord *copy, BOOL *stop) {
+            recoveredRows[rowid] = copy.database == self ? copies[copy.rowid] : nil;
+        }];
+        state.recoveredRows = recoveredRows;
+        [originalEncoder.previousRevision detachTreeFromDatabase];  // Its rowids won't name its rows in the database attemptRecovery: creates.
         encoder = [[iTermGraphDeltaEncoder alloc] initWithPreviousRevision:nil];
         [encoder encodeGraph:recoveryTree];
         DLogCyclic(_log, @"Recovery: After encodeGraph, encoder.record rowid=%@ ptr=%p children=%@",
@@ -338,6 +352,7 @@
             // If we were able to save, then use this record as the new baseline. Note that we
             // very carefully take it from encoder, not originalEncoder, because regardless of
             // whether a recovery was attempted `encoder.record` has the correct rowids.
+            [encoder.record evictPersistedPODsWithDatabase:self];  // The next save doesn't read the pods just saved. -pod reloads them.
             DLogCyclic(_log, @"Save succeeded. Setting self.record from encoder.record: rowid=%@ ptr=%p",
                        encoder.record.rowid, encoder.record);
             self.record = encoder.record;
@@ -458,6 +473,7 @@
                 *stop = YES;
                 return;
             }
+            [before detachFromDatabase];
             return;
         }
         if (!before && after) {
@@ -504,12 +520,13 @@
             if (after.rowid == nil) {
                 after.rowid = before.rowid;
             } else {
-                if (before.generation == after.generation && !after.alwaysEncoded) {
+                if (before == after || (before.generation == after.generation && !after.alwaysEncoded)) {
                     DLog(@"Don't update rowid %@ %@[%@] because it is unchanged", before.rowid, after.key, after.identifier);
                     return;
                 }
             }
             assert(before.rowid.longLongValue == after.rowid.longLongValue);
+            [before detachFromDatabase];  // The row is after's now. A failed save clears self.record or replaces it with recovery's copy.
 
             // Put data in large_data column if key is iTermLargeContentMetadata.largeContentKey (for lazy loading)
             NSData *nodeData = after.data;
@@ -730,10 +747,37 @@
     if (!rowid) {
         return nil;
     }
-    return [self loadLargeDataForRowID:rowid];
+    return [self loadPODOnThreadForRowID:rowid isLargeData:YES mayPredateRecovery:YES];
+}
+
+- (NSDictionary<NSString *, id> *)loadPODForRowID:(NSNumber *)rowid isLargeData:(BOOL)isLargeData state:(iTermGraphDatabaseState *)state {
+    if (!rowid || !state.db) {
+        return @{};
+    }
+    NSString *column = isLargeData ? @"large_data" : @"data";
+    FMResultSet *rs = [state.db executeQuery:[NSString stringWithFormat:@"SELECT %@ FROM Node WHERE rowid = ?", column], rowid];
+    NSData *data = [rs next] ? [rs dataForColumn:column] : nil;
+    [rs close];
+    NSError *error = nil;
+    id pod = data.length > 0 ? [data it_unarchivedObjectOfBasicClassesWithError:&error] : @{};
+    if ([pod isKindOfClass:[NSDictionary class]] && !error) {
+        return pod;
+    }
+    RLog(@"Failed to unarchive %@ for rowid %@: %@ (got %@)", column, rowid, error, [pod class]);
+    return @{};
 }
 
 - (NSDictionary<NSString *, id> *)loadLargeDataForRowID:(NSNumber *)rowid {
+    return [self loadPODOnThreadForRowID:rowid isLargeData:YES mayPredateRecovery:NO];
+}
+
+- (NSDictionary<NSString *, id> *)loadDataForRowID:(NSNumber *)rowid {
+    return [self loadPODOnThreadForRowID:rowid isLargeData:NO mayPredateRecovery:NO];
+}
+
+// Must not be called on the database thread. After a recovery, a rowid from lazy-load metadata is one from before the first recovery:
+// read the row of the record recovery gave it to, and nothing if there is none or a later save took that row away (detaching the record).
+- (NSDictionary<NSString *, id> *)loadPODOnThreadForRowID:(NSNumber *)rowid isLargeData:(BOOL)isLargeData mayPredateRecovery:(BOOL)mayPredateRecovery {
     if (!rowid) {
         return @{};
     }
@@ -741,23 +785,15 @@
     __block NSDictionary *result = @{};
     [_thread dispatchSync:^(iTermGraphDatabaseState *state) {
         if (!state.db) {
-            RLog(@"Database is nil, cannot load large data for rowid %@", rowid);
+            RLog(@"Database is nil, cannot load rowid %@", rowid);
             return;
         }
-        FMResultSet *rs = [state.db executeQuery:@"SELECT large_data FROM Node WHERE rowid = ?", rowid];
-        if ([rs next]) {
-            NSData *data = [rs dataForColumn:@"large_data"];
-            if (data.length > 0) {
-                NSError *error = nil;
-                NSDictionary *pod = [data it_unarchivedObjectOfBasicClassesWithError:&error];
-                if (pod && !error) {
-                    result = pod;
-                } else {
-                    RLog(@"Failed to unarchive large_data for rowid %@: %@", rowid, error);
-                }
-            }
+        NSNumber *row = rowid;
+        if (mayPredateRecovery && state.recoveredRows) {
+            iTermEncoderGraphRecord *copy = state.recoveredRows[rowid];
+            row = copy.database == self ? copy.rowid : nil;
         }
-        [rs close];
+        result = [self loadPODForRowID:row isLargeData:isLargeData state:state];
     }];
     return result;
 }

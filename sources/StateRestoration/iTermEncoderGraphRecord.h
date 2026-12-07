@@ -43,6 +43,8 @@ extern NSString *const iTermEncoderGraphRecordGenerationKeySuffix;
 
 // For lazy loading of large blobs
 @property (nonatomic) BOOL hasLargeData;
+// NO while the pod is in the database but not in memory. Reading `pod` loads it.
+@property (nonatomic, readonly) BOOL isPodLoaded;
 @property (nonatomic, weak, nullable) iTermGraphDatabase *database;
 
 + (instancetype)withPODs:(NSDictionary<NSString *, id> * _Nullable)pod
@@ -89,7 +91,15 @@ extern NSString *const iTermEncoderGraphRecordGenerationKeySuffix;
 // of `iTermOrderedDictionary byMapping:`). Used by `iTermGraphDatabase`'s
 // recovery path so that the recovery encoder owns its tree exclusively and
 // `reallySave`'s INSERT pass visits every record exactly once.
-- (iTermEncoderGraphRecord *)deepCopyForRecovery;
+// `podLoader` reads the pod of a record whose pod isn't in memory: recovery runs on the database thread, where `pod` can't.
+// The copy of each record that has large data is put in `copies` under that record's rowid.
+- (iTermEncoderGraphRecord *)deepCopyForRecoveryWithPODLoader:(NSDictionary<NSString *, id> *(^ NS_NOESCAPE)(iTermEncoderGraphRecord *record))podLoader
+                                              largeDataCopies:(NSMutableDictionary<NSNumber *, iTermEncoderGraphRecord *> *)copies;
+// Called on the database thread after a save. Ties each record that has a row, here and below, to `database`, and releases the pods the row reader can decode. `pod` reloads them.
+- (void)evictPersistedPODsWithDatabase:(iTermGraphDatabase *)database;
+// Called on the database thread once the database no longer holds this record's row. A released pod then reads as @{}.
+- (void)detachFromDatabase;
+- (void)detachTreeFromDatabase;  // Also detaches descendants.
 
 - (NSMutableDictionary<iTermTuple<NSString *, NSString *> *, iTermEncoderGraphRecord *> *)index;
 
