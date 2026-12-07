@@ -701,8 +701,10 @@ static NSData *iTermReadProcessTable(NSString **failure) {
     DLog(@"Want working directory of foreground shell under %@ (pgrp %@) - SYNCHRONOUS METHOD!",
          @(rootPid), @(pgrp));
     return [self waitForWorkingDirectory:^(dispatch_queue_t queue, void (^block)(NSString *)) {
+        // Not on the walk queue, where other sessions' walks could outlast this wait.
         [self asyncWorkingDirectoryOfForegroundShellWithRootPid:rootPid
                                          foregroundProcessGroup:pgrp
+                                                      walkQueue:dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0)
                                                           queue:queue
                                                           block:block];
     }];
@@ -754,7 +756,79 @@ static void iTermWalkProcessInit(iTermWalkProcess *process, const struct kinfo_p
     process->name[MAXCOMLEN] = 0;
 }
 
+static char iTermForegroundShellWalkQueueKey;
+
+// Polls from many sessions come in bursts. Their walks run here one at a time and share a table
+// instead of each taking a thread to read their own.
+static dispatch_queue_t iTermForegroundShellWalkQueue(void) {
+    static dispatch_queue_t queue;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        dispatch_queue_attr_t attr = dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL,
+                                                                             QOS_CLASS_USER_INITIATED,
+                                                                             0);
+        queue = dispatch_queue_create("com.iterm2.foreground-shell-walk", attr);
+        dispatch_queue_set_specific(queue, &iTermForegroundShellWalkQueueKey, &iTermForegroundShellWalkQueueKey, NULL);
+    });
+    return queue;
+}
+
+// Walks on the walk queue reuse a table this many seconds old.
+static const NSTimeInterval iTermForegroundShellWalkTableMaxAge = 1.0;
+// Only used on the walk queue. The read time is in CLOCK_MONOTONIC_RAW nanoseconds, which keeps
+// counting while the Mac sleeps. Tests replace the reader and clock.
+static NSData *sCachedWalkTable;
+static uint64_t sCachedWalkTableReadNs;
+static NSData *(^sWalkTableReader)(NSString **failure);
+static uint64_t (^sWalkClock)(void);
+
+// Whether a KERN_PROC_ALL table has a process in group pgid that isn't a zombie.
+static BOOL iTermProcessTableHasGroup(NSData *data, pid_t pgid) {
+    const struct kinfo_proc *procs = data.bytes;
+    const size_t count = data.length / sizeof(struct kinfo_proc);
+    for (size_t i = 0; i < count; i++) {
+        if (procs[i].kp_eproc.e_pgid == pgid && procs[i].kp_proc.p_stat != SZOMB) {
+            return YES;
+        }
+    }
+    return NO;
+}
+
+// A KERN_PROC_ALL table for a walk on the walk queue. A failed read is never reused. Without a
+// live leader the group may have exited since the saved table was read, so read a new one, in
+// which the walk can look for members that are still running.
+static NSData *iTermForegroundShellWalkTable(pid_t pgrp, BOOL hasLiveGroupLeader, NSString **failure) {
+    const uint64_t now = sWalkClock ? sWalkClock() : clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW);
+    if (hasLiveGroupLeader &&
+        sCachedWalkTable &&
+        (double)(now - sCachedWalkTableReadNs) / NSEC_PER_SEC < iTermForegroundShellWalkTableMaxAge) {
+        if (iTermProcessTableHasGroup(sCachedWalkTable, pgrp)) {
+            return sCachedWalkTable;
+        }
+        // The job may have started after the table was read.
+        DLog(@"Process group %@ isn't in the saved table; reading a new one", @(pgrp));
+    }
+    sCachedWalkTable = sWalkTableReader ? sWalkTableReader(failure) : iTermReadProcessTable(failure);
+    sCachedWalkTableReadNs = sCachedWalkTable ? now : 0;
+    return sCachedWalkTable;
+}
+
++ (BOOL)setForegroundShellWalkTableReader:(NSData *(^)(NSString **failure))reader
+                                    clock:(uint64_t (^)(void))clock {
+    if (dispatch_get_specific(&iTermForegroundShellWalkQueueKey)) {
+        return NO;
+    }
+    dispatch_sync(iTermForegroundShellWalkQueue(), ^{
+        sWalkTableReader = [reader copy];
+        sWalkClock = [clock copy];
+        sCachedWalkTable = nil;
+        sCachedWalkTableReadNs = 0;
+    });
+    return YES;
+}
+
 + (pid_t)foregroundShellPidWithRootPid:(pid_t)rootPid foregroundProcessGroup:(pid_t)pgrp {
+    __block BOOL hasLiveGroupLeader = NO;
     return [self foregroundShellPidWithRootPid:rootPid
                         foregroundProcessGroup:pgrp
                                         lookup:^BOOL(pid_t pid, iTermWalkProcess *process) {
@@ -766,12 +840,15 @@ static void iTermWalkProcessInit(iTermWalkProcess *process, const struct kinfo_p
             return NO;
         }
         iTermWalkProcessInit(process, &kp);
+        hasLiveGroupLeader = (process->pgid == pgrp);
         return YES;
     }
                                   processTable:^NSData *{
         const uint64_t start = clock_gettime_nsec_np(CLOCK_UPTIME_RAW);
         NSString *failure = nil;
-        NSData *data = iTermReadProcessTable(&failure);
+        NSData *data = (dispatch_get_specific(&iTermForegroundShellWalkQueueKey) ?
+                        iTermForegroundShellWalkTable(pgrp, hasLiveGroupLeader, &failure) :
+                        iTermReadProcessTable(&failure));
         if (!data) {
             DLog(@"Can't read the process table: %@", failure);
             return nil;
@@ -790,7 +867,7 @@ static void iTermWalkProcessInit(iTermWalkProcess *process, const struct kinfo_p
             }
         }
         table.length = n * sizeof(iTermWalkProcess);
-        DLog(@"Read %@ processes in %@us, copied in %@us",
+        DLog(@"Got %@ processes in %@us, copied in %@us",
              @(count), @((read - start) / 1000), @((clock_gettime_nsec_np(CLOCK_UPTIME_RAW) - read) / 1000));
         return table;
     }
@@ -880,13 +957,26 @@ static void iTermWalkProcessInit(iTermWalkProcess *process, const struct kinfo_p
                                    foregroundProcessGroup:(pid_t)pgrp
                                                     queue:(dispatch_queue_t)queue
                                                     block:(void (^)(NSString *pwd))block {
+    [self asyncWorkingDirectoryOfForegroundShellWithRootPid:rootPid
+                                     foregroundProcessGroup:pgrp
+                                                  walkQueue:iTermForegroundShellWalkQueue()
+                                                      queue:queue
+                                                      block:block];
+}
+
+// Walks on the walk queue share tables. Walks on other queues read their own.
++ (void)asyncWorkingDirectoryOfForegroundShellWithRootPid:(pid_t)rootPid
+                                   foregroundProcessGroup:(pid_t)pgrp
+                                                walkQueue:(dispatch_queue_t)walkQueue
+                                                    queue:(dispatch_queue_t)queue
+                                                    block:(void (^)(NSString *pwd))block {
     if (pgrp <= 0) {
         DLog(@"No foreground process group; reading the root %@", @(rootPid));
         [self asyncWorkingDirectoryOfProcess:rootPid queue:queue block:block];
         return;
     }
     // The walk is a few sysctls, which needn't run on the main thread.
-    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+    dispatch_async(walkQueue, ^{
         const pid_t pid = [self foregroundShellPidWithRootPid:rootPid foregroundProcessGroup:pgrp];
         if (pid <= 0) {
             dispatch_async(queue, ^{
