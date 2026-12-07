@@ -112,6 +112,13 @@ static NSMutableArray *visibleToast;
                                                      defer:NO
                                                    screen:screen];
     [panel setOpaque:NO];
+    // A panel hides when iTerm2 deactivates and comes back when it activates. Let
+    // the toast join every Space so coming back never switches to the Space it was
+    // shown on, and keep it out of Exposé and window cycling, like CompanionToast.
+    panel.collectionBehavior = (NSWindowCollectionBehaviorCanJoinAllSpaces |
+                                NSWindowCollectionBehaviorFullScreenAuxiliary |
+                                NSWindowCollectionBehaviorStationary |
+                                NSWindowCollectionBehaviorIgnoresCycle);
     NSRect windowRect;
     if (center) {
         windowRect = NSMakeRect(screenCoordinate.x - windowWidth / 2,
