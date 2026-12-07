@@ -6,8 +6,8 @@
 //
 
 // A ready-made starting point for a manually-configured AI model that points at
-// a third-party, OpenAI-compatible gateway (OpenRouter, AI/ML API, Ollama,
-// z.ai, Qwen, MiniMax, ...). Unlike the per-model presets sourced from the catalog
+// a third-party, OpenAI-compatible gateway (OpenRouter, AI/ML API, WorldRouter,
+// Ollama, z.ai, Qwen, MiniMax, ...). Unlike the per-model presets sourced from the catalog
 // (AIMetadata.presetModels), a provider preset does NOT name a specific model:
 // it fills in the endpoint URL, the API dialect, and the capability checkboxes,
 // then leaves the model-name field for the user to type (guided by a
@@ -112,6 +112,10 @@ extension AIMetadata {
                 name: "AI/ML API",
                 url: "https://api.aimlapi.com/v1/chat/completions",
                 placeholderModelName: "openai/gpt-4.1-mini"),
+            AIProviderPreset(
+                name: "WorldRouter",
+                url: "https://inference-api.worldrouter.ai/v1/chat/completions",
+                placeholderModelName: "claude-sonnet-4-6:value-lite"),
             AIProviderPreset(
                 name: "z.ai (GLM)",
                 url: "https://api.z.ai/api/paas/v4/chat/completions",
