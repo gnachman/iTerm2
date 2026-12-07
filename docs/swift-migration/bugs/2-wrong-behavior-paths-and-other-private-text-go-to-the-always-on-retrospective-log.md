@@ -14,7 +14,7 @@ What follows is what is left.
 - `sources/Settings/Profiles/ITAddressBookMgr.m` 872 (the computed login command, which includes the account name; it is logged on ordinary session launches, so it is the most frequently hit site left), 897 (the text being finished, which can be a command or a path).
 - `sources/Settings/SecureUserDefaults.swift` 557, 624, 628 and 639 (the paths of the secure settings files and their attributes, which include the owner's user name).
 - `sources/Settings/iTermRemotePreferences.m` 265 (the URL settings are loaded from), 375 and 597 (the path settings are loaded from and saved to).
-- `sources/Settings/iTermColorPresets.m` 33 (the path of an imported preset file), 115 (a preset's name and colors).
+- `sources/Settings/iTermColorPresets.m` 34 (the path of an imported preset file), 116 (a preset's name and colors); lines of 2026-12-08, moved by one by the import the NSString(CommonAdditions) port added.
 - `sources/Settings/NerdFontInstaller.swift` 166 (download and destination paths), 224 (a font file name).
 - `sources/Settings/ProfilesGeneralPreferencesViewController.m` 557 (the URL of an icon).
 - `sources/Settings/TriggerController.m` 1282 (an invalid trigger's dictionary, with its regular expression and parameter text).
@@ -25,4 +25,4 @@ What follows is what is left.
 
 **Found:** 2026-12-03, by the reviewer of the day's fix that keeps directories, hosts and users out of the retrospective log; swept on 2026-12-04 and 2026-12-05.
 
-**Checked against the tree:** 2026-12-05, by reading every `RLog` call in `sources/`.
+**Checked against the tree:** 2026-12-05, by reading every `RLog` call in `sources/`. On 2026-12-08, after the night's closing checks, the two `sources/Settings/` files changed since then were read again: `iTermColorPresets.m` (lines moved, sites unchanged) and `TriggerController.m` (the site is still at 1282).

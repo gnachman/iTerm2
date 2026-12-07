@@ -577,7 +577,9 @@ rejected" section.
   a new tool or Phase 0 item is its own `tool` commit
   ([README.md §5](README.md), "Where commits go").
 - The message says what changed and why. Every commit but the session's
-  document commit ends with the trailer `Swift-Port: <unit> kind=<kind>`. An oversized port also carries
+  document commit ends with the trailer `Swift-Port: <unit> kind=<kind>`. A
+  commit that ports more than one unit carries one such line for each unit
+  (the owner, 2026-12-08), so that a search for any of them finds it. An oversized port also carries
   `Oversize-Port: <function>, <lines>`
   ([large-code.md §2](large-code.md)).
 - Follow the owner's rules for commit messages: no em dashes, and no

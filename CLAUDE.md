@@ -47,6 +47,7 @@
 - Do not use an SF Symbols name as a string literal. Get it using SFSymbolGetString in Objective C or the SFSymbol enum in Swift.
 - Don't use sleep to solve concurrency problems.
 - Tests should not be flaky. Don't write tests that will fail if the system is slower than usual.
+- Before pushing, run the whole test suite under the nullability sanitizer with `tools/swift_migration/sanitizer_tests.sh nullability --parallel` and do not push until it ends with `Verdict: PASS`. Fix every report in the code or in the declaration (make it `nullable` if nil is a legitimate value, otherwise stop nil from getting there). Don't suppress a report or add it to the baseline.
 - Write new classes in Swift unless there is a very good reason not to.
 - Avoid adding new Objective C code. Prefer to put code in a Swift extension, even if one does not already exist. This applies to newly added code as well as when a function is extracted in a refactor.
 - A new @synchronized must lock on self, a class object, or ITNonnilLock(expr) from DebugLogging.h, because @synchronized(nil) silently locks nothing. The pre-commit hook (enable with make install-hooks) enforces this with tools/check_nonnil_locks.py; for a lock that is meant to be nil, add // nonnil-lock-ok: <reason> on the @synchronized line.

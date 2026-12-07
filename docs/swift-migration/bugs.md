@@ -1735,6 +1735,35 @@ Fixed: `-[iTermTip attributedString]`, whose only caller is the tip window's Sha
   decisions.md (a behavior-keeping guard for the SDK call, likely
   `sdk-claim`), adds a row to nullability-triage.tsv, and runs the
   combined check again.
+- **Recurred 2026-12-08, with fifteen more locations:** the combined run
+  of 2026-12-08 on 1ce0f0afb, before anything landed that night
+  (`<lanes>/lane-3/tmp/sanitizers/runs/combined-20261208-000327`, log
+  `tmp/closing-combined-20261208.log` in the night clone): tests PASS,
+  nullability FAIL with 19 reports at 16 locations (the baseline has no
+  entries), integer informational (17 reports at 14 locations). Besides
+  `iTermSessionFactory.m:282` (2 processes): `ModernTests/PTYMouseHandlerScrollWheelDispositionTests.m`
+  210 to 213 (`setUp`), `ModernTests/PTYTextViewAlternateScrollVerticalOnlyTests.m:131`,
+  `iTermTextDrawingHelper.m:1183` (`drawStripesInRect:virtualOffset:`),
+  `iTermVariables.m:381` and `:420` (2 processes each),
+  `iTermMetalCellRenderer.m:31`, `iTermMetalFrameData.m:534`
+  (`cellConfiguration`), `PTYSession.m:25792` (null return from
+  `statusBarDefaultTextColor`), `PTYSession.m:3992` (a block in
+  `startProgram:...`), `iTermStatusBarViewController.m:351` (null return
+  from `statusBarComponentDefaultTextColor`), `PseudoTerminal.m:11762`
+  (`resolveDroppedTabGroupMembership:insideGroupWithID:`) and
+  `iTermTheme.m:214`. The tree had only the owner's commits since
+  2026-12-03, so none is a migration unit's; most arrived with code or
+  tests added between 2026-12-04 and 2026-12-07. Not triaged tonight: the
+  usage margin (42% against a ceiling of 42.9%) left no room for the
+  triage's reviewed changes. This run is also the night's nullability
+  baseline: a unit landed tonight is judged only on reports not in this
+  list.
+- **Second run 2026-12-08:** the combined run over the night's two ports
+  (52205ecbc, `<lanes>/lane-3/tmp/sanitizers/runs/combined-20261208-023446`,
+  log `tmp/closing-combined-20261208-2.log`): tests PASS; nullability 13
+  locations, every one also in the first run (the two null returns from
+  the status bar text color and `iTermTheme.m:214` were not reached this
+  time); no new location.
 - **Found:** 2026-12-03, the night's closing checks.
 
 ## A thread sanitizer report outside the baseline in the thread run of 2026-12-03
@@ -1759,7 +1788,38 @@ Fixed: `-[iTermTip attributedString]`, whose only caller is the tip window's Sha
   The next session triages the race (thread-baseline.md: a baseline entry
   with the reason, or a fix commit, for example making `ready` atomic or
   reading it under the gateway's lock), then runs the thread check again.
+- **Not seen 2026-12-08:** the thread run of 2026-12-08 on 1ce0f0afb
+  (`<lanes>/lane-3/tmp/sanitizers/runs/thread-20261208-002732`, log
+  `tmp/closing-thread-20261208.log`) had no report outside the baseline
+  (3 reports accepted by entries 2.1 and 2.3). The race is still in the
+  code; an interleaving reaches it only sometimes.
 - **Found:** 2026-12-03, the night's closing checks.
+
+## `KittyGraphicsReplyTests.testPNGLargerThanKittysLimitIsRefused` failed in the thread run of 2026-12-08
+
+- **Where:** the closing checks' thread run of 2026-12-08 on 1ce0f0afb
+  (`<lanes>/lane-3/tmp/sanitizers/runs/thread-20261208-002732`, log
+  `tmp/closing-thread-20261208.log`, line 38871): 16,764 tests, 1 failed,
+  718 skipped. The third image of the test, which should decode, got
+  `EBADPNG:Invalid PNG data` instead of `OK`. Just before, the system
+  logged that the `NSXPCConnection` to `com.iterm2.sandboxed-worker`
+  caught an exception while decoding the reply to
+  `decodeImageFromData:withReply:` and called the failure block.
+- **Not the night's change:** nothing had landed that night; the tree held
+  only the owner's commits. The same test passed in that night's combined
+  run (address sanitizer), so it failed only under the thread sanitizer,
+  where the sandboxed worker's reply could not be decoded.
+- **Failed again 2026-12-08:** in the night's second thread run, on
+  52205ecbc after two trivial ports that do not touch kitty images or the
+  sandboxed worker (`<lanes>/lane-3/tmp/sanitizers/runs/thread-20261208-025153`,
+  log `tmp/closing-thread-20261208-2.log`), the same test failed the same
+  way. Two of two thread runs, so it looks deterministic under the thread
+  sanitizer rather than flaky.
+- **Meanwhile:** not disabled (it is not flaky by test-speed.md section 3,
+  and it passes in the plain and combined runs). If it fails again under the thread sanitizer,
+  run the class alone under `sanitizer_tests.sh thread KittyGraphicsReplyTests`
+  and look at what the exception says about the reply's decoding.
+- **Found:** 2026-12-08, the night's closing checks.
 
 ## The cursor outline advanced setting works only in the legacy renderer, left as it is 2026-12-04
 
@@ -1921,3 +1981,83 @@ Fixed: `-[iTermTip attributedString]`, whose only caller is the tip window's Sha
   [bugs/2-wrong-behavior-change-profile-key-binding-keeps-the-old-profiles-name.md](bugs/2-wrong-behavior-change-profile-key-binding-keeps-the-old-profiles-name.md).
 - **Found:** 2026-12-03, while fixing the same behavior in Open Quickly's
   Change Profile.
+
+## `pbxproj_swap.py` cannot add a Swift file for a port that keeps its `.m`, noted 2026-12-08
+
+- **Where:** `tools/swift_migration/pbxproj_swap.py` has two modes: replace
+  a `.m` (and its `.h`) with a `.swift`, and move a `.m` between targets.
+  The port of `iTermThemeFrame, NSWindow(iTermWindow)` (7f6e75364) moved
+  two classes out of `sources/TerminalView/PTYWindow.m`, which must stay
+  for its `#include "iTermWindowImpl.m"` blocks and constants. No tool the
+  rules allow could add a new `.swift` to the iTerm2SharedARC target
+  (README.md section 5 forbids `add_file_to_xcodeproj.rb` for migration
+  work, and the project file is not edited by hand).
+- **What was done:** the Swift was appended to an existing file in the
+  same target, `sources/TerminalView/iTermWindowBorderView.swift`, which
+  is not named for the unit. `swift_lints.py --staged` linted the ported
+  lines there (0 findings), but tree-mode lints skip files that are not
+  migration files, so later lint runs will not see this code.
+- **Wanted:** an add mode for `pbxproj_swap.py` (a `tool` commit through
+  the loop), after which the block can move to its own file,
+  `sources/TerminalView/iTermThemeFrame.swift`.
+- **Found:** 2026-12-08, by the unit's author and reviewer.
+
+## `compare_runtime_snapshots.sh` fails on `-[NSString isNumeric]`, a duplicate outside the unit present identically in both snapshots, noted 2026-12-08
+
+- **Where:** `tools/swift_migration/compare_runtime_snapshots.sh`. It
+  ignores a duplicate selector only when every definition is in a system
+  image. The owner's rule (2026-11-25, lifecycle.md section 3, trivial
+  path step 3) is broader: a duplicate that is present identically in both
+  snapshots and is not in the unit's own code is ignored.
+- **Evidence:** in the port of `NSString(CommonAdditions)` on 2026-12-08
+  the before and after snapshots of `NSString` are byte-identical (`cmp`),
+  and the only failing entry is `DUPLICATE instance-method -isNumeric
+  count=2`, from `-[NSString(iTerm) isNumeric]` in
+  `sources/Categories/NSStringITerm.m` (not the unit) and from the system
+  framework FMCore. The same failure comes from comparing the before
+  snapshot with itself. Logs: `tmp/commonadditions/` in the night clone
+  (`snapshot-before.txt`, `snapshot-after.txt`, `compare.txt`). So any unit
+  that snapshots `NSString` fails the comparison through no fault of its
+  own. The unit was committed with this recorded (workflow.md section 2).
+- **Also, possibly a bug in the app (unconfirmed):** two implementations
+  of `-isNumeric` on `NSString` means which one runs is undefined. Whether
+  FMCore is loaded in the running app, and whether its `isNumeric` answers
+  differently from the app's (callers include the window-identifier check
+  in `iTermAPIHelper.m` and the Python version parsing in
+  `iTermAPIScriptLauncher.m`), has not been checked.
+- **Wanted:** the comparison applies the owner's rule as stated (a `tool`
+  commit through the loop).
+- **Found:** 2026-12-08, by the author of the NSString(CommonAdditions) port.
+
+## `swift_interface.py check --rev` cannot build the old side when the range deletes a header, noted 2026-12-08
+
+- **Where:** `tools/swift_migration/swift_interface.py check --rev
+  1ce0f0afb`, run in the night clone on 2026-12-08 at 52205ecbc (log
+  `tmp/closing-swift-interface-20261208.log`). The worktree snapshot
+  built (110,838 declarations); the REV side did not: its copy of
+  `sources/Categories/NSStringITerm.h` at REV imports
+  `NSString+CommonAdditions.h`, which the port 52205ecbc deleted, and the
+  tool materializes only the files that differ in its `rev-files/` tree,
+  not files that no longer exist, so the compiler reported
+  `'NSString+CommonAdditions.h' file not found` and the snapshot was
+  INCOMPLETE (exit 3).
+- **Not the unit's:** the header exists at REV; the tool did not provide
+  it. Any port that deletes a header still imported at REV will hit this.
+- **Wanted:** the REV side also materializes files deleted since REV (a
+  `tool` commit through the loop).
+- **Found:** 2026-12-08, the night's closing checks.
+
+## `swift_ast_lints.py --staged` cannot use the main checkout's capture from a lane, noted 2026-12-08
+
+- **Where:** `tools/swift_migration/swift_ast_lints.py`. A lane has no
+  compile-command capture, and passing the main checkout's
+  `--fragments <main>/tmp/codedb/cdb-fragments` leaves the result
+  INCOMPLETE, because the capture's module file lists name main-checkout
+  paths, so the lane's files are "not in the file list of any captured
+  module". The author of the iTermThemeFrame lint fix on 2026-12-08 got a
+  clean, complete run only from a copy of the capture with its source
+  paths rewritten to the lane.
+- **Effect:** authors cannot run the AST lint early in a lane without that
+  workaround; the orchestrator's run in its own checkout is unaffected.
+- **Wanted:** a `--path-map FROM=TO` option, or a documented lane recipe.
+- **Found:** 2026-12-08.

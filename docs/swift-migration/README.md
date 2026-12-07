@@ -321,6 +321,7 @@ pending.**
 Every migration commit is exactly one of these kinds, except the session's
 document commit below. The commit message ends with a trailer naming the
 unit and the kind, for example `Swift-Port: iTermFooController kind=port`.
+A commit that ports more than one unit has one trailer line for each.
 
 | Kind | What it may change | Behavior change allowed |
 |---|---|---|

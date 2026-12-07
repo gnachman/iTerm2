@@ -209,6 +209,33 @@ Things only the owner can do, noted on 2026-11-20 at his request.
 
 ## Needs a decision
 
+### Q38. The integer helpers in a file that pidinfo also compiles (2026-12-08)
+
+- **Added:** 2026-12-08, by the night's orchestrator, from the closing
+  lints over the `NSString(CommonAdditions)` port (52205ecbc).
+- **What:** `swift_ast_lints.py 52205ecbc` reports two plain `-` on `Int` in
+  `sources/Common/NSString+CommonAdditions.swift` (lines 37 and 56:
+  `length - 2` after `length < 2` returns, and `length - count` after the
+  count is known to be in `1..<length`). translation-rules.md §1 classes
+  them as bounded by argument, so they take `it_subtract`. But the file is
+  also compiled into the `pidinfo` helper, and `it_subtract` lives in
+  `sources/Infrastructure/SwiftMigrationHelpers.swift`, which only
+  iTerm2SharedARC compiles. Adding that file to pidinfo is a project-file
+  change no migration tool makes (`pbxproj_swap.py` replaces or moves a
+  file; it does not add one to a second target).
+- **Options:** (a) let `pbxproj_swap.py` gain a mode that adds an existing
+  file to another target, then add the helpers to pidinfo (a `tool` commit,
+  then a fix commit of the unit); (b) allow a minimal hand edit of the
+  project file for this; (c) accept these two sites with a
+  `// bounded-by-type:` comment, though the bound is the function's own
+  guard, not the type.
+- **Answered 2026-12-08:** “you can use regular arithmetic operators if you
+  know they can be used safely”. Recorded in decisions.md and
+  translation-rules.md §1. Still to do: a fix commit that adds the
+  `// bounded-by-guard:` comment at the two sites, and a `tool` commit that
+  teaches `swift_ast_lints.py` the comment. The unit stays landed, closing
+  checks pending, until both are in.
+
 ### Q37. Questions left by the day's bug fixes (2026-12-05)
 
 - **Added:** 2026-12-05, by the orchestrator's housekeeping after the day
@@ -1645,7 +1672,33 @@ patch is.
 A rule in the process files that an agent believes is wrong or missing, with
 the evidence. Nothing changes until the owner agrees.
 
-None.
+### R8. Two additions to the trivial conditions and one to translation-rules.md §4 (2026-12-08)
+
+- **Added:** 2026-12-08, by the orchestrator, from the author of the
+  `NSString(CommonAdditions)` port.
+- **Evidence:** `NSString(CommonAdditions)` printed trivial, but its `.m`
+  was compiled in two targets, one of them (`pidinfo`) with no bridging
+  header, so the Swift had to be `public` for `pidinfo-Swift.h` to list it
+  and two shared callers needed a conditional import of the generated
+  header. Its header was also re-exported through `NSStringITerm.h`, which
+  is in the bridging header, to a caller under the reserved
+  `sources/Settings/` (`iTermColorPresets.m`), which needed an added import
+  (allowed by reserved.md as forced by the port). The author stopped,
+  reported, and finished on the orchestrator's choice; it cost about 45
+  extra minutes. Separately, the author observed that NSString
+  `-hasPrefix:` compares literally for a string made by Foundation but by
+  canonical equivalence for a native Swift string bridged to NSString
+  (U+2329 against U+3008), so a Swift body keeps both behaviors only by
+  calling the method on the receiver as NSString.
+- **Proposed:** (1) `qualify_unit.py` reports, as a MANUAL or a note on the
+  trivial path, a unit whose `.m` is compiled in more than one target or in
+  a target with no bridging header; (2) it reports a unit whose header is
+  imported, directly or through another header, by a file under a reserved
+  prefix; (3) translation-rules.md §4, “Categories on `NSString`”, gains
+  the sentence about `-hasPrefix:` and `-hasSuffix:` above.
+- **Answered 2026-12-08:** yes to all three. Part 3 is in
+  translation-rules.md §4. Parts 1 and 2 are a `tool` commit to
+  `qualify_unit.py`, still to do.
 
 ## Hot paths
 

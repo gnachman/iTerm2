@@ -140,7 +140,7 @@ is a row in the dossier's arithmetic table that the reviewer checks.
 | Class | When | What to write |
 |---|---|---|
 | Bounded by type | Overflow cannot happen whatever the values: for example the sum of two `Int32` values computed in `Int64` | The plain operator, with a `// bounded-by-type:` comment. The reviewer checks the reasoning |
-| Bounded by argument | The operands are limited by a fact about the program: a loop index below a count, a column below the grid width | The helper, because the argument may be wrong: a plain operator would then trap in release where C wrapped, and the helper finds it in development. Plain operators are allowed here only in hot code, with the bound asserted outside the loop, and each such site is listed in the dossier |
+| Bounded by argument | The operands are limited by a fact about the program: a loop index below a count, a column below the grid width | The helper, because the argument may be wrong: a plain operator would then trap in release where C wrapped, and the helper finds it in development. Plain operators are allowed here only in hot code, with the bound asserted outside the loop, and each such site is listed in the dossier. Since 2026-12-08 a plain operator is also allowed where a guard or an early return just above the site, in the same function, makes overflow impossible (for example `length - 2` after `length < 2` has returned), with a `// bounded-by-guard:` comment naming the guard. The reviewer checks the reasoning (the owner, 2026-12-08: “you can use regular arithmetic operators if you know they can be used safely”) |
 | Intended wrap | The C relies on wrapping or truncating | The wrapping operator or `init(truncatingIfNeeded:)`, with the comment above |
 | Possible overflow | Anything else | The helper |
 | Widen | The value should never have been 32 bits | Stage two. In stage one pick one of the rows above and log it |
@@ -254,6 +254,22 @@ Switching to the Swift type is a stage-two change with its own tests.
   port: “The idiomatic port would be identifier == "en_US". Is there a good
   reason to call isEqual(to:)?” There was none).
 - **Ordering.** `compare:` and Swift `<` do not sort the same way.
+- **Categories on `NSString`.** Port one as an `@objc extension NSString`,
+  not as an extension of `String`, so that Objective-C callers keep the
+  methods and the receiver is not bridged. Inside, keep working on
+  `NSString`: do not move a method's body to `String` APIs because it reads
+  better. For every method, the author's notes and the reviewer's check say
+  what it does with UTF-16 units against grapheme clusters, with lone
+  surrogates, with precomposed against decomposed text in comparisons and
+  searches, with `NSRange` and `NSNotFound`, with the empty string, and
+  whether an argument or a result can be nil. This holds on the trivial path
+  too (the owner, 2026-12-07: “Take care with NSString categories. Swift's
+  strings are quite different from ObjC's.”). `-hasPrefix:` and
+  `-hasSuffix:` compare literally for a string made by Foundation but by
+  canonical equivalence for a native Swift string bridged to `NSString`
+  (U+2329 against U+3008), so a Swift body keeps both behaviors only by
+  calling them on the receiver as `NSString` (found by the port of
+  `NSString(CommonAdditions)`; the owner agreed on 2026-12-08).
 - **`NSURL`.** Keep `NSURL` in stage one. `URL` differs in parsing, in what it
   rejects, in bridging of file reference URLs, and in which properties are
   cached. Any switch is a stage-two change that needs tests with the URLs the
