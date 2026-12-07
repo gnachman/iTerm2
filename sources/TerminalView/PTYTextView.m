@@ -763,6 +763,11 @@ const CGFloat PTYTextViewMarginClickGraceWidth = 2.0;
         return YES;
     }
     if ([_keyboardHandler performKeyEquivalent:theEvent inputContext:self.inputContext]) {
+        // AppKit does not call -keyDown: for an event that this method takes, so
+        // the mouse handler hears about the key press here instead. It needs arrow
+        // keys to decide whether the session should offer to make the scroll wheel
+        // send arrow keys.
+        [_mouseHandler keyDownTakenAsKeyEquivalent:theEvent];
         return YES;
     }
 

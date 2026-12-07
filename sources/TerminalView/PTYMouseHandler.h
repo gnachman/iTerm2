@@ -217,6 +217,11 @@ NS_DESIGNATED_INITIALIZER;
 - (void)performBlockWithThreeTouches:(void (^)(void))block;
 - (BOOL)threeFingerTap:(NSEvent *)ev;
 - (void)keyDown:(NSEvent *)event;
+// Tells the handler about a key press that the text view took as a key
+// equivalent, which AppKit therefore never sends to -keyDown:. Only the
+// inference of an attempt to scroll in the alternate screen with the scroll
+// wheel hears about it; nothing else that -keyDown: updates is changed.
+- (void)keyDownTakenAsKeyEquivalent:(NSEvent *)event;
 // Tells the handler that the terminal entered or left the alternate screen.
 - (void)softAlternateScreenModeDidChangeTo:(BOOL)enabled;
 - (void)selectionScrollWillStart;
