@@ -94,4 +94,34 @@ final class AIProviderPresetTests: XCTestCase {
                            .placeholder(.unrecognizedHost), "\(vendor)")
         }
     }
+
+    // Atlara is an OpenAI-compatible API: it must post Chat Completions over
+    // HTTPS to its own host, and its model list must be found beside it.
+    func test_atlaraPreset_targetsItsOwnHostWithChatCompletions() throws {
+        let p = try preset(named: "Atlara")
+        let url = try XCTUnwrap(URL(string: p.url))
+        XCTAssertEqual(url.scheme, "https")
+        XCTAssertEqual(url.host, "api.atlara.ai")
+        XCTAssertEqual(url.path, "/v1/chat/completions")
+        XCTAssertEqual(p.api, .chatCompletions)
+        XCTAssertFalse(p.dynamicModels)
+        XCTAssertTrue(p.functionCalling)
+        XCTAssertTrue(p.streaming)
+        XCTAssertFalse(p.placeholderModelName.isEmpty)
+        XCTAssertEqual(AIModelListDiscovery.modelsURL(fromEndpoint: p.url, api: p.api)?.absoluteString,
+                       "https://api.atlara.ai/v1/models")
+    }
+
+    // Choosing the Atlara preset must not route a first-party vendor's stored
+    // key to it: under Automatic every vendor key is withheld at this host.
+    func test_atlaraPreset_automaticSendsNoVendorKey() throws {
+        let p = try preset(named: "Atlara")
+        for vendor in AIModelCredential.selectableVendors {
+            XCTAssertEqual(AITermController.apiKeyPolicy(url: p.url,
+                                                         api: p.api,
+                                                         credential: .automatic,
+                                                         keyVendor: vendor),
+                           .placeholder(.unrecognizedHost), "\(vendor)")
+        }
+    }
 }
