@@ -143,7 +143,9 @@
     [super reloadProfile];
     NSString *selectedGuid = [self.delegate profilePreferencesCurrentProfile][KEY_GUID];
     _triggerWindowController.guid = selectedGuid;
-    self.smartSelectionWindowController.guid = selectedGuid;
+    // Not the getter, which would make the controller and load its nib. editSmartSelection: gives
+    // a new one the guid.
+    _smartSelectionWindowController.guid = selectedGuid;
     _semanticHistoryPrefController.guid = selectedGuid;
     [_boundHostsTableView reloadData];
     if (self.profileType == ProfileTypeBrowser) {

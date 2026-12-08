@@ -9560,7 +9560,8 @@ typedef struct {
             _metalUnavailableReason = iTermMetalUnavailableReasonContextAllocationFailure;
         }
     }
-    DLog(@"_metalUnavailableReason = %@", iTermMetalUnavailableReasonDescription(_metalUnavailableReason));
+    // The value, not its description, which can load the Settings window to name a setting.
+    DLog(@"_metalUnavailableReason = %@", @(_metalUnavailableReason));
     [self.sessions enumerateObjectsUsingBlock:^(PTYSession * _Nonnull obj, NSUInteger idx, BOOL * _Nonnull stop) {
         obj.useMetal = useMetal && [nonHiddenSessions containsObject:obj];
     }];

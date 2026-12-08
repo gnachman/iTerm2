@@ -431,7 +431,7 @@ enum StatusBarConfiguration {
         }
         // Edits are written as they're made, so say now if they'll be lost. The sheet opens after
         // the warning is answered.
-        ProfileDynamicWarning.showIfNeeded(for: profile, window: window)
+        ProfileDynamicWarning.showIfNeeded(for: profile, model: page.profileModel, window: window)
         DispatchQueue.main.async { [weak context] in
             guard let context, current == nil else {
                 return

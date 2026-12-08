@@ -35,6 +35,15 @@ final class SettingsPathTests: XCTestCase {
         XCTAssertEqual(SettingsPath.string(for: .setting("NoSuchSetting"), in: .new), "Settings")
     }
 
+    /// Text that may never be shown (a log line) doesn't load the classic panel to name a place:
+    /// it uses the new window's names until the panel is loaded.
+    func testPathWithoutLoadingLeavesTheClassicPanelUnloaded() {
+        let panel = PreferencePanel(profileModel: SettingsTestPanel.makeProfileModel(), editCurrentSessionMode: false)
+        XCTAssertEqual(SettingsPath.string(for: .setting(kPreferenceKeyUseMetal), in: .classicIfLoaded(panel)),
+                       "Settings › General › Performance › GPU rendering")
+        XCTAssertFalse(panel.isWindowLoaded)
+    }
+
     /// The classic window's names: its pane, tabs and the control's name in its search index.
     func testClassicPaths() {
         SettingsTestPanel.withPanel(profileModel: SettingsTestPanel.makeProfileModel()) { panel in

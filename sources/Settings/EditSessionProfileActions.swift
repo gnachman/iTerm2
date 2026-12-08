@@ -120,7 +120,7 @@ final class EditSessionProfileActions: NSObject {
         }
         DLog("Copy session profile \(sessionProfile[KEY_GUID] ?? "nil") to \(guid)")
         // Edits to a dynamic profile that iTerm2 can't write back are lost when it's reloaded.
-        ProfileDynamicWarning.showIfNeeded(for: destination, window: window)
+        ProfileDynamicWarning.showIfNeeded(for: destination, model: model, window: window)
         model.setBookmark(profile(copying: sessionProfile, to: destination), withGuid: guid)
         NotificationCenter.default.post(name: NSNotification.Name(kReloadAllProfiles), object: nil)
         iTermUserDefaults.userDefaults().set(model.rawData, forKey: "New Bookmarks")

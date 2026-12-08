@@ -69,7 +69,7 @@ final class SettingsPageViewController: NSViewController {
     /// An edit to a dynamic profile that iTerm2 can't write back is lost when the profile is
     /// reloaded, so say so (after the change, as the classic window does).
     private func warnIfDynamicSoon() {
-        guard !dynamicWarningPending, profileModel !== ProfileModel.sessionsInstance() else {
+        guard !dynamicWarningPending else {
             return
         }
         dynamicWarningPending = true
@@ -79,7 +79,7 @@ final class SettingsPageViewController: NSViewController {
             }
             self.dynamicWarningPending = false
             if let profile = self.profile {
-                ProfileDynamicWarning.showIfNeeded(for: profile, window: self.view.window)
+                ProfileDynamicWarning.showIfNeeded(for: profile, model: self.profileModel, window: self.view.window)
             }
         }
     }

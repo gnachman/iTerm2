@@ -874,7 +874,7 @@ andEditComponentWithIdentifier:(NSString *)identifier
     if (!profile) {
         return;
     }
-    [iTermProfileDynamicWarning showIfNeededForProfile:profile window:self.view.window];
+    [iTermProfileDynamicWarning showIfNeededForProfile:profile model:[self profilePreferencesCurrentModel] window:self.view.window];
 }
 
 #pragma mark - ProfilesGeneralPreferencesViewControllerDelegate

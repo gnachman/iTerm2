@@ -664,6 +664,10 @@ typedef enum {
     return keys;
 }
 
+- (void)pointerPrefsDidChangeNotification:(NSNotification *)notification {
+    [self pointerPrefsDidChange];
+}
+
 - (void)pointerPrefsDidChange {
     [tableView_ reloadData];
     self.hasSelection = [tableView_ numberOfSelectedRows] > 0;
@@ -702,13 +706,12 @@ typedef enum {
     }
     _setUp = YES;
     // The bindings can change in another window's table: this one mustn't keep rows that are gone.
-    __weak __typeof(self) weakSelf = self;
-    [[NSNotificationCenter defaultCenter] addObserverForName:kPointerPrefsChangedNotification
-                                                      object:nil
-                                                       queue:[NSOperationQueue mainQueue]
-                                                  usingBlock:^(NSNotification * _Nonnull note) {
-        [weakSelf pointerPrefsDidChange];
-    }];
+    // A selector observer, which goes away with this controller (a block observer would stay
+    // registered).
+    [[NSNotificationCenter defaultCenter] addObserver:self
+                                             selector:@selector(pointerPrefsDidChangeNotification:)
+                                                 name:kPointerPrefsChangedNotification
+                                               object:nil];
     [tableView_ setDoubleAction:@selector(tableViewRowDoubleClicked:)];
     [tableView_ setTarget:self];
     NSArray *actions = [[[PointerPrefsController localizedActionMap] allValues] sortedArrayUsingSelector:@selector(localizedCaseInsensitiveCompare:)];

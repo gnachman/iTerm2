@@ -31,8 +31,18 @@ enum SettingsPath {
         /// The classic window, from its panel (which is loaded to find the names).
         case classic(PreferencePanel)
 
+        /// The classic window's names if its panel is loaded already, and otherwise the new
+        /// window's.
+        case classicIfLoaded(PreferencePanel)
+
         static var current: Window {
             iTermAdvancedSettingsModel.useNewSettingsWindow() ? .new : .classic(PreferencePanel.sharedInstance())
+        }
+
+        /// Like `current`, but never loads the classic panel (its whole nib), for text that may
+        /// never be shown, such as a log line.
+        static var currentWithoutLoading: Window {
+            iTermAdvancedSettingsModel.useNewSettingsWindow() ? .new : .classicIfLoaded(PreferencePanel.sharedInstance())
         }
     }
 
@@ -54,6 +64,8 @@ enum SettingsPath {
             return newComponents(for: location)
         case .classic(let panel):
             return classicComponents(for: location, panel: panel) ?? newComponents(for: location)
+        case .classicIfLoaded(let panel):
+            return components(for: location, in: panel.isWindowLoaded ? .classic(panel) : .new)
         }
     }
 

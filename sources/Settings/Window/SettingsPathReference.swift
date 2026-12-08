@@ -146,6 +146,12 @@ enum SettingsPathReference: Int, CaseIterable {
         SettingsPath.string(for: location)
     }
 
+    /// The path for text that may never be shown, such as a log line: like `path`, but without
+    /// loading the classic window to find its names.
+    var pathWithoutLoadingSettings: String {
+        SettingsPath.string(for: location, in: .currentWithoutLoading)
+    }
+
     /// The path in the new Settings window, for text on its own pages.
     var pathInNewWindow: String {
         SettingsPath.string(for: location, in: .new)
@@ -179,6 +185,12 @@ extension SettingsPathObjC {
     @objc(pathToReference:)
     static func path(to reference: SettingsPathReference) -> String {
         reference.path
+    }
+
+    /// For text that may never be shown, such as a log line: doesn't load the classic window.
+    @objc(pathWithoutLoadingSettingsToReference:)
+    static func pathWithoutLoadingSettings(to reference: SettingsPathReference) -> String {
+        reference.pathWithoutLoadingSettings
     }
 
     /// An advanced setting's description as shown: with the path to the place in Settings it

@@ -10,9 +10,14 @@ import AppKit
 
 @objc(iTermProfileDynamicWarning)
 final class ProfileDynamicWarning: NSObject {
-    /// Shows the warning if `profile` is a dynamic profile iTerm2 can't write back.
-    @objc(showIfNeededForProfile:window:)
-    static func showIfNeeded(for profile: [AnyHashable: Any], window: NSWindow?) {
+    /// Shows the warning if `profile`, in `model`, is a dynamic profile iTerm2 can't write back.
+    /// A session's own profile (in the sessions model) is a copy that is never reloaded from the
+    /// file, so its edits aren't lost, even though it's still marked dynamic.
+    @objc(showIfNeededForProfile:model:window:)
+    static func showIfNeeded(for profile: [AnyHashable: Any], model: ProfileModel, window: NSWindow?) {
+        guard model !== ProfileModel.sessionsInstance() else {
+            return
+        }
         let dictionary = profile as NSDictionary
         guard let guid = profile[KEY_GUID] as? String,
               dictionary.profileIsDynamic,

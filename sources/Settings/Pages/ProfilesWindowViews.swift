@@ -627,7 +627,7 @@ final class RichTabContentEditing: NSObject {
         }
         // Edits are written as they're made, so say now if they'll be lost. The sheet opens after
         // the warning is answered, as in the classic pane.
-        ProfileDynamicWarning.showIfNeeded(for: profile, window: window)
+        ProfileDynamicWarning.showIfNeeded(for: profile, model: page.profileModel, window: window)
         let editing = RichTabContentEditing(profile: profile, guid: guid, model: page.profileModel, window: window)
         current = editing
         DispatchQueue.main.async {

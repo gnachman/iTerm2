@@ -312,6 +312,7 @@ final class SettingsProfileListViewController: NSViewController, ProfileListView
         }
         buttons.setMenu(actionsMenu, forSegment: Segment.actions.rawValue)
         buttons.setShowsMenuIndicator(true, forSegment: Segment.actions.rawValue)
+        fixSegmentWidths()
 
         func add(_ title: String, _ perform: @escaping (ProfileListActions) -> Void) {
             let item = SettingsMenuItem(title: title) { [weak actions] in
@@ -397,13 +398,35 @@ final class SettingsProfileListViewController: NSViewController, ProfileListView
         guard buttons.window != nil else {
             return
         }
-        var x: CGFloat = 0
-        for i in 0..<Segment.actions.rawValue {
-            x += buttons.width(forSegment: i)
-        }
+        actionsMenu.popUp(positioning: nil, at: actionsMenuLocation, in: buttons)
+    }
+
+    /// Where the actions menu opens, in the buttons' coordinates: below the actions segment.
+    var actionsMenuLocation: NSPoint {
+        // The segments' widths add up to the control's (fixSegmentWidths).
+        let x = (0..<Segment.actions.rawValue).reduce(CGFloat(0)) { $0 + buttons.width(forSegment: $1) }
         // Below the control.
         let y = buttons.isFlipped ? buttons.bounds.maxY + 4 : buttons.bounds.minY - 4
-        actionsMenu.popUp(positioning: nil, at: NSPoint(x: x, y: y), in: buttons)
+        return NSPoint(x: x, y: y)
+    }
+
+    /// Gives each segment the width it autosizes to. An autosized segment's width(forSegment:) is
+    /// 0, which leaves nothing to place the actions menu by. Each width is found from how much the
+    /// control's width changes when that segment is given a known width.
+    private func fixSegmentWidths() {
+        let natural = buttons.intrinsicContentSize.width
+        let known: CGFloat = 100
+        let widths = (0..<buttons.segmentCount).map { segment -> CGFloat in
+            buttons.setWidth(known, forSegment: segment)
+            defer {
+                buttons.setWidth(0, forSegment: segment)
+            }
+            return known - (buttons.intrinsicContentSize.width - natural)
+        }
+        DLog("Profile list segment widths: \(widths)")
+        for (segment, width) in widths.enumerated() {
+            buttons.setWidth(width, forSegment: segment)
+        }
     }
 
     @objc private func tagsToggleClicked(_ sender: Any?) {

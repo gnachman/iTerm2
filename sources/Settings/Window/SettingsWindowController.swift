@@ -1106,6 +1106,8 @@ final class SettingsSidebarViewController: NSViewController, NSOutlineViewDataSo
         if let scrollerStyleObserver {
             NotificationCenter.default.removeObserver(scrollerStyleObserver)
         }
+        // Block observers stay registered until they're removed.
+        keyObservers.forEach { NotificationCenter.default.removeObserver($0) }
     }
 
     /// Where a chevron ends, from the row's trailing edge. With legacy scroll bars, their room
