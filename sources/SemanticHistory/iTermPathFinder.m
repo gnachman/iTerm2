@@ -13,6 +13,11 @@
 #import "NSFileManager+CommonAdditions.h"
 #import "NSStringITerm.h"
 #import "RegexKitLite.h"
+#if ITERM2_SHARED_ARC
+#import "iTerm2SharedARC-Swift.h"
+#else
+#import "pidinfo-Swift.h"
+#endif
 
 static dispatch_queue_t iTermPathFinderQueue(void) {
     static dispatch_queue_t queue;

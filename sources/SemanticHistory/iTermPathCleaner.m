@@ -10,8 +10,12 @@
 #import "DebugLogging.h"
 #import "NSArray+CommonAdditions.h"
 #import "NSFileManager+CommonAdditions.h"
-#import "NSString+CommonAdditions.h"
 #import "RegexKitLite.h"
+#if ITERM2_SHARED_ARC
+#import "iTerm2SharedARC-Swift.h"
+#else
+#import "pidinfo-Swift.h"
+#endif
 
 static dispatch_queue_t iTermPathCleanerQueue(void) {
     static dispatch_queue_t queue;

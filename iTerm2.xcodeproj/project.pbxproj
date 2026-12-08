@@ -3246,9 +3246,8 @@
 		A6A73D4427C7FBFE002E4CCA /* iTermAutoMasterParser.m in Sources */ = {isa = PBXBuildFile; fileRef = A66DB8411CA24E8800233E88 /* iTermAutoMasterParser.m */; };
 		A6A73D4627C803C1002E4CCA /* RegexKitLite.m in Sources */ = {isa = PBXBuildFile; fileRef = 1D85D1DA1306687700A3E998 /* RegexKitLite.m */; settings = {COMPILER_FLAGS = "-fno-objc-arc"; }; };
 		A6A73D4827C8049E002E4CCA /* libicucore.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = A6A73D4727C8049E002E4CCA /* libicucore.tbd */; };
-		A6A73D4B27C80517002E4CCA /* NSString+CommonAdditions.h in Headers */ = {isa = PBXBuildFile; fileRef = A6A73D4927C80517002E4CCA /* NSString+CommonAdditions.h */; };
-		A6A73D4C27C80517002E4CCA /* NSString+CommonAdditions.m in Sources */ = {isa = PBXBuildFile; fileRef = A6A73D4A27C80517002E4CCA /* NSString+CommonAdditions.m */; };
-		A6A73D4D27C80517002E4CCA /* NSString+CommonAdditions.m in Sources */ = {isa = PBXBuildFile; fileRef = A6A73D4A27C80517002E4CCA /* NSString+CommonAdditions.m */; };
+		04B547115598C33199DC079E /* NSString+CommonAdditions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A31CA38C04E6CD79C12B587 /* NSString+CommonAdditions.swift */; };
+		1A3A042430F2F3FAFCAA3585 /* NSString+CommonAdditions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A31CA38C04E6CD79C12B587 /* NSString+CommonAdditions.swift */; };
 		A6A73D4F27C80E6C002E4CCA /* iTermCancelable.m in Sources */ = {isa = PBXBuildFile; fileRef = A6A73D4E27C80E6C002E4CCA /* iTermCancelable.m */; };
 		A6A73D5027C80E6C002E4CCA /* iTermCancelable.m in Sources */ = {isa = PBXBuildFile; fileRef = A6A73D4E27C80E6C002E4CCA /* iTermCancelable.m */; };
 		A6A73D6527CCA408002E4CCA /* DonateViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6A73D6427CCA408002E4CCA /* DonateViewController.swift */; };
@@ -7858,8 +7857,7 @@
 		A6A73D3F27C7FAED002E4CCA /* NSFileManager+CommonAdditions.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = "NSFileManager+CommonAdditions.m"; sourceTree = "<group>"; };
 		A6A73D4527C80206002E4CCA /* iTermCancelable.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermCancelable.h; sourceTree = "<group>"; };
 		A6A73D4727C8049E002E4CCA /* libicucore.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = libicucore.tbd; path = usr/lib/libicucore.tbd; sourceTree = SDKROOT; };
-		A6A73D4927C80517002E4CCA /* NSString+CommonAdditions.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "NSString+CommonAdditions.h"; sourceTree = "<group>"; };
-		A6A73D4A27C80517002E4CCA /* NSString+CommonAdditions.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = "NSString+CommonAdditions.m"; sourceTree = "<group>"; };
+		4A31CA38C04E6CD79C12B587 /* NSString+CommonAdditions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "NSString+CommonAdditions.swift"; sourceTree = "<group>"; };
 		A6A73D4E27C80E6C002E4CCA /* iTermCancelable.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermCancelable.m; sourceTree = "<group>"; };
 		A6A73D6427CCA408002E4CCA /* DonateViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DonateViewController.swift; sourceTree = "<group>"; };
 		A6A7E2292F9EEA1200B391BA /* GitBig.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = GitBig.png; path = images/GitBig.png; sourceTree = "<group>"; };
@@ -11148,8 +11146,7 @@
 				A6A73D3727C7F96C002E4CCA /* NSArray+CommonAdditions.m */,
 				A6A73D3E27C7FAED002E4CCA /* NSFileManager+CommonAdditions.h */,
 				A6A73D3F27C7FAED002E4CCA /* NSFileManager+CommonAdditions.m */,
-				A6A73D4927C80517002E4CCA /* NSString+CommonAdditions.h */,
-				A6A73D4A27C80517002E4CCA /* NSString+CommonAdditions.m */,
+				4A31CA38C04E6CD79C12B587 /* NSString+CommonAdditions.swift */,
 			);
 			path = Common;
 			sourceTree = "<group>";
@@ -16199,7 +16196,6 @@
 				A6E34BD02118097A00F147DD /* iTermBackgroundDrawingHelper.h in Headers */,
 				A667190F1DCE36C3000CE608 /* SSKeychain.h in Headers */,
 				A630117A20E69C23008114B7 /* iTermStatusBarSwiftyStringComponent.h in Headers */,
-				A6A73D4B27C80517002E4CCA /* NSString+CommonAdditions.h in Headers */,
 				A630118320E6A613008114B7 /* iTermStatusBarSetupViewController.h in Headers */,
 				A6A73D4027C7FAED002E4CCA /* NSFileManager+CommonAdditions.h in Headers */,
 				A62DBBA720F4852A008B63D1 /* iTermStatusBarFunctionCallComponent.h in Headers */,
@@ -19541,7 +19537,7 @@
 				A6A9839D27E7BD7C003319D1 /* OnePasswordTokenRequester.swift in Sources */,
 				A600E9BC22129D1300846C1C /* ToolCommandHistoryView.m in Sources */,
 				A65FF3C220F18547008BD0AE /* iTermMiniSearchFieldViewController.m in Sources */,
-				A6A73D4C27C80517002E4CCA /* NSString+CommonAdditions.m in Sources */,
+				04B547115598C33199DC079E /* NSString+CommonAdditions.swift in Sources */,
 				A6405C092D7E4771007A6A39 /* iTermImageWell.m in Sources */,
 				A65B1C482D2478B800F5A740 /* NSString+iTerm.swift in Sources */,
 				53E9DFE2220D52730070C9C0 /* PasswordTrigger.m in Sources */,
@@ -20831,7 +20827,7 @@
 				A6A73D4427C7FBFE002E4CCA /* iTermAutoMasterParser.m in Sources */,
 				A6A73D3A27C7F96C002E4CCA /* NSArray+CommonAdditions.m in Sources */,
 				A6866B6E23CAA10A00ACD94C /* main.m in Sources */,
-				A6A73D4D27C80517002E4CCA /* NSString+CommonAdditions.m in Sources */,
+				1A3A042430F2F3FAFCAA3585 /* NSString+CommonAdditions.swift in Sources */,
 				A6A72C4D27C7F660002E4CCA /* iTermPathFinder.m in Sources */,
 				A6A73D5027C80E6C002E4CCA /* iTermCancelable.m in Sources */,
 				A6CDC31826391D1200616155 /* PIDInfoGitState.m in Sources */,

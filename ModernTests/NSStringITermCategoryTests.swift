@@ -41,7 +41,7 @@ final class NSStringITermCategoryTests: XCTestCase {
     }
 
     private func removingBrackets(_ string: String) -> String {
-        return (string as NSString).removingEnclosingBrackets()
+        return (string as NSString).removingEnclosingBrackets() as String
     }
 
     private func glob(_ string: String, _ pattern: String) -> Bool {

@@ -9,6 +9,7 @@
 #import "iTermProfilePreferences.h"
 #import "iTermUserDefaults.h"
 #import "iTermWarning.h"
+#import "iTerm2SharedARC-Swift.h"
 
 NSString *const kCustomColorPresetsKey = @"Custom Color Presets";
 NSString *const kRebuildColorPresetsMenuNotification = @"kRebuildColorPresetsMenuNotification";

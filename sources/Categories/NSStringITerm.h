@@ -37,7 +37,6 @@
 #import "iTermOrderedDictionary.h"
 #import "iTermTuple.h"
 #import "iTermUnicodeNormalization.h"
-#import "NSString+CommonAdditions.h"
 #import "VT100GridTypes.h"
 
 NS_ASSUME_NONNULL_BEGIN
