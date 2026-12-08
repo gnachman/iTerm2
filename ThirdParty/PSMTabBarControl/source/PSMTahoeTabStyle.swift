@@ -1563,8 +1563,8 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
         if drewIcon {
             // Reduce size of label if there is an icon or activity indicator
             labelRect.size.width -= iconRect.size.width + kPSMTabBarCellIconPadding
-        } else if !cell.indicator.isHidden {
-            labelRect.size.width -= cell.indicator.frame.size.width + kPSMTabBarCellIconPadding
+        } else if let indicator = cell.indicator, !indicator.isHidden {
+            labelRect.size.width -= indicator.frame.size.width + kPSMTabBarCellIconPadding
         }
         
         if cell.count > 0 {
@@ -1747,8 +1747,8 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
             resultWidth += (_closeButton?.size.width ?? 0) + kPSMTabBarCellPadding
         }
         
-        // indicator?
-        if !cell.indicator.isHidden {
+        // indicator? Placeholder cells have no indicator.
+        if cell.indicator?.isHidden == false {
             resultWidth += kPSMTabBarCellPadding + kPSMTabBarIndicatorWidth
         }
         
@@ -2283,7 +2283,7 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
             ]))
         }
 
-        if !cell.indicator.isHidden {
+        if cell.indicator?.isHidden == false {
             objects.append(FixedSpacerLO(name: "Indicator Space", width: kPSMTabBarIndicatorWidth, priority: Priority.required.rawValue, gravity: .right))
         }
         objects.append(FixedSpacerLO(name: "Trailing Spacer", width: edgePadding + 8.0, priority: Priority.required.rawValue, gravity: .right))

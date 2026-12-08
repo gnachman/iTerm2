@@ -488,3 +488,6 @@ Bug Fixes:
 - When iTerm2 was busy, typing could lag in
   other apps, especially with modifier
   remapping or a hotkey set. Issue 12645.
+- Fixed a crash when dragging the only tab of a
+  window into another window’s tab bar.
+  Issue 13270.
