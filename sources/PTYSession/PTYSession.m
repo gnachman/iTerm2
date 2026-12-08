@@ -226,6 +226,9 @@ static NSString *PTYSessionSilenceBellAutomaticallyLabel(void) {
 NSString *const PTYSessionCreatedNotification = @"PTYSessionCreatedNotification";
 NSString *const PTYSessionTerminatedNotification = @"PTYSessionTerminatedNotification";
 NSString *const PTYSessionRevivedNotification = @"PTYSessionRevivedNotification";
+NSString *const PTYSessionStableIDDidChangeNotification = @"PTYSessionStableIDDidChangeNotification";
+NSString *const PTYSessionsMayHaveBecomeFindableNotification = @"PTYSessionsMayHaveBecomeFindableNotification";
+NSString *const PTYSessionsMayHaveBecomeFindableSessionsKey = @"sessions";
 NSString *const PTYSessionExitedDidChangeNotification = @"PTYSessionExitedDidChangeNotification";
 NSString *const iTermSessionWillTerminateNotification = @"iTermSessionDidTerminate";
 NSString *const iTermSessionWillTerminateWasTmuxClientKey = @"wasTmuxClient";
@@ -306,6 +309,7 @@ NSString *const SESSION_ARRANGEMENT_SERVER_DICT = @"Server Dict";  // NSDictiona
 // TODO: Make server report the TTY to us since orphans will end up with a nil tty.
 static NSString *const SESSION_ARRANGEMENT_TTY = @"TTY";  // TTY name. Used when using restoration to connect to a restored server.
 static NSString *const SESSION_ARRANGEMENT_VARIABLES = @"Variables";  // _variables
+static NSString *const SESSION_ARRANGEMENT_PARENT_STABLE_ID = @"Parent Session Stable ID";  // _parentSessionLink.parentStableID
 static NSString *const SESSION_ARRANGEMENT_FOREGROUND_JOB_ANCESTORS = @"Foreground Job Ancestors";  // NSArray<NSString *>, deepest first
 // static NSString *const SESSION_ARRANGEMENT_COMMAND_RANGE_DEPRECATED = @"Command Range";  // VT100GridCoordRange
 // Deprecated in favor of SESSION_ARRANGEMENT_SHOULD_EXPECT_PROMPT_MARKS and SESSION_ARRANGEMENT_SHOULD_EXPECT_CURRENT_DIR_UPDATES
@@ -732,6 +736,8 @@ typedef NS_ENUM(NSUInteger, PTYSessionTurdType) {
     BOOL _metalDeviceChanging;
 
     iTermVariables *_userVariables;
+    // Provides parentSession.* by looking up the session this one was created from.
+    iTermParentSessionLink *_parentSessionLink;
     iTermSwiftyString *_badgeSwiftyString;
     iTermSwiftyString *_autoNameSwiftyString;
     iTermSwiftyString *_subtitleSwiftyString;
@@ -1391,6 +1397,10 @@ ITERM_WEAKLY_REFERENCEABLE
     [_tailFindController release];
     [_patternedImage release];
     [_announcements release];
+    // Not -detach, which would notify references through parentSession while this session is half
+    // torn down. _variables goes away next anyway.
+    [_parentSessionLink childWillDealloc];
+    [_parentSessionLink release];
     [_variables release];
     [_userVariables release];
     [_program release];
@@ -2007,6 +2017,12 @@ ITERM_WEAKLY_REFERENCEABLE
         for (id key in variables) {
             if ([key hasPrefix:@"iterm2."]) {
                 // Legacy states had this
+                continue;
+            }
+            if ([key hasPrefix:@"parentSession."]) {
+                // Legacy states saved the parent's variables, and its ancestors'. parentSession is
+                // now computed from SESSION_ARRANGEMENT_PARENT_STABLE_ID, and writing through it
+                // would change another session's variables.
                 continue;
             }
             if ([[aSession.variablesScope valueForVariableName:key] isKindOfClass:[iTermVariables class]]) {
@@ -2744,6 +2760,8 @@ ITERM_WEAKLY_REFERENCEABLE
                 DLog(@"iTerm2 is starting up or has contents. Assign guid %@ to session %@ (session is loaded from saved arrangement. No content registered.)", guid, aSession);
             }
         }
+
+        [self restoreParentSessionOfSession:aSession fromArrangement:arrangement];
 
         DLog(@"Have contents=%@", @(contents != nil));
         DLog(@"Restore window contents=%@", @([iTermAdvancedSettingsModel restoreWindowContents]));
@@ -4091,36 +4109,37 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
                                                  completion:completion];
 }
 
-- (void)setParentScope:(iTermVariableScope *)parentScope {
-    iTermVariableScope *scope = self.variablesScope;
-    assert(parentScope != scope);  // I'm almost sure this is impossible because how could you be your own parent?
+- (void)setParentSession:(PTYSession *)parent {
+    ITAssertWithMessage(parent != self, @"A session can't be its own parent");
+    [self setParentSessionStableID:parent.stableID];
+}
 
-    // Remove existing variable (this is just paranoia! it shouldn't do anything)
-    [self.variablesScope setValue:nil forVariableNamed:iTermVariableKeySessionParent];
+- (void)setParentSessionStableID:(NSString *)stableID {
+    if (!stableID) {
+        [_parentSessionLink detach];
+        [_parentSessionLink release];
+        _parentSessionLink = nil;
+        return;
+    }
+    if (_parentSessionLink) {
+        [_parentSessionLink setParentStableID:stableID];
+        return;
+    }
+    _parentSessionLink = [[iTermParentSessionLink alloc] initWithParentStableID:stableID child:self];
+}
 
-    // Remove existing frame
-    [scope removeFrameWithName:iTermVariableKeySessionParent];
-    __block iTermVariables *variables = nil;
-    // Find root frame in parent and add it it as a frame to my scope
-    [parentScope.frames enumerateObjectsUsingBlock:^(iTermTuple<NSString *,iTermVariables *> * _Nonnull tuple, NSUInteger idx, BOOL * _Nonnull stop) {
-        if (tuple.firstObject) {
-            return;
-        }
-        variables = tuple.secondObject;
-        [scope addVariables:tuple.secondObject toScopeNamed:iTermVariableKeySessionParent];
-        *stop = YES;
-    }];
+- (NSString *)parentSessionStableID {
+    return _parentSessionLink.parentStableID;
+}
 
-    // Find non-root frames (e.g., iterm2, parentSession) and add their variables as nonterminals to parentSession (becoming, e.g., parentSession.iterm2).
-    // Link them weakly, like session.tab. A strong link makes the parent's variables own the globals
-    // and the grandparent's variables, so the parent's saved arrangement contains them, and the
-    // grandparent's own links in turn: one more copy for every generation of new sessions.
-    [parentScope.frames enumerateObjectsUsingBlock:^(iTermTuple<NSString *,iTermVariables *> * _Nonnull tuple, NSUInteger idx, BOOL * _Nonnull stop) {
-        if (!tuple.firstObject) {
-            return;
-        }
-        [variables setValue:tuple.secondObject forVariableNamed:tuple.firstObject weak:YES];
-    }];
+- (void)setStableID:(NSString *)stableID {
+    if ([NSObject object:stableID isEqualToObject:_stableID]) {
+        return;
+    }
+    [_stableID autorelease];
+    _stableID = [stableID copy];
+    [[NSNotificationCenter defaultCenter] postNotificationName:PTYSessionStableIDDidChangeNotification
+                                                        object:self];
 }
 
 // This can be called twice when using ssh; once before the conductor is ready and then again after
@@ -8332,6 +8351,9 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
 
     result[SESSION_ARRANGEMENT_GUID] = _guid;
     result[SESSION_ARRANGEMENT_STABLE_ID] = _stableID;
+    if (_parentSessionLink) {
+        result[SESSION_ARRANGEMENT_PARENT_STABLE_ID] = _parentSessionLink.parentStableID;
+    }
     if (_lastActivityOrdinal > 0) {
         result[SESSION_ARRANGEMENT_LAST_ACTIVITY_ORDINAL] = @(_lastActivityOrdinal);
     }
@@ -8564,6 +8586,24 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
     } else {
         return arrangement[SESSION_UNIQUE_ID];
     }
+}
+
+// Run after the session's own stableID has been decided. If restoring gave sessions new stableIDs,
+// a child whose parent was restored in the same operation is pointed at the parent's new one.
++ (void)restoreParentSessionOfSession:(PTYSession *)aSession fromArrangement:(NSDictionary *)arrangement {
+    iTermParentSessionRemapper *remapper = [iTermParentSessionRemapper sharedInstance];
+    NSString *savedStableID = [PTYSession stableIDInArrangement:arrangement];
+    if (savedStableID) {
+        [remapper sessionRestoredWithSavedStableID:savedStableID currentStableID:aSession.stableID];
+    }
+    NSString *rawParent = [NSString castFrom:arrangement[SESSION_ARRANGEMENT_PARENT_STABLE_ID]];
+    NSString *parentStableID = rawParent ? [iTermStableSessionID canonical:rawParent] : nil;
+    if (!parentStableID) {
+        return;
+    }
+    DLog(@"Restore parent %@ of %@", parentStableID, aSession);
+    [aSession setParentSessionStableID:parentStableID];
+    [remapper linkRestored:aSession->_parentSessionLink];
 }
 
 + (NSString *)stableIDInArrangement:(NSDictionary *)arrangement {

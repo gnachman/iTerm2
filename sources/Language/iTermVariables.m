@@ -305,6 +305,33 @@ NSString *const iTermVariableKeyWindowTitle = @"title";
     return _values.allKeys;
 }
 
+- (void)setComputedValue:(nullable iTermWeakVariables *)value forVariableNamed:(NSString *)name {
+    ITAssertWithMessage(value == nil || value.isComputed, @"%@ is not computed", value);
+    ITAssertWithMessage(![name containsString:@"."], @"Computed value name %@ is not local", name);
+    if (_values[name] == value) {
+        return;
+    }
+    DLog(@"Set computed value %@ = %@ for %@", name, value, self);
+    if (value) {
+        _values[name] = value;
+    } else {
+        [_values removeObjectForKey:name];
+    }
+    [self didChangeNonterminalValueWithPath:name];
+}
+
+- (void)computedValueDidChangeForVariableNamed:(NSString *)name {
+    DLog(@"Computed value %@ changed for %@", name, self);
+    [self didChangeNonterminalValueWithPath:name];
+}
+
+- (BOOL)hasValueOrComputedValueNamed:(NSString *)name {
+    if ([self valueForVariableName:name]) {
+        return YES;
+    }
+    return [[iTermWeakVariables castFrom:_values[name]] isComputed];
+}
+
 - (void)setPrimaryKey:(nullable NSString *)primaryKey {
     _primaryKey = primaryKey.copy;
     [_primaryKeyReference removeAllLinks];

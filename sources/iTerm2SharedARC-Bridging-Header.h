@@ -212,6 +212,7 @@
 #import "iTermVariableReference.h"
 #import "iTermVariableScope.h"
 #import "iTermVariables.h"
+#import "iTermWeakVariables.h"
 #import "iTermVirtualOffset.h"
 #import "iTermWarning.h"
 #import "iTermStandardButtons.h"

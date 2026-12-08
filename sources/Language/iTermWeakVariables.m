@@ -24,6 +24,14 @@ NS_ASSUME_NONNULL_BEGIN
     return self;
 }
 
+- (instancetype)init {
+    return [super init];
+}
+
+- (BOOL)isComputed {
+    return NO;
+}
+
 - (nullable instancetype)initWithCoder:(NSCoder *)aDecoder {
     self = [super init];
     if (self) {

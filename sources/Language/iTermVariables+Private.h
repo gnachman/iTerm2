@@ -20,5 +20,7 @@
 - (BOOL)setValue:(nullable id)value forVariableNamed:(NSString *)name weak:(BOOL)weak;
 - (void)addLinkToReference:(id<iTermVariableReference>)reference
                       path:(NSString *)path;
+// YES if name has a value, or names a computed value even when its target doesn't exist right now.
+- (BOOL)hasValueOrComputedValueNamed:(NSString *)name;
 
 @end

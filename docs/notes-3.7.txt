@@ -1098,3 +1098,8 @@ Bug Fixes:
   Programs that check for a quick reply at
   startup, like Neovim, could warn that the
   terminal was not responding. Issue 13271.
+- The parentSession variable, which lets a
+  session read the variables of the session it
+  was opened from, now survives restarting
+  iTerm2. It is cleared when that session
+  closes instead of keeping old values.

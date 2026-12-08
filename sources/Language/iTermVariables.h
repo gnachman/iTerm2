@@ -102,6 +102,7 @@ extern NSString *const iTermVariableKeyWindowTitle;
 
 @protocol iTermObject;
 @class iTermVariables;
+@class iTermWeakVariables;
 
 @protocol iTermVariableReference<NSObject>
 
@@ -152,6 +153,15 @@ extern NSString *const iTermVariableKeyWindowTitle;
 
 - (void)removeLinkToReference:(id<iTermVariableReference>)reference
                          path:(NSString *)path;
+
+// Installs (or, if value is nil, removes) a nonterminal whose target is computed each time it is
+// read. name is local to this object and may not contain a period. The value is never saved. See
+// iTermComputedVariables.
+- (void)setComputedValue:(nullable iTermWeakVariables *)value forVariableNamed:(NSString *)name;
+
+// Call when the target of the computed value installed under name may have changed. References
+// through it are re-resolved and notified.
+- (void)computedValueDidChangeForVariableNamed:(NSString *)name;
 
 // Number of slots, live or not, in the resolved and unresolved link tables for a local name.
 - (NSInteger)numberOfLinkSlotsForNameForTesting:(NSString *)name;

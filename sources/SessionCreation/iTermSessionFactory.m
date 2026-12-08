@@ -395,7 +395,7 @@ NS_ASSUME_NONNULL_BEGIN
     // set our preferences
     [aSession setProfile:profile];
     if (parent) {
-        [aSession setParentScope:parent.variablesScope];
+        [aSession setParentSession:parent];
     }
     NSString *guid = profile[KEY_GUID];
     NSString *name = profile[KEY_NAME];

@@ -1588,6 +1588,9 @@ static const NSUInteger iTermUndoCloseStateMaximumCount = 20;
     [self updateWindowTitles];
     [self updateProcessType];
     [[iTermPresentationController sharedInstance] update];
+    [[NSNotificationCenter defaultCenter] postNotificationName:PTYSessionsMayHaveBecomeFindableNotification
+                                                        object:nil
+                                                      userInfo:@{ PTYSessionsMayHaveBecomeFindableSessionsKey: terminalWindow.allSessions }];
 }
 
 - (void)removeTerminalWindow:(PseudoTerminal *)terminalWindow {

@@ -9384,6 +9384,9 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
         [session setIgnoreResizeNotifications:NO];
     }
     [self adoptTabContentProfileFromFirstSessionIfNeeded];
+    [[NSNotificationCenter defaultCenter] postNotificationName:PTYSessionsMayHaveBecomeFindableNotification
+                                                        object:nil
+                                                      userInfo:@{ PTYSessionsMayHaveBecomeFindableSessionsKey: [self allSessions] }];
 
     const BOOL willShowTabBar = ([iTermPreferences boolForKey:kPreferenceKeyHideTabBar] &&
                                  [_contentView.tabView numberOfTabViewItems] > 1 &&
