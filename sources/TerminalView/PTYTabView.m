@@ -65,6 +65,10 @@ const NSUInteger kAllModifiers = (NSEventModifierFlagControl |
     // YES while the tab switcher overlay is open. Implies _isCyclingWithModifierPressed.
     BOOL _switcherActive;
 
+    // YES between the cycle modifiers' release reaching -cycleFlagsChangedWithEvent: and that
+    // release being handled. See -flushPendingCycleRelease.
+    BOOL _cycleReleasePending;
+
     // The tabs the switcher lists, in MRU order: those the controller lets cycling go to, plus the
     // selected tab. Only valid while _switcherActive.
     NSArray<NSTabViewItem *> *_switcherTabViewItems;
@@ -98,6 +102,14 @@ const NSUInteger kAllModifiers = (NSEventModifierFlagControl |
         _lastSelectedDates = [NSMapTable weakToStrongObjectsMapTable];
         _swipeTracker = [[iTermSwipeTracker alloc] init];
         _swipeTracker.delegate = self;
+        // Watch for the cycle modifiers being released here rather than relying on
+        // -[PseudoTerminal flagsChanged:]. The responder chain does not always deliver
+        // flagsChanged: to the window controller: a web view (as in a browser session) consumes
+        // it. iTermApplication posts this notification for every flags-changed event.
+        __weak __typeof(self) weakSelf = self;
+        [iTermFlagsChangedNotification subscribe:self block:^(iTermFlagsChangedNotification * _Nonnull notification) {
+            [weakSelf cycleFlagsChangedWithEvent:notification.event];
+        }];
     }
 
     return self;
@@ -363,6 +375,7 @@ const NSUInteger kAllModifiers = (NSEventModifierFlagControl |
 }
 
 - (void)cycleKeyDownWithModifiers:(NSUInteger)modifierFlags forwards:(BOOL)forwards {
+    [self flushPendingCycleRelease];
     if (!_isCyclingWithModifierPressed) {
         // Initial press; set modifier mask from current modifiers
         _cycleModifierFlags = (modifierFlags & kAllModifiers);
@@ -374,7 +387,7 @@ const NSUInteger kAllModifiers = (NSEventModifierFlagControl |
             [iTermPreferences boolForKey:kPreferenceKeyShowTabSwitcherWhenCyclingTabs]) {
             [self beginSwitcher];
         } else if (_isCyclingWithModifierPressed) {
-            // The release of the modifiers arrives as flagsChanged: in the key
+            // The release of the modifiers arrives as a flags-changed event in the key
             // window. If this window stops being key, or the app stops being
             // active, mid-cycle, it never arrives, so end the cycle then.
             [[NSNotificationCenter defaultCenter] addObserver:self
@@ -396,6 +409,39 @@ const NSUInteger kAllModifiers = (NSEventModifierFlagControl |
     }
 }
 
+- (void)cycleFlagsChangedWithEvent:(NSEvent *)event {
+    if (!_isCyclingWithModifierPressed || event.window != self.window) {
+        return;
+    }
+    if ((event.it_modifierFlags & _cycleModifierFlags) != 0 || _cycleReleasePending) {
+        return;
+    }
+    // This notification is posted before the event is dispatched. Committing the switcher now
+    // would make the new tab's session first responder, so it would get a modifier release it
+    // never saw pressed, and the original tab would never see the release. Let the event reach
+    // the original first responder first. Key events already queued can be dispatched before
+    // this block runs, so the keyboard paths flush the pending release first.
+    _cycleReleasePending = YES;
+    __weak __typeof(self) weakSelf = self;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [weakSelf flushPendingCycleRelease];
+    });
+}
+
+// Handles a release recorded by -cycleFlagsChangedWithEvent: if it hasn't been handled yet. Called
+// before handling a key, so a key pressed after the release starts a new cycle instead of joining
+// the old one.
+- (void)flushPendingCycleRelease {
+    if (!_cycleReleasePending) {
+        return;
+    }
+    _cycleReleasePending = NO;
+    DLog(@"Handling pending cycle modifier release");
+    // The release itself is what is pending, so pass no modifiers rather than the live state,
+    // which may already show the modifiers pressed again for a new cycle.
+    [self cycleFlagsChanged:0];
+}
+
 - (void)cycleFlagsChanged:(NSUInteger)modifierFlags {
     if (_isCyclingWithModifierPressed && ((modifierFlags & _cycleModifierFlags) == 0)) {
         // Modifiers released while cycling.
@@ -415,6 +461,7 @@ const NSUInteger kAllModifiers = (NSEventModifierFlagControl |
         return;
     }
     _isCyclingWithModifierPressed = NO;
+    _cycleReleasePending = NO;
     [[NSNotificationCenter defaultCenter] removeObserver:self
                                                     name:NSApplicationDidResignActiveNotification
                                                   object:nil];
@@ -477,7 +524,7 @@ const NSUInteger kAllModifiers = (NSEventModifierFlagControl |
         __strong __typeof(self) strongSelf = weakSelf;
         return strongSelf ? [strongSelf switcherHandleKeyDown:event] : event;
     }];
-    // The release of the modifiers arrives as flagsChanged: in the key window. If this window
+    // The release of the modifiers arrives as a flags-changed event in the key window. If this window
     // stops being key, or the app stops being active, mid-cycle, it never arrives.
     [[NSNotificationCenter defaultCenter] addObserver:self
                                              selector:@selector(cancelSwitcher)
@@ -541,6 +588,7 @@ const NSUInteger kAllModifiers = (NSEventModifierFlagControl |
     _switcherActive = NO;
     _switcherTabViewItems = nil;
     _isCyclingWithModifierPressed = NO;
+    _cycleReleasePending = NO;
     if (_switcherKeyMonitor) {
         [NSEvent removeMonitor:_switcherKeyMonitor];
         _switcherKeyMonitor = nil;
@@ -637,6 +685,9 @@ const NSUInteger kAllModifiers = (NSEventModifierFlagControl |
 
 // Returns nil if the event was consumed.
 - (NSEvent *)switcherHandleKeyDown:(NSEvent *)event {
+    // The release came before this key, so commit the switcher before the key, as if it had been
+    // handled when it arrived. The key then goes to the newly selected tab.
+    [self flushPendingCycleRelease];
     if (!_switcherActive || event.window != self.window) {
         return event;
     }
