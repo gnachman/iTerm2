@@ -280,6 +280,23 @@ extension SettingsCondition: CustomStringConvertible {
     }
 }
 
+extension SettingsCondition {
+    /// Whether this can't hold while editing a session (Edit Session), whatever the settings
+    /// are: it requires not editing one.
+    var excludesEditingCurrentSession: Bool {
+        switch self {
+        case .not(.editingCurrentSession):
+            return true
+        case .all(let conditions):
+            return conditions.contains { $0.excludesEditingCurrentSession }
+        case .any(let conditions):
+            return !conditions.isEmpty && conditions.allSatisfy { $0.excludesEditingCurrentSession }
+        default:
+            return false
+        }
+    }
+}
+
 /// Converts a stored setting value (an NSNumber, NSString, ...) to a key's value type. A number
 /// stored for an Int key is truncated. A string stored for a Bool, Int or Double key (as a dynamic
 /// profile's JSON can have) is read as the classic window and the terminal read it, with

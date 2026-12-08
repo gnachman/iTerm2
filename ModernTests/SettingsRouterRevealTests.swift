@@ -47,6 +47,37 @@ final class SettingsRouterRevealTests: XCTestCase {
         XCTAssertNil(SettingsWindowController.place(forKey: "NoSuchSetting", in: SettingsNavigation.tree))
     }
 
+    /// Revealing a profile setting in a profile chooses it and highlights the setting.
+    func testRevealInAProfile() throws {
+        let model = SettingsTestPanel.makeProfileModel()
+        model.addBookmark([KEY_GUID: "other", KEY_NAME: "Other"])
+        let controller = SettingsWindowController(tree: SettingsNavigation.tree, persistent: false, profileModel: model)
+        defer {
+            controller.close()
+        }
+        XCTAssertTrue(controller.reveal(settingKey: KEY_AUTOLOG, profileGuid: "other"))
+        XCTAssertEqual(controller.profileGuid, "other")
+        let page = try XCTUnwrap(controller.content.shown as? SettingsPageViewController)
+        XCTAssertNotNil(page.highlightedRow)
+    }
+
+    /// Revealing a setting in a profile that's gone (as a session's, deleted since it started)
+    /// shows the page without choosing another profile (the default) and highlighting the
+    /// setting there, which would say it's the profile meant.
+    func testRevealInAMissingProfileLeavesTheSelectionAlone() throws {
+        let model = SettingsTestPanel.makeProfileModel()
+        model.addBookmark([KEY_GUID: "other", KEY_NAME: "Other"])
+        let controller = SettingsWindowController(tree: SettingsNavigation.tree, persistent: false, profileModel: model)
+        defer {
+            controller.close()
+        }
+        controller.selectProfile(guid: "other")
+        XCTAssertTrue(controller.reveal(settingKey: KEY_AUTOLOG, profileGuid: "missing"))
+        XCTAssertEqual(controller.profileGuid, "other")
+        let page = try XCTUnwrap(controller.content.shown as? SettingsPageViewController)
+        XCTAssertEqual(page.highlightedRow, nil)
+    }
+
     /// Edit Session's pages have only profile settings.
     func testEditSessionHasOnlyProfileSettings() {
         XCTAssertNotNil(SettingsWindowController.place(forKey: KEY_AUTOLOG, in: SettingsNavigation.editSessionTree))

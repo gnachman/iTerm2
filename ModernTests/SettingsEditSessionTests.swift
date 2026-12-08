@@ -235,6 +235,37 @@ final class SettingsEditSessionTests: XCTestCase, iTermObject {
                        [["profiles.colors"], ["profiles.keyBindings"]])
     }
 
+    /// A setting on Edit Session's own General page goes there, with its control highlighted,
+    /// though Profiles › General isn't in Edit Session.
+    func testSearchFindsTheSessionsGeneralPage() {
+        let base = StubSearch()
+        base.results = [
+            SettingsSearchResult(title: "Badge", identifierPath: ["profiles", "profiles.general"], key: KEY_BADGE_FORMAT),
+            SettingsSearchResult(title: "Session Title", identifierPath: ["profiles", "profiles.general"],
+                                 key: SettingReference(ProfileKey<Int>.titleComponents).name),
+        ]
+        let results = EditSessionSettingsSearch(base).results(for: "")
+        XCTAssertEqual(results.map(\.identifierPath), [[EditSessionGeneralPage.identifier], [EditSessionGeneralPage.identifier]])
+        XCTAssertEqual(results.map(\.bindingIdentifier),
+                       [SettingsBinding.setting(SettingReference(ProfileKey<String>.badgeText)).identifier, "session.titleComponents"])
+    }
+
+    /// A setting whose control Edit Session hides isn't a result there.
+    func testSearchLeavesOutSettingsHiddenInEditSession() {
+        let base = StubSearch()
+        base.results = [
+            SettingsSearchResult(title: "Buffer input by default", identifierPath: ["profiles", ProfilesSessionPage.identifier],
+                                 key: SettingReference(ProfileKey<Bool>.bufferInputByDefault).name),
+        ]
+        XCTAssertEqual(EditSessionSettingsSearch(base).results(for: "").map(\.identifierPath), [])
+    }
+
+    /// The profile list beside Edit Session's General page only depends on the custom command:
+    /// it isn't the command's control.
+    func testSearchDoesNotTakeTheProfileChooserForTheCommand() {
+        XCTAssertNil(EditSessionSettingsSearch.entries[SettingReference(ProfileKey<String>.customCommand).name])
+    }
+
     /// Top-level places have icons, as in Settings.
     func testEveryPlaceHasAnIcon() {
         for place in SettingsNavigation.editSessionTree {

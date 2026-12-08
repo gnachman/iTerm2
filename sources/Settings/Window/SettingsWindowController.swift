@@ -324,20 +324,27 @@ final class SettingsWindowController: NSWindowController {
 
     /// Shows the page with a setting, by its key, and highlights its control if it has one. A
     /// profile setting is shown for `profileGuid` if given (Settings only; Edit Session's
-    /// profile is fixed), or else for the profile chosen. Returns false, doing nothing, if this
-    /// window doesn't have it.
+    /// profile is fixed), or else for the profile chosen. If there's no such profile (it was
+    /// deleted), the page is shown for the profile chosen, without a highlight that would say
+    /// it's the one meant. Returns false, doing nothing, if this window doesn't have it.
     @discardableResult
     func reveal(settingKey key: String, profileGuid: String? = nil) -> Bool {
         guard let place = Self.place(forKey: key, in: tree) else {
             DLog("No place for \(key)")
             return false
         }
+        var highlights = true
         if place.scope == .profile, let profileGuid, kind == .settings {
-            selectProfile(guid: profileGuid)
+            if content.profileList.model.bookmark(withGuid: profileGuid) != nil {
+                selectProfile(guid: profileGuid)
+            } else {
+                DLog("No profile \(profileGuid) to reveal \(key) in")
+                highlights = false
+            }
         }
         DLog("Reveal \(key) at \(place)")
         sidebar.select(identifierPath: place.identifierPath)
-        if let nodeIdentifier = place.nodeIdentifier {
+        if highlights, let nodeIdentifier = place.nodeIdentifier {
             (content.shown as? SettingsPageViewController)?.highlight(nodeIdentifier: nodeIdentifier)
         }
         return true

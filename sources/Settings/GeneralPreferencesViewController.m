@@ -1297,7 +1297,7 @@ static NSString *const kAIDefaultModelManualPrefix = @"manual:";
 }
 
 - (IBAction)updateAIModels:(id)sender {
-    _updateAIModelsNowButton.enabled = NO;
+    // updateModels disables the button (through updateAIEnabled) as the check starts.
     __weak __typeof(self) weakSelf = self;
     [iTermAISettingsActions updateModelsInWindow:self.view.window completion:^{
         // Enables the button again unless AI was turned off meanwhile.
@@ -1365,7 +1365,8 @@ static NSString *const kAIDefaultModelManualPrefix = @"manual:";
     _enableAI.enabled = [iTermAdvancedSettingsModel generativeAIAllowed];
     _aiSafetyCheck.enabled = allowed;
     _automaticallyUpdateAIModels.enabled = allowed;
-    _updateAIModelsNowButton.enabled = allowed;
+    // Not while a check is running: a second would only say one is in progress.
+    _updateAIModelsNowButton.enabled = allowed && !iTermAISettingsActions.isUpdatingModels;
 
     [self updateCoarseAIModelSettingsEnabled];
 }
