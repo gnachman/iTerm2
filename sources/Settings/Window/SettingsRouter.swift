@@ -301,6 +301,9 @@ final class SettingsRouter: NSObject {
                             andEditComponentWithIdentifier: identifier,
                             tmux: tmux,
                             scope: scope)
+        if !editSession {
+            addSwitchToNewWindow()
+        }
         panel.window?.makeKeyAndOrderFront(nil)
     }
 

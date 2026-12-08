@@ -192,6 +192,7 @@ final class ProfileListActions: NSObject {
                 return try json(for: profile)
             } catch {
                 errors += 1
+                // NSLog, not DLog: the error shown for this tells the user to look in Console.
                 NSLog("Couldn't convert profile %@ to JSON: %@",
                       (profile[KEY_NAME] as? String) ?? "", error.localizedDescription)
                 return nil
@@ -310,47 +311,51 @@ final class ProfileListActions: NSObject {
             NSSound.beep()
             return
         }
-        let filename = ((profile[KEY_NAME] as? NSString)?.appendingPathExtension("json")) ?? "UnknownProfile.json"
-        iTermSavePanel.asyncShow(options: .savePanelOptionDefaultToLocalhost,
-                                 identifier: "SaveProfile",
-                                 initialDirectory: NSHomeDirectory(),
-                                 defaultFilename: filename,
-                                 allowedFileTypes: ["json"],
-                                 window: window()) { panel, _ in
-            guard let item = panel?.item else {
-                return
-            }
-            do {
-                Self.save(try Self.json(for: profile), to: item)
-            } catch {
-                Self.showError(String(format: String(localized: "ProfilePreferences.CouldntConvertProfileFormat",
-                                                                defaultValue: "Couldn't convert profile to JSON: %@",
-                                                                comment: "Error message when converting a profile to JSON fails. %@ is the error."),
-                                      error.localizedDescription))
-            }
+        // Converted before asking where to save, so a failure isn't reported after choosing a
+        // file, and the save panel's callback holds only the text.
+        let json: String
+        do {
+            json = try Self.json(for: profile)
+        } catch {
+            Self.showError(String(format: String(localized: "ProfilePreferences.CouldntConvertProfileFormat",
+                                                            defaultValue: "Couldn't convert profile to JSON: %@",
+                                                            comment: "Error message when converting a profile to JSON fails. %@ is the error."),
+                                  error.localizedDescription))
+            return
         }
+        let filename = ((profile[KEY_NAME] as? NSString)?.appendingPathExtension("json")) ?? "UnknownProfile.json"
+        showSavePanel(defaultFilename: filename, json: json)
     }
 
     /// Asks where to save every profile in the list as JSON, and saves them.
     @objc func saveAllProfilesAsJSON() {
         let profiles = (listView?.dataSource()?.profiles() as? [[AnyHashable: Any]]) ?? []
+        // Converted first, as in saveProfileAsJSON.
+        let (json, errors) = Self.json(forProfiles: profiles)
+        if errors > 0 {
+            Self.showError(String(localized: "ProfilePreferences.CouldntConvertProfiles",
+                                             defaultValue: "Couldn't convert one or more profiles to JSON. Check Console.app for errors.",
+                                             comment: "Error message when converting profiles to JSON fails"))
+            return
+        }
+        showSavePanel(defaultFilename: "Profiles.json", json: json)
+    }
+
+    /// Asks where to save profiles' JSON, and saves it there.
+    private func showSavePanel(defaultFilename: String, json: String) {
         iTermSavePanel.asyncShow(options: .savePanelOptionDefaultToLocalhost,
                                  identifier: "SaveProfile",
                                  initialDirectory: NSHomeDirectory(),
-                                 defaultFilename: "Profiles.json",
+                                 defaultFilename: defaultFilename,
                                  allowedFileTypes: ["json"],
                                  window: window()) { panel, _ in
-            guard let item = panel?.item else {
-                return
+            // The save panel calls back on the main thread.
+            MainActor.assumeIsolated {
+                guard let item = panel?.item else {
+                    return
+                }
+                Self.save(json, to: item)
             }
-            let (json, errors) = Self.json(forProfiles: profiles)
-            if errors > 0 {
-                Self.showError(String(localized: "ProfilePreferences.CouldntConvertProfiles",
-                                                 defaultValue: "Couldn't convert one or more profiles to JSON. Check Console.app for errors.",
-                                                 comment: "Error message when converting profiles to JSON fails"))
-                return
-            }
-            Self.save(json, to: item)
         }
     }
 
