@@ -342,7 +342,7 @@ typedef void(^iTermWarningActionBlock)(iTermWarningSelection);
 // main queue after the sheet has fully ended, so it may show another sheet on the same window.
 // If the window closes first, the completion never runs. Without a window, or when the warning is
 // silenced, the completion runs before this returns.
-- (void)runModalAsync:(void (^)(iTermWarningSelection result, iTermWarning *warning))completion;
+- (void)runModalAsync:(void (NS_SWIFT_UI_ACTOR ^)(iTermWarningSelection result, iTermWarning *warning))completion;
 
 // How this warning would be described to iTermModalAlertRegistry if it were shown now. Builds the
 // alert without showing it. Nil when the warning is not remotelyAnswerable. For tests.

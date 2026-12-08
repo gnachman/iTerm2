@@ -6,7 +6,7 @@ import BrowserExtensionShared
 class RuntimeSendMessageHandler: RuntimeSendMessageHandlerProtocol {
     
     /// sendMessage requires no permissions
-    var requiredPermissions: [BrowserExtensionAPIPermission] { [] }
+    nonisolated var requiredPermissions: [BrowserExtensionAPIPermission] { [] }
 
     private func decodedOptions(_ obj: Any) -> [String: Any]? {
         guard let string = obj as? String else {

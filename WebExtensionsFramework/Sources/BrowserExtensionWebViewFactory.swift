@@ -68,10 +68,6 @@ public class BrowserExtensionWebViewFactory {
     ) throws -> WKWebViewConfiguration {
         let webViewConfiguration = WKWebViewConfiguration()
         
-        // Each extension gets its own process pool for true isolation
-        // This prevents cookie/cache/memory sharing between extensions
-        webViewConfiguration.processPool = WKProcessPool()
-        
         // Configure JavaScript window opening behavior based on type
         switch type {
         case .backgroundScript:

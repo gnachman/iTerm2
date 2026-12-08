@@ -579,7 +579,7 @@ public class BrowserExtensionActiveManager: BrowserExtensionActiveManagerProtoco
         for (extensionId, activeExtension) in activeExtensions {
             logger.debug("Installing scripts for extension: \(extensionId)")
             // Add message handlers for this extension's content world (if not already added for this webview)
-            #warning("TODO: unnamed is for both page and clientLocal worlds. We should split this up")
+            // TODO: unnamed is for both page and clientLocal worlds. We should split this up
             let contentWorldName = activeExtension.contentWorld.name ?? "unnamed"
             if !webViewState.contentWorldsWithHandlers.contains(contentWorldName) {
                 logger.debug("Adding message handlers for webview \(webView) in world \(contentWorldName)")
@@ -617,7 +617,7 @@ public class BrowserExtensionActiveManager: BrowserExtensionActiveManagerProtoco
         }
 
         if debug {
-            #warning("TODO: I think I can remove this")
+            // TODO: I think I can remove this
             addFullConsoleLogging(to: webView,
                                   in: .page,
                                   userContentManager: userContentManager,
@@ -770,7 +770,7 @@ public class BrowserExtensionActiveManager: BrowserExtensionActiveManagerProtoco
         
         if isBackgroundScript {
             // For background scripts, execute DOM nuke script first, then Chrome APIs
-            #warning("TODO: I think I can remove this")
+            // TODO: I think I can remove this
             await executeDOMNukeInContentWorld(webView, contentWorld: contentWorld)
             
             contentManager.add(userScript: .init(code: injectionScript,

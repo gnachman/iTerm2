@@ -16,6 +16,8 @@ import PackageDescription
 //   CompanionNoise    - the Noise XK handshake driver and the encrypted
 //                       NoiseChannel (a MessageTransport that wraps another
 //                       MessageTransport), built on CNoise + CompanionProtocol.
+let warningsAsErrors: [SwiftSetting] = [.unsafeFlags(["-warnings-as-errors"])]
+
 let package = Package(
     name: "CompanionCore",
     platforms: [
@@ -68,22 +70,29 @@ let package = Package(
             cSettings: [
                 .headerSearchPath("vendor/include"),
                 .headerSearchPath("vendor/src"),
-                .headerSearchPath("vendor/src/protocol")
+                .headerSearchPath("vendor/src/protocol"),
+                // Warnings are errors. The vendored noise-c sources are a
+                // submodule we do not edit, so silence the only diagnostics
+                // they trip.
+                .unsafeFlags(["-Werror", "-Wno-shorten-64-to-32", "-Wno-expansion-to-defined"])
             ]
         ),
         .target(
             name: "CompanionProtocol",
-            path: "Sources/CompanionProtocol"
+            path: "Sources/CompanionProtocol",
+            swiftSettings: warningsAsErrors
         ),
         .target(
             name: "CompanionNoise",
             dependencies: ["CompanionProtocol", "CNoise"],
-            path: "Sources/CompanionNoise"
+            path: "Sources/CompanionNoise",
+            swiftSettings: warningsAsErrors
         ),
         .target(
             name: "CompanionTransport",
             dependencies: ["CompanionProtocol"],
-            path: "Sources/CompanionTransport"
+            path: "Sources/CompanionTransport",
+            swiftSettings: warningsAsErrors
         ),
         .testTarget(
             name: "CompanionProtocolTests",

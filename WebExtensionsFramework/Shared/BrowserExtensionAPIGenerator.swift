@@ -836,7 +836,7 @@ internal struct VariableArgsFunction: StringConvertible, JavascriptNamedFunction
         extension \(capitalizedName(context: context))RequestImpl: \(capitalizedName(context: context))Request {}
         protocol \(capitalizedName(context: context))HandlerProtocol {
             var requiredPermissions: [BrowserExtensionAPIPermission] { get }
-            func handle(request: \(capitalizedName(context: context))Request, context: BrowserExtensionContext) async throws -> \(returnType)
+            @MainActor func handle(request: \(capitalizedName(context: context))Request, context: BrowserExtensionContext) async throws -> \(returnType)
         }
         """.indentingLines(by: indent)
     }
