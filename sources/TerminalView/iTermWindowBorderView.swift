@@ -184,7 +184,14 @@ class iTermThemeFrame: NSThemeFrame {
             // also has a class method, +_titlebarHeight:, that a bare
             // #selector could name.
             let selector = #selector(NSThemeFrame._titlebarHeight as (NSThemeFrame) -> () -> CGFloat)
-            if type(of: self).superclass()?.instancesRespond(to: selector) ?? false {
+            // superclass() returns AnyClass, and a class method called on
+            // AnyClass is looked up dynamically and its result force-unwrapped.
+            // Casting to NSObject.Type calls instancesRespond(to:) directly.
+            // Every class above this one descends from NSObject, so the cast
+            // succeeds whenever there is a superclass, and a missing
+            // superclass counts as not responding.
+            let superclass = type(of: self).superclass() as? NSObject.Type
+            if superclass?.instancesRespond(to: selector) ?? false {
                 return super._titlebarHeight()
             }
             return 1

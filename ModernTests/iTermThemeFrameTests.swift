@@ -87,7 +87,7 @@ final class iTermThemeFrameTests: XCTestCase {
     // +frameViewClassForStyleMask:, so AppKit makes a frame view of the class
     // registered under that name and sends it -_titlebarHeight.
     func testCompactWindowFrameViewIsThemeFrameRegisteredByName() throws {
-        let themeFrameClass: AnyClass = try XCTUnwrap(NSClassFromString("iTermThemeFrame"))
+        let themeFrameClass = try XCTUnwrap(NSClassFromString("iTermThemeFrame") as? NSObject.Type)
         XCTAssertTrue(themeFrameClass.superclass() === NSClassFromString("NSThemeFrame"))
         let window = makeCompactWindow(flavor: .zeroPoints)
         let frame = try XCTUnwrap(frameView(of: window))
