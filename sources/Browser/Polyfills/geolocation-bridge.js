@@ -125,11 +125,16 @@
                     enumerable: true
                 });
             }
-            
-            // Static constants as per spec
-            static get PERMISSION_DENIED() { return 1; }
-            static get POSITION_UNAVAILABLE() { return 2; }
-            static get TIMEOUT() { return 3; }
+        }
+
+        // The error codes are constants on both the class and its prototype,
+        // so that every error has them too, as the standard says.
+        for (const holder of [iTermPositionError, iTermPositionError.prototype]) {
+            Object.defineProperties(holder, {
+                PERMISSION_DENIED: { value: 1, writable: false, enumerable: true, configurable: false },
+                POSITION_UNAVAILABLE: { value: 2, writable: false, enumerable: true, configurable: false },
+                TIMEOUT: { value: 3, writable: false, enumerable: true, configurable: false }
+            });
         }
         
         // Create GeolocationPositionError object

@@ -1171,3 +1171,13 @@ Bug Fixes:
 - Pressing Return right after a dead key, such
   as Option-N for a tilde on a German keyboard,
   no longer types the accent twice. Issue 13279.
+- In browser sessions, a web page that asks for
+  notification permission the old way no longer
+  gets its answer twice, and a page without
+  permission that creates a notification gets
+  an error event, as in Safari, instead of an
+  exception. Fixed.
+- In browser sessions, web pages can read a
+  notification’s data and other options, its
+  events have it as their target, and location
+  errors have their standard constants. Fixed.

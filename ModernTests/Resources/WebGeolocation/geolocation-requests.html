@@ -80,6 +80,26 @@ function answer() {
     return pendingAnswer;
 }
 
+// Asks for the current position with a timeout of one millisecond, and
+// resolves with the PERMISSION_DENIED, POSITION_UNAVAILABLE and TIMEOUT
+// constants as the error given to the error callback reads them and then
+// as the class that the page script exposes as window.PositionError reads
+// them, separated by spaces. Resolves with "none" if no answer came within `milliseconds`.
+function errorConstants(milliseconds) {
+    return new Promise(resolve => {
+        const timer = setTimeout(() => resolve('none'), milliseconds);
+        navigator.geolocation.getCurrentPosition(position => {
+            clearTimeout(timer);
+            resolve('a position');
+        }, error => {
+            clearTimeout(timer);
+            const names = ['PERMISSION_DENIED', 'POSITION_UNAVAILABLE', 'TIMEOUT'];
+            const holders = [error, window.PositionError || {}];
+            resolve(holders.flatMap(holder => names.map(name => String(holder[name]))).join(' '));
+        }, { timeout: 1 });
+    });
+}
+
 // Adds a same-origin iframe that has these functions too, and resolves when
 // it has loaded.
 function addFrame() {

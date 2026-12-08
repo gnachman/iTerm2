@@ -452,4 +452,19 @@ final class WebGeolocationRequestTests: XCTestCase {
         XCTAssertEqual(first, "21")
         XCTAssertEqual(second, "22")
     }
+
+    // MARK: - The standard API
+
+    // The error that a request's error callback gets carries the
+    // GeolocationPositionError constants, as does the class that the page
+    // script exposes as window.PositionError.
+    @MainActor
+    func testAPositionErrorHasTheStandardConstants() async throws {
+        try await prepare()
+        let manager = try await makeBrowserShowingTestPage()
+        let constants = try await run("return await errorConstants(milliseconds);",
+                                      in: manager,
+                                      arguments: ["milliseconds": Self.positionWaitMilliseconds])
+        XCTAssertEqual(constants as? String, "1 2 3 1 2 3")
+    }
 }
