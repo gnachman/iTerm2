@@ -34,6 +34,7 @@ import Foundation
         let trimmed = trimmingCharacters(in: .whitespaces) as NSString
         for (open, close) in NSStringEnclosingBracketPairs.pairs {
             if trimmed.hasPrefix(open) && trimmed.hasSuffix(close) {
+                // bounded-by-guard: the early return when length < 2 means length is at least 2 here, so length - 2 is not negative.
                 let inner = substring(with: NSRange(location: 1, length: length - 2)) as NSString
                 return inner.removingEnclosingBrackets()
             }
@@ -53,6 +54,7 @@ import Foundation
         if count == 0 {
             return self
         }
+        // bounded-by-guard: the early returns above leave count between 1 and length - 1, so length - count is positive.
         return substring(with: NSRange(location: 0, length: length - count)) as NSString
     }
 }
