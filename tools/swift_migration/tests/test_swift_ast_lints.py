@@ -145,8 +145,9 @@ class ArithmeticTests(CompilerTestCase):
     def test_exact_findings(self):
         # Not reported: Double, CGFloat, String and Array operators (19 to 22), &+ (23), two literals (24), a
         # helper call (25), a bounded-by-type comment at the end of the line (26) or alone on the line above
-        # (28), division, comparison and floating-point negation (32 to 34), and an operator this module
-        # declares (36).
+        # (28), division, comparison and floating-point negation (32 to 34), an operator this module
+        # declares (36), and a bounded-by-guard comment at the end of the line (37) or alone on the line above
+        # (39). A bounded-by-guard comment with no reason after the colon covers nothing (41).
         self.assertEqual(triples(self.result, 'Arithmetic.swift'), [
             (8, 11, 'integer-arithmetic'),
             (9, 11, 'integer-arithmetic'),
@@ -159,6 +160,7 @@ class ArithmeticTests(CompilerTestCase):
             (17, 7, 'integer-arithmetic'),
             (18, 7, 'integer-arithmetic'),
             (31, 11, 'integer-arithmetic'),
+            (41, 11, 'integer-arithmetic'),
         ])
 
     def test_messages_name_operator_and_type(self):
@@ -171,6 +173,7 @@ class ArithmeticTests(CompilerTestCase):
         self.assertIn('"<<" on Int32', by_line[12])
         self.assertIn('"+" on UInt8', by_line[13])
         self.assertIn('"+=" on Int32', by_line[15])
+        self.assertIn('"// bounded-by-guard: <reason>"', by_line[41])
 
 
 class ConversionTests(CompilerTestCase):
@@ -393,7 +396,27 @@ class OffsetTests(unittest.TestCase):
                 'a + b\n'
                 '/* bounded-by-type: why */\n'
                 'a + b\n')
-        self.assertEqual(sorted(al.bounded_by_type_lines(sl.lex(text))), [1, 3])
+        self.assertEqual(sorted(al.bounded_comment_lines(sl.lex(text))), [1, 3])
+
+    def test_bounded_by_guard_comment_placement(self):
+        # The same placement rules as bounded-by-type: at the end of a line of code it covers that line, alone on
+        # a line it covers the next line, and it needs text after the colon and the form of a line comment.
+        text = ('a - 2 // bounded-by-guard: length < 2 returned above\n'
+                '// bounded-by-guard: length < 2 returned above\n'
+                'a - 2\n'
+                '// bounded-by-guard:\n'
+                'a - 2\n'
+                '/* bounded-by-guard: why */\n'
+                'a - 2\n'
+                '// bounded-by-guard why\n'
+                'a - 2\n'
+                '/// bounded-by-guard: a doc comment is not the marker\n'
+                'a - 2\n'
+                '/// bounded-by-type: a doc comment is not the marker\n'
+                'a - 2\n'
+                'f("// bounded-by-guard: inside a string literal")\n'
+                'f("// bounded-by-type: inside a string literal")\n')
+        self.assertEqual(sorted(al.bounded_comment_lines(sl.lex(text))), [1, 3])
 
 
 class PrintJobsTests(unittest.TestCase):
@@ -440,10 +463,11 @@ def make_repo(files, message='Add\n\nSwift-Port: Fix kind=port\n'):
     return repo
 
 
-def make_capture(repo, module_files, outside=()):
+def make_capture(repo, module_files, outside=(), extra_args='', fragments=None):
     """A capture in codedb.py's shape for one module, Fix, holding module_files (paths relative to repo) and the
-    absolute paths outside."""
-    fragments = os.path.join(repo, 'tmp', 'capture')
+    absolute paths outside, with extra_args appended to the driver command. It is written in fragments, by default
+    repo/tmp/capture."""
+    fragments = fragments or os.path.join(repo, 'tmp', 'capture')
     os.makedirs(os.path.join(fragments, 'swift', 'filelists'))
     file_list = os.path.join(fragments, 'swift', 'filelists', 'Fix.SwiftFileList')
     with open(file_list, 'w') as f:
@@ -453,21 +477,194 @@ def make_capture(repo, module_files, outside=()):
             f.write(path + '\n')
     swiftc = al.find_tool('swiftc')
     sdk = al.sdk_path()
-    command = ('builtin-SwiftDriver -- %s -module-name Fix -Onone -sdk %s -target arm64-apple-macos13.0 @%s'
-               % (swiftc, sdk, file_list))
+    command = ('builtin-SwiftDriver -- %s -module-name Fix -Onone -sdk %s -target arm64-apple-macos13.0 @%s %s'
+               % (swiftc, sdk, file_list, extra_args)).rstrip()
     with open(os.path.join(fragments, 'swift', 'drivers.jsonl'), 'w') as f:
         f.write(json.dumps({'target': 'Fix', 'header': 'SwiftDriver Fix normal arm64', 'command': command,
                             'file_list': file_list}) + '\n')
     return fragments
 
 
-def run_cli(repo, fragments, *args):
+def write_project(repo, files_by_target):
+    """Write repo's iTerm2.xcodeproj/project.pbxproj with a native target for each name in files_by_target,
+    whose Sources phase compiles those paths (relative to the repository)."""
+    objects = ['ROOT = {isa = PBXGroup; children = (); sourceTree = "<group>"; };']
+    n = 0
+    for target in sorted(files_by_target):
+        build_files = []
+        for path in sorted(files_by_target[target]):
+            n += 1
+            objects.append('F%d = {isa = PBXFileReference; path = "%s"; sourceTree = SOURCE_ROOT; };' % (n, path))
+            objects.append('B%d = {isa = PBXBuildFile; fileRef = F%d; };' % (n, n))
+            build_files.append('B%d' % n)
+        objects.append('P_%s = {isa = PBXSourcesBuildPhase; files = (%s); };' % (target, ', '.join(build_files)))
+        objects.append('T_%s = {isa = PBXNativeTarget; name = %s; buildPhases = (P_%s); };' % (target, target, target))
+    os.makedirs(os.path.join(repo, 'iTerm2.xcodeproj'), exist_ok=True)
+    with open(os.path.join(repo, 'iTerm2.xcodeproj', 'project.pbxproj'), 'w') as f:
+        f.write('// !$*UTF8*$!\n{\n\tarchiveVersion = 1;\n\tobjects = {\n\t\t%s\n\t};\n\trootObject = ROOT;\n}\n'
+                % '\n\t\t'.join(objects))
+
+
+def run_cli(repo, fragments, *args, json_output=True):
     work = os.path.join(repo, 'tmp', 'work')
-    p = subprocess.run([sys.executable, '-B', SCRIPT, '--repo', repo, '--fragments', fragments, '--work', work,
-                        '--reader', READER, '--module-cache', MODULE_CACHE, '--json'] + list(args),
+    p = subprocess.run([sys.executable, '-B', SCRIPT, '--repo', repo] +
+                       (['--fragments', fragments] if fragments is not None else []) +
+                       ['--work', work, '--reader', READER, '--module-cache', MODULE_CACHE] +
+                       (['--json'] if json_output else []) + list(args),
                        stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=600)
     out = p.stdout.decode('utf-8')
     return p.returncode, (json.loads(out) if out.strip().startswith('{') else out), p.stderr.decode('utf-8')
+
+
+class CaptureFromAnotherCheckoutTests(CompilerTestCase):
+    """A lane has no capture of its own. --capture-root names the checkout
+    whose capture --fragments reads, and the capture's paths in that
+    checkout are taken as the same paths in this repository, except build
+    products under its Build/, which only that checkout has."""
+
+    BRIDGE = '#import <Foundation/Foundation.h>\n'
+    LANE_BRIDGE = BRIDGE + 'static inline int FixLaneValue(void) { return 2; }\n'
+
+    def make_main_and_lane(self):
+        main = make_repo({'sources/Arithmetic.swift': fixture('Arithmetic.swift')})
+        with open(os.path.join(main, 'sources', 'Bridge.h'), 'w') as f:
+            f.write(self.BRIDGE)
+        git(main, 'add', '-A')
+        git(main, 'commit', '-q', '-m', 'Bridge\n\nSwift-Port: Fix kind=port\n')
+        fragments = make_capture(main, ['sources/Arithmetic.swift'],
+                                 extra_args='-import-objc-header %s' % os.path.join(main, 'sources', 'Bridge.h'))
+        lane = os.path.join(make_temp(), 'lane')
+        git(os.path.dirname(lane), 'clone', '-q', main, lane)
+        # The lane's change: one more subtraction, on a value only the lane's bridging header declares.
+        with open(os.path.join(lane, 'sources', 'Bridge.h'), 'w') as f:
+            f.write(self.LANE_BRIDGE)
+        path = os.path.join(lane, 'sources', 'Arithmetic.swift')
+        with open(path) as f:
+            lines = f.read().split('\n')
+        lines.insert(35, '    _ = b - FixLaneValue()')  # becomes line 36, inside the function
+        with open(path, 'w') as f:
+            f.write('\n'.join(lines))
+        return main, lane, fragments
+
+    def test_without_capture_root_the_lane_s_files_are_not_found(self):
+        main, lane, fragments = self.make_main_and_lane()
+        status, report, err = run_cli(lane, fragments)
+        self.assertEqual(status, al.EXIT_INCOMPLETE, err)
+        self.assertIn('not in the file list of any captured module', report['incomplete'][0]['reason'])
+
+    def test_lane_is_linted_complete_from_the_main_capture(self):
+        main, lane, fragments = self.make_main_and_lane()
+        status, report, err = run_cli(lane, fragments, '--capture-root', main)
+        self.assertEqual(report['incomplete'], [], err)
+        self.assertEqual(status, 1, err)
+        lines = [(f['path'], f['line'], f['lint']) for f in report['findings']]
+        # The lane's file, with its added line, compiled against the lane's bridging header: one finding more
+        # than the main checkout's own copy of the file has.
+        self.assertIn(('sources/Arithmetic.swift', 36, 'integer-arithmetic'), lines)
+        main_status, main_report, main_err = run_cli(main, fragments)
+        self.assertEqual(main_report['incomplete'], [], main_err)
+        self.assertEqual(report['counts']['integer-arithmetic'], main_report['counts']['integer-arithmetic'] + 1)
+        # The report says where the headers found through the build's header maps come from.
+        self.assertEqual(report['capture_root'], main)
+        self.assertIn('header maps', report['capture_root_note'])
+        status, text, err = run_cli(lane, fragments, '--capture-root', main, json_output=False)
+        self.assertIn('header maps', text)
+        self.assertIn(main, text)
+
+    def add_lane_file(self, lane, project_files):
+        """Add sources/Conversions.swift to the lane, commit it as a port, and write the lane's project file
+        with target Fix compiling project_files."""
+        shutil.copyfile(fixture('Conversions.swift'), os.path.join(lane, 'sources', 'Conversions.swift'))
+        write_project(lane, {'Fix': project_files})
+        git(lane, 'add', '-A')
+        git(lane, 'commit', '-q', '-m', 'Add\n\nSwift-Port: Fix kind=port\n')
+
+    def test_a_swift_file_the_lane_adds_to_the_module_s_target_is_linted(self):
+        main, lane, fragments = self.make_main_and_lane()
+        self.add_lane_file(lane, ['sources/Arithmetic.swift', 'sources/Conversions.swift'])
+        status, report, err = run_cli(lane, fragments, '--capture-root', main)
+        self.assertEqual(report['incomplete'], [], err)
+        self.assertIn('sources/Conversions.swift', [f['path'] for f in report['findings']])
+        self.assertIn('sources/Arithmetic.swift', [f['path'] for f in report['findings']])
+
+    def test_a_swift_file_the_lane_adds_to_no_target_is_still_incomplete(self):
+        main, lane, fragments = self.make_main_and_lane()
+        self.add_lane_file(lane, ['sources/Arithmetic.swift'])
+        status, report, err = run_cli(lane, fragments, '--capture-root', main)
+        self.assertEqual(status, al.EXIT_INCOMPLETE, err)
+        self.assertEqual([i['path'] for i in report['incomplete']], ['sources/Conversions.swift'])
+        self.assertIn('not in the file list of any captured module', report['incomplete'][0]['reason'])
+        self.assertIn('sources/Arithmetic.swift', [f['path'] for f in report['findings']])
+
+    def test_a_listed_file_the_lane_deleted_is_left_out_of_the_module(self):
+        main = make_repo({'sources/Arithmetic.swift': fixture('Arithmetic.swift'),
+                          'sources/Conversions.swift': fixture('Conversions.swift')})
+        fragments = make_capture(main, ['sources/Arithmetic.swift', 'sources/Conversions.swift'])
+        lane = os.path.join(make_temp(), 'lane')
+        git(os.path.dirname(lane), 'clone', '-q', main, lane)
+        git(lane, 'rm', '-q', 'sources/Conversions.swift')
+        write_project(lane, {'Fix': ['sources/Arithmetic.swift']})
+        git(lane, 'add', '-A')
+        git(lane, 'commit', '-q', '-m', 'Delete\n\nSwift-Port: Fix kind=port\n')
+        status, report, err = run_cli(lane, fragments, '--capture-root', main)
+        self.assertEqual(report['incomplete'], [], err)
+        self.assertIn('sources/Arithmetic.swift', [f['path'] for f in report['findings']])
+
+    def test_capture_root_s_own_capture_is_the_default(self):
+        main, lane, _ = self.make_main_and_lane()
+        make_capture(main, ['sources/Arithmetic.swift'],
+                     extra_args='-import-objc-header %s' % os.path.join(main, 'sources', 'Bridge.h'),
+                     fragments=os.path.join(main, 'tmp', 'codedb', 'cdb-fragments'))
+        status, report, err = run_cli(lane, None, '--capture-root', main)
+        self.assertEqual(report['incomplete'], [], err)
+        self.assertIn(('sources/Arithmetic.swift', 36, 'integer-arithmetic'),
+                      [(f['path'], f['line'], f['lint']) for f in report['findings']])
+
+    def test_a_listed_file_the_lane_no_longer_compiles_in_the_target_is_left_out(self):
+        # The file stays on disk, but the lane's project no longer compiles it in Fix, so it is not compiled with
+        # Fix: it is in no captured module's file list.
+        main = make_repo({'sources/Arithmetic.swift': fixture('Arithmetic.swift'),
+                          'sources/Conversions.swift': fixture('Conversions.swift')})
+        fragments = make_capture(main, ['sources/Arithmetic.swift', 'sources/Conversions.swift'])
+        lane = os.path.join(make_temp(), 'lane')
+        git(os.path.dirname(lane), 'clone', '-q', main, lane)
+        write_project(lane, {'Fix': ['sources/Arithmetic.swift'], 'Other': ['sources/Conversions.swift']})
+        git(lane, 'add', '-A')
+        git(lane, 'commit', '-q', '-m', 'Move\n\nSwift-Port: Fix kind=port\n')
+        status, report, err = run_cli(lane, fragments, '--capture-root', main)
+        self.assertEqual(status, al.EXIT_INCOMPLETE, err)
+        self.assertEqual([i['path'] for i in report['incomplete']], ['sources/Conversions.swift'])
+        self.assertIn('not in the file list of any captured module', report['incomplete'][0]['reason'])
+        self.assertIn('sources/Arithmetic.swift', [f['path'] for f in report['findings']])
+
+    def test_capture_root_must_be_a_directory(self):
+        main, lane, fragments = self.make_main_and_lane()
+        status, report, err = run_cli(lane, fragments, '--capture-root', os.path.join(main, 'nope'))
+        self.assertEqual(status, al.EXIT_ERROR)
+        self.assertIn('--capture-root', err)
+
+
+class CaptureRootMappingTests(unittest.TestCase):
+    def test_source_paths_map_and_build_products_do_not(self):
+        module = al.swiftdb.Module('Fix', 'Fix', [
+            '/usr/bin/swiftc', '-module-name', 'Fix', '-import-objc-header', '/main/sources/Bridge.h',
+            '-I/main/sources', '-Xcc', '-iquote', '-Xcc', '/main/Build/x/Fix-project-headers.hmap',
+            '-I', '/main/Build/Development/include', '-F', '/main/build/Development', '-working-directory', '/main',
+            '/mainly/other.swift', '@/main/Build/Fix.SwiftFileList'],
+            '/main/tmp/capture/swift/filelists/Fix.SwiftFileList',
+            ['/main/sources/A.swift', '/main/Build/DerivedSources/Gen.swift'], [])
+        work = make_temp()
+        mapped = al.map_capture_module(module, '/main', '/lane', work)
+        self.assertEqual(mapped.driver_args, [
+            '/usr/bin/swiftc', '-module-name', 'Fix', '-import-objc-header', '/lane/sources/Bridge.h',
+            '-I/lane/sources', '-Xcc', '-iquote', '-Xcc', '/main/Build/x/Fix-project-headers.hmap',
+            '-I', '/main/Build/Development/include', '-F', '/main/build/Development', '-working-directory', '/lane',
+            '/mainly/other.swift', '@/main/Build/Fix.SwiftFileList'])
+        self.assertEqual(mapped.files, ['/lane/sources/A.swift', '/main/Build/DerivedSources/Gen.swift'])
+        self.assertTrue(mapped.file_list.startswith(work + os.sep))
+        with open(mapped.file_list) as f:
+            self.assertEqual(f.read(), '/lane/sources/A.swift\n/main/Build/DerivedSources/Gen.swift\n')
+        self.assertEqual((mapped.name, mapped.target), ('Fix', 'Fix'))
 
 
 class CommandLineTests(CompilerTestCase):
@@ -478,9 +675,9 @@ class CommandLineTests(CompilerTestCase):
         self.assertEqual(status, 1, err)
         self.assertEqual(report['incomplete'], [])
         lines = [(f['path'], f['line'], f['lint']) for f in report['findings']]
-        self.assertEqual(len(lines), 11)
+        self.assertEqual(len(lines), 12)
         self.assertIn(('sources/Arithmetic.swift', 8, 'integer-arithmetic'), lines)
-        self.assertEqual(report['counts']['integer-arithmetic'], 11)
+        self.assertEqual(report['counts']['integer-arithmetic'], 12)
 
     def test_file_missing_from_capture_is_incomplete(self):
         repo = make_repo({'sources/Arithmetic.swift': fixture('Arithmetic.swift'),
@@ -504,7 +701,7 @@ class CommandLineTests(CompilerTestCase):
         status, report, err = run_cli(repo, fragments)
         self.assertEqual(status, 1, err)
         self.assertEqual(report['incomplete'], [])
-        self.assertEqual(report['counts']['integer-arithmetic'], 11)
+        self.assertEqual(report['counts']['integer-arithmetic'], 12)
 
     def test_no_capture_is_incomplete(self):
         repo = make_repo({'sources/Arithmetic.swift': fixture('Arithmetic.swift')})

@@ -44,7 +44,9 @@ Options: --json; --root (the repository, default: this tool's); --db, --cdb,
 them); --registry (default docs/swift-migration/reflective-sites.md);
 --hot-paths (default docs/swift-migration/hot-paths.md); --reserved (default
 docs/swift-migration/reserved.md, where a missing file reserves nothing; a
-file named with --reserved must exist).
+file named with --reserved must exist); --project (default
+iTerm2.xcodeproj/project.pbxproj, the project file whose targets and bridging
+headers T9 reads; when it cannot be read, T9 is MANUAL).
 
 Reserved paths: a unit is not ported on any path when a file its port
 moves lies under a path prefix in the first column of reserved.md's table:
@@ -145,12 +147,46 @@ settled by reading here):
        subclass outside the unit (interop.md); nothing in the unit's files
        adopts NSCoding or defines initWithCoder:/encodeWithCoder:; no Core
        Data (a class of the unit, or a category's class, is an entity's
-       class, or the unit sends to a Core Data class).
+       class, or the unit sends to a Core Data class);
+  [T9] each implementation file is compiled in one target, and that target
+       has a Swift bridging header: the targets are those of the code
+       database's tu rows for the file and of the project file's Sources
+       phases, and the bridging header is the target's
+       SWIFT_OBJC_BRIDGING_HEADER in the project file (inventory.py reads
+       it). A file of iTerm2Shared counts as one of iTerm2SharedARC, where
+       it moves before its port (TARGET_MOVES). FAIL for a second target or
+       a target with no bridging header; MANUAL when no target is found,
+       the project file cannot be read, or a target is not in it;
+  [T10] no Objective-C file under a reserved path prefix (reserved.md)
+       reads one of the unit's headers, directly or through another
+       header, and uses something it declares: FAIL when a compiled file
+       under a prefix reads it (the code database's tu_input rows) and
+       sends to a method it declares (in any container, a category
+       declared in a class unit's header included), refers to one of the
+       unit's classes (the database, or a text search as condition 2
+       makes), expands one of its macros, or calls a C function it
+       declares (the names from Clang's AST of the implementation file,
+       unit_ast.py; the calls from function_ref, which records inline and
+       internal functions only, and otherwise a text search of the
+       reader). When the port deletes the
+       header, such a file has to gain an import of the generated Swift
+       header, and possibly more for a macro or a C function; that edit to
+       a reserved file is the surprise this condition reports. A file that
+       reads the header without using anything in it needs at most an
+       import line removed, which reserved.md allows; it passes and is
+       counted in the evidence. MANUAL when a header under a prefix uses
+       such a declaration (the database records what each compiled file
+       reads, not which header imports which), when the implementation
+       file cannot be parsed, or when a file under a prefix whose rows are
+       not current imports the header and names a class, macro or selector
+       keyword of it (text search). Protocols, typedefs, enums and extern
+       constants the header declares are not linked to their uses: the
+       database records no references to them.
 Names in the sdef, a xib, a selector string or the registry do not stop a
 trivial unit; its port carries the runtime snapshot comparison and a test
 through each such door instead.
 
-The path printed: trivial when T1 to T8 PASS; otherwise, for a class, light
+The path printed: trivial when T1 to T10 PASS; otherwise, for a class, light
 when no light condition FAILs (each MANUAL still settled by reading) and full
 when one does; for a category, full.
 
@@ -217,9 +253,22 @@ TRIVIAL_CONDITIONS = collections.OrderedDict([
     ('T7', 'No +load, +initialize, associated object, swizzling or -dealloc.'),
     ('T8', 'Nothing that forces the full path: hot path (6), stored state (7, 3c, NSCoding, Core Data), an '
            'Objective-C subclass.'),
+    ('T9', 'Compiled in one target, which has a Swift bridging header (the code database and the project file).'),
+    ('T10', 'No Objective-C file under a reserved path prefix reads the unit\'s header, directly or through another '
+            'header, and uses what it declares (the code database).'),
 ])
 # The order the trivial checks run in, cheapest first; the clang run last.
-TRIVIAL_ORDER = ('T2', 'T5', 'T7', 'T3', 'T8', 'T1', 'T4', 'T6')
+TRIVIAL_ORDER = ('T2', 'T5', 'T7', 'T3', 'T8', 'T9', 'T10', 'T1', 'T4', 'T6')
+# The main Xcode project, relative to the repository root, whose targets'
+# Swift bridging headers T9 reads (codedb.project_file names the same file).
+PROJECT = os.path.join('iTerm2.xcodeproj', 'project.pbxproj')
+# A file of the target on the left is moved to the target on the right
+# before its Swift replaces it, so its Swift is compiled there. The non-ARC
+# target compiles no Swift and has no bridging header; traps.md, "A non-ARC
+# file cannot take a Swift replacement in its own target", gives the move.
+TARGET_MOVES = {'iTerm2Shared': 'iTerm2SharedARC'}
+# At most this many lines of T10's evidence name files; the rest are counted.
+T10_EVIDENCE_MAX = 10
 # Core Data classes: a send to one is stored state (T8).
 CORE_DATA_CLASSES = ('NSManagedObjectContext', 'NSEntityDescription', 'NSPersistentContainer', 'NSFetchRequest',
                      'NSPersistentStoreCoordinator', 'NSManagedObjectModel', 'NSPersistentStore')
@@ -371,7 +420,7 @@ class Facts:
     database, resources, registry), indexes of class users, implementations
     and selectors, and the files the database does not parse."""
 
-    def __init__(self, census, hot_paths_path=None, clang=None, reserved_path=None):
+    def __init__(self, census, hot_paths_path=None, clang=None, reserved_path=None, project_path=None):
         self.census = census
         self.con = census.con
         self.root = census.root
@@ -433,6 +482,42 @@ class Facts:
         self.hot_listed = self._hot_paths(hot_paths_path or os.path.join(self.root, HOT_PATHS))
         self.reserved = read_reserved(reserved_path or os.path.join(self.root, RESERVED),
                                       required=reserved_path is not None)
+        self.project_path = project_path or os.path.join(self.root, PROJECT)
+        self._project = None
+
+    def project(self):
+        """({file: set of targets that compile it}, {target: [Swift bridging
+        header]}, None) from the project file, read once; or ({}, None, the
+        reason) when it cannot be read. Paths are relative to the
+        repository; the bridging headers are each target's
+        SWIFT_OBJC_BRIDGING_HEADER in any build configuration, read by
+        inventory.py's reading of the project."""
+        if self._project is None:
+            path = self.project_path
+            shown = os.path.relpath(path, self.root)
+            # A project's file paths are relative to the directory that holds
+            # its .xcodeproj.
+            project_dir = os.path.relpath(os.path.dirname(os.path.dirname(os.path.abspath(path))), self.root)
+            project_dir = '' if project_dir == '.' else project_dir
+
+            def read_file(rel):
+                full = os.path.join(self.root, rel)
+                if not os.path.isfile(full):
+                    return None
+                with open(full, 'r', encoding='utf-8', errors='replace') as fh:
+                    return fh.read()
+            try:
+                membership, targets, _ = inventory.compute_target_membership(
+                    codedb.read_pbxproj(path), project_dir=project_dir, read_file=read_file)
+            except (OSError, codedb.CodeDBError, ValueError, KeyError, IndexError, TypeError, AttributeError) as e:
+                self._project = ({}, None, 'the project file %s cannot be read (%s)' % (shown, e))
+            else:
+                members = collections.defaultdict(set)
+                for f, entries in membership.items():
+                    members[f].update(e['target'] for e in entries)
+                bridging = dict((name, t['bridging_headers']) for name, t in targets.items())
+                self._project = (members, bridging, None)
+        return self._project
 
     # --- Indexes built once.
 
@@ -673,6 +758,52 @@ def read_reserved(path, required=False):
 
 reserved_prefix = reserved_paths.reserved_prefix
 unmatched_prefixes = reserved_paths.unmatched_prefixes
+
+
+def targets_condition(targets, bridging, project_error=None):
+    """(status, evidence) of T9 for one implementation file. targets is
+    {target: [where it was found: 'code database', 'project file']} of the
+    targets that compile the file; bridging is {target: [Swift bridging
+    header]} of the project file's targets, or None when the project file
+    could not be read (project_error says why).
+
+    A Swift replacement is compiled in every target that compiled the file.
+    In a second target it must be public for that target's generated header
+    to list it, and callers shared between the targets need a conditional
+    import of the generated header; in a target with no bridging header it
+    cannot see the project's Objective-C. Either makes the port more than a
+    trivial one. A target in TARGET_MOVES counts as the target its files
+    move to."""
+    ev = []
+    effective = collections.OrderedDict()
+    for t in sorted(targets):
+        where = ', '.join(sorted(set(targets[t])))
+        moved = TARGET_MOVES.get(t)
+        if moved:
+            ev.append('%s compiles it (%s); a file moves from %s to %s before its port (traps.md, "A non-ARC file '
+                      'cannot take a Swift replacement in its own target"), so its Swift is compiled in %s' % (
+                          t, where, t, moved, moved))
+        else:
+            ev.append('%s compiles it (%s)' % (t, where))
+        effective.setdefault(moved or t, None)
+    if not targets:
+        return 'MANUAL', ['no target compiles it, by the code database or the project file']
+    if bridging is None:
+        return 'MANUAL', ev + [project_error or 'the project file was not read']
+    fail, manual = [], []
+    if len(effective) > 1:
+        fail.append('compiled in %d targets (%s): its Swift must build in each of them' % (
+            len(effective), ', '.join(effective)))
+    for t in effective:
+        if t not in bridging:
+            manual.append('%s is not a target of the project file read, so its bridging header is not known (a '
+                          'target of another project?)' % t)
+        elif not bridging[t]:
+            fail.append('%s has no Swift bridging header, so Swift compiled there cannot see the project\'s '
+                        'Objective-C through one' % t)
+        else:
+            ev.append('%s has the Swift bridging header %s' % (t, ', '.join(bridging[t])))
+    return ('FAIL' if fail else 'MANUAL' if manual else 'PASS'), ev + fail + manual
 
 
 class Checker:
@@ -1499,6 +1630,199 @@ class Checker:
                                extra_ev=[] if extra else ['no Objective-C subclass outside the unit; nothing in the '
                                                           'unit\'s files adopts NSCoding or uses Core Data'])
 
+    def check_T9(self):
+        members, bridging, error = self.f.project()
+        ev, statuses = [], []
+        for f in self.impl:
+            targets = collections.defaultdict(list)
+            for (t,) in self.con.execute('SELECT DISTINCT target FROM tu WHERE main_file = ? ORDER BY target', (f,)):
+                targets[t].append('code database')
+            for t in members.get(f, ()):
+                targets[t].append('project file')
+            status, lines = targets_condition(targets, bridging, error)
+            statuses.append(status)
+            ev += ['%s: %s' % (f, x) for x in lines]
+        return Condition('T9', self.db_status(worst(statuses), ev), ev,
+                         'code database: the targets of the tu rows whose main file is an implementation file of the '
+                         'unit; the project file %s: the targets whose Sources phase lists it, and each target\'s '
+                         'SWIFT_OBJC_BRIDGING_HEADER (inventory.py\'s reading of the project)' % (
+                             os.path.relpath(self.f.project_path, self.f.root)))
+
+    def header_methods(self, headers):
+        """({usr}, [selector]) of the Objective-C methods the unit's headers
+        declare, whatever their container (a category declared in a class
+        unit's header counts). The rows are found through decl_source, which
+        names the units that recorded each header's declarations, because
+        objc_method has no index on file."""
+        heads = set(headers)
+        tus = set()
+        for h in headers:
+            tus.update(tu for (tu,) in self.con.execute('SELECT DISTINCT tu FROM decl_source WHERE path = ?', (h,)))
+        usrs, sels = set(), set()
+        for part in ep.chunks(sorted(tus)):
+            for usr, sel, f in self.con.execute(
+                    'SELECT DISTINCT usr, selector, file FROM objc_method WHERE usr IS NOT NULL AND tu IN (%s)' %
+                    ','.join('?' * len(part)), part):
+                if f in heads:
+                    usrs.add(usr)
+                    sels.add(sel)
+        return usrs, sorted(sels)
+
+    def header_uses(self, headers):
+        """{file: first evidence} of the files that use a declaration of the
+        unit's headers, by the database: a send to an Objective-C method one
+        of them declares (found through the selector, since send has no
+        index on target_usr), a database reference to a class of the unit
+        (Facts.users: sends, receiver types, ivar accesses, subclasses,
+        categories), and an expansion of a macro one of them defines; and,
+        by a text search as condition 2 makes, a file that names a class of
+        the unit outside comments, strings, imports and @class lines. Swift
+        files are left out: Swift sees a ported class without a header. C
+        functions are check_T10's, since they need Clang's AST."""
+        uses = {}
+        heads = set(headers)
+
+        def add(f, what):
+            if f and not os.path.isabs(f) and f not in self.unit_set and not f.endswith('.swift'):
+                uses.setdefault(f, what)
+        usrs, sels = self.header_methods(headers)
+        for part in ep.chunks(sels):
+            for f, line, sel, usr in self.con.execute(
+                    'SELECT DISTINCT file, line, selector, target_usr FROM send WHERE selector IN (%s) ORDER BY file, '
+                    'line' % ','.join('?' * len(part)), part):
+                if usr in usrs:
+                    add(f, '%s:%d sends %s' % (f, line, sel))
+        for cls in self.unit_classes():
+            for f, what in self.f.users.get(cls, {}).items():
+                add(f, what)
+            for f, line in self.f.type_index([cls])[cls]:
+                add(f, '%s:%d names %s (text search)' % (f, line, cls))
+        for part in ep.chunks(self.header_macros(headers)):
+            for f, line, name, def_file in self.con.execute(
+                    'SELECT DISTINCT file, line, name, def_file FROM macro_expansion WHERE name IN (%s) ORDER BY file, '
+                    'line' % ','.join('?' * len(part)), part):
+                if def_file in heads:
+                    add(f, '%s:%d expands the macro %s' % (f, line, name))
+        return uses
+
+    def header_macros(self, headers):
+        """The names of the macros the unit's headers define."""
+        return sorted(set(n for (n,) in self.con.execute('SELECT DISTINCT name FROM macro_def WHERE file IN (%s)' %
+                                                         ','.join('?' * len(headers)), headers)))
+
+    def header_functions(self, headers):
+        """(names, problems): the C functions declared or defined at the top
+        level of the header beside each implementation file, from Clang's
+        AST (unit_ast.py's header_functions); problems names the files that
+        could not be parsed."""
+        names, problems = set(), []
+        for f, facts in self.asts():
+            if isinstance(facts, unit_ast.ASTError):
+                problems.append('%s: the C functions its header declares are not known: %s' % (f, facts))
+            elif os.path.splitext(f)[0] + '.h' in headers:
+                names.update(facts.get('header_functions', ()))
+        return sorted(names), problems
+
+    def check_T10(self):
+        headers = [f for f in self.unit if f.endswith('.h')]
+        prefixes = self.f.reserved
+        how = ('code database: tu_input rows (every file each compiled file reads, through any header) naming the '
+               'unit\'s headers, and the main files of those units, against the prefixes of reserved.md; the uses of '
+               'the headers\' declarations under those prefixes (sends to the methods they declare, references to the '
+               'unit\'s classes, expansions of their macros, calls of the C functions they declare (names from '
+               'Clang\'s AST, calls from function_ref or a text search of the reader); a text search for the class '
+               'names). '
+               'Protocols, typedefs, enums and extern constants the headers declare are not linked to their uses')
+        if not headers or not prefixes:
+            return Condition('T10', 'PASS', ['the unit has no header' if not headers else 'no path is reserved'], how)
+        readers = collections.defaultdict(set)  # main file under a prefix: the unit's headers it reads
+        reader_tus = collections.defaultdict(set)  # the same main file: its units
+        for h in headers:
+            for tu, main in self.con.execute('SELECT DISTINCT t.id, t.main_file FROM tu_input i JOIN tu t ON t.id = '
+                                             'i.tu WHERE i.path = ? ORDER BY t.main_file', (h,)):
+                if main not in self.unit_set and reserved_prefix([main], prefixes):
+                    readers[main].add(h)
+                    reader_tus[main].add(tu)
+        fail, manual = collections.OrderedDict(), collections.OrderedDict()
+        uses = self.header_uses(headers)
+        if readers and not any(f in readers for f in uses):
+            # A call of a C function the header declares. function_ref
+            # records calls of inline and internal functions only, per unit
+            # rather than per file, so a call made inside another of the
+            # header's own functions is not counted for the reader; a call of
+            # an extern function is found by a text search of the reader.
+            functions, problems = self.header_functions(headers)
+            for p in problems:
+                manual.setdefault(p, p)
+            names = set(functions)
+            for main in sorted(readers) if names else ():
+                tus = sorted(reader_tus[main])
+                for callee, enclosing in self.con.execute(
+                        'SELECT DISTINCT callee, enclosing_name FROM function_ref WHERE tu IN (%s) ORDER BY callee' %
+                        ','.join('?' * len(tus)), tus):
+                    if callee in names and enclosing not in names:
+                        # function_ref has no file column: the call is in the
+                        # reader or in a header the reader includes.
+                        uses.setdefault(main, '%s: its unit calls the C function %s (in %s), in the file or in a '
+                                              'header it includes' % (main, callee, enclosing))
+                        break
+                if main in uses:
+                    continue
+                text = _IMPORT_LINE.sub('', strip_comments(self.f.text(main, keep=False)))
+                for m in _IDENTIFIER.finditer(text):
+                    if m.group(0) in names:
+                        uses.setdefault(main, '%s:%d names the C function %s (text search)' % (
+                            main, text.count('\n', 0, m.start()) + 1, m.group(0)))
+                        break
+        for f in sorted(uses):
+            prefix = reserved_prefix([f], prefixes)
+            if not prefix:
+                continue
+            if f in readers:
+                # When the port deletes the header, the file has to gain an
+                # import of the generated Swift header (and possibly more for
+                # a macro or a C function) to keep what it uses: an edit to a
+                # reserved file that the unit's port would force.
+                fail[f] = '%s, under %s, reads %s and uses it: %s' % (f, prefix, ', '.join(sorted(readers[f])),
+                                                                     uses[f])
+            elif f.endswith('.h'):
+                manual[f] = ('%s, under %s, uses a declaration of the unit (%s); if it imports %s, a port that deletes '
+                             'that header has to change it; read it' % (f, prefix, uses[f], ', '.join(headers)))
+        # A file under a prefix whose rows are not current may read and use
+        # the header now. Its text is searched for an import of the header
+        # and for a name the header declares (a class of the unit, the first
+        # keyword of a selector, a macro).
+        stale = [f for f in self.f.stale_files if f not in self.unit_set and f not in fail and
+                 reserved_prefix([f], prefixes)]
+        if stale and not fail:
+            imports = re.compile(r'[/"<](?:%s)[">]' % '|'.join(re.escape(os.path.basename(h)) for h in headers))
+            tokens = set(self.unit_classes()) | set(self.header_macros(headers))
+            tokens.update(sel.split(':')[0] for sel in self.header_methods(headers)[1])
+            for f in stale:
+                raw = self.f.text(f, keep=False)
+                # The import is looked for in the import lines of the raw
+                # text, since stripping comments and strings would also blank
+                # the quoted name in #import "Foo.h".
+                if not any(imports.search(line) for line in _IMPORT_LINE.findall(raw)):
+                    continue
+                named = sorted(tokens & set(_IDENTIFIER.findall(_IMPORT_LINE.sub('', strip_comments(raw)))))
+                if named:
+                    manual.setdefault(f, '%s, under %s, imports the header and names %s (text search), and its unit '
+                                         'or module is not current' % (f, reserved_prefix([f], prefixes), named[0]))
+        found = list(fail.values()) or list(manual.values())
+        if len(found) > T10_EVIDENCE_MAX:
+            found = found[:T10_EVIDENCE_MAX] + ['and %d more' % (len(found) - T10_EVIDENCE_MAX)]
+        quiet = sorted(f for f in readers if f not in fail and f not in manual)
+        if quiet:
+            found.append('%d compiled file%s under a reserved prefix read%s %s but use%s nothing it declares that the '
+                         'database links, so a port that deletes it changes at most their import lines, as '
+                         'reserved.md allows: %s%s' % (
+                             len(quiet), '' if len(quiet) == 1 else 's', 's' if len(quiet) == 1 else '',
+                             ', '.join(headers), 's' if len(quiet) == 1 else '', ', '.join(quiet[:3]),
+                             ' and %d more' % (len(quiet) - 3) if len(quiet) > 3 else ''))
+        ev = found or ['no compiled file under a reserved prefix reads %s' % ', '.join(headers)]
+        return Condition('T10', 'FAIL' if fail else 'MANUAL' if manual else 'PASS', ev, how)
+
     def unit_classes(self):
         """The classes whose non-category @implementation is in the unit's
         files (none for a category unit): a port moves every one."""
@@ -1790,7 +2114,7 @@ def build_parser():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('--root', default=os.path.abspath(os.path.join(HERE, '..', '..')))
     for opt in ('--db', '--cdb', '--fragments', '--extractor', '--swift-work', '--swift-reader', '--registry',
-                '--hot-paths', '--reserved'):
+                '--hot-paths', '--reserved', '--project'):
         p.add_argument(opt)
     p.add_argument('--json', action='store_true')
     p.add_argument('--clang', help='the clang for the AST checks (default: upstream clang 22, as unit_ast.py finds it)')
@@ -1812,7 +2136,8 @@ def main(argv=None, out=None):
                              swift_reader=args.swift_reader, swift_work=args.swift_work)
         census = ep.Census(paths, registry_path=args.registry)
         try:
-            facts = Facts(census, args.hot_paths, clang=args.clang, reserved_path=args.reserved)
+            facts = Facts(census, args.hot_paths, clang=args.clang, reserved_path=args.reserved,
+                          project_path=args.project)
             if args.list:
                 d = list_classes(facts)
             elif args.classify:

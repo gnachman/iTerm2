@@ -247,7 +247,7 @@ file its port would move under a prefix in [reserved.md](reserved.md) is not
 ported on any path: the tool prints `Path: reserved` and exits 15 whatever
 its conditions say.
 
-- **Trivial** when the trivial conditions T1 to T8 all PASS. Only the tool
+- **Trivial** when the trivial conditions T1 to T10 all PASS. Only the tool
   decides: a MANUAL is never settled by reading for this path. In short:
   the method and function bodies total at most 50 lines (counted from
   Clang's AST, brace to brace); no instance variable, property with
@@ -259,7 +259,27 @@ its conditions say.
   `__bridge_transfer` or `__bridge_retained` cast); no C++, C pointer or C
   array (a borrowed `...Ref` that only passes through, such as a
   `CGContextRef` handed to drawing calls, is allowed); no `+load`, `+initialize`,
-  associated object, swizzling or `-dealloc`. Being named in the sdef, a
+  associated object, swizzling or `-dealloc`; each implementation file
+  compiled in one target, and that target with a Swift bridging header (T9:
+  a file of `iTerm2Shared` counts as one of `iTerm2SharedARC`, where it
+  moves first; a second target, such as `pidinfo`, makes the Swift
+  `public` and needs conditional imports, and a target with no bridging
+  header cannot see the project's Objective-C from Swift);
+  and no Objective-C file under a prefix in [reserved.md](reserved.md)
+  that reads the unit's header, directly or through another header, and
+  uses something the header declares: one of its methods, its class, one
+  of its macros or one of its C functions (T10). When the port deletes the
+  header, such a file has to gain an import of the generated Swift header,
+  and possibly more for a macro or a C function; that edit to a reserved
+  file is the surprise T10 reports. A file that reads the header without
+  using anything in it needs at most an import line removed, which
+  reserved.md allows. The code database records every file each compiled
+  file reads, so an import through another header is seen. It records no
+  references to protocols, typedefs, enums or extern constants, so T10
+  does not see a reserved file that uses only those. The owner approved
+  both on 2026-12-08 (R8 in
+  owner-queue.md), after `NSString(CommonAdditions)` printed trivial and
+  met each in its port. Being named in the sdef, a
   xib, a selector string or the registry does not stop a trivial unit; the
   trivial path's runtime evidence covers it instead. Whatever its size, a
   unit takes the full path when it is a hot path, stores anything (user
@@ -448,6 +468,10 @@ qualified on a stale database can cost a session.
 
 **The project file.** `tools/swift_migration/pbxproj_swap.py` replaces a
 `.m` and `.h` with a `.swift` and refuses anything it cannot match exactly.
+A port that keeps its `.m` (the `.m` still holds code that cannot move)
+adds its new `.swift` beside it with `--m <the .m> --add-swift <the
+.swift>`, naming the target with `--target` when the `.m`'s own target
+compiles no Swift, as iTerm2Shared does not.
 The author runs it in its lane, so that the port builds and is tested
 there. The orchestrator takes that change with the port (`collect
 --to-index --allow-project`) if no other port landed in between, and

@@ -314,7 +314,8 @@ NOT_CHECKED = [
      'phase0.md section 6; translation-rules.md section 1',
      'needs the compiler: whether the argument is an integer or floating-point value (banned) or a String, '
      'Substring or NSNumber (another initializer) is a question of types'),
-    ('Plain +, -, *, unary - or << on a fixed-width integer without a helper or "// bounded-by-type:"',
+    ('Plain +, -, *, unary - or << on a fixed-width integer without a helper, "// bounded-by-type:" or '
+     '"// bounded-by-guard:"',
      'phase0.md section 6; translation-rules.md section 1',
      'needs the compiler: the operand types decide whether an operator is integer arithmetic'),
     ('Calling an imported API whose signature takes a pointer (for example &x to an out-parameter) '

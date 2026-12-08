@@ -39,11 +39,14 @@ THE LINTS
       the standard library, on a fixed-width integer type (Int, UInt, Int8 to
       Int128, UInt8 to UInt128, whatever typealias names it), unless every
       operand is an integer literal (overflow there is a compile-time error)
-      or a "// bounded-by-type: <reason>" comment covers the line (at the end
-      of the line, or alone on the line above). Use the helpers (phase0.md
-      section 7) or, where wrapping is relied on, &+, &-, &*, &<<.
-      translation-rules.md section 1; phase0.md section 6. The compound
-      assignments are included because they are the same operators.
+      or a "// bounded-by-type: <reason>" or "// bounded-by-guard: <reason>"
+      comment covers the line (at the end of the line, or alone on the line
+      above). bounded-by-type says no values of the operand types can
+      overflow; bounded-by-guard names a guard or early return just above
+      the site, in the same function, that makes overflow impossible. Use the
+      helpers (phase0.md section 7) or, where wrapping is relied on, &+, &-,
+      &*, &<<. translation-rules.md section 1; phase0.md section 6. The
+      compound assignments are included because they are the same operators.
   integer-init-nonliteral
       A call of an unlabeled initializer of a fixed-width integer type with
       one argument of a fixed-width integer or floating-point type that is
@@ -81,6 +84,19 @@ HOW THE AST IS OBTAINED
   process dumps only the selected files as primary files, with the rest of
   the module as secondary inputs. The reader runs that process under
   codedb/guard.sh (a memory cap) in its own process group with a time limit.
+
+  A lane has no capture of its own. Run there with --capture-root naming
+  the main checkout, whose capture --fragments then defaults to: the
+  capture's paths in the main checkout are taken as the same paths in the
+  lane, so the lane's own files and headers are compiled, except paths
+  under the main checkout's Build/ (header maps, generated sources, the
+  other targets' last-built Swift modules), which only it has. Headers the
+  build finds through its header maps therefore come from the main
+  checkout, as the report says. The lane's own project file decides the
+  rest: a Swift file the lane compiles in a captured module's target is
+  compiled with that module, a listed file the lane deleted or no longer
+  compiles in that target is left out, and a file in no target is in no
+  captured file list (incomplete, as below).
 
 COMPLETENESS
 
@@ -126,6 +142,7 @@ for _d in (TOOL_DIR, CODEDB_DIR):
 
 import swift_lints as sl  # noqa: E402  (selection, the lexer and the marker rules)
 import swiftdb  # noqa: E402  (read only: the capture, command translation, the frontend job)
+import codedb  # noqa: E402  (read only: the Swift files each target of a project compiles)
 
 READER_DIR = os.path.join(CODEDB_DIR, 'swiftreader')
 READER_BUILD_SCRIPT = os.path.join(READER_DIR, 'build_ast_facts.sh')
@@ -163,7 +180,7 @@ LINTS = OrderedDict([
      'without binding it first (the compiler force-unwraps it)'),
     ('integer-arithmetic',
      'phase0.md section 6; translation-rules.md section 1: plain +, -, *, <<, unary - (or +=, -=, *=, <<=) on a '
-     'fixed-width integer without a helper or "// bounded-by-type: <reason>"'),
+     'fixed-width integer without a helper, "// bounded-by-type: <reason>" or "// bounded-by-guard: <reason>"'),
     ('integer-init-nonliteral',
      'phase0.md section 6; translation-rules.md section 1: an integer initializer applied to a non-literal integer or '
      'floating-point value; use numericCast, init(truncatingIfNeeded:), init(bitPattern:), init(exactly:), '
@@ -175,7 +192,8 @@ LINTS = OrderedDict([
 # this unit), 'needs facts the dump lacks', or 'review' (a question of meaning).
 CLASSIFICATION = [
     ('Integer initializer applied to a non-literal', 'implemented', 'integer-init-nonliteral'),
-    ('Plain +, -, *, unary - or << on a fixed-width integer without a helper or "// bounded-by-type:"',
+    ('Plain +, -, *, unary - or << on a fixed-width integer without a helper, "// bounded-by-type:" or '
+     '"// bounded-by-guard:"',
      'implemented', 'integer-arithmetic (also +=, -=, *=, <<=)'),
     ('&x (or an array or string) passed to a pointer parameter needs the unsafe marker', 'implemented',
      'unsafe-pointer-arg-unmarked'),
@@ -260,7 +278,7 @@ FLOAT_TYPES = {
 }
 LITERAL_KINDS = frozenset(['integer_literal_expr', 'float_literal_expr'])
 CONVERSION_WORDS = {'inout_to_pointer': '&x', 'string_to_pointer': 'string'}
-_BOUNDED_RX = re.compile(r'// bounded-by-type: (\S.*?)\s*')
+_BOUNDED_RX = re.compile(r'// bounded-by-(?:type|guard): (\S.*?)\s*')
 
 Finding = namedtuple('Finding', 'path line col lint message')
 Fact = namedtuple('Fact', 'kind start fields in_macro implicit')
@@ -430,9 +448,9 @@ class LineIndex(object):
         return i + 1, len(self.data[start:offset].decode('utf-8', 'replace')) + 1
 
 
-def bounded_by_type_lines(lexed):
-    """The lines a "// bounded-by-type: <reason>" line comment covers: its own line when code precedes it on that
-    line, otherwise the next line."""
+def bounded_comment_lines(lexed):
+    """The lines a "// bounded-by-type: <reason>" or "// bounded-by-guard: <reason>" line comment covers: its own
+    line when code precedes it on that line, otherwise the next line."""
     code_ends = [lexed.line(t.end - 1) for t in lexed.tokens if t.kind not in ('line_comment', 'block_comment')]
     code_starts = [t.start for t in lexed.tokens if t.kind not in ('line_comment', 'block_comment')]
     covered = set()
@@ -504,7 +522,7 @@ def lint_document(path, data, facts, demangler):
     text = data.decode('utf-8')
     lexed = sl.lex(text)
     markers = unsafe_marker_lines(path, lexed)
-    bounded = bounded_by_type_lines(lexed)
+    bounded = bounded_comment_lines(lexed)
     index = LineIndex(data)
     demangler.prime([f.fields[1] for f in facts if f.kind == 'P'] + [f.fields[0] for f in facts if f.kind == 'U'])
     findings = OrderedDict()
@@ -559,7 +577,8 @@ def lint_document(path, data, facts, demangler):
                 continue
             prefix = op.startswith('prefix')
             name = op[len('prefix'):] if prefix else op
-            add(f, 'integer-arithmetic', '%s"%s" on %s without a helper or "// bounded-by-type: <reason>"'
+            add(f, 'integer-arithmetic', '%s"%s" on %s without a helper, "// bounded-by-type: <reason>" or '
+                '"// bounded-by-guard: <reason>"'
                 % ('unary ' if prefix else '', name, ty))
         elif f.kind == 'I':
             result, label, arg_type, arg_kind, count = f.fields
@@ -717,6 +736,49 @@ def lint_standalone(reader, files, header=None, module_cache=None, work=None, li
             shutil.rmtree(work, ignore_errors=True)
 
 
+# Printed with every run that uses --capture-root.
+CAPTURE_ROOT_NOTE = ('The capture is %s\'s: its source paths were taken as this repository\'s, but headers the '
+                     'build finds through its header maps, and other files under its Build/, come from that '
+                     'checkout, so a header, or a declaration of another target\'s Swift module, changed only here '
+                     'is not seen.')
+
+
+def map_capture_module(module, capture_root, root, work, lane_sources=None):
+    """The captured module with its paths in capture_root (the checkout the capture was made in) taken as the same
+    paths in root, so that a lane, which has no capture of its own, compiles its own files with another checkout's
+    capture. A path under capture_root/Build/ is kept: build products (header maps, generated sources, the
+    products of other targets) exist only in the checkout that was built. lane_sources, when known, is the set of
+    Swift files (relative paths) that root's project compiles in the module's target: a file of it that exists and
+    is not listed (added in the lane since the capture) is added, and a listed file of root that is not in it
+    (deleted in the lane, or no longer compiled in this target) is left out. A file in no target is never added.
+    The file list is written anew in work."""
+    # The lookahead ignores case: the volume is case-insensitive, and captured commands name the same build
+    # directory as both Build/ and build/.
+    source = re.compile(re.escape(capture_root.rstrip(os.sep) + os.sep) + r'(?![Bb][Uu][Ii][Ll][Dd]'
+                        + re.escape(os.sep) + r')')
+
+    def mapped(text):
+        if text == capture_root:
+            return root
+        return source.sub(lambda m: root.rstrip(os.sep) + os.sep, text)
+    files = [mapped(x) for x in module.files]
+    if lane_sources is not None:
+        prefix = root.rstrip(os.sep) + os.sep
+
+        def relative(path):
+            return path[len(prefix):] if path.startswith(prefix) else None
+        files = [x for x in files if relative(x) is None or relative(x) in lane_sources]
+        listed = set(relative(x) for x in files)
+        files += [os.path.join(root, rel) for rel in sorted(lane_sources)
+                  if not os.path.isabs(rel) and not rel.lower().startswith('build' + os.sep) and rel not in listed
+                  and os.path.isfile(os.path.join(root, rel))]
+    os.makedirs(work, exist_ok=True)
+    file_list = os.path.join(work, '%s.SwiftFileList' % module.target)
+    with open(file_list, 'w', encoding='utf-8') as f:
+        f.write(''.join(x + '\n' for x in files))
+    return module._replace(driver_args=[mapped(x) for x in module.driver_args], file_list=file_list, files=files)
+
+
 def module_jobs(capture_modules, wanted, root):
     """Assigns each wanted file (absolute real path) to the first captured module whose file list holds it.
     Returns ({module name: (module, [file as listed])}, [wanted files in no module])."""
@@ -817,7 +879,11 @@ def run(argv):
     parser.add_argument('--json', action='store_true', help='print JSON')
     parser.add_argument('--repo', metavar='DIR', help='the repository (default: the one containing the cwd)')
     parser.add_argument('--fragments', metavar='DIR',
-                        help='the capture of compile commands (default: REPO/tmp/codedb/cdb-fragments)')
+                        help='the capture of compile commands (default: tmp/codedb/cdb-fragments in the '
+                             '--capture-root checkout, or else in REPO)')
+    parser.add_argument('--capture-root', metavar='DIR',
+                        help='the checkout the capture was made in, when it is not REPO (a lane): its paths are '
+                             'taken as the same paths in REPO, except those under its Build/')
     parser.add_argument('--work', metavar='DIR', help='scratch directory (default: REPO/tmp/swift_ast_lints)')
     parser.add_argument('--reader', metavar='PATH', help='the reader binary (default: WORK/bin/swift_ast_facts, '
                                                          'built when its sources changed)')
@@ -876,7 +942,9 @@ def run(argv):
 def lint_repo(repo, args):
     root = repo.root
     work = os.path.realpath(args.work or os.path.join(root, 'tmp', 'swift_ast_lints'))
-    fragments = args.fragments or os.path.join(root, 'tmp', 'codedb', 'cdb-fragments')
+    fragments = args.fragments or os.path.join(args.capture_root or root, 'tmp', 'codedb', 'cdb-fragments')
+    if args.capture_root and not os.path.isdir(args.capture_root):
+        raise UsageError('--capture-root is not a directory: %s' % args.capture_root)
     if args.paths:
         source = sl.Source(repo, 'worktree')
         files = []
@@ -920,7 +988,13 @@ def lint_repo(repo, args):
     results = OrderedDict()
     skipped = collections.Counter()
     if texts:
-        capture = swiftdb.read_swift_capture(fragments, root) if os.path.isdir(fragments) else None
+        capture_root = os.path.realpath(args.capture_root) if args.capture_root else root
+        capture = swiftdb.read_swift_capture(fragments, capture_root) if os.path.isdir(fragments) else None
+        if capture is not None and capture_root != root:
+            mapped_work = os.path.join(work, 'capture-root')
+            lane_sources = codedb.project_swift_sources(root) or {}
+            capture = tuple([map_capture_module(m, capture_root, root, mapped_work, lane_sources.get(m.target))
+                             for m in part] for part in capture)
         if capture is None:
             for rel in texts:
                 incomplete.append((rel, 'there is no capture of compile commands in %s (build the app with '
@@ -969,6 +1043,9 @@ def lint_repo(repo, args):
         ('legend', LINTS),
         ('classification', [OrderedDict([('rule', r), ('status', s), ('how', h)]) for r, s, h in CLASSIFICATION]),
     ])
+    if args.capture_root and os.path.realpath(args.capture_root) != root:
+        report['capture_root'] = os.path.realpath(args.capture_root)
+        report['capture_root_note'] = CAPTURE_ROOT_NOTE % report['capture_root']
     import resource
     report['tool_peak_kb'] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024
     if args.examples:
@@ -1084,6 +1161,9 @@ def print_text(r):
                    % (len(r['incomplete']), '' if len(r['incomplete']) == 1 else 's'))
         for i in r['incomplete']:
             out.append('  %s: %s' % (i['path'], i['reason']))
+    if r.get('capture_root_note'):
+        out.append('')
+        out.append(r['capture_root_note'])
     out.append('')
     out.append('Counts: ' + ', '.join('%s %d' % kv for kv in r['counts'].items()))
     if r['note_counts']:

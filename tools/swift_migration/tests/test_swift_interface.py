@@ -665,10 +665,11 @@ def write_project(root, files_by_target):
           % '\n\t\t'.join(objects))
 
 
-def write_capture(swiftc, root, files):
+def write_capture(swiftc, root, files, extra_args=()):
     """Write the project (target SIF compiles module/<files>) and a capture of
-    SIF's driver command from a build log, as capture_compile_commands.sh
-    writes it, next to root. Returns the fragments directory."""
+    SIF's driver command, with extra_args appended, from a build log, as
+    capture_compile_commands.sh writes it, next to root. Returns the
+    fragments directory."""
     d = os.path.dirname(root)
     rel = ['module/' + f for f in files]
     write_project(root, {'SIF': rel})
@@ -681,6 +682,7 @@ def write_capture(swiftc, root, files):
             '-emit-module-path', os.path.join(root, 'Build', 'SIF.swiftmodule'), '-emit-objc-header',
             '-emit-objc-header-path', os.path.join(root, 'Build', 'SIF-Swift.h'), '-module-cache-path',
             '/nonexistent/ModuleCache.noindex', '-experimental-emit-module-separately', '-working-directory', root]
+    args += list(extra_args)
     log = os.path.join(d, 'build.log')
     write(log, "SwiftDriver SIF normal arm64 com.apple.xcode.tools.swift.compiler (in target 'SIF')\n    cd %s\n"
                "    builtin-SwiftDriver -- %s\n\n" % (root, ' '.join(shlex.quote(a) for a in args)))
@@ -1022,6 +1024,97 @@ class RevTest(unittest.TestCase):
             added=['glob:*.-extensionMethod2', 'swift:Widget.extensionMethod2()'],
             removed=['glob:*.-extensionMethod', 'swift:Widget.extensionMethod()']))
         self.assertEqual(status, 0, out)
+
+
+def write_header_map(path, mapping):
+    """Write a Clang header map, the file Xcode passes with -I or -iquote so
+    that a project header is found by its name alone, mapping each header
+    name to the absolute path of its file. The format is Clang's
+    (clang/Lex/HeaderMapTypes.h): a header (magic, version 1, the offset of
+    the string table, the entry and bucket counts, the longest value), a
+    power-of-two table of buckets of three string offsets (key, value
+    prefix, value suffix) placed by a case-insensitive hash with linear
+    probing, and the string table, whose offset 0 means an empty bucket."""
+    import struct
+    buckets = 8
+    while buckets < 2 * len(mapping):
+        buckets *= 2
+    strings = bytearray(b'\0')
+    table = [(0, 0, 0)] * buckets
+
+    def add_string(text):
+        offset = len(strings)
+        strings.extend(text.encode('utf-8') + b'\0')
+        return offset
+    for key, value in mapping.items():
+        directory, name = value.rsplit('/', 1)
+        h = sum(ord(c.lower()) * 13 for c in key) & (buckets - 1)
+        while table[h][0]:
+            h = (h + 1) & (buckets - 1)
+        table[h] = (add_string(key), add_string(directory + '/'), add_string(name))
+    header_size, bucket_size = 24, 12
+    data = struct.pack('<4sHHIIII', b'pamh', 1, 0, header_size + bucket_size * buckets, len(mapping), buckets,
+                       max([len(v) for v in mapping.values()] or [0]))
+    data += b''.join(struct.pack('<III', *b) for b in table) + bytes(strings)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'wb') as f:
+        f.write(data)
+
+
+class RevDeletedHeaderTest(unittest.TestCase):
+    """check --rev compiles the REV side with the headers of REV, including a
+    header deleted since REV that the build found through a header map. The
+    header map belongs to the current build, so it no longer names the
+    deleted header."""
+
+    GONE_H = '@interface SIFGone : NSObject\n- (void)goneMethod;\n@end\n'
+    IMPORT = '#import "Gone.h"\n'
+
+    def test_a_header_deleted_since_rev_is_found_by_the_rev_side(self):
+        swiftc = skip_unless_compiler(self)
+        root, paths = make_root(swiftc, extra={'sub/Gone.h': self.GONE_H})
+        bridge = os.path.join(root, 'module', 'Bridge.h')
+        write(bridge, read(bridge) + self.IMPORT)
+        hmap = os.path.join(root, 'Build', 'SIF-project-headers.hmap')
+        write_header_map(hmap, {'Gone.h': os.path.join(root, 'module', 'sub', 'Gone.h')})
+        hmap_args = ['-Xcc', '-iquote', '-Xcc', hmap]
+        self.assertEqual(write_capture(swiftc, root, FILES, hmap_args), paths.fragments)
+        git = ['git', '-C', root, '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false']
+        subprocess.run(['git', 'init', '-q', root], check=True)
+        write(os.path.join(root, '.gitignore'), 'Build/\n')
+        subprocess.run(git + ['add', '-A'], check=True)
+        subprocess.run(git + ['commit', '-qm', 'base'], check=True)
+        # The REV side compiles at REV: the header and its import are there.
+        base, log = run(paths, 'base')
+        self.assertEqual(base.status, 0, log)
+
+        # The change deletes the header and its import; the build that follows
+        # writes a header map without it.
+        subprocess.run(git + ['rm', '-q', 'module/sub/Gone.h'], check=True)
+        write(bridge, read(bridge).replace(self.IMPORT, ''))
+        write_header_map(hmap, {})
+        write_capture(swiftc, root, FILES, hmap_args)
+        subprocess.run(git + ['commit', '-qam', 'delete the header'], check=True)
+
+        work = os.path.join(os.path.dirname(paths.swift_work), 'check-work')
+        real_make_paths = si.make_paths
+
+        def make_paths(args):
+            made, work_root = real_make_paths(args)
+            made.swift_module_cache = MODULE_CACHE
+            return made, work_root
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err), \
+                unittest.mock.patch.object(si, 'make_paths', make_paths):
+            status = si.main(['check', '--rev', 'HEAD~1', '--root', root, '--fragments', paths.fragments,
+                              '--work', work, '--module', 'SIF', '--ignore-other-compilers'])
+        out, err = out.getvalue(), err.getvalue()
+        self.assertNotIn('file not found', out + err)
+        self.assertNotIn('INCOMPLETE', out + err)
+        self.assertIn(status, (0, 1), out + err)
+        self.assertIn('headers in the overlay but not in the work tree (deleted since the revision, for --rev), '
+                      'also found by name: module/sub/Gone.h', err)
+        self.assertFalse(os.path.exists(os.path.join(root, 'module', 'sub', 'Gone.h')), 'the work tree is not touched')
 
 
 EXTRA_SWIFT = """// A file that the --rev tests delete, rename and change.

@@ -42,8 +42,14 @@ Commands:
              synchronized folder; when the project or the target did not
              exist at REV, a file renamed to a file of the current list
              counts. The files added to and dropped from the list are
-             printed. --overlay DIR gives the compiler a directory that
-             mirrors repository paths instead.
+             printed. A header that existed at REV and is gone from the
+             work tree is also shown by its file name in a directory
+             searched after every other -I directory, because the build
+             finds project headers by name through header maps that
+             describe the work tree; such headers are printed, and two of
+             them with the same file name make the result incomplete.
+             --overlay DIR gives the compiler a directory that mirrors
+             repository paths instead.
   normalize  turn a generated header and a symbol graph directory into a
              snapshot, without the compiler.
   diff OLD NEW
@@ -793,6 +799,10 @@ OUTPUT_FLAGS = {
 }
 
 
+# The file name endings of the headers that a REV side finds by name when they were deleted since REV.
+HEADER_SUFFIXES = ('.h', '.hh', '.hpp')
+
+
 class Work:
     """The files of one compiler run under a work directory."""
 
@@ -1169,14 +1179,40 @@ def snapshot_module(paths, module_name, work_dir, snapshot_path, overlay=None, a
             log('%s: %s' % (what, ', '.join(which)))
     with open(work.files, 'w', encoding='utf-8') as fl:
         fl.write(''.join(x + '\n' for x in files))
-    write_vfs(work.vfs, dict((os.path.join(root, k), os.path.realpath(v)) for k, v in overlay.items()))
+    vfs = dict((os.path.join(root, k), os.path.realpath(v)) for k, v in overlay.items())
+    # A header that existed at the revision and is gone from the work tree (or, with --overlay DIR, a
+    # header only DIR has) is in the overlay at its path, but the build finds project headers by name
+    # through its header maps, which describe the work tree and do not name it. The overlay therefore
+    # also shows each such header, by its file name, in a directory of its own, searched after every
+    # other -I directory, so that only a name nothing else provides resolves to it. The directory is
+    # emptied first, so that it holds nothing but these.
+    deleted_headers = os.path.join(work.dir, 'rev-deleted-headers')
+    shutil.rmtree(deleted_headers, ignore_errors=True)
+    os.makedirs(deleted_headers)
+    by_name = {}
+    for rel in sorted(overlay):
+        if rel.endswith(HEADER_SUFFIXES) and not os.path.lexists(os.path.join(root, rel)):
+            by_name.setdefault(os.path.basename(rel), []).append(rel)
+    found_by_name = []
+    for name, rels in sorted(by_name.items()):
+        vfs[os.path.join(deleted_headers, name)] = os.path.realpath(overlay[rels[0]])
+        found_by_name.append(rels[0])
+        if len(rels) > 1:
+            incomplete.append('headers in the overlay but not in the work tree share the name %s (%s); only %s '
+                              'is found by that name' % (name, ', '.join(rels), rels[0]))
+    if found_by_name:
+        what = ('headers in the overlay but not in the work tree (deleted since the revision, for --rev), also '
+                'found by name: %s' % ', '.join(found_by_name))
+        notes.append(what)
+        log(what)
+    write_vfs(work.vfs, vfs)
     module_cache = paths.swift_module_cache
     os.makedirs(module_cache, exist_ok=True)
     args, _ = swiftdb.translate_swift_command(module.driver_args, module_cache, sdk, file_list=work.files)
     args += ['-emit-module', '-emit-module-path', work.swiftmodule(module_name), '-emit-objc-header-path',
              work.header(module_name), '-emit-symbol-graph', '-emit-symbol-graph-dir', work.sg,
              '-symbol-graph-minimum-access-level', EMIT_LEVEL, '-experimental-emit-module-separately',
-             '-vfsoverlay', work.vfs]
+             '-vfsoverlay', work.vfs, '-Xcc', '-I' + deleted_headers]
     status, out, err = swiftdb.run_capture(codedb.run_in_group, args + ['-driver-print-jobs'], timeout=300, cwd=root)
     if status != 0:
         raise InterfaceError('the driver could not print the jobs (status %d): %s' % (status, err.strip()[-2000:]))

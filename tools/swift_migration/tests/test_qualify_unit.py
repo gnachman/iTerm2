@@ -195,7 +195,7 @@ def body_method(sel, lines):
     return '- (int)%s {\n%s    return 0;\n}\n' % (sel, ''.join('    // body line\n' for _ in range(lines - 3)))
 
 
-# The trivial path (conditions T1 to T8).
+# The trivial path (conditions T1 to T10).
 # The shape of the category the trivial path was made for: two methods, one
 # reached by key-value coding, on a class whose own file is large.
 add_class(QUALIFY_FILES, 'iTermQApp', '\n- (int)qappValue;', one_line_method('qappValue', 20))
@@ -322,6 +322,105 @@ QUALIFY_FILES['sources/QPairR.m'] = ('#import "QPairR.h"\n@implementation iTermQ
                                      one_line_method('qpairRBValue', 35) + '@end\n')
 QUALIFY_FILES['sources/Settings/iTermQPairRB+Pane.m'] = (
     '#import "../QPairR.h"\n@implementation iTermQPairRB (Pane)\n' + one_line_method('qpairRBPane', 36) + '@end\n')
+# T9: a class whose implementation file the test project (write_bridging_project)
+# also puts in the target pidinfo, which has no Swift bridging header.
+add_class(QUALIFY_FILES, 'iTermQTwoTargets', '\n- (int)qtwoTargetsValue;', one_line_method('qtwoTargetsValue', 40))
+# T10: a class whose header a file under the reserved prefix imports
+# directly and uses; one whose header such a file reads through an
+# intermediate header outside the prefix and uses; one whose header such a
+# file reads but does not use (it passes: a port changes at most an import
+# line there, which reserved.md allows); one that a header under the prefix
+# uses, read only by a file outside it (MANUAL: the database records what
+# each compiled file reads, not which header imports which); and a category
+# of an SDK class whose method a file under the prefix calls, reaching the
+# category's header through an intermediate header.
+add_class(QUALIFY_FILES, 'iTermQImportedDirect', '\n- (int)qimportedDirectValue;',
+          one_line_method('qimportedDirectValue', 41))
+QUALIFY_FILES['sources/Settings/QDirectImporter.m'] = (
+    '#import "../QImportedDirect.h"\nint QDirectImporterUse(void) {\n'
+    '    return [[[iTermQImportedDirect alloc] init] qimportedDirectValue];\n}\n')
+add_class(QUALIFY_FILES, 'iTermQImportedVia', '\n- (int)qimportedViaValue;', one_line_method('qimportedViaValue', 42))
+QUALIFY_FILES['sources/QViaHeader.h'] = '#import "QImportedVia.h"\n'
+QUALIFY_FILES['sources/Settings/QViaImporter.m'] = (
+    '#import "../QViaHeader.h"\nint QViaImporterUse(void) {\n'
+    '    return [[[iTermQImportedVia alloc] init] qimportedViaValue];\n}\n')
+add_class(QUALIFY_FILES, 'iTermQReadOnly', '\n- (int)qreadOnlyValue;', one_line_method('qreadOnlyValue', 44))
+QUALIFY_FILES['sources/Settings/QReadOnlyImporter.m'] = ('#import "../QReadOnly.h"\nint QReadOnlyImporterUse(void) {\n'
+                                                         '    return 0;\n}\n')
+add_class(QUALIFY_FILES, 'iTermQImportedByHeader', '\n- (int)qimportedByHeaderValue;',
+          one_line_method('qimportedByHeaderValue', 43))
+QUALIFY_FILES['sources/Settings/QReservedHeader.h'] = (
+    '#import "../QImportedByHeader.h"\n@interface iTermQReservedHolder : NSObject\n'
+    '@property (nonatomic, strong) iTermQImportedByHeader *held;\n@end\n')
+QUALIFY_FILES['sources/QHeaderReader.m'] = ('#import "Settings/QReservedHeader.h"\nint QHeaderReaderUse(void) {\n'
+                                            '    return 0;\n}\n')
+QUALIFY_FILES['sources/NSString+QReservedUse.h'] = (
+    '#import <Foundation/Foundation.h>\n@interface NSString (QReservedUse)\n- (NSString *)qreservedUseTrimmed;\n@end\n')
+QUALIFY_FILES['sources/NSString+QReservedUse.m'] = (
+    '#import "NSString+QReservedUse.h"\n@implementation NSString (QReservedUse)\n- (NSString *)qreservedUseTrimmed {\n'
+    '    return [self substringFromIndex:0];\n}\n@end\n')
+QUALIFY_FILES['sources/QReservedUseUmbrella.h'] = '#import "NSString+QReservedUse.h"\n'
+QUALIFY_FILES['sources/Settings/QCategoryUser.m'] = (
+    '#import "../QReservedUseUmbrella.h"\nNSString *QCategoryUserUse(void) {\n'
+    '    return [@"x" qreservedUseTrimmed];\n}\n')
+# More uses of a header's declarations by a file under the reserved prefix:
+# a macro the header defines; a C function it declares (the names come from
+# Clang's AST, the calls from function_ref); and a category of an SDK class
+# declared and implemented in a class unit's own files.
+add_class(QUALIFY_FILES, 'iTermQMacroHeader', '\n- (int)qmacroHeaderValue;', one_line_method('qmacroHeaderValue', 45))
+QUALIFY_FILES['sources/QMacroHeader.h'] += '#define QMACRO_HEADER_VALUE 7\n'
+QUALIFY_FILES['sources/Settings/QMacroUser.m'] = ('#import "../QMacroHeader.h"\nint QMacroUserUse(void) {\n'
+                                                  '    return QMACRO_HEADER_VALUE;\n}\n')
+add_class(QUALIFY_FILES, 'iTermQFunc', '\n- (int)qfuncValue;', one_line_method('qfuncValue', 46))
+QUALIFY_FILES['sources/QFunc.h'] += 'int QFuncValue(void);\n'
+QUALIFY_FILES['sources/QFunc.m'] += 'int QFuncValue(void) {\n    return 1;\n}\n'
+QUALIFY_FILES['sources/Settings/QFuncUser.m'] = ('#import "../QFunc.h"\nint QFuncUserUse(void) {\n'
+                                                 '    return QFuncValue();\n}\n')
+add_class(QUALIFY_FILES, 'iTermQInlineFunc', '\n- (int)qinlineFuncValue;', one_line_method('qinlineFuncValue', 50))
+QUALIFY_FILES['sources/QInlineFunc.h'] += 'NS_INLINE int QInlineValue(void) {\n    return 2;\n}\n'
+QUALIFY_FILES['sources/Settings/QInlineUser.m'] = ('#import "../QInlineFunc.h"\nint QInlineUserUse(void) {\n'
+                                                   '    return QInlineValue();\n}\n')
+add_class(QUALIFY_FILES, 'iTermQCatHost', '\n- (int)qcatHostValue;', one_line_method('qcatHostValue', 47))
+QUALIFY_FILES['sources/QCatHost.h'] += '@interface NSScanner (QCatHost)\n+ (int)qcatHostTick;\n@end\n'
+QUALIFY_FILES['sources/QCatHost.m'] += ('@implementation NSScanner (QCatHost)\n+ (int)qcatHostTick {\n'
+                                        '    return 1;\n}\n@end\n')
+QUALIFY_FILES['sources/Settings/QCatHostUser.m'] = ('#import "../QCatHost.h"\nint QCatHostUserUse(void) {\n'
+                                                    '    return [NSScanner qcatHostTick];\n}\n')
+# A header whose inline function calls another of its inline functions,
+# read by a file under the reserved prefix that calls neither: the call
+# function_ref records in that file's unit is the header's own, not a use.
+add_class(QUALIFY_FILES, 'iTermQInlinePair', '\n- (int)qinlinePairValue;', one_line_method('qinlinePairValue', 51))
+QUALIFY_FILES['sources/QInlinePair.h'] += ('NS_INLINE int QInlinePairB(void) {\n    return 1;\n}\n'
+                                           'NS_INLINE int QInlinePairA(void) {\n    return QInlinePairB();\n}\n')
+QUALIFY_FILES['sources/Settings/QInlinePairReader.m'] = (
+    '#import "../QInlinePair.h"\nint QInlinePairReaderUse(void) {\n    return 0;\n}\n')
+# A C function declared in a class unit's CLASS+Something header and
+# defined in that category file, called by a file under the reserved
+# prefix.
+add_class(QUALIFY_FILES, 'iTermQPlusHost', '\n- (int)qplusHostValue;', one_line_method('qplusHostValue', 52))
+QUALIFY_FILES['sources/iTermQPlusHost+Extra.h'] = ('#import "QPlusHost.h"\n@interface iTermQPlusHost (Extra)\n'
+                                                   '- (int)qplusHostExtra;\n@end\nint QPlusExtraValue(void);\n')
+QUALIFY_FILES['sources/iTermQPlusHost+Extra.m'] = (
+    '#import "iTermQPlusHost+Extra.h"\n@implementation iTermQPlusHost (Extra)\n- (int)qplusHostExtra {\n'
+    '    return 2;\n}\n@end\nint QPlusExtraValue(void) {\n    return 3;\n}\n')
+QUALIFY_FILES['sources/Settings/QPlusUser.m'] = ('#import "../iTermQPlusHost+Extra.h"\nint QPlusUserUse(void) {\n'
+                                                 '    return QPlusExtraValue();\n}\n')
+# A file under the reserved prefix that StaleUnitTest changes after the
+# extraction to name a selector keyword of a unit whose header it does not
+# import.
+add_class(QUALIFY_FILES, 'iTermQStaleNoImport', '\n- (int)qstaleNoImportValue;',
+          one_line_method('qstaleNoImportValue', 53))
+QUALIFY_FILES['sources/Settings/QStaleNamer.m'] = ('#import <Foundation/Foundation.h>\nint QStaleNamerUse(void) {\n'
+                                                   '    return 0;\n}\n')
+# Files under the reserved prefix that import a header and use nothing in
+# it; StaleUnitTest changes both after the extraction, one to add a use of
+# the class and one only to add a comment.
+add_class(QUALIFY_FILES, 'iTermQStaleUse', '\n- (int)qstaleUseValue;', one_line_method('qstaleUseValue', 48))
+QUALIFY_FILES['sources/Settings/QStaleUser.m'] = ('#import "../QStaleUse.h"\nint QStaleUserUse(void) {\n'
+                                                  '    return 0;\n}\n')
+add_class(QUALIFY_FILES, 'iTermQStaleImport', '\n- (int)qstaleImportValue;', one_line_method('qstaleImportValue', 49))
+QUALIFY_FILES['sources/Settings/QStaleImportOnly.m'] = (
+    '#import "../QStaleImport.h"\nint QStaleImportOnlyUse(void) {\n    return 0;\n}\n')
 ARC_FILES = ('sources/QBlockArc.m', 'sources/QCFRelease.m', 'sources/QCFCreate.m', 'sources/QBridgeTransfer.m',
              'sources/QRetainedNew.m', 'sources/QBorrowedCtx.m')
 SDEF_CLASS = '    <class name="qscript" code="Qscr" plural="qscripts">\n      <cocoa class="iTermQScript"/>\n    </class>\n'
@@ -355,6 +454,50 @@ def build_fixture():
                          extra_args=EXTRA_ARGS)
 
 
+FIXTURE_BRIDGING_HEADER = 'sources/Fixture-Bridging-Header.h'
+
+
+def write_bridging_project(root, name, app_bridging=True):
+    """A project file NAME.xcodeproj/project.pbxproj under root for T9: the
+    fixture's targets App (with the Swift bridging header unless
+    app_bridging is false) and ModernTests, and the target pidinfo with no
+    bridging header, which also compiles sources/QTwoTargets.m. The harness's
+    own project file has no build settings, and changing it would make the
+    fixture's database out of date, so the tests name this one with
+    --project. Returns its path."""
+    targets = [('App', FIXTURE_BRIDGING_HEADER if app_bridging else None, []),
+               ('ModernTests', None, []),
+               ('pidinfo', None, ['sources/QTwoTargets.m'])]
+    objects = ['G = {isa = PBXGroup; children = (); sourceTree = "<group>"; };']
+    n = 0
+    for target, bridging, files in targets:
+        build_files = []
+        for f in files:
+            n += 1
+            objects.append('F%d = {isa = PBXFileReference; path = "%s"; sourceTree = SOURCE_ROOT; };' % (n, f))
+            objects.append('B%d = {isa = PBXBuildFile; fileRef = F%d; };' % (n, n))
+            build_files.append('B%d' % n)
+        settings = 'SWIFT_OBJC_BRIDGING_HEADER = "%s"; ' % bridging if bridging else ''
+        configs = []
+        for config in ('Debug', 'Release'):
+            configs.append('C_%s_%s' % (target, config))
+            objects.append('C_%s_%s = {isa = XCBuildConfiguration; buildSettings = {%s}; name = %s; };' % (
+                target, config, settings, config))
+        objects.append('L_%s = {isa = XCConfigurationList; buildConfigurations = (%s); };' % (
+            target, ', '.join(configs)))
+        objects.append('P_%s = {isa = PBXSourcesBuildPhase; files = (%s); };' % (target, ', '.join(build_files)))
+        objects.append('T_%s = {isa = PBXNativeTarget; name = %s; buildConfigurationList = L_%s; '
+                       'buildPhases = (P_%s); };' % (target, target, target, target))
+    objects.append('ROOT = {isa = PBXProject; mainGroup = G; targets = (%s); };' % ', '.join(
+        'T_%s' % t for t, _, _ in targets))
+    path = os.path.join(root, name + '.xcodeproj', 'project.pbxproj')
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'w') as f:
+        f.write('// !$*UTF8*$!\n{\n\tarchiveVersion = 1;\n\tobjects = {\n\t\t%s\n\t};\n\trootObject = ROOT;\n}\n'
+                % '\n\t\t'.join(objects))
+    return path
+
+
 def tearDownModule():
     harness.cleanup()
     shutil.rmtree(MODULE_CACHE, ignore_errors=True)
@@ -364,11 +507,14 @@ class QualifyTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.root, cls.paths = build_fixture()
+        cls.project = write_bridging_project(cls.root, 'Bridging')
+        cls.no_bridging_project = write_bridging_project(cls.root, 'NoBridging', app_bridging=False)
 
-    def args(self):
+    def args(self, project=None):
         p = self.paths
         return ['--root', self.root, '--db', p.db, '--cdb', p.cdb, '--fragments', p.fragments, '--swift-work',
-                p.swift_work, '--swift-reader', p.swift_reader, '--extractor', p.extractor]
+                p.swift_work, '--swift-reader', p.swift_reader, '--extractor', p.extractor,
+                '--project', project or self.project]
 
     def run_json(self, *argv):
         out = io.StringIO()
@@ -687,7 +833,10 @@ class QualifyTest(unittest.TestCase):
                      ('T3', 'iTermQLock'), ('T4', 'iTermQRetain'), ('T4', 'iTermQMaker'), ('T4', 'iTermQBlock'),
                      ('T5', 'iTermQCxx'), ('T6', 'iTermQPointer'), ('T7', 'iTermQLoad'), ('T7', 'iTermQSwizzle'),
                      ('T8', 'iTermQStore'), ('T8', 'iTermQHot'), ('T8', 'iTermQCoder'), ('T8', 'iTermQParent'),
-                     ('T8', 'iTermQProfileKey'), ('T8', 'iTermQCoreData')]
+                     ('T8', 'iTermQProfileKey'), ('T8', 'iTermQCoreData'), ('T9', 'iTermQTwoTargets'),
+                     ('T10', 'iTermQImportedDirect'), ('T10', 'iTermQImportedVia'), ('T10', 'NSString(QReservedUse)'),
+                     ('T10', 'iTermQMacroHeader'), ('T10', 'iTermQFunc'), ('T10', 'iTermQCatHost'),
+                     ('T10', 'iTermQInlineFunc'), ('T10', 'iTermQPlusHost')]
 
     def test_every_trivial_condition_fails_alone_on_its_fixture(self):
         self.assertEqual(sorted(set(t for t, _ in self.TRIVIAL_ALONE)), sorted(qu.TRIVIAL_CONDITIONS))
@@ -703,6 +852,136 @@ class QualifyTest(unittest.TestCase):
             status, d = self.run_json(cls_name)
             self.assertEqual(self.trivial_statuses(d)[tid], 'MANUAL', (cls_name, self.trivial_condition(d, tid)))
             self.assertNotEqual(d['path'], 'trivial', cls_name)
+
+    # --- T9: the targets that compile the unit and their bridging headers.
+
+    def test_one_target_with_a_bridging_header_passes_t9(self):
+        status, d = self.run_json('iTermQScript')
+        c = self.trivial_condition(d, 'T9')
+        self.assertEqual(c['status'], 'PASS', c)
+        text = '\n'.join(c['evidence'])
+        self.assertIn('App', text)
+        self.assertIn(FIXTURE_BRIDGING_HEADER, text)
+        self.assertEqual(d['path'], 'trivial')
+
+    def test_two_targets_fail_t9_and_name_both(self):
+        status, d = self.run_json('iTermQTwoTargets')
+        c = self.trivial_condition(d, 'T9')
+        self.assertEqual(c['status'], 'FAIL', c)
+        text = '\n'.join(c['evidence'])
+        self.assertIn('App', text)
+        self.assertIn('pidinfo', text)
+        self.assertIn('pidinfo has no Swift bridging header', text)
+        self.assertNotEqual(d['path'], 'trivial')
+        status, text = self.run_text('iTermQTwoTargets')
+        self.assertRegex(text, r'(?m)^FAIL +T9 ')
+        self.assertIn('(not trivial: T9)', text)
+
+    def test_one_target_without_a_bridging_header_fails_t9(self):
+        out = io.StringIO()
+        qu.main(self.args(self.no_bridging_project) + ['--json', 'iTermQScript'], out=out)
+        d = json.loads(out.getvalue())
+        c = self.trivial_condition(d, 'T9')
+        self.assertEqual(c['status'], 'FAIL', c)
+        self.assertIn('App has no Swift bridging header', '\n'.join(c['evidence']))
+        self.assertNotEqual(d['path'], 'trivial')
+
+    def test_a_missing_project_file_makes_t9_manual(self):
+        out = io.StringIO()
+        qu.main(self.args(os.path.join(self.root, 'Absent.xcodeproj', 'project.pbxproj')) +
+                ['--json', 'iTermQScript'], out=out)
+        d = json.loads(out.getvalue())
+        c = self.trivial_condition(d, 'T9')
+        self.assertEqual(c['status'], 'MANUAL', c)
+        self.assertNotEqual(d['path'], 'trivial')
+
+    # --- T10: files under a reserved prefix that read the unit's header.
+
+    def test_no_reserved_importer_passes_t10(self):
+        status, d = self.run_json('iTermQLeaf')
+        self.assertEqual(self.trivial_condition(d, 'T10')['status'], 'PASS', self.trivial_condition(d, 'T10'))
+
+    def test_a_reserved_file_importing_the_header_fails_t10(self):
+        status, d = self.run_json('iTermQImportedDirect')
+        c = self.trivial_condition(d, 'T10')
+        self.assertEqual(c['status'], 'FAIL', c)
+        self.assertIn('sources/Settings/QDirectImporter.m', '\n'.join(c['evidence']))
+        self.assertIn('sources/QImportedDirect.h', '\n'.join(c['evidence']))
+        self.assertNotEqual(d['path'], 'trivial')
+
+    def test_a_reserved_file_reading_the_header_through_another_header_fails_t10(self):
+        status, d = self.run_json('iTermQImportedVia')
+        c = self.trivial_condition(d, 'T10')
+        self.assertEqual(c['status'], 'FAIL', c)
+        text = '\n'.join(c['evidence'])
+        self.assertIn('sources/Settings/QViaImporter.m', text)
+        self.assertNotIn('sources/Settings/QDirectImporter.m', text)
+        status, text = self.run_text('iTermQImportedVia')
+        self.assertIn('(not trivial: T10)', text)
+
+    def test_a_reserved_file_reading_the_header_without_using_it_passes_t10(self):
+        status, d = self.run_json('iTermQReadOnly')
+        c = self.trivial_condition(d, 'T10')
+        self.assertEqual(c['status'], 'PASS', c)
+        text = '\n'.join(c['evidence'])
+        self.assertIn('1 compiled file under a reserved prefix reads sources/QReadOnly.h but uses nothing', text)
+        self.assertIn('sources/Settings/QReadOnlyImporter.m', text)
+        self.assertEqual(d['path'], 'trivial')
+
+    def test_a_reserved_file_calling_a_category_method_through_another_header_fails_t10(self):
+        status, d = self.run_json('NSString(QReservedUse)')
+        c = self.trivial_condition(d, 'T10')
+        self.assertEqual(c['status'], 'FAIL', c)
+        self.assertIn('sources/Settings/QCategoryUser.m', '\n'.join(c['evidence']))
+        self.assertIn('sends qreservedUseTrimmed', '\n'.join(c['evidence']))
+        self.assertEqual(d['path'], 'full', 'a category that is not trivial takes the full path')
+
+    def test_a_reserved_file_expanding_a_macro_of_the_header_fails_t10(self):
+        status, d = self.run_json('iTermQMacroHeader')
+        c = self.trivial_condition(d, 'T10')
+        self.assertEqual(c['status'], 'FAIL', c)
+        self.assertIn('sources/Settings/QMacroUser.m:3 expands the macro QMACRO_HEADER_VALUE', '\n'.join(c['evidence']))
+
+    def test_a_reserved_file_calling_a_c_function_of_the_header_fails_t10(self):
+        status, d = self.run_json('iTermQFunc')
+        c = self.trivial_condition(d, 'T10')
+        self.assertEqual(c['status'], 'FAIL', c)
+        self.assertIn('sources/Settings/QFuncUser.m:3 names the C function QFuncValue (text search)',
+                      '\n'.join(c['evidence']))
+
+    def test_a_reserved_file_calling_an_inline_c_function_of_the_header_fails_t10(self):
+        status, d = self.run_json('iTermQInlineFunc')
+        c = self.trivial_condition(d, 'T10')
+        self.assertEqual(c['status'], 'FAIL', c)
+        self.assertIn('sources/Settings/QInlineUser.m: its unit calls the C function QInlineValue (in QInlineUserUse)',
+                      '\n'.join(c['evidence']))
+
+    def test_a_call_inside_the_headers_own_inline_function_is_not_a_use(self):
+        status, d = self.run_json('iTermQInlinePair')
+        c = self.trivial_condition(d, 'T10')
+        self.assertEqual(c['status'], 'PASS', c)
+        self.assertIn('1 compiled file under a reserved prefix reads sources/QInlinePair.h but uses nothing',
+                      '\n'.join(c['evidence']))
+
+    def test_a_c_function_of_a_class_units_category_header_is_looked_for(self):
+        status, d = self.run_json('iTermQPlusHost')
+        c = self.trivial_condition(d, 'T10')
+        self.assertEqual(c['status'], 'FAIL', c)
+        self.assertIn('sources/Settings/QPlusUser.m:3 names the C function QPlusExtraValue (text search)',
+                      '\n'.join(c['evidence']))
+
+    def test_a_reserved_file_using_a_category_declared_in_a_class_units_header_fails_t10(self):
+        status, d = self.run_json('iTermQCatHost')
+        c = self.trivial_condition(d, 'T10')
+        self.assertEqual(c['status'], 'FAIL', c)
+        self.assertIn('sources/Settings/QCatHostUser.m:3 sends qcatHostTick', '\n'.join(c['evidence']))
+
+    def test_a_reserved_header_that_uses_the_class_makes_t10_manual(self):
+        status, d = self.run_json('iTermQImportedByHeader')
+        c = self.trivial_condition(d, 'T10')
+        self.assertEqual(c['status'], 'MANUAL', c)
+        self.assertIn('sources/Settings/QReservedHeader.h', '\n'.join(c['evidence']))
+        self.assertNotEqual(d['path'], 'trivial')
 
     def test_the_trivial_evidence_names_what_stops_it(self):
         status, d = self.run_json('iTermQStatic')
@@ -794,6 +1073,11 @@ class QualifyTest(unittest.TestCase):
         for name in ('iTermQBusy', 'iTermQApp(Blocks)', 'iTermQCxx'):
             self.assertEqual(by[name]['path'], 'full', by[name])
         self.assertEqual(by['iTermQFiftyOne']['not_trivial_because'], ['T1'])
+        for name, tid in (('iTermQTwoTargets', 'T9'), ('iTermQImportedDirect', 'T10'), ('iTermQImportedVia', 'T10')):
+            self.assertEqual((by[name]['path'], by[name]['not_trivial_because']), ('light', [tid]), by[name])
+        self.assertEqual(by['iTermQReadOnly']['path'], 'trivial', by['iTermQReadOnly'])
+        self.assertEqual((by['NSString(QReservedUse)']['path'], by['NSString(QReservedUse)']['not_trivial_because']),
+                         ('full', ['T10']))
         self.assertEqual(sum(d['counts'].values()), d['units'])
         self.assertEqual(by['iTermQApp(Extra)']['part_of'], 'iTermQApp')
         self.assertEqual(by['iTermQApp(Extra)']['path'], 'trivial')
@@ -849,9 +1133,37 @@ class StaleUnitTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.root, cls.paths = build_fixture()
-        for rel in ('sources/Leaf.m', 'ModernTests/iTermQLeafTests.m', 'sources/LeafUser.m'):
+        for rel in ('sources/Leaf.m', 'ModernTests/iTermQLeafTests.m', 'sources/LeafUser.m',
+                    'sources/Settings/QStaleImportOnly.m'):
             with open(os.path.join(cls.root, rel), 'a') as f:
                 f.write('// changed after the extraction\n')
+        with open(os.path.join(cls.root, 'sources/Settings/QStaleNamer.m'), 'a') as f:
+            f.write('int QStaleNamerLater(id x) {\n    return [x qstaleNoImportValue];\n}\n')
+        with open(os.path.join(cls.root, 'sources/Settings/QStaleUser.m'), 'a') as f:
+            # A send to an object of unknown class: no class name for the
+            # text search, so only the stale-file branch can see it.
+            f.write('int QStaleUserLater(id x) {\n    return [x qstaleUseValue];\n}\n')
+
+    def t10(self, unit):
+        p = self.paths
+        out = io.StringIO()
+        qu.main(['--root', self.root, '--db', p.db, '--cdb', p.cdb, '--fragments', p.fragments, '--swift-work',
+                 p.swift_work, '--swift-reader', p.swift_reader, '--extractor', p.extractor, '--json', unit], out=out)
+        return next(c for c in json.loads(out.getvalue())['trivial_conditions'] if c['id'] == 'T10')
+
+    def test_a_stale_reserved_file_that_now_uses_the_header_makes_t10_manual(self):
+        c = self.t10('iTermQStaleUse')
+        self.assertEqual(c['status'], 'MANUAL', c)
+        self.assertIn('sources/Settings/QStaleUser.m, under sources/Settings/, imports the header and names '
+                      'qstaleUseValue', '\n'.join(c['evidence']))
+
+    def test_a_stale_reserved_file_that_names_the_unit_without_importing_its_header_passes_t10(self):
+        c = self.t10('iTermQStaleNoImport')
+        self.assertEqual(c['status'], 'PASS', c)
+
+    def test_a_stale_reserved_file_that_only_imports_the_header_passes_t10(self):
+        c = self.t10('iTermQStaleImport')
+        self.assertEqual(c['status'], 'PASS', c)
 
     def test_database_conditions_are_manual_with_the_reason(self):
         p = self.paths
@@ -918,6 +1230,49 @@ RESERVED_DOC = ('# Reserved paths\n\nSome words.\n\n'
                 '| Path prefix | Date | Reason | Ends |\n|---|---|---|---|\n'
                 '| `sources/Settings/` | 2026-11-27 | being reworked | when the owner says so |\n'
                 '| sources/Other | 2026-11-27 | a second row | never |\n\nMore words after the table.\n')
+
+
+class TargetsConditionTest(unittest.TestCase):
+    """T9 decided from the targets that compile a file and the bridging
+    headers of the project's targets, without a database."""
+
+    BRIDGING = {'iTerm2Shared': [], 'iTerm2SharedARC': ['sources/iTerm2SharedARC-Bridging-Header.h'],
+                'pidinfo': []}
+
+    def test_one_target_with_a_bridging_header_passes(self):
+        status, ev = qu.targets_condition({'iTerm2SharedARC': ['code database']}, self.BRIDGING)
+        self.assertEqual(status, 'PASS', ev)
+
+    def test_the_non_arc_target_counts_as_the_arc_target_its_file_moves_to(self):
+        status, ev = qu.targets_condition({'iTerm2Shared': ['project file']}, self.BRIDGING)
+        self.assertEqual(status, 'PASS', ev)
+        self.assertIn('iTerm2SharedARC', '\n'.join(ev))
+
+    def test_two_targets_fail(self):
+        status, ev = qu.targets_condition({'iTerm2SharedARC': ['code database'], 'pidinfo': ['project file']},
+                                          self.BRIDGING)
+        self.assertEqual(status, 'FAIL', ev)
+
+    def test_the_non_arc_target_and_another_still_fail(self):
+        status, ev = qu.targets_condition({'iTerm2Shared': ['project file'], 'pidinfo': ['project file']},
+                                          self.BRIDGING)
+        self.assertEqual(status, 'FAIL', ev)
+
+    def test_a_target_without_a_bridging_header_fails(self):
+        status, ev = qu.targets_condition({'pidinfo': ['code database']}, self.BRIDGING)
+        self.assertEqual(status, 'FAIL', ev)
+        self.assertIn('pidinfo has no Swift bridging header', '\n'.join(ev))
+
+    def test_a_target_of_another_project_is_manual(self):
+        status, ev = qu.targets_condition({'SignedArchive:sign': ['code database']}, self.BRIDGING)
+        self.assertEqual(status, 'MANUAL', ev)
+
+    def test_no_target_or_no_project_is_manual(self):
+        self.assertEqual(qu.targets_condition({}, self.BRIDGING)[0], 'MANUAL')
+        status, ev = qu.targets_condition({'iTerm2SharedARC': ['code database']}, None,
+                                          project_error='the project file cannot be read')
+        self.assertEqual(status, 'MANUAL', ev)
+        self.assertIn('the project file cannot be read', '\n'.join(ev))
 
 
 class ReservedPathTest(unittest.TestCase):

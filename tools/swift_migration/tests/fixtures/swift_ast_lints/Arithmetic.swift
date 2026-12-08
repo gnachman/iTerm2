@@ -34,6 +34,11 @@ func arithmetic(a: Int32, b: Int32, n: NSInteger, c: FixInt, u: UInt8, d: Double
     _ = -d
     _ = q
     _ = a + FixToken()
+    _ = a + b // bounded-by-guard: the fixture says so
+    // bounded-by-guard: the line below
+    _ = a - b
+    // bounded-by-guard:
+    _ = a * b
 }
 
 struct FixToken {}

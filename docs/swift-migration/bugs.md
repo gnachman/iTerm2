@@ -1999,23 +1999,7 @@ Fixed: `-[iTermTip attributedString]`, whose only caller is the tip window's Sha
 
 ## `pbxproj_swap.py` cannot add a Swift file for a port that keeps its `.m`, noted 2026-12-08
 
-- **Where:** `tools/swift_migration/pbxproj_swap.py` has two modes: replace
-  a `.m` (and its `.h`) with a `.swift`, and move a `.m` between targets.
-  The port of `iTermThemeFrame, NSWindow(iTermWindow)` (7f6e75364) moved
-  two classes out of `sources/TerminalView/PTYWindow.m`, which must stay
-  for its `#include "iTermWindowImpl.m"` blocks and constants. No tool the
-  rules allow could add a new `.swift` to the iTerm2SharedARC target
-  (README.md section 5 forbids `add_file_to_xcodeproj.rb` for migration
-  work, and the project file is not edited by hand).
-- **What was done:** the Swift was appended to an existing file in the
-  same target, `sources/TerminalView/iTermWindowBorderView.swift`, which
-  is not named for the unit. `swift_lints.py --staged` linted the ported
-  lines there (0 findings), but tree-mode lints skip files that are not
-  migration files, so later lint runs will not see this code.
-- **Wanted:** an add mode for `pbxproj_swap.py` (a `tool` commit through
-  the loop), after which the block can move to its own file,
-  `sources/TerminalView/iTermThemeFrame.swift`.
-- **Found:** 2026-12-08, by the unit's author and reviewer.
+Fixed: `pbxproj_swap.py --m <the .m> --add-swift <the .swift> [--target NAME]` adds a new Swift file beside a `.m` that stays (test_pbxproj_swap.py, `AddTests`). Still to do: move the `iTermThemeFrame` block out of `sources/TerminalView/iTermWindowBorderView.swift` into its own `sources/TerminalView/iTermThemeFrame.swift` (`--m sources/TerminalView/PTYWindow.m --target iTerm2SharedARC`, since PTYWindow.m is in iTerm2Shared).
 
 ## `compare_runtime_snapshots.sh` fails on `-[NSString isNumeric]`, a duplicate outside the unit present identically in both snapshots, noted 2026-12-08
 
@@ -2046,33 +2030,44 @@ Fixed: `-[iTermTip attributedString]`, whose only caller is the tip window's Sha
 
 ## `swift_interface.py check --rev` cannot build the old side when the range deletes a header, noted 2026-12-08
 
-- **Where:** `tools/swift_migration/swift_interface.py check --rev
-  1ce0f0afb`, run in the night clone on 2026-12-08 at 52205ecbc (log
-  `tmp/closing-swift-interface-20261208.log`). The worktree snapshot
-  built (110,838 declarations); the REV side did not: its copy of
-  `sources/Categories/NSStringITerm.h` at REV imports
-  `NSString+CommonAdditions.h`, which the port 52205ecbc deleted, and the
-  tool materializes only the files that differ in its `rev-files/` tree,
-  not files that no longer exist, so the compiler reported
-  `'NSString+CommonAdditions.h' file not found` and the snapshot was
-  INCOMPLETE (exit 3).
-- **Not the unit's:** the header exists at REV; the tool did not provide
-  it. Any port that deletes a header still imported at REV will hit this.
-- **Wanted:** the REV side also materializes files deleted since REV (a
-  `tool` commit through the loop).
-- **Found:** 2026-12-08, the night's closing checks.
+Fixed: the REV side also finds a header deleted since REV by its file name, in a directory searched after the build's header maps (test_swift_interface.py, `RevDeletedHeaderTest`). The closing check `swift_interface.py check --rev` over the NSString(CommonAdditions) port is still to be run.
 
 ## `swift_ast_lints.py --staged` cannot use the main checkout's capture from a lane, noted 2026-12-08
 
-- **Where:** `tools/swift_migration/swift_ast_lints.py`. A lane has no
-  compile-command capture, and passing the main checkout's
-  `--fragments <main>/tmp/codedb/cdb-fragments` leaves the result
-  INCOMPLETE, because the capture's module file lists name main-checkout
-  paths, so the lane's files are "not in the file list of any captured
-  module". The author of the iTermThemeFrame lint fix on 2026-12-08 got a
-  clean, complete run only from a copy of the capture with its source
-  paths rewritten to the lane.
-- **Effect:** authors cannot run the AST lint early in a lane without that
-  workaround; the orchestrator's run in its own checkout is unaffected.
-- **Wanted:** a `--path-map FROM=TO` option, or a documented lane recipe.
-- **Found:** 2026-12-08.
+Fixed: `--capture-root <main>` reads the main checkout's capture and takes its paths as the lane's, apart from the main checkout's `Build/`, and the lane's project file decides which Swift files each captured module compiles, so a file the lane adds to a target is linted (test_swift_ast_lints.py, `CaptureFromAnotherCheckoutTests` and `CaptureRootMappingTests`; the recipe is in phase0.md section 6). Headers found through the build's header maps, and other targets' Swift modules, still come from the main checkout, which the report says.
+
+## `swift_interface.py snapshot_module` loses the REV side's removed Swift files under `--accept-stale`, noted 2026-12-08
+
+- **Where:** `tools/swift_migration/swift_interface.py`, `snapshot_module`.
+  When the capture is stale, `added, removed = mismatch` rebinds the
+  parameter `removed` (the Swift files deleted or renamed away since REV)
+  to the capture's mismatch list, before `rev_file_list(root, module,
+  removed, member_at_rev)` reads it.
+- **Effect:** only with `--accept-stale` and `--rev`: the REV side is
+  compiled without the Swift files deleted since REV, so their
+  declarations show as unchanged or missing instead of removed. The
+  default refuses a stale capture, so normal runs are unaffected.
+- **Wanted:** a different name for the mismatch lists, with a test that
+  fails first (a `tool` commit).
+- **Found:** 2026-12-08, by the reviewer of the `--rev` deleted-headers fix.
+
+## Three `test_sanitizer_tests_sh` tests failed once in a loaded whole tools suite, noted 2026-12-08
+
+- **Where:** `SuiteOptionTests.test_jobs_limits_the_build_and_the_test_step`,
+  `SuiteOptionTests.test_skip_works_with_no_build_and_collect` and
+  `ThreadModeStatusTests.test_baseline_report_only_passes`, in a run of
+  the whole tools suite on 2026-12-08 that took 65 minutes on a loaded
+  machine. All three failed within seconds of each other and passed when
+  run alone.
+- **What:** each time the fake `xcodebuild` printed its test lines and
+  exited 0, but the run's `test.log` had no lines ("Tests executed: 0").
+  The reviewer's reading: the test step runs under `suite_guard.py run
+  --pty`, whose `watch()` turns an `OSError` from reading the pty master
+  into end of output; on macOS a pty master can return EIO once a fast
+  child has closed the slave with output still unread, so the output is
+  lost. Unconfirmed; if right, a real command that finishes very fast
+  could lose its output too.
+- **Meanwhile:** the tests stay enabled; a recurrence should be checked
+  against this entry.
+- **Found:** 2026-12-08, by the author of the pbxproj_swap add mode, with
+  the reviewer's diagnosis.

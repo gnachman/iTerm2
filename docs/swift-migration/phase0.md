@@ -282,8 +282,9 @@ with the reason. They fail the gate on:
   Floating-point initializers (`Double(x)`, `CGFloat(x)`, `Float(x)`) cannot
   trap and are allowed.
 - A plain `+`, `-`, `*`, unary `-` or `<<` on a fixed-width integer type
-  without either an arithmetic helper or a `// bounded-by-type: <reason>`
-  comment ([translation-rules.md §1](translation-rules.md)). If this proves impractical as a lint it becomes a
+  without an arithmetic helper, a `// bounded-by-type: <reason>` comment or
+  a `// bounded-by-guard: <reason>` comment naming the guard just above the
+  site ([translation-rules.md §1](translation-rules.md)). If this proves impractical as a lint it becomes a
   review checklist item.
 - Unsafe pointer APIs without a marker comment on the line above
   ([translation-rules.md §8](translation-rules.md)): `UnsafePointer`, `UnsafeMutablePointer`,
@@ -359,6 +360,12 @@ author, and its fix is a new commit of the unit. In a lane the author may
 run `swift_lints.py --staged` early, as a check of its own; it counts every
 Swift file staged with a `kind=port` message as part of the port, so a
 test file staged in the same lane draws findings that are not the port's.
+It may run `swift_ast_lints.py --staged` there too, with the main
+checkout's capture: `--capture-root <main>` reads that checkout's capture
+and takes its paths as the lane's, apart from the main checkout's build
+products, and the lane's project file decides which Swift files each
+module compiles; headers found through the build's header maps, and the
+other targets' Swift modules, still come from the main checkout.
 The dossier's length is not a lint of this kind: `dossier_cap.py` runs in
 the gate of every commit that changes a dossier ([README.md §5](README.md)).
 
@@ -1093,7 +1100,7 @@ is matched case-insensitively and the report says so. Tests:
 ## 12. Qualifying checks: trivial, light or full
 
 `tools/swift_migration/qualify_unit.py UNIT` prints the path a unit takes
-([lifecycle.md §3](lifecycle.md)), the trivial conditions T1 to T8 and the
+([lifecycle.md §3](lifecycle.md)), the trivial conditions T1 to T10 and the
 light conditions, each PASS, FAIL or MANUAL with its evidence and the query
 or search that produced it; `--json` gives the same as data; its `--help`
 is the manual. UNIT is a class or `Class(Category)`. The exit status
@@ -1102,7 +1109,17 @@ category unit, 0 when it is trivial. The trivial conditions that need the
 code (body lines brace to brace, what ARC would change, C pointers and
 arrays) come from Clang's AST of each implementation file, parsed with its
 compile command by upstream clang 22 (`unit_ast.py`, one to five seconds a
-file); the rest from the code database and the light conditions. A MANUAL
+file); the rest from the code database and the light conditions, except
+the bridging headers of T9, which come from the project file
+(`SWIFT_OBJC_BRIDGING_HEADER` of each target, read by `inventory.py`'s
+reading of the project; `--project` names another project file). T10
+reads the database's `tu_input` rows, which record every file each
+compiled file reads, so an import through another header counts; the
+uses it looks for are the database's sends, class references, macro
+expansions and `function_ref` calls (inline and internal functions
+only; a call of an extern function is found by a labelled text search of
+the reader), with the names of the C functions a header declares taken
+from Clang's AST (`unit_ast.py`'s `header_functions`). A MANUAL
 is never trivial. `--classify` gives the path of every unit under
 `sources/` (class units, and category units whose file belongs to no class
 unit) and lists the trivial ones by body lines.

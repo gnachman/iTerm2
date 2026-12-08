@@ -46,7 +46,7 @@ You are the orchestrator. This skill is the order of work; the rules are in
 2. Assign the path that
    `tools/swift_migration/qualify_unit.py UNIT --callers-thread "<answer>"`
    prints (`lifecycle.md` §3; UNIT is a class or `Class(Category)`; answer
-   the callers' thread from the call sites). Trivial only when T1 to T8
+   the callers' thread from the call sites). Trivial only when T1 to T10
    all PASS. Light only when no light condition FAILs; each MANUAL is
    settled by an agent's reading, recorded in the dossier (the tool's
    evidence line, what was read, the conclusion) and checked by the

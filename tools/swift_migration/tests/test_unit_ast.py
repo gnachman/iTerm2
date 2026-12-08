@@ -105,6 +105,27 @@ class StreamTest(unittest.TestCase):
         ]
         self.assertEqual([d['name'] for d in unit_ast.main_file_decls(dump(objs), '/m.m')], ['a', 'b'])
 
+    def test_header_functions_are_found_after_a_declaration_of_the_main_file(self):
+        # The header's declaration starts while the last location written is
+        # the main file's, as when the .m declares something before it
+        # imports its own header.
+        objs = [
+            {'id': '0x2', 'kind': 'FunctionDecl', 'name': 'inMain', 'loc': loc(1, file='/m.m', line=1, col=1),
+             'range': {'begin': loc(1, col=1), 'end': loc(2, col=2)}},
+            {'id': '0x3', 'kind': 'FunctionDecl', 'name': 'inHeader', 'loc': loc(3, file='/m.h', line=4, col=1),
+             'range': {'begin': loc(3, col=1), 'end': loc(4, col=2)}},
+            {'id': '0x4', 'kind': 'TypedefDecl', 'name': 'notAFunction', 'loc': loc(5, line=5, col=1),
+             'range': {'begin': loc(5, col=1), 'end': loc(6, col=2)}},
+            {'id': '0x5', 'kind': 'FunctionDecl', 'name': 'elsewhere', 'loc': loc(7, file='/other.h', line=1, col=1),
+             'range': {'begin': loc(7, col=1), 'end': loc(8, col=2)}},
+            {'id': '0x6', 'kind': 'FunctionDecl', 'name': 'alsoInHeader', 'loc': loc(9, file='/m.h', line=9, col=1),
+             'range': {'begin': loc(9, col=1), 'end': loc(10, col=2)}},
+        ]
+        found = []
+        decls = list(unit_ast.main_file_decls(dump(objs), '/m.m', header='/m.h', header_functions=found))
+        self.assertEqual([d['name'] for d in decls], ['inMain'])
+        self.assertEqual(found, ['inHeader', 'alsoInHeader'])
+
 
 SAMPLE = r'''#import <Foundation/Foundation.h>
 @interface iTermFoo : NSObject
