@@ -110,6 +110,7 @@ final class GeneralPerformancePage: SettingsPage {
                               // Turning automatic off starts from the number it was using.
                               context.set(automatic ? 0 : ExecutionPermits.automaticCapacity, for: concurrency)
                           })
+                    .reads([concurrency])
                     .onChange { _ in ExecutionPermits.capacityPreferenceDidChange() }
                     .enabled(when: .state(Self.limitApplies))
                     // The number to use when it isn't automatic.
@@ -130,6 +131,7 @@ final class GeneralPerformancePage: SettingsPage {
                                      set: { context, value in
                                          context.set(ExecutionPermits.clampedCapacity(Int(value.rounded())), for: concurrency)
                                      })
+                            .reads([concurrency])
                             .onBuild { view, _ in
                                 guard let slider = view as? NSSlider else {
                                     return
@@ -224,7 +226,8 @@ final class GeneralScriptingPage: SettingsPage {
                               if iTermAPIHelper.confirmShouldStartServerAndUpdateUserDefaultsForced(true) {
                                   _ = iTermAPIHelper.sharedInstance()
                               }
-                          }),
+                          })
+                    .reads([SettingReference(GlobalKey<Bool>.enableAPIServer)]),
                 .row(LocalizedStringResource("Settings.General.Magic.APIAuthentication",
                                              defaultValue: "Authentication:",
                                              comment: "Label of how apps are allowed to connect to the Python API"),
@@ -243,7 +246,8 @@ final class GeneralScriptingPage: SettingsPage {
                         // This may ask for an administrator's password, and stays as it was if
                         // that's refused.
                         iTermAPIHelper.setRequireApplescriptAuth(tag == 0, window: context.window)
-                     }))
+                     })
+                     .reads(changes: [.iTermAPIHelperDidDetectChangeOfPythonAuthMethod]))
                     .help(LocalizedStringResource("Settings.General.Magic.APIAuthenticationHelp",
                                                   defaultValue: "By default, an app connecting to the Python API needs macOS’s “Automation” permission to control iTerm2. Allowing all apps to connect skips that check.",
                                                   comment: "Help for the Python API authentication setting"),

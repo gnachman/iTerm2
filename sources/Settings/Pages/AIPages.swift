@@ -91,7 +91,8 @@ final class AIFeaturesPage: SettingsPage {
                               } else {
                                   defaults.aiCompletionsEnabled = on
                               }
-                          }),
+                          })
+                    .reads(changes: [iTermSecureUserDefaults.didChange]),
                 .label(LocalizedStringResource("Settings.AI.Features.OfferSuggestionsNote",
                                                defaultValue: "When enabled, everything you type in the Composer will be shared with your AI provider.",
                                                comment: "Warning that AI command suggestions share what's typed in the Composer"))
@@ -536,6 +537,7 @@ final class AIGeneralPage: SettingsPage {
                               iTermSecureUserDefaults.instance.enableAI = on
                               NotificationCenter.default.post(name: AIPluginStatus.didChange, object: nil)
                           })
+                    .reads(changes: [iTermSecureUserDefaults.didChange])
                     .enabled(when: .state(Self.generativeAIAllowed)),
                 .label(LocalizedStringResource("Settings.AI.General.NoThirdParties",
                                                defaultValue: "No data is sent to third parties without your explicit permission.",

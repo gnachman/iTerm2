@@ -182,7 +182,9 @@ final class ClipboardPage: SettingsPage {
                         PasteboardReporter.configuration().rawValue
                      }, set: { _, value in
                         PasteboardReporter.setConfiguration(value)
-                     })),
+                     })
+                     // Answering a program's request with Always or Never changes it too.
+                     .reads(changes: [PasteboardReporter.configurationDidChange])),
             ]),
             .section(LocalizedStringResource("Settings.General.Selection.Selection",
                                              defaultValue: "Selection",
@@ -282,7 +284,8 @@ enum TmuxIntegrationSettings {
                           },
                           set: { context, on in
                               context.set(on ? Self.asTabsInAttachingWindow : Self.asTabsInNewWindow, for: openIn)
-                          }),
+                          })
+                    .reads([openIn]),
                 .row(LocalizedStringResource("Settings.General.Tmux.UnrecognizedWindows",
                                              defaultValue: "When attaching, open unrecognized windows in",
                                              comment: "Label of the menu of where tmux windows iTerm2 hasn't seen before open"),
@@ -295,6 +298,7 @@ enum TmuxIntegrationSettings {
                      }, set: { context, value in
                         context.set(value, for: openIn)
                      })
+                    .reads([openIn])
                     .enabled(when: !inAttachingWindow)
                     .onChange { _ in
                         NotificationCenter.default.post(name: .refreshTerminal, object: nil)
@@ -525,7 +529,8 @@ final class GeneralStartupPage: SettingsPage {
                      }, set: { context, tag in
                         context.set(tag == Self.openDefaultArrangement, for: arrangement)
                         context.set(tag == Self.openNoWindows, for: noWindows)
-                     })),
+                     })
+                     .reads([arrangement, noWindows])),
                 .label(LocalizedStringResource("Settings.General.Startup.SystemRestorationDisabled",
                                                defaultValue: "⚠️ System window restoration has been disabled, which prevents iTerm2 from respecting this setting. Disable “System Settings › Desktop & Dock › Close windows when quitting an application” to enable window restoration.",
                                                comment: "Warning shown when macOS window restoration is disabled"))
@@ -718,7 +723,8 @@ final class GeneralSettingsPage: SettingsPage {
                             }, set: { context, tag in
                                 context.set(true, for: haveSelection)
                                 context.set(tag, for: selection)
-                            }),
+                            })
+                            .reads([haveSelection, selection]),
                             .button(LocalizedStringResource("Settings.General.Settings.SaveNow",
                                                             defaultValue: "Save Now",
                                                             comment: "Button that saves settings to the custom folder"),

@@ -1365,6 +1365,9 @@ const CGFloat kDefaultTagsHeight = 120;
     } else if (tagsView_.isHidden != tagsViewIsCollapsed_) {
         // Something else showed or hid them (the split view can uncollapse a hidden subview).
         [self setTagsHidden:tagsView_.isHidden];
+    } else if (!tagsView_.isHidden) {
+        // Their size changed (dragging the divider, say), and the window saves it (tagsFraction).
+        [self.window invalidateRestorableState];
     }
 }
 

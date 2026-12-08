@@ -367,6 +367,11 @@ struct SettingsNode {
     /// whenever one of `rangeDependencies` changes.
     var dynamicIntegerRange: ((SettingsNodeContext) -> ClosedRange<Int>)?
     var rangeDependencies = SettingsConditionDependencies()
+    /// What a synthetic binding's `get` reads, so the control shows a change made elsewhere:
+    /// global settings it reads through the context, and notifications posted when a store
+    /// outside Settings (secure user defaults, a class of its own) changes. Profile settings
+    /// needn't be listed: a profile page reads everything again when its profile changes.
+    var valueDependencies = SettingsConditionDependencies()
     /// Whether the setting shows as having its default value (for the indicator of changed
     /// settings), when that isn't simply whether the stored value equals the default.
     var hasDefaultValue: ((SettingsNodeContext) -> Bool)?
@@ -902,6 +907,15 @@ extension SettingsNode {
 
     /// Settings this node edits besides its binding, such as what a button's sheet changes.
     func edits(_ settings: [SettingReference]) -> Self { with { $0.additionalEdits += settings } }
+
+    /// What a synthetic binding's `get` reads besides profile settings: global settings read
+    /// through the context, and notifications posted when something else it reads changes.
+    func reads(_ settings: Set<SettingReference> = [], changes: [Notification.Name] = []) -> Self {
+        with {
+            $0.valueDependencies.settings.formUnion(settings)
+            $0.valueDependencies.notifications.formUnion(changes)
+        }
+    }
 
     /// An integer text field whose range depends on other settings: `range` is read again
     /// whenever any of `dependsOn` changes.

@@ -52,6 +52,8 @@ final class SettingsForm {
             result.settings.formUnion(item.visit.node.additionalEdits)
             // What a number field's range is read from.
             result.formUnion(item.visit.node.rangeDependencies)
+            // What a synthetic binding's value is read from.
+            result.formUnion(item.visit.node.valueDependencies)
         }
         return result
     }
