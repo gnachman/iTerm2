@@ -240,6 +240,11 @@ Improvements:
   the window now scrolls with a mouse’s
   vertical wheel, without holding Shift.
   Issue 13257.
+- Save Retrospective Debug Logs leaves out more
+  private details, such as window and tab
+  titles, file paths, URLs, host names, tmux
+  commands, the output of password manager
+  tools and the start of pasted text.
 
 Bug Fixes:
 - Detaching from tmux integration could
@@ -829,6 +834,9 @@ Bug Fixes:
   could take its look (its width and its smart
   cursor color) from a different character
   than the one under it.
+- With “HDR text in focused pane” on, its
+  brightness set high and the GPU renderer off,
+  text was dimmer than with the GPU renderer on.
 - With the HDR cursor on, a block cursor on a
   line with right-to-left text drew another
   letter bold instead of the one under it.
@@ -842,6 +850,11 @@ Bug Fixes:
   the GPU renderer on, the letter under a fading
   block cursor could start from its bold color,
   then jump to its own color.
+- With “HDR text in focused pane” and Smooth
+  Blink on and the GPU renderer on, the part of
+  a letter reaching outside a fading block
+  cursor could jump between normal and HDR
+  brightness partway through the fade.
 - If you set a coprocess to run when files are
   dropped into a terminal window, dropping files
   into a remote session showed the Paste File
@@ -886,6 +899,15 @@ Bug Fixes:
   left half in the scrollback and half on the
   screen. It now goes into the scrollback
   whole with the fold.
+- A kitty graphics image deleted while its
+  lines were in folded command output could
+  come back when the output was unfolded.
+- Kitty graphics images shown with Unicode
+  placeholders in the scrollback could be
+  missing or show the wrong image while a
+  full-screen program such as vim was running,
+  or, for images the program had shown, after
+  it exited.
 - Triggers imported by opening a .it2triggers
   file were lost when iTerm2 quit unless some
   other profile setting changed first. They are
