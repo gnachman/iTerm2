@@ -1062,3 +1062,6 @@ Bug Fixes:
   intercepted every keystroke while active.
   Resetting modifier remapping to its defaults
   now also stops the interception.
+- Fixed a crash when dragging the only tab of a
+  window into another window’s tab bar.
+  Issue 13270.
