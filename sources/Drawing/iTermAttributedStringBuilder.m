@@ -167,6 +167,23 @@ static inline BOOL iTermCharacterAttributesUnderlineColorEqual(iTermCharacterAtt
            a->blueDark == b->blueDark;
 }
 
+// Whether cell i must stay in the same attributed string as cell i - 1 (see
+// +[iTermComplexShapingDetector rangeOfCellsShapingWithPredecessorsFromIndex:line:limit:]).
+// `run` caches the last run found, so a word with a color change in every cell asks the detector
+// once. Ordinary text is ruled out inline without calling the detector.
+static BOOL iTermCellShapesWithPredecessor(const screen_char_t *line, int i, NSRange indexRange, NSRange *run) {
+    if (NSLocationInRange(i, *run)) {
+        return YES;
+    }
+    if (i <= (int)indexRange.location || !ScreenCharMayNeedCrossCellShaping(line[i])) {
+        return NO;
+    }
+    *run = [iTermComplexShapingDetector rangeOfCellsShapingWithPredecessorsFromIndex:i
+                                                                                 line:line
+                                                                                limit:NSMaxRange(indexRange)];
+    return run->location != NSNotFound;
+}
+
 static inline BOOL iTermTextColorContextCellIsSelected(const iTermTextColorContext *context, int index) {
     return context->hasSelectedText || (context->selectedIndexes != nil && index >= 0 && [context->selectedIndexes containsIndex:index]);
 }
@@ -478,6 +495,8 @@ preferSpeedToFullLigatureSupport:(BOOL)preferSpeedToFullLigatureSupport
     iTermExternalAttribute *prevEa = nil;
     // The cell whose attributes are in characterAttributes.
     int attributesIndex = -1;
+    // Cells that must be shaped with their predecessors, for iTermCellShapesWithPredecessor.
+    NSRange shapingRun = NSMakeRange(NSNotFound, 0);
 
     // Only defined if not preferring speed to full ligature support.
     BOOL lastWasNull = NO;
@@ -692,7 +711,8 @@ preferSpeedToFullLigatureSupport:(BOOL)preferSpeedToFullLigatureSupport
                               imageAttributes:imageAttributes
                            previousAttributes:&previousCharacterAttributes
                       previousImageAttributes:previousImageAttributes
-                        mergeColorOnlyChanges:(bidiInfo != nil)
+                        mergeColorOnlyChanges:(bidiInfo != nil ||
+                                               iTermCellShapesWithPredecessor(line, i, indexRange, &shapingRun))
                      combinedAttributesChanged:&combinedAttributesChanged]) {
             iTermASBTimerStart(_stats.buildMutableAttributedString);
             builder.endColumn = i;
@@ -971,7 +991,9 @@ preferSpeedToFullLigatureSupport:(BOOL)preferSpeedToFullLigatureSupport
                 // joining: selecting «کامل» out of «کاملاً» redrew the letters in
                 // their isolated forms. Instead the caller keeps appending to the
                 // same builder and just swaps its attributes, producing one shaped
-                // string with per-range colors. Underline/strikethrough/URL runs
+                // string with per-range colors. The same goes for a word in a
+                // script whose shaping spans cells, where a split breaks a
+                // Devanagari conjunct. Underline/strikethrough/URL runs
                 // are excluded because iTermUnderlineLengthAttribute is applied
                 // per built string.
                 const BOOL onlyColorDiffers = (newAttributes->shouldAntiAlias == previousAttributes->shouldAntiAlias &&

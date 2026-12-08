@@ -506,6 +506,122 @@ static iTermBoxedBackgroundColorRun *BoxedRun(NSRange range, BOOL selected, BOOL
     XCTAssertTrue(ColorIs(ColorAt(word, 3), [NSColor whiteColor]), @"unhighlighted letter is %@", ColorAt(word, 3));
 }
 
+#pragma mark - Complex-script words
+
+// A left-to-right line, with no bidi info.
+static MutableScreenCharArray *LTRLine(NSString *text) {
+    screen_char_t line[iTermStringToScreenCharsCapacity(32)] = { 0 };
+    screen_char_t fg = { 0 };
+    screen_char_t bg = { 0 };
+    int width = 0;
+    BOOL foundDwc = NO;
+    BOOL rtlFound = NO;
+    StringToScreenChars(text, line, fg, bg, &width, NO, NULL, &foundDwc, iTermUnicodeNormalizationNone, 9, NO, &rtlFound);
+    screen_char_t continuation = { 0 };
+    return [[[ScreenCharArray alloc] initWithCopyOfLine:line
+                                                 length:width
+                                           continuation:continuation] mutableCopy];
+}
+
+- (NSArray<id<iTermAttributedString>> *)stringsForLTRLine:(MutableScreenCharArray *)msca
+                                          selectedIndexes:(NSIndexSet *)selectedIndexes {
+    const int width = msca.length;
+    iTermBackgroundColorRun run = {
+        .modelRange = NSMakeRange(0, width),
+        .visualRange = NSMakeRange(0, width),
+        .bgColor = ALTSEM_DEFAULT,
+        .bgColorMode = ColorModeAlternate,
+    };
+    CTVector(CGFloat) positions;
+    CTVectorCreate(&positions, width);
+    NSArray<id<iTermAttributedString>> *strings =
+        [[self builder] attributedStringsForLine:msca.line
+                                        bidiInfo:nil
+                              externalAttributes:nil
+                                           range:NSMakeRange(0, width)
+                                 hasSelectedText:NO
+                                 selectedIndexes:selectedIndexes
+                                 backgroundColor:nil
+                                  forceTextColor:nil
+                                        colorRun:&run
+                                     findMatches:nil
+                                 underlinedRange:NSMakeRange(0, 0)
+                                       positions:&positions];
+    CTVectorDestroy(&positions);
+    return strings;
+}
+
+// "ab क्षमा": क्ष is a conjunct of क्, in column 3, and ष, in column 4. Shaping them in
+// separate strings would draw a half क followed by ष instead of the conjunct.
+static const int kConjunctFirstColumn = 3;
+static NSString *const kConjunctLine = @"ab क्षमा";
+static NSString *const kConjunctWord = @"क्षमा";
+static const NSUInteger kConjunctFirstCellLength = 2;  // क्
+
+// An SGR color change between the two halves of a conjunct must not split the word, on either
+// renderer: both build complex-script text with this builder.
+- (void)testSGRColorSplitInsideConjunctKeepsWordInOneString {
+    MutableScreenCharArray *msca = LTRLine(kConjunctLine);
+    screen_char_t *line = msca.mutableLine;
+    for (int i = kConjunctFirstColumn; i < msca.length; i++) {
+        line[i].foregroundColorMode = ColorModeNormal;
+        line[i].foregroundColor = (i == kConjunctFirstColumn) ? 1 : 2;
+    }
+    NSArray<id<iTermAttributedString>> *strings = [self stringsForLTRLine:msca selectedIndexes:nil];
+    NSAttributedString *word = [self wordContainingColumn:kConjunctFirstColumn in:strings];
+    XCTAssertEqualObjects(word.string, kConjunctWord, @"The color change must not break the conjunct into separately shaped strings");
+    if (![word.string isEqualToString:kConjunctWord]) {
+        return;
+    }
+    for (NSUInteger i = 0; i < word.length; i++) {
+        NSColor *expected = i < kConjunctFirstCellLength ? [NSColor redColor] : [NSColor greenColor];
+        XCTAssertTrue(ColorIs(ColorAt(word, i), expected), @"index %@ is %@", @(i), ColorAt(word, i));
+    }
+}
+
+// A color change on every cell of the word: later changes are answered from the run the builder
+// found at the first one, and the word still stays whole.
+- (void)testSGRColorChangeOnEveryCellKeepsWordInOneString {
+    MutableScreenCharArray *msca = LTRLine(kConjunctLine);
+    screen_char_t *line = msca.mutableLine;
+    for (int i = kConjunctFirstColumn; i < msca.length; i++) {
+        line[i].foregroundColorMode = ColorModeNormal;
+        line[i].foregroundColor = 1 + (i - kConjunctFirstColumn) % 2;
+    }
+    NSArray<id<iTermAttributedString>> *strings = [self stringsForLTRLine:msca selectedIndexes:nil];
+    NSAttributedString *word = [self wordContainingColumn:kConjunctFirstColumn in:strings];
+    XCTAssertEqualObjects(word.string, kConjunctWord);
+}
+
+// A selection edge inside the conjunct: one string, colored per cell.
+- (void)testSelectionEdgeInsideConjunctColorsPerCellInOneString {
+    _useSelectedTextColor = YES;
+    MutableScreenCharArray *msca = LTRLine(kConjunctLine);
+    NSArray<id<iTermAttributedString>> *strings =
+        [self stringsForLTRLine:msca selectedIndexes:[NSIndexSet indexSetWithIndex:kConjunctFirstColumn]];
+    NSAttributedString *word = [self wordContainingColumn:kConjunctFirstColumn in:strings];
+    XCTAssertEqualObjects(word.string, kConjunctWord, @"The selection edge must not break the conjunct into separately shaped strings");
+    if (![word.string isEqualToString:kConjunctWord]) {
+        return;
+    }
+    for (NSUInteger i = 0; i < word.length; i++) {
+        NSColor *expected = i < kConjunctFirstCellLength ? [NSColor blueColor] : [NSColor whiteColor];
+        XCTAssertTrue(ColorIs(ColorAt(word, i), expected), @"index %@ is %@", @(i), ColorAt(word, i));
+    }
+}
+
+// Text in other scripts still starts a new string at a color change, as before.
+- (void)testSGRColorSplitInsideLatinWordStillSplits {
+    MutableScreenCharArray *msca = LTRLine(@"abcd क");
+    screen_char_t *line = msca.mutableLine;
+    line[2].foregroundColorMode = ColorModeNormal;
+    line[2].foregroundColor = 1;
+    NSArray<id<iTermAttributedString>> *strings = [self stringsForLTRLine:msca selectedIndexes:nil];
+    XCTAssertTrue(strings.count > 0);
+    const NSRange firstColumns = [strings.firstObject sourceColumnRange];
+    XCTAssertTrue(NSEqualRanges(firstColumns, NSMakeRange(0, 2)), @"first string covers %@", NSStringFromRange(firstColumns));
+}
+
 #pragma mark - iTermAttributedStringBuilderDelegate
 
 - (BOOL)useSelectedTextColor {

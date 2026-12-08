@@ -39,13 +39,48 @@ final class ComplexShapingDetector: NSObject {
         return NSRange(location: first, length: last - first + 1)
     }
 
+    // The cells from `index` up to `limit` that each must be shaped in the same string as the cell
+    // before them, or a range with location NSNotFound if the cell at `index` needn't be. A cell
+    // must be when it and its predecessor both hold characters from a script whose shaping spans
+    // cells, so splitting between them would break a conjunct, or when it is a spacing mark, which
+    // is drawn with its base. The attributed-string builder uses this to keep a word in one string
+    // across a change that only affects color, such as a selection edge or an SGR color change.
+    // It returns the whole run so that a word with many such changes is examined once, each cell
+    // classified once. Callers in hot loops test ScreenCharMayNeedCrossCellShaping(line[index])
+    // first, which is NO for ordinary text.
+    @objc(rangeOfCellsShapingWithPredecessorsFromIndex:line:limit:)
+    static func rangeOfCellsShapingWithPredecessors(from index: Int32,
+                                                    line: UnsafePointer<screen_char_t>,
+                                                    limit: Int32) -> NSRange {
+        let start = Int(index)
+        let end = Int(limit)
+        guard start > 0, start < end else {
+            return NSRange(location: NSNotFound, length: 0)
+        }
+        var predecessorNeedsShaping = cellNeedsShaping(line[start - 1])
+        var j = start
+        while j < end {
+            let c = line[j]
+            let needsShaping = cellNeedsShaping(c)
+            guard isSpacingCombiningMark(c) || (needsShaping && predecessorNeedsShaping) else {
+                break
+            }
+            predecessorNeedsShaping = needsShaping
+            j += 1
+        }
+        if j == start {
+            return NSRange(location: NSNotFound, length: 0)
+        }
+        return NSRange(location: start, length: j - start)
+    }
+
     // A spacing mark in its own cell is drawn together with its base in the preceding cell. If
     // the range started at the mark, the base would stay on the per-cell path, which already
     // draws the mark with it, and the shaped range would draw the mark a second time, on its own
     // (◌ा, or a vowel sign after a no-break space). Start at the base instead; the builder then
     // draws the mark with it, or alone if the base can't host it, as before.
     private static func startIncludingBase(line: UnsafePointer<screen_char_t>, first: Int) -> Int {
-        guard first > 0, isSpacingMark(line[first]) else {
+        guard first > 0, isSpacingCombiningMark(line[first]) else {
             return first
         }
         if first > 1 && ScreenCharIsDWC_RIGHT(line[first - 1]) {
@@ -60,24 +95,24 @@ final class ComplexShapingDetector: NSObject {
     // the mark, because its predecessor hosts it, and the shaped range wouldn't either.
     private static func endIncludingMarks(line: UnsafePointer<screen_char_t>, last: Int, count: Int) -> Int {
         var end = last
-        while end + 1 < count && (ScreenCharIsDWC_RIGHT(line[end + 1]) || isSpacingMark(line[end + 1])) {
+        while end + 1 < count && (ScreenCharIsDWC_RIGHT(line[end + 1]) || isSpacingCombiningMark(line[end + 1])) {
             end += 1
         }
         return end
     }
 
     @inline(__always)
-    private static func isSpacingMark(_ c: screen_char_t) -> Bool {
+    private static func isSpacingCombiningMark(_ c: screen_char_t) -> Bool {
         return c.complexChar != 0 && ComplexCharCodeIsSpacingCombiningMark(c.code)
     }
 
     @inline(__always)
     private static func cellNeedsShaping(_ c: screen_char_t) -> Bool {
-        let code = c.code
-        let complex = c.complexChar != 0
-        if !complex && UInt32(code) < iTermMinimumCrossCellShapingCodePoint {
+        if !ScreenCharMayNeedCrossCellShaping(c) {
             return false
         }
+        let code = c.code
+        let complex = c.complexChar != 0
         if c.image != 0 {
             return false
         }

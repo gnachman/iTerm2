@@ -147,13 +147,14 @@ CGFloat iTermLeftmostStringPosition(const CGFloat *positions, NSRange range);
 // Combines adjacent background runs whose text can be drawn together when the
 // text color does not depend on the background color. Runs that differ in
 // `selected` or `isMatch` are normally kept apart because those change the
-// text color. On a bidi line (`bidi` YES) they are combined too, because
-// shaping each part separately breaks an Arabic word's joining at a selection
-// edge; the caller must then decide selection and match colors per cell. The
-// combined run is marked selected (or a match) only if all its parts are.
-// Runs beneath faint text are never combined.
+// text color. On a bidi or complex-script line (`shapeAcrossHighlightEdges`
+// YES) they are combined too, because shaping each part separately breaks an
+// Arabic word's joining or a Devanagari conjunct at a selection edge; the
+// caller must then decide selection and match colors per cell. The combined
+// run is marked selected (or a match) only if all its parts are. Runs beneath
+// faint text are never combined.
 NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocessedForeground(NSArray<iTermBoxedBackgroundColorRun *> *runs,
-                                                                                            BOOL bidi);
+                                                                                            BOOL shapeAcrossHighlightEdges);
 NSColor *iTermTextDrawingHelperTextColorForMatch(NSColor *bgColor);
 
 extern const CGFloat iTermOffscreenCommandLineVerticalPadding;

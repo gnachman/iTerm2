@@ -95,6 +95,47 @@ final class ComplexShapingDetectorTests: XCTestCase {
         XCTAssertEqual(range(line), NSRange(location: 0, length: 2))
     }
 
+    private func run(_ line: [screen_char_t], from index: Int32) -> NSRange {
+        return line.withUnsafeBufferPointer { b in
+            ComplexShapingDetector.rangeOfCellsShapingWithPredecessors(from: index,
+                                                                       line: b.baseAddress!,
+                                                                       limit: Int32(b.count))
+        }
+    }
+
+    // The builder keeps a word in one string across a color change only between cells that
+    // shape together.
+    func testRunOfCellsShapingWithPredecessors() {
+        let line = cells("a क्षमा b")
+        XCTAssertEqual(line.count, 8, "a, space, क्, ष, म, ा, space, b")
+        XCTAssertEqual(run(line, from: 0).location, NSNotFound, "the first cell has no predecessor")
+        XCTAssertEqual(run(line, from: 2).location, NSNotFound, "क् follows a space")
+        XCTAssertEqual(run(line, from: 3), NSRange(location: 3, length: 3), "ष, म and ा, ending at the space")
+        XCTAssertEqual(run(line, from: 5), NSRange(location: 5, length: 1), "ा is a spacing mark")
+        XCTAssertEqual(run(line, from: 6).location, NSNotFound, "a space ends the word")
+        XCTAssertEqual(run(line, from: 7).location, NSNotFound)
+    }
+
+    func testRunStopsAtTheLimit() {
+        let line = cells("क्षमा")
+        let r = line.withUnsafeBufferPointer { b in
+            ComplexShapingDetector.rangeOfCellsShapingWithPredecessors(from: 1, line: b.baseAddress!, limit: 2)
+        }
+        XCTAssertEqual(r, NSRange(location: 1, length: 1))
+    }
+
+    // A spacing mark is drawn with its base, whatever the base's script.
+    func testSpacingMarkShapesWithAnyPredecessor() {
+        let line = cells("\u{25CC}\u{093E}")
+        XCTAssertEqual(run(line, from: 1), NSRange(location: 1, length: 1))
+    }
+
+    func testLatinCellsDoNotShapeTogether() {
+        let line = cells("abc")
+        XCTAssertEqual(run(line, from: 1).location, NSNotFound)
+        XCTAssertEqual(run(line, from: 2).location, NSNotFound)
+    }
+
     // The table is generated from the Unicode data by tools/generate_nscharacterset.py.
     func testCodePointTable() {
         // Conjuncts or stacks through a virama or stacker.

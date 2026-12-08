@@ -1935,8 +1935,25 @@ static BOOL NSRangesAdjacent(NSRange lhs, NSRange rhs) {
     return NSMaxRange(lhs) == rhs.location || NSMaxRange(rhs) == lhs.location;
 }
 
+// Whether a line's words must be shaped whole across selection and find-match edges, with the
+// text colors then decided per cell: a bidi line, where a split severs Arabic joining, or a line
+// with characters in a script whose shaping spans cells, where it breaks a Devanagari conjunct.
+// Called for every row drawn, so a row of ordinary text is ruled out with one comparison per cell
+// and no call into the detector.
+static BOOL iTermLineIsShapedAcrossHighlightEdges(BOOL rtlFound, const screen_char_t *line, int width) {
+    if (rtlFound) {
+        return YES;
+    }
+    for (int i = 0; i < width; i++) {
+        if (ScreenCharMayNeedCrossCellShaping(line[i])) {
+            return [iTermComplexShapingDetector rangeOfCellsNeedingShapingInLine:line width:width].location != NSNotFound;
+        }
+    }
+    return NO;
+}
+
 NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocessedForeground(NSArray<iTermBoxedBackgroundColorRun *> *runs,
-                                                                                            BOOL bidi) {
+                                                                                            BOOL shapeAcrossHighlightEdges) {
     NSMutableArray<iTermBoxedBackgroundColorRun *> *combinedRuns = [NSMutableArray array];
     iTermBackgroundColorRun previousRun = { {0} };
     BOOL havePreviousRun = NO;
@@ -1944,14 +1961,14 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
         if (!havePreviousRun) {
             havePreviousRun = YES;
             previousRun = *run.valuePointer;
-        } else if ((bidi || (run.valuePointer->selected == previousRun.selected &&
+        } else if ((shapeAcrossHighlightEdges || (run.valuePointer->selected == previousRun.selected &&
                              run.valuePointer->isMatch == previousRun.isMatch)) &&
                    !run.valuePointer->beneathFaintText &&
                    !previousRun.beneathFaintText &&
                    NSRangesAdjacent(previousRun.modelRange, run.valuePointer->modelRange)) {
-            // Combine with preceding run. On a bidi line this may cross a
-            // selection or find-match edge so an Arabic word is shaped as a
-            // whole; the text colors are then chosen per cell.
+            // Combine with preceding run. On a bidi or complex-script line
+            // this may cross a selection or find-match edge so a word is
+            // shaped as a whole; the text colors are then chosen per cell.
             previousRun.visualRange = NSUnionRange(previousRun.visualRange, run.valuePointer->visualRange);
             previousRun.modelRange = NSUnionRange(previousRun.modelRange, run.valuePointer->modelRange);
             previousRun.selected = previousRun.selected && run.valuePointer->selected;
@@ -1974,12 +1991,12 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
                                                     ctx:(CGContextRef)ctx
                                           virtualOffset:(CGFloat)virtualOffset {
     // Combine runs on each line, except those with different values of
-    // `selected` or `match` (outside bidi lines), or when faint text is present.
+    // `selected` or `match` (outside bidi and complex-script lines), or when faint text is present.
     // Those properties affect foreground color and must split ligatures up and process foreground
     // color separately.
     NSArray<iTermBackgroundColorRunsInLine *> *fakeRunArrays = [backgroundRunArrays mapWithBlock:^id(iTermBackgroundColorRunsInLine *runs) {
         // Only a line with a selection or find-match edge can combine
-        // differently on a bidi line, so skip the metadata lookup otherwise.
+        // differently on a bidi or complex-script line, so skip the lookup otherwise.
         BOOL hasHighlightEdge = NO;
         for (NSUInteger i = 1; i < runs.array.count; i++) {
             const iTermBackgroundColorRun *lhs = runs.array[i - 1].valuePointer;
@@ -1989,11 +2006,14 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
                 break;
             }
         }
-        const BOOL bidi = (hasHighlightEdge &&
-                           [self canDrawLine:runs.line] &&
-                           [self.delegate drawingHelperMetadataOnLine:runs.sourceLine].rtlFound);
+        const BOOL shapeAcrossHighlightEdges =
+            (hasHighlightEdge &&
+             [self canDrawLine:runs.line] &&
+             iTermLineIsShapedAcrossHighlightEdges([self.delegate drawingHelperMetadataOnLine:runs.sourceLine].rtlFound,
+                                                   [self lineAtIndex:runs.sourceLine isFirst:nil],
+                                                   _gridSize.width));
         NSArray<iTermBoxedBackgroundColorRun *> *combinedRuns =
-            iTermCombineBackgroundRunsForUnprocessedForeground(runs.array, bidi);
+            iTermCombineBackgroundRunsForUnprocessedForeground(runs.array, shapeAcrossHighlightEdges);
 
         iTermBackgroundColorRunsInLine *fakeRuns = [[iTermBackgroundColorRunsInLine alloc] init];
         fakeRuns.line = runs.line;
@@ -2085,11 +2105,11 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
     id<iTermExternalAttributeIndexReading> eaIndex = iTermImmutableMetadataGetExternalAttributesIndex(metadata);
     const BOOL rtlFound = metadata.rtlFound;
     NSData *matches = [_delegate drawingHelperMatchesOnLine:sourceLine];
-    // On a bidi line a run may span a selection or find-match edge (see
-    // iTermCombineBackgroundRunsForUnprocessedForeground), so the attributed
-    // string builder decides those colors per cell from these.
+    // On a bidi or complex-script line a run may span a selection or find-match
+    // edge (see iTermCombineBackgroundRunsForUnprocessedForeground), so the
+    // attributed string builder decides those colors per cell from these.
     NSIndexSet *selectedIndexes = nil;
-    if (rtlFound) {
+    if (iTermLineIsShapedAcrossHighlightEdges(rtlFound, theLine, _gridSize.width)) {
         selectedIndexes = [_selection selectedIndexesIncludingTabFillersInAbsoluteLine:sourceLine + _totalScrollbackOverflow] ?: [NSIndexSet indexSet];
     }
     if (sourceLine != displayLine) {
