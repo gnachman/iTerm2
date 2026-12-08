@@ -877,6 +877,28 @@ static NSString *PSMSmartTruncationPrefix(NSString *title, NSInteger length) {
     return [title substringWithRange:NSMakeRange(start, MIN((NSUInteger)length, remaining))];
 }
 
+static NSInteger const kPSMSmartTruncationPrefixOrSuffixLength = 5;
+
+// What smart truncation counts for one title: its prefix, its suffix, and its suffix ignoring a
+// trailing parenthetical (NSNull if it has none). Empty for a title too short to count.
+- (NSArray *)smartTruncationKeyForTitle:(NSString *)title {
+    const NSInteger length = kPSMSmartTruncationPrefixOrSuffixLength;
+    if (title.length < length) {
+        return @[];
+    }
+    NSString *prefix = PSMSmartTruncationPrefix(title, length);
+    NSString *suffix = [title substringFromIndex:(NSInteger)title.length - length];
+    id suffixIgnoringParenthesizedPart = [NSNull null];
+    if (self.ignoreTrailingParentheticalsForSmartTruncation && [title hasSuffix:@")"]) {
+        NSInteger openParen = [title rangeOfString:@" (" options:NSBackwardsSearch].location;
+        if (openParen != NSNotFound && openParen > length) {
+            suffixIgnoringParenthesizedPart = [title substringWithRange:NSMakeRange(openParen - length, length)];
+        }
+    }
+    return @[ prefix, suffix, suffixIgnoringParenthesizedPart ];
+}
+
+// Also records on each cell what it counted, for -smartTruncationMayHaveChangedForCell:.
 - (NSLineBreakMode)truncationStyle {
     if (_cells.count <= 1 || !self.smartTruncation) {
         return NSLineBreakByTruncatingTail;
@@ -884,29 +906,21 @@ static NSString *PSMSmartTruncationPrefix(NSString *title, NSInteger length) {
     NSCountedSet *prefixCounts = [[[NSCountedSet alloc] init] autorelease];
     NSCountedSet *suffixCounts = [[[NSCountedSet alloc] init] autorelease];
     NSCountedSet *suffixIgnoringParenthesizedPartCounts = [[[NSCountedSet alloc] init] autorelease];
-    NSMutableSet *uniqueTitles = [NSMutableSet set];
-    static NSInteger const kPrefixOrSuffixLength = 5;
+    BOOL anyCounted = NO;
     for (PSMTabBarCell *cell in _cells) {
-        NSString *title = [cell title];
-        if (title.length < kPrefixOrSuffixLength) {
+        NSArray *key = [self smartTruncationKeyForTitle:[cell title]];
+        cell.smartTruncationKey = key;
+        if (key.count == 0) {
             continue;
         }
-        [uniqueTitles addObject:title];
-        NSString *prefix = PSMSmartTruncationPrefix(title, kPrefixOrSuffixLength);
-        NSString *suffix = [title substringFromIndex:(NSInteger)title.length - kPrefixOrSuffixLength];
-        
-        [prefixCounts addObject:prefix];
-        [suffixCounts addObject:suffix];
-
-        if (self.ignoreTrailingParentheticalsForSmartTruncation && [title hasSuffix:@")"]) {
-            NSInteger openParen = [title rangeOfString:@" (" options:NSBackwardsSearch].location;
-            if (openParen != NSNotFound && openParen > kPrefixOrSuffixLength) {
-                suffix = [title substringWithRange:NSMakeRange(openParen - kPrefixOrSuffixLength, kPrefixOrSuffixLength)];
-                [suffixIgnoringParenthesizedPartCounts addObject:suffix];
-            }
+        anyCounted = YES;
+        [prefixCounts addObject:key[0]];
+        [suffixCounts addObject:key[1]];
+        if (key[2] != [NSNull null]) {
+            [suffixIgnoringParenthesizedPartCounts addObject:key[2]];
         }
     }
-    if (uniqueTitles.count == 0) {
+    if (!anyCounted) {
         return NSLineBreakByTruncatingTail;
     }
 
@@ -917,6 +931,18 @@ static NSString *PSMSmartTruncationPrefix(NSString *title, NSInteger length) {
     } else {
         return NSLineBreakByTruncatingHead;
     }
+}
+
+// Recounting every tab is slow with many tabs, and a title that animates changes often, usually
+// without changing what smart truncation counts.
+- (BOOL)smartTruncationMayHaveChangedForCell:(PSMTabBarCell *)cell {
+    if (!self.smartTruncation) {
+        return NO;
+    }
+    if (cell.smartTruncationKey && [cell.smartTruncationKey isEqual:[self smartTruncationKeyForTitle:[cell title]]]) {
+        return NO;
+    }
+    return cell.truncationStyle != [self truncationStyle];
 }
 
 - (void)addTabViewItem:(NSTabViewItem *)item atIndex:(NSUInteger)i {
@@ -1325,6 +1351,72 @@ static CAShapeLayer *PSMMaskShapeForPath(NSBezierPath *path, NSRect subviewFrame
 // -- and intentionally do not funnel through here.)
 - (BOOL)cellIsDrawnInBar:(PSMTabBarCell *)cell {
     return ![cell isInOverflowMenu] && ![cell isCollapsedHidden];
+}
+
+// Whether changing the title or icon of a cell could move any cell or show somewhere other than in
+// the cell itself.
+- (BOOL)layoutDependsOnContentsOfCell:(PSMTabBarCell *)cell {
+    if (cell.isInOverflowMenu) {
+        // The overflow menu's items are built from titles during layout.
+        return YES;
+    }
+    if (cell.isCollapsedHidden) {
+        // Its collapsed group's chip may show its contents, but they don't change the chip's size.
+        // Smart truncation counts hidden tabs too, though.
+        return [self smartTruncationMayHaveChangedForCell:cell];
+    }
+    if (NSIsEmptyRect(cell.frame)) {
+        // Not laid out yet.
+        return YES;
+    }
+    if (_orientation == PSMTabBarHorizontalOrientation && self.sizeCellsToFit) {
+        return YES;
+    }
+    // A rename can change which end of every title the bar truncates.
+    if ([self smartTruncationMayHaveChangedForCell:cell]) {
+        return YES;
+    }
+    PSMProgressIndicator *indicator = [cell indicator];
+    if (!indicator.isHidden && !_hideIndicators) {
+        const NSRect frame = [cell indicatorRectForFrame:cell.frame];
+        if (indicator.superview == self) {
+            // A spinner keeps its old frame if the tab moves while the spinner is hidden.
+            if (!NSEqualRects(indicator.frame, frame)) {
+                return YES;
+            }
+        } else if (!NSIsEmptyRect([self visiblePartOfAccessoryFrame:frame ofCell:cell])) {
+            // A missing spinner needs layout only if it would be in view.
+            return YES;
+        }
+    }
+    return NO;
+}
+
+- (void)redrawCell:(PSMTabBarCell *)cell {
+    if ([_cells containsObject:cell] && [self cellIsDrawnInBar:cell] && !NSIsEmptyRect(cell.frame)) {
+        [self setNeedsDisplayInRect:[_style dirtyFrameForCell:cell]];
+    } else {
+        // A collapsed group's chip may show it, or it isn't laid out yet.
+        [self setNeedsDisplay:YES];
+    }
+}
+
+// NSCell calls these when its value changes. NSControl redraws all of itself, but a tab bar only
+// needs to redraw the one tab.
+- (void)updateCell:(NSCell *)cell {
+    if ([cell isKindOfClass:[PSMTabBarCell class]]) {
+        [self redrawCell:(PSMTabBarCell *)cell];
+    } else {
+        [super updateCell:cell];
+    }
+}
+
+- (void)updateCellInside:(NSCell *)cell {
+    if ([cell isKindOfClass:[PSMTabBarCell class]]) {
+        [self redrawCell:(PSMTabBarCell *)cell];
+    } else {
+        [super updateCellInside:cell];
+    }
 }
 
 - (void)dragWillExitTabBar {
@@ -2327,30 +2419,6 @@ static CAShapeLayer *PSMMaskShapeForPath(NSBezierPath *path, NSRect subviewFrame
                                                  accessoryClipPath:accessoryClipPath]
                        clippedTo:PSMRectInLayerCoordinates(visible, indicator.frame)];
     }
-}
-
-// A full relayout rebuilds every cell's frame, tracking areas, and tooltips,
-// which is wasteful when a title changes often (e.g., a program animating its
-// title) and the change can't move anything.
-- (void)cellTitleDidChange:(PSMTabBarCell *)cell {
-    if (cell.isInOverflowMenu || [self cellWidthsDependOnTitles]) {
-        // The overflow menu's items are built from titles during layout.
-        [self update:[self automaticallyAnimates]];
-        return;
-    }
-    if (cell.isCollapsedHidden) {
-        // Not drawn itself, but its collapsed group's chip may show its content.
-        [self setNeedsDisplay:YES];
-        return;
-    }
-    [self setNeedsDisplayInRect:[_style dirtyFrameForCell:cell]];
-}
-
-// Vertical cells have a fixed height and span the bar's width, and uniform
-// horizontal cells share one width, so only fit-to-title horizontal cells
-// resize when their titles change.
-- (BOOL)cellWidthsDependOnTitles {
-    return _orientation == PSMTabBarHorizontalOrientation && self.sizeCellsToFit;
 }
 
 - (void)update:(BOOL)animate {

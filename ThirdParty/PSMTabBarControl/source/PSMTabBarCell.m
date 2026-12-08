@@ -379,6 +379,7 @@ static NSRect PSMConvertAccessibilityFrameToScreen(NSView *view, NSRect frame) {
 }
 
 - (void)reallySetStringValue:(NSString *)aString {
+    // This redraws through -[PSMTabBarControl updateCellInside:].
     [super setStringValue:aString];
 
     if (!_delayedStringValueTimer) {
@@ -395,7 +396,18 @@ static NSRect PSMConvertAccessibilityFrameToScreen(NSView *view, NSRect frame) {
     _delayedStringValueTimer = nil;
     _stringSize = [[self cachedTitle] size];
     // need to redisplay now - binding observation was too quick.
-    [[self psmTabControlView] cellTitleDidChange:self];
+    [self contentsDidChange];
+}
+
+// Laying out and redrawing the whole bar is slow when there are many tabs, and programs that animate
+// their titles make it frequent. Don't do it for a change that shows only within this cell.
+- (void)contentsDidChange {
+    NSView<PSMTabBarControlProtocol> *control = [self psmTabControlView];
+    if ([control layoutDependsOnContentsOfCell:self]) {
+        [control update:[control automaticallyAnimates]];
+    } else {
+        [control redrawCell:self];
+    }
 }
 
 - (NSSize)stringSize {
@@ -496,7 +508,7 @@ static NSRect PSMConvertAccessibilityFrameToScreen(NSView *view, NSRect frame) {
 
 - (void)setHasIcon:(BOOL)value {
     _hasIcon = value;
-    [[self psmTabControlView] update:[[self psmTabControlView] automaticallyAnimates]]; // binding notice is too fast
+    [self contentsDidChange]; // binding notice is too fast
 }
 
 - (BOOL)hasIcon {

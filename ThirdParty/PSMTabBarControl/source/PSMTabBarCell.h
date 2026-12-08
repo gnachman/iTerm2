@@ -10,6 +10,7 @@
 #import "PSMTabBarControl.h"
 #import "PSMProgressIndicator.h"
 
+@class PSMTabBarCell;
 @class PSMTabBarControl;
 @protocol PSMTabStyle;
 
@@ -19,15 +20,15 @@
 - (void)closeTabClick:(id)sender button:(int)button;
 - (id<PSMTabStyle>)style;
 - (void)update:(BOOL)animate;
-// Called after a cell's title text changes. Relays out only if cell sizes
-// depend on titles; otherwise just redraws.
-- (void)cellTitleDidChange:(PSMTabBarCell *)cell;
 - (BOOL)automaticallyAnimates;
 - (PSMTabBarOrientation)orientation;
 - (id<PSMTabBarControlDelegate>)delegate;
 - (NSTabView *)tabView;
 - (BOOL)supportsMultiLineLabels;
 - (BOOL)shouldShowActivityIndicators;
+- (BOOL)layoutDependsOnContentsOfCell:(PSMTabBarCell *)cell;
+// Redraws whatever shows the cell's contents.
+- (void)redrawCell:(PSMTabBarCell *)cell;
 @end
 
 @interface PSMTabBarCell : NSActionCell <NSCoding>
@@ -122,6 +123,9 @@
 @property(nonatomic, readonly) float desiredWidthOfCell;
 @property(nonatomic, readonly) id<PSMTabStyle> style;
 @property(nonatomic, assign) NSLineBreakMode truncationStyle;  // How to truncate title.
+// The parts of the title that smart truncation counted when it last chose truncationStyle, so a
+// title change that leaves them alone can skip recounting every tab. nil if it hasn't counted them.
+@property(nonatomic, copy) NSArray *smartTruncationKey;
 @property(nonatomic, readonly) NSAccessibilityElement *element;
 @property(nonatomic, copy) NSString *subtitleString;
 @property(nonatomic, readonly) CGFloat highlightAmount;
