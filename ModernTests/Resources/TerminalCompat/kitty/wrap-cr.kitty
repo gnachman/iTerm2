@@ -1,0 +1,12 @@
+# kitty 0.51.1
+# Recorded by tests/terminal-compat/record_kitty.py from cases/wrap-cr.case. Do not edit by hand.
+# case-sha256: db53493a715992d561feb221e6883d1b78c03528153fd7bc00f6a37c63be8779
+# CR with a wrap pending at the end of row 2, then a probe.
+size 20x6
+|abcdefghijklmnopqrst|
+|X1234567890123456789|
+|ABCDEFGHIJKLMNOPQRST|
+|                    |
+|                    |
+|                    |
+cursor row 2 col 2

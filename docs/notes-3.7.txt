@@ -1070,3 +1070,16 @@ Bug Fixes:
 - Fixed a crash when dragging the only tab of a
   window into another window’s tab bar.
   Issue 13270.
+- Right after a program printed a character in
+  the last column, a line feed, Reverse Index or
+  a move to another row kept the next character
+  waiting to wrap, so it could land on the wrong
+  row. Backspace moved back two columns instead
+  of one. Both now behave as in kitty.
+- With left and right margins set, iTerm2 could
+  not tell a character just printed at the right
+  margin from the cursor being moved to the
+  column after it. Text printed in that column
+  wrapped instead, and erasing, inserting,
+  deleting and cursor reports acted on the wrong
+  column. They now behave as in xterm.

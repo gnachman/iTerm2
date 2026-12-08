@@ -1,0 +1,12 @@
+# kitty 0.51.1
+# Recorded by tests/terminal-compat/record_kitty.py from cases/wrap-ht.case. Do not edit by hand.
+# case-sha256: 4dede6d6d6cbcd4a129145451857b693fdf3ec00369ba3598f58a87a27749763
+# HT with a wrap pending at the end of row 2, then a probe.
+size 20x6
+|abcdefghijklmnopqrst|
+|01234567890123456789| wrapped
+|XBCDEFGHIJKLMNOPQRST|
+|                    |
+|                    |
+|                    |
+cursor row 3 col 2

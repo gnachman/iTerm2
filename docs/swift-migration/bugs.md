@@ -717,9 +717,8 @@ Fixed: the parser makes the Nil expression from a nil interpolated string (Expre
 - Fixed for a wrap pending at the right edge of the screen: DCH, ICH and
   ECH act on the last column and cancel the wrap, as in xterm
   (EditingWithPendingWrapTests). A wrap pending at a right margin left of
-  the last column cannot be told from a cursor moved just right of that
-  margin; the owner chose on 2026-12-04 to leave that as it is (below,
-  “A cursor just right of a right margin is taken for a pending wrap”).
+  the last column is fixed too, since 2026-12-08 (below, “A cursor just
+  right of a right margin is taken for a pending wrap”).
 
 ## `-screenRestoreState:` receives nil while a session is created
 
@@ -1890,7 +1889,7 @@ Fixed: `-[iTermTip attributedString]`, whose only caller is the tip window's Sha
 - **Found:** 2026-12-02, in the cursor layering work for kitty graphics
   images.
 
-## A cursor just right of a right margin is taken for a pending wrap, left as it is 2026-12-04
+## A cursor just right of a right margin is taken for a pending wrap, fixed 2026-12-08
 
 - **Where:** `sources/VT100/VT100Grid.m`, the printing loop in
   `-appendCharsAtCursor:...` (the test `cursor_.x <= scrollRight + 1`);
@@ -1912,9 +1911,18 @@ Fixed: `-[iTermTip attributedString]`, whose only caller is the tip window's Sha
   a test run on 2026-11-27). `tests/terminal-compat/` lists the case as
   `margin-pending-wrap-ech`.
 - **Decision:** asked on 2026-12-04 whether a pending-wrap flag kept apart
-  from the cursor position (which every cursor movement, save and restore
-  would have to clear or carry) is wanted, the owner answered “Leave it”.
-  Its file in `bugs/` is removed; do not raise it again.
+  from the cursor position is wanted, the owner answered “Leave it”. On
+  2026-12-07 the owner asked for it after all.
+- **Fixed:** 2026-12-08. The grid keeps the cursor one column past the
+  right margin, as before, and a flag (`wrapPendingAtMargin`, saved and
+  restored with the grid) tells a pending wrap from a cursor really in
+  that column. The flag is set only when the right margin is left of the
+  last column. Reports and edits use the margin's column while a wrap is
+  pending there (`pendingWrapAwareCursorX`). Tests: the `PendingWrap*`
+  files in ModernTests. Without margins, LF, IND, RI and VPA now cancel a
+  pending wrap and BS cancels it and stays on the last column, as in
+  kitty. esctest2 run before and after on 2026-12-08: the only change is
+  `test_BS_CursorStartsInDoWrapPosition`, which expects xterm's BS.
 - **Found:** 2026-11-27, while making DCH, ICH and ECH match xterm when a
   wrap is pending at the right edge.
 

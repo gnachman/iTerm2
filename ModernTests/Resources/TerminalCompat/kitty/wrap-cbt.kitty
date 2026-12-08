@@ -1,0 +1,12 @@
+# kitty 0.51.1
+# Recorded by tests/terminal-compat/record_kitty.py from cases/wrap-cbt.case. Do not edit by hand.
+# case-sha256: 675948a14ac05ed17555aebc558097d6d1338ce8406f460bd5fd4f32611298e0
+# CBT (CSI Z) with a wrap pending at the end of row 2, then a probe.
+size 20x6
+|abcdefghijklmnopqrst|
+|0123456789012345X789|
+|ABCDEFGHIJKLMNOPQRST|
+|                    |
+|                    |
+|                    |
+cursor row 2 col 18

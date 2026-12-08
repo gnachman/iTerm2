@@ -1,0 +1,12 @@
+# kitty 0.51.1
+# Recorded by tests/terminal-compat/record_kitty.py from cases/wrap-ri.case. Do not edit by hand.
+# case-sha256: 92ebefb7539df9e11545ec5ba0ef4440166fa4c43ce0e3e155cb0410c7a7b885
+# RI (ESC M) with a wrap pending at the end of row 2, then a probe.
+size 20x6
+|abcdefghijklmnopqrsX|
+|01234567890123456789|
+|ABCDEFGHIJKLMNOPQRST|
+|                    |
+|                    |
+|                    |
+cursor row 1 col 21

@@ -1,0 +1,12 @@
+# kitty 0.51.1
+# Recorded by tests/terminal-compat/record_kitty.py from cases/wrap-1049-leave.case. Do not edit by hand.
+# case-sha256: 59f991d729f8b116ea226e06e8d52f7b8e6191c15d4fcd09c2d648704165fdc4
+# Entering and leaving the alternate screen with mode 1049 with a wrap pending at the end of row 2, then a probe.
+size 20x6
+|abcdefghijklmnopqrst|
+|0123456789012345678X|
+|ABCDEFGHIJKLMNOPQRST|
+|                    |
+|                    |
+|                    |
+cursor row 2 col 21

@@ -457,6 +457,8 @@ typedef struct {
     if (_collectInputForPrinting) {
         [self.printBuffer appendString:@"\n"];
     } else {
+        // A line feed cancels a pending wrap, even when it scrolls, as in kitty and xterm.
+        [self.currentGrid cancelPendingWrap];
         [self appendLineFeed];
     }
     [self clearTriggerLine];
@@ -890,7 +892,7 @@ typedef struct {
 
 - (int)terminalRelativeCursorX {
     DLog(@"begin");
-    return self.currentGrid.cursorX - self.currentGrid.leftMargin + 1;
+    return self.currentGrid.pendingWrapAwareCursorX - self.currentGrid.leftMargin + 1;
 }
 
 - (int)terminalRelativeCursorY {
@@ -1516,7 +1518,10 @@ typedef struct {
         scrollRegionRect.size.width++;
         DLog(@"In right margin");
     }
-    BOOL cursorInScrollRegion = VT100GridCoordInRect(self.currentGrid.cursor, scrollRegionRect);
+    // A cursor with a wrap pending at the right margin is on the margin, inside the region.
+    const VT100GridCoord cursor = VT100GridCoordMake(self.currentGrid.pendingWrapAwareCursorX,
+                                                     self.currentGrid.cursorY);
+    BOOL cursorInScrollRegion = VT100GridCoordInRect(cursor, scrollRegionRect);
     if (cursorInScrollRegion) {
         DLog(@"in scroll region");
         // xterm appears to ignore INSLN if the cursor is outside the scroll region.
@@ -1563,7 +1568,10 @@ typedef struct {
         scrollRegionRect.size.width++;
         DLog(@"In right margin");
     }
-    BOOL cursorInScrollRegion = VT100GridCoordInRect(self.currentGrid.cursor, scrollRegionRect);
+    // A cursor with a wrap pending at the right margin is on the margin, inside the region.
+    const VT100GridCoord cursor = VT100GridCoordMake(self.currentGrid.pendingWrapAwareCursorX,
+                                                     self.currentGrid.cursorY);
+    BOOL cursorInScrollRegion = VT100GridCoordInRect(cursor, scrollRegionRect);
     if (cursorInScrollRegion) {
         DLog(@"In scroll region");
         [self.currentGrid scrollRect:VT100GridRectMake(self.currentGrid.leftMargin,
@@ -2515,9 +2523,10 @@ typedef struct {
 }
 
 
+// While a wrap is pending this is the column holding the last character printed, as in xterm.
 - (int)terminalCursorX {
     DLog(@"begin");
-    return MIN(self.cursorX, self.width);
+    return self.currentGrid.pendingWrapAwareCursorX + 1;
 }
 
 - (int)terminalCursorY {
@@ -2527,7 +2536,7 @@ typedef struct {
 
 - (BOOL)terminalWillAutoWrap {
     DLog(@"begin");
-    return self.cursorX > self.width;
+    return self.currentGrid.wrapPending;
 }
 
 - (void)terminalSetCursorVisible:(BOOL)visible {
@@ -4051,6 +4060,8 @@ static BOOL iTermStringIsASCIIDecimal(NSString *string) {
     DLog(@"begin %@", @(mode));
     switch (mode) {
         case 0:
+            // Like EL 0, this keeps the column holding the last character printed when a wrap is
+            // pending.
             [self selectiveEraseRange:VT100GridCoordRangeMake(self.currentGrid.cursorX,
                                                               self.currentGrid.cursorY,
                                                               self.currentGrid.size.width,
@@ -4058,13 +4069,11 @@ static BOOL iTermStringIsASCIIDecimal(NSString *string) {
                       eraseAttributes:YES];
             return;
         case 1:
-            // While a wrap is pending the cursor is one column past the last one. The end column
-            // is clamped to the width so that the cell after the last column, which holds the
-            // row's end-of-line code, is not erased.
+            // Through the column holding the last character printed when a wrap is pending, as
+            // EL 1 does.
             [self selectiveEraseRange:VT100GridCoordRangeMake(0,
                                                               self.currentGrid.cursorY,
-                                                              MIN(self.currentGrid.cursorX + 1,
-                                                                  self.currentGrid.size.width),
+                                                              self.currentGrid.pendingWrapAwareCursorX + 1,
                                                               self.currentGrid.cursorY)
                       eraseAttributes:YES];
             return;

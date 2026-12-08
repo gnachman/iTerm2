@@ -1,0 +1,12 @@
+# kitty 0.51.1
+# Recorded by tests/terminal-compat/record_kitty.py from cases/wrap-cuf.case. Do not edit by hand.
+# case-sha256: efe432f66524fc13da532704c6650628e46046a33c3ed8ca233ce4034aa4706d
+# CUF (CSI C) with a wrap pending at the end of row 2, then a probe.
+size 20x6
+|abcdefghijklmnopqrst|
+|0123456789012345678X|
+|ABCDEFGHIJKLMNOPQRST|
+|                    |
+|                    |
+|                    |
+cursor row 2 col 21

@@ -1338,7 +1338,7 @@ static BOOL sOSC7DisabledWarningShown;
         const BOOL predecessorIsLastCellOfLine =
             (pred.y == self.currentGrid.cursorY &&
              pred.x + 1 == self.currentGrid.cursorX &&
-             self.currentGrid.cursorX == self.currentGrid.size.width);
+             self.currentGrid.wrapPending);
         if (predecessorWidens && predecessorIsLastCellOfLine) {
             // The merged character is re-emitted from `buffer`, whose cells were built with
             // the SGR state of *this* write. Every other path here changes only code and
@@ -1355,6 +1355,14 @@ static BOOL sOSC7DisabledWarningShown;
             // The character lands on the next line, so that is the line this write touches.
             [self applyRTLUpdateForWriteWithRTLFound:rtlFound
                                               toLine:MIN(pred.y + 1, self.currentGrid.size.height - 1)];
+            if (self.currentGrid.wrapPendingAtMargin) {
+                // At a right margin the grid wraps a character that does not fit without writing
+                // anything in the margin's column, so clear the predecessor's narrow form there,
+                // as a single write would have left that column empty.
+                [self.currentGrid setCharsInRun:VT100GridRunFromCoords(pred, pred, self.currentGrid.size.width)
+                                         toChar:0
+                             externalAttributes:nil];
+            }
             // bufferOffset stays 0 so buffer[0] (the merged character) is what gets
             // written, starting at the predecessor's column.
             self.currentGrid.cursorX = pred.x;
@@ -1434,7 +1442,16 @@ static BOOL sOSC7DisabledWarningShown;
     if (len >= 1) {
         self.appendedTextSinceCommandExecuted = YES;
         const int cursorY = self.currentGrid.cursorY;
-        iTermLineAttribute lineAttr = [self.currentGrid lineInfoAtLineNumber:cursorY].metadata.lineAttribute;
+        // The text goes on the row it starts on. While a wrap is pending that is the next row,
+        // or a new empty row when the wrap scrolls.
+        BOOL startsOnDoubleWidthLine;
+        if (self.currentGrid.wrapPending && self.wraparoundMode) {
+            const BOOL wrapScrolls = (cursorY == self.currentGrid.bottomMargin ||
+                                      cursorY == self.currentGrid.size.height - 1);
+            startsOnDoubleWidthLine = (!wrapScrolls && [self.currentGrid lineIsDoubleWidth:cursorY + 1]);
+        } else {
+            startsOnDoubleWidthLine = [self.currentGrid lineIsDoubleWidth:cursorY];
+        }
 
         const screen_char_t *actualBuffer = buffer;
         int actualLen = len;
@@ -1442,7 +1459,7 @@ static BOOL sOSC7DisabledWarningShown;
         NSMutableData *expandedData = nil;
         iTermExternalAttributeIndex *expandedEA = nil;
 
-        if (iTermLineAttributeIsDoubleWidth(lineAttr)) {
+        if (startsOnDoubleWidthLine) {
             // Pre-expand: interleave DWL_SPACERs after each character.
             expandedData = [NSMutableData dataWithLength:(len * 2) * sizeof(screen_char_t)];
             screen_char_t *expanded = (screen_char_t *)expandedData.mutableBytes;
@@ -1643,6 +1660,7 @@ static BOOL sOSC7DisabledWarningShown;
 }
 
 - (void)reverseIndex {
+    [self.currentGrid cancelPendingWrap];
     if (self.currentGrid.cursorY == self.currentGrid.topMargin) {
         if (self.cursorOutsideLeftRightMargin) {
             return;
@@ -1657,7 +1675,9 @@ static BOOL sOSC7DisabledWarningShown;
 }
 
 - (void)forwardIndex {
-    if ((self.currentGrid.cursorX == self.currentGrid.rightMargin && !self.cursorOutsideLeftRightMargin )||
+    // A wrap pending at the right margin, like one at the right edge, scrolls the content and
+    // stays pending, as in xterm.
+    if ((self.currentGrid.pendingWrapAwareCursorX == self.currentGrid.rightMargin && !self.cursorOutsideLeftRightMargin) ||
         self.currentGrid.cursorX == self.currentGrid.size.width) {
         [self.currentGrid moveContentLeft:1];
     } else {
@@ -1759,6 +1779,8 @@ static BOOL sOSC7DisabledWarningShown;
 
 - (void)cursorToY:(int)y {
     DLog(@"cursorToY:%d", y);
+    // Like the other vertical motions, VPA cancels a pending wrap, as in kitty and xterm.
+    [self.currentGrid cancelPendingWrap];
     int yPos;
     int topMargin = self.currentGrid.topMargin;
     int bottomMargin = self.currentGrid.bottomMargin;
@@ -1777,25 +1799,27 @@ static BOOL sOSC7DisabledWarningShown;
 }
 
 - (void)advanceCursorPastLastColumn {
-    if (self.currentGrid.cursorX == self.width - 1) {
-        self.currentGrid.cursorX = self.width;
-    }
+    [self.currentGrid makeWrapPendingAtCursor];
 }
 
 - (BOOL)cancelPendingWrapRespectingMargins:(BOOL)respectingMargins {
     VT100Grid *grid = self.currentGrid;
-    if (grid.cursorX != grid.size.width) {
+    if (!grid.wrapPending) {
         return YES;
     }
-    const int lastColumn = grid.size.width - 1;
-    if (lastColumn < 0) {
+    if (grid.size.width <= 0) {
         return NO;
     }
-    if (respectingMargins && grid.useScrollRegionCols && lastColumn > grid.rightMargin) {
+    // A wrap pending at the right margin is inside the margins. One pending at the right edge
+    // is outside them when the right margin is left of the last column.
+    if (respectingMargins &&
+        !grid.wrapPendingAtMargin &&
+        grid.useScrollRegionCols &&
+        grid.size.width - 1 > grid.rightMargin) {
         DLog(@"Wrap pending outside the left and right margins");
         return NO;
     }
-    grid.cursorX = lastColumn;
+    [grid cancelPendingWrap];
     return YES;
 }
 
@@ -2033,7 +2057,8 @@ static BOOL sOSC7DisabledWarningShown;
     } else if (before) {
         x1 = 0;
         yStart = 0;
-        x2 = MIN(self.currentGrid.cursor.x, self.currentGrid.size.width - 1);
+        // Through the column holding the last character printed when a wrap is pending.
+        x2 = self.currentGrid.pendingWrapAwareCursorX;
         y2 = self.currentGrid.cursor.y;
     } else if (after) {
         // No form of Erase in Display moves the cursor, so a pending wrap stays pending, as in
@@ -2161,7 +2186,8 @@ static BOOL sOSC7DisabledWarningShown;
         x2 = self.currentGrid.size.width - 1;
     } else if (before) {
         x1 = 0;
-        x2 = MIN(self.currentGrid.cursor.x, self.currentGrid.size.width - 1);
+        // Through the column holding the last character printed when a wrap is pending.
+        x2 = self.currentGrid.pendingWrapAwareCursorX;
     } else if (after) {
         // No form of Erase in Line moves the cursor, so a pending wrap stays pending, as in kitty.
         // While a wrap is pending at the right edge of the screen, the cursor column equals the
@@ -3328,7 +3354,8 @@ void VT100ScreenEraseCell(screen_char_t *sct,
     int rightMargin;
     if (self.currentGrid.useScrollRegionCols) {
         rightMargin = self.currentGrid.rightMargin;
-        if (self.currentGrid.cursorX > rightMargin) {
+        // A cursor with a wrap pending at the right margin is on the margin, not right of it.
+        if (self.currentGrid.pendingWrapAwareCursorX > rightMargin) {
             rightMargin = self.width - 1;
         }
     } else {
@@ -3523,20 +3550,15 @@ void VT100ScreenEraseCell(screen_char_t *sct,
     const int cursorX = self.currentGrid.cursorX;
     const int cursorY = self.currentGrid.cursorY;
 
-    if (cursorX >= self.width && self.terminal.reverseWraparoundMode && self.terminal.wraparoundMode) {
-        // Reverse-wrap when past the screen edge is a special case.
-        self.currentGrid.cursor = VT100GridCoordMake(rightMargin, cursorY);
+    if (self.currentGrid.wrapPending) {
+        // As in kitty, the cursor counts as one column past the last character printed, so one
+        // step back cancels the wrap and stays on that character's column.
+        [self.currentGrid cancelPendingWrap];
     } else if ([self shouldReverseWrap]) {
         self.currentGrid.cursor = VT100GridCoordMake(rightMargin, cursorY - 1);
     } else if (cursorX > leftMargin ||  // Cursor can move back without hitting the left margin: normal case
                (cursorX < leftMargin && cursorX > 0)) {  // Cursor left of left margin, right of left edge.
-        if (cursorX >= self.currentGrid.size.width) {
-            // Cursor right of right edge, move back twice.
-            self.currentGrid.cursorX = cursorX - 2;
-        } else {
-            // Normal case.
-            self.currentGrid.cursorX = cursorX - 1;
-        }
+        self.currentGrid.cursorX = cursorX - 1;
     }
     // It is OK to land on the right half of a double-width character (issue 3475).
 }

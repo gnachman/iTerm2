@@ -5989,7 +5989,8 @@ typedef NS_ENUM(int, iTermDECRPMSetting)  {
                                            self.graphicRendition.blink,
                                            self.graphicRendition.underline,
                                            self.graphicRendition.bold,
-                                           [_delegate terminalWillAutoWrap] && self.wraparoundMode,
+                                           // As in xterm, a wrap is pending even with autowrap off.
+                                           [_delegate terminalWillAutoWrap],
                                            lineDrawingMode,
                                            self.originMode);
         [_delegate terminalSendReport:[self.output reportCursorInformation:info]];
