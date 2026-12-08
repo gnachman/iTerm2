@@ -105,7 +105,7 @@ final class KeysRemapModifiersPage: SettingsPage {
         return [
             .section(Self.keys.map { entry in
                 .row(entry.label, .popup(entry.key, Self.items)
-                    .onChange(Self.startRemapping)
+                    .onChange(Self.updateRemapping)
                     // Remapped keys stand out, as in the classic window.
                     .titleHighlighted(when: !.setting(entry.key, .equals(entry.unremapped))))
             } + [
@@ -118,7 +118,7 @@ final class KeysRemapModifiersPage: SettingsPage {
                         for entry in Self.keys {
                             context.set(entry.unremapped, for: SettingReference(entry.key))
                         }
-                        Self.startRemapping(context)
+                        Self.updateRemapping(context)
                     }
                     .enabled(when: !anyRemapped),
                 ]),
@@ -145,13 +145,24 @@ final class KeysRemapModifiersPage: SettingsPage {
         .item(LocalizedStringResource("Settings.Keys.Remap.ToFunction", defaultValue: "fn Function", comment: "A modifier key: fn"), tag: 10),
     ]
 
-    /// Remapping needs an event tap (which may ask for Accessibility permission).
-    private static func startRemapping(_ context: SettingsNodeContext) {
-        if iTermModifierRemapper.sharedInstance().isAnyModifierRemapped {
-            iTermModifierRemapper.sharedInstance().isRemappingModifiers = true
-        }
+    /// What remaps the keys. Tests stand in for it, so as not to install event taps.
+    static var remapper: ModifierRemapping = iTermModifierRemapper.sharedInstance()
+
+    /// Remapping needs event taps (which may ask for Accessibility permission), and only while
+    /// something is remapped: they filter every keystroke, so they go once nothing is (after
+    /// Reset to Defaults, say), as in the classic window.
+    private static func updateRemapping(_ context: SettingsNodeContext) {
+        remapper.isRemappingModifiers = remapper.isAnyModifierRemapped
     }
 }
+
+/// What the Remap Modifiers page needs of iTermModifierRemapper.
+protocol ModifierRemapping: AnyObject {
+    var isAnyModifierRemapped: Bool { get }
+    var isRemappingModifiers: Bool { get set }
+}
+
+extension iTermModifierRemapper: ModifierRemapping {}
 
 final class KeysSystemPage: SettingsPage {
     static let identifier = "keys.system"

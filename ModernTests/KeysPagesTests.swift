@@ -54,6 +54,35 @@ final class KeysPagesTests: XCTestCase {
         XCTAssertTrue(reset.isEnabled)
     }
 
+    /// Remapping follows whether anything is remapped both ways: Reset to Defaults stops it, so
+    /// its event taps don't outlive the last remapping, and remapping a key starts it.
+    func testRemappingFollowsTheSettings() throws {
+        let remapper = FakeModifierRemapper()
+        let saved = KeysRemapModifiersPage.remapper
+        KeysRemapModifiersPage.remapper = remapper
+        defer {
+            KeysRemapModifiersPage.remapper = saved
+        }
+        let context = FakeSettingsConditionContext()
+        let leftOption = SettingReference(GlobalKey<Int>.leftOption)
+        context.values[leftOption] = 7
+        let form = render(KeysRemapModifiersPage(), context)
+
+        remapper.isRemappingModifiers = true
+        remapper.isAnyModifierRemapped = false
+        let reset = try XCTUnwrap(form.control(forNodeIdentifier: "keys.remap.reset") as? NSButton)
+        XCTAssertTrue(reset.isEnabled)
+        reset.performClick(nil)
+        XCTAssertEqual(context.values[leftOption] as? Int, 2)
+        XCTAssertFalse(remapper.isRemappingModifiers)
+
+        remapper.isAnyModifierRemapped = true
+        let popup = try XCTUnwrap(form.control(for: leftOption) as? NSPopUpButton)
+        popup.selectItem(withTag: 7)
+        _ = popup.target?.perform(popup.action, with: popup)
+        XCTAssertTrue(remapper.isRemappingModifiers)
+    }
+
     /// A remapped key's title stands out, as in the classic window.
     func testRemappedKeyTitleIsHighlighted() throws {
         let context = FakeSettingsConditionContext()
@@ -116,4 +145,10 @@ final class KeysPagesTests: XCTestCase {
         form.refresh(in: context)
         XCTAssertTrue(warning.isHiddenOrHasHiddenAncestor)
     }
+}
+
+/// Says whether anything is remapped as told, and notes whether remapping is on.
+private final class FakeModifierRemapper: ModifierRemapping {
+    var isAnyModifierRemapped = false
+    var isRemappingModifiers = false
 }
