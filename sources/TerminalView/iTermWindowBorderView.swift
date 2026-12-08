@@ -164,3 +164,47 @@ class iTermWindowBorderView: NSView {
         shapeLayer.path = path
     }
 }
+
+// The frame view of compact terminal windows. iTermWindowImpl.m returns this
+// class from +frameViewClassForStyleMask: for iTermCompactWindow and
+// iTermCompactPanel, so Objective-C refers to it and it keeps its Objective-C
+// name. Its titlebar height follows the titlebar flavor the window's delegate
+// asks for.
+@objc(iTermThemeFrame)
+class iTermThemeFrame: NSThemeFrame {
+    // AppKit asks the frame view for the height of the built-in titlebar to
+    // create.
+    override func _titlebarHeight() -> CGFloat {
+        // A window that is not a terminal window, or one with no delegate,
+        // uses the default flavor.
+        let flavor = window?.ptyWindow()?.ptyDelegate?.ptyWindowTitleBarFlavor() ?? .default
+        switch flavor {
+        case .default:
+            // The instance method is named with its type because NSTitledFrame
+            // also has a class method, +_titlebarHeight:, that a bare
+            // #selector could name.
+            let selector = #selector(NSThemeFrame._titlebarHeight as (NSThemeFrame) -> () -> CGFloat)
+            if type(of: self).superclass()?.instancesRespond(to: selector) ?? false {
+                return super._titlebarHeight()
+            }
+            return 1
+        case .onePoint:
+            return 1
+        case .zeroPoints:
+            return 0
+        @unknown default:
+            // PseudoTerminal returns only the flavors listed above, so any
+            // other value is a programming error with no sensible height.
+            it_fatalError("Unknown titlebar flavor \(flavor.rawValue)")
+        }
+    }
+}
+
+// Implements the NSWindow (iTermWindow) category declared in PTYWindow.h.
+@objc(iTermWindow) @implementation extension NSWindow {
+    // Returns this window as a PTYWindow when its class adopts the protocol,
+    // which the terminal window and panel classes do, and nil otherwise.
+    func ptyWindow() -> (any PTYWindow)? {
+        return self as? any PTYWindow
+    }
+}
