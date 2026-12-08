@@ -4442,6 +4442,7 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
     });
 
     [self clearTabStatus];
+    [self removeNotificationsBecauseSessionClosed];
 
     [[NSNotificationCenter defaultCenter] postNotificationName:iTermSessionWillTerminateNotification
                                                         object:self
@@ -10941,6 +10942,9 @@ extendResultsAcrossSoftBoundaries:(BOOL)extendResultsAcrossSoftBoundaries {
         return;
     }
     _focused = focused;
+    if (focused) {
+        [self removeNotificationsBecauseSessionGainedFocus];
+    }
     if (_screen.terminalReportFocus) {
         DLog(@"Will report focus");
         _reportingFocus = YES;
