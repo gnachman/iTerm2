@@ -72,6 +72,8 @@ NSString *const iTermDrawInCellIndexAttribute = @"iTermDrawInCellIndexAttribute"
     NSMutableString *_string;
     NSMutableData *_characterData;
     BOOL _canUseFastPath;
+    // _canUseFastPath's value in a new or reset builder.
+    BOOL _initialCanUseFastPath;
     BOOL _lowFiCombiningMarks;
     BOOL _explicitDirectionControls;
     NSMutableIndexSet *_rtlIndexes;
@@ -85,14 +87,35 @@ NSString *const iTermDrawInCellIndexAttribute = @"iTermDrawInCellIndexAttribute"
     self = [super init];
     if (self) {
 #if ENABLE_TEXT_DRAWING_FAST_PATH
-        _canUseFastPath = preferSpeedToFullLigatureSupport;
+        _initialCanUseFastPath = preferSpeedToFullLigatureSupport;
 #endif
+        _canUseFastPath = _initialCanUseFastPath;
         _lowFiCombiningMarks = lowFiCombiningMarks;
         _startColumn = _endColumn = NSNotFound;
         CTVectorCreate(&_characterIndexToSourceCell, 100);
         CTVectorCreate(&_characterIndexToDrawCell, 100);
     }
     return self;
+}
+
+- (void)reset {
+    // A string returned by -attributedString belongs to the caller now. A cheap one holds
+    // _characterData itself, so that buffer is dropped rather than emptied.
+    _attributedString = nil;
+    _characterData = nil;
+    // Real strings copy their text, so _string can be emptied and reused.
+    [_string setString:@""];
+    _attributes = nil;
+    _canUseFastPath = _initialCanUseFastPath;
+    _explicitDirectionControls = NO;
+    _rtlIndexes = nil;
+    _characterIndexToSourceCell.count = 0;
+    _characterIndexToDrawCell.count = 0;
+    _count = 0;
+    _startColumn = _endColumn = NSNotFound;
+    _asciiLigaturesAvailable = NO;
+    _zippy = NO;
+    _hasBidi = NO;
 }
 
 - (void)dealloc {
@@ -177,8 +200,11 @@ NSString *const iTermDrawInCellIndexAttribute = @"iTermDrawInCellIndexAttribute"
 - (void)appendRealAttributedStringWithText:(NSString *)string attributes:(NSDictionary *)attributes {
     _canUseFastPath = NO;
     if (!_attributedString) {
-        _attributedString = [[NSMutableAttributedString alloc] init];
+        // The first run: create the string with its attributes directly rather than appending a
+        // temporary attributed string to an empty one, which converts the attributes twice.
+        _attributedString = [[NSMutableAttributedString alloc] initWithString:string attributes:attributes];
         [_attributedString beginEditing];
+        return;
     }
     [_attributedString appendAttributedString:[NSAttributedString attributedStringWithString:string
                                                                                   attributes:attributes]];
@@ -200,6 +226,9 @@ NSString *const iTermDrawInCellIndexAttribute = @"iTermDrawInCellIndexAttribute"
 
     _attributes = temp;
 
+    // If nothing was built yet, -build makes the whole string now from temp, as one run that
+    // already has these attributes.
+    const BOOL singleRun = (_attributedString == nil);
     [self build];
     if ([_attributedString isKindOfClass:[NSAttributedString class]]) {
         // A color-only attribute change appends a new run to the same string
@@ -210,7 +239,7 @@ NSString *const iTermDrawInCellIndexAttribute = @"iTermDrawInCellIndexAttribute"
         // string. The blobs cover every character appended over the builder's
         // lifetime, so full-range application is correct for merged runs too.
         NSMutableAttributedString *mas = [NSMutableAttributedString castFrom:_attributedString];
-        if (mas.length > 0) {
+        if (!singleRun && mas.length > 0) {
             const NSRange fullRange = NSMakeRange(0, mas.length);
             if (temp[iTermSourceColumnsAttribute]) {
                 [mas addAttribute:iTermSourceColumnsAttribute value:temp[iTermSourceColumnsAttribute] range:fullRange];

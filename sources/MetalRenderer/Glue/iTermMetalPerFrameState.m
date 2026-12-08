@@ -2164,7 +2164,15 @@ static int iTermEmitGlyphsAndSetAttributes(iTermMetalPerFrameState *self,
 
     NSMutableArray<id<iTermAttributedString>> *allAttributedStrings = nil;
 
-    if (bidiInfo || _configuration->_renderInputs.ligaturesEnabled) {
+    const BOOL shapeWholeRow = (bidiInfo || _configuration->_renderInputs.ligaturesEnabled);
+    // Otherwise only the cells from the first to the last character in a script whose shaping
+    // spans cells (a Devanagari conjunct) are shaped. The rest of the row, and every row without
+    // such characters, keeps the per-cell path. With the row output cache off (the default) a
+    // shaped range is rebuilt every frame; Core Text's layout is cached, but building the
+    // attributed string and aligning its glyphs are not.
+    const NSRange complexRange = shapeWholeRow ? NSMakeRange(NSNotFound, 0) : [iTermComplexShapingDetector rangeOfCellsNeedingShapingInLine:line width:width];
+    const BOOL shapeComplexRange = (complexRange.location != NSNotFound);
+    if (shapeWholeRow || shapeComplexRange) {
         allAttributedStrings = [NSMutableArray array];
 
         // On a bidi line, build the whole row in ONE call instead of one call
@@ -2176,16 +2184,31 @@ static int iTermEmitGlyphsAndSetAttributes(iTermMetalPerFrameState *self,
         // but this path ignores them: glyph tinting is per cell from the
         // attributes buffer. Only the shaping matters, so one representative
         // background color is fine.
-        const int rleCountForStrings = (bidiInfo && rles > 0) ? 1 : rles;
+        // A complex-script range is likewise built in one call, so a background change inside a
+        // word doesn't split a conjunct between two separately shaped strings.
+        const BOOL singleCall = (bidiInfo || shapeComplexRange);
+        const int rleCountForStrings = (singleCall && rles > 0) ? 1 : rles;
         for (int i = 0; i < rleCountForStrings; i++) {
             const iTermMetalBackgroundColorRLE *bgrle = &backgroundRLE[i];
             NSColor *bgColor = [NSColor colorWithDisplayP3Red:bgrle->color.x
                                                         green:bgrle->color.y
                                                          blue:bgrle->color.z
                                                         alpha:bgrle->color.w];
+            NSRange modelRange;
+            NSRange visualRange;
+            if (bidiInfo) {
+                modelRange = NSMakeRange(0, width);
+                visualRange = modelRange;
+            } else if (shapeComplexRange) {
+                modelRange = complexRange;
+                visualRange = complexRange;
+            } else {
+                modelRange = NSMakeRange(bgrle->logicalOrigin, bgrle->count);
+                visualRange = NSMakeRange(bgrle->origin, bgrle->count);
+            }
             iTermBackgroundColorRun run = {
-                .modelRange = bidiInfo ? NSMakeRange(0, width) : NSMakeRange(bgrle->logicalOrigin, bgrle->count),
-                .visualRange = bidiInfo ? NSMakeRange(0, width) : NSMakeRange(bgrle->origin, bgrle->count),
+                .modelRange = modelRange,
+                .visualRange = visualRange,
                 .bgColor = line[bgrle->origin].backgroundColor,
                 .bgGreen = line[bgrle->origin].bgGreen,
                 .bgBlue = line[bgrle->origin].bgBlue,

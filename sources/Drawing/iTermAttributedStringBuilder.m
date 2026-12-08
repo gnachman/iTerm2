@@ -710,8 +710,8 @@ preferSpeedToFullLigatureSupport:(BOOL)preferSpeedToFullLigatureSupport
             if (builtString.length > 0) {
                 [attributedStrings addObject:builtString];
             }
-            builder = [[iTermMutableAttributedStringBuilder alloc] initWithPreferSpeedToFullLigatureSupport:_preferSpeedToFullLigatureSupport
-                                                                    lowFiCombiningMarks:_lowFiCombiningMarks];
+            // Reuse the builder rather than making one per segment; a segment is often one word.
+            [builder reset];
             builder.hasBidi = bidiInfo != nil;
             builder.startColumn = i;
             builder.zippy = self.zippy;

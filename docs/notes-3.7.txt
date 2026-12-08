@@ -1321,3 +1321,8 @@ Bug Fixes:
   its letter (as in “दिल्ली”) spilled into the
   previous character. This happened with GPU
   rendering off, or with ligatures on.
+- With GPU rendering on and ligatures off,
+  letters in Hindi and other Indic scripts did
+  not join into combined letters, as in “क्या”.
+  Khmer, Myanmar and Mongolian text did not
+  join either.

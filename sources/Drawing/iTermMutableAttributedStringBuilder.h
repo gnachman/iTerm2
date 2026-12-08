@@ -72,6 +72,10 @@ static inline BOOL iTermCharacterSupportsFastPath(unichar code, BOOL asciiLigatu
 - (void)disableFastPath;
 - (void)enableExplicitDirectionControls;
 
+// Returns the builder to the state of a newly initialized one, so it can build another string.
+// Strings it already returned are not affected.
+- (void)reset;
+
 @end
 
 @interface iTermCheapAttributedString : NSObject<iTermAttributedString>
