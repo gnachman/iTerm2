@@ -250,24 +250,27 @@ final class AISettingsActions: NSObject {
             return
         }
         let endpoint = LLMMetadata.defaultOllamaEndpoint
-        // An NSAlert, not iTermWarning: this shows progress and is ended when the server answers,
-        // which iTermWarning can't do.
-        let probe = NSAlert()
-        probe.messageText = String(localized: "AISettings.ContactingOllamaTitle",
-                                   defaultValue: "Contacting Ollama…",
-                                   comment: "Progress alert title while contacting the local Ollama server")
-        probe.informativeText = String(localized: "AISettings.ContactingOllamaBody",
-                                       defaultValue: "Fetching the models installed on your local Ollama server.",
-                                       comment: "Progress alert body while contacting the local Ollama server")
+        let probe = iTermWarning()
+        probe.heading = String(localized: "AISettings.ContactingOllamaTitle",
+                               defaultValue: "Contacting Ollama…",
+                               comment: "Progress alert title while contacting the local Ollama server")
+        probe.title = String(localized: "AISettings.ContactingOllamaBody",
+                             defaultValue: "Fetching the models installed on your local Ollama server.",
+                             comment: "Progress alert body while contacting the local Ollama server")
         let spinner = NSProgressIndicator(frame: NSRect(x: 0, y: 0, width: 320, height: 20))
         spinner.style = .bar
         spinner.isIndeterminate = true
         spinner.startAnimation(nil)
-        probe.accessoryView = spinner
-        probe.addButton(withTitle: String(localized: "General.Cancel", defaultValue: "Cancel", comment: "Cancel button"))
+        probe.accessory = spinner
+        // Cancel can be pressed from iTerm2 Buddy too. The check ends the warning by pressing it.
+        probe.actionLabels = [iTermLocalizedCancel()]
+        probe.warningType = .kiTermWarningTypePersistent
+        probe.window = window
+        // Whether the check ended the warning (rather than the user cancelling), and how it went.
+        var finished = false
         var failed = false
-        probe.beginSheetModal(for: window) { response in
-            guard response == .continue else {
+        probe.runModalAsync { _, _ in
+            guard finished else {
                 // Cancelled: back to what it was, not an Ollama vendor whose models never loaded.
                 settings.restore(snapshot: priorDefault)
                 return
@@ -287,8 +290,13 @@ final class AISettingsActions: NSObject {
                                              window)
         }
         OllamaModelCache.shared.refresh(endpoint: endpoint, headers: [], force: true) { _, didFail in
+            guard probe.presentedAlert != nil else {
+                DLog("Ollama check finished after its progress warning was cancelled or closed")
+                return
+            }
             failed = didFail
-            window.endSheet(probe.window, returnCode: .continue)
+            finished = true
+            probe.press(actionAt: 0)
         }
     }
 

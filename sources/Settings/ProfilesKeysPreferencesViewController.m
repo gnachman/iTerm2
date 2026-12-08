@@ -662,7 +662,11 @@ static NSString *const kDeleteKeyString = @"0x7f-0x0";
     [keystrokes enumerateObjectsUsingBlock:^(iTermKeystroke * _Nonnull keystroke, BOOL * _Nonnull stop) {
         NSUInteger index =
             [[iTermKeyMappings sortedKeystrokesForProfile:dict] indexOfObject:keystroke];
-        assert(index != NSNotFound);
+        if (index == NSNotFound) {
+            // Gone since it was selected (a dynamic profile reloaded, or a script removed it).
+            DLog(@"Not removing %@: it isn't in the profile", keystroke);
+            return;
+        }
 
         [iTermKeyMappings removeMappingAtIndex:index fromProfile:dict];
     }];

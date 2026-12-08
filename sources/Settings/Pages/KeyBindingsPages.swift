@@ -161,7 +161,9 @@ final class ProfileKeyMappingDelegate: NSObject, iTermKeyMappingViewControllerDe
         for keystroke in keystrokes ?? [] {
             let sorted = iTermKeyMappings.sortedKeystrokes(forProfile: dict as! [AnyHashable: Any])
             guard let index = sorted.firstIndex(of: keystroke) else {
-                it_fatalError("Removing a key binding that isn't in the profile")
+                // Gone since it was selected (a dynamic profile reloaded, or a script removed it).
+                DLog("Not removing \(keystroke): it isn't in the profile")
+                continue
             }
             iTermKeyMappings.removeMapping(at: Int32(index), fromProfile: dict)
         }
@@ -413,7 +415,9 @@ final class GlobalKeyMappingDelegate: NSObject, iTermKeyMappingViewControllerDel
         iTermKeyMappings.suppressNotifications {
             for keystroke in keystrokes ?? [] {
                 guard let index = iTermKeyMappings.sortedGlobalKeystrokes().firstIndex(of: keystroke) else {
-                    it_fatalError("Removing a key binding that isn't there")
+                    // Gone since it was selected (a script removed it, say).
+                    DLog("Not removing \(keystroke): it isn't in the global key map")
+                    continue
                 }
                 iTermKeyMappings.setGlobalKeyMap(iTermKeyMappings.removeMapping(at: Int32(index), in: iTermKeyMappings.globalKeyMap()) as! [AnyHashable: Any])
             }

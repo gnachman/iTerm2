@@ -715,7 +715,11 @@ static NSString *const kKeyCode0MitigationSuffixGlobal = @"Global";
     [iTermKeyMappings suppressNotifications:^{
         [keystrokes enumerateObjectsUsingBlock:^(iTermKeystroke * _Nonnull keystroke, BOOL * _Nonnull stop) {
             NSUInteger index = [[iTermKeyMappings sortedGlobalKeystrokes] indexOfObject:keystroke];
-            assert(index != NSNotFound);
+            if (index == NSNotFound) {
+                // Gone since it was selected (a script removed it, say).
+                DLog(@"Not removing %@: it isn't in the global key map", keystroke);
+                return;
+            }
             [iTermKeyMappings setGlobalKeyMap:[iTermKeyMappings removeMappingAtIndex:index
                                                                         inDictionary:[iTermKeyMappings globalKeyMap]]];
         }];

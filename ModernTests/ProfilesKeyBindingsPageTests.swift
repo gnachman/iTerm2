@@ -52,6 +52,38 @@ final class ProfilesKeyBindingsPageTests: XCTestCase {
         XCTAssertEqual(iTermKeyMappings.keystrokesInKeyMappings(inProfile: profile), [keystroke])
     }
 
+    /// A selected binding that's gone from the profile since (a dynamic profile reloaded, or a
+    /// script removed it) is skipped, and the rest are removed.
+    func testRemovingAStaleBindingRemovesTheRest() throws {
+        let model = makeModel()
+        let (controller, editor, window) = try show(model)
+        defer {
+            window.close()
+            withExtendedLifetime(controller) {}
+        }
+        let delegate = try XCTUnwrap(editor.owner as? ProfileKeyMappingDelegate)
+        let keyMapping = try XCTUnwrap(editor.viewController as? iTermKeyMappingViewController)
+        let keystroke = iTermKeystroke.withCharacter(unichar(UInt8(ascii: "x")), modifierFlags: [.command, .control])
+        let stale = iTermKeystroke.withCharacter(unichar(UInt8(ascii: "y")), modifierFlags: [.command, .control])
+        let action = try XCTUnwrap(iTermKeyBindingAction.withAction(KEY_ACTION.ACTION_ESCAPE_SEQUENCE, parameter: "hi",
+                                                                     escaping: .common, applyMode: .currentSession))
+        delegate.keyMapping(keyMapping, didChangeItem: iTermOr.first(keystroke), at: NSNotFound,
+                            to: action, isAddition: true)
+        delegate.keyMapping(keyMapping, remove: [stale, keystroke], touchbarItems: [])
+        let profile = try XCTUnwrap(model.bookmark(withGuid: guid))
+        XCTAssertEqual(iTermKeyMappings.keystrokesInKeyMappings(inProfile: profile), [])
+    }
+
+    /// The same for the global bindings: a binding that's gone is skipped.
+    func testRemovingAStaleGlobalBindingChangesNothing() {
+        let stale = iTermKeystroke.withCharacter(unichar(UInt8(ascii: "y")),
+                                                 modifierFlags: [.command, .control, .option, .shift])
+        XCTAssertFalse(iTermKeyMappings.sortedGlobalKeystrokes().contains(stale))
+        let before = iTermKeyMappings.globalKeyMap() as NSDictionary
+        GlobalKeyMappingDelegate().keyMapping(nil, remove: [stale], touchbarItems: [])
+        XCTAssertEqual(iTermKeyMappings.globalKeyMap() as NSDictionary, before)
+    }
+
     /// − removes the selected bindings, so it's disabled while none is selected; its rows are
     /// shaded alternately, as the new window's own lists are.
     func testRemoveNeedsASelection() throws {
