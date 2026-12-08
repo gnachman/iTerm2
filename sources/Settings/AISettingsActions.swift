@@ -289,14 +289,28 @@ final class AISettingsActions: NSObject {
                                                     endpoint),
                                              window)
         }
-        OllamaModelCache.shared.refresh(endpoint: endpoint, headers: [], force: true) { _, didFail in
-            guard probe.presentedAlert != nil else {
-                DLog("Ollama check finished after its progress warning was cancelled or closed")
+        refreshOllamaModels(endpoint) { didFail in
+            if probe.press(actionAt: 0) {
+                // The completion runs after this returns, so these are set in time.
+                failed = didFail
+                finished = true
                 return
             }
-            failed = didFail
-            finished = true
-            probe.press(actionAt: 0)
+            // The warning wasn't ended: it was cancelled already (and its completion restored the
+            // default), or the window closed under it, in which case its completion never runs.
+            // Either way an Ollama server that couldn't be reached mustn't stay the default.
+            DLog("Ollama check finished (failed=\(didFail)) but its progress warning couldn't be ended")
+            if didFail {
+                settings.restore(snapshot: priorDefault)
+            }
+        }
+    }
+
+    /// Fetches the models on the Ollama server at the endpoint, then calls back with whether that
+    /// failed. Tests replace it.
+    static var refreshOllamaModels: (String, @escaping (Bool) -> Void) -> Void = { endpoint, completion in
+        OllamaModelCache.shared.refresh(endpoint: endpoint, headers: [], force: true) { _, didFail in
+            completion(didFail)
         }
     }
 

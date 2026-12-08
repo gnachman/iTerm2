@@ -146,9 +146,9 @@ NSString * const DirectoryLocationDomain = @"DirectoryLocationDomain";
         dispatch_once(&onceToken, ^{
             [iTermWarning showWarningWithTitle:[NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"NSFileManager.AppSupportError", nil, [NSBundle mainBundle], @"There was a problem finding or creating your application support directory. iTerm2 won't work very well until this problem is fixed.\n\nIt should be at ~/Library/Application Support/iTerm2.\n\nThe error was:\n%@", @"Error shown when the application support directory could not be created; placeholder is the underlying error message"), error.localizedDescription]
                                        actions:@[ iTermLocalizedOK() ]
-                                     accessory:nil
+                                         accessory:nil
                                     identifier:@"NoSyncAppSupportFail"
-                                   silenceable:kiTermWarningTypePersistent
+                                       silenceable:kiTermWarningTypePersistent
                                        heading:NSLocalizedStringWithDefaultValue(@"NSFileManager.AppSupportErrorHeading", nil, [NSBundle mainBundle], @"Problem with Application Support Directory", @"Heading of the application support directory error dialog")
                                         window:nil];
         });
@@ -404,13 +404,18 @@ NSString * const DirectoryLocationDomain = @"DirectoryLocationDomain";
         static dispatch_once_t onceToken;
         dispatch_once(&onceToken, ^{
             RLog(@"Failed to create the config directory: %@", error);
-            [iTermWarning showWarningWithTitle:[NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"NSFileManager.ConfigFolderErrorSetting", nil, [NSBundle mainBundle], @"There was a problem finding or creating the config directory. You can choose a custom location for this directory in “%1$@”. Until this is fixed, some features will be disabled.\n%2$@", @"Error shown when the config directory could not be created. The first placeholder is the path to the setting for the config folder, such as “Settings › Advanced › Folder for config files”, shown verbatim. The second placeholder is the underlying error message. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."), [iTermSettingsPath pathWithoutLoadingSettingsToReference:iTermSettingsPathReferenceConfigFolder], error.localizedDescription]
-                                       actions:@[ iTermLocalizedOK() ]
-                                     accessory:nil
-                                    identifier:@"NoSyncErrorCreatingConfigFolder"
-                                   silenceable:kiTermWarningTypePersistent
-                                       heading:NSLocalizedStringWithDefaultValue(@"NSFileManager.ConfigFolderErrorHeading", nil, [NSBundle mainBundle], @"Problem Creating Config Folder", @"Heading of the config directory error dialog")
-                                        window:nil];
+            // Later, on the main queue: this may run off it, or early in launch inside
+            // -homeDirectoryDotDir's dispatch_once, and finding the setting's path makes Settings
+            // pages, which could need the config folder again.
+            dispatch_async(dispatch_get_main_queue(), ^{
+                [iTermWarning showWarningWithTitle:[NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"NSFileManager.ConfigFolderErrorSetting", nil, [NSBundle mainBundle], @"There was a problem finding or creating the config directory. You can choose a custom location for this directory in “%1$@”. Until this is fixed, some features will be disabled.\n%2$@", @"Error shown when the config directory could not be created. The first placeholder is the path to the setting for the config folder, such as “Settings › Advanced › Folder for config files”, shown verbatim. The second placeholder is the underlying error message. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."), [iTermSettingsPath pathWithoutLoadingSettingsToReference:iTermSettingsPathReferenceConfigFolder], error.localizedDescription]
+                                           actions:@[ iTermLocalizedOK() ]
+                                         accessory:nil
+                                        identifier:@"NoSyncErrorCreatingConfigFolder"
+                                       silenceable:kiTermWarningTypePersistent
+                                           heading:NSLocalizedStringWithDefaultValue(@"NSFileManager.ConfigFolderErrorHeading", nil, [NSBundle mainBundle], @"Problem Creating Config Folder", @"Heading of the config directory error dialog")
+                                            window:nil];
+            });
         });
     }
     return result;
