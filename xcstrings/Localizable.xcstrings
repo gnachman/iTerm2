@@ -165720,6 +165720,534 @@
         }
       }
     },
+    "AdvancedSetting.removeNotificationsWhenSessionCloses" : {
+      "comment" : "Advanced setting: removeNotificationsWhenSessionCloses",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimina les notificacions d’una sessió del Centre de notificacions quan es tanca la sessió."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odstranit oznámení relace z Oznamovacího centra, když se relace zavře."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fjern en sessions notifikationer fra Notifikationscenter, når sessionen lukkes."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Benachrichtigungen einer Sitzung aus der Mitteilungszentrale entfernen, wenn die Sitzung geschlossen wird."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Αφαίρεση των γνωστοποιήσεων μιας συνεδρίας από το Κέντρο γνωστοποιήσεων όταν κλείνει η συνεδρία."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Remove a session’s notifications from Notification Center when the session closes."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove a session’s notifications from Notification Centre when the session closes."
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove a session’s notifications from Notification Centre when the session closes."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove a session’s notifications from Notification Centre when the session closes."
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove a session’s notifications from Notification Centre when the session closes."
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove a session’s notifications from Notification Center when the session closes."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimina las notificaciones de una sesión del Centro de notificaciones cuando se cierra la sesión."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimina las notificaciones de una sesión del Centro de notificaciones cuando se cierra la sesión."
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimina las notificaciones de una sesión del Centro de notificaciones cuando se cierra la sesión."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poista istunnon ilmoitukset Ilmoituskeskuksesta, kun istunto suljetaan."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer les notifications d’une session du centre de notifications lorsque la session se ferme."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer les notifications d’une session du centre de notifications lorsque la session se ferme."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सत्र बंद होने पर उसकी सूचनाएँ सूचना केंद्र से हटाएँ।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ukloni obavijesti sesije iz Centra za obavijesti kada se sesija zatvori."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A munkamenet értesítéseinek eltávolítása az Értesítési központból, amikor a munkamenet bezárul."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hapus notifikasi sesi dari Pusat Pemberitahuan saat sesi ditutup."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuovi le notifiche di una sessione dal Centro Notifiche quando la sessione si chiude."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "セッションが閉じられたときに、そのセッションの通知を通知センターから削除する。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "세션이 닫히면 해당 세션의 알림을 알림 센터에서 제거."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alih keluar pemberitahuan sesi daripada Pusat Pemberitahuan apabila sesi ditutup."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fjern en økts varsler fra Varslingssenter når økten lukkes."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verwijder de meldingen van een sessie uit het Berichtencentrum wanneer de sessie wordt gesloten."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usuwaj powiadomienia sesji z Centrum powiadomień, gdy sesja zostanie zamknięta."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remover as notificações de uma sessão da Central de Notificações quando a sessão for fechada."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remover as notificações de uma sessão do Centro de notificações quando a sessão for fechada."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminați notificările unei sesiuni din Centrul de notificări când sesiunea se închide."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалять уведомления сеанса из Центра уведомлений при закрытии сеанса."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odstrániť hlásenia relácie z Centra hlásení, keď sa relácia zatvorí."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odstrani obvestila seje iz Centra za obvestila, ko se seja zapre."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta bort en sessions notiser från Notiscenter när sessionen stängs."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ลบการแจ้งเตือนของเซสชั่นออกจากศูนย์การแจ้งเตือนเมื่อเซสชั่นปิด"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oturum kapandığında oturumun bildirimlerini Bildirim Merkezi’nden kaldır."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вилучати сповіщення сеансу з Центру сповіщень, коли сеанс закривається."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xóa thông báo của một phiên khỏi Trung tâm thông báo khi phiên đóng."
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会话关闭时，从通知中心移除该会话的通知。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "工作階段關閉時，從通知中心移除該工作階段的通知。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会话关闭时，从通知中心移除该会话的通知。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "工作階段關閉時，從通知中心移除該工作階段的通知。"
+          }
+        }
+      }
+    },
+    "AdvancedSetting.removeNotificationsWhenSessionGainsFocus" : {
+      "comment" : "Advanced setting: removeNotificationsWhenSessionGainsFocus",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimina les notificacions d’una sessió del Centre de notificacions quan la sessió rep el focus del teclat."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odstranit oznámení relace z Oznamovacího centra, když relace získá fokus klávesnice."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fjern en sessions notifikationer fra Notifikationscenter, når sessionen får tastaturfokus."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Benachrichtigungen einer Sitzung aus der Mitteilungszentrale entfernen, wenn die Sitzung den Tastaturfokus erhält."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Αφαίρεση των γνωστοποιήσεων μιας συνεδρίας από το Κέντρο γνωστοποιήσεων όταν η συνεδρία αποκτά την εστίαση πληκτρολογίου."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Remove a session’s notifications from Notification Center when the session gains keyboard focus."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove a session’s notifications from Notification Centre when the session gains keyboard focus."
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove a session’s notifications from Notification Centre when the session gains keyboard focus."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove a session’s notifications from Notification Centre when the session gains keyboard focus."
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove a session’s notifications from Notification Centre when the session gains keyboard focus."
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove a session’s notifications from Notification Center when the session gains keyboard focus."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimina las notificaciones de una sesión del Centro de notificaciones cuando la sesión obtiene el foco del teclado."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimina las notificaciones de una sesión del Centro de notificaciones cuando la sesión obtiene el foco del teclado."
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimina las notificaciones de una sesión del Centro de notificaciones cuando la sesión obtiene el foco del teclado."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poista istunnon ilmoitukset Ilmoituskeskuksesta, kun istunto saa näppäimistön kohdistuksen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer les notifications d’une session du centre de notifications lorsque la session reçoit le focus clavier."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer les notifications d’une session du centre de notifications lorsque la session reçoit le focus clavier."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सत्र को कीबोर्ड फ़ोकस मिलने पर उसकी सूचनाएँ सूचना केंद्र से हटाएँ।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ukloni obavijesti sesije iz Centra za obavijesti kada sesija dobije fokus tipkovnice."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A munkamenet értesítéseinek eltávolítása az Értesítési központból, amikor a munkamenet megkapja a billentyűzetfókuszt."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hapus notifikasi sesi dari Pusat Pemberitahuan saat sesi mendapatkan fokus papan ketik."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuovi le notifiche di una sessione dal Centro Notifiche quando la sessione riceve il focus della tastiera."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "セッションがキーボードフォーカスを得たときに、そのセッションの通知を通知センターから削除する。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "세션이 키보드 포커스를 받으면 해당 세션의 알림을 알림 센터에서 제거."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alih keluar pemberitahuan sesi daripada Pusat Pemberitahuan apabila sesi mendapat fokus papan kekunci."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fjern en økts varsler fra Varslingssenter når økten får tastaturfokus."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verwijder de meldingen van een sessie uit het Berichtencentrum wanneer de sessie de toetsenbordfocus krijgt."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usuwaj powiadomienia sesji z Centrum powiadomień, gdy sesja uzyska fokus klawiatury."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remover as notificações de uma sessão da Central de Notificações quando a sessão receber o foco do teclado."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remover as notificações de uma sessão do Centro de notificações quando a sessão receber o foco do teclado."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminați notificările unei sesiuni din Centrul de notificări când sesiunea primește focalizarea tastaturii."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалять уведомления сеанса из Центра уведомлений, когда сеанс получает фокус клавиатуры."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odstrániť hlásenia relácie z Centra hlásení, keď relácia získa fokus klávesnice."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odstrani obvestila seje iz Centra za obvestila, ko seja dobi fokus tipkovnice."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta bort en sessions notiser från Notiscenter när sessionen får tangentbordsfokus."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ลบการแจ้งเตือนของเซสชั่นออกจากศูนย์การแจ้งเตือนเมื่อเซสชั่นได้รับโฟกัสแป้นพิมพ์"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oturum klavye odağını aldığında oturumun bildirimlerini Bildirim Merkezi’nden kaldır."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вилучати сповіщення сеансу з Центру сповіщень, коли сеанс отримує фокус клавіатури."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xóa thông báo của một phiên khỏi Trung tâm thông báo khi phiên nhận tiêu điểm bàn phím."
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会话获得键盘焦点时，从通知中心移除该会话的通知。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "工作階段取得鍵盤焦點時，從通知中心移除該工作階段的通知。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会话获得键盘焦点时，从通知中心移除该会话的通知。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "工作階段取得鍵盤焦點時，從通知中心移除該工作階段的通知。"
+          }
+        }
+      }
+    },
     "AdvancedSetting.reportOnFirstMouse" : {
       "comment" : "Advanced setting: reportOnFirstMouse",
       "extractionState" : "extracted_with_value",

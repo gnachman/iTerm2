@@ -207,6 +207,10 @@
     content.userInfo = [self userInfoForWindowIndex:windowIndex
                                            tabIndex:tabIndex
                                           viewIndex:viewIndex];
+    NSString *threadIdentifier = [iTermNotificationController threadIdentifierForUserInfo:content.userInfo];
+    if (threadIdentifier) {
+        content.threadIdentifier = threadIdentifier;
+    }
     if (![iTermAdvancedSettingsModel silentUserNotifications]) {
         content.sound = [UNNotificationSound defaultSound];
     }

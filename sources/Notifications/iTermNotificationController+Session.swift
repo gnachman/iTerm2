@@ -102,4 +102,81 @@ extension iTermNotificationController {
         }
         return nil
     }
+
+    // The thread identifier for a notification with this user info, so that
+    // Notification Center stacks the notifications about one session
+    // together. Nil when the notification is not about a session.
+    @objc(threadIdentifierForUserInfo:)
+    static func threadIdentifier(forUserInfo userInfo: [AnyHashable: Any]) -> String? {
+        return userInfo[sessionStableIDUserInfoKey] as? String
+    }
+}
+
+// MARK: - Removing notifications about a session
+
+extension iTermNotificationController {
+    // When this is set, a request to remove the notifications about a session
+    // hands the session's stable ID to it instead of touching Notification
+    // Center. Tests set it, and it is read only on the main thread. Nil by
+    // default.
+    @objc static var sessionNotificationRemovalInterceptorForTesting: ((String) -> Void)?
+
+    // The identifiers of the notifications that iTerm2 posted about the
+    // session with this stable ID, among delivered notifications given as
+    // identifier and user info. Notifications that a web page in a browser
+    // session posted are left out, because the page owns them and closes them
+    // itself.
+    static func identifiersOfNotifications(aboutSessionWithStableID stableID: String,
+                                           among delivered: [(identifier: String, userInfo: [AnyHashable: Any])]) -> [String] {
+        return delivered.filter { notification in
+            notification.userInfo[sessionStableIDUserInfoKey] as? String == stableID &&
+            notification.userInfo[iTermBrowserNotificationHandler.webNotificationUserInfoKey] as? Bool != true
+        }.map(\.identifier)
+    }
+
+    // Removes from Notification Center the notifications that iTerm2 posted
+    // about the session with this stable ID. Notification Center lists them
+    // asynchronously, so they are gone shortly after this returns.
+    @objc(removeDeliveredNotificationsAboutSessionWithStableID:)
+    func removeDeliveredNotifications(aboutSessionWithStableID stableID: String) {
+        if let interceptor = Self.sessionNotificationRemovalInterceptorForTesting {
+            it_assert(Thread.isMainThread, "The removal interceptor for testing is read only on the main thread")
+            interceptor(stableID)
+            return
+        }
+        let center = UNUserNotificationCenter.current()
+        center.getDeliveredNotifications { notifications in
+            let delivered = notifications.map { notification in
+                (identifier: notification.request.identifier,
+                 userInfo: notification.request.content.userInfo)
+            }
+            let identifiers = Self.identifiersOfNotifications(aboutSessionWithStableID: stableID,
+                                                              among: delivered)
+            guard !identifiers.isEmpty else {
+                return
+            }
+            DLog("Remove \(identifiers.count) notifications about session \(stableID)")
+            center.removeDeliveredNotifications(withIdentifiers: identifiers)
+        }
+    }
+}
+
+extension PTYSession {
+    // Called when the session closes. Its notifications can no longer lead
+    // anywhere, so they are removed unless the user turned that off.
+    @objc func removeNotificationsBecauseSessionClosed() {
+        guard iTermAdvancedSettingsModel.removeNotificationsWhenSessionCloses() else {
+            return
+        }
+        iTermNotificationController.sharedInstance()?.removeDeliveredNotifications(aboutSessionWithStableID: stableID)
+    }
+
+    // Called when the session gains keyboard focus. The user is looking at
+    // it, so its notifications are removed if the user turned that on.
+    @objc func removeNotificationsBecauseSessionGainedFocus() {
+        guard iTermAdvancedSettingsModel.removeNotificationsWhenSessionGainsFocus() else {
+            return
+        }
+        iTermNotificationController.sharedInstance()?.removeDeliveredNotifications(aboutSessionWithStableID: stableID)
+    }
 }

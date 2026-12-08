@@ -240,6 +240,10 @@ Improvements:
   the window now scrolls with a mouse’s
   vertical wheel, without holding Shift.
   Issue 13257.
+- Closing a session removes its notifications
+  from Notification Center, and Notification
+  Center stacks each session’s notifications
+  together.
 
 Bug Fixes:
 - Detaching from tmux integration could
