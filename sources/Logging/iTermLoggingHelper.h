@@ -69,7 +69,8 @@ extern NSString *const iTermLoggingHelperErrorNotificationGUIDKey;
 
 - (instancetype)init NS_UNAVAILABLE;
 
-- (void)setPath:(NSString *)path enabled:(BOOL)enabled
+// A nil path turns logging off whatever `enabled` says.
+- (void)setPath:(nullable NSString *)path enabled:(BOOL)enabled
           style:(iTermLoggingStyle)style
 asciicastMetadata:(iTermAsciicastMetadata *)asciicastMetadata
          append:(nullable NSNumber *)append

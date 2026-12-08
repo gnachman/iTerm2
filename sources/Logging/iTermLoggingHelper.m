@@ -94,7 +94,7 @@ NSString *const iTermLoggingHelperErrorNotificationGUIDKey = @"guid";
     return self;
 }
 
-- (void)setPath:(NSString *)path
+- (void)setPath:(nullable NSString *)path
         enabled:(BOOL)enabled
           style:(iTermLoggingStyle)style
 asciicastMetadata:(iTermAsciicastMetadata *)asciicastMetadata

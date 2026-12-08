@@ -30,8 +30,11 @@
 #import <objc/runtime.h>
 
 #import "iTermAdvancedSettingsModel.h"
+#import "iTermMouseReportingFrustrationDetector.h"
+#import "iTermSelectionScrollHelper.h"
 #import "iTermUserDefaults.h"
 #import "PTYMouseHandler.h"
+#import "ThreeFingerTapGestureRecognizer.h"
 #import "PTYTextView.h"
 
 // The values of the iTermScrollWheelDisposition enum declared in
@@ -182,6 +185,57 @@ static struct objc_method_description ScrollDispositionFindMethod(Protocol *prot
 
 @end
 
+#pragma mark - Inert collaborator
+
+// Stands in for a collaborator of the handler that the scroll wheel paths do
+// not use. It answers every method of one protocol with zero, so a call that
+// does reach it changes nothing instead of raising.
+@interface ScrollDispositionInertCollaborator : NSObject
+- (instancetype)initWithProtocol:(Protocol *)protocol;
+@end
+
+@implementation ScrollDispositionInertCollaborator {
+    Protocol *_protocol;
+}
+
+- (instancetype)initWithProtocol:(Protocol *)protocol {
+    self = [super init];
+    if (self) {
+        _protocol = protocol;
+    }
+    return self;
+}
+
+- (BOOL)respondsToSelector:(SEL)aSelector {
+    if ([super respondsToSelector:aSelector]) {
+        return YES;
+    }
+    return ScrollDispositionFindMethod(_protocol, aSelector).name != NULL;
+}
+
+- (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector {
+    NSMethodSignature *signature = [super methodSignatureForSelector:aSelector];
+    if (signature) {
+        return signature;
+    }
+    struct objc_method_description d = ScrollDispositionFindMethod(_protocol, aSelector);
+    if (d.types != NULL) {
+        return [NSMethodSignature signatureWithObjCTypes:d.types];
+    }
+    return nil;
+}
+
+- (void)forwardInvocation:(NSInvocation *)invocation {
+    const NSUInteger length = invocation.methodSignature.methodReturnLength;
+    if (length > 0) {
+        void *buffer = calloc(1, length);
+        [invocation setReturnValue:buffer];
+        free(buffer);
+    }
+}
+
+@end
+
 #pragma mark - Tests
 
 @interface PTYMouseHandlerScrollWheelDispositionTests : XCTestCase
@@ -190,6 +244,13 @@ static struct objc_method_description ScrollDispositionFindMethod(Protocol *prot
 @implementation PTYMouseHandlerScrollWheelDispositionTests {
     ScrollDispositionFakeMouseDelegate *_delegate;
     PTYMouseHandler *_handler;
+    // The handler's collaborators. The handler keeps the two delegates in
+    // weak or unretained references and the tap recognizer keeps its target
+    // unretained, so the test holds all of them for the handler's lifetime.
+    NSView *_tapTarget;
+    ThreeFingerTapGestureRecognizer *_tapRecognizer;
+    ScrollDispositionInertCollaborator *_pointerControllerDelegate;
+    ScrollDispositionInertCollaborator *_frustrationDetectorDelegate;
     id _savedUpString;
     id _savedDownString;
     id _savedArrowKeys;
@@ -205,12 +266,22 @@ static struct objc_method_description ScrollDispositionFindMethod(Protocol *prot
 
     _delegate = [[ScrollDispositionFakeMouseDelegate alloc] init];
     // The handler's collaborators are not used by the scroll wheel paths
-    // under test.
-    id none = nil;
-    _handler = [[PTYMouseHandler alloc] initWithSelectionScrollHelper:none
-                                      threeFingerTapGestureRecognizer:none
-                                            pointerControllerDelegate:none
-                            mouseReportingFrustrationDetectorDelegate:none];
+    // under test, but the initializer requires each of them. PointerController
+    // declares its delegate protocol in Swift, which this target cannot
+    // import, so the protocol is found by its Objective-C name.
+    Protocol *pointerControllerDelegateProtocol = NSProtocolFromString(@"PointerControllerDelegate");
+    XCTAssertNotNil(pointerControllerDelegateProtocol);
+    _tapTarget = [[NSView alloc] initWithFrame:NSZeroRect];
+    _tapRecognizer = [[ThreeFingerTapGestureRecognizer alloc] initWithTarget:_tapTarget
+                                                                    selector:@selector(description)];
+    _pointerControllerDelegate =
+        [[ScrollDispositionInertCollaborator alloc] initWithProtocol:pointerControllerDelegateProtocol];
+    _frustrationDetectorDelegate =
+        [[ScrollDispositionInertCollaborator alloc] initWithProtocol:@protocol(iTermMouseReportingFrustrationDetectorDelegate)];
+    _handler = [[PTYMouseHandler alloc] initWithSelectionScrollHelper:[[iTermSelectionScrollHelper alloc] init]
+                                      threeFingerTapGestureRecognizer:_tapRecognizer
+                                            pointerControllerDelegate:(id<PointerControllerDelegate>)_pointerControllerDelegate
+                            mouseReportingFrustrationDetectorDelegate:(id<iTermMouseReportingFrustrationDetectorDelegate>)_frustrationDetectorDelegate];
     _handler.mouseDelegate = (id<PTYMouseHandlerDelegate>)_delegate;
 }
 
@@ -221,6 +292,11 @@ static struct objc_method_description ScrollDispositionFindMethod(Protocol *prot
     [self restoreObject:_savedArrowKeys forKey:ScrollDispositionArrowKeysKey in:defaults];
     [iTermAdvancedSettingsModel loadAdvancedSettingsFromUserDefaults];
     _handler = nil;
+    [_tapRecognizer disconnectTarget];
+    _tapRecognizer = nil;
+    _tapTarget = nil;
+    _pointerControllerDelegate = nil;
+    _frustrationDetectorDelegate = nil;
     _delegate = nil;
     [super tearDown];
 }

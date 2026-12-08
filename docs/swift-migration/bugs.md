@@ -1764,6 +1764,13 @@ Fixed: `-[iTermTip attributedString]`, whose only caller is the tip window's Sha
   locations, every one also in the first run (the two null returns from
   the status bar text color and `iTermTheme.m:214` were not reached this
   time); no new location.
+- **Fixed 2026-12-08, every location** (the owner: “Fix it now”):
+  nullability-triage.md section 16 gives each location's verdict and fix.
+  Eight were nil that a test passed and the app never does (fixed in the
+  tests), two were SDK calls given nil that did nothing (guarded) and the
+  other six were declarations that claimed nonnull for a value that is
+  legitimately nil (made `nullable`). No behavior changed in the app. The
+  baseline stays empty.
 - **Found:** 2026-12-03, the night's closing checks.
 
 ## A thread sanitizer report outside the baseline in the thread run of 2026-12-03

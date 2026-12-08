@@ -3984,7 +3984,7 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
                                                           arrangement:arrangementName
                                                       fromArrangement:fromArrangement
                                                      sshConfiguration:[NSDictionary castFrom:self.profile[KEY_SSH_CONFIG]]];
-        [self fetchAutoLogFilenameWithCompletion:^(NSString * _Nonnull autoLogFilename) {
+        [self fetchAutoLogFilenameWithCompletion:^(NSString * _Nullable autoLogFilename) {
             [_logging stop];
             [_logging autorelease];
             _logging = nil;
@@ -25788,7 +25788,7 @@ resolveSymlinksInDirectory:(NSString *)directory
     return NO;
 }
 
-- (NSColor *)statusBarDefaultTextColor {
+- (nullable NSColor *)statusBarDefaultTextColor {
     return [self textColorForStatusBar];
 }
 

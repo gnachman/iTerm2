@@ -27,11 +27,13 @@ NS_ASSUME_NONNULL_BEGIN
                     effectiveAppearance:(NSAppearance *)effectiveAppearance;
 
 // Returns the color for decorative text (e.g., per-pane title bar, default
-// status bar text color in minimal theme)
-- (NSColor *)terminalWindowDecorationTextColorForBackgroundColor:(nullable NSColor *)backgroundColor
-                                             effectiveAppearance:(NSAppearance *)effectiveAppearance
-                                                        tabStyle:(id<PSMTabStyle>)tabStyle
-                                                   mainAndActive:(BOOL)mainAndActive;
+// status bar text color in minimal theme). In the minimal theme the color
+// comes from tabStyle when it is a PSMMinimalTabStyle, so a nil tabStyle, or
+// one of another kind, gives nil.
+- (nullable NSColor *)terminalWindowDecorationTextColorForBackgroundColor:(nullable NSColor *)backgroundColor
+                                                      effectiveAppearance:(NSAppearance *)effectiveAppearance
+                                                                 tabStyle:(nullable id<PSMTabStyle>)tabStyle
+                                                            mainAndActive:(BOOL)mainAndActive;
 
 // Returns the background color for decorative views (e.g., per-pane title bar,
 // default status bar background)

@@ -1178,7 +1178,11 @@ const CGFloat commandRegionOutlineThickness = 2.0;
 - (void)drawStripesInRect:(NSRect)rect
             virtualOffset:(CGFloat)virtualOffset {
     if (!_backgroundStripesImage) {
-        _backgroundStripesImage = [NSImage it_imageNamed:@"BackgroundStripes" forClass:self.class];
+        // The image is in the bundle that holds this class. A subclass may be
+        // defined in another bundle that lacks the image, so the lookup names
+        // this class rather than the receiver's class.
+        _backgroundStripesImage = [NSImage it_imageNamed:@"BackgroundStripes"
+                                                forClass:[iTermTextDrawingHelper class]];
     }
     NSColor *color = [NSColor colorWithPatternImage:_backgroundStripesImage];
     [color set];

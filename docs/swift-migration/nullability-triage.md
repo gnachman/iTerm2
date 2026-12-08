@@ -835,3 +835,54 @@ reserved ([reserved.md](reserved.md)), and nothing there was changed.
 `iTermHTTPConnectionCloseTests` and
 `CompanionTerminalFrameSourceDetachedTests` (9 tests, 0 failures) reported
 the five locations before the change and none after it.
+
+## 16. Sixteen locations from the combined runs of 2026-12-08
+
+The two combined closing-check runs of 2026-12-08 passed their tests and
+failed their nullability verdicts on 19 reports at 16 locations outside
+the empty baseline (bugs.md, “A nullability report outside the baseline
+in the combined run of 2026-12-03”, its recurrence of 2026-12-08). None
+is in a migration unit's code. The owner asked for them to be fixed at
+once. The TSV, which now has 222 rows, gained ten rows and updated
+reasons on the `-[NSMutableSet unionSet:]` and `-[NSString
+isEqualToString:]` rows; each reason starts with “2026-12-08 (combined
+closing-check run of 2026-12-08; nullability-triage.md section 16)”. The
+baseline stays empty.
+
+| Report | Verdict | Fix |
+|---|---|---|
+| `-[iTermSessionAttachOrLaunchRequest substitutionsAfterPrompting]` passes a nil set to `-[NSMutableSet unionSet:]` | `sdk-claim` | A guard: the sets of `$$` variables of the name and of the custom working directory are nil for a request without one, and a union with nil added nothing |
+| `-[PseudoTerminal resolveDroppedTabGroupMembership:insideGroupWithID:]` passes a nil group ID to `-[NSString isEqualToString:]` | `sdk-claim` | A guard: a tab in no group has a nil ID, and the message is sent only for a non-nil one, keeping the old answer |
+| `iTermRemoveNullPointers()` in `iTermVariables.m` gets a nil array (two sites) | `annotation-wrong-make-nullable` | The parameter is `_Nullable`: a name with no links has no table entry, and nil does nothing |
+| `-[iTermLoggingHelper setPath:...]` gets a nil path from a session start | `annotation-wrong-make-nullable` | `path` is `nullable` (nil turns logging off), and so is the filename of `-fetchAutoLogFilenameWithCompletion:`'s completion, nil when the profile does not log automatically |
+| `-[PTYSession statusBarDefaultTextColor]` and `-[iTermStatusBarViewController statusBarComponentDefaultTextColor]` return nil | `annotation-wrong-make-nullable` | Both protocol methods return `nullable`. Every caller already falls back to its own color |
+| `-[iTermTheme statusBarTextColorForEffectiveAppearance:...]` passes a nil tab style to `-terminalWindowDecorationTextColorForBackgroundColor:...` | `annotation-wrong-make-nullable` | `tabStyle` and the return are `nullable`: the body only casts the style to `PSMMinimalTabStyle`, so nil gives a nil color |
+| `-[iTermMetalFrameData cellConfiguration]` passes a nil color space to `iTermCellRenderConfiguration`, which passes it to its superclass (two sites) | `test-only` | The driver always sets a frame's color space; `MetalHDRTextUnderFadingCursorTests` now does too |
+| `PTYMouseHandlerScrollWheelDispositionTests` passes nil for the four collaborators of `PTYMouseHandler` (four sites) | `test-only` | The test passes real ones and inert stand-ins for the two delegates |
+| `PTYTextViewAlternateScrollVerticalOnlyTests` passes a nil handler to the text view | `test-only` | The test passes the text view's own mouse handler |
+| `-[iTermTextDrawingHelper drawStripesInRect:virtualOffset:]` passes a nil image to `+[NSColor colorWithPatternImage:]` | `test-only` | The image lookup names `iTermTextDrawingHelper` instead of `[self class]`, and the test draws the stripes over a blue image |
+
+**The three null returns** came from a theme change (the user defaults
+observer of `-[PTYSession initSynthetic:]` calling `-themeDidChange`)
+reaching a session whose view is in no window, so it has no tab style. By
+reading, not by test, the app can reach it the same way with a buried
+session, whose view is in no window. In the
+minimal theme its status bar then gets no default text color, and every
+component falls back to its own color or `labelColor`, as it did before;
+the declarations now say so, and nothing changed at run time.
+
+**The stripes test passed by accident.** `KittyLegacyPlaceholderLayeringTests`
+draws with a subclass of `iTermTextDrawingHelper` defined in ModernTests,
+so `[self class]` named a class in the test bundle, which has no stripes
+image. `colorWithPatternImage:nil` then left an earlier fill color in
+effect, and that color covered the red placeholder image. With the image
+found, the test failed: the stripes are red at about 25 percent alpha,
+which leaves a red pixel red. Drawing them over the blue image the module
+already defines restores the test's point (stripes drawn over an image
+show). In the app the class is not subclassed, so the lookup found the
+image before and after.
+
+**Verification.** `sanitizer_tests.sh combined --parallel` over the
+change (run `combined-20261208-103011` in lane 3): tests PASS, nullability
+PASS with no report and an empty baseline, integer informational (17
+reports at 14 locations, as before).

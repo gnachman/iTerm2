@@ -18,7 +18,8 @@ NS_ASSUME_NONNULL_BEGIN
 + (void)openPartialAttachmentsForArrangement:(NSDictionary *)arrangement
                                   completion:(void (^)(NSDictionary *))completion;
 
-- (void)fetchAutoLogFilenameWithCompletion:(void (^)(NSString *filename))completion;
+// The completion gets nil when the profile does not log automatically.
+- (void)fetchAutoLogFilenameWithCompletion:(void (^)(NSString * _Nullable filename))completion;
 - (void)setTermIDIfPossible;
 
 #pragma mark - Expect

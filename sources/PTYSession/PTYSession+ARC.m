@@ -128,7 +128,7 @@ extern NSString *const SESSION_ARRANGEMENT_SERVER_DICT;
                                 window:nil];
 }
 
-- (void)fetchAutoLogFilenameWithCompletion:(void (^)(NSString *filename))completion {
+- (void)fetchAutoLogFilenameWithCompletion:(void (^)(NSString * _Nullable filename))completion {
     [self setTermIDIfPossible];
     if (![self.profile[KEY_AUTOLOG] boolValue]) {
         completion(nil);

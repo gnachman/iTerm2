@@ -347,7 +347,7 @@ static const CGFloat iTermStatusBarViewControllerBottomMargin = 0;
     [self.view setNeedsLayout:YES];
 }
 
-- (NSColor *)statusBarComponentDefaultTextColor {
+- (nullable NSColor *)statusBarComponentDefaultTextColor {
     return [self.delegate statusBarDefaultTextColor];
 }
 

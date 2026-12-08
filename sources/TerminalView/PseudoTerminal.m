@@ -11759,7 +11759,10 @@ deferringExpansion:(BOOL)deferExpansion {
         }
         resolved = [iTermTabGroupContiguity resolvedGroupForTabAt:index order:order parents:parents];
     }
-    if (resolved == droppedTab.tabGroupID || [resolved isEqualToString:droppedTab.tabGroupID]) {
+    // A tab in no group has a nil group ID. -isEqualToString: requires a
+    // string, so it is asked only when the tab has a group ID.
+    NSString *const currentGroup = droppedTab.tabGroupID;
+    if (resolved == currentGroup || (currentGroup && [resolved isEqualToString:currentGroup])) {
         return;
     }
     RLog(@"tabGroup: dropped tab %@ membership %@ -> %@",

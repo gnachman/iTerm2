@@ -277,9 +277,16 @@ NS_ASSUME_NONNULL_BEGIN
     NSSet *nameVars = [self.name doubleDollarVariables];
     NSSet *pwdVars = [self.customWorkingDirectory doubleDollarVariables];
 
+    // A request without a name or a custom working directory has nil for that
+    // set. -unionSet: requires a set, so a nil set is skipped, which adds
+    // nothing, as a union with an empty set would.
     NSMutableSet *allVars = [cmdVars mutableCopy];
-    [allVars unionSet:nameVars];
-    [allVars unionSet:pwdVars];
+    if (nameVars) {
+        [allVars unionSet:nameVars];
+    }
+    if (pwdVars) {
+        [allVars unionSet:pwdVars];
+    }
     NSMutableDictionary *allSubstitutions = [baseSubstitutions mutableCopy];
     for (NSString *var in allVars) {
         if (!baseSubstitutions[var]) {

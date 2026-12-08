@@ -367,8 +367,10 @@ NSString *const iTermVariableKeyWindowTitle = @"title";
 }
 
 // Removes zeroed weak pointers in place. -[NSPointerArray compact] does not
-// reliably remove them from a weak pointer array.
-static void iTermRemoveNullPointers(NSPointerArray *array) {
+// reliably remove them from a weak pointer array. The array is nil when a
+// link table has no entry for the name being looked up, and then there is
+// nothing to remove.
+static void iTermRemoveNullPointers(NSPointerArray * _Nullable array) {
     for (NSInteger i = (NSInteger)array.count - 1; i >= 0; i--) {
         if (![array pointerAtIndex:i]) {
             [array removePointerAtIndex:i];

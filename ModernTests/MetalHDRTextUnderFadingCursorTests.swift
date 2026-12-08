@@ -115,6 +115,9 @@ final class MetalHDRTextUnderFadingCursorTests: MetalCursorDrawingTestCase {
         frameData.glyphSize = configuration.glyphSize
         frameData.cellSizeWithoutSpacing = configuration.cellSizeWithoutSpacing
         frameData.gridSize = configuration.gridSize
+        // The driver always gives a frame its color space, and the text renderer's
+        // configuration requires one.
+        frameData.colorSpace = configuration.colorSpace
         frameData.framebufferPixelFormat = .rgba16Float
 
         let glyphSize = configuration.glyphSize
