@@ -44,6 +44,17 @@ final class AIPagesTests: XCTestCase {
         XCTAssertEqual(editor.textView.string, iTermPreferences.string(forKey: kPreferenceKeyAIPromptChatIcon) ?? "")
     }
 
+    /// The default model's items are its models' identifiers, not their places in the list, so a
+    /// menu left up while the manual models change can't choose the wrong one.
+    func testDefaultModelItemsAreIdentifiers() throws {
+        let context = FakeSettingsConditionContext()
+        let form = SettingsFormRenderer(context: context).render(AIGeneralPage().define())
+        form.refresh(in: context)
+        let popup = try XCTUnwrap(form.control(forNodeIdentifier: "AiModel") as? NSPopUpButton)
+        XCTAssertEqual(popup.itemArray.filter { !$0.isSeparatorItem }.map { $0.representedObject as? String },
+                       AIModelSettings.shared.defaultModelMenuItems.map(\.identifier))
+    }
+
     /// The prompt can be edited only while AI may be used.
     func testPromptIsEditableOnlyWhenAIIsAllowed() throws {
         let context = FakeSettingsConditionContext()

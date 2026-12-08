@@ -317,7 +317,8 @@ extension SettingsLegacyPageHost: PageContext {
 
     func reveal(_ setting: SettingReference) {
         it_assert(setting.scope == .global, "\(setting): revealing profile settings isn't supported here yet")
-        SettingsRouter.revealSetting(key: setting.name)
+        // In the classic window, which this page is in.
+        SettingsRouter.revealSettingInClassicWindow(key: setting.name)
     }
 
     func reveal(nodeIdentifier: String) {

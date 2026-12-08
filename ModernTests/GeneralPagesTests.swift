@@ -11,7 +11,7 @@ import XCTest
 final class GeneralPagesTests: XCTestCase {
     func testPagesValidate() {
         for page in [GeneralClosingPage(), GeneralSoftwareUpdatePage(), GeneralExperimentalPage(),
-                     ClipboardPage(), GeneralTmuxPage(), GeneralPythonAPIPage(), AppearanceWindowsPage(),
+                     ClipboardPage(), GeneralTmuxPage(), GeneralScriptingPage(), AppearanceWindowsPage(),
                      GeneralStartupPage(), GeneralPerformancePage(), GeneralSettingsPage()] as [SettingsPage] {
             XCTAssertEqual(page.define().validate(), [], "\(type(of: page))")
         }
@@ -170,7 +170,7 @@ final class GeneralPagesTests: XCTestCase {
         context.values[SettingReference(GlobalKey<Bool>.enableAPIServer)] = true
         context.values[SettingReference(GlobalKey<Bool>.useCustomScriptsFolder)] = false
         context.values[SettingReference(GlobalKey<String>.customScriptsFolder)] = "/tmp"
-        let form = SettingsFormRenderer(context: context).render(GeneralPythonAPIPage().define())
+        let form = SettingsFormRenderer(context: context).render(GeneralScriptingPage().define())
         form.refresh(in: context)
         let folder = try XCTUnwrap(form.control(forNodeIdentifier: "general.magic.customScriptsFolder") as? SettingsFolderField)
         XCTAssertEqual(folder.path, "/tmp")
@@ -178,6 +178,20 @@ final class GeneralPagesTests: XCTestCase {
         context.values[SettingReference(GlobalKey<Bool>.useCustomScriptsFolder)] = true
         form.refresh(in: context)
         XCTAssertNotNil(folder.isValidShown)
+    }
+
+    /// The scripts folder holds AppleScripts too, so it can be changed with the Python API off.
+    func testCustomScriptsFolderIsEnabledWithTheAPIOff() throws {
+        let context = FakeSettingsConditionContext()
+        context.values[SettingReference(GlobalKey<Bool>.enableAPIServer)] = false
+        context.values[SettingReference(GlobalKey<Bool>.useCustomScriptsFolder)] = true
+        context.values[SettingReference(GlobalKey<String>.customScriptsFolder)] = "/tmp"
+        let form = SettingsFormRenderer(context: context).render(GeneralScriptingPage().define())
+        form.refresh(in: context)
+        let checkbox = try XCTUnwrap(form.control(for: SettingReference(GlobalKey<Bool>.useCustomScriptsFolder)) as? NSButton)
+        XCTAssertTrue(checkbox.isEnabled)
+        let folder = try XCTUnwrap(form.control(forNodeIdentifier: "general.magic.customScriptsFolder") as? SettingsFolderField)
+        XCTAssertNotNil(folder.isValidShown, "The folder in use is checked")
     }
 
     /// Saving to the custom folder is offered only for a folder that can be saved to, and the

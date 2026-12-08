@@ -115,19 +115,26 @@ final class SettingsFormItem {
         hideable = [control] + companions
     }
 
+    /// The value the control edits, as it is now (with its default if it isn't set).
+    fileprivate func value(in context: SettingsNodeContext) -> Any? {
+        switch visit.node.binding {
+        case .setting(let setting)?:
+            return context.value(of: setting)
+        case .synthetic(_, let get, _)?:
+            return get(context)
+        case nil:
+            return nil
+        }
+    }
+
     fileprivate func refresh(in context: SettingsNodeContext) {
         isEnabled = visit.enabledCondition?.evaluate(in: context) ?? true
-        if let showValue, let binding = visit.node.binding {
+        if let showValue, visit.node.binding != nil {
             if !isEnabled, let disabledValue = visit.node.disabledValue {
                 // What it means while disabled; the stored value is kept.
                 showValue(disabledValue)
             } else {
-                switch binding {
-                case .setting(let setting):
-                    showValue(context.value(of: setting))
-                case .synthetic(_, let get, _):
-                    showValue(get(context))
-                }
+                showValue(value(in: context))
             }
         }
         for view in [control] + companions {
@@ -1243,11 +1250,15 @@ private struct Builder {
             field.setAccessibilityLabel(accessibilityLabel)
         }
         let item = SettingsFormItem(visit: visit, control: field)
+        // Nothing (or NSNull) is no tokens.
+        func tokens(_ value: Any?) -> [String] {
+            (value as? [Any])?.compactMap { $0 as? String } ?? []
+        }
         item.showValue = { [weak field] value in
             guard let field else {
                 return
             }
-            let tokens = (value as? [Any])?.compactMap { $0 as? String } ?? []
+            let tokens = tokens(value)
             // Leave what's being typed alone.
             if field.currentEditor() != nil, field.tokens == tokens {
                 return
@@ -1258,6 +1269,11 @@ private struct Builder {
         }
         field.onChange = { [weak context, weak form, weak item, weak field] in
             guard let context, let item, let field else {
+                return
+            }
+            // Editing ends with a change too, after the field's action stored it, and focusing
+            // the field then leaving it is a change with nothing changed.
+            guard field.tokens != tokens(item.value(in: context)) else {
                 return
             }
             Self.store(field.tokens, for: item, form: form, context: context)

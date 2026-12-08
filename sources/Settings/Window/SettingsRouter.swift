@@ -4,10 +4,10 @@
 //
 //  The one way to show the Settings window to the user. During the rewrite of Settings in code
 //  (docs/settings-rewrite.md), the useNewSettingsWindow advanced setting chooses between the
-//  classic window and the new one, so callers don't need to know which is in use. Only Settings…
-//  opens the new window so far; everything that goes to a particular setting or profile still
-//  opens the classic window. Only one of them is open at a time, for the ways of opening Settings
-//  that come through here. Edit Session is the exception: it's a window of its own, which can be
+//  classic window and the new one, so callers don't need to know which is in use. With the new
+//  window in use, going to a setting or profile opens it there, and the classic window only for a
+//  setting the new window doesn't have yet. Only one of them is open at a time, for the ways of
+//  opening Settings that come through here. Edit Session is the exception: it's a window of its own, which can be
 //  open alongside either.
 //
 //  The Edit Session panel's bookkeeping (following the current session, refreshing it, closing
@@ -47,10 +47,7 @@ final class SettingsRouter: NSObject {
     static func openClassic(at location: SettingsClassicLocation) {
         defer {
             addSwitchToNewWindow()
-            // Only now, so a failure to open the classic window doesn't leave neither open.
-            if sharedPanel.windowIfLoaded?.isVisible == true {
-                closeNewWindow()
-            }
+            closeNewWindowIfClassicIsShown()
         }
         switch location {
         case .inProfile(let guid, .setting(let key)):
@@ -93,27 +90,37 @@ final class SettingsRouter: NSObject {
     @objc
     static func showSettings() {
         if usesNewWindow {
-            iTermUserDefaults.userDefaults().set(true, forKey: hasUsedNewWindowKey)
-            // Close the classic window if it's open, but don't load it just to close it, and
-            // keep it loaded if it's hidden: search uses it, and loading it again is slow.
-            // (A hidden app's windows aren't visible, so close it then too, to be safe.)
-            if let classic = sharedPanel.windowIfLoaded,
-               classic.isVisible || classic.isMiniaturized || NSApp.isHidden {
-                classic.close()
-            }
-            // As the classic window does, so Settings from the status bar menu takes key focus.
-            NSApp.activate(ignoringOtherApps: true)
-            let controller = newWindow
-            if controller.window?.isVisible != true {
-                controller.moveAside(from: newEditSessionIfMade?.window)
-            }
-            controller.showWindow(nil)
+            showNewWindow(makeKey: true)
             return
         }
         closeNewWindow()
         sharedPanel.run()
         addSwitchToNewWindow()
         sharedPanel.window?.makeKeyAndOrderFront(nil)
+    }
+
+    /// Shows the new window in place of the classic one. Without `makeKey`, it's ordered front
+    /// without taking key focus from what has it.
+    private static func showNewWindow(makeKey: Bool) {
+        iTermUserDefaults.userDefaults().set(true, forKey: hasUsedNewWindowKey)
+        // Close the classic window if it's open, but don't load it just to close it, and
+        // keep it loaded if it's hidden: search uses it, and loading it again is slow.
+        // (A hidden app's windows aren't visible, so close it then too, to be safe.)
+        if let classic = sharedPanel.windowIfLoaded,
+           classic.isVisible || classic.isMiniaturized || NSApp.isHidden {
+            classic.close()
+        }
+        let controller = newWindow
+        if controller.window?.isVisible != true {
+            controller.moveAside(from: newEditSessionIfMade?.window)
+        }
+        guard makeKey else {
+            controller.window?.orderFront(nil)
+            return
+        }
+        // As the classic window does, so Settings from the status bar menu takes key focus.
+        NSApp.activate(ignoringOtherApps: true)
+        controller.showWindow(nil)
     }
 
     /// The classic window's search menu offers switching to the new window once it's been used;
@@ -187,43 +194,93 @@ final class SettingsRouter: NSObject {
     /// Shows Settings at the Profiles tab.
     @objc
     static func showProfiles() {
-        closeNewWindow()
+        if usesNewWindow {
+            showNewWindow(makeKey: true)
+            newWindow.select(identifierPath: ["profiles", ProfilesGeneralPage.identifier])
+            return
+        }
         sharedPanel.run()
         sharedPanel.window?.makeKeyAndOrderFront(nil)
         sharedPanel.selectProfilesTab()
+        closeNewWindowIfClassicIsShown()
     }
 
-    /// Shows Settings and highlights the control for a global or profile setting.
+    /// Closes the new window once the classic one is on screen, and not before, so a failure to
+    /// open the classic window doesn't leave neither open.
+    private static func closeNewWindowIfClassicIsShown() {
+        if sharedPanel.windowIfLoaded?.isVisible == true {
+            closeNewWindow()
+        }
+    }
+
+    /// Shows Settings and highlights the control for a global or profile setting (for the profile
+    /// chosen), in the new window if it's in use and has the setting.
     @objc(revealSettingWithKey:)
     static func revealSetting(key: String) {
-        closeNewWindow()
-        sharedPanel.openToPreference(withKey: key)
+        if usesNewWindow, SettingsWindowController.place(forKey: key, in: SettingsNavigation.tree) != nil {
+            showNewWindow(makeKey: true)
+            newWindow.reveal(settingKey: key)
+            return
+        }
+        openClassic(at: .setting(key))
+    }
+
+    /// Highlights a setting in the classic window, for a page the classic window shows.
+    static func revealSettingInClassicWindow(key: String) {
+        openClassic(at: .setting(key))
     }
 
     /// Shows a profile's settings at its General tab.
     @objc(editProfileWithGuid:)
     static func editProfile(guid: String) {
-        closeNewWindow()
+        if usesNewWindow {
+            showNewWindow(makeKey: true)
+            newWindow.editProfile(guid: guid)
+            return
+        }
         sharedPanel.openToProfile(withGuid: guid,
                                   selectGeneralTab: true,
                                   tmux: false,
                                   scope: nil,
                                   showWindow: true)
         sharedPanel.window?.makeKeyAndOrderFront(nil)
+        closeNewWindowIfClassicIsShown()
     }
 
-    /// Shows a profile's settings and highlights one of them.
-    @objc(revealSettingWithKey:inProfileWithGuid:editSession:makeKey:)
-    static func revealSetting(key: String, profileGuid: String, editSession: Bool, makeKey: Bool) {
-        if editSession {
-            closeNewEditSession()
-        } else {
-            closeNewWindow()
+    /// Shows a shared profile's settings and highlights one of them, in the new window if it's in
+    /// use and has the setting.
+    @objc(revealSettingWithKey:inProfileWithGuid:makeKey:)
+    static func revealSetting(key: String, profileGuid: String, makeKey: Bool) {
+        if usesNewWindow, SettingsWindowController.place(forKey: key, in: SettingsNavigation.tree) != nil {
+            showNewWindow(makeKey: makeKey)
+            newWindow.reveal(settingKey: key, profileGuid: profileGuid)
+            return
         }
-        let panel = profilePanel(editSession: editSession)
-        panel.openToProfile(withGuid: profileGuid, key: key)
+        sharedPanel.openToProfile(withGuid: profileGuid, key: key)
         if makeKey {
-            panel.window?.makeKeyAndOrderFront(nil)
+            sharedPanel.window?.makeKeyAndOrderFront(nil)
+        }
+        closeNewWindowIfClassicIsShown()
+    }
+
+    /// Shows a session's own profile in Edit Session and highlights one of its settings, in the
+    /// new Edit Session window if the new window is in use and has the setting.
+    @objc(revealSettingWithKey:inSessionProfileWithGuid:tmux:scope:)
+    static func revealSetting(key: String,
+                              sessionProfileGuid guid: String,
+                              tmux: Bool,
+                              scope: (iTermVariableScope & iTermSessionScope)?) {
+        if usesNewWindow, SettingsWindowController.place(forKey: key, in: SettingsNavigation.editSessionTree) != nil {
+            editSessionProfile(guid: guid, selectGeneralTab: false, tmux: tmux, scope: scope, makeKey: true)
+            newEditSession.reveal(settingKey: key)
+            return
+        }
+        let panel = editSessionPanel
+        panel.openToProfile(withGuid: guid, selectGeneralTab: false, tmux: tmux, scope: scope, showWindow: true)
+        panel.openToPreference(withKey: key)
+        panel.window?.makeKeyAndOrderFront(nil)
+        if panel.windowIfLoaded?.isVisible == true {
+            closeNewEditSession()
         }
     }
 

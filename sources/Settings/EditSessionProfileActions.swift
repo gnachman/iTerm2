@@ -121,19 +121,33 @@ final class EditSessionProfileActions: NSObject {
         DLog("Copy session profile \(sessionProfile[KEY_GUID] ?? "nil") to \(guid)")
         // Edits to a dynamic profile that iTerm2 can't write back are lost when it's reloaded.
         ProfileDynamicWarning.showIfNeeded(for: destination, model: model, window: window)
-        model.setBookmark(profile(copying: sessionProfile, to: destination), withGuid: guid)
+        // Again, since the warning can mark it rewritable.
+        let current = model.bookmark(withGuid: guid) ?? destination
+        model.setBookmark(profile(copying: sessionProfile, to: current), withGuid: guid)
         NotificationCenter.default.post(name: NSNotification.Name(kReloadAllProfiles), object: nil)
         iTermUserDefaults.userDefaults().set(model.rawData, forKey: "New Bookmarks")
     }
 
+    /// What says whether a profile is dynamic and where it came from. A session's copy has its
+    /// original profile's, which would make a profile it's copied to dynamic (and removed as an
+    /// orphan on the next reload) or undo its being marked rewritable.
+    static let dynamicProfileKeys = [KEY_DYNAMIC_PROFILE,
+                                     KEY_DYNAMIC_PROFILE_FILENAME,
+                                     KEY_DYNAMIC_PROFILE_REWRITABLE,
+                                     KEY_DYNAMIC_PROFILE_PARENT_NAME,
+                                     KEY_DYNAMIC_PROFILE_PARENT_GUID]
+
     /// What a shared profile becomes when a session's settings are copied to it: the session's
-    /// settings, with the shared profile's name and guid and without what means something only
-    /// for that session.
+    /// settings, with the shared profile's name, guid and dynamic profile keys and without what
+    /// means something only for that session.
     static func profile(copying source: [AnyHashable: Any],
                         to destination: [AnyHashable: Any]) -> [AnyHashable: Any] {
         var result = source
         result[KEY_GUID] = destination[KEY_GUID]
         result[KEY_NAME] = destination[KEY_NAME]
+        for key in dynamicProfileKeys {
+            result[key] = destination[key]
+        }
         result[KEY_ORIGINAL_GUID] = nil
         result[KEY_SESSION_HOTKEY] = nil
         if let triggers = result[KEY_TRIGGERS] as? [[AnyHashable: Any]] {

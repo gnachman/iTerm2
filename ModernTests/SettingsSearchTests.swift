@@ -195,7 +195,7 @@ final class SettingsSearchTests: XCTestCase {
                                       ProfilesModifierKeysPage.identifier, ProfilesKeyReportingPage.identifier,
                                       ProfilesBackgroundPage.identifier, ProfilesCursorPage.identifier,
                                       ProfilesWindowPage.identifier, GeneralPerformancePage.identifier,
-                                      GeneralPythonAPIPage.identifier]
+                                      GeneralScriptingPage.identifier]
         var mismatches = [String]()
         func check(_ places: [SettingsCategory], depth: Int) {
             for place in places {

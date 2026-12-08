@@ -1567,7 +1567,6 @@ void TurnOnDebugLoggingAutomatically(void) {
     [iTermLoggingHelper observeNotificationsWithHandler:^(NSString * _Nonnull guid) {
         [iTermSettingsRouter revealSettingWithKey:KEY_AUTOLOG
                                 inProfileWithGuid:guid
-                                      editSession:NO
                                           makeKey:NO];
     }];
 

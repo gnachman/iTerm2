@@ -268,6 +268,18 @@ final class SettingsWindowController: NSWindowController {
 
     /// Shows a profile's hotkey window settings.
     func configureHotkey(profileGuid guid: String) {
+        selectProfile(guid: guid)
+        sidebar.select(identifierPath: ["profiles", ProfilesHotkeyPage.identifier])
+    }
+
+    /// Shows a profile's settings at its General page.
+    func editProfile(guid: String) {
+        selectProfile(guid: guid)
+        sidebar.select(identifierPath: ["profiles", ProfilesGeneralPage.identifier])
+    }
+
+    /// Chooses the profile that profile pages edit, in the profile list.
+    func selectProfile(guid: String) {
         it_assert(kind == .settings, "Only Settings chooses profiles")
         content.profileList.select(guid: guid)
         if content.profileList.selectedGuid != guid {
@@ -275,7 +287,60 @@ final class SettingsWindowController: NSWindowController {
             content.profileList.listView?.clearSearchField()
             content.profileList.select(guid: guid)
         }
-        sidebar.select(identifierPath: ["profiles", ProfilesHotkeyPage.identifier])
+    }
+
+    /// Where a setting is in `tree`, by its key: the page with its control, or the page that
+    /// edits it as a whole (such as Actions' table), or nil if no page has it (it's only in the
+    /// classic window, or nowhere). A synthetic control whose id is the key counts, as in search.
+    static func place(forKey key: String, in tree: [SettingsCategory]) -> SettingsKeyPlace? {
+        for location in tree.flatMap(\.pages) {
+            let nodes = location.page.init().define()
+            var found: SettingsKeyPlace?
+            nodes.walk { visit in
+                guard found == nil, let binding = visit.node.binding else {
+                    return
+                }
+                if let reference = binding.reference {
+                    if reference.name == key {
+                        found = SettingsKeyPlace(identifierPath: location.identifierPath,
+                                                 nodeIdentifier: binding.identifier,
+                                                 scope: reference.scope)
+                    }
+                } else if binding.identifier == key {
+                    found = SettingsKeyPlace(identifierPath: location.identifierPath,
+                                             nodeIdentifier: binding.identifier,
+                                             scope: location.page.scope)
+                }
+            }
+            if let found {
+                return found
+            }
+            if let setting = nodes.editedSettings.first(where: { $0.name == key }) {
+                return SettingsKeyPlace(identifierPath: location.identifierPath, nodeIdentifier: nil, scope: setting.scope)
+            }
+        }
+        return nil
+    }
+
+    /// Shows the page with a setting, by its key, and highlights its control if it has one. A
+    /// profile setting is shown for `profileGuid` if given (Settings only; Edit Session's
+    /// profile is fixed), or else for the profile chosen. Returns false, doing nothing, if this
+    /// window doesn't have it.
+    @discardableResult
+    func reveal(settingKey key: String, profileGuid: String? = nil) -> Bool {
+        guard let place = Self.place(forKey: key, in: tree) else {
+            DLog("No place for \(key)")
+            return false
+        }
+        if place.scope == .profile, let profileGuid, kind == .settings {
+            selectProfile(guid: profileGuid)
+        }
+        DLog("Reveal \(key) at \(place)")
+        sidebar.select(identifierPath: place.identifierPath)
+        if let nodeIdentifier = place.nodeIdentifier {
+            (content.shown as? SettingsPageViewController)?.highlight(nodeIdentifier: nodeIdentifier)
+        }
+        return true
     }
 
     /// Settings and Edit Session can both be open, and open in the same place at first: moves
@@ -745,6 +810,15 @@ extension SettingsWindowController: NSMenuItemValidation, NSWindowDelegate {
 /// A field editor that leaves Find to the window controller: a text view would claim it even
 /// though it has no find panel, which disables Find while a text field is being edited (as the
 /// classic window's iTermPrefsFieldEditor works around too).
+/// Where a setting is in the new window (SettingsWindowController.place(forKey:in:)).
+struct SettingsKeyPlace {
+    /// The page.
+    let identifierPath: [String]
+    /// The control to highlight, or nil when the page as a whole edits the setting.
+    let nodeIdentifier: String?
+    let scope: SettingReference.Scope
+}
+
 final class SettingsFieldEditor: NSTextView {
     init() {
         super.init(frame: .zero)

@@ -552,21 +552,25 @@ final class AIGeneralPage: SettingsPage {
                 .row(LocalizedStringResource("Settings.AI.General.AIModel",
                                              defaultValue: "AI Model:",
                                              comment: "Label of the default model for new AI chats"), [
+                    // Items are identified by their models' identifiers, not their places in
+                    // the list: the manual models can change without a notification that
+                    // rebuilds the menu (as when settings are imported).
                     .popup(synthetic: "AiModel", .lazy(rebuildOn: rebuildModels) { _ in
-                        AIModelSettings.shared.defaultModelMenuItems.enumerated().flatMap { index, item -> [SettingsPopupItem] in
-                            (item.startsGroup ? [.separator] : []) + [.item(verbatim: item.title, tag: index)]
+                        AIModelSettings.shared.defaultModelMenuItems.flatMap { item -> [SettingsPopupItem] in
+                            (item.startsGroup ? [.separator] : []) + [.item(verbatim: item.title, value: item.identifier)]
                         }
-                    }, get: { _ in
+                    }, getString: { _ in
                         // The stored default, or the first item while it has none (a discovered
                         // model that's missing for the moment), without storing that.
                         let settings = AIModelSettings.shared
-                        return settings.defaultModelMenuItems.firstIndex { $0.identifier == settings.selectedIdentifier } ?? 0
-                    }, set: { context, tag in
-                        let items = AIModelSettings.shared.defaultModelMenuItems
-                        guard tag >= 0, tag < items.count else {
+                        let identifiers = settings.defaultModelMenuItems.map(\.identifier)
+                        return identifiers.contains(settings.selectedIdentifier) ? settings.selectedIdentifier : identifiers.first
+                    }, setString: { context, identifier in
+                        guard AIModelSettings.shared.defaultModelMenuItems.contains(where: { $0.identifier == identifier }) else {
+                            DLog("\(identifier) is no longer a model")
                             return
                         }
-                        AISettingsActions.chooseDefaultModel(identifier: items[tag].identifier, window: context.window)
+                        AISettingsActions.chooseDefaultModel(identifier: identifier, window: context.window)
                     })
                     .edits(Self.modelSettings),
                     .button(LocalizedStringResource("Settings.AI.General.ManageModels",

@@ -117,9 +117,12 @@ enum WindowSizeSettings {
         if sizeKind(style: style) == .adjustable {
             for (dimension, asPercentage) in [(Dimension.width, widthAsPercentage), (.height, heightAsPercentage)] {
                 if asPercentage {
-                    let stored = SettingsValueConversion.convert(context.storedValue(of: dimension.percentage),
-                                                                 to: Double.self) ?? -1
-                    values[dimension.percentage] = stored >= 0 ? stored : Double(dimension.defaultPercentage)
+                    // What the field shows, as the classic pane stores: the profile's default
+                    // (100) when it's unset. The style's own default is only for -1, which means
+                    // cells.
+                    let current = SettingsValueConversion.convert(context.value(of: dimension.percentage),
+                                                                  to: Double.self) ?? -1
+                    values[dimension.percentage] = current >= 0 ? current : Double(dimension.defaultPercentage)
                 } else {
                     values[dimension.percentage] = -1.0
                 }

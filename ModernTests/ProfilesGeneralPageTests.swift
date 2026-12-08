@@ -161,6 +161,21 @@ final class ProfilesGeneralPageTests: XCTestCase {
         XCTAssertEqual(try profile(model)[KEY_TAGS] as? [String], ["work", "ssh"])
     }
 
+    /// Leaving the tags field without changing it (as after clicking into it) stores nothing:
+    /// storing saves the profile and reloads every session's.
+    func testUnchangedTagsAreNotStored() throws {
+        for values in [[:], [KEY_TAGS: ["work"]]] as [[String: Any]] {
+            let controller = show(makeModel(values))
+            let tags = try XCTUnwrap(try control(controller, ProfileKey<[Any]>.tags) as? SettingsFormTokenField)
+            var reloads = 0
+            let observer = NotificationCenter.default.addObserver(forName: NSNotification.Name(kReloadAllProfiles),
+                                                                  object: nil, queue: nil) { _ in reloads += 1 }
+            tags.onChange?()
+            NotificationCenter.default.removeObserver(observer)
+            XCTAssertEqual(reloads, 0, "\(values)")
+        }
+    }
+
     /// A browser profile has an initial URL instead of a command and directory, and its icon
     /// choice is the page's favicon.
     func testBrowserProfiles() throws {

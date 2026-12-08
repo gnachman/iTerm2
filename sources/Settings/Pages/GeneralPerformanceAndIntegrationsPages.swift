@@ -3,7 +3,7 @@
 //  iTerm2SharedARC
 //
 //  The new Settings window's General › Performance page (Instant Replay, the GPU renderer and
-//  performance), General › Python API and General › tmux pages.
+//  performance), General › Scripting and General › tmux pages.
 //
 
 import AppKit
@@ -145,11 +145,13 @@ final class GeneralPerformancePage: SettingsPage {
     }
 }
 
-final class GeneralPythonAPIPage: SettingsPage {
-    static let identifier = "general.pythonAPI"
-    static let title = LocalizedStringResource("Settings.Navigation.General.PythonAPI",
-                                               defaultValue: "Python API",
-                                               comment: "Title of General › Python API (scripts that control iTerm2) in the Settings sidebar")
+/// The Python API, and the scripts folder, which holds AppleScripts for the Scripts menu as well
+/// as Python API scripts.
+final class GeneralScriptingPage: SettingsPage {
+    static let identifier = "general.scripting"
+    static let title = LocalizedStringResource("Settings.Navigation.General.Scripting",
+                                               defaultValue: "Scripting",
+                                               comment: "Title of General › Scripting (the Python API and the folder of Python API scripts and AppleScripts) in the Settings sidebar")
     static let scope = SettingReference.Scope.global
 
     init() {}
@@ -159,9 +161,9 @@ final class GeneralPythonAPIPage: SettingsPage {
     private static var scriptsFolder: SettingsFolderField.Configuration {
         SettingsFolderField.Configuration(
             setting: SettingReference(GlobalKey<String>.customScriptsFolder),
-            accessibilityName: String(localized: "Settings.General.Magic.CustomScriptsFolderName",
-                                      defaultValue: "Custom folder for Python API scripts",
-                                      comment: "VoiceOver name of the field holding the custom scripts folder"),
+            accessibilityName: String(localized: "Settings.General.Scripting.CustomScriptsFolderName",
+                                      defaultValue: "Custom folder for Python API scripts and AppleScripts",
+                                      comment: "VoiceOver name of the field holding the custom scripts folder, which holds Python API scripts and AppleScripts"),
             isValid: { FileManager.default.customScriptsFolderIsValid($0) },
             validDescription: String(localized: "Settings.General.Magic.ScriptsFolderValid",
                                      defaultValue: "Scripts can be kept in this folder.",
@@ -177,6 +179,32 @@ final class GeneralPythonAPIPage: SettingsPage {
     func define() -> [SettingsNode] {
         let apiEnabled = SettingsCondition.setting(.enableAPIServer, .isOn)
         return [
+            // Not only for the Python API: the Scripts menu lists the AppleScripts in it too, so
+            // it can be changed with the API off.
+            .section(LocalizedStringResource("Settings.General.Scripting.ScriptsFolder",
+                                             defaultValue: "Scripts Folder",
+                                             comment: "Header of the setting for where Python API scripts and AppleScripts are kept"), [
+                .checkbox(LocalizedStringResource("Settings.General.Scripting.UseCustomScriptsFolder",
+                                                  defaultValue: "Custom Python API & AppleScript scripts folder",
+                                                  comment: "Checkbox: Python API scripts and AppleScripts are kept in a folder of the user's choosing"),
+                          .useCustomScriptsFolder)
+                    .onChange { context in
+                        // With nowhere chosen yet, choose somewhere.
+                        let folder = context.value(of: SettingReference(GlobalKey<String>.customScriptsFolder)) as? String ?? ""
+                        if context.value(of: SettingReference(GlobalKey<Bool>.useCustomScriptsFolder)) as? Bool == true,
+                           folder.isEmpty {
+                            SettingsFolderField.chooseFolder(Self.scriptsFolder, context: context)
+                        } else {
+                            NotificationCenter.default.post(name: .iTermScriptsFolderDidChange, object: nil)
+                        }
+                    }
+                    .refinedBy([
+                        .custom(id: "general.magic.customScriptsFolder",
+                                edits: [SettingReference(GlobalKey<String>.customScriptsFolder)]) { _ in
+                            SettingsFolderField(Self.scriptsFolder)
+                        },
+                    ]),
+            ]),
             .section(LocalizedStringResource("Settings.General.Magic.PythonAPI",
                                              defaultValue: "Python API",
                                              comment: "Header of the Python API settings"), [
@@ -221,27 +249,6 @@ final class GeneralPythonAPIPage: SettingsPage {
                                                   comment: "Help for the Python API authentication setting"),
                           learnMore: URL(string: "https://iterm2.com/python-api-auth.html"))
                     .enabled(when: apiEnabled),
-                .checkbox(LocalizedStringResource("Settings.General.Magic.UseCustomScriptsFolder",
-                                                  defaultValue: "Custom Python API scripts folder",
-                                                  comment: "Checkbox: Python API scripts are kept in a folder of the user's choosing"),
-                          .useCustomScriptsFolder)
-                    .enabled(when: apiEnabled)
-                    .onChange { context in
-                        // With nowhere chosen yet, choose somewhere.
-                        let folder = context.value(of: SettingReference(GlobalKey<String>.customScriptsFolder)) as? String ?? ""
-                        if context.value(of: SettingReference(GlobalKey<Bool>.useCustomScriptsFolder)) as? Bool == true,
-                           folder.isEmpty {
-                            SettingsFolderField.chooseFolder(Self.scriptsFolder, context: context)
-                        } else {
-                            NotificationCenter.default.post(name: .iTermScriptsFolderDidChange, object: nil)
-                        }
-                    }
-                    .refinedBy([
-                        .custom(id: "general.magic.customScriptsFolder",
-                                edits: [SettingReference(GlobalKey<String>.customScriptsFolder)]) { _ in
-                            SettingsFolderField(Self.scriptsFolder)
-                        },
-                    ]),
                 // The websites browser scripts may use, and the hosts that may use the API.
                 .custom(id: "general.integrations.permissions") { _ in
                     ScriptingPermissionsView()

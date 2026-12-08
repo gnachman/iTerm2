@@ -17796,10 +17796,15 @@ static NSUInteger PTYSessionMinimumTurdLength(PTYSessionTurdType turdType) {
     const BOOL editSession = [iTermProfileSettingsTarget editsSessionProfileWhenDivorced:self.isDivorced
                                                                           overriddenKeys:_overriddenFields
                                                                                     keys:@[ key ]];
-    NSString *guid = editSession ? _profile[KEY_GUID] : _originalProfile[KEY_GUID];
+    if (editSession) {
+        [iTermSettingsRouter revealSettingWithKey:key
+                         inSessionProfileWithGuid:_profile[KEY_GUID]
+                                             tmux:self.isTmuxClient
+                                            scope:self.variablesScope];
+        return;
+    }
     [iTermSettingsRouter revealSettingWithKey:key
-                            inProfileWithGuid:guid
-                                  editSession:editSession
+                            inProfileWithGuid:_originalProfile[KEY_GUID]
                                       makeKey:YES];
 }
 
@@ -21957,13 +21962,20 @@ static const NSTimeInterval PTYSessionFocusReportBellSquelchTimeIntervalThreshol
     }
 }
 
+// The announcement that clipboard access was denied, naming the setting at `path`.
+static NSString *PTYSessionClipboardAccessDeniedNotice(NSString *path) {
+    return [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"PTYSession.ClipboardAccessDeniedIn", nil, [NSBundle mainBundle], @"The terminal attempted to access the clipboard but it was denied. Enable clipboard access in “%@”.", @"Announcement that clipboard access was denied and how to enable it. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."), path];
+}
+
 - (void)screenTerminalAttemptedPasteboardAccess {
     [self.textview didCopyToPasteboardWithControlSequence];
     if ([iTermPreferences boolForKey:kPreferenceKeyAllowClipboardAccessFromTerminal]) {
         return;
     }
-    NSString *notice = [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"PTYSession.ClipboardAccessDeniedIn", nil, [NSBundle mainBundle], @"The terminal attempted to access the clipboard but it was denied. Enable clipboard access in “%@”.", @"Announcement that clipboard access was denied and how to enable it. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."), [iTermSettingsPath pathToReference:iTermSettingsPathReferenceClipboardAccess]];
-    iTermAnnouncementSuppression *suppression = [iTermAnnouncementSuppression suppressionWithUserDefaultsKey:[iTermAdvancedSettingsModel noSyncSuppressClipboardAccessDeniedWarningUserDefaultsKey] title:notice];
+    // The Suppressed Alerts panel lists it with this title, which is built (each time this
+    // happens) without loading the Settings window to name the setting.
+    NSString *suppressionTitle = PTYSessionClipboardAccessDeniedNotice([iTermSettingsPath pathWithoutLoadingSettingsToReference:iTermSettingsPathReferenceClipboardAccess]);
+    iTermAnnouncementSuppression *suppression = [iTermAnnouncementSuppression suppressionWithUserDefaultsKey:[iTermAdvancedSettingsModel noSyncSuppressClipboardAccessDeniedWarningUserDefaultsKey] title:suppressionTitle];
     if ([iTermAdvancedSettingsModel noSyncSuppressClipboardAccessDeniedWarning] &&
         [suppression shouldSuppressWithResponse:nil]) {
         return;
@@ -21972,6 +21984,8 @@ static const NSTimeInterval PTYSessionFocusReportBellSquelchTimeIntervalThreshol
     if ([self hasAnnouncementWithIdentifier:identifier]) {
         return;
     }
+    // Only now that it will be shown, since naming the setting can load the Settings window.
+    NSString *notice = PTYSessionClipboardAccessDeniedNotice([iTermSettingsPath pathToReference:iTermSettingsPathReferenceClipboardAccess]);
     iTermAnnouncementViewController *announcement =
     [iTermAnnouncementViewController announcementWithTitle:notice
                                                      style:kiTermAnnouncementViewStyleWarning

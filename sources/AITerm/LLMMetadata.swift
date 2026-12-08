@@ -459,7 +459,7 @@ class LLMMetadata: NSObject {
 
     private static func unavailablePinnedManualModelError(name: String) -> AIError {
         return AIError(String(localized: "LLMMetadata.ManualModelUnavailableIn",
-                              defaultValue: "The model “\(name)” is no longer configured in “\(SettingsPathReference.manageAIModels.path)”. Add it again with the same name, or start a new chat with a different model.",
+                              defaultValue: "The model “\(name)” is no longer configured in “\(SettingsPathReference.manageAIModels.pathWithoutLoadingSettings)”. Add it again with the same name, or start a new chat with a different model.",
                               comment: "Error shown in an AI chat that uses a model the user configured manually (for example, one on a local server) after that model was removed or renamed in Settings, instead of sending the message to a different AI provider. The second placeholder (the first is the model’s name) is the path to a setting in Settings, such as “Settings › AI › General › Manage AI Models…”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."))
     }
 

@@ -16,7 +16,7 @@ enum SettingsNavigation {
             .page(GeneralStartupPage.self),
             .page(GeneralClosingPage.self),
             .page(GeneralPerformancePage.self),
-            .page(GeneralPythonAPIPage.self),
+            .page(GeneralScriptingPage.self),
             .page(GeneralTmuxPage.self),
             .page(GeneralSoftwareUpdatePage.self),
             .page(GeneralSettingsPage.self),

@@ -84,6 +84,7 @@ final class ProfilesWindowPageTests: XCTestCase {
         controller.form?.refresh(in: controller)
         let stored = try profile(model)
         XCTAssertEqual(stored[KEY_WINDOW_TYPE] as? Int, Int(iTermWindowType.WINDOW_TYPE_TOP_PERCENTAGE.rawValue))
+        // Choosing the style stored -1 (cells), so the style's default.
         XCTAssertEqual((stored[KEY_WIDTH_PERCENTAGE] as? NSNumber)?.doubleValue, 25)
         XCTAssertEqual((stored[KEY_HEIGHT_PERCENTAGE] as? NSNumber)?.doubleValue, -1)
         XCTAssertEqual(size.widthText, "25")
@@ -114,8 +115,19 @@ final class ProfilesWindowPageTests: XCTestCase {
         choose(tag: 1, in: try XCTUnwrap(popups(in: size).first))
         let stored = try profile(model)
         XCTAssertEqual(stored[KEY_COLUMNS] as? Int, 90)
-        XCTAssertEqual((stored[KEY_WIDTH_PERCENTAGE] as? NSNumber)?.doubleValue, 25)
+        // Never stored, so what the field showed, as the classic pane stores: the profile's
+        // default.
+        XCTAssertEqual((stored[KEY_WIDTH_PERCENTAGE] as? NSNumber)?.doubleValue, 100)
         XCTAssertEqual(try XCTUnwrap(popups(in: size).first).selectedTag(), 1)
+    }
+
+    /// Switching to a percentage after it was stored as -1 (cells) uses the style's default.
+    func testPercentageAfterCellsUsesTheStylesDefault() throws {
+        let model = makeModel([KEY_WIDTH_PERCENTAGE: -1, KEY_HEIGHT_PERCENTAGE: -1])
+        let controller = show(model)
+        choose(tag: Int(iTermWindowType.WINDOW_TYPE_TOP_PERCENTAGE.rawValue), in: try style(controller))
+        choose(tag: 1, in: try XCTUnwrap(popups(in: try sizeControl(controller)).first))
+        XCTAssertEqual((try profile(model)[KEY_WIDTH_PERCENTAGE] as? NSNumber)?.doubleValue, 25)
     }
 
     /// A width percentage that was never stored (its default is 100) means columns.

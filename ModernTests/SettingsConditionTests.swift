@@ -148,10 +148,20 @@ final class SettingsConditionTests: XCTestCase {
         context.values[blinks] = NSNumber(value: 1)
         XCTAssertTrue(bool.evaluate(in: context), "A number stored for a bool setting counts")
 
+        // As the classic window and the terminal read them (a dynamic profile's JSON can have
+        // strings).
+        context.values[blinks] = "true" as NSString
+        XCTAssertTrue(bool.evaluate(in: context), "A string stored for a bool setting counts")
+        context.values[blinks] = "false" as NSString
+        XCTAssertFalse(bool.evaluate(in: context))
+
         let intKey = GlobalKey<Int>.tabViewType
         context.values[SettingReference(intKey)] = "2" as NSString
-        XCTAssertFalse(SettingsCondition.setting(intKey, .equals(2)).evaluate(in: context),
-                       "A string stored for an int setting doesn't count")
+        XCTAssertTrue(SettingsCondition.setting(intKey, .equals(2)).evaluate(in: context),
+                      "A string stored for an int setting counts")
+        XCTAssertEqual(SettingsValueConversion.convert("120" as NSString, to: Int.self), 120)
+        XCTAssertEqual(SettingsValueConversion.convert("1.5" as NSString, to: Double.self), 1.5)
+        context.values[SettingReference(intKey)] = [2] as NSArray
         XCTAssertFalse(SettingsCondition.setting(intKey, .greaterThan(-1)).evaluate(in: context),
                        "A missing or unusable value fails comparisons")
 

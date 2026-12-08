@@ -55,7 +55,7 @@ enum SettingsPageCatalog {
         KeysSystemPage.self,
         GeneralStartupPage.self,
         GeneralPerformancePage.self,
-        GeneralPythonAPIPage.self,
+        GeneralScriptingPage.self,
         GeneralTmuxPage.self,
         GeneralSettingsPage.self,
         KeysHotkeyPage.self,

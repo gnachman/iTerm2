@@ -68,6 +68,40 @@ final class EditSessionProfileActionsTests: XCTestCase {
         XCTAssertEqual(triggers[0]["regex"] as? String, "x")
         XCTAssertNil(triggers[0][kTriggerPerformanceKey])
     }
+
+    /// A session from a dynamic profile copied to an ordinary profile doesn't make it dynamic.
+    func testCopyingDoesNotMakeAProfileDynamic() {
+        let source: [AnyHashable: Any] = [
+            KEY_GUID: "session",
+            KEY_NAME: "Session",
+            KEY_DYNAMIC_PROFILE: true,
+            KEY_DYNAMIC_PROFILE_FILENAME: "/tmp/a.json",
+            KEY_DYNAMIC_PROFILE_REWRITABLE: false,
+            KEY_DYNAMIC_PROFILE_PARENT_NAME: "Parent",
+            KEY_DYNAMIC_PROFILE_PARENT_GUID: "parent",
+        ]
+        let destination: [AnyHashable: Any] = [KEY_GUID: "shared", KEY_NAME: "Shared"]
+        let result = EditSessionProfileActions.profile(copying: source, to: destination)
+        for key in EditSessionProfileActions.dynamicProfileKeys {
+            XCTAssertNil(result[key], key)
+        }
+    }
+
+    /// A dynamic profile copied to keeps its own file and its rewritable flag.
+    func testCopyingKeepsTheDestinationsDynamicKeys() {
+        let source: [AnyHashable: Any] = [KEY_GUID: "session", KEY_NAME: "Session",
+                                          KEY_DYNAMIC_PROFILE: true,
+                                          KEY_DYNAMIC_PROFILE_FILENAME: "/tmp/a.json",
+                                          KEY_DYNAMIC_PROFILE_REWRITABLE: false]
+        let destination: [AnyHashable: Any] = [KEY_GUID: "shared", KEY_NAME: "Shared",
+                                               KEY_DYNAMIC_PROFILE: true,
+                                               KEY_DYNAMIC_PROFILE_FILENAME: "/tmp/b.json",
+                                               KEY_DYNAMIC_PROFILE_REWRITABLE: true]
+        let result = EditSessionProfileActions.profile(copying: source, to: destination)
+        XCTAssertEqual(result[KEY_DYNAMIC_PROFILE] as? Bool, true)
+        XCTAssertEqual(result[KEY_DYNAMIC_PROFILE_FILENAME] as? String, "/tmp/b.json")
+        XCTAssertEqual(result[KEY_DYNAMIC_PROFILE_REWRITABLE] as? Bool, true)
+    }
 }
 
 final class EditSessionGeneralPageTests: XCTestCase, iTermObject {

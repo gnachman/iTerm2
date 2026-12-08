@@ -615,6 +615,20 @@ extension SettingsNode {
                     items: items, storesTags: true, style: style))
     }
 
+    /// A popup of items with string values (`SettingsPopupItem.item(_:value:)`), such as
+    /// identifiers, which stay right if the list changes while the menu is shown, unlike tags
+    /// that are indexes into it.
+    static func popup(synthetic id: String, _ items: SettingsPopupItems, style: SettingsPopupStyle = .menu,
+                      getString: @escaping (SettingsNodeContext) -> String?,
+                      setString: @escaping (SettingsNodeContext, String) -> Void) -> Self {
+        Self(.popup(binding: .synthetic(id: id, get: { getString($0) }, set: { context, value in
+            guard let string = value as? String else {
+                return
+            }
+            setString(context, string)
+        }), items: items, storesTags: false, style: style))
+    }
+
     /// A slider over a value that isn't stored under one key, such as one computed from a setting.
     static func slider(synthetic id: String, range: ClosedRange<Double>,
                        get: @escaping (SettingsNodeContext) -> Double,
