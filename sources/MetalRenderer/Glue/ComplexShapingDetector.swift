@@ -74,6 +74,27 @@ final class ComplexShapingDetector: NSObject {
         return NSRange(location: start, length: j - start)
     }
 
+    // The complex-script words in `range`: each starts at a cell holding a character from a
+    // script whose shaping spans cells and continues while each cell must be shaped with the one
+    // before it (see rangeOfCellsShapingWithPredecessors). A space, punctuation, or a character in
+    // another script ends a word.
+    static func wordRanges(line: UnsafePointer<screen_char_t>, range: NSRange) -> [NSRange] {
+        var result = [NSRange]()
+        var i = range.location
+        let end = NSMaxRange(range)
+        while i < end {
+            guard cellNeedsShaping(line[i]) else {
+                i += 1
+                continue
+            }
+            let rest = rangeOfCellsShapingWithPredecessors(from: Int32(i + 1), line: line, limit: Int32(end))
+            let wordEnd = rest.location == NSNotFound ? i + 1 : NSMaxRange(rest)
+            result.append(NSRange(location: i, length: wordEnd - i))
+            i = wordEnd
+        }
+        return result
+    }
+
     // A spacing mark in its own cell is drawn together with its base in the preceding cell. If
     // the range started at the mark, the base would stay on the per-cell path, which already
     // draws the mark with it, and the shaped range would draw the mark a second time, on its own

@@ -12,7 +12,9 @@ extension iTermCoreTextLineRenderingHelper {
     // the group's lowest character index. Usually that is in the glyph's own cell, but a pre-base
     // vowel sign that joins the preceding group (the ि in “त्रि”) or a vowel sign after a conjunct
     // (the ा in “क्या”) is measured from its group's cell.
-    @objc(alignGlyphsToGridWithGlyphIndex:length:xOriginsForCharacters:alignToZero:positions:advances:lastMaxExtent:characterIndexToDisplayCell:anchorCharacters:)
+    // If `groupBaselines` is non-nil, it receives, for each glyph, its group's baseline: the
+    // run-space x that alignment subtracts from the glyph's position.
+    @objc(alignGlyphsToGridWithGlyphIndex:length:xOriginsForCharacters:alignToZero:positions:advances:lastMaxExtent:characterIndexToDisplayCell:anchorCharacters:groupBaselines:)
     func alignGlyphsToGrid(glyphIndex glyphIndexToCharacterIndex: UnsafePointer<CFIndex>,
                            length glyphCount: Int32,
                            xOriginsForCharacters: UnsafePointer<CGFloat>,
@@ -21,7 +23,8 @@ extension iTermCoreTextLineRenderingHelper {
                            advances: UnsafePointer<CGSize>,
                            lastMaxExtent: UnsafeMutablePointer<CGFloat>,
                            characterIndexToDisplayCell: UnsafePointer<Int32>,
-                           anchorCharacters: UnsafeMutablePointer<CFIndex>?) {
+                           anchorCharacters: UnsafeMutablePointer<CFIndex>?,
+                           groupBaselines: UnsafeMutablePointer<CGFloat>?) {
 
         let count = Int(glyphCount)
 
@@ -133,6 +136,7 @@ extension iTermCoreTextLineRenderingHelper {
             let group = groups[groupForGlyph[j]]
             let savedPosition = positions[j].x
             anchorCharacters?[j] = group.anchorCharacter
+            groupBaselines?[j] = group.baseline
             if alignToZero {
                 positions[j].x = savedPosition - group.baseline
             } else {
@@ -144,5 +148,67 @@ extension iTermCoreTextLineRenderingHelper {
             }
         }
         lastMaxExtent.pointee = maxExtent
+    }
+}
+
+// One group of glyphs as alignment forms it: a cluster such as a conjunct with its vowel signs.
+struct CoreTextGlyphGroup {
+    // The display cell the group is drawn from: its anchor character's cell.
+    var anchorCell: Int32
+    // The run-space x that alignment measures the group's glyphs from.
+    var baseline: CGFloat
+    // The run-space x of the right edge of the group's rightmost glyph.
+    var maxExtent: CGFloat
+}
+
+extension iTermCoreTextLineRenderingHelper {
+    // The line's glyph groups, formed exactly as alignGlyphsToGrid forms them for drawing, in
+    // order of anchor cell. A renderer draws each glyph at its group's cell plus its offset from
+    // the group's baseline, so placing a group's cell at its baseline reproduces Core Text's own
+    // layout of the line.
+    func glyphGroups() -> [CoreTextGlyphGroup] {
+        guard let displayCellData = adjustedDisplayCells, displayCellData.count > 0 else {
+            return []
+        }
+        var byCell = [Int32: CoreTextGlyphGroup]()
+        var lastMaxExtent: CGFloat = 0
+        displayCellData.withUnsafeBytes { (displayCellBuffer: UnsafeRawBufferPointer) in
+            let displayCells = displayCellBuffer.bindMemory(to: Int32.self)
+            enumerateRuns { _, _, length, _, positions, advances, glyphIndexToCharacterIndex, _ in
+                let count = Int(length)
+                let original = (0..<count).map { positions[$0].x }
+                var anchors = [CFIndex](repeating: 0, count: count)
+                var baselines = [CGFloat](repeating: 0, count: count)
+                // Not read when aligning to zero.
+                var unusedOrigin: CGFloat = 0
+                alignGlyphsToGrid(glyphIndex: glyphIndexToCharacterIndex,
+                                  length: Int32(count),
+                                  xOriginsForCharacters: &unusedOrigin,
+                                  alignToZero: true,
+                                  positions: positions,
+                                  advances: advances,
+                                  lastMaxExtent: &lastMaxExtent,
+                                  characterIndexToDisplayCell: displayCells.baseAddress!,
+                                  anchorCharacters: &anchors,
+                                  groupBaselines: &baselines)
+                for i in 0..<count {
+                    let anchor = anchors[i]
+                    guard anchor >= 0, anchor < displayCells.count else {
+                        continue
+                    }
+                    let cell = displayCells[anchor]
+                    let extent = original[i] + advances[i].width
+                    if var group = byCell[cell] {
+                        group.maxExtent = max(group.maxExtent, extent)
+                        byCell[cell] = group
+                    } else {
+                        byCell[cell] = CoreTextGlyphGroup(anchorCell: cell,
+                                                          baseline: baselines[i],
+                                                          maxExtent: extent)
+                    }
+                }
+            }
+        }
+        return byCell.values.sorted { $0.anchorCell < $1.anchorCell }
     }
 }

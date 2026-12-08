@@ -36,10 +36,11 @@ class CoreTextGlyphAlignmentTests: XCTestCase {
                                        advances: [CGFloat],
                                        xOrigins: [CGFloat],
                                        displayCells: [Int32],
-                                       alignToZero: Bool) -> (positions: [CGFloat], anchors: [CFIndex]) {
+                                       alignToZero: Bool) -> (positions: [CGFloat], anchors: [CFIndex], baselines: [CGFloat]) {
         var points = positions.map { CGPoint(x: $0, y: 0) }
         let sizes = advances.map { CGSize(width: $0, height: 0) }
         var anchors = [CFIndex](repeating: -1, count: glyphToChar.count)
+        var baselines = [CGFloat](repeating: .nan, count: glyphToChar.count)
         var lastMaxExtent: CGFloat = 0
         glyphToChar.withUnsafeBufferPointer { g in
             xOrigins.withUnsafeBufferPointer { x in
@@ -47,6 +48,7 @@ class CoreTextGlyphAlignmentTests: XCTestCase {
                     displayCells.withUnsafeBufferPointer { d in
                         points.withUnsafeMutableBufferPointer { p in
                             anchors.withUnsafeMutableBufferPointer { anchorBuffer in
+                              baselines.withUnsafeMutableBufferPointer { baselineBuffer in
                                 helper().alignGlyphsToGrid(glyphIndex: g.baseAddress!,
                                                            length: Int32(g.count),
                                                            xOriginsForCharacters: x.baseAddress!,
@@ -55,14 +57,16 @@ class CoreTextGlyphAlignmentTests: XCTestCase {
                                                            advances: a.baseAddress!,
                                                            lastMaxExtent: &lastMaxExtent,
                                                            characterIndexToDisplayCell: d.baseAddress!,
-                                                           anchorCharacters: anchorBuffer.baseAddress!)
+                                                           anchorCharacters: anchorBuffer.baseAddress!,
+                                                           groupBaselines: baselineBuffer.baseAddress!)
+                              }
                             }
                         }
                     }
                 }
             }
         }
-        return (points.map { $0.x }, anchors)
+        return (points.map { $0.x }, anchors, baselines)
     }
 
     // CoreText's real output for a pre-base matra: the matra glyph comes first
@@ -160,6 +164,22 @@ class CoreTextGlyphAlignmentTests: XCTestCase {
         XCTAssertEqual(result.positions, [0, 6])
         XCTAssertEqual(result.anchors[0], result.anchors[1], "the matra and the conjunct share an anchor")
         XCTAssertEqual(result.anchors[0], 0, "त, in cell 0")
+    }
+
+    // Each glyph's group baseline is what alignment subtracted from its position, and glyphs in
+    // one group share it. स ा followed by a separate cluster क at x 20.
+    func testGroupBaselinesAreWhatAlignmentSubtracts() {
+        let original: [CGFloat] = [3, 10.5, 20]
+        let result = alignReportingAnchors(glyphToChar: [0, 1, 2],
+                                           positions: original,
+                                           advances: [7.5, 3, 7],
+                                           xOrigins: [0, 0, 14],
+                                           displayCells: [0, 0, 2],
+                                           alignToZero: true)
+        XCTAssertEqual(result.baselines, [3, 3, 20])
+        for i in 0..<original.count {
+            XCTAssertEqual(result.positions[i], original[i] - result.baselines[i])
+        }
     }
 
     // क्या after the helper moves य's cell (Core Text folded य into the conjunct, so it has no

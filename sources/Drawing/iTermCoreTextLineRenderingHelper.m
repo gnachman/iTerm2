@@ -157,7 +157,8 @@
                                      advances:advances
                                 lastMaxExtent:&lastMaxExtent
                   characterIndexToDisplayCell:displayCells
-                             anchorCharacters:anchors];
+                             anchorCharacters:anchors
+                               groupBaselines:NULL];
         CTFontRef runFont = CFDictionaryGetValue(CTRunGetAttributes(run), kCTFontAttributeName);
         closure(run, runFont, glyphs, positions, glyphIndexToCharacterIndex, anchors, length, stop);
     }];

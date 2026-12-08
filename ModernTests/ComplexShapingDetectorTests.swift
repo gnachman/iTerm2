@@ -136,6 +136,29 @@ final class ComplexShapingDetectorTests: XCTestCase {
         XCTAssertEqual(run(line, from: 2).location, NSNotFound)
     }
 
+    private func words(_ line: [screen_char_t]) -> [NSRange] {
+        return line.withUnsafeBufferPointer { b in
+            ComplexShapingDetector.wordRanges(line: b.baseAddress!, range: NSRange(location: 0, length: b.count))
+        }
+    }
+
+    // A word starts at a complex-script cell and ends at a space, punctuation or another script.
+    func testWordRanges() {
+        let line = cells("ab क्षमा, व xक")
+        XCTAssertEqual(line.count, 13, "a b space क् ष म ा , space व space x क")
+        XCTAssertEqual(words(line), [NSRange(location: 3, length: 4),
+                                     NSRange(location: 9, length: 1),
+                                     NSRange(location: 12, length: 1)])
+    }
+
+    // A vowel sign written on a dotted circle, then a space and a letter: the letter is a word of
+    // its own. (The vowel sign is a one-cell word whose glyph is drawn from the circle's cell,
+    // which the natural-width layout leaves alone.)
+    func testWordAfterSpacingMarkOnForeignBaseIsSeparate() {
+        let line = cells("\u{25CC}\u{093E} क")
+        XCTAssertEqual(words(line).last, NSRange(location: 3, length: 1))
+    }
+
     // The table is generated from the Unicode data by tools/generate_nscharacterset.py.
     func testCodePointTable() {
         // Conjuncts or stacks through a virama or stacker.
