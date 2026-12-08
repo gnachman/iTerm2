@@ -5431,7 +5431,10 @@ static CFAbsoluteTime gDragMoveFirstTime = 0;
     }
     NSMutableArray<PSMTabBarCell *> *result = [NSMutableArray array];
     for (PSMTabBarCell *cell in _cells) {
-        if ([items containsObject:cell.representedObject] &&
+        // A cell can be left without a tab, as while one is being removed.
+        id item = cell.representedObject;
+        if (item &&
+            [items containsObject:item] &&
             [self cellIsSelectableTab:cell] &&
             !NSIsEmptyRect(cell.frame)) {
             [result addObject:cell];

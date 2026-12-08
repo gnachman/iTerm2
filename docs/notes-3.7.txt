@@ -99,6 +99,11 @@ New Features:
   drawn as a line above the text.
 
 Improvements:
+- When a program pauses its indeterminate
+  progress bar, or waits for your answer while
+  one is showing (as Claude Code does when it
+  asks a question), the bar turns solid orange
+  instead of looking like a spinner that froze.
 - A program that runs it2 again and again, such
   as Claude Code from its hooks, now sends
   iTerm2 one Apple Event to ask for permission
