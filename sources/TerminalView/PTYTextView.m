@@ -1284,6 +1284,12 @@ static NSString *iTermStringForEventPhase(NSEventPhase eventPhase) {
 }
 
 - (void)mouseDown:(NSEvent *)event {
+    if ([self eventIsInWindowDragMargin:event]) {
+        DLog(@"Mouse down in the margin of a window without a title bar. Drag the window.");
+        [self.window makeFirstResponder:self];
+        [self.window performWindowDragWithEvent:event];
+        return;
+    }
     [_webQuickLook mouseDown];
     [_selectCommandTimer invalidate];
     [_selectCommandTimer release];

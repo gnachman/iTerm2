@@ -687,7 +687,7 @@ typedef NS_ENUM(int, iTermShouldHaveTitleSeparator) {
     _automaticallySelectNewTabs = YES;
     _automaticallyOrderFrontNewTabs = YES;
     _creationTime = [NSDate it_timeSinceBoot];
-    const iTermWindowType windowType = iTermThemedWindowType(unsafeWindowType);
+    const iTermWindowType windowType = [PseudoTerminal windowTypeHidingTitleBarIfNeeded:iTermThemedWindowType(unsafeWindowType)];
     iTermWindowType savedWindowType = iTermThemedWindowType(unsafeSavedWindowType);
     RLog(@"-[%p finishInitializationWithSmartLayout:%@ windowType:%d screen:%d hotkeyWindowType:%@ ",
          self,
@@ -824,6 +824,9 @@ typedef NS_ENUM(int, iTermShouldHaveTitleSeparator) {
         }
         PtyLog(@"Downgraded saved window type from fullscreen to %@", @(savedWindowType));
     }
+    const iTermWindowType savedWindowTypeWithoutSetting = savedWindowType;
+    savedWindowType = [PseudoTerminal windowTypeHidingTitleBarIfNeeded:savedWindowType];
+    self.titleBarHiddenBySetting = (savedWindowType != savedWindowTypeWithoutSetting);
     PtyLog(@"finishInitializationWithSmartLayout - initWithContentRect");
     // create the window programmatically with appropriate style mask
     NSUInteger styleMask;
@@ -5557,8 +5560,8 @@ typedef NS_ENUM(NSInteger, iTermCloseSubject) {
                                      anyFullScreen:[self anyFullScreen]
                                     lionFullScreen:[self lionFullScreen]
                                           oldFrame:oldFrame_
-                                        windowType:self.windowType
-                                   savedWindowType:self.savedWindowType
+                                        windowType:[self windowTypeIgnoringHideTitleBarSetting:self.windowType]
+                                   savedWindowType:[self windowTypeIgnoringHideTitleBarSetting:self.savedWindowType]
                                         percentage:_percentage
                                     initialProfile:[self expurgatedInitialProfile]
                                     isHotKeyWindow:self.isHotKeyWindow
@@ -7595,6 +7598,7 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
             break;
     }
 
+    self.titleBarHiddenBySetting = NO;
     const BOOL didChange = [self changeToWindowType:(iTermWindowType)menuItem.tag];
     if (!didChange && force) {
         // Ensure changing to a full-width/full-height frame does a resize.

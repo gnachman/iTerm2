@@ -540,3 +540,39 @@ extension PseudoTerminal: ColorsMenuItemViewDelegate {
         }
     }
 }
+
+// MARK: - Hide title bar setting
+
+extension PseudoTerminal {
+    // Settings > Appearance > Windows > “Hide title bar and window buttons” turns ordinary windows
+    // into No Title Bar windows. Other window types are left alone.
+    @objc(windowTypeHidingTitleBarIfNeeded:)
+    static func windowTypeHidingTitleBarIfNeeded(_ windowType: iTermWindowType) -> iTermWindowType {
+        guard iTermPreferences.bool(forKey: kPreferenceKeyHideTitleBar),
+              windowType == .WINDOW_TYPE_NORMAL || windowType == .WINDOW_TYPE_COMPACT else {
+            return windowType
+        }
+        return .WINDOW_TYPE_NO_TITLE_BAR
+    }
+
+    // The window type without the setting applied. Arrangements save this, so a restored window
+    // gets its title bar back once the setting is off.
+    @objc(windowTypeIgnoringHideTitleBarSetting:)
+    func windowTypeIgnoringHideTitleBarSetting(_ windowType: iTermWindowType) -> iTermWindowType {
+        if titleBarHiddenBySetting && windowType == .WINDOW_TYPE_NO_TITLE_BAR {
+            return .WINDOW_TYPE_NORMAL
+        }
+        return windowType
+    }
+
+    // Applies a change to the setting to this open window. A full screen window is left alone.
+    @objc func hideTitleBarSettingDidChange() {
+        guard !anyFullScreen() else {
+            return
+        }
+        let windowTypeWithoutSetting = windowTypeIgnoringHideTitleBarSetting(windowType())
+        let newWindowType = Self.windowTypeHidingTitleBarIfNeeded(windowTypeWithoutSetting)
+        titleBarHiddenBySetting = (newWindowType != windowTypeWithoutSetting)
+        _ = change(to: newWindowType)
+    }
+}

@@ -126,6 +126,11 @@ extern NSString *const iTermTabContentFollowedProfileGUIDKey;
 // Set to NO to create tabs in the background without raising the window. A
 // brand-new window (its first tab) is still ordered front regardless.
 @property(nonatomic) BOOL automaticallyOrderFrontNewTabs;
+
+// Whether Settings > Appearance > Windows > “Hide title bar and window buttons” removed this
+// window’s title bar, as opposed to its profile or the Window > Style menu.
+@property(nonatomic) BOOL titleBarHiddenBySetting;
+
 @property(nonatomic, readonly) iTermTerminalWindowSizeHelper *windowSizeHelper;
 
 // Tab whose color is being changed via the color picker.
