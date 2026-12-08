@@ -117,8 +117,43 @@ enum SettingsPath {
                 return found.isEmpty ? pagePath : pagePath + [found]
             }
         }
+        if case .setting(let key) = location {
+            return advancedComponents(forKey: key)
+        }
         return nil
     }
+
+    // MARK: - Advanced settings
+
+    /// An advanced setting with no control on a page of its own: on the Advanced page, where its
+    /// row shows its description, by the name its description starts with. Text names one by its
+    /// key, as any setting, so the text follows it if it moves to a page.
+    private static func advancedComponents(forKey key: String) -> [String]? {
+        guard advancedSettingIdentifiers.contains(key),
+              let pagePath = newComponents(for: .page(AdvancedPage.identifier)) else {
+            return nil
+        }
+        return pagePath + [advancedSettingNames[key].map { String(localized: $0) }].compactMap { $0 }
+    }
+
+    /// The user-defaults keys of the advanced settings.
+    private static let advancedSettingIdentifiers: Set<String> = {
+        var result = Set<String>()
+        iTermAdvancedSettingsModel.enumerateDictionaries { dict in
+            if let identifier = dict?[kAdvancedSettingIdentifier] as? String {
+                result.insert(identifier)
+            }
+        }
+        return result
+    }()
+
+    /// Names of the advanced settings that text points to, as their descriptions begin.
+    static let advancedSettingNames: [String: LocalizedStringResource] = [
+        // Localization unneeded
+        "PreferredBaseDir": LocalizedStringResource("Settings.Path.Advanced.PreferredBaseDir",
+                                                    defaultValue: "Folder for config files",
+                                                    comment: "Name of the advanced setting for where iTerm2 keeps its config files, as it reads in a path such as “Settings › Advanced › Folder for config files”. Use the words its description in Advanced starts with."),
+    ]
 
     // MARK: - The classic window
 

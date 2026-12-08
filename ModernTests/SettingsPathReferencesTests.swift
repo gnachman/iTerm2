@@ -36,6 +36,34 @@ final class SettingsPathReferencesTests: XCTestCase {
         XCTAssertEqual(SettingsPathReference.advanced.pathInNewWindow, "Settings › Advanced")
     }
 
+    /// An advanced setting is named by its key, so text that points to it follows it if it moves
+    /// out of Advanced, and its path ends with its name.
+    func testAdvancedSettingPath() {
+        XCTAssertEqual(SettingsPathReference.configFolder.pathInNewWindow,
+                       "Settings › Advanced › Folder for config files")
+        SettingsTestPanel.withPanel(profileModel: SettingsTestPanel.makeProfileModel()) { panel in
+            XCTAssertEqual(SettingsPath.components(for: SettingsPathReference.configFolder.location, in: .classic(panel)),
+                           ["Advanced", "Folder for config files"])
+        }
+    }
+
+    /// Each named advanced setting exists, and its description (what its row shows) starts with
+    /// its name, so the user can find it by that.
+    func testAdvancedSettingNames() throws {
+        var descriptions = [String: String]()
+        iTermAdvancedSettingsModel.enumerateDictionaries { dict in
+            if let identifier = dict?[kAdvancedSettingIdentifier] as? String,
+               let description = dict?[kAdvancedSettingDescription] as? String {
+                descriptions[identifier] = description
+            }
+        }
+        XCTAssertFalse(SettingsPath.advancedSettingNames.isEmpty)
+        for (identifier, name) in SettingsPath.advancedSettingNames {
+            let description = try XCTUnwrap(descriptions[identifier], "No advanced setting \(identifier)")
+            XCTAssertTrue(description.hasPrefix(String(localized: name)), identifier)
+        }
+    }
+
     /// Each advanced setting whose description names a place exists, and its description has one
     /// place for the path, which goes in both where it's shown and where it's searched.
     func testAdvancedSettingDescriptions() throws {

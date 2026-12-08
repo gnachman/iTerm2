@@ -725822,266 +725822,265 @@
         }
       }
     },
-    "NSFileManager.ConfigFolderErrorIn" : {
-      "comment" : "Error shown when the config directory could not be created. “Folder for config files” is the name of an advanced setting. The second placeholder is the underlying error message. The first placeholder is the path to a place in Settings, such as “Settings › Advanced”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”).",
-      "extractionState" : "extracted_with_value",
+    "NSFileManager.ConfigFolderErrorSetting" : {
+      "comment" : "Error shown when the config directory could not be created. The first placeholder is the path to the setting for the config folder, such as “Settings › Advanced › Folder for config files”, shown verbatim. The second placeholder is the underlying error message. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”).",
       "localizations" : {
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "S’ha produït un problema en trobar o crear el directori de configuració. Pots triar una ubicació personalitzada per a aquest directori amb “Carpeta dels arxius de configuració” a “%1$@”. Fins que es solucioni, algunes funcions estaran desactivades.\n%2$@"
+            "value" : "S’ha produït un problema en trobar o crear el directori de configuració. Pots triar una ubicació personalitzada per a aquest directori a “%1$@”. Fins que es solucioni, algunes funcions estaran desactivades.\n%2$@"
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Při hledání nebo vytváření adresáře konfigurace došlo k problému. Vlastní umístění tohoto adresáře můžete nastavit volbou „Složka pro konfigurační soubory“ v části „%1$@“. Dokud nebude problém opraven, budou některé funkce vypnuty.\n%2$@"
+            "value" : "Při hledání nebo vytváření adresáře konfigurace došlo k problému. Vlastní umístění tohoto adresáře můžete nastavit v části „%1$@“. Dokud nebude problém opraven, budou některé funkce vypnuty.\n%2$@"
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Der opstod et problem under søgning efter eller oprettelse af konfigurationsmappen. Du kan angive en brugerdefineret placering for denne mappe med “Mappe til konfigurationsarkiver” i “%1$@”. Indtil dette er løst, er nogle funktioner slået fra.\n%2$@"
+            "value" : "Der opstod et problem under søgning efter eller oprettelse af konfigurationsmappen. Du kan angive en brugerdefineret placering for denne mappe i “%1$@”. Indtil dette er løst, er nogle funktioner slået fra.\n%2$@"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Beim Suchen oder Erstellen des Konfigurationsverzeichnisses ist ein Problem aufgetreten. Sie können unter „%1$@“ mit „Ordner für Konfigurationsdateien“ einen benutzerdefinierten Ort für dieses Verzeichnis festlegen. Bis dies behoben ist, sind einige Funktionen deaktiviert.\n%2$@"
+            "value" : "Beim Suchen oder Erstellen des Konfigurationsverzeichnisses ist ein Problem aufgetreten. Sie können unter „%1$@“ einen benutzerdefinierten Ort für dieses Verzeichnis festlegen. Bis dies behoben ist, sind einige Funktionen deaktiviert.\n%2$@"
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Παρουσιάστηκε πρόβλημα κατά την εύρεση ή δημιουργία του καταλόγου ρυθμίσεων. Μπορείτε να επιλέξετε μια προσαρμοσμένη θέση για αυτόν τον κατάλογο με τη ρύθμιση «Φάκελος για τα αρχεία διαμόρφωσης» στην ενότητα «%1$@». Μέχρι να διορθωθεί, ορισμένες λειτουργίες θα είναι απενεργοποιημένες.\n%2$@"
+            "value" : "Παρουσιάστηκε πρόβλημα κατά την εύρεση ή δημιουργία του καταλόγου ρυθμίσεων. Μπορείτε να επιλέξετε μια προσαρμοσμένη θέση για αυτόν τον κατάλογο στην ενότητα «%1$@». Μέχρι να διορθωθεί, ορισμένες λειτουργίες θα είναι απενεργοποιημένες.\n%2$@"
           }
         },
         "en" : {
           "stringUnit" : {
-            "state" : "new",
-            "value" : "There was a problem finding or creating the config directory. You can choose a custom location for this directory with “Folder for config files” in “%1$@”. Until this is fixed, some features will be disabled.\n%2$@"
+            "state" : "translated",
+            "value" : "There was a problem finding or creating the config directory. You can choose a custom location for this directory in “%1$@”. Until this is fixed, some features will be disabled.\n%2$@"
           }
         },
         "en-AU" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "There was a problem finding or creating the config directory. You can choose a custom location for this directory with “Folder for config files” in “%1$@”. Until this is fixed, some features will be disabled.\n%2$@"
+            "value" : "There was a problem finding or creating the config directory. You can choose a custom location for this directory in “%1$@”. Until this is fixed, some features will be disabled.\n%2$@"
           }
         },
         "en-CA" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "There was a problem finding or creating the config directory. You can choose a custom location for this directory with “Folder for config files” in “%1$@”. Until this is fixed, some features will be disabled.\n%2$@"
+            "value" : "There was a problem finding or creating the config directory. You can choose a custom location for this directory in “%1$@”. Until this is fixed, some features will be disabled.\n%2$@"
           }
         },
         "en-GB" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "There was a problem finding or creating the config directory. You can choose a custom location for this directory with “Folder for config files” in “%1$@”. Until this is fixed, some features will be disabled.\n%2$@"
+            "value" : "There was a problem finding or creating the config directory. You can choose a custom location for this directory in “%1$@”. Until this is fixed, some features will be disabled.\n%2$@"
           }
         },
         "en-IN" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "There was a problem finding or creating the config directory. You can choose a custom location for this directory with “Folder for config files” in “%1$@”. Until this is fixed, some features will be disabled.\n%2$@"
+            "value" : "There was a problem finding or creating the config directory. You can choose a custom location for this directory in “%1$@”. Until this is fixed, some features will be disabled.\n%2$@"
           }
         },
         "en-PH" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "There was a problem finding or creating the config directory. You can choose a custom location for this directory with “Folder for config files” in “%1$@”. Until this is fixed, some features will be disabled.\n%2$@"
+            "value" : "There was a problem finding or creating the config directory. You can choose a custom location for this directory in “%1$@”. Until this is fixed, some features will be disabled.\n%2$@"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hubo un problema al buscar o crear el directorio de configuración. Puedes elegir una ubicación personalizada para este directorio con “Carpeta de archivos de configuración” en “%1$@”. Hasta que se solucione, algunas funciones estarán desactivadas.\n%2$@"
+            "value" : "Hubo un problema al buscar o crear el directorio de configuración. Puedes elegir una ubicación personalizada para este directorio en “%1$@”. Hasta que se solucione, algunas funciones estarán desactivadas.\n%2$@"
           }
         },
         "es-419" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hubo un problema al buscar o crear el directorio de configuración. Puedes elegir una ubicación personalizada para este directorio con “Carpeta de archivos de configuración” en “%1$@”. Hasta que se solucione, algunas funciones estarán desactivadas.\n%2$@"
+            "value" : "Hubo un problema al buscar o crear el directorio de configuración. Puedes elegir una ubicación personalizada para este directorio en “%1$@”. Hasta que se solucione, algunas funciones estarán desactivadas.\n%2$@"
           }
         },
         "es-US" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hubo un problema al buscar o crear el directorio de configuración. Puedes elegir una ubicación personalizada para este directorio con “Carpeta de archivos de configuración” en “%1$@”. Hasta que se solucione, algunas funciones estarán desactivadas.\n%2$@"
+            "value" : "Hubo un problema al buscar o crear el directorio de configuración. Puedes elegir una ubicación personalizada para este directorio en “%1$@”. Hasta que se solucione, algunas funciones estarán desactivadas.\n%2$@"
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Asetushakemiston etsimisessä tai luomisessa oli ongelma. Voit määrittää tälle hakemistolle oman sijainnin asetuksella ”Asetustiedostojen kansio” kohdassa ”%1$@”. Kunnes tämä on korjattu, joitakin ominaisuuksia ei ole käytössä.\n%2$@"
+            "value" : "Asetushakemiston etsimisessä tai luomisessa oli ongelma. Voit määrittää tälle hakemistolle oman sijainnin kohdassa ”%1$@”. Kunnes tämä on korjattu, joitakin ominaisuuksia ei ole käytössä.\n%2$@"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un problème est survenu lors de la recherche ou de la création du répertoire de configuration. Vous pouvez choisir un autre emplacement pour ce répertoire avec « Dossier des fichiers de configuration » dans « %1$@ ». Tant que ce problème n’est pas résolu, certaines fonctions seront désactivées.\n%2$@"
+            "value" : "Un problème est survenu lors de la recherche ou de la création du répertoire de configuration. Vous pouvez choisir un autre emplacement pour ce répertoire dans « %1$@ ». Tant que ce problème n’est pas résolu, certaines fonctions seront désactivées.\n%2$@"
           }
         },
         "fr-CA" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un problème est survenu lors de la recherche ou de la création du répertoire de configuration. Vous pouvez choisir un autre emplacement pour ce répertoire avec « Dossier des fichiers de configuration » dans « %1$@ ». Tant que ce problème n’est pas résolu, certaines fonctions seront désactivées.\n%2$@"
+            "value" : "Un problème est survenu lors de la recherche ou de la création du répertoire de configuration. Vous pouvez choisir un autre emplacement pour ce répertoire dans « %1$@ ». Tant que ce problème n’est pas résolu, certaines fonctions seront désactivées.\n%2$@"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "कॉन्फ़िग डाइरेक्टरी ढूँढने या बनाने में समस्या हुई। आप “%1$@” में “कॉन्फ़िग फ़ाइलों के लिए फ़ोल्डर” से इस डाइरेक्टरी का कस्टम स्थान चुन सकते हैं। जब तक यह ठीक नहीं होता, कुछ सुविधाएँ अक्षम रहेंगी।\n%2$@"
+            "value" : "कॉन्फ़िग डाइरेक्टरी ढूँढने या बनाने में समस्या हुई। आप “%1$@” में इस डाइरेक्टरी का कस्टम स्थान चुन सकते हैं। जब तक यह ठीक नहीं होता, कुछ सुविधाएँ अक्षम रहेंगी।\n%2$@"
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Došlo je do problema pri pronalaženju ili stvaranju direktorija za konfiguraciju. Prilagođenu lokaciju za ovaj direktorij možete odabrati postavkom “Mapa za konfiguracijske datoteke” u odjeljku “%1$@”. Dok se to ne riješi, neke će funkcije biti onemogućene.\n%2$@"
+            "value" : "Došlo je do problema pri pronalaženju ili stvaranju direktorija za konfiguraciju. Prilagođenu lokaciju za ovaj direktorij možete odabrati u odjeljku “%1$@”. Dok se to ne riješi, neke će funkcije biti onemogućene.\n%2$@"
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hiba történt a konfigurációs könyvtár megkeresésekor vagy létrehozásakor. A(z) „%1$@” rész „Konfigurációs fájlok mappája” beállításával egyéni helyet választhat ennek a könyvtárnak. A probléma megoldásáig egyes funkciók le lesznek tiltva.\n%2$@"
+            "value" : "Hiba történt a konfigurációs könyvtár megkeresésekor vagy létrehozásakor. Ennek a könyvtárnak a(z) „%1$@” helyen választhat egyéni helyet. A probléma megoldásáig egyes funkciók le lesznek tiltva.\n%2$@"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Terjadi masalah saat mencari atau membuat direktori konfigurasi. Anda dapat memilih lokasi khusus untuk direktori ini dengan “Folder untuk file konfigurasi” di “%1$@”. Sampai masalah ini diperbaiki, beberapa fitur akan dinonaktifkan.\n%2$@"
+            "value" : "Terjadi masalah saat mencari atau membuat direktori konfigurasi. Anda dapat memilih lokasi khusus untuk direktori ini di “%1$@”. Sampai masalah ini diperbaiki, beberapa fitur akan dinonaktifkan.\n%2$@"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Si è verificato un problema nel trovare o creare la directory di configurazione. Puoi scegliere una posizione personalizzata per questa directory con “Cartella dei file di configurazione” in “%1$@”. Finché il problema non sarà risolto, alcune funzioni saranno disabilitate.\n%2$@"
+            "value" : "Si è verificato un problema nel trovare o creare la directory di configurazione. Puoi scegliere una posizione personalizzata per questa directory in “%1$@”. Finché il problema non sarà risolto, alcune funzioni saranno disabilitate.\n%2$@"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "設定ディレクトリの検索または作成中に問題が発生しました。「%1$@」の「設定ファイル用フォルダ」でこのディレクトリのカスタムの場所を設定できます。この問題が修正されるまで、一部の機能は無効になります。\n%2$@"
+            "value" : "設定ディレクトリの検索または作成中に問題が発生しました。「%1$@」でこのディレクトリのカスタムの場所を設定できます。この問題が修正されるまで、一部の機能は無効になります。\n%2$@"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "구성 디렉토리를 찾거나 생성하는 중 문제가 발생했습니다. “%1$@”의 “구성 파일 폴더”에서 이 디렉토리의 사용자 지정 위치를 지정할 수 있습니다. 이 문제가 해결될 때까지 일부 기능이 비활성화됩니다.\n%2$@"
+            "value" : "구성 디렉토리를 찾거나 생성하는 중 문제가 발생했습니다. “%1$@”에서 이 디렉토리의 사용자 지정 위치를 지정할 수 있습니다. 이 문제가 해결될 때까지 일부 기능이 비활성화됩니다.\n%2$@"
           }
         },
         "ms" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Terdapat masalah semasa mencari atau mencipta direktori konfigurasi. Anda boleh memilih lokasi tersuai bagi direktori ini dengan “Folder untuk fail konfigurasi” dalam “%1$@”. Sehingga ini dibetulkan, sesetengah ciri akan dinyahdayakan.\n%2$@"
+            "value" : "Terdapat masalah semasa mencari atau mencipta direktori konfigurasi. Anda boleh memilih lokasi tersuai bagi direktori ini dalam “%1$@”. Sehingga ini dibetulkan, sesetengah ciri akan dinyahdayakan.\n%2$@"
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Det oppsto et problem med å finne eller opprette konfigurasjonsmappen. Du kan angi en egendefinert plassering for denne mappen med «Mappe for konfigurasjonsfiler» i «%1$@». Inntil dette er rettet, er noen funksjoner deaktivert.\n%2$@"
+            "value" : "Det oppsto et problem med å finne eller opprette konfigurasjonsmappen. Du kan angi en egendefinert plassering for denne mappen i «%1$@». Inntil dette er rettet, er noen funksjoner deaktivert.\n%2$@"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Er is een probleem opgetreden bij het zoeken naar of maken van de configuratiemap. Je kunt ‘Map voor configuratiebestanden’ in ‘%1$@’ gebruiken om een eigen locatie voor deze map in te stellen. Zolang dit niet is opgelost, zijn sommige functies uitgeschakeld.\n%2$@"
+            "value" : "Er is een probleem opgetreden bij het zoeken naar of maken van de configuratiemap. Je kunt in ‘%1$@’ een eigen locatie voor deze map instellen. Zolang dit niet is opgelost, zijn sommige functies uitgeschakeld.\n%2$@"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wystąpił problem ze znalezieniem lub utworzeniem katalogu konfiguracji. Możesz ustawić niestandardową lokalizację tego katalogu opcją „Folder plików konfiguracji” w sekcji „%1$@”. Do czasu rozwiązania problemu niektóre funkcje będą wyłączone.\n%2$@"
+            "value" : "Wystąpił problem ze znalezieniem lub utworzeniem katalogu konfiguracji. Możesz ustawić niestandardową lokalizację tego katalogu w sekcji „%1$@”. Do czasu rozwiązania problemu niektóre funkcje będą wyłączone.\n%2$@"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ocorreu um problema ao localizar ou criar o diretório de configuração. Você pode escolher um local personalizado para este diretório com “Pasta para arquivos de configuração” em “%1$@”. Até que isso seja resolvido, alguns recursos serão desativados.\n%2$@"
+            "value" : "Ocorreu um problema ao localizar ou criar o diretório de configuração. Você pode escolher um local personalizado para este diretório em “%1$@”. Até que isso seja resolvido, alguns recursos serão desativados.\n%2$@"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ocorreu um problema ao localizar ou criar o diretório de configuração. Pode escolher uma localização personalizada para este diretório com “Pasta para ficheiros de configuração” em “%1$@”. Até que isto seja resolvido, algumas funcionalidades serão desativadas.\n%2$@"
+            "value" : "Ocorreu um problema ao localizar ou criar o diretório de configuração. Pode escolher uma localização personalizada para este diretório em “%1$@”. Até que isto seja resolvido, algumas funcionalidades serão desativadas.\n%2$@"
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A apărut o problemă la găsirea sau crearea directorului de configurare. Puteți alege o locație personalizată pentru acest director cu „Dosar pentru fișierele de configurare” din „%1$@”. Până la remedierea problemei, unele funcții vor fi dezactivate.\n%2$@"
+            "value" : "A apărut o problemă la găsirea sau crearea directorului de configurare. Puteți alege o locație personalizată pentru acest director în „%1$@”. Până la remedierea problemei, unele funcții vor fi dezactivate.\n%2$@"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Возникла проблема при поиске или создании каталога конфигурации. Особое расположение для этого каталога можно указать с помощью параметра «Папка для файлов конфигурации» в разделе «%1$@». Пока проблема не устранена, некоторые функции будут отключены.\n%2$@"
+            "value" : "Возникла проблема при поиске или создании каталога конфигурации. Особое расположение для этого каталога можно указать в разделе «%1$@». Пока проблема не устранена, некоторые функции будут отключены.\n%2$@"
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pri hľadaní alebo vytváraní adresára s konfiguráciou nastal problém. Vlastné umiestnenie tohto adresára môžete nastaviť pomocou možnosti „Priečinok pre konfiguračné súbory“ v časti „%1$@“. Kým sa to nevyrieši, niektoré funkcie budú vypnuté.\n%2$@"
+            "value" : "Pri hľadaní alebo vytváraní adresára s konfiguráciou nastal problém. Vlastné umiestnenie tohto adresára môžete nastaviť v časti „%1$@“. Kým sa to nevyrieši, niektoré funkcie budú vypnuté.\n%2$@"
           }
         },
         "sl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pri iskanju ali ustvarjanju konfiguracijskega imenika je prišlo do težave. Lokacijo tega imenika lahko izberete z nastavitvijo »Mapa za konfiguracijske datoteke« v razdelku »%1$@«. Dokler težave ne odpravite, bodo nekatere funkcije onemogočene.\n%2$@"
+            "value" : "Pri iskanju ali ustvarjanju konfiguracijskega imenika je prišlo do težave. Lokacijo tega imenika lahko izberete v razdelku »%1$@«. Dokler težave ne odpravite, bodo nekatere funkcije onemogočene.\n%2$@"
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Det gick inte att hitta eller skapa konfigurationskatalogen. Du kan ange en egen plats för katalogen med ”Mapp för konfigurationsfiler” i ”%1$@”. Tills detta är åtgärdat är vissa funktioner avaktiverade.\n%2$@"
+            "value" : "Det gick inte att hitta eller skapa konfigurationskatalogen. Du kan ange en egen plats för katalogen i ”%1$@”. Tills detta är åtgärdat är vissa funktioner avaktiverade.\n%2$@"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "เกิดปัญหาในการค้นหาหรือสร้างไดเรกทอรีการกำหนดค่า คุณเลือกตำแหน่งที่กำหนดเองของไดเรกทอรีนี้ได้ด้วย “โฟลเดอร์สำหรับไฟล์การกำหนดค่า” ใน “%1$@” จนกว่าจะแก้ไข คุณสมบัติบางอย่างจะถูกปิดใช้งาน\n%2$@"
+            "value" : "เกิดปัญหาในการค้นหาหรือสร้างไดเรกทอรีการกำหนดค่า คุณเลือกตำแหน่งที่กำหนดเองของไดเรกทอรีนี้ได้ใน “%1$@” จนกว่าจะแก้ไข คุณสมบัติบางอย่างจะถูกปิดใช้งาน\n%2$@"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Yapılandırma dizini bulunurken veya oluşturulurken bir sorun oluştu. Bu dizin için özel bir konumu “%1$@” bölümündeki “Yapılandırma dosyaları için klasör” ayarıyla seçebilirsiniz. Bu düzeltilene kadar bazı özellikler devre dışı olacaktır.\n%2$@"
+            "value" : "Yapılandırma dizini bulunurken veya oluşturulurken bir sorun oluştu. Bu dizin için özel bir konumu “%1$@” bölümünde seçebilirsiniz. Bu düzeltilene kadar bazı özellikler devre dışı olacaktır.\n%2$@"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Виникла проблема з пошуком або створенням каталогу конфігурації. Щоб задати власне розташування цього каталогу, скористайтеся параметром «Папка для файлів конфігурації» в розділі «%1$@». Доки це не виправлено, деякі функції буде вимкнено.\n%2$@"
+            "value" : "Виникла проблема з пошуком або створенням каталогу конфігурації. Власне розташування цього каталогу можна задати в розділі «%1$@». Доки це не виправлено, деякі функції буде вимкнено.\n%2$@"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Đã xảy ra sự cố khi tìm hoặc tạo thư mục cấu hình. Bạn có thể chọn vị trí tùy chỉnh cho thư mục này bằng “Thư mục chứa tệp cấu hình” trong “%1$@”. Cho đến khi sự cố được khắc phục, một số tính năng sẽ bị tắt.\n%2$@"
+            "value" : "Đã xảy ra sự cố khi tìm hoặc tạo thư mục cấu hình. Bạn có thể chọn vị trí tùy chỉnh cho thư mục này trong “%1$@”. Cho đến khi sự cố được khắc phục, một số tính năng sẽ bị tắt.\n%2$@"
           }
         },
         "yue-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "查找或创建配置目录时出现问题。你可以通过“%1$@”中的“配置文件所在文件夹”来设置此目录的自定位置。在问题解决之前，部分功能将被停用。\n%2$@"
+            "value" : "查找或创建配置目录时出现问题。你可以在“%1$@”中设置此目录的自定位置。在问题解决之前，部分功能将被停用。\n%2$@"
           }
         },
         "zh-HK" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "尋找或建立設定目錄時發生問題。你可以使用「%1$@」中的「設定檔案的資料夾」來指定此目錄的自訂位置。在修正之前，部分功能將停用。\n%2$@"
+            "value" : "尋找或建立設定目錄時發生問題。你可以在「%1$@」中指定此目錄的自訂位置。在修正之前，部分功能將停用。\n%2$@"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "查找或创建配置目录时出现问题。你可以通过“%1$@”中的“配置文件文件夹”为此目录指定自定义位置。在此问题修复前，某些功能将被停用。\n%2$@"
+            "value" : "查找或创建配置目录时出现问题。你可以在“%1$@”中为此目录指定自定义位置。在此问题修复前，某些功能将被停用。\n%2$@"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "尋找或建立設定目錄時發生問題。你可以使用「%1$@」中的「設定檔案的檔案夾」來指定此目錄的自訂位置。在修正之前，部分功能將停用。\n%2$@"
+            "value" : "尋找或建立設定目錄時發生問題。你可以在「%1$@」中指定此目錄的自訂位置。在修正之前，部分功能將停用。\n%2$@"
           }
         }
       }
@@ -1288216,6 +1288215,269 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "片段"
+          }
+        }
+      }
+    },
+    "Settings.Path.Advanced.PreferredBaseDir" : {
+      "comment" : "Name of the advanced setting for where iTerm2 keeps its config files, as it reads in a path such as “Settings › Advanced › Folder for config files”. Use the words its description in Advanced starts with.",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carpeta dels arxius de configuració"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Složka pro konfigurační soubory"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mappe til konfigurationsarkiver"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordner für Konfigurationsdateien"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Φάκελος για τα αρχεία διαμόρφωσης"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folder for config files"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folder for config files"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folder for config files"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folder for config files"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folder for config files"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folder for config files"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carpeta de archivos de configuración"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carpeta de archivos de configuración"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carpeta de archivos de configuración"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Asetustiedostojen kansio"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dossier des fichiers de configuration"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dossier des fichiers de configuration"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कॉन्फ़िग फ़ाइलों का फ़ोल्डर"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mapa za konfiguracijske datoteke"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konfigurációs fájlok mappája"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folder untuk file konfigurasi"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartella dei file di configurazione"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定ファイル用のフォルダ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "구성 파일용 폴더"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folder untuk fail konfigurasi"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mappe for konfigurasjonsfiler"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Map voor configuratiebestanden"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folder plików konfiguracji"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pasta para arquivos de configuração"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pasta para ficheiros de configuração"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dosarul pentru fișierele de configurare"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Папка для файлов конфигурации"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Priečinok pre konfiguračné súbory"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mapa za konfiguracijske datoteke"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mapp för konfigurationsfiler"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โฟลเดอร์สำหรับไฟล์การกำหนดค่า"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yapılandırma dosyaları için klasör"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Папка для файлів конфігурації"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thư mục chứa tệp cấu hình"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "配置文件的文件夹"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定檔案的資料夾"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "配置文件的文件夹"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定檔案的檔案夾"
           }
         }
       }

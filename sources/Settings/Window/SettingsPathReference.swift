@@ -49,6 +49,7 @@ enum SettingsPathReference: Int, CaseIterable {
     case promptPathClickOpensNavigator
     case tabSwitcher
     case tabBarLocation
+    case configFolder
 
     // Controls
     case advancedGPUSettings
@@ -114,6 +115,9 @@ enum SettingsPathReference: Int, CaseIterable {
         case .promptPathClickOpensNavigator: .setting(KEY_PROMPT_PATH_CLICK_OPENS_NAVIGATOR)
         case .tabSwitcher: .setting(kPreferenceKeyShowTabSwitcherWhenCyclingTabs)
         case .tabBarLocation: .setting(kPreferenceKeyTabPosition)
+        // An advanced setting.
+        // Localization unneeded
+        case .configFolder: .setting("PreferredBaseDir")
 
         case .advancedGPUSettings: .page(GeneralPerformancePage.identifier)
         case .colorPresets: .control("colors.presets")
