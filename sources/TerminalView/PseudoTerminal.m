@@ -16775,9 +16775,6 @@ static BOOL iTermApproximatelyEqualRects(NSRect lhs, NSRect rhs, double epsilon)
                                                         object:theEvent
                                                       userInfo:nil];
 
-
-    [_contentView.tabView cycleFlagsChanged:[theEvent it_modifierFlags]];
-
     NSUInteger modifierFlags = [theEvent it_modifierFlags];
     if (!(modifierFlags & NSEventModifierFlagCommand) &&
         [[[self currentSession] textview] isFindingCursor]) {
