@@ -94,6 +94,7 @@ NSString *const kTerminalStateAutorepeatModeKey = @"Autorepeat Mode";
 NSString *const kTerminalStateBidiSupportModeKey = @"Bidi Support Mode";
 NSString *const kTerminalStateBidiDirectionHintKey = @"Bidi Direction Hint";
 NSString *const kTerminalStateInsertModeKey = @"Insert Mode";
+NSString *const kTerminalStateLineFeedModeKey = @"Line Feed Mode";
 NSString *const kTerminalStateSendReceiveModeKey = @"Send/Receive Mode";
 NSString *const kTerminalStateCharsetKey = @"Charset";
 NSString *const kTerminalStateMouseModeKey = @"Mouse Mode";
@@ -432,6 +433,7 @@ static const int kMaxScreenRows = 4096;
     self.sendUnsolicitedDarkModeDSR = NO;
     self.preserveScreenOnDECCOLM = NO;
     self.insertMode = NO;
+    self.lineFeedMode = NO;
     self.sendReceiveMode = NO;
     self.bracketedPasteMode = NO;
     self.charset = 0;
@@ -1865,6 +1867,9 @@ static int VT100TerminalSaturatingAdd(int a, int b) {
     // Reset INSERT
     self.insertMode = NO;
 
+    // Reset LNM, as kitty does.
+    self.lineFeedMode = NO;
+
     // Reset SRM
     self.sendReceiveMode = NO;
 
@@ -2133,6 +2138,11 @@ static BOOL VT100TokenIsTmux(VT100Token *token) {
         case VT100CC_LF:
         case VT100CC_VT:
         case VT100CC_FF:
+            if (self.lineFeedMode) {
+                // Linefeed mode returns to the start of the line first, so the column follows
+                // the margins of the row the cursor starts on.
+                [delegate terminalCarriageReturn];
+            }
             [delegate terminalLineFeed];
             break;
         case VT100CC_CR:
@@ -2458,6 +2468,9 @@ static BOOL VT100TokenIsTmux(VT100Token *token) {
                         break;
                     case 12:
                         self.sendReceiveMode = !mode;
+                        break;
+                    case 20:  // LNM
+                        self.lineFeedMode = mode;
                         break;
                 }
             }
@@ -6038,6 +6051,8 @@ static iTermPromise<NSNumber *> *VT100TerminalPromiseOfDECRPMSettingFromBoolean(
             break;
         case 12:
             return VT100TerminalDECRPMSettingFromBoolean(self.sendReceiveMode);
+        case 20:  // LNM
+            return VT100TerminalDECRPMSettingFromBoolean(self.lineFeedMode);
     }
     return iTermDECRPMSettingPermanentlyReset;
 }
@@ -6376,6 +6391,7 @@ static iTermPromise<NSNumber *> *VT100TerminalPromiseOfDECRPMSettingFromBoolean(
            kTerminalStateBidiSupportModeKey: @(self.bidiSupportMode),
            kTerminalStateBidiDirectionHintKey: @(self.bidiDirectionHint),
            kTerminalStateInsertModeKey: @(self.insertMode),
+           kTerminalStateLineFeedModeKey: @(self.lineFeedMode),
            kTerminalStateSendReceiveModeKey: @(self.sendReceiveMode),
            kTerminalStateCharsetKey: @(self.charset),
            kTerminalStateMouseModeKey: @(self.mouseMode),
@@ -6451,6 +6467,7 @@ static iTermPromise<NSNumber *> *VT100TerminalPromiseOfDECRPMSettingFromBoolean(
     self.bidiSupportMode = bidiSupportMode ? bidiSupportMode.boolValue : YES;
     self.bidiDirectionHint = (iTermBidiDirection)[dict[kTerminalStateBidiDirectionHintKey] intValue];
     self.insertMode = [dict[kTerminalStateInsertModeKey] boolValue];
+    self.lineFeedMode = [dict[kTerminalStateLineFeedModeKey] boolValue];
     self.sendReceiveMode = [dict[kTerminalStateSendReceiveModeKey] boolValue];
     self.charset = [dict[kTerminalStateCharsetKey] intValue];
     self.mouseMode = [dict[kTerminalStateMouseModeKey] intValue];

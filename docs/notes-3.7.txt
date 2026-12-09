@@ -97,6 +97,9 @@ New Features:
   resources no longer wait for an answer.
 - Overline (SGR 53, turned off with SGR 55) is
   drawn as a line above the text.
+- Linefeed mode (CSI 20 h) is supported: line
+  feeds also return to the start of the line,
+  as in kitty and xterm.
 
 Improvements:
 - A workgroup’s “Auto-request review when

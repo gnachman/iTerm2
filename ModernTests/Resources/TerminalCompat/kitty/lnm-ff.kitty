@@ -1,0 +1,12 @@
+# kitty 0.51.1
+# Recorded by tests/terminal-compat/record_kitty.py from cases/lnm-ff.case. Do not edit by hand.
+# case-sha256: b3d181d705ff9ff6bf25b3f911b926ac0d9e97231ad2b940054b2af97d3549a5
+# FF in linefeed mode (SM 20) from column 5, then a probe.
+size 20x6
+|                    |
+|                    |
+|X                   |
+|                    |
+|                    |
+|                    |
+cursor row 3 col 2

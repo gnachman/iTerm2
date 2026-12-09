@@ -1,0 +1,12 @@
+# kitty 0.51.1
+# Recorded by tests/terminal-compat/record_kitty.py from cases/lnm-reset-lf.case. Do not edit by hand.
+# case-sha256: 5708bd7219bda2cf6668db01818aa4cae9daf05c3e0efc2ef9be43d2e2126fbe
+# LF after linefeed mode is set and reset (SM 20, RM 20) from column 5, then a probe.
+size 20x6
+|                    |
+|                    |
+|    X               |
+|                    |
+|                    |
+|                    |
+cursor row 3 col 6
