@@ -80,7 +80,7 @@ NS_ASSUME_NONNULL_BEGIN
 // content. Returns nil in non-minimal themes, where callers should fall back to
 // the system separator color. In the minimal theme it returns the same color
 // used to outline the selected tab.
-- (nullable NSColor *)statusBarEdgeSeparatorColorForTabStyle:(id<PSMTabStyle>)tabStyle;
+- (nullable NSColor *)statusBarEdgeSeparatorColorForTabStyle:(nullable id<PSMTabStyle>)tabStyle;
 
 @end
 
