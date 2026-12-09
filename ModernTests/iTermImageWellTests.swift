@@ -93,6 +93,40 @@ final class iTermImageWellTests: XCTestCase {
         XCTAssertEqual(spy.dropped, [directory.path])
     }
 
+    /// A drop of image data with no file (nothing the delegate could store) is refused, so the
+    /// picture doesn't change unstored.
+    func testRefusesADropWithOnlyImageData() throws {
+        let well = iTermImageWell()
+        well.isEditable = true
+        let spy = Spy()
+        well.delegate = spy
+        let data = try XCTUnwrap(NSImage(contentsOf: try makeImage())?.tiffRepresentation)
+        let pasteboard = NSPasteboard(name: NSPasteboard.Name("iTermImageWellTests.\(UUID().uuidString)"))
+        defer { pasteboard.releaseGlobally() }
+        pasteboard.clearContents()
+        pasteboard.setData(data, forType: .tiff)
+        let drop = FakeDrop(pasteboard)
+        XCTAssertEqual(well.draggingEntered(drop), [])
+        XCTAssertFalse(well.prepareForDragOperation(drop))
+        XCTAssertNil(well.image)
+        XCTAssertEqual(spy.dropped, [])
+    }
+
+    /// Delete, cut and paste don't change the picture, which shows what's stored.
+    func testEditingDoesNotChangeThePicture() throws {
+        let well = iTermImageWell()
+        well.isEditable = true
+        let image = try XCTUnwrap(NSImage(contentsOf: try makeImage()))
+        well.image = image
+        for action in ["delete:", "cut:", "paste:"] {
+            let selector = NSSelectorFromString(action)
+            well.perform(selector, with: nil)
+            XCTAssertTrue(well.image === image, action)
+            let item = NSMenuItem(title: action, action: selector, keyEquivalent: "")
+            XCTAssertFalse(well.validateMenuItem(item), action)
+        }
+    }
+
     /// The new Settings window's background image preview takes drops, as the classic window's
     /// does, though it's made in code (never awoken from a nib).
     func testBackgroundImagePreviewTakesDrops() {

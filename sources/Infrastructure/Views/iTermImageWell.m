@@ -89,6 +89,11 @@
     if (_acceptsFolders && [self draggedFolderURL:sender] != nil) {
         return NSDragOperationCopy;
     }
+    if (![self hasFileURL:sender]) {
+        // Image data alone (or a file promise) would change the picture with no file for the
+        // delegate to store.
+        return NSDragOperationNone;
+    }
     return [super draggingEntered:sender];
 }
 
@@ -96,7 +101,37 @@
     if (_acceptsFolders && [self draggedFolderURL:sender] != nil) {
         return YES;
     }
+    if (![self hasFileURL:sender]) {
+        return NO;
+    }
     return [super prepareForDragOperation:sender];
+}
+
+- (BOOL)hasFileURL:(id<NSDraggingInfo>)draggingInfo {
+    return [[draggingInfo draggingPasteboard] canReadObjectForClasses:@[[NSURL class]]
+                                                              options:@{ NSPasteboardURLReadingFileURLsOnlyKey: @YES }];
+}
+
+#pragma mark - Editing
+
+// The picture shows what the delegate stored, so it isn't edited in place: an editable image
+// view would otherwise clear or replace it with no file for the delegate to store.
+
+- (void)delete:(id)sender {
+}
+
+- (void)cut:(id)sender {
+}
+
+- (void)paste:(id)sender {
+}
+
+- (BOOL)validateMenuItem:(NSMenuItem *)menuItem {
+    const SEL action = menuItem.action;
+    if (action == @selector(delete:) || action == @selector(cut:) || action == @selector(paste:)) {
+        return NO;
+    }
+    return [self respondsToSelector:action];
 }
 
 - (BOOL)performDragOperation:(id<NSDraggingInfo>)draggingInfo {
