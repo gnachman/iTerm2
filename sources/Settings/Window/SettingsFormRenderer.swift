@@ -2218,8 +2218,10 @@ final class SettingsFormTextField: NSTextField, NSTextFieldDelegate {
     // MARK: Resetting to the default
 
     /// The field editor's context menu (it asks the field, its delegate), with “Reset to …”
-    /// first when the field holds something other than its default.
-    @objc func textView(_ textView: NSTextView, menu: NSMenu, for event: NSEvent, at charIndex: Int) -> NSMenu? {
+    /// first when the field holds something other than its default. The selector is spelled
+    /// out: the field doesn't adopt NSTextViewDelegate, so Swift wouldn't name it as AppKit asks.
+    @objc(textView:menu:forEvent:atIndex:)
+    func textView(_ textView: NSTextView, menu: NSMenu, for event: NSEvent, at charIndex: Int) -> NSMenu? {
         guard let offer = resetToDefault?() else {
             return menu
         }

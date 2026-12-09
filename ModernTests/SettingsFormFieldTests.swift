@@ -88,6 +88,8 @@ final class SettingsFormFieldTests: XCTestCase {
         let (window, form) = render(ProfilesGeneralPage(), context)
         defer { window.close() }
         let field = try XCTUnwrap(form.control(for: badge) as? SettingsFormTextField)
+        // The field editor asks its delegate (the field) by this selector.
+        XCTAssertTrue(field.responds(to: NSSelectorFromString("textView:menu:forEvent:atIndex:")))
         let event = try XCTUnwrap(NSEvent.mouseEvent(with: .rightMouseDown, location: .zero, modifierFlags: [],
                                                      timestamp: 0, windowNumber: window.windowNumber, context: nil,
                                                      eventNumber: 0, clickCount: 1, pressure: 1))
