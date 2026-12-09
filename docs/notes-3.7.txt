@@ -260,6 +260,13 @@ Bug Fixes:
   occasionally crash the tmux server, ending
   all of its sessions. This affected tmux 3.6
   and earlier. Fixed.
+- With the advanced setting to set
+  ITERM2_COOKIE on, it2 stopped working in a
+  session after the first API client there used
+  the cookie, so the Claude Code Integration
+  showed agents as idle while they worked. it2
+  now gets a fresh cookie when iTerm2 refuses
+  the one it inherited.
 - “it2 window new --command” ignored the
   command and opened the profile’s usual shell.
   Fixed.
