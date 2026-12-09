@@ -30,17 +30,20 @@ struct SettingsSearchDocument {
 }
 
 enum SettingsSearchIndex {
-    /// Every page's documents, in the tree's order.
-    static func entries(in tree: [SettingsCategory]) -> [SettingsSearchEntry] {
+    /// Every page's documents, in the tree's order. `editingSession` is whether the tree is
+    /// Edit Session's: its controls hidden while editing a session are left out, and otherwise
+    /// those shown only then are.
+    static func entries(in tree: [SettingsCategory], editingSession: Bool = false) -> [SettingsSearchEntry] {
         let context = SettingsSearchContext()
         return tree.flatMap(\.pages).flatMap { location in
-            entries(on: location, context: context)
+            entries(on: location, context: context, editingSession: editingSession)
         }
     }
 
     /// One page's documents.
     static func entries(on location: SettingsCategory.Location,
-                        context: SettingsNodeContext) -> [SettingsSearchEntry] {
+                        context: SettingsNodeContext,
+                        editingSession: Bool = false) -> [SettingsSearchEntry] {
         let page = location.page.init()
         let pageTypes = profileTypes(for: location.visibleCondition)
         var result = [SettingsSearchEntry]()
@@ -49,6 +52,10 @@ enum SettingsSearchIndex {
         page.define().walk { visit in
             if case .row(let label, _) = visit.node.kind, case .text(let help)? = visit.node.help?.content {
                 rowHelp[label.string] = String(localized: help)
+            }
+            if let visible = visit.visibleCondition,
+               editingSession ? visible.excludesEditingCurrentSession : visible.requiresEditingCurrentSession {
+                return
             }
             let help = visit.rowLabel.flatMap { rowHelp[$0.string] }
             // Where it is (the page and the sections it's in) finds it too, as a control's short

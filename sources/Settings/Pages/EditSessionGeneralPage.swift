@@ -112,7 +112,8 @@ final class EditSessionGeneralPage: SettingsPage {
                      .custom(id: "session.titleComponents",
                              edits: [Self.titleComponents, SettingReference(ProfileKey<[Any]>.titleFunction)]) { _ in
                          TitleComponentsPopUpButton()
-                     }),
+                     }
+                     .searchKeywords(ProfilesGeneralPage.titleComponentsSearchKeywords)),
                 .row(LocalizedStringResource("Settings.EditSession.General.TabTitle",
                                              defaultValue: "Tab Title:",
                                              comment: "Label for the session's tab's title in the Edit Session window"),

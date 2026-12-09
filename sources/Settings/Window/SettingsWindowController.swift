@@ -101,7 +101,7 @@ final class SettingsWindowController: NSWindowController {
     /// Session panel is.
     var didClose: (() -> Void)?
 
-    /// `search` finds settings; by default, in the classic window's index. Edit Session has no
+    /// `search` finds settings; by default, in the tree's pages. Edit Session has no
     /// profile list: `edit(profileGuid:selectGeneral:)` says which profile it edits.
     init(tree: [SettingsCategory], kind: Kind = .settings, persistent: Bool = true,
          search: SettingsSearching? = nil, profileModel: ProfileModel = ProfileModel.sharedInstance()) {
@@ -120,8 +120,7 @@ final class SettingsWindowController: NSWindowController {
         case .settings:
             sidebar.search = search ?? PagesSettingsSearch(tree: tree, profileTypes: profileTypes)
         case .editSession:
-            sidebar.search = search ?? EditSessionSettingsSearch(
-                PagesSettingsSearch(tree: SettingsNavigation.tree, profileTypes: profileTypes))
+            sidebar.search = search ?? PagesSettingsSearch(tree: tree, editingSession: true, profileTypes: profileTypes)
         }
         let height = Self.defaultHeight
         let contentWidth = Self.contentWidth(kind)

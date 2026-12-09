@@ -49,6 +49,18 @@ final class SettingsSearchTests: XCTestCase {
                        ["profiles", ProfilesWindowPage.identifier])
     }
 
+    /// A control shown only while editing a session (Profiles › Session's snippets filter) isn't
+    /// in Settings' index, where the search engine could pick it over the shown one (one per
+    /// identifier); it is in Edit Session's.
+    func testSettingsLeavesOutControlsShownOnlyInEditSession() {
+        let key = "Snippets Filter"
+        let settings = SettingsSearchIndex.entries(in: SettingsNavigation.tree).filter { $0.document.identifier == key }
+        XCTAssertEqual(settings.map { $0.location.identifierPath }, [["profiles", "profiles.general"]])
+        let editSession = SettingsSearchIndex.entries(in: SettingsNavigation.editSessionTree, editingSession: true)
+            .filter { $0.document.identifier == key }
+        XCTAssertEqual(editSession.map { $0.location.identifierPath }, [[ProfilesSessionPage.identifier]])
+    }
+
     /// Settings shown only for some types of profile are found only for them.
     func testOnlyTheProfileTypesSettingsAreFound() throws {
         var types = ProfileType.terminal

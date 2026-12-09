@@ -219,51 +219,50 @@ final class SettingsEditSessionTests: XCTestCase, iTermObject {
         XCTAssertFalse(R.editSessionIsLoaded(newWindowMade: false, usesNewWindow: false, classicShown: false, classicLoaded: false))
     }
 
-    /// Search finds settings under Profiles, where they are in Edit Session, but not Profiles ›
-    /// General's (most aren't on the session's General page) or anything outside Profiles.
-    func testSearchFindsOnlyProfileSettings() {
-        let base = StubSearch()
-        base.results = [
-            SettingsSearchResult(title: "Colors", identifierPath: ["profiles", "profiles.colors"], key: "Use Tab Color"),
-            SettingsSearchResult(title: "Command", identifierPath: ["profiles", "profiles.general"], key: "Command"),
-            SettingsSearchResult(title: "Panes", identifierPath: ["appearance", AppearancePanesPage.identifier], key: "x"),
-            SettingsSearchResult(title: "Bindings", identifierPath: ["profiles", "profiles.keyBindings"], key: "y"),
-            SettingsSearchResult(title: "Nowhere", identifierPath: ["profiles"], key: "z"),
-        ]
-        let search = EditSessionSettingsSearch(base)
-        XCTAssertEqual(search.results(for: "").map(\.identifierPath),
-                       [["profiles.colors"], ["profiles.keyBindings"]])
+    /// Edit Session's search, as its window makes it: its own pages, indexed for editing a session.
+    private static let editSessionSearch = PagesSettingsSearch(tree: SettingsNavigation.editSessionTree,
+                                                               editingSession: true,
+                                                               profileTypes: { .all })
+
+    /// Search finds settings on Edit Session's pages, where they are in its sidebar, and nothing
+    /// outside it (such as Appearance, or Profiles › General).
+    func testSearchFindsOnlyEditSessionPages() {
+        let places = Set(SettingsNavigation.editSessionTree.map(\.identifier))
+        for query in ["color", "tab", "window", "command"] {
+            let results = Self.editSessionSearch.results(for: query)
+            XCTAssertFalse(results.isEmpty, query)
+            for result in results {
+                XCTAssertEqual(result.identifierPath.count, 1, "\(query): \(result)")
+                XCTAssertTrue(places.contains(result.identifierPath[0]), "\(query): \(result)")
+            }
+        }
     }
 
     /// A setting on Edit Session's own General page goes there, with its control highlighted,
     /// though Profiles › General isn't in Edit Session.
     func testSearchFindsTheSessionsGeneralPage() {
-        let base = StubSearch()
-        base.results = [
-            SettingsSearchResult(title: "Badge", identifierPath: ["profiles", "profiles.general"], key: KEY_BADGE_FORMAT),
-            SettingsSearchResult(title: "Session Title", identifierPath: ["profiles", "profiles.general"],
-                                 key: SettingReference(ProfileKey<Int>.titleComponents).name),
-        ]
-        let results = EditSessionSettingsSearch(base).results(for: "")
-        XCTAssertEqual(results.map(\.identifierPath), [[EditSessionGeneralPage.identifier], [EditSessionGeneralPage.identifier]])
-        XCTAssertEqual(results.map(\.bindingIdentifier),
-                       [SettingsBinding.setting(SettingReference(ProfileKey<String>.badgeText)).identifier, "session.titleComponents"])
+        let general = [EditSessionGeneralPage.identifier]
+        let title = Self.editSessionSearch.results(for: "foreground job")
+        XCTAssertTrue(title.contains { $0.identifierPath == general && $0.bindingIdentifier == "session.titleComponents" },
+                      "\(title)")
+        let badge = Self.editSessionSearch.results(for: "badge")
+        XCTAssertTrue(badge.contains {
+            $0.identifierPath == general &&
+                $0.bindingIdentifier == SettingsBinding.setting(SettingReference(ProfileKey<String>.badgeText)).identifier
+        }, "\(badge)")
+        // Only Edit Session has it.
+        let prevent = Self.editSessionSearch.results(for: "prevent automatic profile switching")
+        XCTAssertTrue(prevent.contains { $0.identifierPath == general }, "\(prevent)")
     }
 
     /// A setting whose control Edit Session hides isn't a result there.
     func testSearchLeavesOutSettingsHiddenInEditSession() {
-        let base = StubSearch()
-        base.results = [
-            SettingsSearchResult(title: "Buffer input by default", identifierPath: ["profiles", ProfilesSessionPage.identifier],
-                                 key: SettingReference(ProfileKey<Bool>.bufferInputByDefault).name),
-        ]
-        XCTAssertEqual(EditSessionSettingsSearch(base).results(for: "").map(\.identifierPath), [])
-    }
-
-    /// The profile list beside Edit Session's General page only depends on the custom command:
-    /// it isn't the command's control.
-    func testSearchDoesNotTakeTheProfileChooserForTheCommand() {
-        XCTAssertNil(EditSessionSettingsSearch.entries[SettingReference(ProfileKey<String>.customCommand).name])
+        let buffer = SettingReference(ProfileKey<Bool>.bufferInputByDefault).name
+        XCTAssertFalse(Self.editSessionSearch.results(for: "buffer input").contains { $0.key == buffer })
+        // Its section is hidden, though the control has no row of its own.
+        XCTAssertFalse(Self.editSessionSearch.results(for: "environment for new sessions").contains {
+            $0.bindingIdentifier == "terminal.locale"
+        })
     }
 
     /// Top-level places have icons, as in Settings.

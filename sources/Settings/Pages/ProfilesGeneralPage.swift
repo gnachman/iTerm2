@@ -51,6 +51,19 @@ final class ProfilesGeneralPage: SettingsPage {
                                        edits: [SettingReference(scope: .global, name: kPreferenceKeyAddBonjourHostsToProfiles)])]
     }
 
+    /// Other words for the title components menu, which Edit Session’s General page has too.
+    static let titleComponentsSearchKeywords: [LocalizedStringResource] = [
+        LocalizedStringResource("Settings.Search.Profiles.TitleComponents", defaultValue: "Components", comment: "Other words for what a session’s title shows (Settings › Profiles › General › Title) that find it in Settings search. Not shown."),
+        LocalizedStringResource("Settings.Search.Profiles.TitleSessionName", defaultValue: "Session Name", comment: "Something a session’s title can show (Settings › Profiles › General › Title), so that Settings search finds the setting by it. Not shown."),
+        LocalizedStringResource("Settings.Search.Profiles.TitleForegroundJob", defaultValue: "Foreground Job", comment: "Something a session’s title can show (Settings › Profiles › General › Title), so that Settings search finds the setting by it. Not shown."),
+        LocalizedStringResource("Settings.Search.Profiles.TitleJobNameWithArguments", defaultValue: "Job Name with Arguments", comment: "Something a session’s title can show (Settings › Profiles › General › Title), so that Settings search finds the setting by it. Not shown."),
+        LocalizedStringResource("Settings.Search.Profiles.TitleColumnsRows", defaultValue: "Columns × Rows", comment: "Something a session’s title can show (Settings › Profiles › General › Title), so that Settings search finds the setting by it. Not shown."),
+        LocalizedStringResource("Settings.Search.Profiles.TitleHost", defaultValue: "Host", comment: "Something a session’s title can show (Settings › Profiles › General › Title), so that Settings search finds the setting by it. Not shown."),
+        LocalizedStringResource("Settings.Search.Profiles.TitleUser", defaultValue: "User", comment: "Something a session’s title can show (Settings › Profiles › General › Title), so that Settings search finds the setting by it. Not shown."),
+        LocalizedStringResource("Settings.Search.Profiles.TitlePWD", defaultValue: "PWD", comment: "Something a session’s title can show (Settings › Profiles › General › Title), so that Settings search finds the setting by it. PWD is the current directory. Not shown."),
+        LocalizedStringResource("Settings.Search.Profiles.TitleTTY", defaultValue: "TTY", comment: "Something a session’s title can show (Settings › Profiles › General › Title), so that Settings search finds the setting by it. TTY is the terminal device. Not shown."),
+    ]
+
     func define() -> [SettingsNode] {
         [identity, appearance, command.visible(when: .profileType(.terminal)), urlSchemes]
     }
@@ -176,17 +189,7 @@ final class ProfilesGeneralPage: SettingsPage {
                                      SettingReference(ProfileKey<[Any]>.titleFunction)]) { _ in
                          TitleComponentsPopUpButton()
                      }
-                     .searchKeywords([
-                         LocalizedStringResource("Settings.Search.Profiles.TitleComponents", defaultValue: "Components", comment: "Other words for what a session’s title shows (Settings › Profiles › General › Title) that find it in Settings search. Not shown."),
-                         LocalizedStringResource("Settings.Search.Profiles.TitleSessionName", defaultValue: "Session Name", comment: "Something a session’s title can show (Settings › Profiles › General › Title), so that Settings search finds the setting by it. Not shown."),
-                         LocalizedStringResource("Settings.Search.Profiles.TitleForegroundJob", defaultValue: "Foreground Job", comment: "Something a session’s title can show (Settings › Profiles › General › Title), so that Settings search finds the setting by it. Not shown."),
-                         LocalizedStringResource("Settings.Search.Profiles.TitleJobNameWithArguments", defaultValue: "Job Name with Arguments", comment: "Something a session’s title can show (Settings › Profiles › General › Title), so that Settings search finds the setting by it. Not shown."),
-                         LocalizedStringResource("Settings.Search.Profiles.TitleColumnsRows", defaultValue: "Columns × Rows", comment: "Something a session’s title can show (Settings › Profiles › General › Title), so that Settings search finds the setting by it. Not shown."),
-                         LocalizedStringResource("Settings.Search.Profiles.TitleHost", defaultValue: "Host", comment: "Something a session’s title can show (Settings › Profiles › General › Title), so that Settings search finds the setting by it. Not shown."),
-                         LocalizedStringResource("Settings.Search.Profiles.TitleUser", defaultValue: "User", comment: "Something a session’s title can show (Settings › Profiles › General › Title), so that Settings search finds the setting by it. Not shown."),
-                         LocalizedStringResource("Settings.Search.Profiles.TitlePWD", defaultValue: "PWD", comment: "Something a session’s title can show (Settings › Profiles › General › Title), so that Settings search finds the setting by it. PWD is the current directory. Not shown."),
-                         LocalizedStringResource("Settings.Search.Profiles.TitleTTY", defaultValue: "TTY", comment: "Something a session’s title can show (Settings › Profiles › General › Title), so that Settings search finds the setting by it. TTY is the terminal device. Not shown."),
-                     ]))
+                     .searchKeywords(Self.titleComponentsSearchKeywords))
                      .help(LocalizedStringResource("Settings.Profiles.General.TitleHelp",
                                                    defaultValue: "Choose what a session’s title shows: its name, the running job, the working directory, and more, or a title of your own made by a function.",
                                                    comment: "Help for the title components menu"),

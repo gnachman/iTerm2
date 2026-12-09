@@ -281,6 +281,21 @@ extension SettingsCondition: CustomStringConvertible {
 }
 
 extension SettingsCondition {
+    /// Whether this can hold only while editing a session (Edit Session): it requires
+    /// .editingCurrentSession.
+    var requiresEditingCurrentSession: Bool {
+        switch self {
+        case .editingCurrentSession:
+            return true
+        case .all(let conditions):
+            return conditions.contains { $0.requiresEditingCurrentSession }
+        case .any(let conditions):
+            return !conditions.isEmpty && conditions.allSatisfy { $0.requiresEditingCurrentSession }
+        default:
+            return false
+        }
+    }
+
     /// Whether this can't hold while editing a session (Edit Session), whatever the settings
     /// are: it requires not editing one.
     var excludesEditingCurrentSession: Bool {
