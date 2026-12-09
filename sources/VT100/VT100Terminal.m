@@ -239,6 +239,10 @@ typedef struct {
 
     NSNumber *_currentLiteral;
     iTermEmulationLevel _vtLevel;
+    // The highest level the terminal type allows. DECSCL changes _vtLevel but not this, so a
+    // program that lowered the level can raise it again, as in xterm, where DECSCL is checked
+    // against the configured terminal id rather than the current level.
+    iTermEmulationLevel _maxVTLevel;
     // Each screen's flags when its key reporting mode stack is empty. The kitty keyboard
     // protocol requires the main and alternate screens to have independent state. Issue 13204.
     VT100TerminalKeyReportingFlags _mainKeyReportingFlags;
@@ -296,6 +300,7 @@ static const int kMaxScreenRows = 4096;
         _savedColors = [[VT100SavedColors alloc] init];
         _xtsavedModes = [[NSMutableDictionary alloc] init];
         _vtLevel = iTermEmulationLevel500;
+        _maxVTLevel = iTermEmulationLevel500;
         [self updateDefaultChar];
     }
     return self;
@@ -343,6 +348,7 @@ static const int kMaxScreenRows = 4096;
     } else {
         _vtLevel = iTermEmulationLevel500;
     }
+    _maxVTLevel = _vtLevel;
     _output.emulationLevel = _vtLevel;
     RLog(@"Set emulation level to %@ based on termtype %@", @(_vtLevel), termtype);
     self.isAnsi = [_termType rangeOfString:@"ANSI"
@@ -2419,7 +2425,7 @@ static BOOL VT100TokenIsTmux(VT100Token *token) {
             }
             break;
         case VT100CSI_DECSCL:
-            if (_vtLevel >= iTermEmulationLevel200) {
+            if (_maxVTLevel >= iTermEmulationLevel200) {
                 [self executeSetConformanceLevel:token.csi->p[0]];
             } else {
                 RLog(@"vtlevel %@ denied", @(_vtLevel));

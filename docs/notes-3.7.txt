@@ -1196,3 +1196,8 @@ Bug Fixes:
 - In those reports, a 24-bit color named
   color space 1, which is not a valid color
   space. It is now left empty, as in xterm.
+- After a program set VT100 conformance
+  (CSI 61 " p), it could not set a higher level
+  again, so later features such as reading the
+  screen's checksum stopped answering until the
+  terminal was reset.
