@@ -77,6 +77,11 @@ final class SettingsFormFieldTests: XCTestCase {
         XCTAssertFalse(isBold(right))
         try press([])
         XCTAssertFalse(isBold(left))
+        // A key released in another app isn't seen: leaving iTerm2 makes the title regular.
+        try press([.control, .leftControl])
+        XCTAssertTrue(isBold(left))
+        NotificationCenter.default.post(name: NSApplication.didResignActiveNotification, object: NSApp)
+        XCTAssertFalse(isBold(left))
     }
 
     /// A text field's context menu offers to reset it to its default when it holds something

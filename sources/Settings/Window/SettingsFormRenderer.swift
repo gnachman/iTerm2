@@ -94,6 +94,16 @@ final class SettingsForm {
 }
 
 /// One control in the form, with the title that goes with it.
+/// Owns a row title's subscriptions to modifier key and app activation changes, ending them
+/// when it's freed with its item.
+final class SettingsFormModifierSubscription: NSObject {
+    var observers = [NSObjectProtocol]()
+
+    deinit {
+        observers.forEach { NotificationCenter.default.removeObserver($0) }
+    }
+}
+
 final class SettingsFormItem {
     let visit: SettingsNodeVisit
     let control: NSView
@@ -113,7 +123,7 @@ final class SettingsFormItem {
     /// disabled.
     fileprivate var secondaryLabels = [NSTextField]()
     /// Owns the subscription that makes the title bold while a modifier key is pressed.
-    fileprivate var modifierSubscription: NSObject?
+    fileprivate var modifierSubscription: SettingsFormModifierSubscription?
     private(set) var isVisible = true
     private(set) var isEnabled = true
 
@@ -1693,7 +1703,9 @@ private struct Builder {
         return sliderItem
     }
 
-    /// Makes a row's title bold while its modifier key is pressed.
+    /// Makes a row's title bold while its modifier key is pressed. A key released while
+    /// another app is active isn't seen, so the title is regular while iTerm2 isn't active and
+    /// shows the keys held when it becomes active again.
     private func boldTitle(_ title: NSTextField, of item: SettingsFormItem,
                            whilePressed isPressed: @escaping (NSEvent.ModifierFlags) -> Bool) {
         let regular = title.font ?? .systemFont(ofSize: NSFont.systemFontSize)
@@ -1702,11 +1714,21 @@ private struct Builder {
             title?.font = isPressed(flags) ? bold : regular
         }
         update(NSEvent.modifierFlags)
-        let owner = NSObject()
-        iTermFlagsChangedNotification.subscribe(owner) { notification in
+        let subscription = SettingsFormModifierSubscription()
+        iTermFlagsChangedNotification.subscribe(subscription) { notification in
             update(notification.event.modifierFlags)
         }
-        item.modifierSubscription = owner
+        subscription.observers = [
+            NotificationCenter.default.addObserver(forName: NSApplication.didResignActiveNotification,
+                                                   object: nil, queue: .main) { _ in
+                update([])
+            },
+            NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification,
+                                                   object: nil, queue: .main) { _ in
+                update(NSEvent.modifierFlags)
+            },
+        ]
+        item.modifierSubscription = subscription
     }
 
     /// A right-click on a field holding a stored setting offers to reset it to its default when
