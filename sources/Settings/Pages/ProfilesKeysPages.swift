@@ -83,10 +83,9 @@ final class ProfilesModifierKeysPage: SettingsPage {
                     .searchKeywords([
                         LocalizedStringResource("Settings.Search.Keys.OptionChangeableToolTip", defaultValue: "When enabled, apps can cause this option key to send Esc+ using DECSET 1036. Note that on some external keyboards left and right option keys are swapped.", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
                     ])
-                    // Both say “Apps can change this”; VoiceOver says which key.
-                    .onBuild { view, _ in
-                        view.setAccessibilityLabel(String(localized: changeableName))
-                    },
+                    // Both say “Apps can change this”; VoiceOver and the setting pickers say
+                    // which key.
+                    .accessibilityName(changeableName),
              ]))
     }
 
@@ -281,6 +280,10 @@ final class ProfilesHotkeyPage: SettingsPage {
                                                       defaultValue: "Double-tap key:",
                                                       comment: "Checkbox, followed by a menu of modifier keys: double-tapping that key shows and hides this profile's window"),
                               .hotKeyActivatedByModifier)
+                        // Not offered to Toggle Setting, which changes settings through the
+                        // classic window (whose hotkey sheet has these, out of its reach), or to
+                        // Set Profile Setting: a session's own profile has no hotkey window.
+                        .hiddenFromActions()
                         .inlineRefinement(
                             .popup(.hotKeyModifierActivation, [
                                 // Localization unneeded: the keys' symbols and names, as on the keyboard.
@@ -298,11 +301,15 @@ final class ProfilesHotkeyPage: SettingsPage {
                                                       defaultValue: "Pin hotkey window (stays open on loss of keyboard focus)",
                                                       comment: "Checkbox: the hotkey window stays open when another app or window becomes active"),
                               .hotKeyWindowAutoHides, inverted: true)
+                        // Not offered to actions (see Double-tap key).
+                        .hiddenFromActions()
                         .refinedBy(enabledWhen: .setting(.hotKeyWindowAutoHides, .isOn), [
                             .checkbox(LocalizedStringResource("Settings.Profiles.Hotkey.Reopen",
                                                               defaultValue: "Automatically reopen on app reactivation",
                                                               comment: "Checkbox: a hotkey window that hid when another app became active shows again when iTerm2 becomes active"),
                                       .hotKeyWindowReopensOnActivation)
+                                // Not offered to actions (see Double-tap key).
+                                .hiddenFromActions()
                                 .toolTip(LocalizedStringResource("Settings.Profiles.Hotkey.ReopenToolTip",
                                                                  defaultValue: "Note: the window is reopened only if it was closed because another app became active.",
                                                                  comment: "Tooltip of the checkbox that reopens the hotkey window when iTerm2 becomes active")),
@@ -310,11 +317,15 @@ final class ProfilesHotkeyPage: SettingsPage {
                     .checkbox(LocalizedStringResource("Settings.Profiles.Hotkey.Animate",
                                                       defaultValue: "Animate showing and hiding",
                                                       comment: "Checkbox: the hotkey window slides or fades in and out"),
-                              .hotKeyWindowAnimates),
+                              .hotKeyWindowAnimates)
+                        // Not offered to actions (see Double-tap key).
+                        .hiddenFromActions(),
                     .checkbox(LocalizedStringResource("Settings.Profiles.Hotkey.Floats",
                                                       defaultValue: "Floating window",
                                                       comment: "Checkbox: the hotkey window stays above other windows"),
                               .hotKeyWindowFloats)
+                        // Not offered to actions (see Double-tap key).
+                        .hiddenFromActions()
                         .toolTip(LocalizedStringResource("Settings.Profiles.Hotkey.FloatsToolTip",
                                                          defaultValue: "Floating windows overlap other windows and the dock, and other apps’ Full Screen windows (if the Hotkey Window’s Space is set to All Spaces).",
                                                          comment: "Tooltip of the floating hotkey window checkbox")),

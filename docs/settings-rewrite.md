@@ -525,8 +525,9 @@ exist before the first conversion.
   - `ModernTests/SettingsRouterUsageTests.swift` fails if code outside SettingsRouter.swift and
     PreferencePanel.m shows the classic window directly or holds it in a variable (regexes over
     sources/, bracket and dot syntax, Swift). Legitimate non-showing uses carry
-    `// settings-router-ok: <reason>` on the line (now only ProfileBoolSettingCatalog and
-    PTYSession toggleSettingWithKey, both replaced in phase 6). A second test
+    `// settings-router-ok: <reason>` on the line (now only PTYSession toggleSettingWithKey,
+    replaced in phase 6; ProfileBoolSettingCatalog and SettingPopupView read the pages through
+    SettingsToggleCatalog since 2026-12-08). A second test
     checks the patterns against the old call-site spellings.
   - Review round 1: confirmed every call site is behavior-identical; hardened the usage test;
     corrected group B above. Round 2: patterns also catch a declaration and assignment on

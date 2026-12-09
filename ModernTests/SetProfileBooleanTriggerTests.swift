@@ -3,8 +3,8 @@
 //  ModernTests
 //
 //  Tests that SetProfileBooleanTrigger.description is safe to call off the main thread (it is
-//  invoked from a DLog on the trigger mutation queue), i.e. it does not read main-thread-only
-//  AppKit via ProfileBoolSettingCatalog/PreferencePanel.allSettings() (F14).
+//  invoked from a DLog on the trigger mutation queue), i.e. it does not build
+//  ProfileBoolSettingCatalog there, which defines the Settings pages on the main thread (F14).
 //
 
 import XCTest
@@ -23,7 +23,7 @@ final class SetProfileBooleanTriggerTests: XCTestCase {
     }
 
     // F14: off the main thread, description must fall back to the raw key rather than building the
-    // catalog (which reads AppKit). The raw key "Prevent Sleep" is readable enough for a log line.
+    // catalog (which is main-thread only). The raw key "Prevent Sleep" is readable enough for a log line.
     func testDescriptionOffMainThreadUsesRawKeyAndDoesNotTouchAppKit() {
         guard let trigger = makeTrigger(key: "Prevent Sleep", on: true) else {
             XCTFail("could not create trigger")

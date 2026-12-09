@@ -1,0 +1,148 @@
+//
+//  SettingsToggleCatalogTests.swift
+//  ModernTests
+//
+//  The checkboxes actions may turn on and off (SettingsToggleCatalog: the Toggle Setting key
+//  action's picker and the Set Profile Setting trigger's) come from the new Settings window's
+//  pages, and are the ones the classic window offered.
+//
+
+import XCTest
+@testable import iTerm2SharedARC
+
+final class SettingsToggleCatalogTests: XCTestCase {
+    private struct Toggle: Hashable, CustomStringConvertible {
+        var key: String
+        var isProfile: Bool
+
+        var description: String {
+            "\(isProfile ? "profile" : "global") \(key)"
+        }
+    }
+
+    /// The classic window's offerings, as SettingPopupView and ProfileBoolSettingCatalog made
+    /// them from its controls.
+    /// The classic window's offerings, and whether each checkbox was inverted.
+    private static func classicToggles() -> [Toggle: Bool] {
+        SettingsTestPanel.withPanel(profileModel: SettingsTestPanel.makeProfileModel()) { panel in
+            var result = [Toggle: Bool]()
+            for setting in panel.allSettings() {
+                guard setting.info.type == .checkbox || setting.info.type == .invertedCheckbox,
+                      let key = setting.info.key,
+                      let button = setting.info.control as? NSButton,
+                      !button.hiddenFromActions else {
+                    continue
+                }
+                result[Toggle(key: key, isProfile: setting.isProfile)] = setting.info.type == .invertedCheckbox
+            }
+            return result
+        }
+    }
+
+    /// Classic offerings the new window rightly doesn't have, and why.
+    private static let notOffered: [String: String] = [
+        "PhonyOpenTmuxWindowsAsTabsInAttachingWindow": "Not a stored setting, so toggling it did nothing (toggleSetting: needs a default value)",
+        "ProfilesSessionPreferencesViewControllerPhonyShortLivedSessionsKey": "Not a stored setting, so toggling it did nothing (toggleProfileSetting: needs a default value)",
+        "OpenArrangementAtStartup": "Part of a menu in the new window (Window restoration policy), not a checkbox",
+        "Unicode Version": "A number (the version), shown in the new window as a checkbox with a value of its own",
+    ]
+
+    /// New offerings the classic window didn't have, and why.
+    private static let newlyOffered: [String: String] = [
+        "disableMetalInLowPowerMode": "In the classic window's Advanced GPU sheet, which its list left out; it can toggle them",
+        "disableMetalWhenUnplugged": "In the classic window's Advanced GPU sheet, which its list left out; it can toggle them",
+        "preferIntegratedGPU": "In the classic window's Advanced GPU sheet, which its list left out; it can toggle them",
+        "Send Alerts To Companion": "In the classic window's Filter Alerts popover, which its list left out; it can toggle them",
+        "Send Bell Alert": "In the classic window's Filter Alerts popover, which its list left out; it can toggle them",
+        "Send Idle Alert": "In the classic window's Filter Alerts popover, which its list left out; it can toggle them",
+        "Send New Output Alert": "In the classic window's Filter Alerts popover, which its list left out; it can toggle them",
+        "Send Session Ended Alert": "In the classic window's Filter Alerts popover, which its list left out; it can toggle them",
+        "Send Terminal Generated Alerts": "In the classic window's Filter Alerts popover, which its list left out; it can toggle them",
+        "Suppress Alerts in Active Session": "In the classic window's Filter Alerts popover, which its list left out; it can toggle them",
+    ]
+
+    /// Checkboxes the new window says the other way around, and why.
+    private static let newlyInverted: [String: String] = [
+        "Disable Printing": "Said positively: “Sessions may initiate printing”",
+        "Disable Smcup Rmcup": "Said positively: “Sessions may save and restore the alternate screen”",
+    ]
+
+    func testOffersTheClassicWindowsCheckboxes() {
+        let classic = Self.classicToggles()
+        XCTAssertGreaterThan(classic.count, 50)
+        var new = [Toggle: Bool]()
+        for entry in SettingsToggleCatalog.entries() {
+            new[Toggle(key: entry.key, isProfile: entry.isProfile)] = entry.inverted
+        }
+        let missing = Set(classic.keys).subtracting(new.keys).filter { Self.notOffered[$0.key] == nil }
+        let extra = Set(new.keys).subtracting(classic.keys).filter { Self.newlyOffered[$0.key] == nil }
+        let inverted = Set(classic.keys).intersection(new.keys).filter {
+            classic[$0] != new[$0] && Self.newlyInverted[$0.key] == nil
+        }
+        XCTAssertEqual(missing.map(\.description).sorted(), [], "Offered by the classic window only")
+        XCTAssertEqual(extra.map(\.description).sorted(), [], "Offered by the new window only")
+        XCTAssertEqual(inverted.map(\.description).sorted(), [], "Inverted in one window only")
+    }
+
+    /// Each setting is offered once, named, with where it is.
+    func testEntriesAreNamedAndPlaced() {
+        let entries = SettingsToggleCatalog.entries()
+        let settings = entries.map { "\($0.isProfile) \($0.key)" }
+        XCTAssertEqual(settings.count, Set(settings).count)
+        for entry in entries {
+            XCTAssertFalse(entry.label.isEmpty, entry.key)
+            XCTAssertFalse(entry.pathComponents.isEmpty, entry.key)
+        }
+        // The two “Apps can change this” checkboxes say which option key.
+        let left = entries.first { $0.key == KEY_LEFT_OPTION_KEY_CHANGEABLE }
+        let right = entries.first { $0.key == KEY_RIGHT_OPTION_KEY_CHANGEABLE }
+        XCTAssertNotNil(left)
+        XCTAssertNotNil(right)
+        XCTAssertNotEqual(left?.label, right?.label)
+    }
+
+    /// The Set Profile Setting trigger offers plain profile checkboxes other than title reporting.
+    func testTriggerCatalog() {
+        let entries = ProfileBoolSettingCatalog.entries()
+        XCTAssertTrue(entries.contains { $0.key == "Prevent Sleep" })
+        XCTAssertFalse(entries.contains { $0.key == KEY_ALLOW_TITLE_REPORTING })
+        let inverted = Set(SettingsToggleCatalog.entries().filter(\.inverted).map(\.key))
+        XCTAssertFalse(inverted.isEmpty)
+        XCTAssertTrue(entries.allSatisfy { !inverted.contains($0.key) })
+        let global = Set(SettingsToggleCatalog.entries().filter { !$0.isProfile }.map(\.key))
+        XCTAssertTrue(entries.allSatisfy { !global.contains($0.key) })
+    }
+
+    /// A Toggle Setting action made when its setting had another name (as in the classic window)
+    /// still shows its setting in the picker.
+    func testPickerSelectsAnActionMadeUnderAnotherName() throws {
+        let entry = try XCTUnwrap(SettingsToggleCatalog.entries().first { $0.key == "Prevent Sleep" })
+        let old = iTermKeyBindingAction.toggleSettingParameter(forKey: entry.key, isProfile: true, label: "An old name")
+        let popup = SettingPopupView()
+        XCTAssertTrue(popup.select(identifier: old))
+        XCTAssertEqual(popup.selectedTitle, entry.label)
+        let selected = try XCTUnwrap(popup.selectedIdentifier)
+        let dict = try XCTUnwrap(try JSONSerialization.jsonObject(with: Data(selected.utf8)) as? [String: Any])
+        XCTAssertEqual(dict["key"] as? String, entry.key)
+        XCTAssertEqual((dict["isProfile"] as? NSNumber)?.boolValue, true)
+        // Another setting with the same key isn't it.
+        XCTAssertFalse(popup.select(identifier: iTermKeyBindingAction.toggleSettingParameter(forKey: entry.key,
+                                                                                               isProfile: false,
+                                                                                               label: entry.label)))
+    }
+
+    /// None of this loads or reads the classic window.
+    func testDoesNotUseTheClassicWindow() throws {
+        let sources = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("sources")
+        for path in ["Settings/Window/SettingsToggleCatalog.swift",
+                     "Settings/SettingPopupView.swift",
+                     "Triggers/ProfileBoolSettingCatalog.swift"] {
+            let text = try String(contentsOf: sources.appendingPathComponent(path), encoding: .utf8)
+            XCTAssertFalse(text.contains("PreferencePanel"), path)
+            XCTAssertFalse(text.contains("allSettings"), path)
+        }
+    }
+}

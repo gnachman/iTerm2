@@ -321,6 +321,9 @@ struct SettingsNode {
     /// refined checkbox being off nor the refined control's own conditions disable it.
     var independent = false
     var hiddenFromActions = false
+    /// What VoiceOver and the setting pickers call the control, where its title needs its
+    /// surroundings (two checkboxes titled “Apps can change this”).
+    var accessibilityName: SettingsText?
     var alphaAllowed = false
     var keepsSpaceWhenHidden = false
     var excludedFromBulkCopy = false
@@ -837,6 +840,9 @@ extension SettingsNode {
 
     /// Not offered by actions and triggers that toggle settings.
     func hiddenFromActions(_ value: Bool = true) -> Self { with { $0.hiddenFromActions = value } }
+
+    /// What VoiceOver and the setting pickers call the control, if not its title.
+    func accessibilityName(_ name: LocalizedStringResource) -> Self { with { $0.accessibilityName = .localized(name) } }
 
     /// A custom view shown beside a section's rows, at the right of its box, as tall as it needs
     /// (the rows take the rest of the width).

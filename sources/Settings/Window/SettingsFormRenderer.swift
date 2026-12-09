@@ -1075,8 +1075,8 @@ private struct Builder {
             bindExpression(of: bindable, to: setting, item: item)
         }
         item.control.toolTip = node.toolTip?.string
-        if let accessibilityLabel {
-            item.control.setAccessibilityLabel(accessibilityLabel)
+        if let name = node.accessibilityName?.string ?? accessibilityLabel {
+            item.control.setAccessibilityLabel(name)
         }
         item.control.setAccessibilityIdentifier(node.binding?.identifier ?? node.identifier)
         node.controlRef?.setView(item.control)

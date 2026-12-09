@@ -41,7 +41,10 @@ final class ProfilesTriggersPage: SettingsPage {
                 .checkbox(LocalizedStringResource("Settings.Profiles.Triggers.InterpolatedStrings",
                                                   defaultValue: "Use interpolated strings for parameters",
                                                   comment: "Checkbox: trigger parameters are interpolated strings (with \\(expressions))"),
-                          .triggersUseInterpolatedStrings),
+                          .triggersUseInterpolatedStrings)
+                    // Not offered to Toggle Setting, which changes settings through the classic
+                    // window (whose triggers editor has it, out of its reach).
+                    .hiddenFromActions(),
                 .checkbox(LocalizedStringResource("Settings.Profiles.Triggers.InteractiveApps",
                                                   defaultValue: "Enabled in interactive apps",
                                                   comment: "Checkbox: triggers also run while a full-screen app (like an editor) is running"),
