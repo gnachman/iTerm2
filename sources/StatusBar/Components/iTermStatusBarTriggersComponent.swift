@@ -10,7 +10,8 @@ import Foundation
 @objc(iTermTriggersDataSource)
 protocol TriggersDataSource {
     var numberOfTriggers: Int { get }
-    var triggerNames: [String] { get }
+    // Returns nil if the trigger is malformed, as one in a hand-written dynamic profile can be.
+    @objc(nameOfTriggerAtIndex:) func nameOfTrigger(index: Int) -> String?
     var enabledTriggerIndexes: NSIndexSet { get }
     @objc(toggleTriggerAtIndex:) func toggleTrigger(index: Int)
     @objc(addTrigger) func addTrigger()
@@ -89,11 +90,23 @@ class StatusBarTriggersComponent: iTermStatusBarTextComponent {
 
     private func openMenu(_ view: NSView) {
         guard let containingView = view.superview,
-              let enabledIndexes = dataSource?.enabledTriggerIndexes else {
+              let dataSource else {
             return
         }
+        let menu = makeMenu(dataSource: dataSource)
+        menu.popUp(positioning: menu.items.first!, at: NSPoint.zero, in: containingView)
+    }
+
+    func makeMenu(dataSource: TriggersDataSource) -> NSMenu {
+        let enabledIndexes = dataSource.enabledTriggerIndexes
         let menu = NSMenu()
-        for (index, triggerName) in (dataSource?.triggerNames ?? []).enumerated() {
+        for index in 0..<dataSource.numberOfTriggers {
+            // Skipping a trigger must not change the indexes of those after it, since the index is
+            // what says which trigger to toggle.
+            guard let triggerName = dataSource.nameOfTrigger(index: index) else {
+                DLog("Omit malformed trigger at index \(index)")
+                continue
+            }
             let item = NSMenuItem(title: triggerName, action: #selector(toggleTrigger(_:)), keyEquivalent: "")
             item.identifier = NSUserInterfaceItemIdentifier("\(index)")
             item.target = self
@@ -103,8 +116,7 @@ class StatusBarTriggersComponent: iTermStatusBarTextComponent {
         menu.addItem(NSMenuItem.separator())
         menu.addItem(NSMenuItem(title: String(localized: "StatusBarTriggers.AddTrigger", defaultValue: "Add Trigger…", comment: "Menu item to add a new trigger"), action: #selector(addTrigger(_:)), keyEquivalent: ""))
         menu.addItem(NSMenuItem(title: String(localized: "StatusBarTriggers.EditTriggers", defaultValue: "Edit Triggers…", comment: "Menu item to edit triggers"), action: #selector(editTriggers(_:)), keyEquivalent: ""))
-
-        menu.popUp(positioning: menu.items.first!, at: NSPoint.zero, in: containingView)
+        return menu
     }
 
     @objc(toggleTrigger:)
