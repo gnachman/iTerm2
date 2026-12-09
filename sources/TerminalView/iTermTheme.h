@@ -43,7 +43,7 @@ NS_ASSUME_NONNULL_BEGIN
 // shared tab bar already conveys the tab color; but when panes disagree the tab
 // bar can only show one color, so in that case the title bar is tinted with this
 // pane's own tab color instead.
-- (NSColor *)backgroundColorForDecorativeSubviewsInSessionWithTabColor:(NSColor *)tabColor
+- (NSColor *)backgroundColorForDecorativeSubviewsInSessionWithTabColor:(nullable NSColor *)tabColor
                                                    effectiveAppearance:(NSAppearance *)effectiveAppearance
                                                 sessionBackgroundColor:(NSColor *)sessionBackgroundColor
                                                       isFirstResponder:(BOOL)isFirstResponder
