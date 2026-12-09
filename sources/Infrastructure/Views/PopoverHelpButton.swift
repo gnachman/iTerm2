@@ -11,10 +11,18 @@ import AppKit
 @IBDesignable
 class PopoverHelpButton: NSButton {
     @IBInspectable var helpText: String = ""
+    /// Makes the text when the button is clicked, for text that's costly to make (such as one
+    /// naming a place in Settings, which may load the Settings window). Used instead of helpText.
+    private var makeHelpText: (() -> String)?
 
     @objc
-    init(helpText: String) {
+    convenience init(helpText: String) {
+        self.init(makeHelpText: nil)
         self.helpText = helpText
+    }
+
+    init(makeHelpText: (() -> String)?) {
+        self.makeHelpText = makeHelpText
         super.init(frame: .zero)
         bezelStyle = .helpButton
         setButtonType(.momentaryPushIn)
@@ -35,13 +43,17 @@ class PopoverHelpButton: NSButton {
         super.init(coder: coder)
     }
     
+    /// The text a click shows.
+    var currentHelpText: String {
+        makeHelpText?() ?? helpText
+    }
+
     @objc
     private func clicked(_ sender: Any?) {
     }
 
     override func sendAction(_ action: Selector?, to target: Any?) -> Bool {
-        // Call the existing help method
-        it_showWarning(withMarkdown: helpText)
+        it_showWarning(withMarkdown: currentHelpText)
         return super.sendAction(action, to: target)
     }
 }

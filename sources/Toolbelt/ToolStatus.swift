@@ -210,7 +210,8 @@ class ToolStatus: NSView {
         super.init(frame: frameRect)
 
         // Help button
-        helpButton = PopoverHelpButton(helpText: Self.helpMarkdown)
+        // Made when clicked: it names a place in Settings, and finding that may load the Settings window.
+        helpButton = PopoverHelpButton(makeHelpText: { Self.helpMarkdown })
         helpButton.controlSize = .small
         helpButton.sizeToFit()
         helpButton.autoresizingMask = [.minXMargin]
