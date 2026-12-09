@@ -167,7 +167,29 @@ final class SettingsSearchIndexTests: XCTestCase {
     /// setting, the same name), for the same types of profile, with every word that finds it.
     /// The new window's names may differ (it names some settings better); the classic names'
     /// words are then among the new one's keywords.
+    /// The installed bell sounds, once the Sounds folders have been scanned (both windows' bell
+    /// sound menus, and so their search words, have them only then).
+    private func waitForInstalledSounds() {
+        guard iTermBellSound.installedSoundNames.isEmpty else {
+            return
+        }
+        let scanned = expectation(forNotification: iTermBellSound.installedSoundsDidChangeNotification, object: nil)
+        iTermBellSound.refreshInstalledSounds()
+        wait(for: [scanned], timeout: 60)
+    }
+
+    /// A bell sound's name finds the bell sound setting, as in the classic window.
+    func testInstalledSoundNamesFindTheBellSound() throws {
+        waitForInstalledSounds()
+        let name = try XCTUnwrap(iTermBellSound.installedSoundNames.first)
+        let results = PagesSettingsSearch(tree: SettingsNavigation.tree, profileTypes: { .all }).results(for: name)
+        XCTAssertTrue(results.contains { $0.bindingIdentifier == "terminal.bellSound" }, "\(name): \(results)")
+    }
+
     func testNewDocumentsFindWhatTheClassicOnesFind() {
+        // Both windows have the same words for the bell sound however far the scan has got;
+        // with it done, there are more of them to compare.
+        waitForInstalledSounds()
         let classic = Self.classicDocuments()
         let entries = SettingsSearchIndex.entries(in: SettingsNavigation.tree)
         var newByIdentifier = [String: [iTermPreferencesSearchDocument]]()

@@ -215,7 +215,10 @@ final class ProfilesTerminalPage: SettingsPage {
                  }
                  .searchKeywords([
                      LocalizedStringResource("Settings.Search.Terminal.SystemAlertSound", defaultValue: "System Alert Sound", comment: "One of the choices for “Bell sound” (Settings › Profiles › Terminal), so that Settings search finds the setting by it. Not shown."),
-                 ]))
+                 ])
+                 // Its other choices, the installed sounds (once the Sounds folders have been
+                 // scanned), as the classic window's menu has them.
+                 .searchKeywords(computed: { iTermBellSound.installedSoundNames.joined(separator: " ") }))
                 .enabled(when: !.setting(.silenceBell, .isOn)),
             .checkbox(LocalizedStringResource("Settings.Profiles.Terminal.FlashVisualBell",
                                               defaultValue: "Flash visual bell",

@@ -943,6 +943,12 @@ extension SettingsNode {
         with { $0.searchKeywords += keywords.map { .localized($0) } }
     }
 
+    /// More words that find this control in search, worked out when the search index is made
+    /// (such as the installed sounds' names).
+    func searchKeywords(computed keywords: @escaping () -> String) -> Self {
+        with { $0.searchKeywords.append(.computed(keywords)) }
+    }
+
     /// More words that find this control in search, the same in every language (such as the
     /// names of URL schemes).
     func searchKeywords(verbatim keywords: [String]) -> Self {
