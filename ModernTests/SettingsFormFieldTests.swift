@@ -110,6 +110,26 @@ final class SettingsFormFieldTests: XCTestCase {
         XCTAssertTrue(again.items.isEmpty)
     }
 
+    /// The terminal type combo box offers “Reset to …” too, as the classic window's does.
+    func testComboBoxContextMenuResetsToTheDefault() throws {
+        let terminalType = SettingReference(ProfileKey<String>.terminalType)
+        let defaultType = try XCTUnwrap(iTermProfilePreferences.defaultObject(forKey: terminalType.name) as? String)
+        let context = FakeSettingsConditionContext()
+        context.values[terminalType] = "vt100"
+        let (window, form) = render(ProfilesTerminalPage(), context)
+        defer { window.close() }
+        let box = try XCTUnwrap(form.control(for: terminalType) as? SettingsFormComboBox)
+        XCTAssertTrue(box.responds(to: NSSelectorFromString("textView:menu:forEvent:atIndex:")))
+        let event = try XCTUnwrap(NSEvent.mouseEvent(with: .rightMouseDown, location: .zero, modifierFlags: [],
+                                                     timestamp: 0, windowNumber: window.windowNumber, context: nil,
+                                                     eventNumber: 0, clickCount: 1, pressure: 1))
+        let menu = try XCTUnwrap(box.textView(NSTextView(), menu: NSMenu(), for: event, at: 0))
+        let item = try XCTUnwrap(menu.items.first)
+        XCTAssertEqual(item.title, "Reset to \(defaultType)")
+        NSApp.sendAction(try XCTUnwrap(item.action), to: item.target, from: item)
+        XCTAssertEqual(context.values[terminalType] as? String, defaultType)
+    }
+
     /// The custom window and tab title fields complete variables and warn when a title uses a
     /// session's variables directly, as the classic window's do.
     func testCustomTitleFieldsCompleteAndWarn() throws {

@@ -93,7 +93,6 @@ final class SettingsForm {
     }
 }
 
-/// One control in the form, with the title that goes with it.
 /// Owns a row title's subscriptions to modifier key and app activation changes, ending them
 /// when it's freed with its item.
 final class SettingsFormModifierSubscription: NSObject {
@@ -104,6 +103,7 @@ final class SettingsFormModifierSubscription: NSObject {
     }
 }
 
+/// One control in the form, with the title that goes with it.
 final class SettingsFormItem {
     let visit: SettingsNodeVisit
     let control: NSView
@@ -1402,7 +1402,7 @@ private struct Builder {
             }
             fieldItem.refresh(in: context)
         }
-        offerReset(on: field, item: fieldItem)
+        offerReset(on: field, offer: field.resetOffer, item: fieldItem)
         return fieldItem
     }
 
@@ -1511,7 +1511,7 @@ private struct Builder {
             }
             Self.store(stepper.integerValue, for: fieldItem, form: form, context: context)
         }
-        offerReset(on: field, item: fieldItem)
+        offerReset(on: field, offer: field.resetOffer, item: fieldItem)
         return fieldItem
     }
 
@@ -1548,6 +1548,7 @@ private struct Builder {
         box.naturalWidth?.isActive = true
         box.setContentHuggingPriority(.defaultLow, for: .horizontal)
         let item = SettingsFormItem(visit: visit, control: box)
+        offerReset(on: box, offer: box.resetOffer, item: item)
         item.showValue = { [weak box] value in
             guard let box, box.currentEditor() == nil else {
                 return
@@ -1610,7 +1611,7 @@ private struct Builder {
             }
             fieldItem.refresh(in: context)
         }
-        offerReset(on: field, item: fieldItem)
+        offerReset(on: field, offer: field.resetOffer, item: fieldItem)
         return fieldItem
     }
 
@@ -1733,11 +1734,11 @@ private struct Builder {
 
     /// A right-click on a field holding a stored setting offers to reset it to its default when
     /// it holds something else, as the classic window does.
-    private func offerReset(on field: SettingsFormTextField, item: SettingsFormItem) {
+    private func offerReset(on field: NSTextField, offer: SettingsFormResetOffer, item: SettingsFormItem) {
         guard case .setting(let setting)? = item.visit.node.binding else {
             return
         }
-        field.resetToDefault = { [weak context, weak form, weak item, weak field] in
+        offer.make = { [weak context, weak form, weak item, weak field] in
             guard let context, let item, let field,
                   let value = SettingsFormRenderer.defaultValue(of: setting),
                   let shown = SettingsFormRenderer.resetTitleValue(value) else {
@@ -2215,12 +2216,36 @@ protocol SettingsFormCustomView: NSView {
     func refresh(in context: SettingsNodeContext, enabled: Bool)
 }
 
+/// The “Reset to …” item a Settings text field or combo box puts first in its field editor's
+/// context menu when it holds something other than its setting's default.
+final class SettingsFormResetOffer: NSObject {
+    /// The item's title and what choosing it does, or nil for no item.
+    var make: (() -> (title: String, reset: () -> Void)?)?
+    private var pendingReset: (() -> Void)?
+
+    /// Puts the item first in `menu`, if there's one to offer.
+    func addItem(to menu: NSMenu) -> NSMenu {
+        guard let offer = make?() else {
+            return menu
+        }
+        pendingReset = offer.reset
+        let item = NSMenuItem(title: offer.title, action: #selector(chosen(_:)), keyEquivalent: "")
+        item.target = self
+        menu.insertItem(item, at: 0)
+        menu.insertItem(.separator(), at: 1)
+        return menu
+    }
+
+    @objc private func chosen(_ sender: Any?) {
+        let reset = pendingReset
+        pendingReset = nil
+        reset?()
+    }
+}
+
 final class SettingsFormTextField: NSTextField, NSTextFieldDelegate {
     var onTextChange: (() -> Void)?
-    /// What its context menu's first item resets it to, if anything: the item's title, and what
-    /// choosing it does.
-    var resetToDefault: (() -> (title: String, reset: () -> Void)?)?
-    private var pendingReset: (() -> Void)?
+    let resetOffer = SettingsFormResetOffer()
     /// For a page (through SettingsNode.onBuild): editing is ending, before the field shows the
     /// stored value again.
     var willEndEditing: (() -> Void)?
@@ -2244,21 +2269,7 @@ final class SettingsFormTextField: NSTextField, NSTextFieldDelegate {
     /// out: the field doesn't adopt NSTextViewDelegate, so Swift wouldn't name it as AppKit asks.
     @objc(textView:menu:forEvent:atIndex:)
     func textView(_ textView: NSTextView, menu: NSMenu, for event: NSEvent, at charIndex: Int) -> NSMenu? {
-        guard let offer = resetToDefault?() else {
-            return menu
-        }
-        pendingReset = offer.reset
-        let item = NSMenuItem(title: offer.title, action: #selector(resetToDefaultChosen(_:)), keyEquivalent: "")
-        item.target = self
-        menu.insertItem(item, at: 0)
-        menu.insertItem(.separator(), at: 1)
-        return menu
-    }
-
-    @objc private func resetToDefaultChosen(_ sender: Any?) {
-        let reset = pendingReset
-        pendingReset = nil
-        reset?()
+        resetOffer.addItem(to: menu)
     }
 
     // MARK: Growing with its text
@@ -2387,6 +2398,13 @@ final class SettingsFormHelpButton: NSButton {
 /// A combo box that calls a closure when its text changes, by typing or choosing a suggestion.
 final class SettingsFormComboBox: NSComboBox, NSComboBoxDelegate {
     var onChange: (() -> Void)?
+    let resetOffer = SettingsFormResetOffer()
+
+    /// The field editor's context menu, with “Reset to …” first, as a text field's.
+    @objc(textView:menu:forEvent:atIndex:)
+    func textView(_ textView: NSTextView, menu: NSMenu, for event: NSEvent, at charIndex: Int) -> NSMenu? {
+        resetOffer.addItem(to: menu)
+    }
     /// Its width until it stretches to line up with the others in its group.
     fileprivate(set) var naturalWidth: NSLayoutConstraint?
 
