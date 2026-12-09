@@ -45,9 +45,9 @@ final class ProfilesBackgroundPage: SettingsPage {
                                               defaultValue: "Keep non-default background colors opaque",
                                               comment: "Checkbox: only the default background color is transparent; text with another background color stays opaque"),
                       .onlyTheDefaultBGColorUsesTransparency)
-                .searchKeywords([
-                    LocalizedStringResource("Settings.Search.Background.KeepOpaqueToolTip", defaultValue: "Enable this to make non-default background colors always opaque. This is useful when using Powerline in a translucent window.", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
-                ])
+                .toolTip(LocalizedStringResource("Settings.Profiles.Window.KeepNonDefaultBackgroundColorsOpaqueToolTip",
+                                                 defaultValue: "Enable this to make non-default background colors always opaque. This is useful when using Powerline in a translucent window.",
+                                                 comment: "Tooltip of the checkbox that keeps text with a non-default background color opaque in a transparent window. Powerline is the name of a program."))
                 .enabled(when: transparent),
             .checkbox(LocalizedStringResource("Settings.Profiles.Window.Blur",
                                               defaultValue: "Blur content behind the window",

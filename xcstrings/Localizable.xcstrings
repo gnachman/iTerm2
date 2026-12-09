@@ -1338378,6 +1338378,270 @@
         }
       }
     },
+    "Settings.Profiles.General.SubtitleToolTip" : {
+      "comment" : "Tooltip of the field for a profile’s subtitle. Minimal is the name of a theme.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al tema Minimalista, les pestanyes poden mostrar un subtítol com a segona línia de text."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "V motivu Minimalistický mohou panely zobrazovat podnadpis jako druhý řádek textu."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I temaet Minimal kan faner vise en undertitel som en ekstra tekstlinje."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im Minimal-Thema können Tabs einen Untertitel als zweite Textzeile anzeigen."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Στο θέμα Μίνιμαλ, οι καρτέλες μπορούν να εμφανίζουν υπότιτλο ως δεύτερη γραμμή κειμένου."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "In the Minimal theme, tabs can show a subtitle as a second line of text."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In the Minimal theme, tabs can show a subtitle as a second line of text."
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In the Minimal theme, tabs can show a subtitle as a second line of text."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In the Minimal theme, tabs can show a subtitle as a second line of text."
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In the Minimal theme, tabs can show a subtitle as a second line of text."
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In the Minimal theme, tabs can show a subtitle as a second line of text."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En el tema Minimalista, las pestañas pueden mostrar un subtítulo como segunda línea de texto."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En el tema Minimalista, las pestañas pueden mostrar un subtítulo como segunda línea de texto."
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En el tema Minimalista, las pestañas pueden mostrar un subtítulo como segunda línea de texto."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minimaalinen-teemassa välilehdet voivat näyttää alaotsikon toisena tekstirivinä."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans le thème Minimal, les onglets peuvent afficher un sous-titre sur une seconde ligne de texte."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans le thème Minimal, les onglets peuvent afficher un sous-titre sur une seconde ligne de texte."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "न्यूनतम थीम में टैब दूसरी पंक्ति के रूप में उपशीर्षक दिखा सकते हैं।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "U temi Minimalistički kartice mogu prikazivati podnaslov kao drugi redak teksta."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Minimalista témában a lapok alcímet is megjeleníthetnek második szövegsorként."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dalam tema Minimal, tab dapat menampilkan subjudul sebagai baris teks kedua."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nel tema Minimale, i pannelli possono mostrare un sottotitolo come seconda riga di testo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minimalテーマでは、タブに2行目のテキストとしてサブタイトルを表示できます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "미니멀 테마에서는 탭의 두 번째 줄에 부제목을 표시할 수 있습니다."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dalam tema Minimum, tab boleh menunjukkan subtajuk sebagai baris teks kedua."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I Minimal-temaet kan faner vise en undertittel som en andre tekstlinje."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In het thema Minimaal kunnen tabbladen een ondertitel als tweede tekstregel tonen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W motywie Minimalny karty mogą pokazywać podtytuł jako drugi wiersz tekstu."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No tema Minimal, as abas podem mostrar um subtítulo como segunda linha de texto."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No tema Minimal, os separadores podem mostrar um subtítulo como segunda linha de texto."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "În tema Minimalist, filele pot afișa un subtitlu ca a doua linie de text."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В теме «Минимальная» вкладки могут показывать подзаголовок в виде второй строки текста."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "V téme Minimalistická môžu taby zobrazovať podnadpis ako druhý riadok textu."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "V temi Minimalna lahko zavihki prikažejo podnaslov kot drugo vrstico besedila."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I temat Minimal kan flikar visa en undertitel som en andra textrad."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ในชุดรูปแบบมินิมอล แถบสามารถแสดงคำบรรยายรองเป็นข้อความบรรทัดที่สองได้"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minimal temada sekmeler, ikinci bir metin satırı olarak alt başlık gösterebilir."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У темі «Мінімалістична» вкладки можуть показувати підзаголовок як другий рядок тексту."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trong chủ đề Tối giản, tab có thể hiển thị phụ đề ở dòng văn bản thứ hai."
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在“极简”主题中，标签页可将副标题显示为第二行文字。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在極簡主題中，分頁可在第二行顯示副標題。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在极简主题中，标签页可以在第二行显示副标题。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在極簡主題中，標籤頁可在第二行顯示副標題。"
+          }
+        }
+      }
+    },
     "Settings.Profiles.General.Tags" : {
       "comment" : "Label for a profile's tags",
       "extractionState" : "extracted_with_value",
@@ -1345506,6 +1345770,270 @@
         }
       }
     },
+    "Settings.Profiles.Keys.AllowModifyOtherKeysToolTip" : {
+      "comment" : "Tooltip of the checkbox letting apps change how keys are reported. CSI > Pp m and CSI > flags u are control sequences; Kitty is the name of a terminal.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aquesta opció afecta la seqüència de control antiga de xterm (CSI > Pp m), no la seqüència de control de Kitty relacionada amb CSI > flags u."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toto nastavení ovlivňuje starší řídicí sekvenci xterm (CSI > Pp m), nikoli řídicí sekvenci Kitty související s CSI > flags u."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denne indstilling påvirker den ældre xterm-kontrolsekvens (CSI > Pp m), ikke Kitty-kontrolsekvensen relateret til CSI > flags u."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Einstellung betrifft die ältere xterm-Steuersequenz (CSI > Pp m), nicht die Kitty-Steuersequenz im Zusammenhang mit CSI > flags u."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Αυτή η ρύθμιση επηρεάζει την παλαιότερη ακολουθία ελέγχου του xterm (CSI > Pp m), όχι την ακολουθία ελέγχου του Kitty που σχετίζεται με το CSI > flags u."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This setting affects the older xterm control sequence (CSI > Pp m), not the Kitty control sequence related to CSI > flags u."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This setting affects the older xterm control sequence (CSI > Pp m), not the Kitty control sequence related to CSI > flags u."
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This setting affects the older xterm control sequence (CSI > Pp m), not the Kitty control sequence related to CSI > flags u."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This setting affects the older xterm control sequence (CSI > Pp m), not the Kitty control sequence related to CSI > flags u."
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This setting affects the older xterm control sequence (CSI > Pp m), not the Kitty control sequence related to CSI > flags u."
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This setting affects the older xterm control sequence (CSI > Pp m), not the Kitty control sequence related to CSI > flags u."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este ajuste afecta a la secuencia de control antigua de xterm (CSI > Pp m), no a la secuencia de control de Kitty relacionada con CSI > flags u."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta configuración afecta a la secuencia de control antigua de xterm (CSI > Pp m), no a la secuencia de control de Kitty relacionada con CSI > flags u."
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta configuración afecta a la secuencia de control antigua de xterm (CSI > Pp m), no a la secuencia de control de Kitty relacionada con CSI > flags u."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tämä asetus vaikuttaa vanhempaan xtermin ohjaussarjaan (CSI > Pp m), ei Kittyn ohjaussarjaan, joka liittyy CSI > flags u -sarjaan."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce réglage concerne l’ancienne séquence de contrôle xterm (CSI > Pp m), et non la séquence de contrôle Kitty liée à CSI > flags u."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce réglage concerne l’ancienne séquence de contrôle xterm (CSI > Pp m), et non la séquence de contrôle Kitty liée à CSI > flags u."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यह सेटिंग पुराने xterm कंट्रोल सीक्वेंस (CSI > Pp m) को प्रभावित करती है, CSI > flags u से जुड़े Kitty कंट्रोल सीक्वेंस को नहीं।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ova postavka utječe na stariju xterm kontrolnu sekvencu (CSI > Pp m), a ne na Kitty kontrolnu sekvencu povezanu s CSI > flags u."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ez a beállítás a régebbi xterm vezérlőszekvenciát (CSI > Pp m) érinti, nem a CSI > flags u-hoz kapcsolódó Kitty vezérlőszekvenciát."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pengaturan ini memengaruhi urutan kontrol xterm yang lebih lama (CSI > Pp m), bukan urutan kontrol Kitty yang terkait dengan CSI > flags u."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa impostazione riguarda la vecchia sequenza di controllo di xterm (CSI > Pp m), non la sequenza di controllo di Kitty relativa a CSI > flags u."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この設定は、CSI > flags uに関連するKittyの制御シーケンスではなく、古いxtermの制御シーケンス(CSI > Pp m)に影響します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 설정은 이전 xterm 제어 시퀀스(CSI > Pp m)에 적용되며, CSI > flags u와 관련된 Kitty 제어 시퀀스에는 적용되지 않습니다."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seting ini menjejaskan jujukan kawalan xterm yang lebih lama (CSI > Pp m), bukan jujukan kawalan Kitty yang berkaitan dengan CSI > flags u."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denne innstillingen påvirker den eldre xterm-kontrollsekvensen (CSI > Pp m), ikke Kitty-kontrollsekvensen knyttet til CSI > flags u."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze instelling betreft de oudere xterm-besturingsreeks (CSI > Pp m), niet de Kitty-besturingsreeks die bij CSI > flags u hoort."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To ustawienie dotyczy starszej sekwencji sterującej xterm (CSI > Pp m), a nie sekwencji sterującej Kitty związanej z CSI > flags u."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este ajuste afeta a sequência de controle mais antiga do xterm (CSI > Pp m), não a sequência de controle do Kitty relacionada a CSI > flags u."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta definição afeta a sequência de controlo mais antiga do xterm (CSI > Pp m), não a sequência de controlo do Kitty relacionada com CSI > flags u."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Această configurare afectează secvența de control xterm mai veche (CSI > Pp m), nu secvența de control Kitty legată de CSI > flags u."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Эта настройка влияет на старую управляющую последовательность xterm (CSI > Pp m), а не на управляющую последовательность Kitty, связанную с CSI > flags u."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toto nastavenie ovplyvňuje staršiu riadiacu sekvenciu xterm (CSI > Pp m), nie riadiacu sekvenciu Kitty súvisiacu s CSI > flags u."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta nastavitev vpliva na starejše krmilno zaporedje xterm (CSI > Pp m), ne na krmilno zaporedje Kitty, povezano s CSI > flags u."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den här inställningen påverkar den äldre xterm-styrsekvensen (CSI > Pp m), inte Kitty-styrsekvensen som hör till CSI > flags u."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การตั้งค่านี้มีผลกับลำดับควบคุมของ xterm แบบเก่า (CSI > Pp m) ไม่ใช่ลำดับควบคุมของ Kitty ที่เกี่ยวข้องกับ CSI > flags u"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu ayar, CSI > flags u ile ilgili Kitty denetim dizisini değil, eski xterm denetim dizisini (CSI > Pp m) etkiler."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Цей параметр стосується старішої керівної послідовності xterm (CSI > Pp m), а не керівної послідовності Kitty, повʼязаної з CSI > flags u."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cài đặt này ảnh hưởng đến chuỗi điều khiển xterm cũ (CSI > Pp m), không phải chuỗi điều khiển Kitty liên quan đến CSI > flags u."
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此设置影响较旧的xterm控制序列（CSI > Pp m），而不影响与CSI > flags u相关的Kitty控制序列。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此設定影響的是較舊的 xterm 控制序列（CSI > Pp m），而非與 CSI > flags u 相關的 Kitty 控制序列。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此设置影响较旧的 xterm 控制序列（CSI > Pp m），而非与 CSI > flags u 相关的 Kitty 控制序列。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此設定影響的是較舊的 xterm 控制序列（CSI > Pp m），而非與 CSI > flags u 相關的 Kitty 控制序列。"
+          }
+        }
+      }
+    },
     "Settings.Profiles.Keys.ApplicationKeypad" : {
       "comment" : "Checkbox: apps may make the numeric keypad send application codes",
       "extractionState" : "extracted_with_value",
@@ -1345766,6 +1346294,270 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "允許應用程式鍵台模式"
+          }
+        }
+      }
+    },
+    "Settings.Profiles.Keys.ApplicationKeypadToolTip" : {
+      "comment" : "Tooltip of the checkbox letting apps put the numeric keypad in application mode",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alguns programes (com vim i emacs) volen posar el teclat numèric en mode “aplicació”. Desactiva-ho si vols que sempre actuï com a teclat numèric."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Některé programy (například vim a emacs) chtějí přepnout numerickou klávesnici do režimu „aplikace“. Vypněte to, pokud chcete, aby vždy fungovala jako numerická klávesnice."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nogle programmer (f.eks. vim og emacs) vil sætte det numeriske tastatur i “program”-tilstand. Slå dette fra, hvis det altid skal fungere som et numerisk tastatur."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manche Programme (wie vim und emacs) möchten den Nummernblock in den „Anwendungsmodus“ versetzen. Deaktivieren Sie dies, wenn er immer als Nummernblock fungieren soll."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ορισμένα προγράμματα (όπως το vim και το emacs) θέλουν να θέσουν το αριθμητικό πληκτρολόγιο σε λειτουργία «εφαρμογής». Απενεργοποιήστε το αν θέλετε να λειτουργεί πάντα ως αριθμητικό πληκτρολόγιο."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Some programs (such as vim and emacs) want to put the numeric keypad in “application” mode. Turn this off if you always want it to act as a numeric keypad."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Some programs (such as vim and emacs) want to put the numeric keypad in “application” mode. Turn this off if you always want it to act as a numeric keypad."
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Some programs (such as vim and emacs) want to put the numeric keypad in “application” mode. Turn this off if you always want it to act as a numeric keypad."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Some programs (such as vim and emacs) want to put the numeric keypad in “application” mode. Turn this off if you always want it to act as a numeric keypad."
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Some programs (such as vim and emacs) want to put the numeric keypad in “application” mode. Turn this off if you always want it to act as a numeric keypad."
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Some programs (such as vim and emacs) want to put the numeric keypad in “application” mode. Turn this off if you always want it to act as a numeric keypad."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algunos programas (como vim y emacs) quieren poner el teclado numérico en modo “aplicación”. Desactívalo si quieres que siempre actúe como teclado numérico."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algunos programas (como vim y emacs) quieren poner el teclado numérico en modo “aplicación”. Desactívalo si quieres que siempre actúe como teclado numérico."
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algunos programas (como vim y emacs) quieren poner el teclado numérico en modo “aplicación”. Desactívalo si quieres que siempre actúe como teclado numérico."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jotkin ohjelmat (kuten vim ja emacs) haluavat asettaa numeronäppäimistön ”sovellus”-tilaan. Poista tämä käytöstä, jos haluat sen toimivan aina numeronäppäimistönä."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certains programmes (comme vim et emacs) veulent placer le pavé numérique en mode « application ». Désactivez cette option si vous voulez qu’il agisse toujours comme un pavé numérique."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certains programmes (comme vim et emacs) veulent placer le pavé numérique en mode « application ». Désactivez cette option si vous voulez qu’il agisse toujours comme un pavé numérique."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कुछ प्रोग्राम (जैसे vim और emacs) न्यूमेरिक कीपैड को “ऐप्लिकेशन” मोड में रखना चाहते हैं। यदि आप चाहते हैं कि वह हमेशा न्यूमेरिक कीपैड की तरह काम करे, तो इसे बंद करें।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neki programi (poput vima i emacsa) žele postaviti numeričku tipkovnicu u mod “aplikacije”. Isključite ovo ako želite da uvijek radi kao numerička tipkovnica."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Egyes programok (például a vim és az emacs) „alkalmazás” módba akarják állítani a numerikus billentyűzetet. Kapcsolja ki, ha azt szeretné, hogy mindig numerikus billentyűzetként viselkedjen."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beberapa program (seperti vim dan emacs) ingin menempatkan tombol angka dalam mode “aplikasi”. Matikan ini jika Anda ingin tombol tersebut selalu berfungsi sebagai tombol angka."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alcuni programmi (come vim ed emacs) vogliono mettere il tastierino numerico in modalità “applicazione”. Disattivalo se vuoi che agisca sempre come tastierino numerico."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "vimやemacsなどの一部のプログラムは、テンキーを「アプリケーション」モードにしたがります。常にテンキーとして動作させたい場合は、これをオフにしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "일부 프로그램(vim, emacs 등)은 숫자 키패드를 “애플리케이션” 모드로 전환하려고 합니다. 항상 숫자 키패드로 동작하게 하려면 이 옵션을 끄십시오."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesetengah program (seperti vim dan emacs) mahu meletakkan pad kekunci angka dalam mod “aplikasi”. Matikan ini jika anda mahu ia sentiasa bertindak sebagai pad kekunci angka."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noen programmer (som vim og emacs) vil sette det numeriske tastaturet i «applikasjonsmodus». Slå dette av hvis du alltid vil at det skal fungere som numerisk tastatur."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sommige programma’s (zoals vim en emacs) willen het numerieke toetsenblok in de ‘applicatiemodus’ zetten. Schakel dit uit als je wilt dat het altijd als numeriek toetsenblok werkt."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niektóre programy (takie jak vim i emacs) chcą przełączyć klawiaturę numeryczną w tryb „aplikacji”. Wyłącz tę opcję, jeśli klawiatura ma zawsze działać jako numeryczna."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alguns programas (como vim e emacs) querem colocar o teclado numérico no modo “aplicativo”. Desative isto se você quiser que ele sempre funcione como um teclado numérico."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alguns programas (como vim e emacs) querem colocar o teclado numérico no modo “aplicação”. Desative isto se quiser que funcione sempre como teclado numérico."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unele programe (precum vim și emacs) vor să treacă tastatura numerică în modul „aplicație”. Dezactivați aceasta dacă doriți ca ea să acționeze mereu ca tastatură numerică."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Некоторые программы (например, vim и emacs) хотят переключать цифровую клавиатуру в «прикладной» режим. Отключите это, если хотите, чтобы она всегда работала как обычная цифровая клавиатура."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niektoré programy (napríklad vim a emacs) chcú prepnúť numerickú klávesnicu do režimu „aplikácia“. Vypnite, ak chcete, aby vždy fungovala ako numerická klávesnica."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nekateri programi (kot sta vim in emacs) želijo številsko tipkovnico preklopiti v »aplikacijski« način. To izklopite, če želite, da vedno deluje kot številska tipkovnica."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vissa program (som vim och emacs) vill sätta det numeriska tangentbordet i programläge (”application”). Stäng av detta om du alltid vill att det ska fungera som ett numeriskt tangentbord."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บางโปรแกรม (เช่น vim และ emacs) ต้องการให้ปุ่มตัวเลขอยู่ในโหมด “แอปพลิเคชัน” ปิดตัวเลือกนี้หากคุณต้องการให้ทำงานเป็นปุ่มตัวเลขเสมอ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bazı programlar (vim ve emacs gibi) sayısal tuş takımını “uygulama” moduna almak ister. Her zaman sayısal tuş takımı gibi davranmasını istiyorsanız bunu kapatın."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Деякі програми (як-от vim і emacs) хочуть перевести цифрову клавіатуру в режим «програми». Вимкніть це, якщо хочете, щоб вона завжди працювала як цифрова клавіатура."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Một số chương trình (như vim và emacs) muốn đặt bàn phím số ở chế độ “ứng dụng”. Hãy tắt tùy chọn này nếu bạn luôn muốn nó hoạt động như bàn phím số."
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "某些程序（如vim和emacs）会要求将数字小键盘置于“应用程序”模式。如果你希望它始终作为数字小键盘使用，请关闭此选项。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "某些程式（例如 vim 與 emacs）會要求將數字小鍵盤切換為「應用程式」模式。如希望它一律作為數字小鍵盤，請關閉此選項。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "某些程序（如 vim 和 emacs）希望将数字小键盘置于“应用”模式。如果你希望它始终作为数字小键盘使用，请关闭此选项。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "某些程式（例如 vim 與 emacs）會要求將數字小鍵盤切換為「應用程式」模式。若希望它一律作為數字小鍵盤，請關閉此選項。"
           }
         }
       }
@@ -1346294,6 +1347086,270 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "App 可變更此項"
+          }
+        }
+      }
+    },
+    "Settings.Profiles.Keys.AppsCanChangeOptionToolTip" : {
+      "comment" : "Tooltip of the checkbox under the left or right option key’s setting. Esc+ is a choice of what the key sends; DECSET 1036 is a control sequence.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si està activat, les apps poden fer que aquesta tecla d’opció enviï Esc+ mitjançant DECSET 1036. Tingues en compte que en alguns teclats externs les tecles d’opció esquerra i dreta estan intercanviades."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je-li zapnuto, aplikace mohou způsobit, že tato klávesa Option odešle Esc+ pomocí DECSET 1036. U některých externích klávesnic jsou levá a pravá klávesa Option prohozené."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Når dette er slået til, kan apps få denne alternativtast til at sende Esc+ via DECSET 1036. Bemærk, at venstre og højre alternativtast på nogle eksterne tastaturer er byttet om."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn aktiviert, können Apps diese Wahltaste veranlassen, mit DECSET 1036 Esc+ zu senden. Beachten Sie, dass bei manchen externen Tastaturen die linke und rechte Wahltaste vertauscht sind."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Όταν είναι ενεργοποιημένο, οι εφαρμογές μπορούν να κάνουν αυτό το πλήκτρο Option να στέλνει Esc+ μέσω DECSET 1036. Σημειώστε ότι σε ορισμένα εξωτερικά πληκτρολόγια τα αριστερά και δεξιά πλήκτρα Option είναι αντεστραμμένα."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "When enabled, apps can cause this option key to send Esc+ using DECSET 1036. Note that on some external keyboards left and right option keys are swapped."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When enabled, apps can cause this option key to send Esc+ using DECSET 1036. Note that on some external keyboards left and right option keys are swapped."
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When enabled, apps can cause this option key to send Esc+ using DECSET 1036. Note that on some external keyboards left and right option keys are swapped."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When enabled, apps can cause this option key to send Esc+ using DECSET 1036. Note that on some external keyboards left and right option keys are swapped."
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When enabled, apps can cause this option key to send Esc+ using DECSET 1036. Note that on some external keyboards left and right option keys are swapped."
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When enabled, apps can cause this option key to send Esc+ using DECSET 1036. Note that on some external keyboards left and right option keys are swapped."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si está activado, las apps pueden hacer que esta tecla Opción envíe Esc+ mediante DECSET 1036. Ten en cuenta que en algunos teclados externos las teclas Opción izquierda y derecha están intercambiadas."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si está activado, las apps pueden hacer que esta tecla Opción envíe Esc+ mediante DECSET 1036. Ten en cuenta que en algunos teclados externos las teclas Opción izquierda y derecha están intercambiadas."
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si está activado, las apps pueden hacer que esta tecla Opción envíe Esc+ mediante DECSET 1036. Ten en cuenta que en algunos teclados externos las teclas Opción izquierda y derecha están intercambiadas."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kun tämä on käytössä, sovellukset voivat saada tämän optionäppäimen lähettämään Esc+ DECSET 1036:lla. Huomaa, että joillakin ulkoisilla näppäimistöillä vasen ja oikea optionäppäin ovat vaihtaneet paikkaa."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si cette option est activée, les apps peuvent faire envoyer Esc+ à cette touche Option avec DECSET 1036. Notez que sur certains claviers externes, les touches Option gauche et droite sont inversées."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si cette option est activée, les apps peuvent faire envoyer Esc+ à cette touche Option avec DECSET 1036. Notez que sur certains claviers externes, les touches Option gauche et droite sont inversées."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सक्षम होने पर, ऐप DECSET 1036 के ज़रिए इस ऑप्शन की से Esc+ भेजवा सकते हैं। ध्यान दें कि कुछ बाहरी कीबोर्ड पर बाईं और दाईं ऑप्शन कीज़ अदला-बदली होती हैं।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kad je omogućeno, aplikacije mogu natjerati ovu tipku Option da šalje Esc+ pomoću DECSET 1036. Imajte na umu da su na nekim vanjskim tipkovnicama lijeva i desna tipka Option zamijenjene."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha engedélyezve van, az alkalmazások elérhetik, hogy ez az Option billentyű Esc+ karaktert küldjön a DECSET 1036 használatával. Vegye figyelembe, hogy egyes külső billentyűzeteken a bal és a jobb oldali Option billentyű fel van cserélve."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jika diaktifkan, app dapat membuat tombol option ini mengirim Esc+ menggunakan DECSET 1036. Perhatikan bahwa pada beberapa papan ketik eksternal, tombol option kiri dan kanan tertukar."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se è attivo, le app possono far inviare Esc+ a questo tasto Opzione tramite DECSET 1036. Nota che su alcune tastiere esterne i tasti Opzione sinistro e destro sono invertiti."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有効にすると、アプリはDECSET 1036を使用してこのOptionキーにEsc+を送信させることができます。一部の外部キーボードでは左右のOptionキーが入れ替わっていることに注意してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "켜면 앱이 DECSET 1036을 사용하여 이 Option 키가 Esc+를 보내도록 할 수 있습니다. 일부 외장 키보드에서는 왼쪽과 오른쪽 Option 키가 바뀌어 있을 수 있습니다."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apabila didayakan, app boleh menyebabkan kekunci Option ini menghantar Esc+ menggunakan DECSET 1036. Perhatikan bahawa pada sesetengah papan kekunci luaran, kekunci Option kiri dan kanan ditukar ganti."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Når dette er aktivert, kan apper få denne Tilvalg-tasten til å sende Esc+ via DECSET 1036. Merk at på noen eksterne tastaturer er venstre og høyre Tilvalg-tast byttet om."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als dit is ingeschakeld, kunnen apps ervoor zorgen dat deze Option-toets Esc+ verstuurt via DECSET 1036. Let op: op sommige externe toetsenborden zijn de linker en rechter Option-toets verwisseld."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gdy ta opcja jest włączona, aplikacje mogą sprawić, że ten klawisz Option wyśle Esc+ za pomocą DECSET 1036. Pamiętaj, że w niektórych klawiaturach zewnętrznych lewy i prawy klawisz Option są zamienione miejscami."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando ativado, os apps podem fazer esta tecla option enviar Esc+ usando DECSET 1036. Observe que em alguns teclados externos as teclas option esquerda e direita ficam invertidas."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando ativado, as aplicações podem fazer esta tecla option enviar Esc+ usando DECSET 1036. Tenha em atenção que em alguns teclados externos as teclas option esquerda e direita estão trocadas."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Când este activat, aplicațiile pot face ca această tastă Opțiune să trimită Esc+ folosind DECSET 1036. Rețineți că, la unele tastaturi externe, tastele Opțiune din stânga și din dreapta sunt inversate."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Если этот параметр включён, приложения могут заставить эту клавишу Option отправлять Esc+ с помощью DECSET 1036. Обратите внимание, что на некоторых внешних клавиатурах левая и правая клавиши Option могут быть переставлены местами."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keď je zapnuté, aplikácie môžu spôsobiť, že tento kláves Option odošle Esc+ pomocou DECSET 1036. Na niektorých externých klávesniciach sú ľavý a pravý kláves Option vymenené."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ko je to omogočeno, lahko aplikacije z DECSET 1036 povzročijo, da ta tipka Option pošlje Esc+. Upoštevajte, da sta pri nekaterih zunanjih tipkovnicah levi in desni tipki Option zamenjani."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "När detta är på kan appar få den här alternativtangenten att skicka Esc+ med DECSET 1036. Observera att på vissa externa tangentbord är vänster och höger alternativtangent ombytta."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เมื่อเปิดใช้ แอปสามารถทำให้ปุ่ม Option นี้ส่ง Esc+ โดยใช้ DECSET 1036 โปรดทราบว่าในแป้นพิมพ์ภายนอกบางรุ่น ปุ่ม Option ซ้ายและขวาสลับกัน"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Etkinleştirildiğinde uygulamalar, bu Option tuşunun DECSET 1036 ile Esc+ göndermesini sağlayabilir. Bazı harici klavyelerde sol ve sağ Option tuşlarının yer değiştirdiğini unutmayın."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Якщо ввімкнено, програми можуть змусити цю клавішу Option надсилати Esc+ через DECSET 1036. Зауважте, що на деяких зовнішніх клавіатурах ліва й права клавіші Option поміняні місцями."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Khi bật, ứng dụng có thể khiến phím Option này gửi Esc+ bằng DECSET 1036. Lưu ý rằng trên một số bàn phím ngoài, phím Option trái và phải bị đổi chỗ."
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "启用后，App可通过DECSET 1036使此Option键发送Esc+。请注意，某些外接键盘上的左右Option键是互换的。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "啟用後，App 可透過 DECSET 1036 讓此 Option 鍵傳送 Esc+。請注意，某些外接鍵盤的左右 Option 鍵是對調的。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "启用后，应用可以通过 DECSET 1036 让此 Option 键发送 Esc+。请注意，在某些外接键盘上左右 Option 键是互换的。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "啟用後，App 可透過 DECSET 1036 讓此 Option 鍵傳送 Esc+。請注意，某些外接鍵盤的左右 Option 鍵是對調的。"
           }
         }
       }
@@ -1434642,6 +1435698,270 @@
         }
       }
     },
+    "Settings.Profiles.Window.KeepNonDefaultBackgroundColorsOpaqueToolTip" : {
+      "comment" : "Tooltip of the checkbox that keeps text with a non-default background color opaque in a transparent window. Powerline is the name of a program.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activa-ho perquè els colors de fons que no són per omissió siguin sempre opacs. És útil si fas servir Powerline en una finestra translúcida."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zapněte, aby barvy pozadí jiné než výchozí byly vždy neprůhledné. To je užitečné při použití Powerline v průsvitném okně."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slå dette til for altid at gøre baggrundsfarver, der ikke er standard, uigennemsigtige. Det er nyttigt, når Powerline bruges i et gennemsigtigt vindue."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktivieren Sie dies, damit vom Standard abweichende Hintergrundfarben immer deckend sind. Das ist nützlich bei Verwendung von Powerline in einem durchscheinenden Fenster."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ενεργοποιήστε το ώστε τα μη προεπιλεγμένα χρώματα φόντου να είναι πάντα αδιαφανή. Είναι χρήσιμο όταν χρησιμοποιείτε Powerline σε ημιδιαφανές παράθυρο."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Enable this to make non-default background colors always opaque. This is useful when using Powerline in a translucent window."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enable this to make non-default background colours always opaque. This is useful when using Powerline in a translucent window."
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enable this to make non-default background colours always opaque. This is useful when using Powerline in a translucent window."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enable this to make non-default background colours always opaque. This is useful when using Powerline in a translucent window."
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enable this to make non-default background colours always opaque. This is useful when using Powerline in a translucent window."
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enable this to make non-default background colors always opaque. This is useful when using Powerline in a translucent window."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actívalo para que los colores de fondo no predeterminados sean siempre opacos. Es útil al usar Powerline en una ventana translúcida."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actívalo para que los colores de fondo no predeterminados sean siempre opacos. Es útil al usar Powerline en una ventana translúcida."
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actívalo para que los colores de fondo no predeterminados sean siempre opacos. Es útil al usar Powerline en una ventana translúcida."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ota tämä käyttöön, jos haluat muiden kuin oletustaustavärien olevan aina läpinäkymättömiä. Tämä on hyödyllistä käytettäessä Powerlinea läpikuultavassa ikkunassa."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activez cette option pour que les couleurs d’arrière-plan autres que celle par défaut soient toujours opaques. C’est utile avec Powerline dans une fenêtre translucide."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activez cette option pour que les couleurs d’arrière-plan autres que celle par défaut soient toujours opaques. C’est utile avec Powerline dans une fenêtre translucide."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "गैर-डिफ़ॉल्ट बैकग्राउंड रंगों को हमेशा अपारदर्शी रखने के लिए इसे सक्षम करें। पारभासी विंडो में Powerline का उपयोग करते समय यह उपयोगी है।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Omogućite ovo da pozadinske boje koje nisu standardne uvijek budu neprozirne. Korisno je pri korištenju Powerlinea u prozirnom prozoru."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Engedélyezze, hogy a nem alapértelmezett háttérszínek mindig átlátszatlanok legyenek. Hasznos, ha a Powerline-t áttetsző ablakban használja."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktifkan ini agar warna latar belakang non-default selalu buram. Berguna saat memakai Powerline di jendela tembus pandang."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abilita questa opzione per rendere sempre opachi i colori di sfondo non predefiniti. È utile quando usi Powerline in una finestra traslucida."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "これを有効にすると、デフォルト以外の背景色は常に不透明になります。半透明のウィンドウでPowerlineを使用する場合に便利です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기본값이 아닌 배경 색상을 항상 불투명하게 하려면 이 설정을 켜십시오. 반투명 윈도우에서 Powerline을 사용할 때 유용합니다."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dayakan ini supaya warna latar belakang bukan lalai sentiasa legap. Ini berguna apabila menggunakan Powerline dalam tetingkap lutsinar."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktiver dette for at bakgrunnsfarger som ikke er standard alltid skal være ugjennomsiktige. Dette er nyttig når du bruker Powerline i et gjennomsiktig vindu."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schakel dit in om achtergrondkleuren die niet de standaardkleur zijn altijd ondoorzichtig te maken. Dit is handig als je Powerline gebruikt in een doorschijnend venster."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Włącz, aby kolory tła inne niż domyślne były zawsze nieprzezroczyste. Przydatne przy używaniu Powerline w półprzezroczystym oknie."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ative isto para tornar as cores de plano de fundo não padrão sempre opacas. Isto é útil ao usar o Powerline em uma janela translúcida."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ative isto para tornar as cores de fundo não predefinidas sempre opacas. Isto é útil ao usar o Powerline numa janela translúcida."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activați pentru ca culorile de fundal neimplicite să fie întotdeauna opace. Este utilă când folosiți Powerline într-o fereastră translucidă."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Включите это, чтобы нестандартные цвета фона всегда были непрозрачными. Это полезно при использовании Powerline в полупрозрачном окне."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zapnite, aby farby pozadia iné ako predvolené boli vždy nepriehľadné. Je to užitočné pri používaní Powerline v priesvitnom okne."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Omogočite to, da bodo barve ozadja, ki niso privzete, vedno neprosojne. To je uporabno pri uporabi Powerline v prosojnem oknu."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktivera detta för att alltid göra bakgrundsfärger som inte är förval ogenomskinliga. Det är användbart när du använder Powerline i ett genomskinligt fönster."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปิดใช้ตัวเลือกนี้เพื่อให้สีพื้นหลังที่ไม่ใช่ค่าเริ่มต้นทึบแสงเสมอ มีประโยชน์เมื่อใช้ Powerline ในหน้าต่างแบบโปร่งแสง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Varsayılan olmayan arka plan renklerini her zaman opak yapmak için bunu etkinleştirin. Saydam bir pencerede Powerline kullanırken kullanışlıdır."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Увімкніть, щоб кольори тла, відмінні від типового, завжди були непрозорими. Це корисно під час використання Powerline у напівпрозорому вікні."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bật mục này để các màu nền không mặc định luôn mờ đục. Hữu ích khi dùng Powerline trong cửa sổ trong mờ."
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "启用后，非默认背景颜色将始终不透明。在半透明窗口中使用Powerline时很有用。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "啟用後，非預設的背景顏色一律不透明。在半透明視窗中使用 Powerline 時很有用。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "启用此选项可使非默认背景颜色始终不透明。在透明窗口中使用 Powerline 时很有用。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "啟用後，非預設的背景顏色一律不透明。在半透明視窗中使用 Powerline 時很有用。"
+          }
+        }
+      }
+    },
     "Settings.Profiles.Window.LargeBlurWarning" : {
       "comment" : "Shown when the blur radius is large enough to slow drawing",
       "extractionState" : "extracted_with_value",
@@ -1451538,270 +1452858,6 @@
         }
       }
     },
-    "Settings.Search.Background.KeepOpaqueToolTip" : {
-      "comment" : "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown.",
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activa-ho perquè els colors de fons que no són per omissió siguin sempre opacs. És útil si fas servir Powerline en una finestra translúcida."
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zapněte, aby barvy pozadí jiné než výchozí byly vždy neprůhledné. To je užitečné při použití Powerline v průsvitném okně."
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Slå dette til for altid at gøre baggrundsfarver, der ikke er standard, uigennemsigtige. Det er nyttigt, når Powerline bruges i et gennemsigtigt vindue."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aktivieren Sie dies, damit vom Standard abweichende Hintergrundfarben immer deckend sind. Das ist nützlich bei Verwendung von Powerline in einem durchscheinenden Fenster."
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ενεργοποιήστε το ώστε τα μη προεπιλεγμένα χρώματα φόντου να είναι πάντα αδιαφανή. Είναι χρήσιμο όταν χρησιμοποιείτε Powerline σε ημιδιαφανές παράθυρο."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Enable this to make non-default background colors always opaque. This is useful when using Powerline in a translucent window."
-          }
-        },
-        "en-AU" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enable this to make non-default background colours always opaque. This is useful when using Powerline in a translucent window."
-          }
-        },
-        "en-CA" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enable this to make non-default background colours always opaque. This is useful when using Powerline in a translucent window."
-          }
-        },
-        "en-GB" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enable this to make non-default background colours always opaque. This is useful when using Powerline in a translucent window."
-          }
-        },
-        "en-IN" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enable this to make non-default background colours always opaque. This is useful when using Powerline in a translucent window."
-          }
-        },
-        "en-PH" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enable this to make non-default background colors always opaque. This is useful when using Powerline in a translucent window."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Actívalo para que los colores de fondo no predeterminados sean siempre opacos. Es útil al usar Powerline en una ventana translúcida."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Actívalo para que los colores de fondo no predeterminados sean siempre opacos. Es útil al usar Powerline en una ventana translúcida."
-          }
-        },
-        "es-US" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Actívalo para que los colores de fondo no predeterminados sean siempre opacos. Es útil al usar Powerline en una ventana translúcida."
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ota tämä käyttöön, jos haluat muiden kuin oletustaustavärien olevan aina läpinäkymättömiä. Tämä on hyödyllistä käytettäessä Powerlinea läpikuultavassa ikkunassa."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activez cette option pour que les couleurs d’arrière-plan autres que celle par défaut soient toujours opaques. C’est utile avec Powerline dans une fenêtre translucide."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activez cette option pour que les couleurs d’arrière-plan autres que celle par défaut soient toujours opaques. C’est utile avec Powerline dans une fenêtre translucide."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "गैर-डिफ़ॉल्ट बैकग्राउंड रंगों को हमेशा अपारदर्शी रखने के लिए इसे सक्षम करें। पारभासी विंडो में Powerline का उपयोग करते समय यह उपयोगी है।"
-          }
-        },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Omogućite ovo da pozadinske boje koje nisu standardne uvijek budu neprozirne. Korisno je pri korištenju Powerlinea u prozirnom prozoru."
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Engedélyezze, hogy a nem alapértelmezett háttérszínek mindig átlátszatlanok legyenek. Hasznos, ha a Powerline-t áttetsző ablakban használja."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aktifkan ini agar warna latar belakang non-default selalu buram. Berguna saat memakai Powerline di jendela tembus pandang."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abilita questa opzione per rendere sempre opachi i colori di sfondo non predefiniti. È utile quando usi Powerline in una finestra traslucida."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "これを有効にすると、デフォルト以外の背景色は常に不透明になります。半透明のウィンドウでPowerlineを使用する場合に便利です。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "기본값이 아닌 배경 색상을 항상 불투명하게 하려면 이 설정을 켜십시오. 반투명 윈도우에서 Powerline을 사용할 때 유용합니다."
-          }
-        },
-        "ms" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dayakan ini supaya warna latar belakang bukan lalai sentiasa legap. Ini berguna apabila menggunakan Powerline dalam tetingkap lutsinar."
-          }
-        },
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aktiver dette for at bakgrunnsfarger som ikke er standard alltid skal være ugjennomsiktige. Dette er nyttig når du bruker Powerline i et gjennomsiktig vindu."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Schakel dit in om achtergrondkleuren die niet de standaardkleur zijn altijd ondoorzichtig te maken. Dit is handig als je Powerline gebruikt in een doorschijnend venster."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Włącz, aby kolory tła inne niż domyślne były zawsze nieprzezroczyste. Przydatne przy używaniu Powerline w półprzezroczystym oknie."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ative isto para tornar as cores de plano de fundo não padrão sempre opacas. Isto é útil ao usar o Powerline em uma janela translúcida."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ative isto para tornar as cores de fundo não predefinidas sempre opacas. Isto é útil ao usar o Powerline numa janela translúcida."
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activați pentru ca culorile de fundal neimplicite să fie întotdeauna opace. Este utilă când folosiți Powerline într-o fereastră translucidă."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Включите это, чтобы нестандартные цвета фона всегда были непрозрачными. Это полезно при использовании Powerline в полупрозрачном окне."
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zapnite, aby farby pozadia iné ako predvolené boli vždy nepriehľadné. Je to užitočné pri používaní Powerline v priesvitnom okne."
-          }
-        },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Omogočite to, da bodo barve ozadja, ki niso privzete, vedno neprosojne. To je uporabno pri uporabi Powerline v prosojnem oknu."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aktivera detta för att alltid göra bakgrundsfärger som inte är förval ogenomskinliga. Det är användbart när du använder Powerline i ett genomskinligt fönster."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "เปิดใช้ตัวเลือกนี้เพื่อให้สีพื้นหลังที่ไม่ใช่ค่าเริ่มต้นทึบแสงเสมอ มีประโยชน์เมื่อใช้ Powerline ในหน้าต่างแบบโปร่งแสง"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Varsayılan olmayan arka plan renklerini her zaman opak yapmak için bunu etkinleştirin. Saydam bir pencerede Powerline kullanırken kullanışlıdır."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Увімкніть, щоб кольори тла, відмінні від типового, завжди були непрозорими. Це корисно під час використання Powerline у напівпрозорому вікні."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bật mục này để các màu nền không mặc định luôn mờ đục. Hữu ích khi dùng Powerline trong cửa sổ trong mờ."
-          }
-        },
-        "yue-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "启用后，非默认背景颜色将始终不透明。在半透明窗口中使用Powerline时很有用。"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "啟用後，非預設的背景顏色一律不透明。在半透明視窗中使用 Powerline 時很有用。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "启用此选项可使非默认背景颜色始终不透明。在透明窗口中使用 Powerline 时很有用。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "啟用後，非預設的背景顏色一律不透明。在半透明視窗中使用 Powerline 時很有用。"
-          }
-        }
-      }
-    },
     "Settings.Search.Colors.ColorPresets" : {
       "comment" : "Name of a setting or control in Settings search results, from what the classic Settings window called it.",
       "extractionState" : "extracted_with_value",
@@ -1453650,270 +1454706,6 @@
         }
       }
     },
-    "Settings.Search.Keys.ApplicationKeypadToolTip" : {
-      "comment" : "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown.",
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alguns programes (com vim i emacs) volen posar el teclat numèric en mode “aplicació”. Desactiva-ho si vols que sempre actuï com a teclat numèric."
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Některé programy (například vim a emacs) chtějí přepnout numerickou klávesnici do režimu „aplikace“. Vypněte to, pokud chcete, aby vždy fungovala jako numerická klávesnice."
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nogle programmer (f.eks. vim og emacs) vil sætte det numeriske tastatur i “program”-tilstand. Slå dette fra, hvis det altid skal fungere som et numerisk tastatur."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Manche Programme (wie vim und emacs) möchten den Nummernblock in den „Anwendungsmodus“ versetzen. Deaktivieren Sie dies, wenn er immer als Nummernblock fungieren soll."
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ορισμένα προγράμματα (όπως το vim και το emacs) θέλουν να θέσουν το αριθμητικό πληκτρολόγιο σε λειτουργία «εφαρμογής». Απενεργοποιήστε το αν θέλετε να λειτουργεί πάντα ως αριθμητικό πληκτρολόγιο."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Some programs (such as vim and emacs) want to put the numeric keypad in \"application\" mode. Turn this off if you always want it to act as a numeric keypad."
-          }
-        },
-        "en-AU" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Some programs (such as vim and emacs) want to put the numeric keypad in \"application\" mode. Turn this off if you always want it to act as a numeric keypad."
-          }
-        },
-        "en-CA" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Some programs (such as vim and emacs) want to put the numeric keypad in \"application\" mode. Turn this off if you always want it to act as a numeric keypad."
-          }
-        },
-        "en-GB" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Some programs (such as vim and emacs) want to put the numeric keypad in \"application\" mode. Turn this off if you always want it to act as a numeric keypad."
-          }
-        },
-        "en-IN" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Some programs (such as vim and emacs) want to put the numeric keypad in \"application\" mode. Turn this off if you always want it to act as a numeric keypad."
-          }
-        },
-        "en-PH" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Some programs (such as vim and emacs) want to put the numeric keypad in \"application\" mode. Turn this off if you always want it to act as a numeric keypad."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Algunos programas (como vim y emacs) quieren poner el teclado numérico en modo “aplicación”. Desactívalo si quieres que siempre actúe como teclado numérico."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Algunos programas (como vim y emacs) quieren poner el teclado numérico en modo “aplicación”. Desactívalo si quieres que siempre actúe como teclado numérico."
-          }
-        },
-        "es-US" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Algunos programas (como vim y emacs) quieren poner el teclado numérico en modo “aplicación”. Desactívalo si quieres que siempre actúe como teclado numérico."
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jotkin ohjelmat (kuten vim ja emacs) haluavat asettaa numeronäppäimistön ”sovellus”-tilaan. Poista tämä käytöstä, jos haluat sen toimivan aina numeronäppäimistönä."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Certains programmes (comme vim et emacs) veulent placer le pavé numérique en mode « application ». Désactivez cette option si vous voulez qu’il agisse toujours comme un pavé numérique."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Certains programmes (comme vim et emacs) veulent placer le pavé numérique en mode « application ». Désactivez cette option si vous voulez qu’il agisse toujours comme un pavé numérique."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "कुछ प्रोग्राम (जैसे vim और emacs) न्यूमेरिक कीपैड को “ऐप्लिकेशन” मोड में रखना चाहते हैं। यदि आप चाहते हैं कि वह हमेशा न्यूमेरिक कीपैड की तरह काम करे, तो इसे बंद करें।"
-          }
-        },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Neki programi (poput vima i emacsa) žele postaviti numeričku tipkovnicu u mod “aplikacije”. Isključite ovo ako želite da uvijek radi kao numerička tipkovnica."
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Egyes programok (például a vim és az emacs) „alkalmazás” módba akarják állítani a numerikus billentyűzetet. Kapcsolja ki, ha azt szeretné, hogy mindig numerikus billentyűzetként viselkedjen."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Beberapa program (seperti vim dan emacs) ingin menempatkan tombol angka dalam mode “aplikasi”. Matikan ini jika Anda ingin tombol tersebut selalu berfungsi sebagai tombol angka."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alcuni programmi (come vim ed emacs) vogliono mettere il tastierino numerico in modalità “applicazione”. Disattivalo se vuoi che agisca sempre come tastierino numerico."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "vimやemacsなどの一部のプログラムは、テンキーを「アプリケーション」モードにしたがります。常にテンキーとして動作させたい場合は、これをオフにしてください。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "일부 프로그램(vim, emacs 등)은 숫자 키패드를 \"애플리케이션\" 모드로 전환하려고 합니다. 항상 숫자 키패드로 동작하게 하려면 이 옵션을 끄십시오."
-          }
-        },
-        "ms" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sesetengah program (seperti vim dan emacs) mahu meletakkan pad kekunci angka dalam mod “aplikasi”. Matikan ini jika anda mahu ia sentiasa bertindak sebagai pad kekunci angka."
-          }
-        },
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Noen programmer (som vim og emacs) vil sette det numeriske tastaturet i «applikasjonsmodus». Slå dette av hvis du alltid vil at det skal fungere som numerisk tastatur."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sommige programma’s (zoals vim en emacs) willen het numerieke toetsenblok in de ‘applicatiemodus’ zetten. Schakel dit uit als je wilt dat het altijd als numeriek toetsenblok werkt."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Niektóre programy (takie jak vim i emacs) chcą przełączyć klawiaturę numeryczną w tryb „aplikacji”. Wyłącz tę opcję, jeśli klawiatura ma zawsze działać jako numeryczna."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alguns programas (como vim e emacs) querem colocar o teclado numérico no modo “aplicativo”. Desative isto se você quiser que ele sempre funcione como um teclado numérico."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alguns programas (como vim e emacs) querem colocar o teclado numérico no modo “aplicação”. Desative isto se quiser que funcione sempre como teclado numérico."
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unele programe (precum vim și emacs) vor să treacă tastatura numerică în modul „aplicație”. Dezactivați aceasta dacă doriți ca ea să acționeze mereu ca tastatură numerică."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Некоторые программы (например, vim и emacs) хотят переключать цифровую клавиатуру в «прикладной» режим. Отключите это, если хотите, чтобы она всегда работала как обычная цифровая клавиатура."
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Niektoré programy (napríklad vim a emacs) chcú prepnúť numerickú klávesnicu do režimu „aplikácia“. Vypnite, ak chcete, aby vždy fungovala ako numerická klávesnica."
-          }
-        },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nekateri programi (kot sta vim in emacs) želijo številsko tipkovnico preklopiti v »aplikacijski« način. To izklopite, če želite, da vedno deluje kot številska tipkovnica."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vissa program (som vim och emacs) vill sätta det numeriska tangentbordet i programläge (”application”). Stäng av detta om du alltid vill att det ska fungera som ett numeriskt tangentbord."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "บางโปรแกรม (เช่น vim และ emacs) ต้องการให้ปุ่มตัวเลขอยู่ในโหมด “แอปพลิเคชัน” ปิดตัวเลือกนี้หากคุณต้องการให้ทำงานเป็นปุ่มตัวเลขเสมอ"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bazı programlar (vim ve emacs gibi) sayısal tuş takımını “uygulama” moduna almak ister. Her zaman sayısal tuş takımı gibi davranmasını istiyorsanız bunu kapatın."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Деякі програми (як-от vim і emacs) хочуть перевести цифрову клавіатуру в режим «програми». Вимкніть це, якщо хочете, щоб вона завжди працювала як цифрова клавіатура."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Một số chương trình (như vim và emacs) muốn đặt bàn phím số ở chế độ “ứng dụng”. Hãy tắt tùy chọn này nếu bạn luôn muốn nó hoạt động như bàn phím số."
-          }
-        },
-        "yue-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "某些程序（如vim和emacs）会要求将数字小键盘置于“应用程序”模式。如果你希望它始终作为数字小键盘使用，请关闭此选项。"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "某些程式（例如 vim 與 emacs）會要求將數字小鍵盤切換為「應用程式」模式。如希望它一律作為數字小鍵盤，請關閉此選項。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "某些程序（如 vim 和 emacs）希望将数字小键盘置于“应用”模式。如果你希望它始终作为数字小键盘使用，请关闭此选项。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "某些程式（例如 vim 與 emacs）會要求將數字小鍵盤切換為「應用程式」模式。若希望它一律作為數字小鍵盤，請關閉此選項。"
-          }
-        }
-      }
-    },
     "Settings.Search.Keys.ClickEsc" : {
       "comment" : "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown.",
       "extractionState" : "extracted_with_value",
@@ -1455230,534 +1456022,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "鍵盤語系"
-          }
-        }
-      }
-    },
-    "Settings.Search.Keys.ModifyOtherKeysToolTip" : {
-      "comment" : "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown.",
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alguns programes (com vim i emacs) volen posar el teclat numèric en mode “aplicació”. Desactiva-ho si vols que sempre actuï com a teclat numèric. NOTA: aquesta opció afecta la seqüència de control antiga de xterm (CSI > Pp m), no la seqüència de control de Kitty relacionada amb CSI > flags u."
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Některé programy (například vim a emacs) chtějí přepnout numerickou klávesnici do režimu „aplikace“. Vypněte to, pokud chcete, aby vždy fungovala jako numerická klávesnice. POZNÁMKA: Toto nastavení ovlivňuje starší řídicí sekvenci xterm (CSI > Pp m), nikoli řídicí sekvenci Kitty související s CSI > flags u."
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nogle programmer (f.eks. vim og emacs) vil sætte det numeriske tastatur i “program”-tilstand. Slå dette fra, hvis det altid skal fungere som et numerisk tastatur. BEMÆRK: Denne indstilling påvirker den ældre xterm-kontrolsekvens (CSI > Pp m), ikke Kitty-kontrolsekvensen relateret til CSI > flags u."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Manche Programme (wie vim und emacs) möchten den Nummernblock in den „Anwendungsmodus“ versetzen. Deaktivieren Sie dies, wenn er immer als Nummernblock fungieren soll. HINWEIS: Diese Einstellung betrifft die ältere xterm-Steuersequenz (CSI > Pp m), nicht die Kitty-Steuersequenz im Zusammenhang mit CSI > flags u."
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ορισμένα προγράμματα (όπως το vim και το emacs) θέλουν να θέσουν το αριθμητικό πληκτρολόγιο σε λειτουργία «εφαρμογής». Απενεργοποιήστε το αν θέλετε να λειτουργεί πάντα ως αριθμητικό πληκτρολόγιο. ΣΗΜΕΙΩΣΗ: Αυτή η ρύθμιση επηρεάζει την παλαιότερη ακολουθία ελέγχου του xterm (CSI > Pp m), όχι την ακολουθία ελέγχου του Kitty που σχετίζεται με το CSI > flags u."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Some programs (such as vim and emacs) want to put the numeric keypad in \"application\" mode. Turn this off if you always want it to act as a numeric keypad. NOTE: This setting affects the older xterm control sequence (CSI > Pp m), not the Kitty control sequence related to CSI > flags u."
-          }
-        },
-        "en-AU" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Some programs (such as vim and emacs) want to put the numeric keypad in \"application\" mode. Turn this off if you always want it to act as a numeric keypad. NOTE: This setting affects the older xterm control sequence (CSI > Pp m), not the Kitty control sequence related to CSI > flags u."
-          }
-        },
-        "en-CA" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Some programs (such as vim and emacs) want to put the numeric keypad in \"application\" mode. Turn this off if you always want it to act as a numeric keypad. NOTE: This setting affects the older xterm control sequence (CSI > Pp m), not the Kitty control sequence related to CSI > flags u."
-          }
-        },
-        "en-GB" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Some programs (such as vim and emacs) want to put the numeric keypad in \"application\" mode. Turn this off if you always want it to act as a numeric keypad. NOTE: This setting affects the older xterm control sequence (CSI > Pp m), not the Kitty control sequence related to CSI > flags u."
-          }
-        },
-        "en-IN" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Some programs (such as vim and emacs) want to put the numeric keypad in \"application\" mode. Turn this off if you always want it to act as a numeric keypad. NOTE: This setting affects the older xterm control sequence (CSI > Pp m), not the Kitty control sequence related to CSI > flags u."
-          }
-        },
-        "en-PH" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Some programs (such as vim and emacs) want to put the numeric keypad in \"application\" mode. Turn this off if you always want it to act as a numeric keypad. NOTE: This setting affects the older xterm control sequence (CSI > Pp m), not the Kitty control sequence related to CSI > flags u."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Algunos programas (como vim y emacs) quieren poner el teclado numérico en modo “aplicación”. Desactívalo si quieres que siempre actúe como teclado numérico. NOTA: Este ajuste afecta a la secuencia de control antigua de xterm (CSI > Pp m), no a la secuencia de control de Kitty relacionada con CSI > flags u."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Algunos programas (como vim y emacs) quieren poner el teclado numérico en modo “aplicación”. Desactívalo si quieres que siempre actúe como teclado numérico. NOTA: Esta configuración afecta a la secuencia de control antigua de xterm (CSI > Pp m), no a la secuencia de control de Kitty relacionada con CSI > flags u."
-          }
-        },
-        "es-US" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Algunos programas (como vim y emacs) quieren poner el teclado numérico en modo “aplicación”. Desactívalo si quieres que siempre actúe como teclado numérico. NOTA: Esta configuración afecta a la secuencia de control antigua de xterm (CSI > Pp m), no a la secuencia de control de Kitty relacionada con CSI > flags u."
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jotkin ohjelmat (kuten vim ja emacs) haluavat asettaa numeronäppäimistön ”sovellus”-tilaan. Poista tämä käytöstä, jos haluat sen toimivan aina numeronäppäimistönä. HUOMAA: Tämä asetus vaikuttaa vanhempaan xtermin ohjaussarjaan (CSI > Pp m), ei Kittyn ohjaussarjaan, joka liittyy CSI > flags u -sarjaan."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Certains programmes (comme vim et emacs) veulent placer le pavé numérique en mode « application ». Désactivez cette option si vous voulez qu’il agisse toujours comme un pavé numérique. REMARQUE : ce réglage concerne l’ancienne séquence de contrôle xterm (CSI > Pp m), et non la séquence de contrôle Kitty liée à CSI > flags u."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Certains programmes (comme vim et emacs) veulent placer le pavé numérique en mode « application ». Désactivez cette option si vous voulez qu’il agisse toujours comme un pavé numérique. REMARQUE : ce réglage concerne l’ancienne séquence de contrôle xterm (CSI > Pp m), et non la séquence de contrôle Kitty liée à CSI > flags u."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "कुछ प्रोग्राम (जैसे vim और emacs) न्यूमेरिक कीपैड को “ऐप्लिकेशन” मोड में रखना चाहते हैं। यदि आप चाहते हैं कि वह हमेशा न्यूमेरिक कीपैड की तरह काम करे, तो इसे बंद करें। नोट : यह सेटिंग पुराने xterm कंट्रोल सीक्वेंस (CSI > Pp m) को प्रभावित करती है, CSI > flags u से जुड़े Kitty कंट्रोल सीक्वेंस को नहीं।"
-          }
-        },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Neki programi (poput vima i emacsa) žele postaviti numeričku tipkovnicu u mod “aplikacije”. Isključite ovo ako želite da uvijek radi kao numerička tipkovnica. NAPOMENA: Ova postavka utječe na stariju xterm kontrolnu sekvencu (CSI > Pp m), a ne na Kitty kontrolnu sekvencu povezanu s CSI > flags u."
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Egyes programok (például a vim és az emacs) „alkalmazás” módba akarják állítani a numerikus billentyűzetet. Kapcsolja ki, ha azt szeretné, hogy mindig numerikus billentyűzetként viselkedjen. MEGJEGYZÉS: Ez a beállítás a régebbi xterm vezérlőszekvenciát (CSI > Pp m) érinti, nem a CSI > flags u-hoz kapcsolódó Kitty vezérlőszekvenciát."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Beberapa program (seperti vim dan emacs) ingin menempatkan tombol angka dalam mode “aplikasi”. Matikan ini jika Anda ingin tombol tersebut selalu berfungsi sebagai tombol angka. CATATAN: Pengaturan ini memengaruhi urutan kontrol xterm yang lebih lama (CSI > Pp m), bukan urutan kontrol Kitty yang terkait dengan CSI > flags u."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alcuni programmi (come vim ed emacs) vogliono mettere il tastierino numerico in modalità “applicazione”. Disattivalo se vuoi che agisca sempre come tastierino numerico. NOTA: questa impostazione riguarda la vecchia sequenza di controllo di xterm (CSI > Pp m), non la sequenza di controllo di Kitty relativa a CSI > flags u."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "vimやemacsなどの一部のプログラムは、テンキーを「アプリケーション」モードにしたがります。常にテンキーとして動作させたい場合は、これをオフにしてください。注: この設定は、CSI > flags uに関連するKittyの制御シーケンスではなく、古いxtermの制御シーケンス(CSI > Pp m)に影響します。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "일부 프로그램(vim, emacs 등)은 숫자 키패드를 \"애플리케이션\" 모드로 전환하려고 합니다. 항상 숫자 키패드로 동작하게 하려면 이 옵션을 끄십시오. 참고: 이 설정은 이전 xterm 제어 시퀀스(CSI > Pp m)에 적용되며, CSI > flags u와 관련된 Kitty 제어 시퀀스에는 적용되지 않습니다."
-          }
-        },
-        "ms" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sesetengah program (seperti vim dan emacs) mahu meletakkan pad kekunci angka dalam mod “aplikasi”. Matikan ini jika anda mahu ia sentiasa bertindak sebagai pad kekunci angka. NOTA: Seting ini menjejaskan jujukan kawalan xterm yang lebih lama (CSI > Pp m), bukan jujukan kawalan Kitty yang berkaitan dengan CSI > flags u."
-          }
-        },
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Noen programmer (som vim og emacs) vil sette det numeriske tastaturet i «applikasjonsmodus». Slå dette av hvis du alltid vil at det skal fungere som numerisk tastatur. MERK: Denne innstillingen påvirker den eldre xterm-kontrollsekvensen (CSI > Pp m), ikke Kitty-kontrollsekvensen knyttet til CSI > flags u."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sommige programma’s (zoals vim en emacs) willen het numerieke toetsenblok in de ‘applicatiemodus’ zetten. Schakel dit uit als je wilt dat het altijd als numeriek toetsenblok werkt. LET OP: deze instelling betreft de oudere xterm-besturingsreeks (CSI > Pp m), niet de Kitty-besturingsreeks die bij CSI > flags u hoort."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Niektóre programy (takie jak vim i emacs) chcą przełączyć klawiaturę numeryczną w tryb „aplikacji”. Wyłącz tę opcję, jeśli klawiatura ma zawsze działać jako numeryczna. UWAGA: To ustawienie dotyczy starszej sekwencji sterującej xterm (CSI > Pp m), a nie sekwencji sterującej Kitty związanej z CSI > flags u."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alguns programas (como vim e emacs) querem colocar o teclado numérico no modo “aplicativo”. Desative isto se você quiser que ele sempre funcione como um teclado numérico. NOTA: Este ajuste afeta a sequência de controle mais antiga do xterm (CSI > Pp m), não a sequência de controle do Kitty relacionada a CSI > flags u."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alguns programas (como vim e emacs) querem colocar o teclado numérico no modo “aplicação”. Desative isto se quiser que funcione sempre como teclado numérico. NOTA: Esta definição afeta a sequência de controlo mais antiga do xterm (CSI > Pp m), não a sequência de controlo do Kitty relacionada com CSI > flags u."
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unele programe (precum vim și emacs) vor să treacă tastatura numerică în modul „aplicație”. Dezactivați aceasta dacă doriți ca ea să acționeze mereu ca tastatură numerică. NOTĂ: Această configurare afectează secvența de control xterm mai veche (CSI > Pp m), nu secvența de control Kitty legată de CSI > flags u."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Некоторые программы (например, vim и emacs) хотят переключать цифровую клавиатуру в «прикладной» режим. Отключите это, если хотите, чтобы она всегда работала как обычная цифровая клавиатура. ПРИМЕЧАНИЕ. Эта настройка влияет на старую управляющую последовательность xterm (CSI > Pp m), а не на управляющую последовательность Kitty, связанную с CSI > flags u."
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Niektoré programy (napríklad vim a emacs) chcú prepnúť numerickú klávesnicu do režimu „aplikácia“. Vypnite, ak chcete, aby vždy fungovala ako numerická klávesnica. POZNÁMKA: Toto nastavenie ovplyvňuje staršiu riadiacu sekvenciu xterm (CSI > Pp m), nie riadiacu sekvenciu Kitty súvisiacu s CSI > flags u."
-          }
-        },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nekateri programi (kot sta vim in emacs) želijo številsko tipkovnico preklopiti v »aplikacijski« način. To izklopite, če želite, da vedno deluje kot številska tipkovnica. OPOMBA: ta nastavitev vpliva na starejše krmilno zaporedje xterm (CSI > Pp m), ne na krmilno zaporedje Kitty, povezano s CSI > flags u."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vissa program (som vim och emacs) vill sätta det numeriska tangentbordet i programläge (”application”). Stäng av detta om du alltid vill att det ska fungera som ett numeriskt tangentbord. OBS: Den här inställningen påverkar den äldre xterm-styrsekvensen (CSI > Pp m), inte Kitty-styrsekvensen som hör till CSI > flags u."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "บางโปรแกรม (เช่น vim และ emacs) ต้องการให้ปุ่มตัวเลขอยู่ในโหมด “แอปพลิเคชัน” ปิดตัวเลือกนี้หากคุณต้องการให้ทำงานเป็นปุ่มตัวเลขเสมอ หมายเหตุ: การตั้งค่านี้มีผลกับลำดับควบคุมของ xterm แบบเก่า (CSI > Pp m) ไม่ใช่ลำดับควบคุมของ Kitty ที่เกี่ยวข้องกับ CSI > flags u"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bazı programlar (vim ve emacs gibi) sayısal tuş takımını “uygulama” moduna almak ister. Her zaman sayısal tuş takımı gibi davranmasını istiyorsanız bunu kapatın. NOT: Bu ayar, CSI > flags u ile ilgili Kitty denetim dizisini değil, eski xterm denetim dizisini (CSI > Pp m) etkiler."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Деякі програми (як-от vim і emacs) хочуть перевести цифрову клавіатуру в режим «програми». Вимкніть це, якщо хочете, щоб вона завжди працювала як цифрова клавіатура. ПРИМІТКА: цей параметр стосується старішої керівної послідовності xterm (CSI > Pp m), а не керівної послідовності Kitty, повʼязаної з CSI > flags u."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Một số chương trình (như vim và emacs) muốn đặt bàn phím số ở chế độ “ứng dụng”. Hãy tắt tùy chọn này nếu bạn luôn muốn nó hoạt động như bàn phím số. LƯU Ý: Cài đặt này ảnh hưởng đến chuỗi điều khiển xterm cũ (CSI > Pp m), không phải chuỗi điều khiển Kitty liên quan đến CSI > flags u."
-          }
-        },
-        "yue-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "某些程序（如vim和emacs）会要求将数字小键盘置于“应用程序”模式。如果你希望它始终作为数字小键盘使用，请关闭此选项。注意：此设置影响较旧的xterm控制序列（CSI > Pp m），而不影响与CSI > flags u相关的Kitty控制序列。"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "某些程式（例如 vim 與 emacs）會要求將數字小鍵盤切換為「應用程式」模式。如希望它一律作為數字小鍵盤，請關閉此選項。注意：此設定影響的是較舊的 xterm 控制序列（CSI > Pp m），而非與 CSI > flags u 相關的 Kitty 控制序列。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "某些程序（如 vim 和 emacs）希望将数字小键盘置于“应用”模式。如果你希望它始终作为数字小键盘使用，请关闭此选项。注意：此设置影响较旧的 xterm 控制序列（CSI > Pp m），而非与 CSI > flags u 相关的 Kitty 控制序列。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "某些程式（例如 vim 與 emacs）會要求將數字小鍵盤切換為「應用程式」模式。若希望它一律作為數字小鍵盤，請關閉此選項。注意：此設定影響的是較舊的 xterm 控制序列（CSI > Pp m），而非與 CSI > flags u 相關的 Kitty 控制序列。"
-          }
-        }
-      }
-    },
-    "Settings.Search.Keys.OptionChangeableToolTip" : {
-      "comment" : "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown.",
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Si està activat, les apps poden fer que aquesta tecla d’opció enviï Esc+ mitjançant DECSET 1036. Tingues en compte que en alguns teclats externs les tecles d’opció esquerra i dreta estan intercanviades."
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Je-li zapnuto, aplikace mohou způsobit, že tato klávesa Option odešle Esc+ pomocí DECSET 1036. U některých externích klávesnic jsou levá a pravá klávesa Option prohozené."
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Når dette er slået til, kan apps få denne alternativtast til at sende Esc+ via DECSET 1036. Bemærk, at venstre og højre alternativtast på nogle eksterne tastaturer er byttet om."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wenn aktiviert, können Apps diese Wahltaste veranlassen, mit DECSET 1036 Esc+ zu senden. Beachten Sie, dass bei manchen externen Tastaturen die linke und rechte Wahltaste vertauscht sind."
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Όταν είναι ενεργοποιημένο, οι εφαρμογές μπορούν να κάνουν αυτό το πλήκτρο Option να στέλνει Esc+ μέσω DECSET 1036. Σημειώστε ότι σε ορισμένα εξωτερικά πληκτρολόγια τα αριστερά και δεξιά πλήκτρα Option είναι αντεστραμμένα."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "When enabled, apps can cause this option key to send Esc+ using DECSET 1036. Note that on some external keyboards left and right option keys are swapped."
-          }
-        },
-        "en-AU" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "When enabled, apps can cause this option key to send Esc+ using DECSET 1036. Note that on some external keyboards left and right option keys are swapped."
-          }
-        },
-        "en-CA" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "When enabled, apps can cause this option key to send Esc+ using DECSET 1036. Note that on some external keyboards left and right option keys are swapped."
-          }
-        },
-        "en-GB" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "When enabled, apps can cause this option key to send Esc+ using DECSET 1036. Note that on some external keyboards left and right option keys are swapped."
-          }
-        },
-        "en-IN" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "When enabled, apps can cause this option key to send Esc+ using DECSET 1036. Note that on some external keyboards left and right option keys are swapped."
-          }
-        },
-        "en-PH" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "When enabled, apps can cause this option key to send Esc+ using DECSET 1036. Note that on some external keyboards left and right option keys are swapped."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Si está activado, las apps pueden hacer que esta tecla Opción envíe Esc+ mediante DECSET 1036. Ten en cuenta que en algunos teclados externos las teclas Opción izquierda y derecha están intercambiadas."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Si está activado, las apps pueden hacer que esta tecla Opción envíe Esc+ mediante DECSET 1036. Ten en cuenta que en algunos teclados externos las teclas Opción izquierda y derecha están intercambiadas."
-          }
-        },
-        "es-US" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Si está activado, las apps pueden hacer que esta tecla Opción envíe Esc+ mediante DECSET 1036. Ten en cuenta que en algunos teclados externos las teclas Opción izquierda y derecha están intercambiadas."
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kun tämä on käytössä, sovellukset voivat saada tämän optionäppäimen lähettämään Esc+ DECSET 1036:lla. Huomaa, että joillakin ulkoisilla näppäimistöillä vasen ja oikea optionäppäin ovat vaihtaneet paikkaa."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Si cette option est activée, les apps peuvent faire envoyer Esc+ à cette touche Option avec DECSET 1036. Notez que sur certains claviers externes, les touches Option gauche et droite sont inversées."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Si cette option est activée, les apps peuvent faire envoyer Esc+ à cette touche Option avec DECSET 1036. Notez que sur certains claviers externes, les touches Option gauche et droite sont inversées."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "सक्षम होने पर, ऐप DECSET 1036 के ज़रिए इस ऑप्शन की से Esc+ भेजवा सकते हैं। ध्यान दें कि कुछ बाहरी कीबोर्ड पर बाईं और दाईं ऑप्शन कीज़ अदला-बदली होती हैं।"
-          }
-        },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kad je omogućeno, aplikacije mogu natjerati ovu tipku Option da šalje Esc+ pomoću DECSET 1036. Imajte na umu da su na nekim vanjskim tipkovnicama lijeva i desna tipka Option zamijenjene."
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ha engedélyezve van, az alkalmazások elérhetik, hogy ez az Option billentyű Esc+ karaktert küldjön a DECSET 1036 használatával. Vegye figyelembe, hogy egyes külső billentyűzeteken a bal és a jobb oldali Option billentyű fel van cserélve."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jika diaktifkan, app dapat membuat tombol option ini mengirim Esc+ menggunakan DECSET 1036. Perhatikan bahwa pada beberapa papan ketik eksternal, tombol option kiri dan kanan tertukar."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se è attivo, le app possono far inviare Esc+ a questo tasto Opzione tramite DECSET 1036. Nota che su alcune tastiere esterne i tasti Opzione sinistro e destro sono invertiti."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "有効にすると、アプリはDECSET 1036を使用してこのOptionキーにEsc+を送信させることができます。一部の外部キーボードでは左右のOptionキーが入れ替わっていることに注意してください。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "켜면 앱이 DECSET 1036을 사용하여 이 Option 키가 Esc+를 보내도록 할 수 있습니다. 일부 외장 키보드에서는 왼쪽과 오른쪽 Option 키가 바뀌어 있을 수 있습니다."
-          }
-        },
-        "ms" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apabila didayakan, app boleh menyebabkan kekunci Option ini menghantar Esc+ menggunakan DECSET 1036. Perhatikan bahawa pada sesetengah papan kekunci luaran, kekunci Option kiri dan kanan ditukar ganti."
-          }
-        },
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Når dette er aktivert, kan apper få denne Tilvalg-tasten til å sende Esc+ via DECSET 1036. Merk at på noen eksterne tastaturer er venstre og høyre Tilvalg-tast byttet om."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Als dit is ingeschakeld, kunnen apps ervoor zorgen dat deze Option-toets Esc+ verstuurt via DECSET 1036. Let op: op sommige externe toetsenborden zijn de linker en rechter Option-toets verwisseld."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gdy ta opcja jest włączona, aplikacje mogą sprawić, że ten klawisz Option wyśle Esc+ za pomocą DECSET 1036. Pamiętaj, że w niektórych klawiaturach zewnętrznych lewy i prawy klawisz Option są zamienione miejscami."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quando ativado, os apps podem fazer esta tecla option enviar Esc+ usando DECSET 1036. Observe que em alguns teclados externos as teclas option esquerda e direita ficam invertidas."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quando ativado, as aplicações podem fazer esta tecla option enviar Esc+ usando DECSET 1036. Tenha em atenção que em alguns teclados externos as teclas option esquerda e direita estão trocadas."
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Când este activat, aplicațiile pot face ca această tastă Opțiune să trimită Esc+ folosind DECSET 1036. Rețineți că, la unele tastaturi externe, tastele Opțiune din stânga și din dreapta sunt inversate."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Если этот параметр включён, приложения могут заставить эту клавишу Option отправлять Esc+ с помощью DECSET 1036. Обратите внимание, что на некоторых внешних клавиатурах левая и правая клавиши Option могут быть переставлены местами."
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Keď je zapnuté, aplikácie môžu spôsobiť, že tento kláves Option odošle Esc+ pomocou DECSET 1036. Na niektorých externých klávesniciach sú ľavý a pravý kláves Option vymenené."
-          }
-        },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ko je to omogočeno, lahko aplikacije z DECSET 1036 povzročijo, da ta tipka Option pošlje Esc+. Upoštevajte, da sta pri nekaterih zunanjih tipkovnicah levi in desni tipki Option zamenjani."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "När detta är på kan appar få den här alternativtangenten att skicka Esc+ med DECSET 1036. Observera att på vissa externa tangentbord är vänster och höger alternativtangent ombytta."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "เมื่อเปิดใช้ แอปสามารถทำให้ปุ่ม Option นี้ส่ง Esc+ โดยใช้ DECSET 1036 โปรดทราบว่าในแป้นพิมพ์ภายนอกบางรุ่น ปุ่ม Option ซ้ายและขวาสลับกัน"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Etkinleştirildiğinde uygulamalar, bu Option tuşunun DECSET 1036 ile Esc+ göndermesini sağlayabilir. Bazı harici klavyelerde sol ve sağ Option tuşlarının yer değiştirdiğini unutmayın."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Якщо ввімкнено, програми можуть змусити цю клавішу Option надсилати Esc+ через DECSET 1036. Зауважте, що на деяких зовнішніх клавіатурах ліва й права клавіші Option поміняні місцями."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Khi bật, ứng dụng có thể khiến phím Option này gửi Esc+ bằng DECSET 1036. Lưu ý rằng trên một số bàn phím ngoài, phím Option trái và phải bị đổi chỗ."
-          }
-        },
-        "yue-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "启用后，App可通过DECSET 1036使此Option键发送Esc+。请注意，某些外接键盘上的左右Option键是互换的。"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "啟用後，App 可透過 DECSET 1036 讓此 Option 鍵傳送 Esc+。請注意，某些外接鍵盤的左右 Option 鍵是對調的。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "启用后，应用可以通过 DECSET 1036 让此 Option 键发送 Esc+。请注意，在某些外接键盘上左右 Option 键是互换的。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "啟用後，App 可透過 DECSET 1036 讓此 Option 鍵傳送 Esc+。請注意，某些外接鍵盤的左右 Option 鍵是對調的。"
           }
         }
       }
@@ -1457870,270 +1458134,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打開描述檔的快速鍵"
-          }
-        }
-      }
-    },
-    "Settings.Search.Profiles.SubtitleToolTip" : {
-      "comment" : "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown.",
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Al tema Minimalista, les pestanyes poden mostrar un subtítol com a segona línia de text."
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "V motivu Minimalistický mohou panely zobrazovat podnadpis jako druhý řádek textu."
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "I temaet Minimal kan faner vise en undertitel som en ekstra tekstlinje."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Im Minimal-Thema können Tabs einen Untertitel als zweite Textzeile anzeigen."
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Στο θέμα Μίνιμαλ, οι καρτέλες μπορούν να εμφανίζουν υπότιτλο ως δεύτερη γραμμή κειμένου."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "In the Minimal theme, tabs can show a subtitle as a second line of text."
-          }
-        },
-        "en-AU" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In the Minimal theme, tabs can show a subtitle as a second line of text."
-          }
-        },
-        "en-CA" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In the Minimal theme, tabs can show a subtitle as a second line of text."
-          }
-        },
-        "en-GB" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In the Minimal theme, tabs can show a subtitle as a second line of text."
-          }
-        },
-        "en-IN" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In the Minimal theme, tabs can show a subtitle as a second line of text."
-          }
-        },
-        "en-PH" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In the Minimal theme, tabs can show a subtitle as a second line of text."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En el tema Minimalista, las pestañas pueden mostrar un subtítulo como segunda línea de texto."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En el tema Minimalista, las pestañas pueden mostrar un subtítulo como segunda línea de texto."
-          }
-        },
-        "es-US" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En el tema Minimalista, las pestañas pueden mostrar un subtítulo como segunda línea de texto."
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Minimaalinen-teemassa välilehdet voivat näyttää alaotsikon toisena tekstirivinä."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dans le thème Minimal, les onglets peuvent afficher un sous-titre sur une seconde ligne de texte."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dans le thème Minimal, les onglets peuvent afficher un sous-titre sur une seconde ligne de texte."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "न्यूनतम थीम में टैब दूसरी पंक्ति के रूप में उपशीर्षक दिखा सकते हैं।"
-          }
-        },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "U temi Minimalistički kartice mogu prikazivati podnaslov kao drugi redak teksta."
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A Minimalista témában a lapok alcímet is megjeleníthetnek második szövegsorként."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dalam tema Minimal, tab dapat menampilkan subjudul sebagai baris teks kedua."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nel tema Minimale, i pannelli possono mostrare un sottotitolo come seconda riga di testo."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Minimalテーマでは、タブに2行目のテキストとしてサブタイトルを表示できます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "미니멀 테마에서는 탭의 두 번째 줄에 부제목을 표시할 수 있습니다."
-          }
-        },
-        "ms" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dalam tema Minimum, tab boleh menunjukkan subtajuk sebagai baris teks kedua."
-          }
-        },
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "I Minimal-temaet kan faner vise en undertittel som en andre tekstlinje."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In het thema Minimaal kunnen tabbladen een ondertitel als tweede tekstregel tonen."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "W motywie Minimalny karty mogą pokazywać podtytuł jako drugi wiersz tekstu."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No tema Minimal, as abas podem mostrar um subtítulo como segunda linha de texto."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No tema Minimal, os separadores podem mostrar um subtítulo como segunda linha de texto."
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "În tema Minimalist, filele pot afișa un subtitlu ca a doua linie de text."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "В теме «Минимальная» вкладки могут показывать подзаголовок в виде второй строки текста."
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "V téme Minimalistická môžu taby zobrazovať podnadpis ako druhý riadok textu."
-          }
-        },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "V temi Minimalna lahko zavihki prikažejo podnaslov kot drugo vrstico besedila."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "I temat Minimal kan flikar visa en undertitel som en andra textrad."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ในชุดรูปแบบมินิมอล แถบสามารถแสดงคำบรรยายรองเป็นข้อความบรรทัดที่สองได้"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Minimal temada sekmeler, ikinci bir metin satırı olarak alt başlık gösterebilir."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "У темі «Мінімалістична» вкладки можуть показувати підзаголовок як другий рядок тексту."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trong chủ đề Tối giản, tab có thể hiển thị phụ đề ở dòng văn bản thứ hai."
-          }
-        },
-        "yue-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在“极简”主题中，标签页可将副标题显示为第二行文字。"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在極簡主題中，分頁可在第二行顯示副標題。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在极简主题中，标签页可以在第二行显示副标题。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在極簡主題中，標籤頁可在第二行顯示副標題。"
           }
         }
       }
@@ -1462358,270 +1462358,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "篩選警示"
-          }
-        }
-      }
-    },
-    "Settings.Search.Terminal.OffscreenCommandLineToolTip" : {
-      "comment" : "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown.",
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quan l’ordre que ha produït la sortida és parcialment invisible, aquesta opció mostra l’última línia de l’indicador d’ordres i l’ordre que ha produït la sortida a la part superior de la pantalla."
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Když je příkaz, který vytvořil výstup, částečně neviditelný, tato volba zobrazí v horní části obrazovky poslední řádek výzvy a příkaz, který výstup vytvořil."
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Når kommandoen, der frembragte output, delvist er skjult, viser denne indstilling den sidste linje af prompten og kommandoen, der frembragte outputtet, øverst på skærmen."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wenn der Befehl, der die Ausgabe erzeugt hat, teilweise unsichtbar ist, zeigt diese Option die letzte Zeile der Eingabeaufforderung und den Befehl, der die Ausgabe erzeugt hat, oben auf dem Bildschirm an."
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Όταν η εντολή που παρήγαγε έξοδο είναι εν μέρει αόρατη, αυτή η επιλογή εμφανίζει την τελευταία γραμμή της γραμμής προτροπής και την εντολή που παρήγαγε την έξοδο στο πάνω μέρος της οθόνης."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "When the command that produced output is partially invisible, this option shows the  last line of the prompt and the command that produced the output at the top of the screen."
-          }
-        },
-        "en-AU" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "When the command that produced output is partially invisible, this option shows the  last line of the prompt and the command that produced the output at the top of the screen."
-          }
-        },
-        "en-CA" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "When the command that produced output is partially invisible, this option shows the  last line of the prompt and the command that produced the output at the top of the screen."
-          }
-        },
-        "en-GB" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "When the command that produced output is partially invisible, this option shows the  last line of the prompt and the command that produced the output at the top of the screen."
-          }
-        },
-        "en-IN" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "When the command that produced output is partially invisible, this option shows the  last line of the prompt and the command that produced the output at the top of the screen."
-          }
-        },
-        "en-PH" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "When the command that produced output is partially invisible, this option shows the  last line of the prompt and the command that produced the output at the top of the screen."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cuando el comando que produjo la salida está parcialmente oculto, esta opción muestra la última línea del prompt y el comando que produjo la salida en la parte superior de la pantalla."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cuando el comando que produjo la salida está parcialmente oculto, esta opción muestra la última línea del prompt y el comando que produjo la salida en la parte superior de la pantalla."
-          }
-        },
-        "es-US" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cuando el comando que produjo la salida está parcialmente oculto, esta opción muestra la última línea del prompt y el comando que produjo la salida en la parte superior de la pantalla."
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kun komento, joka tuotti tulosteen, on osittain näkymättömissä, tämä valinta näyttää näytön yläreunassa komentokehotteen viimeisen rivin ja tulosteen tuottaneen komennon."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lorsque la commande ayant produit la sortie est partiellement invisible, cette option affiche en haut de l’écran la dernière ligne de l’invite et la commande ayant produit la sortie."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lorsque la commande ayant produit la sortie est partiellement invisible, cette option affiche en haut de l’écran la dernière ligne de l’invite et la commande ayant produit la sortie."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "जब आउटपुट देने वाली कमांड आंशिक रूप से अदृश्य हो, तो यह विकल्प स्क्रीन के शीर्ष पर प्रॉम्प्ट की अंतिम लाइन और आउटपुट देने वाली कमांड दिखाता है।"
-          }
-        },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kad je naredba koja je proizvela izlaz djelomično nevidljiva, ova opcija prikazuje zadnji redak odzivnika i naredbu koja je proizvela izlaz pri vrhu zaslona."
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ha a kimenetet előállító parancs részben nem látható, ez a beállítás a képernyő tetején megjeleníti a prompt utolsó sorát és a kimenetet előállító parancsot."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Saat perintah yang menghasilkan output sebagian tidak terlihat, opsi ini menampilkan baris terakhir prompt dan perintah yang menghasilkan output di bagian atas layar."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quando il comando che ha prodotto l’output è parzialmente invisibile, questa opzione mostra l’ultima riga del prompt e il comando che ha prodotto l’output in cima allo schermo."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "出力を生成したコマンドが部分的に見えない場合、このオプションはプロンプトの最後の行と、出力を生成したコマンドを画面の上部に表示します。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "출력을 생성한 명령이 일부 보이지 않을 때, 이 옵션은 프롬프트의 마지막 줄과 출력을 생성한 명령을 화면 상단에 표시합니다."
-          }
-        },
-        "ms" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apabila perintah yang menghasilkan output sebahagiannya tidak kelihatan, pilihan ini menunjukkan baris terakhir gesaan dan perintah yang menghasilkan output di bahagian atas skrin."
-          }
-        },
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Når kommandoen som ga utdata er delvis usynlig, viser dette alternativet den siste linjen i ledeteksten og kommandoen som ga utdata øverst på skjermen."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Als het commando dat uitvoer heeft geproduceerd gedeeltelijk onzichtbaar is, toont deze optie de laatste regel van de prompt en het commando dat de uitvoer heeft geproduceerd bovenaan het scherm."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gdy polecenie, które wygenerowało dane wyjściowe, jest częściowo niewidoczne, ta opcja pokazuje na górze ekranu ostatni wiersz znaku zachęty i polecenie, które wygenerowało dane wyjściowe."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quando o comando que produziu a saída está parcialmente invisível, esta opção mostra a última linha do prompt e o comando que produziu a saída na parte superior da tela."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quando o comando que produziu a saída está parcialmente invisível, esta opção mostra a última linha do prompt e o comando que produziu a saída na parte superior do ecrã."
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Când comanda care a produs ieșirea este parțial invizibilă, această opțiune afișează ultima linie a promptului și comanda care a produs ieșirea în partea de sus a ecranului."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Когда команда, создавшая вывод, частично невидима, этот параметр показывает последнюю строку приглашения и команду, создавшую вывод, в верхней части экрана."
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Keď je príkaz, ktorý vytvoril výstup, čiastočne neviditeľný, táto možnosť zobrazí v hornej časti obrazovky posledný riadok výzvy a príkaz, ktorý výstup vytvoril."
-          }
-        },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kadar je ukaz, ki je ustvaril izhod, delno nevidno, ta možnost na vrhu zaslona prikaže zadnjo vrstico ukaznega poziva in ukaz, ki je ustvaril izhod."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "När kommandot som gav utdata är delvis osynligt visar det här alternativet promptens sista rad och kommandot som gav utdata högst upp på skärmen."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "เมื่อคำสั่งที่สร้างข้อมูลออกมองเห็นไม่ครบ ตัวเลือกนี้จะแสดงบรรทัดสุดท้ายของพร้อมท์และคำสั่งที่สร้างข้อมูลออกไว้ที่ด้านบนของหน้าจอ"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Çıktıyı üreten komut kısmen görünmez olduğunda, bu seçenek istemin son satırını ve çıktıyı üreten komutu ekranın üstünde gösterir."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Коли команду, що видала вивід, частково не видно, цей параметр показує останній рядок запрошення та команду, що видала вивід, угорі екрана."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Khi lệnh tạo ra đầu ra bị khuất một phần, tùy chọn này hiển thị dòng cuối của dấu nhắc và lệnh đã tạo ra đầu ra ở đầu màn hình."
-          }
-        },
-        "yue-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "当产生输出的命令部分不可见时，此选项会在屏幕顶部显示提示符的最后一行以及产生该输出的命令。"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "當產生輸出的指令部分不可見時，此選項會在螢幕頂部顯示提示符號的最後一行，以及產生該輸出的指令。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "当产生输出的命令部分不可见时，此选项会在屏幕顶部显示提示符的最后一行和产生输出的命令。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "當產生輸出的指令部分不可見時，此選項會在螢幕頂部顯示提示符號的最後一行，以及產生該輸出的指令。"
           }
         }
       }

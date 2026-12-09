@@ -139,6 +139,7 @@ final class SettingsSearchIndexTests: XCTestCase {
         "Restrict Mouse Reporting to Alternate Screen Mode": [("Alternate Mouse Scroll is a feature", "Scroll Wheel Sends Arrow Keys' tooltip")],
         "Enable Progress Bars": [("Paste bracketing tells", "Paste Bracketing's tooltip")],
         "Use libtickit protocol": [("Some programs (such as vim and emacs)", "Allow Application Keypad Mode's tooltip")],
+        "Allow modifyOtherKeys": [("Some programs (such as vim and emacs)", "Allow Application Keypad Mode's tooltip, then a note about this setting, which is its tooltip")],
         "Tmux Newline": [("Some crusty old systems", "Misspells “carriage”, which the new help spells right")],
         "KeyboardLocale": [("Item ", "The XIB's placeholder items, replaced by the keyboard layouts when shown")],
         "Shortcut": [("⌘", "Its menu's keystrokes, ⌃⌘A and so on, which aren't words")]

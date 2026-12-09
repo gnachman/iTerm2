@@ -17,6 +17,10 @@ final class ProfilesUIElementsPage: SettingsPage {
 
     init() {}
 
+    private static let offscreenCommandLineToolTip = LocalizedStringResource("Settings.Profiles.Terminal.OffscreenCommandLineToolTip",
+                                                                             defaultValue: "When the command that produced output is partially invisible, this option shows the last line of the prompt and the command that produced the output at the top of the screen.",
+                                                                             comment: "Tooltip of the offscreen command line checkbox")
+
     func define() -> [SettingsNode] {
         // Progress bars and timestamps are about terminals.
         let terminal = SettingsCondition.profileType(.terminal)
@@ -188,17 +192,14 @@ final class ProfilesUIElementsPage: SettingsPage {
                                               defaultValue: "Show offscreen command line at top of session",
                                               comment: "Checkbox: when a command's output scrolls its command off the top, the command is shown at the top"),
                       .showOffscreenCommandLine)
-                .toolTip(LocalizedStringResource("Settings.Profiles.Terminal.OffscreenCommandLineToolTip",
-                                                 defaultValue: "When the command that produced output is partially invisible, this option shows the last line of the prompt and the command that produced the output at the top of the screen.",
-                                                 comment: "Tooltip of the offscreen command line checkbox"))
+                .toolTip(Self.offscreenCommandLineToolTip)
                 .refinedBy([
                     .checkbox(LocalizedStringResource("Settings.Profiles.Terminal.OffscreenCommandLineForCurrent",
                                                       defaultValue: "…even for the currently running command",
                                                       comment: "Checkbox under the offscreen command line: also for the command still running"),
                               .showOffscreenCommandLineForCurrentCommand)
-                        .searchKeywords([
-                            LocalizedStringResource("Settings.Search.Terminal.OffscreenCommandLineToolTip", defaultValue: "When the command that produced output is partially invisible, this option shows the  last line of the prompt and the command that produced the output at the top of the screen.", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
-                        ]),
+                        // Found by what the checkbox it refines does, as in the classic window.
+                        .searchKeywords([Self.offscreenCommandLineToolTip]),
                 ]),
             .label(LocalizedStringResource("Settings.Profiles.UIElements.ShellIntegrationRequired",
                                            defaultValue: "Shell Integration required",

@@ -206,9 +206,9 @@ final class ProfilesGeneralPage: SettingsPage {
                            placeholder: LocalizedStringResource("Settings.Profiles.General.SubtitlePlaceholder",
                                                                 defaultValue: "Interpolated string",
                                                                 comment: "Placeholder in a profile's empty subtitle field. An interpolated string may include variables and function calls."))
-                    .searchKeywords([
-                        LocalizedStringResource("Settings.Search.Profiles.SubtitleToolTip", defaultValue: "In the Minimal theme, tabs can show a subtitle as a second line of text.", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
-                    ])
+                    .toolTip(LocalizedStringResource("Settings.Profiles.General.SubtitleToolTip",
+                                                     defaultValue: "In the Minimal theme, tabs can show a subtitle as a second line of text.",
+                                                     comment: "Tooltip of the field for a profile’s subtitle. Minimal is the name of a theme."))
                     .visible(when: EditSessionGeneralPage.subtitlesAllowed)
                     .onBuild { [weak self] view, _ in
                         self?.completeInterpolatedStrings(in: view, for: .session)

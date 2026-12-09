@@ -80,9 +80,9 @@ final class ProfilesModifierKeysPage: SettingsPage {
                                                   defaultValue: "Apps can change this",
                                                   comment: "Checkbox under an option key's setting: apps may change what it sends"),
                           changeable)
-                    .searchKeywords([
-                        LocalizedStringResource("Settings.Search.Keys.OptionChangeableToolTip", defaultValue: "When enabled, apps can cause this option key to send Esc+ using DECSET 1036. Note that on some external keyboards left and right option keys are swapped.", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
-                    ])
+                    .toolTip(LocalizedStringResource("Settings.Profiles.Keys.AppsCanChangeOptionToolTip",
+                                                     defaultValue: "When enabled, apps can cause this option key to send Esc+ using DECSET 1036. Note that on some external keyboards left and right option keys are swapped.",
+                                                     comment: "Tooltip of the checkbox under the left or right option key’s setting. Esc+ is a choice of what the key sends; DECSET 1036 is a control sequence."))
                     // Both say “Apps can change this”; VoiceOver and the setting pickers say
                     // which key.
                     .accessibilityName(changeableName),
@@ -178,16 +178,16 @@ final class ProfilesKeyReportingPage: SettingsPage {
                                               defaultValue: "Apps can change how keys are reported",
                                               comment: "Checkbox: apps may change the key reporting mode (modifyOtherKeys)"),
                       .allowModifyOtherKeys)
-                .searchKeywords([
-                    LocalizedStringResource("Settings.Search.Keys.ModifyOtherKeysToolTip", defaultValue: "Some programs (such as vim and emacs) want to put the numeric keypad in \"application\" mode. Turn this off if you always want it to act as a numeric keypad. NOTE: This setting affects the older xterm control sequence (CSI > Pp m), not the Kitty control sequence related to CSI > flags u.", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
-                ]),
+                .toolTip(LocalizedStringResource("Settings.Profiles.Keys.AllowModifyOtherKeysToolTip",
+                                                 defaultValue: "This setting affects the older xterm control sequence (CSI > Pp m), not the Kitty control sequence related to CSI > flags u.",
+                                                 comment: "Tooltip of the checkbox letting apps change how keys are reported. CSI > Pp m and CSI > flags u are control sequences; Kitty is the name of a terminal.")),
             .checkbox(LocalizedStringResource("Settings.Profiles.Keys.ApplicationKeypad",
                                               defaultValue: "Allow application keypad mode",
                                               comment: "Checkbox: apps may make the numeric keypad send application codes"),
                       .applicationKeypadAllowed)
-                .searchKeywords([
-                    LocalizedStringResource("Settings.Search.Keys.ApplicationKeypadToolTip", defaultValue: "Some programs (such as vim and emacs) want to put the numeric keypad in \"application\" mode. Turn this off if you always want it to act as a numeric keypad.", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
-                ]),
+                .toolTip(LocalizedStringResource("Settings.Profiles.Keys.ApplicationKeypadToolTip",
+                                                 defaultValue: "Some programs (such as vim and emacs) want to put the numeric keypad in “application” mode. Turn this off if you always want it to act as a numeric keypad.",
+                                                 comment: "Tooltip of the checkbox letting apps put the numeric keypad in application mode")),
         ])
     }
 
