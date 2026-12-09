@@ -9,6 +9,16 @@ import XCTest
 @testable import iTerm2SharedARC
 
 final class SettingsPathTests: XCTestCase {
+    /// A path in the new window is found in its pages once; text built often (such as a notice
+    /// for each clipboard access refused) doesn't make every page each time.
+    func testNewWindowPathIsFoundOnce() {
+        let location = SettingsLocation.setting(kPreferenceKeyAllowClipboardAccessFromTerminal)
+        let first = SettingsPath.string(for: location, in: .new)
+        let searches = SettingsPath.newComponentsSearches.value
+        XCTAssertEqual(SettingsPath.string(for: location, in: .new), first)
+        XCTAssertEqual(SettingsPath.newComponentsSearches.value, searches)
+    }
+
     func testNewWindowSettingPath() {
         XCTAssertEqual(SettingsPath.string(for: .setting(kPreferenceKeyUseMetal), in: .new),
                        "Settings › General › Performance › GPU rendering")

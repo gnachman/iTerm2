@@ -21972,16 +21972,16 @@ static NSString *PTYSessionClipboardAccessDeniedNotice(NSString *path) {
     if ([iTermPreferences boolForKey:kPreferenceKeyAllowClipboardAccessFromTerminal]) {
         return;
     }
+    NSString *identifier = @"ClipboardAccessDenied";
+    if ([self hasAnnouncementWithIdentifier:identifier]) {
+        return;
+    }
     // The Suppressed Alerts panel lists it with this title, which is built (each time this
     // happens) without loading the Settings window to name the setting.
     NSString *suppressionTitle = PTYSessionClipboardAccessDeniedNotice([iTermSettingsPath pathWithoutLoadingSettingsToReference:iTermSettingsPathReferenceClipboardAccess]);
     iTermAnnouncementSuppression *suppression = [iTermAnnouncementSuppression suppressionWithUserDefaultsKey:[iTermAdvancedSettingsModel noSyncSuppressClipboardAccessDeniedWarningUserDefaultsKey] title:suppressionTitle];
     if ([iTermAdvancedSettingsModel noSyncSuppressClipboardAccessDeniedWarning] &&
         [suppression shouldSuppressWithResponse:nil]) {
-        return;
-    }
-    NSString *identifier = @"ClipboardAccessDenied";
-    if ([self hasAnnouncementWithIdentifier:identifier]) {
         return;
     }
     // Only now that it will be shown, since naming the setting can load the Settings window.

@@ -396,6 +396,22 @@ struct SettingsFormRenderer {
         return (clamped, !text.isEmpty && (ignored || number > range.upperBound))
     }
 
+    /// A decimal number as a field shows it and sliderValue(in:) reads it: digits and a decimal
+    /// point, never an exponent or grouping, with up to six decimal places.
+    static func decimalText(_ value: Double) -> String {
+        decimalFormatter.string(from: NSNumber(value: value)) ?? String(value)
+    }
+
+    private static let decimalFormatter: NumberFormatter = {
+        let formatter = NumberFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.numberStyle = .decimal
+        formatter.usesGroupingSeparator = false
+        formatter.minimumFractionDigits = 0
+        formatter.maximumFractionDigits = 6
+        return formatter
+    }()
+
     /// The value typed in a slider's field, or nil if it isn't a number (digits with at most one
     /// decimal point, no sign) in range. A percentage is typed as 0–100 for 0–1.
     static func sliderValue(in text: String, range: ClosedRange<Double>, percentage: Bool) -> Double? {
@@ -1300,11 +1316,17 @@ private struct Builder {
                 return
             }
             let number = SettingsValueConversion.convert(value, to: Double.self) ?? range.lowerBound
+            let string = SettingsFormRenderer.decimalText(number)
+            defer {
+                field.lastShownValue = string
+            }
+            // Leave what the user is typing alone (it may not be a number in range yet), unless
+            // the value was changed elsewhere.
             if field.isBeingEdited, !field.isEndingEditing,
-               SettingsFormRenderer.sliderValue(in: field.stringValue, range: range, percentage: false) == number {
+               field.isStoringTypedText || string == field.lastShownValue {
                 return
             }
-            field.stringValue = String(format: "%g", number)
+            field.stringValue = string
         }
         field.onTextChange = { [weak context, weak form, weak fieldItem, weak field] in
             guard let context, let fieldItem, let field else {
@@ -1312,10 +1334,15 @@ private struct Builder {
             }
             let typed = field.stringValue.trimmingCharacters(in: .whitespaces)
             if let value = SettingsFormRenderer.sliderValue(in: typed, range: range, percentage: false) {
+                // Stores and shows it again, which must leave what's typed alone.
+                field.isStoringTypedText = true
+                defer {
+                    field.isStoringTypedText = false
+                }
                 Self.store(value, for: fieldItem, form: form, context: context)
             } else if let over = Double(typed), over > range.upperBound {
                 // Too big: the most it can be, as an integer field does.
-                field.stringValue = String(format: "%g", range.upperBound)
+                field.stringValue = SettingsFormRenderer.decimalText(range.upperBound)
                 Self.store(range.upperBound, for: fieldItem, form: form, context: context)
             }
             // Anything else isn't a number in range (yet).
@@ -1576,12 +1603,17 @@ private struct Builder {
             let number = SettingsValueConversion.convert(value, to: Double.self) ?? range.lowerBound
             slider.doubleValue = number
             stepper.doubleValue = number
-            // Leave what the user is typing alone if it already says this.
+            let string = text(for: number)
+            defer {
+                field.lastShownValue = string
+            }
+            // Leave what the user is typing alone (it may not be a number in range yet), unless
+            // the value was changed elsewhere (by the slider or stepper, say).
             if field.isBeingEdited, !field.isEndingEditing,
-               SettingsFormRenderer.sliderValue(in: field.stringValue, range: range, percentage: percentage) == number {
+               field.isStoringTypedText || string == field.lastShownValue {
                 return
             }
-            field.stringValue = text(for: number)
+            field.stringValue = string
         }
         slider.onAction = { [weak context, weak form, weak sliderItem, weak slider] in
             guard let context, let sliderItem, let slider else {
@@ -1602,6 +1634,11 @@ private struct Builder {
                   let value = SettingsFormRenderer.sliderValue(in: field.stringValue, range: range, percentage: percentage) else {
                 // Not a number in range (yet).
                 return
+            }
+            // Stores and shows it again, which must leave what's typed alone.
+            field.isStoringTypedText = true
+            defer {
+                field.isStoringTypedText = false
             }
             Self.store(value, for: sliderItem, form: form, context: context)
         }
@@ -2342,8 +2379,10 @@ final class SettingsFormPopUpButton: NSPopUpButton {
         for entry in items {
             switch entry.kind {
             case .value(let title, let value):
-                addItem(withTitle: title.string)
-                let menuItem = lastItem!
+                // Not addItem(withTitle:), which removes an item with the same title first. Values
+                // may share a title (as input sources often do).
+                let menuItem = NSMenuItem(title: title.string, action: nil, keyEquivalent: "")
+                menu?.addItem(menuItem)
                 switch value {
                 case .tag(let tag):
                     menuItem.tag = tag

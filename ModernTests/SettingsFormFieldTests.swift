@@ -1,0 +1,108 @@
+//
+//  SettingsFormFieldTests.swift
+//  ModernTests
+//
+//  Popups and number fields in the new Settings window.
+//
+
+import XCTest
+@testable import iTerm2SharedARC
+
+final class SettingsFormFieldTests: XCTestCase {
+    // MARK: - Popups
+
+    /// Items may share a title (input sources often do) and are still all there to choose.
+    func testPopupKeepsItemsThatShareATitle() {
+        let popup = SettingsFormPopUpButton()
+        popup.setItems([
+            SettingsPopupItem(kind: .value(title: .verbatim("Hiragana"), value: .string("com.example.one"))),
+            SettingsPopupItem(kind: .value(title: .verbatim("Hiragana"), value: .string("com.example.two"))),
+            SettingsPopupItem(kind: .value(title: .verbatim("Romaji"), value: .string("com.example.three"))),
+        ])
+        XCTAssertEqual(popup.itemArray.compactMap { $0.representedObject as? String },
+                       ["com.example.one", "com.example.two", "com.example.three"])
+    }
+
+    // MARK: - Number fields
+
+    private let idlePeriod = SettingReference(ProfileKey<Double>.idlePeriod)
+    private let transparency = SettingReference(ProfileKey<Double>.transparency)
+
+    private func render(_ page: SettingsPage, _ context: FakeSettingsConditionContext) -> (NSWindow, SettingsForm) {
+        let form = SettingsFormRenderer(context: context).render(page.define())
+        let window = NSWindow(contentRect: NSRect(x: -10000, y: -10000, width: 600, height: 800),
+                              styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = form.view
+        form.refresh(in: context)
+        return (window, form)
+    }
+
+    private func type(_ text: String, in field: SettingsFormTextField) {
+        field.stringValue = text
+        field.controlTextDidChange(Notification(name: NSControl.textDidChangeNotification, object: field))
+    }
+
+    /// Large and fractional numbers read as typed: no exponent, and nothing a field can't read.
+    func testDecimalText() {
+        XCTAssertEqual(SettingsFormRenderer.decimalText(2147483647), "2147483647")
+        XCTAssertEqual(SettingsFormRenderer.decimalText(1234567), "1234567")
+        XCTAssertEqual(SettingsFormRenderer.decimalText(0.5), "0.5")
+        XCTAssertEqual(SettingsFormRenderer.decimalText(60), "60")
+        for value in [2147483647.0, 1234567, 0.25, 1] {
+            XCTAssertEqual(SettingsFormRenderer.sliderValue(in: SettingsFormRenderer.decimalText(value),
+                                                            range: 0...Double(Int32.max), percentage: false),
+                           value)
+        }
+    }
+
+    func testDecimalFieldShowsLargeNumbersWithoutAnExponent() throws {
+        let context = FakeSettingsConditionContext()
+        context.values[idlePeriod] = 1234567.0
+        let (window, form) = render(ProfilesSessionPage(), context)
+        defer { window.close() }
+        let field = try XCTUnwrap(form.control(for: idlePeriod) as? SettingsFormTextField)
+        XCTAssertEqual(field.stringValue, "1234567")
+    }
+
+    /// A refresh while the user is typing something not yet in range leaves it alone, unless the
+    /// value changed elsewhere.
+    func testDecimalFieldKeepsWhatIsBeingTyped() throws {
+        let context = FakeSettingsConditionContext()
+        context.values[idlePeriod] = 60.0
+        // Enables the field.
+        context.values[SettingReference(ProfileKey<Bool>.sendCodeWhenIdle)] = true
+        let (window, form) = render(ProfilesSessionPage(), context)
+        defer { window.close() }
+        let field = try XCTUnwrap(form.control(for: idlePeriod) as? SettingsFormTextField)
+        XCTAssertTrue(window.makeFirstResponder(field))
+        XCTAssertTrue(field.isBeingEdited)
+        type("", in: field)
+        form.refresh(in: context)
+        XCTAssertEqual(field.stringValue, "")
+        type("90", in: field)
+        XCTAssertEqual(context.values[idlePeriod] as? Double, 90)
+        form.refresh(in: context)
+        XCTAssertEqual(field.stringValue, "90")
+        context.values[idlePeriod] = 120.0
+        form.refresh(in: context)
+        XCTAssertEqual(field.stringValue, "120")
+    }
+
+    func testSliderFieldKeepsWhatIsBeingTyped() throws {
+        let context = FakeSettingsConditionContext()
+        context.values[transparency] = 0.5
+        let (window, form) = render(ProfilesBackgroundPage(), context)
+        defer { window.close() }
+        let slider = try XCTUnwrap(form.control(for: transparency))
+        let field = try XCTUnwrap(slider.superview?.subviews.compactMap { $0 as? SettingsFormTextField }.first)
+        XCTAssertEqual(field.stringValue, "50")
+        XCTAssertTrue(window.makeFirstResponder(field))
+        type("", in: field)
+        form.refresh(in: context)
+        XCTAssertEqual(field.stringValue, "")
+        context.values[transparency] = 0.25
+        form.refresh(in: context)
+        XCTAssertEqual(field.stringValue, "25")
+    }
+}

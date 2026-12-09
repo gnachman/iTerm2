@@ -161,6 +161,39 @@ final class EditSessionGeneralPageTests: XCTestCase, iTermObject {
         XCTAssertEqual(ended, ["EditSessionGeneralPageTests"])
     }
 
+    /// Typing saves the name (which reloads every session) at most every so often, and when
+    /// editing ends.
+    func testTypedNameIsSavedRateLimited() throws {
+        let context = context()
+        let (page, form) = render(context)
+        defer { withExtendedLifetime((page, form)) {} }
+        let field = try XCTUnwrap(form.control(forNodeIdentifier: "session.name") as? SettingsFormTextField)
+        type("R", in: field)
+        XCTAssertEqual(context.values[nameSetting] as? String, "R")
+        type("Re", in: field)
+        type("Ren", in: field)
+        XCTAssertEqual(context.values[nameSetting] as? String, "R")
+        XCTAssertEqual(field.stringValue, "Ren")
+        form.refresh(in: context)
+        XCTAssertEqual(field.stringValue, "Ren")
+        endEditing(field)
+        XCTAssertEqual(context.values[nameSetting] as? String, "Ren")
+        XCTAssertEqual(context.values[components] as? Int,
+                       Int(iTermTitleComponents([.job, .sessionName]).rawValue))
+    }
+
+    /// Leaving the page saves a name typed and not yet saved.
+    func testLeavingThePageSavesTheTypedName() throws {
+        let context = context()
+        let (page, form) = render(context)
+        defer { withExtendedLifetime((page, form)) {} }
+        let field = try XCTUnwrap(form.control(forNodeIdentifier: "session.name") as? SettingsFormTextField)
+        type("R", in: field)
+        type("Re", in: field)
+        page.commitPendingEdits(context: context)
+        XCTAssertEqual(context.values[nameSetting] as? String, "Re")
+    }
+
     /// A tmux session's name is its pane's title: shown, and set when editing ends (not with
     /// every keystroke, which would go to the server).
     func testTmuxSessionName() throws {

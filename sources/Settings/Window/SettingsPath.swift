@@ -86,7 +86,28 @@ enum SettingsPath {
 
     // MARK: - The new window
 
+    /// Paths found in the new window, which never change while iTerm2 runs. Finding one makes
+    /// every page's nodes until it's found, too slow for text built often (such as the title of
+    /// a notice for each clipboard access refused).
+    private static let newComponentsCache = MutableAtomicObject<[SettingsLocation: [String]?]>([:])
+    /// How many times a path was looked for in the pages, for tests.
+    static let newComponentsSearches = MutableAtomicObject<Int>(0)
+
     private static func newComponents(for location: SettingsLocation) -> [String]? {
+        if let cached = newComponentsCache.value[location] {
+            return cached
+        }
+        let result = uncachedNewComponents(for: location)
+        newComponentsSearches.mutate { $0 + 1 }
+        newComponentsCache.mutate { cache in
+            var updated = cache
+            updated[location] = .some(result)
+            return updated
+        }
+        return result
+    }
+
+    private static func uncachedNewComponents(for location: SettingsLocation) -> [String]? {
         for place in SettingsNavigation.tree.flatMap(\.pages) {
             let pagePath = place.titlePath.map { String(localized: $0) }
             if case .page(let identifier) = location {

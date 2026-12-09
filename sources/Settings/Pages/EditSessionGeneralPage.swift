@@ -29,11 +29,20 @@ final class EditSessionGeneralPage: SettingsPage {
     /// Whether a name typed here hasn't been finished (stored as a tmux pane's title and announced
     /// to the session) because editing hasn't ended.
     private var nameEditPending = false
+    /// Typed names are saved at most this often: each save reloads every session and Settings
+    /// page (kReloadAllProfiles). As in the classic panel.
+    private let nameSaveRateLimit = iTermRateLimitedUpdate(name: "Edit Session name", minimumInterval: 0.75)
+    /// The name typed and not yet saved, with where to save it.
+    private var unsavedName: (name: String, context: SettingsNodeContext)?
     /// A tmux tab's title typed here, until the server renames the window: the tab's title is
     /// the window's name, which changes only when the server replies.
     private var typedTmuxTabTitle: (tabID: String, typed: String, windowNameBefore: String?)?
 
     init() {}
+
+    deinit {
+        nameSaveRateLimit.invalidate()
+    }
 
     func define() -> [SettingsNode] {
         [
@@ -41,7 +50,11 @@ final class EditSessionGeneralPage: SettingsPage {
                 .row(LocalizedStringResource("Settings.EditSession.General.SessionName",
                                              defaultValue: "Session Name:",
                                              comment: "Label for the session's name in the Edit Session window"), [
-                    .textField(synthetic: Self.sessionNameIdentifier, get: Self.sessionName, set: Self.setSessionName)
+                    .textField(synthetic: Self.sessionNameIdentifier, get: { [weak self] context in
+                        self?.sessionName(context) ?? Self.sessionName(context)
+                    }, set: { [weak self] context, value in
+                        self?.setSessionName(value, context: context)
+                    })
                         .onBuild { [weak self] view, context in
                             self?.completeInterpolatedStrings(in: view, for: .session)
                             (view as? SettingsFormTextField)?.willEndEditing = { [weak self, weak context] in
@@ -53,9 +66,8 @@ final class EditSessionGeneralPage: SettingsPage {
                                 self.finishNameEdit(context: context)
                             }
                         }
-                        .onChange { [weak self] context in
+                        .onChange { [weak self] _ in
                             self?.nameEditPending = true
-                            Self.sessionNameDidChange(context)
                         }
                         .edits([Self.name, Self.tmuxPaneTitle]),
                     .custom(id: "session.nameLock", edits: [Self.allowTitleSetting]) { _ in
@@ -163,6 +175,7 @@ final class EditSessionGeneralPage: SettingsPage {
     /// current once editing has ended elsewhere.
     private func finishNameEdit(context: SettingsNodeContext) {
         nameEditPending = false
+        saveTypedName()
         Self.sessionNameDidEndEditing((context.value(of: Self.name) as? String) ?? "", context: context)
     }
 
@@ -201,10 +214,31 @@ final class EditSessionGeneralPage: SettingsPage {
         (context.value(of: tmuxPaneTitle) as? String) ?? (context.value(of: name) as? String) ?? ""
     }
 
-    /// As it's typed. A tmux pane's title is set when editing ends, so the server isn't sent
-    /// every keystroke.
-    private static func setSessionName(_ context: SettingsNodeContext, _ value: String) {
-        context.set(value, for: name)
+    /// With a name typed and not yet saved, that name, so a refresh in the meantime agrees with
+    /// what's typed.
+    private func sessionName(_ context: SettingsNodeContext) -> String {
+        if context.value(of: Self.tmuxPaneTitle) is String {
+            return Self.sessionName(context)
+        }
+        return unsavedName?.name ?? Self.sessionName(context)
+    }
+
+    /// As it's typed, but at most every so often (nameSaveRateLimit), and when editing ends. A
+    /// tmux pane's title is set only when editing ends, so the server isn't sent every keystroke.
+    private func setSessionName(_ value: String, context: SettingsNodeContext) {
+        unsavedName = (value, context)
+        nameSaveRateLimit.performRateLimitedBlock { [weak self] in
+            self?.saveTypedName()
+        }
+    }
+
+    private func saveTypedName() {
+        guard let (name, context) = unsavedName else {
+            return
+        }
+        unsavedName = nil
+        context.set(name, for: Self.name)
+        Self.sessionNameDidChange(context)
     }
 
     private static func sessionNameDidChange(_ context: SettingsNodeContext) {
