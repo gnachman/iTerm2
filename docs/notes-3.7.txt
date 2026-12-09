@@ -1157,3 +1157,6 @@ Bug Fixes:
   now keeps the colors of the mode you were
   editing, instead of going back to the colors
   from before you turned it on.
+- Pressing Return right after a dead key, such
+  as Option-N for a tilde on a German keyboard,
+  no longer types the accent twice. Issue 13279.

@@ -50,6 +50,11 @@ static iTermKeyboardHandler *sCurrentKeyboardHandler;
     BOOL _sentKeyHandedBackByInputMethod;
 
     BOOL _performsTextReplacement;
+
+    // Text passed to -insertText:replacementRange: while handling _eventBeingHandled. When a
+    // keystroke ends a composition, the event's characters begin with the committed text, so
+    // this lets us avoid sending it a second time. Issue 13279.
+    NSMutableString *_textCommittedDuringKeypress;
 }
 
 - (instancetype)init {
@@ -208,7 +213,8 @@ static BOOL iTermKeyboardHandlerShouldSendSelectorHandedBackByInputMethod(SEL aS
         iTermKeyboardHandlerShouldSendSelectorHandedBackByInputMethod(aSelector)) {
         _sentKeyHandedBackByInputMethod = YES;
         DLog(@"IME committed and handed back %@; sending to delegate", NSStringFromSelector(aSelector));
-        [self.delegate keyboardHandler:self sendEventToController:_eventBeingHandled];
+        [self.delegate keyboardHandler:self
+                 sendEventToController:[self eventByRemovingCommittedTextFromEvent:_eventBeingHandled]];
         DLog(@"returning from doCommandBySelector:%@", NSStringFromSelector(aSelector));
         return;
     }
@@ -238,6 +244,12 @@ static BOOL iTermKeyboardHandlerShouldSendSelectorHandedBackByInputMethod(SEL aS
         [sCurrentKeyboardHandler insertText:aString
                            replacementRange:replacementRange];
         return;
+    }
+
+    if (_eventBeingHandled) {
+        // Record the text as the IME produced it, before any substitutions below, so it can be
+        // matched against the event's characters.
+        [_textCommittedDuringKeypress appendString:aString];
     }
 
     // Yen-to-backslash substitution. Tortured history, summarized here for
@@ -374,6 +386,42 @@ static BOOL iTermKeyboardHandlerShouldSendSelectorHandedBackByInputMethod(SEL aS
     }
 }
 
+// When a keystroke ends a composition, the event's characters are the committed text followed by
+// the key's own characters. For example, a dead key followed by Return has characters "~\r", and
+// the "~" was already sent by -insertText:replacementRange:. Returns an event with the committed
+// text removed, or the original event if its characters don't begin with the committed text.
+// Issue 13279.
+- (NSEvent *)eventByRemovingCommittedTextFromEvent:(NSEvent *)event {
+    NSString *const committed = _textCommittedDuringKeypress;
+    NSString *const characters = event.characters;
+    if (committed.length == 0 ||
+        characters.length <= committed.length ||
+        ![characters hasPrefix:committed]) {
+        DLog(@"Not removing committed text %@ from characters %@", committed, characters);
+        return event;
+    }
+    NSString *const remainder = [characters substringFromIndex:committed.length];
+    DLog(@"Removing committed text %@ from characters %@, leaving %@", committed, characters, remainder);
+    NSEvent *const modified = [NSEvent keyEventWithType:event.type
+                                               location:event.locationInWindow
+                                          modifierFlags:event.modifierFlags
+                                              timestamp:event.timestamp
+                                           windowNumber:event.windowNumber
+                                                context:nil
+                                             characters:remainder
+                            charactersIgnoringModifiers:event.charactersIgnoringModifiers
+                                              isARepeat:event.isARepeat
+                                                keyCode:event.keyCode];
+    if (!modified) {
+        return event;
+    }
+    // iTermApplication attaches these to the original event. Key mappers that report modifiers,
+    // such as CSI u and kitty, need them.
+    modified.it_functionModifierPressed = event.it_functionModifierPressed;
+    modified.it_functionModifierPreviouslyPressed = event.it_functionModifierPreviouslyPressed;
+    return modified;
+}
+
 - (BOOL)hasMarkedText {
     return [self.delegate keyboardHandlerMarkedTextRange:self].length > 0;
 }
@@ -463,6 +511,7 @@ static BOOL iTermKeyboardHandlerShouldSendSelectorHandedBackByInputMethod(SEL aS
 - (void)sendEventToCocoa:(NSEvent *)event inputContext:(NSTextInputContext *)inputContext {
     _eventBeingHandled = event;
     _sentKeyHandedBackByInputMethod = NO;
+    _textCommittedDuringKeypress = [NSMutableString string];
     // TODO: Consider going straight to interpretKeyEvents: for repeats. See issue 6052.
     if ([iTermAdvancedSettingsModel experimentalKeyHandling] || [iTermAdvancedSettingsModel enableCharacterAccentMenu]) {
         // This may cause -insertText:replacementRange: or -doCommandBySelector: to be called.
