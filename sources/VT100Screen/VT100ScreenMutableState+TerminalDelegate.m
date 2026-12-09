@@ -707,7 +707,7 @@ typedef struct {
     DLog(@"Will send a report. Rollback and pause");
     self.reportSyncCount = self.reportSyncCount + 1;
     [self.tokenExecutor rollBackCurrentToken];
-    iTermTokenExecutorUnpauser *unpauser = [self.tokenExecutor pause];
+    iTermTokenExecutorUnpauser *unpauser = [self.tokenExecutor pauseWithReason:@"Send report"];
     const BOOL arm = coalescible;
     __weak __typeof(self) weakSelf = self;
     // Urgent because it holds a pause and the program is blocked waiting for the
@@ -1969,7 +1969,7 @@ typedef struct {
         // Pause so that the "Detached" message can be appended before any more tokens
         // are handled. That's added as a high-pri task and will therefore run before
         // the token executor handles another token post-unpause.
-        iTermTokenExecutorUnpauser *unpauser = [self.tokenExecutor pause];
+        iTermTokenExecutorUnpauser *unpauser = [self.tokenExecutor pauseWithReason:@"tmux exit"];
         dispatch_async(dispatch_get_main_queue(), ^{
             DLog(@"finish handling exit");
             id<VT100ScreenDelegate> delegate = self.sideEffectPerformer.sideEffectPerformingScreenDelegate;
@@ -2003,7 +2003,7 @@ typedef struct {
 
     // Unpause when all pending tmux handlers are done. These were enqueued with dispatch_async
     // rather than as side-effects.
-    iTermTokenExecutorUnpauser *unpauser = [self.tokenExecutor pause];
+    iTermTokenExecutorUnpauser *unpauser = [self.tokenExecutor pauseWithReason:@"Wait for tmux handlers"];
     dispatch_group_notify(_tmuxGroup, _queue, ^{
         DLog(@"All tmux handlers are done");
         [unpauser unpause];
@@ -3873,7 +3873,7 @@ static BOOL iTermStringIsASCIIDecimal(NSString *string) {
 
 - (id)terminalPause {
     DLog(@"begin");
-    return [self.tokenExecutor pause];
+    return [self.tokenExecutor pauseWithReason:@"Terminal capability query"];
 }
 
 - (void)terminalApplicationKeypadModeDidChange:(BOOL)mode {

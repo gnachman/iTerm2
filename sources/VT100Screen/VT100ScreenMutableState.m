@@ -358,7 +358,7 @@ static BOOL sOSC7DisabledWarningShown;
 - (void)addPausedSideEffect:(void (^)(id<VT100ScreenDelegate> delegate, iTermTokenExecutorUnpauser *unpauser))sideEffect
                        name:(NSString *)name {
     DLog(@"[side effects] %@ Add paused side effect %@", self.config.sessionGuid, name);
-    iTermTokenExecutorUnpauser *unpauser = [_tokenExecutor pause];
+    iTermTokenExecutorUnpauser *unpauser = [_tokenExecutor pauseWithReason:name];
     __weak __typeof(self) weakSelf = self;
     [_tokenExecutor addSideEffect:^{
         if (!weakSelf) {
@@ -382,7 +382,7 @@ static BOOL sOSC7DisabledWarningShown;
 - (void)addUrgentPausedSideEffect:(void (^)(id<VT100ScreenDelegate> delegate, iTermTokenExecutorUnpauser *unpauser))sideEffect
                              name:(NSString *)name {
     DLog(@"[side effects] %@ Add urgent paused side effect %@", self.config.sessionGuid, name);
-    iTermTokenExecutorUnpauser *unpauser = [_tokenExecutor pause];
+    iTermTokenExecutorUnpauser *unpauser = [_tokenExecutor pauseWithReason:name];
     __weak __typeof(self) weakSelf = self;
     [_tokenExecutor addUrgentSideEffect:^{
         if (!weakSelf) {
@@ -398,7 +398,7 @@ static BOOL sOSC7DisabledWarningShown;
 - (void)addPausedReportSideEffect:(void (^)(id<VT100ScreenDelegate> delegate, iTermTokenExecutorUnpauser *unpauser))sideEffect
                              name:(NSString *)name {
     DLog(@"[side effects] %@ Add paused report side effect %@", self.config.sessionGuid, name);
-    iTermTokenExecutorUnpauser *unpauser = [_tokenExecutor pause];
+    iTermTokenExecutorUnpauser *unpauser = [_tokenExecutor pauseWithReason:name];
     __weak __typeof(self) weakSelf = self;
     [_tokenExecutor addReportSideEffect:^{
         if (!weakSelf) {
@@ -455,7 +455,7 @@ static BOOL sOSC7DisabledWarningShown;
                                  name:(NSString *)name {
     DLog(@"[side effects] %@ Add side effect %@", self.config.sessionGuid, name);
     __weak __typeof(self) weakSelf = self;
-    iTermTokenExecutorUnpauser *unpauser = [_tokenExecutor pause];
+    iTermTokenExecutorUnpauser *unpauser = [_tokenExecutor pauseWithReason:name];
     [_tokenExecutor addSideEffect:^{
         if (!weakSelf) {
             [unpauser unpause];
@@ -472,7 +472,7 @@ static BOOL sOSC7DisabledWarningShown;
                                        name:(NSString *)name {
     DLog(@"[side effects] %@ Add urgent paused no-delegate side effect %@", self.config.sessionGuid, name);
     __weak __typeof(self) weakSelf = self;
-    iTermTokenExecutorUnpauser *unpauser = [_tokenExecutor pause];
+    iTermTokenExecutorUnpauser *unpauser = [_tokenExecutor pauseWithReason:name];
     [_tokenExecutor addUrgentSideEffect:^{
         __strong __typeof(self) strongSelf = weakSelf;
         if (!strongSelf) {
@@ -726,9 +726,9 @@ static BOOL sOSC7DisabledWarningShown;
     _triggerEvaluator.sessionExited = exited;
 }
 
-- (iTermTokenExecutorUnpauser *)pauseTokenExecution {
-    DLog(@"pause\n%@", [NSThread callStackSymbols]);
-    return [_tokenExecutor pause];
+- (iTermTokenExecutorUnpauser *)pauseTokenExecutionWithReason:(NSString *)reason {
+    DLog(@"pause for %@\n%@", reason, [NSThread callStackSymbols]);
+    return [_tokenExecutor pauseWithReason:reason];
 }
 
 - (iTermUnicodeNormalization)normalization {
@@ -8911,7 +8911,7 @@ static BOOL VT100ScreenCrossesBigFileDownloadThreshold(NSInteger sizeBefore, NSI
     // through here and are reportable state.)
     [_tokenExecutor noteStateSideEffectScheduled];
     __weak __typeof(self) weakSelf = self;
-    iTermTokenExecutorUnpauser *unpauser = [_tokenExecutor pause];
+    iTermTokenExecutorUnpauser *unpauser = [_tokenExecutor pauseWithReason:name];
     dispatch_async(dispatch_get_main_queue(), ^{
         __strong __typeof(self) strongSelf = weakSelf;
         if (!strongSelf) {

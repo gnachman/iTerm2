@@ -161,7 +161,8 @@ NS_ASSUME_NONNULL_BEGIN
                                 name:(NSString *)name;
 
 - (void)setNeedsRedraw;
-- (iTermTokenExecutorUnpauser *)pauseTokenExecution;
+// `reason` is a fixed string naming what is pausing. See -[iTermTokenExecutor pauseWithReason:].
+- (iTermTokenExecutorUnpauser *)pauseTokenExecutionWithReason:(NSString *)reason;
 
 #pragma mark - Scrollback
 

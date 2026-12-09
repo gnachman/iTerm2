@@ -3079,7 +3079,7 @@ ITERM_WEAKLY_REFERENCEABLE
     [_screen performBlockWithJoinedThreads:^(VT100Terminal *terminal,
                                              VT100ScreenMutableState *mutableState,
                                              id<VT100ScreenDelegate> delegate) {
-        iTermTokenExecutorUnpauser *unpauser = [mutableState pauseTokenExecution];
+        iTermTokenExecutorUnpauser *unpauser = [mutableState pauseTokenExecutionWithReason:@"Session setup"];
         dispatch_async(dispatch_get_main_queue(), ^{
             DLog(@"unpause %@", terminal);
             [unpauser unpause];
@@ -4974,6 +4974,10 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
 
 - (BOOL)taskHasReadCapacity {
     return _readCapacity.hasCapacity;
+}
+
+- (void)taskLogReadStallAfter:(NSTimeInterval)seconds {
+    [self.screen threadedLogTokenStallAfter:seconds];
 }
 
 - (void)taskNotifyWhenReadCapacityAvailableOnQueue:(dispatch_queue_t)queue block:(void (^)(void))block {

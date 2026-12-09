@@ -70,6 +70,11 @@ final class ExecutionPermitHolder {
         return holding && !parked
     }
 
+    // Executor's queue. For a stall report.
+    var stallDescription: String {
+        return "holding=\(holding) inLine=\(inLine) parked=\(parked) yieldRequested=\(yieldRequested)"
+    }
+
     // `isPaused` may be called on any thread; see ExecutionPermits.Client. `execute` runs on `queue`
     // when a permit is handed to this holder.
     init(permits: ExecutionPermits,

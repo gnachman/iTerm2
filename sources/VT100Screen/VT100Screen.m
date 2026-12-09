@@ -2070,6 +2070,10 @@ ofCapturedOutput:(id<CapturedOutputReading>)capturedOutput
     [_mutableState.tokenExecutor notifyWhenTokenCapacityAvailableOnQueue:queue block:block];
 }
 
+- (void)threadedLogTokenStallAfter:(NSTimeInterval)seconds {
+    [_mutableState.tokenExecutor logStallAfter:seconds];
+}
+
 - (long long)lastPromptLine {
     return _state.lastPromptLine;
 }

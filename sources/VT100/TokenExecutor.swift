@@ -8,7 +8,8 @@
 import Foundation
 
 protocol UnpauserDelegate: AnyObject {
-    func unpause()
+    // `reason` is the one given when the pause began.
+    func unpause(reason: String)
 }
 
 typealias TokenExecutorTask = () -> ()
@@ -33,6 +34,11 @@ protocol TokenExecutorDelegate: AnyObject {
     // Remove this eventually
     func tokenExecutorCursorCoordString() -> NSString
 
+    // Describes the state that decides whether tokens execute, such as the conditions
+    // tokenExecutorShouldQueueTokens() checks, for diagnosing a session whose output stopped
+    // being processed. Must not include terminal contents.
+    @objc optional func tokenExecutorStallDiagnostics() -> String
+
     // Synchronize state between threads.
     func tokenExecutorSync()
 
@@ -48,10 +54,13 @@ protocol TokenExecutorDelegate: AnyObject {
 class Unpauser: NSObject {
     private weak var delegate: UnpauserDelegate?
     private let mutex = Mutex()
+    // Says what paused, so a pause that never ends can be identified.
+    let reason: String
     // @objc var stack: String
 
-    init(_ delegate: UnpauserDelegate) {
+    init(_ delegate: UnpauserDelegate, reason: String) {
         self.delegate = delegate
+        self.reason = reason
         // stack = Thread.callStackSymbols.joined(separator: "\n")
         super.init()
         // print("Pause \(self) from\n\(stack)")
@@ -66,7 +75,7 @@ class Unpauser: NSObject {
             }
             // stack = ""
             delegate = nil
-            temp.unpause()
+            temp.unpause(reason: reason)
         }
     }
 
@@ -75,7 +84,7 @@ class Unpauser: NSObject {
         guard stillPaused else {
             return
         }
-        DLog("Unpause in deinit! This should never happen.")
+        DLog("Unpause in deinit! This should never happen. reason=\(reason)")
         unpause()
 //        if stack != "" {
 //            fatalError()
@@ -237,7 +246,9 @@ class TokenExecutor: NSObject {
         if TokenExecutor.enableTimingStats {
             TokenExecutor.parserTimingStats.recordEnd()
         }
-        budget.acquire()
+        budget.acquire(reportingStallsEvery: Self.stallReportInterval) { waited in
+            logStall(waited: waited)
+        }
         if TokenExecutor.enableTimingStats {
             TokenExecutor.parserTimingStats.recordStart()
         }
@@ -251,6 +262,30 @@ class TokenExecutor: NSObject {
         }
     }
 
+
+    // How long addTokens waits for room in the budget before reporting a stall, and how often it
+    // reports again while still waiting. Output that keeps up never waits this long.
+    private static let stallReportInterval: TimeInterval = 5
+
+    // Any queue. Called while the reader has had no room for `waited` seconds because this
+    // session's queued tokens aren't executing: from addTokens while it blocks on the legacy
+    // TaskNotifier, where one reader serves every session so this stops output in all of them
+    // (issue 13276), or from a task I/O monitor that is waiting for room. Logs what decides whether
+    // this session executes, so a debug log saved afterward can tell which session stalled and why.
+    // Logs no terminal contents.
+    @objc(logStallAfter:)
+    func logStall(waited: TimeInterval) {
+        let id = ObjectIdentifier(self).debugDescription
+        RLog("Token executor \(id) stalled: reader has had no room for \(String(format: "%.0f", waited))s. \(impl.threadSafeStallDescription)")
+        let asked = monotonicNanoseconds()
+        queue.async { [weak self] in
+            guard let self else {
+                return
+            }
+            let queueDelay = String(format: "%.3f", secondsSince(asked))
+            RLog("Token executor \(id) stall, on its queue after \(queueDelay)s: \(impl.stallDescription)")
+        }
+    }
 
     // Call this while a token is being executed to cause it to be re-executed next time execution
     // is scheduled.
@@ -360,15 +395,22 @@ class TokenExecutor: NSObject {
         self.impl.addTokens(tokenArray, highPriority: highPriority)
     }
 
-    // Call this on the token evaluation queue.
-    @objc
+    // Call this on the token evaluation queue. `reason` names what is pausing. It shows up in the
+    // stall report (see logStall(waited:)) if the pause never ends, so it must be a fixed string
+    // and never include terminal contents.
+    @objc(pauseWithReason:)
+    func pause(reason: String) -> Unpauser {
+        if gDebugLogging.boolValue { DLog("pause: \(reason)") }
+        return impl.pause(reason: reason)
+    }
+
+    // For tests.
     func pause() -> Unpauser {
-        if gDebugLogging.boolValue { DLog("pause") }
-        return impl.pause()
+        return pause(reason: "Unlabeled")
     }
 
     class GlobalUnpauserDelegate: UnpauserDelegate {
-        func unpause() {
+        func unpause(reason: String) {
             iTermAtomicInt64Add(globalPauseCount, -1)
             NotificationCenter.default.post(name: TokenExecutorImpl.didUnpauseGloballyNotification, object: nil)
         }
@@ -381,7 +423,7 @@ class TokenExecutor: NSObject {
         if newValue == 1 && gDebugLogging.boolValue {
             DLog("Pause")
         }
-        return Unpauser(globalUnpauserDelegate)
+        return Unpauser(globalUnpauserDelegate, reason: "Global")
     }
 
     // You can call this on any queue.
@@ -488,6 +530,8 @@ private class TokenExecutorImpl {
     private let sideEffectAppendMutex = Mutex()
     private let tokenQueue = TwoTierTokenQueue()
     private let pauseCount = PauseCount()
+    // Reasons for the pauses that pauseCount counts as “others”, with how many of each.
+    private let outstandingPauses = MutableAtomicObject<[String: Int]>([:])
     // Limits how many sessions execute tokens at once. Nil on the shared queue.
     private var permitHolder: ExecutionPermitHolder?
     // Executor's queue. True while executeForTesting() runs execute(), which then executes tokens
@@ -610,11 +654,43 @@ private class TokenExecutorImpl {
         iTermAtomicInt64Free(sideEffectSerialCounter)
     }
 
-    func pause() -> Unpauser {
+    func pause(reason: String) -> Unpauser {
+        outstandingPauses.mutableAccess { counts in
+            counts[reason, default: 0] += 1
+        }
         if pauseCount.addOther() && gDebugLogging.boolValue {
             DLog("Pause")
         }
-        return Unpauser(self)
+        return Unpauser(self, reason: reason)
+    }
+
+    // Any queue. The reasons for pauses that haven't ended, with how many of each, for the stall
+    // report. Joins aren't included; see pauseCount for those.
+    var outstandingPausesDescription: String {
+        let counts = outstandingPauses.value
+        if counts.isEmpty {
+            return "none"
+        }
+        return counts.keys.sorted().map { "\($0)×\(counts[$0]!)" }.joined(separator: ", ")
+    }
+
+    // Any queue. For TokenExecutor.logStall(waited:).
+    var threadSafeStallDescription: String {
+        return "pauses: \(pauseCount) global=\(iTermAtomicInt64Get(TokenExecutor.globalPauseCount)) outstanding=[\(outstandingPausesDescription)] sideEffects=\(sideEffects.count) executingSideEffects=\(executingSideEffects.value) scheduler=\(sideEffectScheduler.stallDescription)"
+    }
+
+    // Mutation queue. For TokenExecutor.logStall(waited:).
+    var stallDescription: String {
+#if ITERM_DEBUG
+        assertQueue()
+#endif
+        let delegateDescription: String
+        if let delegate {
+            delegateDescription = delegate.tokenExecutorStallDiagnostics?() ?? "no diagnostics"
+        } else {
+            delegateDescription = "nil delegate"
+        }
+        return "queued: \(tokenQueue.countsDescription) tasks=\(taskQueue.count) executingCount=\(executingCount) isPaused=\(isPaused) background=\(isBackgroundSession) ownQueue=\(hasOwnQueue) permit=[\(permitHolder?.stallDescription ?? "none")] delegate: \(delegateDescription)"
     }
 
     // Mutation queue, or the main queue in a joined block.
@@ -1300,7 +1376,11 @@ private final class PauseCount: CustomStringConvertible {
 
 extension TokenExecutorImpl: UnpauserDelegate {
     // You can call this on any queue.
-    func unpause() {
+    func unpause(reason: String) {
+        outstandingPauses.mutableAccess { counts in
+            let remaining = (counts[reason] ?? 0) - 1
+            counts[reason] = remaining > 0 ? remaining : nil
+        }
         if pauseCount.removeOther() && iTermAtomicInt64Get(TokenExecutor.globalPauseCount) == 0 {
             if gDebugLogging.boolValue { DLog("Unpause") }
             schedule()
@@ -1360,6 +1440,21 @@ class PeriodicScheduler: NSObject {
     // came sooner. Guarded by mutex.
     private var rateLimitedIntervalStart: DispatchTime?
     private var rateLimitedFlushPending = false
+
+    // Any queue. For a stall report.
+    var stallDescription: String {
+        let now = DispatchTime.now()
+        func fromNow(_ deadline: DispatchTime?) -> String {
+            guard let deadline else {
+                return "none"
+            }
+            let seconds = (Double(deadline.uptimeNanoseconds) - Double(now.uptimeNanoseconds)) / Double(NSEC_PER_SEC)
+            return String(format: "%.3fs", seconds)
+        }
+        return mutex.sync {
+            "needsUpdate=\(_needsUpdate) updatePending=\(_updatePending) period=\(_period) reset=\(fromNow(pendingResetDeadline)) deferred=\(fromNow(pendingDeferredDeadline)) rateLimitedFlushPending=\(rateLimitedFlushPending)"
+        }
+    }
 
     @objc(initWithQueue:period:block:)
     init(_ queue: DispatchQueue, period: TimeInterval, action: @escaping () -> ()) {

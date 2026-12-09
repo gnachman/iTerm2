@@ -49,6 +49,11 @@ extern NSString *const kCoprocessStatusChangeNotification;
 // a reaped pid may belong to another process, so each of a task's pids goes to the reaper once.
 - (BOOL)markPidHandedToReaper:(pid_t)pid;
 
+@optional
+// Used only by task I/O monitors. Any thread. Called once the task has had no room to read for
+// `seconds`. Logs why, without terminal contents.
+- (void)logReadStallAfter:(NSTimeInterval)seconds;
+
 @end
 
 // Has the same signature and semantics as select(2). Tests use it to observe or script the loop.

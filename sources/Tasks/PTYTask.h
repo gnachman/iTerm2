@@ -50,6 +50,10 @@
 // Any thread. Runs `block` asynchronously on `queue` once there may be capacity again.
 - (void)taskNotifyWhenReadCapacityAvailableOnQueue:(dispatch_queue_t)queue block:(void (^)(void))block;
 
+@optional
+// Any thread. The task has had no room to read for `seconds`. Logs why, without terminal contents.
+- (void)taskLogReadStallAfter:(NSTimeInterval)seconds;
+
 @end
 
 typedef NS_ENUM(NSUInteger, iTermJobManagerForkAndExecStatus) {

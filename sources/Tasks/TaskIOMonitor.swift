@@ -442,6 +442,7 @@ final class TaskIOMonitor: NSObject {
         }
         reportedStall = true
         RLog("\(self) has had no room to read for \(String(format: "%.1f", elapsed))s")
+        task.logReadStall?(after: elapsed)
     }
 
     private func stallDidEnd(_ how: String) {
