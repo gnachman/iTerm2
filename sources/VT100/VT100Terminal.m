@@ -441,7 +441,7 @@ static const int kMaxScreenRows = 4096;
     // The setter notifies the delegate when the mode actually changes.
     [_delegate terminalSetUseColumnScrollRegion:NO];
     self.reportFocus = NO;
-    self.protectedMode = VT100TerminalProtectedModeNone;
+    [self resetProtectedMode];
     self.allowColumnMode = NO;
     receivingFile_ = NO;
     _discardingFile = NO;
@@ -1152,6 +1152,16 @@ static const int kMaxScreenRows = 4096;
     [self.delegate terminalProtectedModeDidChangeTo:_protectedMode];
 }
 
+// EPA turns off protection for new characters without telling the delegate, which keeps ISO
+// mode so that erasing still spares the characters SPA protected, as in xterm. A reset must
+// tell the delegate even when this side already reads None, or the screen stays in ISO mode
+// and every later erase honors protection and fills with spaces.
+- (void)resetProtectedMode {
+    _protectedMode = VT100TerminalProtectedModeNone;
+    [self updateDefaultChar];
+    [self.delegate terminalProtectedModeDidChangeTo:VT100TerminalProtectedModeNone];
+}
+
 - (void)setLiteralMode:(BOOL)literalMode {
     if (literalMode == _literalMode) {
         return;
@@ -1827,7 +1837,7 @@ static int VT100TerminalSaturatingAdd(int a, int b) {
         [_delegate terminalSetCharset:i toLineDrawingMode:NO];
     }
 
-    self.protectedMode = VT100TerminalProtectedModeNone;
+    [self resetProtectedMode];
 
     // Reset DECCKM
     self.cursorMode = NO;
