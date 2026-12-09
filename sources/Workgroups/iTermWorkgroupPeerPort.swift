@@ -316,7 +316,7 @@ final class iTermWorkgroupPeerPort: PTYSessionPeerPort {
         // idle, or error) so a field debug log shows why a send did or didn't
         // happen (the guards below are otherwise silent on the not-sent path).
         if session.workgroupSessionMode == .codeReview, newState == .idle {
-            RLog("iTermWorkgroupPeerPort.maybeAutoSendClippings: review=\(session.guid) status=\(newStatusText ?? "nil") prev=\(previousState.map { "\($0)" } ?? "nil") toggle=\(session.autoSendClippingsWhenIdle) reviewHasPeerPort=\(session.peerPort != nil) reviewClippings=\(session.clippings.count) mainClippings=\(clippings.count)")
+            RLog("iTermWorkgroupPeerPort.maybeAutoSendClippings: review=\(session.guid) status=\(redacted: newStatusText ?? "nil", or: "[status]") prev=\(previousState.map { "\($0)" } ?? "nil") toggle=\(session.autoSendClippingsWhenIdle) reviewHasPeerPort=\(session.peerPort != nil) reviewClippings=\(session.clippings.count) mainClippings=\(clippings.count)")
         }
         guard let text = Self.clippingsToAutoSend(
                 previousState: previousState,
