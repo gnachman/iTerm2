@@ -63,8 +63,8 @@ final class SettingsToggleCatalogTests: XCTestCase {
 
     /// Checkboxes the new window says the other way around, and why.
     private static let newlyInverted: [String: String] = [
-        "Disable Printing": "Said positively: “Sessions may initiate printing”",
-        "Disable Smcup Rmcup": "Said positively: “Sessions may save and restore the alternate screen”",
+        "Disable Printing": "Said positively: “Sessions may initiate printing” (the trigger offers it as stored, with its uninverted name)",
+        "Disable Smcup Rmcup": "Said positively: “Sessions may save and restore the alternate screen” (the trigger offers it as stored, with its uninverted name)",
     ]
 
     func testOffersTheClassicWindowsCheckboxes() {
@@ -101,14 +101,23 @@ final class SettingsToggleCatalogTests: XCTestCase {
         XCTAssertNotEqual(left?.label, right?.label)
     }
 
-    /// The Set Profile Setting trigger offers plain profile checkboxes other than title reporting.
+    /// The Set Profile Setting trigger offers profile checkboxes other than title reporting; an
+    /// inverted one only under its name said the way its setting is stored, since the trigger
+    /// stores On as true.
     func testTriggerCatalog() {
         let entries = ProfileBoolSettingCatalog.entries()
         XCTAssertTrue(entries.contains { $0.key == "Prevent Sleep" })
         XCTAssertFalse(entries.contains { $0.key == KEY_ALLOW_TITLE_REPORTING })
-        let inverted = Set(SettingsToggleCatalog.entries().filter(\.inverted).map(\.key))
+        let inverted = SettingsToggleCatalog.entries().filter(\.inverted)
         XCTAssertFalse(inverted.isEmpty)
-        XCTAssertTrue(entries.allSatisfy { !inverted.contains($0.key) })
+        for entry in inverted {
+            let offered = entries.first { $0.key == entry.key }
+            XCTAssertEqual(offered?.label, entry.uninvertedLabel, entry.key)
+        }
+        // As the classic window offered them, plain.
+        XCTAssertEqual(entries.first { $0.key == KEY_DISABLE_PRINTING }?.label, "Disable session-initiated printing")
+        XCTAssertEqual(entries.first { $0.key == KEY_DISABLE_SMCUP_RMCUP }?.label, "Disable save/restore alternate screen")
+        XCTAssertEqual(entries.map(\.label), entries.map(\.label).sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending })
         let global = Set(SettingsToggleCatalog.entries().filter { !$0.isProfile }.map(\.key))
         XCTAssertTrue(entries.allSatisfy { !global.contains($0.key) })
     }
@@ -129,6 +138,31 @@ final class SettingsToggleCatalogTests: XCTestCase {
         XCTAssertFalse(popup.select(identifier: iTermKeyBindingAction.toggleSettingParameter(forKey: entry.key,
                                                                                                isProfile: false,
                                                                                                label: entry.label)))
+    }
+
+    /// A Toggle Setting action whose setting the picker doesn't offer (as the classic window
+    /// did) keeps it when the binding is edited, until another setting is chosen or the action
+    /// changes.
+    func testPickerKeepsASettingItDoesNotOffer() throws {
+        let old = iTermKeyBindingAction.toggleSettingParameter(forKey: "OpenArrangementAtStartup",
+                                                              isProfile: false,
+                                                              label: "Open Default Window Arrangement")
+        XCTAssertFalse(SettingsToggleCatalog.entries().contains { $0.key == "OpenArrangementAtStartup" })
+        let popup = SettingPopupView()
+        XCTAssertFalse(popup.select(identifier: old))
+        XCTAssertEqual(popup.selectedIdentifier, old)
+        popup.reloadData()
+        XCTAssertEqual(popup.selectedIdentifier, old)
+        // Choosing a setting replaces it.
+        let entry = try XCTUnwrap(SettingsToggleCatalog.entries().first { $0.key == "Prevent Sleep" })
+        let chosen = iTermKeyBindingAction.toggleSettingParameter(forKey: entry.key, isProfile: true, label: entry.label)
+        XCTAssertTrue(popup.select(identifier: chosen))
+        XCTAssertEqual(popup.selectedIdentifier, chosen)
+        // So does another action.
+        let other = SettingPopupView()
+        other.select(identifier: old)
+        other.forgetUnofferedSetting()
+        XCTAssertNil(other.selectedIdentifier)
     }
 
     /// None of this loads or reads the classic window.

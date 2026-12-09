@@ -24,17 +24,23 @@ enum ProfileBoolSettingCatalog {
     ///   - Title reporting (KEY_ALLOW_TITLE_REPORTING): a trigger fires on (possibly hostile)
     ///     terminal output, unlike a key binding, and title reporting echoes attacker-influenced
     ///     data back into the input stream, so its worst case is more than cosmetic.
-    ///   - Inverted checkboxes (.invertedCheckbox): PLAIN checkboxes only. The trigger writes the
-    ///     On/Off value verbatim to the raw profile key (triggerSideEffectSetSessionSpecificProfileBool
-    ///     stores @(value)), so an inverted-checkbox item labeled e.g. "Allow window resizing" set
-    ///     to On would store KEY_DISABLE_WINDOW_RESIZING=YES -- the opposite of the label. Until the
-    ///     value is inverted per-setting, inverted checkboxes must not be offered.
+    ///   - Inverted checkboxes without an uninverted name. The trigger writes the On/Off value
+    ///     verbatim to the raw profile key (triggerSideEffectSetSessionSpecificProfileBool stores
+    ///     @(value)), so an inverted checkbox is offered only under its name said the way the
+    ///     setting is stored (“Disable session-initiated printing”, not “Sessions may initiate
+    ///     printing”), where On means what it says.
     static func entries() -> [Entry] {
         SettingsToggleCatalog.entries().compactMap { entry in
-            guard entry.isProfile, entry.storesBool, !entry.inverted, entry.key != KEY_ALLOW_TITLE_REPORTING else {
+            guard entry.isProfile, entry.storesBool, entry.key != KEY_ALLOW_TITLE_REPORTING else {
                 return nil
             }
+            if entry.inverted {
+                guard let label = entry.uninvertedLabel else {
+                    return nil
+                }
+                return Entry(key: entry.key, label: label, pathComponents: entry.pathComponents)
+            }
             return Entry(key: entry.key, label: entry.label, pathComponents: entry.pathComponents)
-        }
+        }.sorted { $0.label.localizedCaseInsensitiveCompare($1.label) == .orderedAscending }
     }
 }

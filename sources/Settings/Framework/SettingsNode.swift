@@ -324,6 +324,9 @@ struct SettingsNode {
     /// What VoiceOver and the setting pickers call the control, where its title needs its
     /// surroundings (two checkboxes titled “Apps can change this”).
     var accessibilityName: SettingsText?
+    /// An inverted checkbox's name said the way its setting is stored (“Disable printing” for
+    /// “Sessions may initiate printing”), for pickers that set the stored value.
+    var uninvertedName: SettingsText?
     var alphaAllowed = false
     var keepsSpaceWhenHidden = false
     var excludedFromBulkCopy = false
@@ -843,6 +846,15 @@ extension SettingsNode {
 
     /// What VoiceOver and the setting pickers call the control, if not its title.
     func accessibilityName(_ name: LocalizedStringResource) -> Self { with { $0.accessibilityName = .localized(name) } }
+
+    /// An inverted checkbox's name said the way its setting is stored, which the Set Profile
+    /// Setting trigger shows (it sets the stored value) and search finds it by.
+    func uninvertedName(_ name: LocalizedStringResource) -> Self {
+        with {
+            $0.uninvertedName = .localized(name)
+            $0.searchKeywords.append(.localized(name))
+        }
+    }
 
     /// A custom view shown beside a section's rows, at the right of its box, as tall as it needs
     /// (the rows take the rest of the width).

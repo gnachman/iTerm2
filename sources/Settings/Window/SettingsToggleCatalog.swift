@@ -22,6 +22,8 @@ enum SettingsToggleCatalog {
         var pathComponents: [String]
         /// The checkbox is on when the setting is off.
         var inverted: Bool
+        /// For an inverted checkbox, its name said the way the setting is stored, if it has one.
+        var uninvertedLabel: String?
         /// The setting is the checkbox's value, a Bool (not, say, a number a synthetic checkbox
         /// turns on and off), so an action may store a Bool in it.
         var storesBool: Bool
@@ -50,6 +52,7 @@ enum SettingsToggleCatalog {
                                     label: label,
                                     pathComponents: places + visit.path.map(\.string),
                                     inverted: inverted,
+                                    uninvertedLabel: inverted ? node.uninvertedName?.string : nil,
                                     storesBool: storesBool))
             }
         }
@@ -62,6 +65,7 @@ enum SettingsToggleCatalog {
                                           comment: "Menu item under the profile list in Settings, with a checkmark when on: hosts found on the local network with Bonjour get profiles"),
                             pathComponents: profiles,
                             inverted: false,
+                            uninvertedLabel: nil,
                             storesBool: true))
         return result.sorted { $0.label.localizedCaseInsensitiveCompare($1.label) == .orderedAscending }
     }

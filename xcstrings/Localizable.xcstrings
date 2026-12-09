@@ -1461571,7 +1461571,7 @@
       }
     },
     "Settings.Search.Terminal.DisableAlternateScreen" : {
-      "comment" : "Other words for “Sessions may save and restore the alternate screen” (Settings › Profiles › Terminal), said the other way around, that find it in Settings search. Not shown.",
+      "comment" : "Name of the setting “Sessions may save and restore the alternate screen” (Settings › Profiles › Terminal) said the other way around, as it’s stored: shown in the Set Profile Setting trigger’s menu of settings, and found by Settings search.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
@@ -1461835,7 +1461835,7 @@
       }
     },
     "Settings.Search.Terminal.DisablePrinting" : {
-      "comment" : "Other words for “Sessions may initiate printing” (Settings › Profiles › Terminal), said the other way around, that find it in Settings search. Not shown.",
+      "comment" : "Name of the setting “Sessions may initiate printing” (Settings › Profiles › Terminal) said the other way around, as it’s stored: shown in the Set Profile Setting trigger’s menu of settings, and found by Settings search.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {

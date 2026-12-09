@@ -90,6 +90,25 @@ class SettingPopupView: NSView {
         return SettingKey(key: key, isProfile: (dict["isProfile"] as? NSNumber)?.boolValue ?? false)
     }
 
+    /// A Toggle Setting action's parameter naming a setting the picker doesn't offer (one the
+    /// classic window did, say). It stays the action's parameter until another setting is chosen
+    /// or the action changes, so editing something else about the binding doesn't erase it.
+    private var unofferedIdentifier: String?
+
+    /// The name an action's parameter gives its setting.
+    private static func label(forIdentifier identifier: String) -> String? {
+        guard let data = identifier.data(using: .utf8),
+              let dict = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else {
+            return nil
+        }
+        return dict["label"] as? String
+    }
+
+    /// Forgets a parameter naming a setting the picker doesn't offer (when the action changes).
+    @objc func forgetUnofferedSetting() {
+        unofferedIdentifier = nil
+    }
+
     @objc func reloadData() {
         let identifier = selectedIdentifier
         comboView?.removeFromSuperview()
@@ -118,7 +137,7 @@ class SettingPopupView: NSView {
     }
 
     @objc var selectedIdentifier: String? {
-        return comboView?.selectedItem?.identifier.map { $0 as NSString as String }
+        return comboView?.selectedItem?.identifier.map { $0 as NSString as String } ?? unofferedIdentifier
     }
 
     @objc(selectItemWithTitle:) func select(title: String) {
@@ -130,6 +149,16 @@ class SettingPopupView: NSView {
     @discardableResult
     @objc(selectItemWithIdentifier:) func select(identifier: String) -> Bool {
         let current = Self.settingKey(forIdentifier: identifier).flatMap { identifiers[$0] } ?? identifier
-        return comboView?.selectItem(withIdentifier: NSUserInterfaceItemIdentifier(current)) ?? false
+        let found = comboView?.selectItem(withIdentifier: NSUserInterfaceItemIdentifier(current)) ?? false
+        if found || identifier.isEmpty {
+            unofferedIdentifier = nil
+        } else {
+            DLog("Toggle Setting parameter names a setting not offered: \(identifier)")
+            unofferedIdentifier = identifier
+            if let label = Self.label(forIdentifier: identifier) {
+                comboView?.setTitle(label)
+            }
+        }
+        return found
     }
 }

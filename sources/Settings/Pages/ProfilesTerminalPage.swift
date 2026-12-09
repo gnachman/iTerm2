@@ -168,16 +168,16 @@ final class ProfilesTerminalPage: SettingsPage {
                                               defaultValue: "Sessions may initiate printing",
                                               comment: "Checkbox: apps may print"),
                       .disablePrinting, inverted: true)
-                .searchKeywords([
-                    LocalizedStringResource("Settings.Search.Terminal.DisablePrinting", defaultValue: "Disable session-initiated printing", comment: "Other words for “Sessions may initiate printing” (Settings › Profiles › Terminal), said the other way around, that find it in Settings search. Not shown."),
-                ]),
+                .uninvertedName(LocalizedStringResource("Settings.Search.Terminal.DisablePrinting",
+                                                        defaultValue: "Disable session-initiated printing",
+                                                        comment: "Name of the setting “Sessions may initiate printing” (Settings › Profiles › Terminal) said the other way around, as it’s stored: shown in the Set Profile Setting trigger’s menu of settings, and found by Settings search.")),
             .checkbox(LocalizedStringResource("Settings.Profiles.Terminal.AllowAlternateScreen",
                                               defaultValue: "Sessions may save and restore the alternate screen",
                                               comment: "Checkbox: full-screen apps use a separate screen instead of sharing the screen with the shell"),
                       .disableSmcupRmcup, inverted: true)
-                .searchKeywords([
-                    LocalizedStringResource("Settings.Search.Terminal.DisableAlternateScreen", defaultValue: "Disable save/restore alternate screen", comment: "Other words for “Sessions may save and restore the alternate screen” (Settings › Profiles › Terminal), said the other way around, that find it in Settings search. Not shown."),
-                ]),
+                .uninvertedName(LocalizedStringResource("Settings.Search.Terminal.DisableAlternateScreen",
+                                                        defaultValue: "Disable save/restore alternate screen",
+                                                        comment: "Name of the setting “Sessions may save and restore the alternate screen” (Settings › Profiles › Terminal) said the other way around, as it’s stored: shown in the Set Profile Setting trigger’s menu of settings, and found by Settings search.")),
             .checkbox(LocalizedStringResource("Settings.Profiles.Terminal.AllowWindowResizing",
                                               defaultValue: "A session may cause the window to resize",
                                               comment: "Checkbox: apps may resize the window"),
