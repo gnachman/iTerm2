@@ -339,9 +339,11 @@ nights have run, treat the mechanism as unproven.
   lost (observed with AskUserQuestion), so the session runs without
   AskUserQuestion; any other dialog open at the clean stop would still
   take it. For the scheduled
-  midnight start the six-hour limit comes first: clean stop 05:15, hard
-  limit 06:00. The 07:00 limit applies only to a later start (then 06:15
-  and 07:00). After the session the script compares the refs of the
+  midnight start the eight-hour limit comes first: closing checks by
+  06:00, clean stop 07:15, hard limit 08:00. The 09:00 limit applies only
+  to a later start (then 07:00, 08:15 and 09:00). Both limits moved two
+  hours later on 2026-12-09 (the owner: “Hard limit should be 2 hours
+  later”; decisions.md). After the session the script compares the refs of the
   owner's repositories with a record taken before it and lists any that
   moved in the morning log; this is a report, not a stop, since his other
   agents and worktrees share the repository. The headers of the three scripts say what each checks, how

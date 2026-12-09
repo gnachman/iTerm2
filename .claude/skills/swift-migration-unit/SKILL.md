@@ -37,12 +37,25 @@ You are the orchestrator. This skill is the order of work; the rules are in
    `tmp/classify.txt` (never a row whose path is reserved), which the last successful
    `tools/swift_migration/codedb/refresh.sh` wrote (`orchestration.md` §1,
    step 4), smallest first. Before briefing any unit, follow
-   `orchestration.md` §1, step 4: `refresh.sh --status` first. At night up to three
-   trivial or light units with no dependency on each other may be
-   authored at once, each in its own lane, commits landing one at a time;
-   never wait idle on one author: gate and commit each as it returns and
-   launch the next; by day one at a time (`orchestration.md` §2, step 4). Start no unit
-   that cannot be committed before the closing checks must start.
+   `orchestration.md` §1, step 4: `refresh.sh --status` first; when it
+   says behind, qualify with `qualify_unit.py --db-base COMMIT UNIT`
+   (rule 2 there): exit 0 or 1 is an answer and needs no database
+   refresh, 15 is reserved, and any other status (16 refused, 2 error)
+   is no answer. A refusal whose problems all end with `(uncommitted)`
+   comes from a unit you hold staged: wait for it to be committed, then
+   qualify again, and if it is still refused, handle it as no answer;
+   never refresh before that, and start no database refresh while a unit
+   is staged. `--db-base` assumes that the only uncommitted code is
+   collected units. On a night with bugs to fix, start the database refresh
+   after the last fix lands, since a `fix` commit makes `--db-base`
+   refuse.
+   At night launch up to three trivial or light units with no dependency
+   on each other together, each in its own lane, commits landing one at
+   a time, and whenever one lands or is parked, qualify the next and
+   launch its author; never wait idle on one author: gate and commit each
+   as it returns and launch the next; by day one at a time
+   (`orchestration.md` §2, step 4). Start no unit that cannot be
+   committed before the closing checks must start.
 2. Assign the path that
    `tools/swift_migration/qualify_unit.py UNIT --callers-thread "<answer>"`
    prints (`lifecycle.md` §3; UNIT is a class or `Class(Category)`; answer
@@ -81,7 +94,12 @@ Check the budget before each subagent and each gate run, on every path
    captures and observer or notification registrations with the
    Objective-C, and does not rebuild or rerun tests unless something looks
    wrong. Another round only for a blocking finding that stood.
-4. **Collect** as on the light path (step 3 below), and, for a unit briefed while the database was behind, only
+4. **Collect** as on the light path (step 3 below). For a unit qualified with `--db-base`, run it again just
+   before collecting, and settle the MANUALs for any file it newly lists;
+   if it no longer gives an answer, handle the unit as one briefed with no
+   answer (for a temporary refusal, only after the staged unit is
+   committed and a new run still refuses). For a unit briefed while the database was
+   behind with no `--db-base` answer, collect only
    after the database refresh has exited 0 and `qualify_unit.py UNIT`
    again prints trivial (follow `orchestration.md` §1, step 4:
    `refresh.sh --status` first). Collect nothing that touches a file the
@@ -110,7 +128,10 @@ Check the budget before each subagent and each gate run, on every path
    it, and the tests, sees them pass against the Objective-C (keeping the
    log for the reviewer), then ports, running `pbxproj_swap.py` in its
    lane.
-3. **Collect**: `collect N` and read it. If no other port landed
+3. **Collect**: for a unit qualified with `--db-base`, first run it again and settle the MANUALs for any file it
+   newly lists. With no answer now the unit waits for a database refresh and is qualified again; for a
+   temporary refusal, first wait for the staged unit to be committed and run it once more, and only if it is
+   still refused does the unit wait for a refresh. Then `collect N` and read it. If no other port landed
    since the lane's base (compare the base in `LANES/state/lane-N.json`
    with HEAD), then `collect N --to-index --allow-project` after reading
    the project diff. If one did, do not take the lane's project file:

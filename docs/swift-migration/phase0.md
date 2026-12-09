@@ -1128,6 +1128,34 @@ is never trivial. `--classify` gives the path of every unit under
 `sources/` (class units, and category units whose file belongs to no class
 unit) and lists the trivial ones by body lines.
 
+`--db-base COMMIT` (since 2026-12-09, decisions.md) qualifies one unit
+from a database that is behind `HEAD`: COMMIT is the commit the database
+is current with. The database is refused (exit 16, with the reasons)
+unless the stamp beside it records that commit with no uncommitted code
+and no unfinished refresh, every commit since it is a port or changes
+only `docs/` and `.claude/`, and neither those commits nor the
+uncommitted change in the working tree (checked like one more port)
+added Objective-C, C or C++ outside the test folders, changed the unit's
+files, a file its compiles read (`tu_input`) or the project file lines
+naming its files, or added an Objective-C, C or C++ line naming one of
+its classes, and the unit's own files are current. A refusal caused only
+by the uncommitted change is marked temporary: it is decided when that
+change is committed (then usually refused for the same reason) or put
+away. The option assumes that the only uncommitted code is collected
+units. Conditions 6 and T8 are MANUAL when a listed file is itself
+per-frame or per-token code, and files under `tools/` count as test
+files. When it is accepted, the light conditions that count
+other files' uses of the unit (2, 3d, 3e, 3f, 4g) are MANUAL, never
+PASS, while a file changed since COMMIT may hold a use the database has
+not seen: every Swift file added or changed (a port's own tests are new
+Swift, and Swift can reach the unit without spelling its names), and
+every Objective-C, C or C++ file added or changed that names one of the
+unit's classes, selector keywords, properties or instance variables. The
+database keeps the rows of every file it read, so what it recorded at
+COMMIT still counts; the answer can differ from a fresh database's only
+in the safe direction. Only exit 0, 1 and 15 are answers. The
+orchestrator's use is rule 2 of [orchestration.md §1](orchestration.md), step 4.
+
 The light conditions: users, instance-variable accesses, overrides, properties,
 reflective calls, sends, macro expansions and static references come from
 the code database; xibs, storyboards, the sdef, property lists, Core Data

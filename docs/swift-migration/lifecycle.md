@@ -238,7 +238,9 @@ confirmed by the owner on 2026-11-24 (“keep them as is”).
 path ([phase0.md §12](phase0.md)); UNIT is a class, or `Class(Category)`
 for a category file. It needs only the repository and a current code
 database (`tools/swift_migration/codedb/refresh.sh --status` says
-whether it is current); for when units are qualified and briefed, follow
+whether it is current), or one behind only by ports that leave the unit
+alone, which `qualify_unit.py --db-base COMMIT UNIT` checks (any exit
+other than 0, 1 or 15 is no answer; decisions.md, 2026-12-09); for when units are qualified and briefed, follow
 orchestration.md §1, step 4: `refresh.sh --status` first. An author never
 refreshes the database; before it runs `qualify_unit.py` or a database
 query, it runs `refresh.sh --root <the checkout holding the database>
@@ -410,10 +412,11 @@ is called (learned 2026-11-27 from `bugs/`'s AppleScript dictionary bug).
 
 Several trivial units may be done in one session, each its own commit
 with its own review, under one set of closing checks
-([orchestration.md §2](orchestration.md)). At night, units with no
-dependency on each other may be authored at once in separate lanes, at
-most three (the owner, 2026-11-24: “allow it”; the bound is the
-migration's); by day one at a time. Commits land one at a time, each
+([orchestration.md §2](orchestration.md)). At night, up to three units
+with no dependency on each other are authored at once in separate
+lanes, and each that lands or is parked is replaced by the next (the
+owner, 2026-11-24: “allow it”, and 2026-12-09, as an instruction; the
+bound is the migration's); by day one at a time. Commits land one at a time, each
 gated on the tree it lands on.
 
 Before a batch is briefed, follow [orchestration.md §1](orchestration.md),

@@ -67,12 +67,54 @@ Do these every time a session begins, before anything else.
 
    - **Rule 1.** Run `tools/swift_migration/codedb/refresh.sh --status`
      in the checkout that holds the database before briefing any unit.
-   - **Rule 2.** Current (exit 0): qualify and brief. Behind (exit 4): run
-     `qualify_unit.py UNIT` for the candidate trivial units first, brief
-     those that print trivial, then start the database refresh (item 1
-     of the list below), and qualify each of them again after it exits 0
-     and before collecting it; light and full units wait for it. Running
-     (exit 75): wait, and act on no answer from the database.
+   - **Rule 2.** Current (exit 0): qualify and brief. Behind (exit 4):
+     for each candidate run `qualify_unit.py --db-base COMMIT UNIT`,
+     COMMIT being the commit `refresh.sh --status` names as the last
+     successful database refresh's. Exit 0 or 1 is an answer: the
+     database is behind only by port commits and document commits that
+     leave that unit alone (its header lists the checks: no such commit
+     changed the unit's files, a file its compiles read or its project
+     file entries, or added Objective-C that names its classes), and the
+     unit is qualified and briefed on that answer, on any path, with no
+     database refresh first (the owner, 2026-12-09: decisions.md). Exit
+     15 means reserved, as without the option. Any other status gives no
+     answer: 16 is a refusal, with the reasons, and 2 an error (an older
+     `qualify_unit.py` without the option exits 2). Such an answer
+     differs from a fresh database's only in the safe direction: the
+     light conditions that count other files' uses of the unit (2, 3d,
+     3e, 3f, 4g) are MANUAL while a file changed since COMMIT may use it,
+     every Swift file a port added or changed included, conditions 6 and
+     T8 are MANUAL when such a file is itself per-frame or per-token
+     code, files under `tools/` count as test files, and the rows of
+     a deleted file can count a user that its Swift replacement counts
+     again; each MANUAL is settled by reading, as always. The uncommitted
+     change in your checkout, where a collected unit stays staged through
+     its review and gate, is checked like one more port. A refusal whose
+     problems all end with `(uncommitted)` (the JSON's `db_base.temporary`)
+     is temporary: wait for the staged change to be committed or put
+     away, then qualify that unit again, and if it is still refused (a
+     committed change is checked as a landed port and usually refused for
+     the same reason), handle it as no answer; until then it is never a
+     reason to start a database refresh. `--db-base` assumes that the only
+     uncommitted code in your checkout is collected units: it checks the
+     uncommitted change like a port but cannot show that it is one. Start
+     no database refresh while a unit is staged, since the
+     refresh's stamp would record the staged code and every later
+     `--db-base` call would refuse it. Run `--db-base` again just before
+     collecting the unit, since other ports may have landed meanwhile:
+     settle the MANUALs for any file the re-run lists that the dossier did
+     not read, and handle a refusal as below. This is what lets a
+     night port unit after unit with one database refresh at the start
+     and one in the closing checks. A `fix` commit makes every later
+     `--db-base` call refuse, so on a night with bugs to fix the starting
+     database refresh is started after the last fix lands (or at once if
+     none can be fixed), not before the first. For a unit with no answer
+     that is not a temporary refusal, the old order holds: run `qualify_unit.py UNIT` if it is a candidate
+     trivial unit, brief it if that prints trivial, then start the
+     database refresh (item 1 of the list below), and qualify each such
+     unit again after it exits 0 and before collecting it; light and full
+     units with no answer wait for the refresh. Running (exit 75): wait,
+     and act on no answer from the database.
    - **Rule 3.** Read the database refresh's exit status before anything
      depends on it, and change no file the build or the classification
      reads in that checkout while it runs (section 6, "The code
@@ -81,9 +123,17 @@ Do these every time a session begins, before anything else.
    The candidates come from `tmp/classify.txt`, which the last successful
    database refresh wrote (`tmp/` is ignored by git and stays in the
    clone from night to night); if it is missing, no unit is briefed before
-   a database refresh has exited 0. Authors briefed while the database is
-   behind are told not to run `qualify_unit.py` or a database query until
-   the database refresh has ended. Qualifying again matters because a
+   a database refresh has exited 0. Authors briefed while a database
+   refresh runs are told not to run `qualify_unit.py` or a database query
+   until it has ended. An author briefed on a `--db-base` answer is told
+   the COMMIT, runs `qualify_unit.py` with the same `--db-base COMMIT`,
+   and is told that `codedb.py` queries and the entry-point census
+   answer but exit 3 ("incomplete") on such a database: their rows about
+   the unit's own files and the files it reads are current (that is what
+   `--db-base` checked), rows marked not current come from files a
+   landed port deleted or edited and describe the code before that port,
+   and the files `--db-base` lists as unparsed are read by hand for uses
+   of the unit. Qualifying again matters because a
    stale database can print a wrong trivial (T8 does not see a subclass in
    a file the database lacks); a unit that no longer prints trivial moves
    to its heavier path ([lifecycle.md §3](lifecycle.md)). The derived data
@@ -229,12 +279,22 @@ Work out which stage the migration is in, in this order:
    - it is not parked.
 
    Assign its path as [lifecycle.md §3](lifecycle.md) says. At night,
-   trivial and light units with no dependency on each other may be
-   authored at once, each in its own lane, at most three (trivial units:
-   the owner, 2026-11-24, “allow it”; light units were already allowed;
-   three is the migration's number, since each author builds). Do not wait
-   idle on one author: launch authors up to the limit, gate and commit
-   each unit as it comes back, and launch the next. Commits land one at a time, each gated on the tree it
+   run units in parallel; this is an instruction, not a permission (the
+   owner, 2026-12-09, after a night that launched one unit and ported
+   one). Once units may start (trivial units at once, light ones after
+   the starting database refresh, by section 1, step 4), pick up to
+   three eligible trivial or light units with no dependency on each
+   other (neither uses the other, neither's files import the other's
+   header, neither is a subclass or category of the other, and they
+   share no file) and launch their authors together,
+   each in its own lane (trivial units: the owner, 2026-11-24, “allow
+   it”; light units were already allowed; three is the migration's
+   number, since each author builds). Whenever one lands or is parked,
+   qualify the next eligible unit (with `--db-base`, rule 2 of section 1,
+   step 4) and launch its author, so that three are in flight until no
+   further unit could be committed before the closing checks start. Do
+   not wait idle on one author: gate and commit each unit as it comes
+   back, and launch the next. Commits land one at a time, each gated on the tree it
    lands on; whole suites serialize through their lock. When a later
    unit's project-file change no longer applies, run `pbxproj_swap.py`
    again in your checkout ([lifecycle.md §3](lifecycle.md), "The project
@@ -600,7 +660,9 @@ rejected" section.
   `running` (exit 75), wait for the database refresh with a bound, read
   its verdict, and land afterwards. After a rebase onto new upstream
   commits, and after ports land, the database is behind until it is
-  refreshed.
+  refreshed; after ports only, `qualify_unit.py --db-base` tells for each
+  unit whether its answers still hold without one (section 1, step 4,
+  rule 2).
 - After a `port` commit that lands a feature or fix visible to users, the
   release notes rule in `CLAUDE.md` applies. A faithful port changes no
   behavior and needs no note; a `fix` commit usually does.

@@ -677,32 +677,44 @@ class NightlyStartTest(NightlyBase):
         self.assertNotEqual(first, self.session_env()['SWIFT_MIGRATION_NIGHT_ID'])
 
     def test_clean_stop_time_is_in_the_prompt(self):
-        # Hard limit: the earlier of 6 hours from 01:00 and 07:00, so 07:00
-        # PST. The stop sequence needs 1 + 300 + 60 + 10 + 20 seconds
-        # (NIGHTLY_INTERRUPT_WAIT is 1 here), so it starts at 06:53:29; the
-        # clean stop is 45 minutes before the hard limit, 06:15.
+        # Hard limit: the earlier of 8 hours from 01:00 and 09:00, so 09:00
+        # PST (the owner, 2026-12-09: "Hard limit should be 2 hours
+        # later"). The stop sequence needs 1 + 300 + 60 + 10 + 20 seconds
+        # (NIGHTLY_INTERRUPT_WAIT is 1 here), so it starts at 08:53:29; the
+        # clean stop is 45 minutes before the hard limit, 08:15.
         proc = self.run_script()
         self.assertEqual(proc.returncode, 0, proc.stdout)
         prompt = self.session_args()[-1]
-        self.assertIn('2026-11-19 06:15:00 PST', prompt)
-        self.assertIn('2026-11-19 07:00:00 PST', prompt)
-        self.assertIn('clean stop by 2026-11-19 06:15:00 PST; the stop '
-                      'sequence starts at 2026-11-19 06:53:29 PST; hard limit '
-                      '2026-11-19 07:00:00 PST', proc.stdout)
+        self.assertIn('2026-11-19 08:15:00 PST', prompt)
+        self.assertIn('2026-11-19 09:00:00 PST', prompt)
+        self.assertIn('clean stop by 2026-11-19 08:15:00 PST; the stop '
+                      'sequence starts at 2026-11-19 08:53:29 PST; hard limit '
+                      '2026-11-19 09:00:00 PST', proc.stdout)
         self.assertIn('Stopping cleanly', prompt)
         self.assertIn('kills the session and everything it started', prompt)
 
+    def test_scheduled_midnight_start_times(self):
+        # The launchd agent starts the night at 00:00. The eight hour limit
+        # comes first: hard limit 08:00, stop sequence 07:53:29, clean stop
+        # 07:15, closing checks 06:00 (75 minutes before the clean stop).
+        proc = self.run_script(now='2026-11-19T00:00')
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        self.assertIn('clean stop by 2026-11-19 07:15:00 PST; the stop '
+                      'sequence starts at 2026-11-19 07:53:29 PST; hard limit '
+                      '2026-11-19 08:00:00 PST', proc.stdout)
+        self.assertIn('closing checks by 2026-11-19 06:00:00 PST', proc.stdout)
+
     def test_closing_checks_start_time_is_in_the_prompt(self):
         # The closing checks (lifecycle.md section 5) need about an hour;
-        # the reserve is 75 minutes before the clean stop at 06:15, so 05:00.
+        # the reserve is 75 minutes before the clean stop at 08:15, so 07:00.
         proc = self.run_script()
         self.assertEqual(proc.returncode, 0, proc.stdout)
         prompt = self.session_args()[-1]
         self.assertIn('Start the closing checks (docs/swift-migration/lifecycle.md section 5) by 2026-11-19 '
-                      '05:00:00 PST', prompt)
+                      '07:00:00 PST', prompt)
         self.assertIn('start no new unit after that', prompt)
         self.assertIn('trivial', prompt)
-        self.assertIn('closing checks by 2026-11-19 05:00:00 PST', proc.stdout)
+        self.assertIn('closing checks by 2026-11-19 07:00:00 PST', proc.stdout)
         self.assertIn('osascript stays denied tonight', prompt)
         self.assertIn('"AppleScript comparison owed"', prompt)
 
@@ -718,6 +730,45 @@ class NightlyStartTest(NightlyBase):
         self.assertIn('the trivial path runs none', prompt)
         self.assertIn('whole suites serialize through the whole-suite lock', prompt)
         self.assertIn('at most three at once', prompt)
+
+    def test_prompt_launches_three_units_and_qualifies_from_a_database_behind_by_ports(self):
+        # The owner, 2026-12-09, approving the orchestrator's three changes
+        # after a night that ported one unit: launch several units at once
+        # as an instruction, not a permission, and qualify from a database
+        # behind only by ports that leave the unit alone (decisions.md).
+        proc = self.run_script()
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        prompt = self.session_args()[-1]
+        self.assertNotIn('may be authored in parallel', prompt)
+        self.assertIn('pick up to three eligible trivial or light units with no dependency on each other and '
+                      'launch their authors together', prompt)
+        self.assertIn('whenever one lands or is parked, qualify the next eligible unit and launch its author',
+                      prompt)
+        self.assertIn('qualify_unit.py --db-base COMMIT UNIT', prompt)
+        self.assertIn('no database refresh between ports', prompt)
+        # Only 0 and 1 are answers (15 reserved); 16 and 2 are not.
+        self.assertIn('Exit 0 or 1 is an answer', prompt)
+        self.assertIn('any other status (16 a refusal, 2 an error) is no answer', prompt)
+        self.assertNotIn('unless it exits 16', prompt)
+        self.assertIn('run it again just before collecting the unit', prompt)
+        self.assertIn('settle the MANUALs for any file the re-run lists that were not read before', prompt)
+        self.assertIn("start the night's first database refresh after the last fix lands", prompt)
+        # A refusal caused only by a staged unit is temporary, and no
+        # refresh starts while a unit is staged.
+        self.assertIn('a refusal whose problems all end with (uncommitted) is temporary', prompt)
+        self.assertIn('never a reason to start a database refresh', prompt)
+        self.assertIn('start no database refresh while a unit is staged', prompt)
+        # Committing the staged change does not end the refusal; it is
+        # decided then (the owner's round 3 reading).
+        self.assertIn('wait for the staged unit to be committed, then qualify again; if it is still refused, handle '
+                      'it as no answer', prompt)
+        self.assertNotIn('qualify that unit again once the staged unit is committed;', prompt)
+        self.assertIn('assumes that the only uncommitted code is collected units', prompt)
+        # The refresh is started only for candidates with no answer, never
+        # merely because the database is behind after a port.
+        self.assertNotIn('When behind, start the database refresh', prompt)
+        self.assertIn('When a candidate has no --db-base answer and its refusal is not temporary, or '
+                      'tmp/classify.txt is missing, start the database refresh', prompt)
 
     def test_prompt_starts_at_once_and_never_parks_on_a_tool_defect(self):
         # The owner, 2026-11-25: "It is absurd to stop on something like
@@ -735,12 +786,13 @@ class NightlyStartTest(NightlyBase):
         self.assertIn('park only when the failure may be the unit', prompt)
         self.assertIn('never a build failure or a failing test', prompt)
         self.assertNotIn('in code the unit does not touch', prompt)
-        self.assertIn('light and full units start only after the refresh', prompt)
+        self.assertIn('light and full units with no --db-base answer start only after the refresh has exited 0',
+                      prompt)
         self.assertIn('closing checks pending: their closing checks come first', prompt)
         self.assertIn('if tmp/classify.txt is missing, wait for the database refresh', prompt)
         self.assertIn('Rule 1. Run tools/swift_migration/codedb/refresh.sh --status', prompt)
-        self.assertIn('run qualify_unit.py UNIT for the candidate trivial units first, brief those that print trivial',
-                      prompt)
+        self.assertIn('run qualify_unit.py UNIT if it is a candidate trivial unit, brief it if that prints trivial, '
+                      'then start the database refresh', prompt)
         self.assertIn("Read the database refresh's exit status before anything depends on it", prompt)
         self.assertIn('5 a rebase, merge or similar git operation is in progress', prompt)
         self.assertIn('75 another database refresh is running', prompt)
@@ -784,7 +836,7 @@ class NightlyStartTest(NightlyBase):
         self.assertIn('whole_suite.sh', prompt)
         self.assertIn('Never run sanitizer_tests.sh thread with --parallel', prompt)
         self.assertIn('whole_suite.sh cannot pass the allowance', prompt)
-        self.assertIn('At 2026-11-19 06:15:00 PST the line "%s" is typed into this session' % self.NUDGE, prompt)
+        self.assertIn('At 2026-11-19 08:15:00 PST the line "%s" is typed into this session' % self.NUDGE, prompt)
         with open(os.path.join(self.night_dir_of(proc), 'command.txt')) as fh:
             command = fh.read()
         self.assertIn('--nudge-text', command)

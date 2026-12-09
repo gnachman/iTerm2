@@ -16,6 +16,7 @@ import io
 import json
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -1457,6 +1458,499 @@ class ReservedPathTest(unittest.TestCase):
         self.assertNotIn('iTermQReserved', table)
         self.assertIn('iTermQReserved', after)
         self.assertIn('sources/Settings/', after)
+
+
+GIT_QUIET = ['-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', '-c', 'commit.gpgsign=false',
+             '-c', 'core.hooksPath=/dev/null', '-c', 'init.defaultBranch=master']
+
+
+def git(root, *args):
+    """Runs git in root, a scratch repository under the system's temporary
+    directory, and returns its output."""
+    return subprocess.run(['git', '-C', root] + GIT_QUIET + list(args), check=True, stdout=subprocess.PIPE,
+                          stderr=subprocess.PIPE, universal_newlines=True).stdout.strip()
+
+
+def write(root, rel, text):
+    path = os.path.join(root, rel)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'w') as f:
+        f.write(text)
+
+
+def commit(root, message):
+    git(root, 'add', '-A')
+    git(root, 'commit', '-q', '-m', message)
+    return git(root, 'rev-parse', 'HEAD')
+
+
+def write_stamp(stamp_dir, commit_sha, dirty=()):
+    os.makedirs(stamp_dir, exist_ok=True)
+    with open(os.path.join(stamp_dir, 'refresh.stamp'), 'w') as f:
+        f.write('commit=%s\ntree=x\ndate=2026-12-09T00:50:00Z\n' % commit_sha)
+        for line in dirty:
+            f.write('dirty=%s\n' % line)
+
+
+PORT = 'Port iTermQP to Swift\n\nSwift-Port: iTermQP kind=port\n'
+PBX = ('// !$*UTF8*$!\n{\n'
+       '\t\tB1 /* QU.m in Sources */ = {isa = PBXBuildFile; fileRef = F1 /* QU.m */; };\n'
+       '\t\tB2 /* QP.m in Sources */ = {isa = PBXBuildFile; fileRef = F2 /* QP.m */; };\n'
+       '\t\tF1 /* QU.m */ = {isa = PBXFileReference; path = QU.m; sourceTree = "<group>"; };\n'
+       '\t\tF2 /* QP.m */ = {isa = PBXFileReference; path = QP.m; sourceTree = "<group>"; };\n'
+       '\t\tF3 /* MyQU.m */ = {isa = PBXFileReference; path = MyQU.m; sourceTree = "<group>"; };\n'
+       '}\n')
+
+
+class DatabaseBaseTest(unittest.TestCase):
+    """--db-base: a unit may be qualified from a database that is behind
+    HEAD only by ports landed since the commit the database is current
+    with, when none of them changed the unit's files, the files its
+    compiles read, its project file entries, or added Objective-C that
+    names its classes (decisions.md, 2026-12-09)."""
+
+    UNIT = ['sources/QU.h', 'sources/QU.m']
+    READS = ['sources/QU.h', 'sources/QShared.h']
+    CLASSES = ['iTermQU']
+    MEMBERS = ['doThing', 'helperName']
+
+    def setUp(self):
+        self.tmp = os.path.realpath(tempfile.mkdtemp(prefix='qualify-db-base-'))
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+        self.root = os.path.join(self.tmp, 'repo')
+        self.stamp_dir = os.path.join(self.tmp, 'codedb')
+        os.makedirs(self.root)
+        git(self.root, 'init', '-q')
+        write(self.root, '.gitignore', 'tmp/\n')
+        write(self.root, 'sources/QShared.h', '#define QSHARED 1\n')
+        write(self.root, 'sources/QU.h', '#import "QShared.h"\n@interface iTermQU : NSObject\n@end\n')
+        write(self.root, 'sources/QU.m', '#import "QU.h"\n@implementation iTermQU\n@end\n')
+        write(self.root, 'sources/QP.h', '@interface iTermQP : NSObject\n@end\n')
+        write(self.root, 'sources/QP.m', '#import "QP.h"\n#import "QU.h"\n@implementation iTermQP\n'
+                                         '- (void)f { [[iTermQU alloc] init]; }\n@end\n')
+        write(self.root, 'sources/QImporter.m', '#import "QP.h"\nvoid QImporter(void) {}\n')
+        write(self.root, qu.PROJECT, PBX)
+        write(self.root, 'docs/swift-migration/claims.md', 'claims\n')
+        self.base = commit(self.root, 'base')
+        write_stamp(self.stamp_dir, self.base)
+
+    def land_port(self, message=PORT, extra=None):
+        """A port of iTermQP: its Objective-C deleted, its Swift added (which
+        uses iTermQU), an importer's import changed, its project file
+        entries replaced, its Swift test added."""
+        os.remove(os.path.join(self.root, 'sources/QP.h'))
+        os.remove(os.path.join(self.root, 'sources/QP.m'))
+        write(self.root, 'sources/QP.swift', '@objc class iTermQP: NSObject {\n'
+                                             '    func f() { _ = iTermQU() }\n}\n')
+        write(self.root, 'sources/QImporter.m', '#import "iTerm2SharedARC-Swift.h"\nvoid QImporter(void) {}\n')
+        write(self.root, qu.PROJECT, PBX.replace('QP.m', 'QP.swift'))
+        write(self.root, 'ModernTests/iTermQPTests.swift', 'final class iTermQPTests: XCTestCase {}\n')
+        if extra:
+            extra()
+        return commit(self.root, message)
+
+    def problems(self, base=None, root=None):
+        """(problems, summary, unparsed) for the unit iTermQU."""
+        return qu.db_base_problems(root or self.root, base or self.base, self.UNIT, self.READS, self.CLASSES,
+                                   self.stamp_dir, members=self.MEMBERS)
+
+    def assertRefused(self, problems, *fragments):
+        self.assertTrue(problems, 'expected a refusal')
+        text = '\n'.join(problems)
+        for frag in fragments:
+            self.assertIn(frag, text)
+
+    def test_unrelated_ports_and_document_commits_are_accepted(self):
+        self.land_port()
+        write(self.root, 'docs/swift-migration/claims.md', 'claims, later\n')
+        commit(self.root, 'Record the night')
+        problems, summary, unparsed = self.problems()
+        self.assertEqual(problems, [])
+        self.assertIn('2 commits', summary)
+        # The port's Swift is listed for the use conditions; the importer
+        # whose import line changed names nothing of the unit.
+        self.assertEqual([u.split(' ')[0] for u in unparsed],
+                         ['ModernTests/iTermQPTests.swift', 'sources/QP.swift'])
+
+    def test_the_database_at_head_is_accepted(self):
+        problems, summary, unparsed = self.problems()
+        self.assertEqual(problems, [])
+        self.assertIn('0 commits', summary)
+        self.assertEqual(unparsed, [])
+
+    def test_a_commit_of_another_kind_is_refused(self):
+        self.land_port(message='Fix a bug\n\nSwift-Port: 2-wrong-behavior-x kind=fix\n')
+        self.assertRefused(self.problems()[0], 'kind=fix')
+
+    def test_a_port_commit_that_also_names_another_kind_is_refused(self):
+        self.land_port(message=PORT + 'Swift-Port: iTermQOther kind=test\n')
+        self.assertRefused(self.problems()[0], 'kind=test')
+
+    def test_a_code_commit_with_no_trailer_is_refused(self):
+        self.land_port(message='Change something\n')
+        self.assertRefused(self.problems()[0], 'no Swift-Port trailer')
+
+    def test_a_port_that_changes_a_file_the_unit_reads_is_refused(self):
+        self.land_port(extra=lambda: write(self.root, 'sources/QShared.h', '#define QSHARED 2\n'))
+        self.assertRefused(self.problems()[0], 'sources/QShared.h')
+
+    def test_a_port_that_changes_a_file_of_the_unit_is_refused(self):
+        self.land_port(extra=lambda: write(self.root, 'sources/QU.m', '#import "iTerm2SharedARC-Swift.h"\n'
+                                                                      '#import "QU.h"\n@implementation iTermQU\n'
+                                                                      '@end\n'))
+        self.assertRefused(self.problems()[0], 'sources/QU.m')
+
+    def test_a_port_that_changes_the_units_project_file_entries_is_refused(self):
+        def move():
+            with open(os.path.join(self.root, qu.PROJECT)) as f:
+                text = f.read()
+            write(self.root, qu.PROJECT, text.replace('path = QU.m;', 'path = Moved/QU.m;'))
+        self.land_port(extra=move)
+        self.assertRefused(self.problems()[0], qu.PROJECT, 'QU.m')
+
+    def test_a_similarly_named_project_entry_is_not_the_units(self):
+        def rename():
+            with open(os.path.join(self.root, qu.PROJECT)) as f:
+                text = f.read()
+            write(self.root, qu.PROJECT, text.replace('MyQU.m', 'MyQU2.m'))
+        self.land_port(extra=rename)
+        self.assertEqual(self.problems()[0], [])
+
+    def test_added_objective_c_that_names_a_class_of_the_unit_is_refused(self):
+        self.land_port(extra=lambda: write(self.root, 'ModernTests/iTermQPTests.m',
+                                           '@interface iTermQFakeU : iTermQU\n@end\n'))
+        self.assertRefused(self.problems()[0], 'ModernTests/iTermQPTests.m', 'iTermQU')
+
+    def test_a_longer_name_containing_a_class_name_is_not_a_mention(self):
+        self.land_port(extra=lambda: write(self.root, 'sources/QImporter.m',
+                                           '#import "iTerm2SharedARC-Swift.h"\nvoid QImporter(iTermQUser *u) {}\n'))
+        self.assertEqual(self.problems()[0], [])
+
+    def test_a_port_test_that_uses_the_unit_without_naming_it_is_listed_as_unparsed(self):
+        # The review's case: the port's test reaches iTermQU only through a
+        # property. A fresh database would count it as a user (condition 2);
+        # the database at the base has no row for it, so the file must be
+        # read, never taken as a PASS.
+        self.land_port(extra=lambda: write(self.root, 'ModernTests/iTermQPTests.swift',
+                                           'final class iTermQPTests: XCTestCase {\n'
+                                           '    func testF() { let p = iTermQP(); p.helper.doThing() }\n}\n'))
+        problems, _, unparsed = self.problems()
+        self.assertEqual(problems, [])
+        self.assertTrue(any(u.startswith('ModernTests/iTermQPTests.swift') for u in unparsed), unparsed)
+
+    def test_objective_c_that_reaches_the_unit_through_a_member_is_listed_as_unparsed(self):
+        # The review's second case: a later port adds a send to iTermQU
+        # through a typed property, never naming the class.
+        self.land_port()
+        write(self.root, 'sources/QImporter.m', '#import "iTerm2SharedARC-Swift.h"\n'
+                                                'void QImporter(id o) { [[o helper] doThing]; }\n')
+        commit(self.root, 'Port iTermQR to Swift\n\nSwift-Port: iTermQR kind=port\n')
+        problems, _, unparsed = self.problems()
+        self.assertEqual(problems, [])
+        self.assertIn('sources/QImporter.m (added or changed; names doThing)', unparsed)
+
+    def test_a_merge_after_the_base_is_refused(self):
+        git(self.root, 'checkout', '-q', '-b', 'side')
+        write(self.root, 'docs/swift-migration/side.md', 'side\n')
+        commit(self.root, 'side')
+        git(self.root, 'checkout', '-q', 'master')
+        write(self.root, 'sources/QOther.m', 'void QOther(void) {}\n')
+        commit(self.root, PORT)
+        git(self.root, 'merge', '-q', '--no-ff', '-m', 'Merge side\n\n' + PORT, 'side')
+        self.assertRefused(self.problems()[0], 'is a merge')
+
+    def test_db_base_manual_turns_only_a_passing_use_condition_manual(self):
+        unparsed = ['sources/QP.swift (Swift, added or changed)']
+        c2 = qu.Condition('2', 'PASS', ['1 file outside the unit uses it'], 'how')
+        got = qu.db_base_manual(c2, unparsed)
+        self.assertEqual(got.status, 'MANUAL')
+        self.assertIn('  sources/QP.swift (Swift, added or changed)', got.evidence)
+        self.assertEqual(qu.db_base_manual(c2, []).status, 'PASS')
+        self.assertEqual(qu.db_base_manual(qu.Condition('2', 'FAIL', [], 'how'), unparsed).status, 'FAIL')
+        self.assertEqual(qu.db_base_manual(qu.Condition('7', 'PASS', [], 'how'), unparsed).status, 'PASS')
+
+    def test_a_stamp_for_another_commit_is_refused(self):
+        head = self.land_port()
+        write_stamp(self.stamp_dir, head)
+        self.assertRefused(self.problems()[0], 'refresh.stamp', head)
+
+    def test_a_missing_stamp_is_refused(self):
+        os.remove(os.path.join(self.stamp_dir, 'refresh.stamp'))
+        self.assertRefused(self.problems()[0], 'refresh.stamp')
+
+    def test_an_unfinished_refresh_is_refused(self):
+        write(self.stamp_dir, 'refresh.incomplete', 'started\n')
+        self.assertRefused(self.problems()[0], 'refresh.incomplete')
+
+    def test_a_stamp_of_a_tree_with_uncommitted_code_is_refused(self):
+        write_stamp(self.stamp_dir, self.base, dirty=['abc docs/swift-migration/claims.md', 'abc sources/QP.m'])
+        self.assertRefused(self.problems()[0], 'dirty', 'sources/QP.m')
+
+    def test_a_stamp_with_only_uncommitted_documents_is_accepted(self):
+        # A real night's stamp records the documents edited during the
+        # refresh, which orchestration.md section 6 allows.
+        write_stamp(self.stamp_dir, self.base, dirty=['bf479b5 docs/swift-migration/claims.md',
+                                                      'c0ffee1 .claude/skills/swift-migration-unit/SKILL.md'])
+        self.land_port()
+        self.assertEqual(self.problems()[0], [])
+
+    def test_a_base_that_is_not_an_ancestor_of_head_is_refused(self):
+        git(self.root, 'checkout', '-q', '-b', 'side')
+        side = self.land_port()
+        git(self.root, 'checkout', '-q', 'master')
+        write_stamp(self.stamp_dir, side)
+        self.assertRefused(self.problems(base=side)[0], 'not an ancestor')
+
+    def test_an_unknown_base_is_refused(self):
+        self.assertRefused(self.problems(base='no-such-commit')[0], 'no-such-commit')
+
+    def stage_port(self, extra=None):
+        """The port of iTermQP collected into the index and not committed, as
+        the orchestrator holds a unit through its review and gate; the new
+        files are left untracked here, which must count the same."""
+        os.remove(os.path.join(self.root, 'sources/QP.h'))
+        os.remove(os.path.join(self.root, 'sources/QP.m'))
+        write(self.root, 'sources/QP.swift', '@objc class iTermQP: NSObject {\n'
+                                             '    func f() { _ = iTermQU() }\n}\n')
+        write(self.root, 'sources/QImporter.m', '#import "iTerm2SharedARC-Swift.h"\nvoid QImporter(void) {}\n')
+        write(self.root, qu.PROJECT, PBX.replace('QP.m', 'QP.swift'))
+        if extra:
+            extra()
+        git(self.root, 'add', '-u')
+
+    def test_an_uncommitted_port_is_checked_like_a_landed_one(self):
+        self.stage_port()
+        problems, _, unparsed = self.problems()
+        self.assertEqual(problems, [])
+        self.assertIn('sources/QP.swift (Swift, added or changed)', unparsed)
+
+    def test_an_uncommitted_change_to_a_file_the_unit_reads_is_a_temporary_refusal(self):
+        self.stage_port(extra=lambda: write(self.root, 'sources/QShared.h', '#define QSHARED 2\n'))
+        problems = self.problems()[0]
+        self.assertRefused(problems, 'sources/QShared.h', 'uncommitted')
+        self.assertTrue(qu.db_base_refusal_is_temporary(problems), problems)
+
+    def test_a_committed_change_to_a_file_the_unit_reads_is_not_temporary(self):
+        self.land_port(extra=lambda: write(self.root, 'sources/QShared.h', '#define QSHARED 2\n'))
+        problems = self.problems()[0]
+        self.assertRefused(problems, 'sources/QShared.h')
+        self.assertFalse(qu.db_base_refusal_is_temporary(problems), problems)
+
+    def test_untracked_objective_c_that_names_a_class_of_the_unit_is_refused(self):
+        self.stage_port(extra=lambda: write(self.root, 'ModernTests/iTermQPTests.m',
+                                            '@interface iTermQFakeU : iTermQU\n@end\n'))
+        self.assertRefused(self.problems()[0], 'ModernTests/iTermQPTests.m', 'iTermQU')
+
+    def test_untracked_objective_c_that_names_a_member_is_listed_as_unparsed(self):
+        self.stage_port(extra=lambda: write(self.root, 'ModernTests/iTermQPTests.m',
+                                            'void T(id o) { [[o helper] doThing]; }\n'))
+        problems, _, unparsed = self.problems()
+        self.assertEqual(problems, [])
+        self.assertIn('ModernTests/iTermQPTests.m (added or changed; names doThing)', unparsed)
+
+    def test_an_uncommitted_change_to_the_units_project_entries_is_refused(self):
+        def move():
+            with open(os.path.join(self.root, qu.PROJECT)) as f:
+                text = f.read()
+            write(self.root, qu.PROJECT, text.replace('path = QU.m;', 'path = Moved/QU.m;'))
+        self.stage_port(extra=move)
+        self.assertRefused(self.problems()[0], qu.PROJECT, 'QU.m', 'uncommitted')
+
+    def test_an_uncommitted_new_objective_c_app_file_is_not_a_ports_change(self):
+        # A port adds Swift and deletes Objective-C; new Objective-C outside
+        # the test folders is some other kind of change.
+        self.stage_port(extra=lambda: write(self.root, 'sources/QNew.m', 'void QNew(void) {}\n'))
+        self.assertRefused(self.problems()[0], 'sources/QNew.m', 'not the change set of a port')
+
+    def test_a_committed_new_objective_c_app_file_is_not_a_ports_change(self):
+        self.land_port(extra=lambda: write(self.root, 'sources/QNew.m', 'void QNew(void) {}\n'))
+        problems = self.problems()[0]
+        self.assertRefused(problems, 'sources/QNew.m', 'not the change set of a port')
+        self.assertFalse(qu.db_base_refusal_is_temporary(problems), problems)
+
+    def test_a_new_objective_c_file_in_a_test_folder_is_allowed(self):
+        # A port's tests may be Objective-C; they are not app code.
+        self.land_port(extra=lambda: write(self.root, 'ModernTests/iTermQPObjCTests.m', 'void T(void) {}\n'))
+        self.assertEqual(self.problems()[0], [])
+
+    def test_tool_files_are_neither_app_code_nor_files_to_read(self):
+        # Migration tool fixtures under tools/ are not compiled into the app.
+        write(self.root, 'tools/swift_migration/tests/fixtures/X.m', 'void X(id o) { [o doThing]; }\n')
+        write(self.root, 'tools/swift_migration/tests/fixtures/Y.swift', 'let y = 1\n')
+        problems, _, unparsed = self.problems()
+        self.assertEqual(problems, [])
+        self.assertEqual(unparsed, [])
+
+    def test_committed_and_uncommitted_overlaps_together_are_not_temporary(self):
+        self.land_port(extra=lambda: write(self.root, 'sources/QShared.h', '#define QSHARED 2\n'))
+        write(self.root, 'sources/QU.h', '#import "QShared.h"\n@interface iTermQU : NSObject\n@end\n// edited\n')
+        problems = self.problems()[0]
+        self.assertRefused(problems, 'sources/QShared.h', 'sources/QU.h')
+        self.assertTrue(any(p.endswith(qu.UNCOMMITTED) for p in problems), problems)
+        self.assertFalse(qu.db_base_refusal_is_temporary(problems), problems)
+
+    def test_a_file_deleted_in_the_working_tree_is_a_change(self):
+        os.remove(os.path.join(self.root, 'sources/QShared.h'))
+        self.assertRefused(self.problems()[0], 'sources/QShared.h', 'uncommitted')
+
+    def test_a_listed_hot_file_makes_the_hot_path_conditions_manual(self):
+        hot = ['sources/VT100/VT100Foo.swift (Swift, added or changed)']
+        cold = ['sources/QP.swift (Swift, added or changed)']
+        for cid in ('6', 'T8'):
+            c = qu.Condition(cid, 'PASS', [], 'how')
+            self.assertEqual(qu.db_base_manual(c, hot).status, 'MANUAL', cid)
+            self.assertEqual(qu.db_base_manual(c, cold).status, 'PASS', cid)
+        c = qu.Condition('6', 'PASS', [], 'how')
+        self.assertEqual(qu.db_base_manual(c, ['sources/Foo/PTYTextViewBar.m (added or changed; names doThing)'])
+                         .status, 'MANUAL')
+
+    def test_a_stamp_with_uncommitted_code_stays_refused(self):
+        write_stamp(self.stamp_dir, self.base, dirty=['abc sources/QP.m'])
+        problems = self.problems()[0]
+        self.assertFalse(qu.db_base_refusal_is_temporary(problems), problems)
+
+    def test_uncommitted_documents_and_ignored_files_are_accepted(self):
+        write(self.root, 'docs/swift-migration/claims.md', 'edited\n')
+        write(self.root, 'tmp/scratch.txt', 'ignored\n')
+        self.assertEqual(self.problems()[0], [])
+
+    def test_a_directory_below_the_top_of_a_checkout_is_refused(self):
+        self.assertRefused(self.problems(root=os.path.join(self.root, 'sources'))[0], 'top of a git checkout')
+
+    def test_db_base_needs_a_class(self):
+        err = io.StringIO()
+        with mock.patch('sys.stderr', err):
+            self.assertEqual(qu.main(['--root', self.root, '--db-base', self.base, '--list']), 2)
+        self.assertIn('--db-base', err.getvalue())
+
+
+class DatabaseBaseMainTest(unittest.TestCase):
+    """--db-base through main, with the fixture's database: the files the
+    unit's compiles read come from its tu_input rows, the verdict is in the
+    JSON and the text, and a refusal exits 16."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.root, cls.paths = build_fixture()
+        git(cls.root, 'init', '-q')
+        cls.base = commit(cls.root, 'base')
+
+    def setUp(self):
+        git(self.root, 'reset', '-q', '--hard', self.base)
+        write_stamp(os.path.dirname(self.paths.db), self.base)
+
+    def run_main(self, *extra):
+        p = self.paths
+        out = io.StringIO()
+        status = qu.main(['--root', self.root, '--db', p.db, '--cdb', p.cdb, '--fragments', p.fragments,
+                          '--swift-work', p.swift_work, '--swift-reader', p.swift_reader, '--extractor', p.extractor,
+                          '--db-base', self.base] + list(extra) + ['iTermQLeaf'], out=out)
+        return status, out.getvalue()
+
+    def test_an_unrelated_port_keeps_the_answer(self):
+        os.remove(os.path.join(self.root, 'sources/Shy.m'))
+        write(self.root, 'sources/Shy.swift', '@objc class iTermQShy: NSObject {}\n')
+        commit(self.root, 'Port iTermQShy to Swift\n\nSwift-Port: iTermQShy kind=port\n')
+        status, text = self.run_main('--json')
+        d = json.loads(text)
+        self.assertEqual(d['db_base']['problems'], [])
+        self.assertIn('sources/Leaf.h', d['db_base']['reads'])
+        self.assertEqual(status, d['exit_status'])
+        self.assertNotEqual(status, qu.EXIT_DB_BEHIND)
+        # The new Swift file has not been read by the database, so the use
+        # conditions that would otherwise PASS are MANUAL; the trivial
+        # conditions are not affected.
+        c = dict((x['id'], x) for x in d['conditions'])
+        self.assertEqual(c['2']['status'], 'MANUAL', c['2'])
+        self.assertIn('  sources/Shy.swift (Swift, added or changed)', c['2']['evidence'])
+        status, text = self.run_main()
+        self.assertIn('Database: current with %s' % self.base, text)
+
+    def test_with_no_change_since_the_base_the_answer_is_the_plain_one(self):
+        status, text = self.run_main('--json')
+        d = json.loads(text)
+        p = self.paths
+        plain = io.StringIO()
+        plain_status = qu.main(['--root', self.root, '--db', p.db, '--cdb', p.cdb, '--fragments', p.fragments,
+                                '--swift-work', p.swift_work, '--swift-reader', p.swift_reader, '--extractor',
+                                p.extractor, '--json', 'iTermQLeaf'], out=plain)
+        e = json.loads(plain.getvalue())
+        self.assertEqual(d['db_base']['problems'], [])
+        self.assertEqual(d['conditions'], e['conditions'])
+        self.assertEqual(d['trivial_conditions'], e['trivial_conditions'])
+        self.assertEqual(status, plain_status)
+
+    def test_an_uncommitted_change_to_the_units_header_is_a_temporary_refusal(self):
+        # The orchestrator holds a collected unit staged; if that change
+        # touches this unit's header, the refusal comes only from the staged
+        # change (once committed, the same problem is permanent), and the
+        # unit's rows being out of date has the same cause.
+        with open(os.path.join(self.root, 'sources/Leaf.h'), 'a') as f:
+            f.write('// staged by another unit\n')
+        git(self.root, 'add', 'sources/Leaf.h')
+        status, text = self.run_main('--json')
+        d = json.loads(text)
+        self.assertEqual(status, qu.EXIT_DB_BEHIND)
+        self.assertTrue(d['db_base']['temporary'], d['db_base']['problems'])
+        self.assertIn('sources/Leaf.m is not current in the database', '\n'.join(d['db_base']['problems']))
+        status, text = self.run_main()
+        self.assertIn('only because of the uncommitted change', text)
+        self.assertIn('no reason to refresh the database', text)
+
+    def test_a_port_that_adds_a_hot_file_makes_t8_and_6_manual(self):
+        write(self.root, 'sources/VT100/QHotNew.swift', '@objc class iTermQHotNew: NSObject {}\n')
+        commit(self.root, PORT)
+        status, text = self.run_main('--json')
+        d = json.loads(text)
+        self.assertEqual(d['db_base']['problems'], [])
+        t = dict((x['id'], x) for x in d['trivial_conditions'])
+        c = dict((x['id'], x) for x in d['conditions'])
+        self.assertEqual(t['T8']['status'], 'MANUAL', t['T8'])
+        self.assertEqual(c['6']['status'], 'MANUAL', c['6'])
+        self.assertNotEqual(d['path'], 'trivial')
+
+    def test_a_reserved_unit_keeps_exit_15_when_the_database_is_refused(self):
+        with open(os.path.join(self.root, 'sources/Settings/QReserved.h'), 'a') as f:
+            f.write('// changed by a port\n')
+        commit(self.root, PORT)
+        p = self.paths
+        out = io.StringIO()
+        status = qu.main(['--root', self.root, '--db', p.db, '--cdb', p.cdb, '--fragments', p.fragments,
+                          '--swift-work', p.swift_work, '--swift-reader', p.swift_reader, '--extractor', p.extractor,
+                          '--db-base', self.base, '--json', 'iTermQReserved'], out=out)
+        d = json.loads(out.getvalue())
+        self.assertTrue(d['db_base']['problems'])
+        self.assertEqual(status, qu.EXIT_RESERVED)
+
+    def test_a_category_unit_exits_16_when_the_database_is_refused(self):
+        with open(os.path.join(self.root, 'sources/iTermQApp+Extra.m'), 'a') as f:
+            f.write('// changed by a port\n')
+        commit(self.root, PORT)
+        p = self.paths
+        out = io.StringIO()
+        status = qu.main(['--root', self.root, '--db', p.db, '--cdb', p.cdb, '--fragments', p.fragments,
+                          '--swift-work', p.swift_work, '--swift-reader', p.swift_reader, '--extractor', p.extractor,
+                          '--db-base', self.base, '--json', 'iTermQApp(Extra)'], out=out)
+        d = json.loads(out.getvalue())
+        self.assertIn('sources/iTermQApp+Extra.m', '\n'.join(d['db_base']['problems']))
+        self.assertEqual(status, qu.EXIT_DB_BEHIND)
+
+    def test_a_port_that_changes_the_units_header_exits_16(self):
+        with open(os.path.join(self.root, 'sources/Leaf.h'), 'a') as f:
+            f.write('// changed by a port\n')
+        commit(self.root, PORT)
+        status, text = self.run_main('--json')
+        self.assertEqual(status, qu.EXIT_DB_BEHIND)
+        d = json.loads(text)
+        self.assertEqual(d['exit_status'], qu.EXIT_DB_BEHIND)
+        self.assertIn('sources/Leaf.h', '\n'.join(d['db_base']['problems']))
+        # Leaf.m reads Leaf.h, so its own unit is no longer current either.
+        self.assertIn('sources/Leaf.m is not current in the database', '\n'.join(d['db_base']['problems']))
+        status, text = self.run_main()
+        self.assertEqual(status, qu.EXIT_DB_BEHIND)
+        self.assertIn('Database: REFUSED for this unit', text)
+        self.assertIn('Exit 16', text)
+        self.assertFalse(d['db_base']['temporary'])
 
 
 if __name__ == '__main__':

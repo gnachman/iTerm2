@@ -216,10 +216,88 @@ a WARN line in the text. --list leaves reserved classes out of classes
 and gives them under reserved_classes (class, file, reserved), with their
 number under reserved; its text form lists them after the table.
 
+--db-base COMMIT (with a CLASS only) qualifies the unit from a database
+that is behind HEAD, when that is safe (decisions.md, 2026-12-09). COMMIT
+is the commit the database is current with, as refresh.sh --status prints
+it. The answers are accepted only when all of these hold, and otherwise
+each failing check is printed and the exit status is 16:
+  - the stamp refresh.sh writes beside the database (refresh.stamp, beside
+    --db) records COMMIT and no uncommitted file outside docs/ and
+    .claude/ (documents edited during a refresh are recorded too, and
+    nothing the database holds comes from them), and no
+    refresh.incomplete says a later refresh started and did not succeed;
+  - --root is the top of a git checkout and COMMIT is an ancestor of HEAD;
+  - every commit after COMMIT changes only docs/ and .claude/, or is a port:
+    not a merge, with at least one `Swift-Port: ... kind=port` trailer and
+    no trailer of another kind;
+  - the checks below hold for the commits since COMMIT and also for the
+    uncommitted change in the working tree (tracked changes, staged or not,
+    and untracked files that are not ignored; documents left out), where
+    the orchestrator holds a collected unit through its review and gate;
+  - neither adds an Objective-C, C or C++ file outside the test folders,
+    which a port never does;
+  - no file either changed is one of the unit's files or a file one of its
+    implementation files' compiles read (the database's tu_input rows:
+    every header, through any other header);
+  - the lines of the project file that name one of the unit's files (its
+    file references and build files) are the same at COMMIT, at HEAD and in
+    the working tree;
+  - no Objective-C, C or C++ line added since COMMIT (an untracked file's
+    every line included) names a class of the unit as a whole word: the
+    database has no rows for such a line, so a subclass or category there
+    (T8) would not be seen;
+  - the unit's own implementation files are current in the database.
+When the database is accepted, the light conditions that count other
+files' uses of the unit (2, 3d, 3e, 3f and 4g) are MANUAL, never PASS,
+while a file changed since COMMIT may hold a use the database has not
+seen; such files are listed in the evidence and under db_base's unparsed:
+  - every Swift file added or changed since COMMIT. A port's own tests are
+    new Swift, and Swift can reach the unit without spelling any of its
+    names the way Objective-C does (Swift drops needless words from a
+    selector, NS_SWIFT_NAME renames, and a call through a property names
+    neither the class nor the selector), so no text search can clear one;
+  - every Objective-C, C or C++ file added or changed since COMMIT whose
+    text names one of the unit's classes, selector keywords, properties or
+    instance variables (init and dealloc left out: a send of either is
+    recorded against the unit only through a receiver typed with its class
+    name). Objective-C spells each of these where it uses them.
+Why that is enough: the database keeps the rows of every file it read,
+marked not current once the file changes or goes, so what it recorded at
+COMMIT is still there, and what a later change could add is in the files
+listed above, which a person reads. The conditions of the trivial path do
+not count other files' uses, except through these: T8's subclass check,
+which the added-line check guards (a subclass declaration names its
+superclass); T8's hot-path condition (6), whose users from per-frame code
+cannot gain a ported class, since a class used from per-frame code is a
+hot path and is not ported; and T10, about reserved files, which no port
+changes. A fix, test or tool commit is refused because it is not bound to
+add nothing but translated code and its tests. The answer can differ from
+a fresh database's only in the safe direction: the rows of a deleted file
+still count its uses, and the Swift that replaced it may count again, so
+condition 2 can count one user twice and send a unit to the full path. The
+JSON gains db_base: base, summary, reads (the repository files the unit's
+compiles read), unparsed and problems. Only exit statuses 0, 1 and 15 are
+answers; 16 is a refusal and 2 an error (an older qualify_unit.py without
+the option exits 2). A problem that comes only from the uncommitted change
+ends with "(uncommitted)", and when every problem does, db_base's
+temporary is true and the text says so. Such a refusal is decided when
+that change is committed or put away, not before: committed, it is checked
+as a landed port, which usually refuses for the same reason, now without
+the mark; put away, the problem goes. Until then it is no reason to refresh
+the database. --db-base assumes that the only uncommitted code is collected
+units (ports); the uncommitted change is checked like a port, but nothing
+can show that it is one. Conditions 6 and T8 are MANUAL, never PASS, when a
+listed file is itself per-frame or per-token code (as condition 6 judges
+its users), so a use of the unit from there is read by hand. Files under
+tools/ are treated like test files: a new Objective-C file there is
+allowed, and none is listed to be read.
+
 Exit status: 0 when no light condition FAILs (MANUAL ones still need a
 person), 1 when any FAILs, 2 on error, 15 when the unit is reserved
-(whatever its conditions say); for a category unit 0 when it is trivial, 1
-otherwise and 15 when it is reserved. --list and --classify exit 0.
+(whatever its conditions say), 16 when --db-base refuses the database (the
+unit is not reserved); for a category unit 0 when it is trivial, 1
+otherwise, 15 when it is reserved and 16 as above. --list and --classify
+exit 0.
 """
 
 import argparse
@@ -228,6 +306,7 @@ import json
 import os
 import re
 import sqlite3
+import subprocess
 import sys
 
 sys.dont_write_bytecode = True
@@ -291,8 +370,44 @@ RESERVED = reserved_paths.RESERVED
 # The exit status of a single unit under a reserved path prefix, a number no
 # other migration tool gives a meaning.
 EXIT_RESERVED = 15
+# The exit status of a single unit qualified with --db-base when the
+# database is not current enough for it: refresh the database first.
+EXIT_DB_BEHIND = 16
 # Every path a unit can be given, in the order --classify sorts and counts.
 PATHS = ('trivial', 'light', 'full', 'reserved')
+# Paths under these prefixes are documents: neither the build nor the code
+# database reads them. qualify_unit.py reads three files under docs/ (the
+# registry, hot-paths.md and reserved.md), but from the tree as it is, not
+# through the database, so a change to them never makes the database wrong.
+DOCUMENT_PREFIXES = ('docs/', '.claude/')
+# The extensions of the files the code database extracts from Objective-C, C
+# and C++ (sources and headers), where a subclass, a category or another use
+# of a class that the database has not seen could be.
+C_FAMILY_EXTENSIONS = ('.m', '.mm', '.h', '.c', '.cc', '.cpp', '.hpp')
+# The light conditions that read other files' uses of the unit from the
+# database (users, reflective sites, key-value coding, the entry-point census,
+# outside instance-variable accesses). With --db-base each is MANUAL, never
+# PASS, while a file the database has not read as it now is may hold such a
+# use.
+DB_BASE_USE_CONDITIONS = ('2', '3d', '3e', '3f', '4g')
+# Member names left out of the --db-base mention scan of Objective-C files.
+# Nearly every file sends init, and a send of it is recorded against a class
+# only when its receiver is typed with that class, which takes the class name
+# (`[[iTermFoo alloc] init]`) or a subclass declaration that names it; dealloc
+# is sent only to super. Both are found through the class names instead.
+DB_BASE_COMMON_MEMBERS = frozenset(['init', 'dealloc'])
+# The conditions about per-frame and per-token code (6, and T8, which needs 6
+# to PASS). With --db-base they are MANUAL, never PASS, when a listed file is
+# itself a hot file, since a use of the unit from there may be one the
+# database has not seen.
+DB_BASE_HOT_CONDITIONS = ('6', 'T8')
+# The end of a --db-base problem that comes only from the uncommitted change.
+UNCOMMITTED = ' (uncommitted)'
+# The words that mark a --db-base problem about a changed file the unit owns
+# or reads.
+OVERLAP_MARK = ' changed since '
+_IDENT = re.compile(r'[A-Za-z_]\w*')
+_SWIFT_PORT_TRAILER = re.compile(r'^Swift-Port:\s*(.*?)\s+kind=(\S+)\s*$')
 CONDITIONS = collections.OrderedDict([
     ('1', 'The unit\'s implementation is %d lines or fewer.' % MAX_LINES),
     ('2', 'Three or fewer files outside the unit use it (code database). The bridging header and the unit\'s own '
@@ -348,6 +463,12 @@ HOT_SENDER_PREFIXES = ('PTYTextView',)
 # Test code: a mention there is not an app caller (the census counts test
 # callers apart), so it does not make 3e or 3f MANUAL.
 TEST_LIKE_DIRS = ep.TEST_DIRS + ('AILiveHarness/',)
+# Folders whose files the app does not compile as app code, for --db-base:
+# the test folders, and the migration's own tools, whose fixtures include
+# Objective-C and Swift. A new Objective-C file there is not a sign of a
+# change other than a port, and files under tools/ are not listed to be read
+# for uses of the unit.
+DB_BASE_NOT_APP_DIRS = TEST_LIKE_DIRS + ('tools/',)
 STALE_EVIDENCE_MAX = 10
 # Profile and arrangement keys. Key macros are derived from the database:
 # the string-literal macros of every header that defines at least
@@ -1879,7 +2000,7 @@ def path_counts(units):
     return collections.OrderedDict((p, sum(1 for u in units if u['path'] == p)) for p in PATHS)
 
 
-def qualify(facts, cls, callers_thread=None):
+def qualify(facts, cls, callers_thread=None, db_base=None, stamp_dir=None, project=PROJECT):
     ch = Checker(facts, cls, callers_thread)
     trivial = ch.trivial()
     trivial = [trivial[tid] for tid in TRIVIAL_CONDITIONS]
@@ -1888,16 +2009,313 @@ def qualify(facts, cls, callers_thread=None):
     else:
         found = ch.run()
         conditions = [found[cid] for cid in CONDITION_IDS]
+    base = []
+    if db_base is not None:
+        reads = unit_reads(facts.con, ch.impl)
+        classes = sorted(set([ch.cls]).union(*[facts.file_classes.get(f, ()) for f in ch.impl]))
+        problems, summary, unparsed = db_base_problems(facts.root, db_base, ch.unit, reads, classes, stamp_dir,
+                                                       project=project, members=unit_members(ch))
+        # The unit's own rows go out of date when a file its compiles read
+        # changes, on disk and so also while the change is uncommitted. When
+        # the only such changes are uncommitted, so is the cause.
+        overlap = [p for p in problems if OVERLAP_MARK in p]
+        own_cause_uncommitted = bool(overlap) and all(p.endswith(UNCOMMITTED) for p in overlap)
+        problems += ['%s is not current in the database: %s%s' % (f, ', '.join(st),
+                                                                  UNCOMMITTED if own_cause_uncommitted else '')
+                     for f in ch.impl for st in [facts.unit_state.get(f, ['NOT IN THE COMPILE DATABASE'])]
+                     if any(x != codedb.CURRENT for x in st)]
+        conditions = [db_base_manual(c, unparsed) for c in conditions]
+        trivial = [db_base_manual(c, unparsed) for c in trivial]
+        base = [('db_base', collections.OrderedDict([('base', db_base), ('summary', summary),
+                                                     ('reads', reads), ('unparsed', unparsed),
+                                                     ('problems', problems),
+                                                     ('temporary', db_base_refusal_is_temporary(problems))]))]
     fails = any(c.status == 'FAIL' for c in conditions)
     path, status = path_and_status(trivial, fails, ch.category, ch.reserved)
+    if base and base[0][1]['problems'] and not ch.reserved:
+        status = EXIT_DB_BEHIND
     return collections.OrderedDict([
         ('class', cls), ('unit_files', ch.unit), ('implementation_lines', ch.impl_lines),
         ('body_lines', ch.body_lines), ('path', path), ('reserved', ch.reserved),
-    ] + list(incompleteness(facts.census).items()) + [
+    ] + list(incompleteness(facts.census).items()) + base + [
         ('conditions', condition_dicts(conditions, CONDITIONS)),
         ('trivial_conditions', condition_dicts(trivial, TRIVIAL_CONDITIONS)),
         ('exit_status', status),
     ])
+
+
+def unit_members(ch):
+    """The names through which code can use the unit without naming its
+    class: the keywords of its classes' selectors, and their properties and
+    instance variables (with and without the leading underscore), less
+    DB_BASE_COMMON_MEMBERS."""
+    names = set()
+    classes = ch.unit_classes() or [ch.cls]
+    for cls in classes:
+        methods = ch.methods() if ch.category else ch.c.class_methods(cls)
+        for _, sel in methods:
+            names.update(x for x in sel.split(':') if x)
+        for (name,) in ch.con.execute('SELECT DISTINCT name FROM objc_property WHERE class_name = ?', (cls,)):
+            names.add(name)
+        for (name,) in ch.con.execute('SELECT DISTINCT name FROM objc_ivar WHERE class_name = ?', (cls,)):
+            names.update([name, name.lstrip('_')])
+    return sorted(n for n in names if n and n not in DB_BASE_COMMON_MEMBERS)
+
+
+def _is_hot_file(path):
+    """Whether path is per-frame or per-token code, as condition 6 judges
+    its users: under inventory.HOT_PATH_DIRS or named PTYTextView*."""
+    return path.startswith(inventory.HOT_PATH_DIRS) or os.path.basename(path).startswith(HOT_SENDER_PREFIXES)
+
+
+def db_base_manual(condition, unparsed):
+    """condition, made MANUAL with the reason when it PASSes and unparsed
+    lists files the database has not read as they now are that may use the
+    unit: for DB_BASE_USE_CONDITIONS any such file, for
+    DB_BASE_HOT_CONDITIONS a hot one."""
+    if condition.status != 'PASS' or not unparsed:
+        return condition
+    if condition.id in DB_BASE_USE_CONDITIONS:
+        listed = unparsed
+    elif condition.id in DB_BASE_HOT_CONDITIONS:
+        listed = [u for u in unparsed if _is_hot_file(u.rsplit(' (', 1)[0])]
+    else:
+        listed = []
+    if not listed:
+        return condition
+    ev = list(condition.evidence) + ['files changed since the database was refreshed may use the unit, and the '
+                                     'database has not read them as they are now; read them:']
+    ev += ['  %s' % u for u in listed]
+    return condition._replace(status='MANUAL', evidence=ev)
+
+
+def unit_reads(con, impl):
+    """The repository files (relative paths) that the compiles of the
+    implementation files impl read, through any header: tu_input rows."""
+    if not impl:
+        return []
+    rows = con.execute('SELECT DISTINCT i.path FROM tu_input i JOIN tu t ON t.id = i.tu WHERE t.main_file IN (%s) '
+                       'ORDER BY i.path' % ','.join('?' * len(impl)), list(impl)).fetchall()
+    return [r[0] for r in rows if r[0] and not os.path.isabs(r[0])]
+
+
+def _git(root, *args):
+    """(exit status, standard output) of git in root. Optional locks are off,
+    so asking never takes the index lock a concurrent git command needs."""
+    env = dict(os.environ, GIT_OPTIONAL_LOCKS='0')
+    proc = subprocess.run(['git', '-C', root] + list(args), stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                          universal_newlines=True, env=env)
+    return proc.returncode, proc.stdout
+
+
+def _is_document(path):
+    return path.startswith(DOCUMENT_PREFIXES)
+
+
+def _names_file(line, name):
+    """Whether a project file line names the file whose last path component
+    is name, as a whole name (QU.m is not named by MyQU.m or QU.mm)."""
+    return re.search(r'(?<![\w.+-])%s(?![\w.+-])' % re.escape(name), line) is not None
+
+
+def db_base_problems(root, base, unit_files, reads, classes, stamp_dir, project=PROJECT, members=()):
+    """([problem], summary, [unparsed]): why the database, current with the
+    commit base, cannot be trusted for the unit (no problem: it can); one line
+    saying what was checked; and the files changed since base that the
+    database has not read as they now are and that may use the unit (every
+    added or modified Swift file, and every added or modified Objective-C, C
+    or C++ file whose text names one of classes or members), each with why.
+    The checks are those of --db-base in this file's header."""
+    problems = []
+    status, top = _git(root, 'rev-parse', '--show-toplevel')
+    if status != 0 or os.path.realpath(top.strip()) != os.path.realpath(root):
+        return ['%s is not the top of a git checkout' % root], 'not checked', []
+    status, out = _git(root, 'rev-parse', '--verify', '--quiet', '%s^{commit}' % base)
+    if status != 0:
+        return ['%s does not name a commit' % base], 'not checked', []
+    base_sha = out.strip()
+    status, out = _git(root, 'rev-parse', 'HEAD')
+    head = out.strip()
+    if _git(root, 'merge-base', '--is-ancestor', base_sha, head)[0] != 0:
+        return ['%s is not an ancestor of HEAD %s' % (base, head)], 'not checked', []
+
+    # The stamp of the last successful refresh, beside the database.
+    stamp = os.path.join(stamp_dir, 'refresh.stamp')
+    try:
+        with open(stamp) as f:
+            lines = f.read().splitlines()
+    except OSError as e:
+        problems.append('cannot read %s: %s' % (stamp, e.strerror))
+        lines = None
+    if lines is not None:
+        recorded = [x[len('commit='):] for x in lines if x.startswith('commit=')]
+        if recorded != [base_sha]:
+            problems.append('%s records commit %s, not %s' % (stamp, ', '.join(recorded) or 'none', base_sha))
+        # A dirty line is "dirty=CONTENT PATH". Documents edited during the
+        # refresh (claims.md, bug files) are recorded too, but neither the
+        # build nor the database reads them, so only code counts here.
+        dirty = [x[len('dirty='):] for x in lines if x.startswith('dirty=')]
+        dirty = [x for x in dirty if not _is_document(x.split(' ', 1)[-1])]
+        if dirty:
+            problems.append('%s describes a tree with uncommitted code (%d dirty lines, first: %s)' % (
+                stamp, len(dirty), dirty[0]))
+    incomplete = os.path.join(stamp_dir, 'refresh.incomplete')
+    if os.path.exists(incomplete):
+        problems.append('%s exists: a refresh started after the stamp and did not succeed' % incomplete)
+
+    # Each commit after the base: documents only, or a port.
+    _, out = _git(root, 'rev-list', '--reverse', '--parents', '%s..%s' % (base_sha, head))
+    commits = [x.split() for x in out.splitlines() if x.strip()]
+    for c in commits:
+        sha, parents = c[0], c[1:]
+        if len(parents) != 1:
+            problems.append('commit %s is a merge' % sha[:12])
+            continue
+        _, files = _git(root, 'diff-tree', '--no-commit-id', '--name-only', '-r', '--no-renames', sha)
+        if all(_is_document(f) for f in files.splitlines() if f):
+            continue
+        _, message = _git(root, 'log', '-1', '--format=%B', sha)
+        kinds = [m.group(2) for m in (_SWIFT_PORT_TRAILER.match(x.strip()) for x in message.splitlines()) if m]
+        subject = message.strip().split('\n')[0]
+        if not kinds:
+            problems.append('commit %s (%s) changes code and has no Swift-Port trailer' % (sha[:12], subject))
+        elif any(k != 'port' for k in kinds):
+            problems.append('commit %s (%s) is not only a port: kind=%s' % (
+                sha[:12], subject, ', kind='.join(sorted(set(k for k in kinds if k != 'port')))))
+
+    # Two change sets are checked the same way: the commits since the base,
+    # and the uncommitted change in the working tree (tracked changes, staged
+    # or not, and untracked files that are not ignored), which is where the
+    # orchestrator holds a collected unit through its review and gate. A
+    # problem that comes only from the second ends with UNCOMMITTED: it is
+    # decided when that change is committed (then usually refused for the
+    # same reason, without the mark) or put away (then gone), and until then
+    # it is no reason to refresh the database.
+    def names(*args):
+        return set(x for x in _git(root, *args)[1].splitlines() if x and not _is_document(x))
+    committed = names('diff', '--name-only', '--no-renames', base_sha, head)
+    untracked = names('ls-files', '--others', '--exclude-standard')
+    uncommitted = names('diff', '--name-only', '--no-renames', 'HEAD') | untracked
+    added = {
+        False: names('diff', '--name-only', '--no-renames', '--diff-filter=A', base_sha, head),
+        True: names('diff', '--name-only', '--no-renames', '--diff-filter=A', 'HEAD') | untracked,
+    }
+    changed = committed | uncommitted
+
+    def mark(text, only_uncommitted):
+        return text + UNCOMMITTED if only_uncommitted else text
+
+    # A port adds Swift and deletes Objective-C; new Objective-C, C or C++
+    # outside the test folders belongs to some other kind of change.
+    for is_uncommitted in (False, True):
+        for f in sorted(added[is_uncommitted]):
+            if f.endswith(C_FAMILY_EXTENSIONS) and not f.startswith(DB_BASE_NOT_APP_DIRS):
+                problems.append(mark('%s is a new Objective-C, C or C++ file outside the test and tool folders, so '
+                                     'the change '
+                                     'adding it is not the change set of a port' % f, is_uncommitted))
+
+    # The changed files, against the unit and what it reads.
+    unit_set, read_set = set(unit_files), set(reads)
+    for f in sorted(changed & (unit_set | read_set)):
+        problems.append(mark(('%s' + OVERLAP_MARK + '%s, and it is %s') % (
+            f, base_sha[:12], 'one of the unit\'s files' if f in unit_set else 'read by the unit\'s compiles'),
+            f not in committed))
+
+    # The unit's entries in the project file.
+    if project in changed:
+        unit_names = sorted(set(os.path.basename(f) for f in unit_files))
+
+        def entries(text):
+            if text is None:
+                return None
+            return dict((n, [x.strip() for x in text.splitlines() if _names_file(x, n)]) for n in unit_names)
+
+        def at(rev):
+            status, text = _git(root, 'show', '%s:%s' % (rev, project))
+            return text if status == 0 else None
+        try:
+            with open(os.path.join(root, project), errors='replace') as fh:
+                now = fh.read()
+        except OSError:
+            now = None
+        before, after, current = entries(at(base_sha)), entries(at(head)), entries(now)
+        if before is None or after is None or current is None:
+            problems.append('%s cannot be read at %s, at HEAD and in the working tree' % (project, base_sha[:12]))
+        else:
+            for n in unit_names:
+                if before[n] != after[n]:
+                    problems.append('%s: the lines naming %s changed since %s' % (project, n, base_sha[:12]))
+                elif after[n] != current[n]:
+                    problems.append(mark('%s: the lines naming %s changed' % (project, n), True))
+
+    # Objective-C, C and C++ lines added since the base that name a class of
+    # the unit: committed ones, then uncommitted ones (an untracked file's
+    # every line is added).
+    if classes:
+        pattern = re.compile(r'\b(?:%s)\b' % '|'.join(re.escape(c) for c in classes))
+
+        def scan(lines, is_uncommitted):
+            for f, line in lines:
+                m = pattern.search(line)
+                if m:
+                    problems.append(mark('%s gained a line naming %s, which the database has not seen: %s' % (
+                        f, m.group(0), line.strip()), is_uncommitted))
+        c_committed = sorted(f for f in committed if f.endswith(C_FAMILY_EXTENSIONS))
+        scan(_added_lines(root, [base_sha, head], c_committed), False)
+        c_tracked = sorted(f for f in uncommitted - untracked if f.endswith(C_FAMILY_EXTENSIONS))
+        scan(_added_lines(root, ['HEAD'], c_tracked), True)
+        for f in sorted(x for x in untracked if x.endswith(C_FAMILY_EXTENSIONS)):
+            try:
+                with open(os.path.join(root, f), errors='replace') as fh:
+                    scan([(f, x) for x in fh.read().splitlines()], True)
+            except OSError:
+                problems.append(mark('%s cannot be read' % f, True))
+
+    # Files the database has not read as they now are. Swift is listed
+    # whenever it changed: Swift names an Objective-C method differently
+    # (needless words are dropped, NS_SWIFT_NAME renames), so a search for the
+    # unit's names cannot show that a Swift file does not use it.
+    unparsed = []
+    present = names('diff', '--name-only', '--no-renames', '--diff-filter=AM', base_sha) | untracked
+    tokens = set(classes) | set(members)
+    for f in sorted(x for x in present if not x.startswith('tools/')):
+        if f.endswith('.swift'):
+            unparsed.append('%s (Swift, added or changed)' % f)
+        elif f.endswith(C_FAMILY_EXTENSIONS) and tokens:
+            try:
+                with open(os.path.join(root, f), errors='replace') as fh:
+                    found = sorted(tokens.intersection(_IDENT.findall(fh.read())))
+            except OSError:
+                found = ['(unreadable)']
+            if found:
+                unparsed.append('%s (added or changed; names %s)' % (f, ', '.join(found[:5]) + (
+                    ' and %d more' % (len(found) - 5) if len(found) > 5 else '')))
+
+    summary = '%d commits after %s, %d files changed (%d of them uncommitted)' % (
+        len(commits), base_sha[:12], len(changed), len(uncommitted - committed))
+    return problems, summary, unparsed
+
+
+def _added_lines(root, revs, files):
+    """[(file, text)] of the lines `git diff REVS -- FILES` adds."""
+    if not files:
+        return []
+    _, diff = _git(root, 'diff', '--no-renames', '--no-color', '--unified=0', *(list(revs) + ['--'] + list(files)))
+    out, current = [], None
+    for line in diff.splitlines():
+        if line.startswith('+++ '):
+            current = line[6:] if line.startswith('+++ b/') else None
+        elif line.startswith('+') and current:
+            out.append((current, line[1:]))
+    return out
+
+
+def db_base_refusal_is_temporary(problems):
+    """Whether every one of problems comes only from the uncommitted change.
+    Such a refusal is decided when that change is committed (it is then
+    usually refused for the same reason) or put away, and until then it is
+    no reason to refresh the database."""
+    return bool(problems) and all(p.endswith(UNCOMMITTED) for p in problems)
 
 
 def incompleteness(census):
@@ -2068,6 +2486,27 @@ def write_text(d, out):
         'unmeasured' if d['body_lines'] is None else d['body_lines']))
     for line in d['database_incomplete']:
         out.write(line + '\n')
+    base = d.get('db_base')
+    if base and base['problems'] and base.get('temporary'):
+        out.write('Database: REFUSED for now with --db-base %s (%s), only because of the uncommitted change: '
+                  'wait for it to be committed or put away, then qualify again, and if it is still refused, '
+                  'handle it as no answer; until then this is no reason to refresh the database:\n' % (
+                      base['base'], base['summary']))
+        for p in base['problems']:
+            out.write('  %s\n' % p)
+    elif base and base['problems']:
+        out.write('Database: REFUSED for this unit with --db-base %s (%s); refresh it first:\n' % (
+            base['base'], base['summary']))
+        for p in base['problems']:
+            out.write('  %s\n' % p)
+    elif base:
+        out.write('Database: current with %s, and HEAD is ahead of it only by ports and documents that leave this '
+                  'unit\'s files, the files it reads and its project entries alone (%s).\n' % (base['base'],
+                                                                                              base['summary']))
+        if base['unparsed']:
+            out.write('Files changed since then may use the unit and are not in the database as they are now, so '
+                      'conditions %s are MANUAL rather than PASS: %d files (listed under those conditions).\n' % (
+                          ', '.join(DB_BASE_USE_CONDITIONS), len(base['unparsed'])))
     out.write('\nTrivial path:\n')
     write_conditions(d['trivial_conditions'], out)
     if d['conditions']:
@@ -2083,11 +2522,14 @@ def write_text(d, out):
     else:
         out.write('\nPath: %s%s.\n' % (d['path'], ' (not trivial: %s)' % ', '.join(not_trivial)
                                         if not_trivial else ''))
+    refused = ' The database was refused for this unit (see "Database" above): refresh it, then qualify again.' if (
+        d['exit_status'] == EXIT_DB_BEHIND) else ''
     if d['conditions']:
         verdict = 'FAIL: ' + ', '.join(fails) if fails else 'no condition FAILs'
-        out.write('Result: %s; MANUAL: %s. Exit %d.\n' % (verdict, ', '.join(manual) or 'none', d['exit_status']))
+        out.write('Result: %s; MANUAL: %s. Exit %d.%s\n' % (verdict, ', '.join(manual) or 'none', d['exit_status'],
+                                                           refused))
     else:
-        out.write('Exit %d.\n' % d['exit_status'])
+        out.write('Exit %d.%s\n' % (d['exit_status'], refused))
 
 
 def write_list(d, out):
@@ -2121,6 +2563,8 @@ def build_parser():
     p.add_argument('--list', action='store_true', help='every class under sources/ with no FAIL, by size')
     p.add_argument('--classify', action='store_true', help='the path of every unit under sources/')
     p.add_argument('--callers-thread', metavar='TEXT', help='a person\'s answer to condition 5c')
+    p.add_argument('--db-base', metavar='COMMIT', help='the commit the database is current with: qualify from a '
+                   'database behind HEAD only by ports that leave the unit alone (exit 16 otherwise)')
     p.add_argument('cls', metavar='CLASS', nargs='?')
     return p
 
@@ -2130,6 +2574,9 @@ def main(argv=None, out=None):
     args = build_parser().parse_args(sys.argv[1:] if argv is None else argv)
     if int(bool(args.list)) + int(bool(args.classify)) + int(bool(args.cls)) != 1:
         print('qualify_unit: error: give a CLASS, --list or --classify', file=sys.stderr)
+        return 2
+    if args.db_base is not None and not args.cls:
+        print('qualify_unit: error: --db-base is given with a CLASS only', file=sys.stderr)
         return 2
     try:
         paths = codedb.Paths(args.root, db=args.db, cdb=args.cdb, fragments=args.fragments, extractor=args.extractor,
@@ -2143,7 +2590,11 @@ def main(argv=None, out=None):
             elif args.classify:
                 d = classify(facts)
             else:
-                d = qualify(facts, args.cls, args.callers_thread)
+                project = PROJECT
+                if args.project:
+                    project = os.path.relpath(os.path.abspath(args.project), os.path.abspath(args.root))
+                d = qualify(facts, args.cls, args.callers_thread, db_base=args.db_base,
+                            stamp_dir=os.path.dirname(os.path.abspath(paths.db)), project=project)
         finally:
             census.close()
     except (QualifyError, ep.CensusError, codedb.CodeDBError, sqlite3.Error, OSError) as e:
