@@ -190,7 +190,7 @@ extension iTermBrowserWebView {
                 pasteboard.clearContents()
                 pasteboard.setString(url.absoluteString, forType: .string)
                 PasteboardHistory.sharedInstance().save(url.absoluteString)
-                ToastWindowController.showToast(withMessage: "Copied",
+                ToastWindowController.showToast(withMessage: String(localized: "PTYTextView.Copied", defaultValue: "Copied", comment: "Toast shown after copying text"),
                                                 duration: 1,
                                                 screenCoordinate: NSEvent.mouseLocation,
                                                 pointSize: 12)

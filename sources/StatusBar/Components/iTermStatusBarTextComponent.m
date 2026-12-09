@@ -26,19 +26,19 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (NSArray<iTermStatusBarComponentKnob *> *)statusBarComponentKnobs {
     iTermStatusBarComponentKnob *textColorKnob =
-        [[iTermStatusBarComponentKnob alloc] initWithLabelText:@"Text Color:"
+        [[iTermStatusBarComponentKnob alloc] initWithLabelText:NSLocalizedStringWithDefaultValue(@"StatusBarAttributedText.TextColorLabel", nil, [NSBundle mainBundle], @"Text Color:", @"Label for the text color knob in the attributed text status bar component")
                                                           type:iTermStatusBarComponentKnobTypeColor
                                                    placeholder:nil
                                                   defaultValue:nil
                                                            key:iTermStatusBarSharedTextColorKey];
     iTermStatusBarComponentKnob *backgroundColorKnob =
-        [[iTermStatusBarComponentKnob alloc] initWithLabelText:@"Background Color:"
+        [[iTermStatusBarComponentKnob alloc] initWithLabelText:NSLocalizedStringWithDefaultValue(@"StatusBarAttributedText.BackgroundColorLabel", nil, [NSBundle mainBundle], @"Background Color:", @"Label for the background color knob in the attributed text status bar component")
                                                           type:iTermStatusBarComponentKnobTypeColor
                                                    placeholder:nil
                                                   defaultValue:nil
                                                            key:iTermStatusBarSharedBackgroundColorKey];
     iTermStatusBarComponentKnob *fontKnob =
-        [[iTermStatusBarComponentKnob alloc] initWithLabelText:@"Custom Font"
+        [[iTermStatusBarComponentKnob alloc] initWithLabelText:NSLocalizedStringWithDefaultValue(@"StatusBarText.CustomFont", nil, [NSBundle mainBundle], @"Custom Font", @"Label for a status bar component setting: a custom font")
                                                           type:iTermStatusBarComponentKnobTypeFont
                                                    placeholder:nil
                                                   defaultValue:nil

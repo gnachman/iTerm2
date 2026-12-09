@@ -34,10 +34,10 @@ extension iTermBrowserBookmarkViewHandler {
     func generateBookmarksHTML() -> String {
         let script = iTermBrowserTemplateLoader.loadTemplate(named: "bookmarks-page",
                                                              type: "js",
-                                                             substitutions: [:])
+                                                             substitutions: iTermBrowserPageStrings.bookmarksScript)
         return iTermBrowserTemplateLoader.loadTemplate(named: "bookmarks-page",
                                                        type: "html",
-                                                       substitutions: ["BOOKMARKS_SCRIPT": script])
+                                                       substitutions: iTermBrowserPageStrings.bookmarks.merging(["BOOKMARKS_SCRIPT": script]) { $1 })
     }
     
     func start(urlSchemeTask: WKURLSchemeTask, url: URL) {

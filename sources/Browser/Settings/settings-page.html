@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{LANG}}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Browser Settings</title>
+    <title>{{TITLE}}</title>
     <style>
         {{COMMON_CSS}}
         
@@ -511,75 +511,75 @@
     <div class="container">
         <div class="header">
             <div class="header-content">
-                <h1>Browser Settings</h1>
+                <h1>{{TITLE}}</h1>
             </div>
         </div>
         
         <div class="privacy-section">
             <div class="section">
-                <h2>Privacy & Data</h2>
+                <h2>{{PRIVACY_HEADING}}</h2>
                 <div class="setting-item dev-null-note" style="{{DEV_NULL_NOTE}}">
                     <div class="setting-info">
-                        <h3>🔒 /dev/null Mode Active</h3>
-                        <p>This profile is in /dev/null mode. Cookies, history, and all other browser data are stored in RAM and will be lost when the tab is closed.</p>
+                        <h3>🔒 {{DEV_NULL}}</h3>
+                        <p>{{DEV_NULL_DETAIL}}</p>
                     </div>
                 </div>
                 <div class="setting-item">
                     <div class="setting-info">
-                        <h3>Clear All Cookies</h3>
-                        <p>Remove all stored cookies from websites</p>
+                        <h3>{{COOKIES}}</h3>
+                        <p>{{COOKIES_DETAIL}}</p>
                     </div>
-                    <button class="button small danger" onclick="clearCookies()">Clear Cookies</button>
+                    <button class="button small danger" onclick="clearCookies()">{{COOKIES_BUTTON}}</button>
                 </div>
                 <div class="setting-item">
                     <div class="setting-info">
-                        <h3>Clear Website Data</h3>
-                        <p>Remove cookies, cache, and local storage</p>
+                        <h3>{{DATA}}</h3>
+                        <p>{{DATA_DETAIL}}</p>
                     </div>
-                    <button class="button small danger" onclick="clearAllData()">Clear All Data</button>
+                    <button class="button small danger" onclick="clearAllData()">{{DATA_BUTTON}}</button>
                 </div>
             </div>
         </div>
         
         <div class="permissions-section">
             <div class="section">
-                <h2>Site Permissions</h2>
+                <h2>{{PERMISSIONS_HEADING}}</h2>
                 <div class="setting-item">
                     <div class="setting-info">
-                        <h3>Manage Site Permissions</h3>
-                        <p>View and revoke permissions granted to websites (camera, microphone, location, notifications)</p>
+                        <h3>{{PERMISSIONS}}</h3>
+                        <p>{{PERMISSIONS_DETAIL}}</p>
                     </div>
-                    <button class="button small" onclick="openPermissions()">Manage Permissions</button>
+                    <button class="button small" onclick="openPermissions()">{{PERMISSIONS_BUTTON}}</button>
                 </div>
             </div>
         </div>
 
         <div class="permissions-section">
             <div class="section">
-                <h2>Saved Passwords</h2>
+                <h2>{{PASSWORDS_HEADING}}</h2>
                 <div class="setting-item">
                     <div class="setting-info">
-                        <h3>Manage Saved Passwords</h3>
-                        <p>Open the password manager to view or remove website usernames and passwords, including those remembered for HTTP authentication</p>
+                        <h3>{{PASSWORDS}}</h3>
+                        <p>{{PASSWORDS_DETAIL}}</p>
                     </div>
-                    <button class="button small" onclick="openPasswordManager()">Manage Passwords</button>
+                    <button class="button small" onclick="openPasswordManager()">{{PASSWORDS_BUTTON}}</button>
                 </div>
             </div>
         </div>
 
         <div class="link-opening-section">
             <div class="section">
-                <h2>Link Opening</h2>
+                <h2>{{LINKS_HEADING}}</h2>
                 <div class="setting-item">
                     <div class="setting-info">
-                        <h3>Open Links From Terminal</h3>
-                        <p>Choose where links from the terminal should open</p>
+                        <h3>{{LINKS}}</h3>
+                        <p>{{LINKS_DETAIL}}</p>
                     </div>
                     <div class="search-engine-selector">
                         <select id="linkOpeningSelect" onchange="updateLinkOpeningPreference()">
-                            <option value="ask">Always Ask</option>
-                            <option value="builtin">Built-in Browser</option>
-                            <option value="default">Default Browser</option>
+                            <option value="ask">{{LINKS_ASK}}</option>
+                            <option value="builtin">{{LINKS_BUILTIN}}</option>
+                            <option value="default">{{LINKS_DEFAULT}}</option>
                         </select>
                     </div>
                 </div>
@@ -588,11 +588,11 @@
         
         <div class="search-section">
             <div class="section">
-                <h2>Search Engine</h2>
+                <h2>{{SEARCH_HEADING}}</h2>
                 <div class="setting-item">
                     <div class="setting-info">
-                        <h3>Default Search Engine</h3>
-                        <p>Choose your preferred search engine for web searches</p>
+                        <h3>{{SEARCH}}</h3>
+                        <p>{{SEARCH_DETAIL}}</p>
                     </div>
                     <div class="search-engine-selector">
                         <select id="searchEngineSelect" onchange="updateSearchEngine()">
@@ -600,14 +600,14 @@
                             <option value="duckduckgo">DuckDuckGo</option>
                             <option value="bing">Bing</option>
                             <option value="kagi">Kagi</option>
-                            <option value="custom">Custom</option>
+                            <option value="custom">{{SEARCH_CUSTOM}}</option>
                         </select>
                     </div>
                 </div>
                 <div class="setting-item" id="customSearchURLItem" style="display: none;">
                     <div class="setting-info">
-                        <h3>Custom Search URL</h3>
-                        <p>Enter a custom search URL template. Use %@ where the search query should be inserted.</p>
+                        <h3>{{SEARCH_URL}}</h3>
+                        <p>{{SEARCH_URL_DETAIL}}</p>
                     </div>
                     <div class="input-group">
                         <input type="url" id="customSearchURL" value="" placeholder="https://example.com/search?q=%@" onchange="updateCustomSearchURL(this.value)">
@@ -615,8 +615,8 @@
                 </div>
                 <div class="setting-item" id="customSuggestURLItem" style="display: none;">
                     <div class="setting-info">
-                        <h3>Custom Search Suggestions URL</h3>
-                        <p>Optional: Enter a URL template for search suggestions (OpenSearch format). Use %@ where the search query should be inserted.</p>
+                        <h3>{{SUGGEST_URL}}</h3>
+                        <p>{{SUGGEST_URL_DETAIL}}</p>
                     </div>
                     <div class="input-group">
                         <input type="url" id="customSuggestURL" value="" placeholder="https://example.com/suggest?q=%@" onchange="updateCustomSuggestURL(this.value)">
@@ -627,11 +627,11 @@
         
         <div class="adblock-section">
             <div class="section">
-                <h2>Ad Blocking</h2>
+                <h2>{{ADS_HEADING}}</h2>
                 <div class="setting-item">
                     <div class="setting-info">
-                        <h3>Enable WebKit Ad Blocking</h3>
-                        <p>Block ads using WebKit content rules (list-based blocking)</p>
+                        <h3>{{ADS}}</h3>
+                        <p>{{ADS_DETAIL}}</p>
                     </div>
                     <label class="toggle">
                         <input type="checkbox" id="adblockEnabled" {{ADBLOCK_ENABLED}} onchange="toggleAdblock(this.checked)">
@@ -640,12 +640,12 @@
                 </div>
                 <div class="setting-item">
                     <div class="setting-info">
-                        <h3>Filter List URL</h3>
-                        <p>URL for downloading WebKit ad blocking rules (updates daily)</p>
+                        <h3>{{FILTERS}}</h3>
+                        <p>{{FILTERS_DETAIL}}</p>
                     </div>
                     <div class="input-group">
                         <input type="url" id="adblockURL" value="{{ADBLOCK_URL}}" placeholder="https://easylist-downloads.adblockplus.org/easylist_content_blocker.json" onchange="updateAdblockURL(this.value)">
-                        <button class="button small" onclick="forceAdblockUpdate()">Update Now</button>
+                        <button class="button small" onclick="forceAdblockUpdate()">{{FILTERS_BUTTON}}</button>
                     </div>
                 </div>
                 <div class="setting-item">
@@ -655,8 +655,8 @@
                 </div>
                 <div class="setting-item" id="adblockStats">
                     <div class="setting-info">
-                        <h3>WebKit Filter Statistics</h3>
-                        <p id="adblockStatsText">Loading filter statistics…</p>
+                        <h3>{{STATS}}</h3>
+                        <p id="adblockStatsText">{{STATS_DETAIL}}</p>
                     </div>
                 </div>
             </div>
@@ -664,11 +664,11 @@
         
         <div class="proxy-section">
             <div class="section">
-                <h2>Proxy Settings</h2>
+                <h2>{{PROXY_HEADING}}</h2>
                 <div class="setting-item">
                     <div class="setting-info">
-                        <h3>Enable HTTP Proxy</h3>
-                        <p>Route browser traffic through a CONNECT proxy server.</p>
+                        <h3>{{PROXY}}</h3>
+                        <p>{{PROXY_DETAIL}}</p>
                     </div>
                     <label class="toggle">
                         <input type="checkbox" id="proxyEnabled" onchange="toggleProxy(this.checked)">
@@ -677,8 +677,8 @@
                 </div>
                 <div class="setting-item">
                     <div class="setting-info">
-                        <h3>Proxy Server</h3>
-                        <p>HTTP CONNECT proxy address and port</p>
+                        <h3>{{PROXY_SERVER}}</h3>
+                        <p>{{PROXY_SERVER_DETAIL}}</p>
                     </div>
                     <div class="input-group">
                         <input type="text" id="proxyHost" value="127.0.0.1" placeholder="127.0.0.1" onchange="updateProxyHost(this.value)" style="width: 150px;">
@@ -721,7 +721,7 @@
     
     <script>
         function clearCookies() {
-            if (confirm('This will remove all cookies. Continue?')) {
+            if (confirm({{JS_CONFIRM_COOKIES}})) {
                 window.webkit.messageHandlers['iterm2-about:settings'].postMessage({
                     action: 'clearCookies',
                     sessionSecret: sessionSecret
@@ -730,7 +730,7 @@
         }
         
         function clearAllData() {
-            if (confirm('This will remove all browsing data including cookies, cache, and local storage. Continue?')) {
+            if (confirm({{JS_CONFIRM_DATA}})) {
                 window.webkit.messageHandlers['iterm2-about:settings'].postMessage({
                     action: 'clearAllData',
                     sessionSecret: sessionSecret
@@ -757,7 +757,7 @@
         }
         
         function forceAdblockUpdate() {
-            showStatus('Updating ad block rules…', 'info');
+            showStatus({{JS_UPDATING}}, 'info');
             window.webkit.messageHandlers['iterm2-about:settings'].postMessage({
                 action: 'forceAdblockUpdate',
                 sessionSecret: sessionSecret
@@ -979,37 +979,9 @@
         }
         
         function updateAdblockStats(stats) {
-            const statsText = document.getElementById('adblockStatsText');
-            const ruleCount = stats.ruleCount;
-            const lastUpdate = stats.lastUpdate;
-            
-            if (ruleCount === 0) {
-                statsText.textContent = 'No filter rules loaded';
-                return;
-            }
-            
-            let text = `${ruleCount.toLocaleString()} filter rules loaded`;
-            
-            if (lastUpdate > 0) {
-                const lastUpdateDate = new Date(lastUpdate * 1000);
-                const now = new Date();
-                const diffHours = Math.floor((now - lastUpdateDate) / (1000 * 60 * 60));
-                
-                if (diffHours < 1) {
-                    text += ' (updated in the last hour)';
-                } else if (diffHours < 24) {
-                    text += ` (updated ${diffHours} hours ago)`;
-                } else {
-                    const diffDays = Math.floor(diffHours / 24);
-                    text += ` (updated ${diffDays} days ago)`;
-                }
-            }
-            
-            statsText.textContent = text;
+            document.getElementById('adblockStatsText').textContent = stats.text;
         }
-        
-        
-        
+
         // Proxy settings functions
         function toggleProxy(enabled) {
             window.webkit.messageHandlers['iterm2-about:settings'].postMessage({

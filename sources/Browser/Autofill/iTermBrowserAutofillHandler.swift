@@ -29,7 +29,7 @@ class iTermBrowserAutofillHandler {
         return iTermBrowserTemplateLoader.loadTemplate(
             named: "autofill-detector",
             type: "js",
-            substitutions: ["SECRET": sessionSecret])
+            substitutions: iTermBrowserPageStrings.autofillScript.merging(["SECRET": sessionSecret]) { $1 })
     }
     
     enum AutofillAction: String {

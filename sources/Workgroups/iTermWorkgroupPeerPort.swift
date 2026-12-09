@@ -95,7 +95,7 @@ final class iTermWorkgroupPeerPort: PTYSessionPeerPort {
         self.codeReviewSessionCount = codeReviewSessionCount
         self.peerMembers = peerConfigs.map { cfg in
             (identifier: cfg.uniqueIdentifier,
-             label: cfg.displayName.isEmpty ? "Peer" : cfg.displayName,
+             label: cfg.displayName.isEmpty ? String(localized: "Workgroup.DefaultLabel.Peer", defaultValue: "Peer", comment: "Label for an unnamed session in a workgroup: a session that shares its place with others, only one being visible at a time") : cfg.displayName,
              shortcut: cfg.peerSwitchShortcut)
         }
         self.leaderScope = leaderScope

@@ -104,16 +104,17 @@ class DateCellView: NSView {
 
         let daysDifference = calendar.dateComponents([.day], from: dateStart, to: today).day ?? 0
 
-        if daysDifference == 0 {
-            return "Today"
-        } else if daysDifference == 1 {
-            return "Yesterday"
+        if daysDifference == 0 || daysDifference == 1 {
+            // Gives “Today” or “Yesterday” in the user’s language.
+            formatter.dateStyle = .medium
+            formatter.timeStyle = .none
+            formatter.doesRelativeDateFormatting = true
         } else if daysDifference > 1 && daysDifference < 7 {
             formatter.dateFormat = "EEEE" // Full weekday name
         } else if daysDifference >= 7 && calendar.component(.year, from: date) == calendar.component(.year, from: now) {
-            formatter.dateFormat = "MMM d" // "Mon DD"
+            formatter.setLocalizedDateFormatFromTemplate("MMMd")
         } else {
-            formatter.dateFormat = "MMM d, yyyy" // "Mon DD, YYYY"
+            formatter.setLocalizedDateFormatFromTemplate("yMMMd")
         }
 
         return formatter.string(from: date)

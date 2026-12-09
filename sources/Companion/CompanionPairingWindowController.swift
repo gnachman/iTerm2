@@ -24,7 +24,7 @@ final class CompanionPairingWindowController: NSWindowController, NSWindowDelega
     // A persistent link to phone-install instructions, shown near the top in
     // every state. The companion app lives outside the Mac, so this is the only
     // affordance that gets the user to their phone.
-    private let installAppButton = NSButton(title: "Install Companion App on your iPhone", target: nil, action: nil)
+    private let installAppButton = NSButton(title: String(localized: "CompanionPairing.InstallApp", defaultValue: "Install Companion App on your iPhone", comment: "Button that opens a web page about installing the iPhone app"), target: nil, action: nil)
 
     // MARK: Dynamic top
     private let qrImageView = NSImageView()
@@ -39,11 +39,11 @@ final class CompanionPairingWindowController: NSWindowController, NSWindowDelega
     // updated once a second by relayStatusTimer while the window is open.
     private let relayStatusLabel = NSTextField(labelWithString: "")
     private var relayStatusTimer: Timer?
-    private let unpairButton = NSButton(title: "Unpair", target: nil, action: nil)
+    private let unpairButton = NSButton(title: String(localized: "CompanionPairing.Unpair", defaultValue: "Unpair", comment: "Button that removes the pairing with the user’s iPhone"), target: nil, action: nil)
     // Shown in the paired state: a caption and the pairing's relay room name in
     // lowercase hex, selectable so it can be copied for support. Both hidden
     // outside the paired state (hideTopContent).
-    private let roomNameCaptionLabel = NSTextField(labelWithString: "Relay room name")
+    private let roomNameCaptionLabel = NSTextField(labelWithString: String(localized: "CompanionPairing.RelayRoomName", defaultValue: "Relay room name", comment: "Caption above an identifier for the connection to the relay server"))
     private let roomNameLabel = NSTextField(wrappingLabelWithString: "")
     // A remedy for the AI/admin prerequisites (e.g. "Reveal in Settings"). The
     // companion plugin and consent have their own controls in the bottom
@@ -52,15 +52,15 @@ final class CompanionPairingWindowController: NSWindowController, NSWindowDelega
     // SAS confirmation: shown in place of the QR once the handshake completes,
     // asking the user to type the code the phone is displaying.
     private let sasField = NSTextField(string: "")
-    private let sasVerifyButton = NSButton(title: "Verify", target: nil, action: nil)
-    private let sasCancelButton = NSButton(title: "Cancel Pairing", target: nil, action: nil)
+    private let sasVerifyButton = NSButton(title: String(localized: "Companion.SAS.VerifyButton", defaultValue: "Verify", comment: "Button that submits the entered SAS code"), target: nil, action: nil)
+    private let sasCancelButton = NSButton(title: String(localized: "CompanionPairing.CancelPairing", defaultValue: "Cancel Pairing", comment: "Button"), target: nil, action: nil)
 
     // MARK: Fixed bottom settings section (always visible)
     private let sectionSeparator = NSBox()
     // The consent setting. Always shown, never conditional on the plugin:
     // checking it grants consent (set(...), which prompts for authorization);
     // unchecking revokes it. Mirrors the AI plugin's enable checkbox.
-    private let consentCheckbox = NSButton(checkboxWithTitle: "Allow companion device pairing",
+    private let consentCheckbox = NSButton(checkboxWithTitle: String(localized: "CompanionPairing.AllowPairing", defaultValue: "Allow companion device pairing", comment: "Checkbox that allows an iPhone to be paired with this Mac"),
                                            target: nil,
                                            action: nil)
     // The plugin setting: a status line (with a reload icon to its left that
@@ -101,7 +101,7 @@ final class CompanionPairingWindowController: NSWindowController, NSWindowDelega
                             backing: .buffered,
                             defer: false)
         panel.isFloatingPanel = true
-        panel.title = "Companion Device Settings"
+        panel.title = String(localized: "CompanionPairing.WindowTitle", defaultValue: "Companion Device Settings", comment: "Window title and heading")
         super.init(window: panel)
         panel.delegate = self
         buildContent()
@@ -197,11 +197,11 @@ final class CompanionPairingWindowController: NSWindowController, NSWindowDelega
         switch gate {
         case .companionAdminDisabled:
             // No remedy to offer: this is an administrator decision.
-            showBlockedTop("Companion device pairing has been disabled. Check with your system administrator.")
+            showBlockedTop(String(localized: "CompanionPairing.DisabledByAdministrator", defaultValue: "Companion device pairing has been disabled. Check with your system administrator.", comment: "Shown when an administrator has disabled pairing"))
         case .companionPluginMissing:
-            showBlockedTop("Install the iTerm2 Companion plugin below, then allow companion device pairing.")
+            showBlockedTop(String(localized: "CompanionPairing.InstallPluginFirst", defaultValue: "Install the iTerm2 Companion plugin below, then allow companion device pairing.", comment: "Instructions; the controls are lower down in the same window"))
         case .companionConsentNeeded:
-            showBlockedTop("Turn on “Allow companion device pairing” below to begin.")
+            showBlockedTop(String(localized: "CompanionPairing.TurnOnPairing", defaultValue: "Turn on “Allow companion device pairing” below to begin.", comment: "Instructions; the quoted text is the title of a checkbox in the same window (CompanionPairing.AllowPairing)"))
         case .allowed:
             if controller.isConnected || controller.hasPairedDevice {
                 showPairedState()
@@ -251,33 +251,40 @@ final class CompanionPairingWindowController: NSWindowController, NSWindowDelega
         case .connected(let since):
             relayStatusLabel.isHidden = false
             relayStatusLabel.textColor = .secondaryLabelColor
-            relayStatusLabel.stringValue = "Connected to relay for \(Self.elapsed(since))"
+            relayStatusLabel.stringValue = String(localized: "CompanionPairing.ConnectedToRelay", defaultValue: "Connected to relay for \(Self.elapsed(since))", comment: "Status; %@ is a duration such as “3m 12s”. The relay is a server that connects the Mac and iPhone.")
         case .reconnecting(let lastAttempt):
             relayStatusLabel.isHidden = false
             relayStatusLabel.textColor = .systemYellow
             if let lastAttempt {
-                relayStatusLabel.stringValue = "Not connected to relay (last try \(Self.elapsed(lastAttempt)) ago)"
+                relayStatusLabel.stringValue = String(localized: "CompanionPairing.NotConnectedLastTry", defaultValue: "Not connected to relay (last try \(Self.elapsed(lastAttempt)) ago)", comment: "Status; %@ is a duration such as “3m 12s”")
             } else {
-                relayStatusLabel.stringValue = "Not connected to relay"
+                relayStatusLabel.stringValue = String(localized: "CompanionPairing.NotConnected", defaultValue: "Not connected to relay", comment: "Status. The relay is a server that connects the Mac and iPhone.")
             }
         case .quotaExceeded(let retryAt):
             relayStatusLabel.isHidden = false
             relayStatusLabel.textColor = .systemOrange
             let wait = Self.remaining(until: retryAt)
             relayStatusLabel.stringValue = wait.isEmpty
-                ? "Daily relay data limit reached (reconnecting…)"
-                : "Daily relay data limit reached (retry in \(wait))"
+                ? String(localized: "CompanionPairing.QuotaReconnecting", defaultValue: "Daily relay data limit reached (reconnecting…)", comment: "Status shown when the relay server’s daily data limit was reached")
+                : String(localized: "CompanionPairing.QuotaRetry", defaultValue: "Daily relay data limit reached (retry in \(wait))", comment: "Status shown when the relay server’s daily data limit was reached; %@ is a duration such as “29m 58s”")
         }
     }
 
+    /// Two adjacent units, such as “3m 0s” or “1h 4m”, or only seconds under a minute. The units
+    /// depend only on the magnitude, so a label that ticks doesn’t change format every minute.
+    static func formattedDuration(seconds: Int) -> String {
+        let formatter = DateComponentsFormatter()
+        formatter.unitsStyle = .abbreviated
+        formatter.allowedUnits = seconds >= 3600 ? [.hour, .minute] : [.minute, .second]
+        formatter.zeroFormattingBehavior = .dropLeading
+        return formatter.string(from: TimeInterval(seconds)) ?? ""
+    }
+
     /// Compact elapsed-time string for the relay timers: "5s", "3m 12s",
-    /// "1h 04m". Whole seconds, since the label ticks once a second.
+    /// "1h 4m". Whole seconds, since the label ticks once a second.
     private static func elapsed(_ since: Date) -> String {
         let total = max(0, Int(Date().timeIntervalSince(since)))
-        let h = total / 3600, m = (total % 3600) / 60, s = total % 60
-        if h > 0 { return "\(h)h \(String(format: "%02d", m))m" }
-        if m > 0 { return "\(m)m \(String(format: "%02d", s))s" }
-        return "\(s)s"
+        return formattedDuration(seconds: total)
     }
 
     /// Compact countdown to a future date ("29m 58s"), same format as `elapsed`.
@@ -285,10 +292,7 @@ final class CompanionPairingWindowController: NSWindowController, NSWindowDelega
     private static func remaining(until date: Date) -> String {
         let total = Int(date.timeIntervalSinceNow.rounded())
         guard total > 0 else { return "" }
-        let h = total / 3600, m = (total % 3600) / 60, s = total % 60
-        if h > 0 { return "\(h)h \(String(format: "%02d", m))m" }
-        if m > 0 { return "\(m)m \(String(format: "%02d", s))s" }
-        return "\(s)s"
+        return formattedDuration(seconds: total)
     }
 
     // MARK: Bottom settings section
@@ -299,13 +303,13 @@ final class CompanionPairingWindowController: NSWindowController, NSWindowDelega
         consentCheckbox.state = SecureUserDefaults.instance.enableCompanionPairing.value ? .on : .off
 
         if CompanionPlugin.instance().isSuccess {
-            pluginDetailLabel.stringValue = "iTerm2 Companion plugin installed and working ✅"
+            pluginDetailLabel.stringValue = String(localized: "CompanionPairing.PluginInstalled", defaultValue: "iTerm2 Companion plugin installed and working ✅", comment: "Plugin status")
             pluginDetailLabel.textColor = .systemGreen
-            setPluginAction(title: "Reveal in Finder") { [weak self] in self?.revealPluginInFinder() }
+            setPluginAction(title: String(localized: "CompanionPairing.RevealInFinder", defaultValue: "Reveal in Finder", comment: "Button that shows the plugin in the Finder")) { [weak self] in self?.revealPluginInFinder() }
         } else {
-            pluginDetailLabel.stringValue = "iTerm2 Companion plugin not installed"
+            pluginDetailLabel.stringValue = String(localized: "CompanionPairing.PluginNotInstalled", defaultValue: "iTerm2 Companion plugin not installed", comment: "Plugin status")
             pluginDetailLabel.textColor = .secondaryLabelColor
-            setPluginAction(title: "Download Plugin…") {
+            setPluginAction(title: String(localized: "CompanionPairing.DownloadPlugin", defaultValue: "Download Plugin…", comment: "Button that opens a web page")) {
                 if let url = URL(string: "https://iterm2.com/companion-plugin.html") {
                     NSWorkspace.shared.open(url)
                 }
@@ -476,10 +480,10 @@ final class CompanionPairingWindowController: NSWindowController, NSWindowDelega
     private func showReadyToPair() {
         controller.stopAdvertising()
         hideTopContent()
-        instructionsLabel.stringValue = "Pair a companion device to use iTerm2 from your iPhone." + aiAdvisorySuffix()
+        instructionsLabel.stringValue = String(localized: "CompanionPairing.ReadyToPair", defaultValue: "Pair a companion device to use iTerm2 from your iPhone.", comment: "Instructions") + aiAdvisorySuffix()
         setStatus("", color: .secondaryLabelColor)
         gateAction = { [weak self] in self?.startFreshPairingFlow() }
-        presentPrimaryButton(title: "Show QR Code")
+        presentPrimaryButton(title: String(localized: "CompanionPairing.ShowQRCode", defaultValue: "Show QR Code", comment: "Button that shows a code to scan with the iPhone"))
     }
 
     /// A short, non-blocking note appended to the pairing instructions when AI is
@@ -489,7 +493,7 @@ final class CompanionPairingWindowController: NSWindowController, NSWindowDelega
     /// informational only, never a blocker.)
     private func aiAdvisorySuffix() -> String {
         guard !CompanionPairingController.aiAvailable() else { return "" }
-        return " AI is off, so chats aren’t available on your iPhone; terminal viewing and control still work."
+        return " " + String(localized: "CompanionPairing.AIOff", defaultValue: "AI is off, so chats aren’t available on your iPhone; terminal viewing and control still work.", comment: "Sentence added after the pairing instructions")
     }
 
     /// Build the placeholder once: a real QR of a throwaway string, Gaussian
@@ -524,7 +528,7 @@ final class CompanionPairingWindowController: NSWindowController, NSWindowDelega
             sasField.isHidden = false
             sasVerifyButton.isHidden = false
             sasCancelButton.isHidden = false
-            instructionsLabel.stringValue = "Type the 6-digit code shown on your iPhone. This confirms you’re pairing with your own phone."
+            instructionsLabel.stringValue = String(localized: "CompanionPairing.TypeCode", defaultValue: "Type the 6-digit code shown on your iPhone. This confirms you’re pairing with your own phone.", comment: "Instructions")
             sasField.stringValue = ""
             updateSASVerifyEnabled()  // empty -> Verify disabled until 6 digits
             window?.makeFirstResponder(sasField)
@@ -572,11 +576,11 @@ final class CompanionPairingWindowController: NSWindowController, NSWindowDelega
         }
         controller.onFailed = { [weak self] message, details in
             self?.showingPairingFailure = true
-            self?.setStatus("Pairing failed: \(message)", color: .systemRed, details: details)
+            self?.setStatus(String(localized: "CompanionPairing.PairingFailed", defaultValue: "Pairing failed: \(message)", comment: "Status; %@ is the error"), color: .systemRed, details: details)
         }
         controller.onDisconnect = { [weak self] in
             guard let self else { return }
-            self.setStatus("Device disconnected.", color: .secondaryLabelColor)
+            self.setStatus(String(localized: "CompanionPairing.Disconnected", defaultValue: "Device disconnected.", comment: "Status"), color: .secondaryLabelColor)
             // Reflect the drop in the paired-state instructions right away
             // rather than waiting for the next poll.
             if self.currentGate == .allowed, self.controller.hasPairedDevice {
@@ -594,7 +598,7 @@ final class CompanionPairingWindowController: NSWindowController, NSWindowDelega
                 // the code below), so the retry uses a fresh QR.
                 self?.qrImageView.alphaValue = 1.0
                 self?.qrImageView.isHidden = false
-                self?.instructionsLabel.stringValue = "In the iTerm2 Buddy app on your iPhone, tap Scan and point the camera at this code."
+                self?.instructionsLabel.stringValue = String(localized: "CompanionPairing.ScanCode", defaultValue: "In the iTerm2 Buddy app on your iPhone, tap Scan and point the camera at this code.", comment: "Instructions shown with a QR code; Scan is the name of a button in the iPhone app")
             }
         }
         controller.onPairingCodeChanged = { [weak self] code in
@@ -625,7 +629,7 @@ final class CompanionPairingWindowController: NSWindowController, NSWindowDelega
             roomNameLabel.isHidden = false
         }
         updatePairedConnectionText()
-        setStatus("To pair a different device, unpair first. Unpairing kicks the device off and deletes the pairing keys.",
+        setStatus(String(localized: "CompanionPairing.UnpairFirst", defaultValue: "To pair a different device, unpair first. Unpairing kicks the device off and deletes the pairing keys.", comment: "Status shown while an iPhone is paired"),
                   color: .secondaryLabelColor)
     }
 
@@ -634,16 +638,16 @@ final class CompanionPairingWindowController: NSWindowController, NSWindowDelega
     /// or dropping while the gate (still .allowed) does not change.
     private func updatePairedConnectionText() {
         if controller.isConnected {
-            instructionsLabel.stringValue = "A companion device is paired and connected." + aiAdvisorySuffix()
+            instructionsLabel.stringValue = String(localized: "CompanionPairing.PairedConnected", defaultValue: "A companion device is paired and connected.", comment: "Status") + aiAdvisorySuffix()
             checkmarkImageView.contentTintColor = .systemGreen
         } else if controller.isListening {
             // Parked at the relay, just waiting for the phone to come back.
-            instructionsLabel.stringValue = "A companion device is paired. Waiting for it to connect." + aiAdvisorySuffix()
+            instructionsLabel.stringValue = String(localized: "CompanionPairing.PairedWaiting", defaultValue: "A companion device is paired. Waiting for it to connect.", comment: "Status") + aiAdvisorySuffix()
             checkmarkImageView.contentTintColor = .tertiaryLabelColor
         } else {
             // Not listening at all: the phone cannot reach this Mac. The poll in
             // refreshGateState nudges a resume, so word it as transient.
-            instructionsLabel.stringValue = "A companion device is paired but iTerm2 isn’t listening for it yet. Reconnecting…"
+            instructionsLabel.stringValue = String(localized: "CompanionPairing.PairedNotListening", defaultValue: "A companion device is paired but iTerm2 isn’t listening for it yet. Reconnecting…", comment: "Status")
             checkmarkImageView.contentTintColor = .systemYellow
         }
         updateRelayStatusLabel()
@@ -657,7 +661,7 @@ final class CompanionPairingWindowController: NSWindowController, NSWindowDelega
         guard !pairingAuthInFlight else { return }
         pairingAuthInFlight = true
         // The system sheet appears over the window; show a neutral prompt behind.
-        showBlockedTop("Authenticate to pair a companion device with this Mac.")
+        showBlockedTop(String(localized: "CompanionPairing.AuthenticatePrompt", defaultValue: "Authenticate to pair a companion device with this Mac.", comment: "Shown behind the system’s Touch ID or password prompt"))
         Task { [weak self] in
             guard let self else { return }
             let authenticated = await self.controller.authenticateToPair()
@@ -673,8 +677,8 @@ final class CompanionPairingWindowController: NSWindowController, NSWindowDelega
             if authenticated {
                 self.beginFreshPairing()
             } else {
-                self.showBlockedTop("Authentication is required to pair a companion device.",
-                                    remedyTitle: "Authenticate") { [weak self] in
+                self.showBlockedTop(String(localized: "CompanionPairing.AuthenticationRequired", defaultValue: "Authentication is required to pair a companion device.", comment: "Shown after the user cancels the system’s Touch ID or password prompt"),
+                                    remedyTitle: String(localized: "CompanionPairing.Authenticate", defaultValue: "Authenticate", comment: "Button that shows the system’s Touch ID or password prompt")) { [weak self] in
                     self?.startFreshPairingFlow()
                 }
             }
@@ -685,14 +689,14 @@ final class CompanionPairingWindowController: NSWindowController, NSWindowDelega
         hideTopContent()
         qrImageView.alphaValue = 1.0
         qrImageView.isHidden = false
-        instructionsLabel.stringValue = "In the iTerm2 Buddy app on your iPhone, tap Scan and point the camera at this code."
+        instructionsLabel.stringValue = String(localized: "CompanionPairing.ScanCode", defaultValue: "In the iTerm2 Buddy app on your iPhone, tap Scan and point the camera at this code.", comment: "Instructions shown with a QR code; Scan is the name of a button in the iPhone app")
         do {
             let code = try controller.startPairing()
             qrImageView.image = CompanionPairingController.qrImage(for: code.urlString(), pointSize: 240)
-            setStatus("Waiting for your iPhone…", color: .secondaryLabelColor)
+            setStatus(String(localized: "CompanionPairing.WaitingForPhone", defaultValue: "Waiting for your iPhone…", comment: "Status"), color: .secondaryLabelColor)
         } catch {
             showingPairingFailure = true
-            setStatus("Could not start pairing: \(error.localizedDescription)", color: .systemRed)
+            setStatus(String(localized: "CompanionPairing.CouldNotStart", defaultValue: "Could not start pairing: \(error.localizedDescription)", comment: "Status; %@ is the error"), color: .systemRed)
         }
     }
 
@@ -737,7 +741,7 @@ final class CompanionPairingWindowController: NSWindowController, NSWindowDelega
     private func buildContent() {
         guard let content = window?.contentView else { return }
 
-        let title = NSTextField(labelWithString: "Companion Device Settings")
+        let title = NSTextField(labelWithString: String(localized: "CompanionPairing.WindowTitle", defaultValue: "Companion Device Settings", comment: "Window title and heading"))
         title.font = .boldSystemFont(ofSize: 18)
         title.alignment = .center
         title.frame = NSRect(x: 20, y: 556, width: 320, height: 28)
@@ -764,8 +768,8 @@ final class CompanionPairingWindowController: NSWindowController, NSWindowDelega
         instructionsLabel.alignment = .center
         instructionsLabel.font = .systemFont(ofSize: 12)
         instructionsLabel.textColor = .secondaryLabelColor
-        instructionsLabel.frame = NSRect(x: 30, y: 410, width: 300, height: 52)
-        instructionsLabel.maximumNumberOfLines = 3
+        instructionsLabel.frame = NSRect(x: 30, y: 410, width: 300, height: 66)
+        instructionsLabel.maximumNumberOfLines = 4
         content.addSubview(instructionsLabel)
 
         qrImageView.imageScaling = .scaleProportionallyUpOrDown
@@ -779,7 +783,7 @@ final class CompanionPairingWindowController: NSWindowController, NSWindowDelega
         checkmarkImageView.frame = NSRect(x: 115, y: 274, width: 130, height: 130)
         let checkConfig = NSImage.SymbolConfiguration(pointSize: 96, weight: .regular)
         let checkImage = NSImage(systemSymbolName: SFSymbol.checkmarkCircleFill.rawValue,
-                                 accessibilityDescription: "Companion device connection status")?
+                                 accessibilityDescription: String(localized: "CompanionPairing.StatusIconDescription", defaultValue: "Companion device connection status", comment: "Accessibility description of a checkmark icon whose color shows the connection status"))?
             .withSymbolConfiguration(checkConfig)
         // Must be a template for contentTintColor to apply; .withSymbolConfiguration
         // can clear the flag. Template rendering also keeps the checkmark as a
@@ -842,14 +846,18 @@ final class CompanionPairingWindowController: NSWindowController, NSWindowDelega
         sasVerifyButton.action = #selector(sasVerifyPressed(_:))
         sasVerifyButton.bezelStyle = .rounded
         sasVerifyButton.keyEquivalent = "\r"
-        sasVerifyButton.frame = NSRect(x: 130, y: 250, width: 100, height: 32)
+        sasVerifyButton.sizeToFit()
+        let verifyWidth = max(100, sasVerifyButton.frame.width + 24)
+        sasVerifyButton.frame = NSRect(x: (360 - verifyWidth) / 2, y: 250, width: verifyWidth, height: 32)
         sasVerifyButton.isHidden = true
         content.addSubview(sasVerifyButton)
 
         sasCancelButton.target = self
         sasCancelButton.action = #selector(sasCancelPressed(_:))
         sasCancelButton.bezelStyle = .rounded
-        sasCancelButton.frame = NSRect(x: 115, y: 206, width: 130, height: 32)
+        sasCancelButton.sizeToFit()
+        let cancelWidth = max(130, sasCancelButton.frame.width + 24)
+        sasCancelButton.frame = NSRect(x: (360 - cancelWidth) / 2, y: 206, width: cancelWidth, height: 32)
         sasCancelButton.isHidden = true
         content.addSubview(sasCancelButton)
 
@@ -887,9 +895,9 @@ final class CompanionPairingWindowController: NSWindowController, NSWindowDelega
         recheckButton.isBordered = false
         recheckButton.imageScaling = .scaleProportionallyDown
         recheckButton.image = NSImage(systemSymbolName: SFSymbol.arrowClockwise.rawValue,
-                                      accessibilityDescription: "Check again")?
+                                      accessibilityDescription: String(localized: "CompanionPairing.CheckAgain", defaultValue: "Check again", comment: "Accessibility description of a button that checks again whether the plugin is installed"))?
             .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 12, weight: .regular))
-        recheckButton.toolTip = "Check again for the plugin"
+        recheckButton.toolTip = String(localized: "CompanionPairing.CheckAgainTooltip", defaultValue: "Check again for the plugin", comment: "Tooltip")
         content.addSubview(recheckButton)
 
         pluginActionButton.target = self

@@ -196,13 +196,13 @@ const double iTermStatusBarBaseComponentDefaultPriority = 5;
 
 - (NSArray<iTermStatusBarComponentKnob *> *)minMaxWidthKnobs {
     iTermStatusBarComponentKnob *maxWidthKnob =
-    [[iTermStatusBarComponentKnob alloc] initWithLabelText:@"Maximum Width:"
+    [[iTermStatusBarComponentKnob alloc] initWithLabelText:NSLocalizedStringWithDefaultValue(@"StatusBarKnob.MaximumWidth", nil, [NSBundle mainBundle], @"Maximum Width:", @"Label for a status bar component setting: maximum width")
                                                       type:iTermStatusBarComponentKnobTypeDouble
                                                placeholder:@""
                                               defaultValue:@(INFINITY)
                                                        key:iTermStatusBarMaximumWidthKey];
     iTermStatusBarComponentKnob *minWidthKnob =
-    [[iTermStatusBarComponentKnob alloc] initWithLabelText:@"Minimum Width:"
+    [[iTermStatusBarComponentKnob alloc] initWithLabelText:NSLocalizedStringWithDefaultValue(@"StatusBarKnob.MinimumWidth", nil, [NSBundle mainBundle], @"Minimum Width:", @"Label for a status bar component setting: minimum width")
                                                       type:iTermStatusBarComponentKnobTypeDouble
                                                placeholder:@""
                                               defaultValue:[@(self.defaultMinimumWidth) stringValue]
@@ -237,7 +237,7 @@ const double iTermStatusBarBaseComponentDefaultPriority = 5;
 }
 
 - (iTermStatusBarComponentKnob *)newPriorityKnob {
-    return [[iTermStatusBarComponentKnob alloc] initWithLabelText:@"Priority:"
+    return [[iTermStatusBarComponentKnob alloc] initWithLabelText:NSLocalizedStringWithDefaultValue(@"StatusBarKnob.Priority", nil, [NSBundle mainBundle], @"Priority:", @"Label for a status bar component setting: priority. Components with low priority are hidden first when space is short.")
                                                              type:iTermStatusBarComponentKnobTypeDouble
                                                       placeholder:@""
                                                      defaultValue:self.class.statusBarComponentDefaultKnobs[iTermStatusBarPriorityKey]
@@ -250,10 +250,10 @@ const double iTermStatusBarBaseComponentDefaultPriority = 5;
         NSString *title;
         switch (self.advancedConfiguration.layoutAlgorithm) {
             case iTermStatusBarLayoutAlgorithmSettingTightlyPacked:
-                title = @"Compression Resistance:";
+                title = NSLocalizedStringWithDefaultValue(@"StatusBarKnob.CompressionResistance", nil, [NSBundle mainBundle], @"Compression Resistance:", @"Label for a status bar component setting: how strongly the component resists being shrunk");
                 break;
             case iTermStatusBarLayoutAlgorithmSettingStable:
-                title = @"Size Multiple:";
+                title = NSLocalizedStringWithDefaultValue(@"StatusBarKnob.SizeMultiple", nil, [NSBundle mainBundle], @"Size Multiple:", @"Label for a status bar component setting: size relative to other stretchable components");
                 break;
         }
         compressionResistanceKnob =

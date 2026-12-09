@@ -132,17 +132,15 @@ final class CompanionPairingController: NSObject {
         let warning = iTermWarning()
         switch verdict {
         case .peerMustUpgrade:
-            warning.heading = "Companion Device Needs an Update"
-            warning.title = "The iTerm2 Buddy app on your phone is too old to connect to "
-                + "this version of iTerm2. Update the iPhone app to continue."
+            warning.heading = String(localized: "CompanionVersion.PhoneTooOldHeading", defaultValue: "Companion Device Needs an Update", comment: "Alert shown when the Mac and iPhone apps are too different in age to work together")
+            warning.title = String(localized: "CompanionVersion.PhoneTooOld", defaultValue: "The iTerm2 Buddy app on your phone is too old to connect to this version of iTerm2. Update the iPhone app to continue.", comment: "Alert shown when the Mac and iPhone apps are too different in age to work together")
         case .selfMustUpgrade:
-            warning.heading = "iTerm2 Needs an Update"
-            warning.title = "This version of iTerm2 is too old to connect to the iTerm2 "
-                + "Buddy app on your phone. Update iTerm2 to continue."
+            warning.heading = String(localized: "CompanionVersion.MacTooOldHeading", defaultValue: "iTerm2 Needs an Update", comment: "Alert shown when the Mac and iPhone apps are too different in age to work together")
+            warning.title = String(localized: "CompanionVersion.MacTooOld", defaultValue: "This version of iTerm2 is too old to connect to the iTerm2 Buddy app on your phone. Update iTerm2 to continue.", comment: "Alert shown when the Mac and iPhone apps are too different in age to work together")
         case .compatible:
             return
         }
-        warning.actionLabels = ["OK"]
+        warning.actionLabels = [iTermLocalizedOK()]
         warning.warningType = .kiTermWarningTypePersistent
         warning.runModal()
     }
@@ -170,8 +168,8 @@ final class CompanionPairingController: NSObject {
         // a code-signature mismatch after a rebuild) must not, or the pairing would
         // look permanently incomplete: resume would skip parking forever and the
         // re-pair modal would spam on every launch. See CompanionMacIdentity.KeychainRead.
-        if CompanionMacIdentity.isGenuinelyAbsent(.identityKey) { missing.append("the Mac identity key") }
-        if CompanionMacIdentity.isGenuinelyAbsent(.pairedPhoneKey) { missing.append("the paired phone key") }
+        if CompanionMacIdentity.isGenuinelyAbsent(.identityKey) { missing.append(String(localized: "CompanionRepair.MacKey", defaultValue: "the Mac identity key", comment: "Item in a parenthesized list of missing information, inserted into CompanionRepair.Body")) }
+        if CompanionMacIdentity.isGenuinelyAbsent(.pairedPhoneKey) { missing.append(String(localized: "CompanionRepair.PhoneKey", defaultValue: "the paired phone key", comment: "Item in a parenthesized list of missing information, inserted into CompanionRepair.Body")) }
         // The relay room secret is intentionally NOT part of this decision: the phone
         // re-couriers it over the Noise channel on every connect, so a missing or
         // unreadable one self-heals. Blocking resume on it (or prompting re-pair)
@@ -199,17 +197,15 @@ final class CompanionPairingController: NSObject {
             }
             RLog("Companion pairing incomplete at launch (missing: \(missing.joined(separator: ", "))); prompting to re-pair")
             let warning = iTermWarning()
-            warning.heading = "Re-pair Your Companion Device"
+            warning.heading = String(localized: "CompanionRepair.Heading", defaultValue: "Re-pair Your Companion Device", comment: "Alert shown when the pairing with an iPhone is broken")
             warning.title =
-                "Your paired iPhone can’t connect because some pairing information "
-                + "stored on this Mac is missing (\(missing.joined(separator: ", "))). "
-                + "This can happen after reinstalling or rebuilding iTerm2, or after a "
-                + "keychain reset. Re-pair to fix it."
-            let repair = "Re-pair…"
-            warning.actionLabels = [repair, "Later"]
+                String(localized: "CompanionRepair.Body", defaultValue: "Your paired iPhone can’t connect because some pairing information stored on this Mac is missing (\(ListFormatter.localizedString(byJoining: missing))). This can happen after reinstalling or rebuilding iTerm2, or after a keychain reset. Re-pair to fix it.", comment: "Alert shown when the pairing with an iPhone is broken; %@ is a list of what is missing")
+            let repair = String(localized: "CompanionRepair.Repair", defaultValue: "Re-pair…", comment: "Button that starts pairing with an iPhone again")
+            let later = String(localized: "CompanionRepair.Later", defaultValue: "Later", comment: "Button that dismisses an alert without fixing the problem")
+            warning.actionLabels = [repair, later]
             // Re-pair opens the Companion settings or setup wizard on this Mac.
             warning.notOfferedRemotelyLabels = [repair]
-            warning.cancelLabel = "Later"
+            warning.cancelLabel = later
             warning.warningType = .kiTermWarningTypePersistent
             if warning.runModal() == .kiTermWarningSelection0 {
                 CompanionOnboardingRouter.openSettingsOrWizard()
@@ -730,7 +726,7 @@ final class CompanionPairingController: NSObject {
         }
         return await withCheckedContinuation { continuation in
             context.evaluatePolicy(.deviceOwnerAuthentication,
-                                   localizedReason: "pair a companion device with this Mac") { success, authError in
+                                   localizedReason: String(localized: "Companion.AuthenticationReason", defaultValue: "pair a companion device with this Mac", comment: "Completes the system’s Touch ID prompt “iTerm2 is trying to …”")) { success, authError in
                 if let authError {
                     RLog("Companion: pairing authentication failed: \(authError.localizedDescription)")
                 }
@@ -1024,7 +1020,7 @@ final class CompanionPairingController: NSObject {
     /// attacker never sees the victim's mac, so the victim has no code to type.
     private func runSASConfirmation(expected: String) async -> Bool {
         relayLog("SAS: awaiting code entry")
-        onStatus?("Enter the code shown on your iPhone.")
+        onStatus?(String(localized: "CompanionPairing.EnterCode", defaultValue: "Enter the code shown on your iPhone.", comment: "Status"))
         onSASEntryNeeded?()
         for attempt in 1...3 {
             let typed = await withCheckedContinuation { (continuation: CheckedContinuation<String?, Never>) in
@@ -1039,7 +1035,7 @@ final class CompanionPairingController: NSObject {
                 return true
             }
             relayLog("SAS: mismatch (attempt \(attempt))")
-            onStatus?("That code doesn’t match. Check your iPhone and try again.")
+            onStatus?(String(localized: "CompanionPairing.CodeMismatch", defaultValue: "That code doesn’t match. Check your iPhone and try again.", comment: "Status"))
         }
         return false
     }
@@ -1189,7 +1185,7 @@ final class CompanionPairingController: NSObject {
                         // The park succeeded, so any prior quota teardown is behind us:
                         // clear the backoff marker so the UI leaves the quota state.
                         self.relayQuotaBackoffUntil = nil
-                        self.onStatus?("Waiting for your iPhone…")
+                        self.onStatus?(String(localized: "CompanionPairing.WaitingForPhone", defaultValue: "Waiting for your iPhone…", comment: "Status"))
                         guard self.relayConnectedSince == nil else { return }
                         self.relayConnectedSince = Date()
                         self.notifyPresenceChanged()
@@ -1366,7 +1362,7 @@ final class CompanionPairingController: NSObject {
                         // The displayed QR is dead until the regeneration
                         // fires; say so instead of leaving the stale
                         // "Waiting for your iPhone…" up.
-                        onStatus?("Reconnecting to the relay…")
+                        onStatus?(String(localized: "CompanionPairing.ReconnectingToRelay", defaultValue: "Reconnecting to the relay…", comment: "Status"))
                     } else {
                         reportFailure(error)
                     }
@@ -1431,7 +1427,7 @@ final class CompanionPairingController: NSObject {
                 defer { confirmationInProgress = false }
                 RLog("Companion pairing: connection accepted; starting Noise handshake")
                 relayLog("acceptLoop: connection ACCEPTED (peer joined); starting Noise handshake")
-                onStatus?("Phone connected. Securing the connection…")
+                onStatus?(String(localized: "CompanionPairing.Securing", defaultValue: "Phone connected. Securing the connection…", comment: "Status"))
                 let channel = try await NoiseHandshake.perform(
                     role: .responder,
                     transport: transport,
@@ -1469,7 +1465,7 @@ final class CompanionPairingController: NSObject {
                         // photographed QR is invalidated and they must start over.
                         RLog("Companion pairing: SAS not confirmed; regenerating pid")
                         relayLog("acceptLoop: SAS REJECTED; closing and regenerating pid")
-                        onStatus?("Pairing declined.")
+                        onStatus?(String(localized: "CompanionPairing.Declined", defaultValue: "Pairing declined.", comment: "Status"))
                         await channel.close()
                         regenerateFreshPairing(reason: "sas-rejected")
                         return
@@ -1554,7 +1550,7 @@ final class CompanionPairingController: NSObject {
             } catch {
                 RLog("Companion pairing: handshake failed: \(error); still listening")
                 relayLog("acceptLoop: handshake FAILED (\(error)); closing socket and re-accepting")
-                onStatus?("Waiting for your iPhone…")
+                onStatus?(String(localized: "CompanionPairing.WaitingForPhone", defaultValue: "Waiting for your iPhone…", comment: "Status"))
                 // The parked socket was consumed by the failed handshake; close
                 // it so the next accept() can park a fresh one (and the relay
                 // listener's wait-for-close serialization is released).
@@ -1677,7 +1673,7 @@ final class CompanionPairingController: NSObject {
             // The park succeeded, so any prior quota teardown is behind us:
             // clear the backoff marker so the UI leaves the quota state.
             relayQuotaBackoffUntil = nil
-            onStatus?("Waiting for your iPhone…")
+            onStatus?(String(localized: "CompanionPairing.WaitingForPhone", defaultValue: "Waiting for your iPhone…", comment: "Status"))
             // Parked = admitted to the relay room = reachable. Start the
             // connected timer (if a bridge hasn't already), for the settings UI.
             guard relayConnectedSince == nil else { return }

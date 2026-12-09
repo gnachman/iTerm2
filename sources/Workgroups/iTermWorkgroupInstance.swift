@@ -146,7 +146,7 @@ final class iTermWorkgroupInstance: NSObject {
     // Human-readable workgroup name for user-facing messages, with the
     // same empty-name fallback the Workgroups menu uses.
     @objc var workgroupDisplayName: String {
-        return workgroup.name.isEmpty ? "Untitled" : workgroup.name
+        return workgroup.name.isEmpty ? String(localized: "Workgroup.Untitled", defaultValue: "Untitled", comment: "Shown in place of the name of a workgroup that has no name") : workgroup.name
     }
 
     // Every live session teardown would terminate: the main session,

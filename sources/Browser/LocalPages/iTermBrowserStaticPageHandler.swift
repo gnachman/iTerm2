@@ -165,8 +165,8 @@ class iTermBrowserStaticPageRegistry {
     private func setupDefaultPages() {
         // Register all static pages here
         // Note: welcome page is now handled by iTermBrowserWelcomePageHandler as it needs dynamic content
-        registerStaticPage(urlPath: "onboarding-intro", templateName: "onboarding-intro", substitutions: [:])
-        registerStaticPage(urlPath: "onboarding-features", templateName: "onboarding-features", substitutions: [:])
+        registerStaticPage(urlPath: "onboarding-intro", templateName: "onboarding-intro", substitutions: iTermBrowserPageStrings.onboardingIntro)
+        registerStaticPage(urlPath: "onboarding-features", templateName: "onboarding-features", substitutions: iTermBrowserPageStrings.onboardingFeatures)
         #if ITERM_DEBUG
         let pages = [
             "dev",

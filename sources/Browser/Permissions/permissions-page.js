@@ -36,7 +36,7 @@ window.loadPermissions = function(offset = 0, limit = 50, searchQuery = '', perm
 };
 
 window.revokePermission = function(origin, permissionType) {
-    if (confirm(`Revoke ${getPermissionDisplayName(permissionType)} permission for ${origin}?`)) {
+    if (confirm({{CONFIRM_REVOKE}}.replace(/\{([01])\}/g, (_, i) => i === '0' ? getPermissionDisplayName(permissionType) : origin))) {
         window.webkit.messageHandlers['iterm2-about:permissions'].postMessage({
             action: 'revokePermission',
             origin: origin,
@@ -46,7 +46,7 @@ window.revokePermission = function(origin, permissionType) {
 };
 
 window.revokeAllPermissions = function(origin) {
-    if (confirm(`Revoke all permissions for ${origin}? This action cannot be undone.`)) {
+    if (confirm({{CONFIRM_REVOKE_ALL}}.replace('{0}', () => origin))) {
         window.webkit.messageHandlers['iterm2-about:permissions'].postMessage({
             action: 'revokeAllPermissions',
             origin: origin
@@ -55,7 +55,7 @@ window.revokeAllPermissions = function(origin) {
 };
 
 window.clearAllPermissions = function() {
-    if (confirm('This will revoke all permissions for all websites. This action cannot be undone. Continue?')) {
+    if (confirm({{CONFIRM_CLEAR}})) {
         window.webkit.messageHandlers['iterm2-about:permissions'].postMessage({
             action: 'clearAllPermissions'
         });
@@ -101,8 +101,8 @@ function createOriginSection(origin, permissions) {
     originHeader.innerHTML = `
         ${escapeHtml(origin)}
         <div style="margin-left: auto; display: flex; align-items: center; gap: 8px;">
-            <button class="button small danger" onclick="revokeAllPermissions('${escapeAttribute(origin)}')" title="Clea all permissions for this site">
-                Clear
+            <button class="button small danger" onclick="revokeAllPermissions('${escapeAttribute(origin)}')" title="${escapeHtml({{CLEAR_SITE_TOOLTIP}})}">
+                ${escapeHtml({{CLEAR_SITE}})}
             </button>
         </div>
     `;
@@ -130,7 +130,7 @@ function createPermissionElement(permission) {
     const icon = getPermissionIcon(permission.permissionType);
     const displayName = getPermissionDisplayName(permission.permissionType);
     const statusClass = permission.decision === 'granted' ? 'permission-granted' : 'permission-denied';
-    const statusText = permission.decision === 'granted' ? 'Allowed' : 'Blocked';
+    const statusText = permission.decision === 'granted' ? {{ALLOWED}} : {{BLOCKED}};
     
     const createdDate = new Date(permission.createdAt * 1000);
     const formattedDate = createdDate.toLocaleDateString([], { 
@@ -146,12 +146,12 @@ function createPermissionElement(permission) {
                 <div class="permission-type">${escapeHtml(displayName)}</div>
                 <div class="permission-status">
                     <span class="${statusClass}">${statusText}</span>
-                    <span class="permission-metadata">• Granted ${formattedDate}</span>
+                    <span class="permission-metadata">• ${escapeHtml({{GRANTED}}.replace('{0}', () => formattedDate))}</span>
                 </div>
             </div>
         </div>
         <div class="permission-actions">
-            <button class="revoke-button" onclick="revokePermission('${escapeAttribute(permission.origin)}', '${escapeAttribute(permission.permissionType)}')" title="Revoke this permission">
+            <button class="revoke-button" onclick="revokePermission('${escapeAttribute(permission.origin)}', '${escapeAttribute(permission.permissionType)}')" title="${escapeHtml({{REVOKE_TOOLTIP}})}">
                 ×
             </button>
         </div>
@@ -174,12 +174,12 @@ function getPermissionIcon(permissionType) {
 
 function getPermissionDisplayName(permissionType) {
     const names = {
-        'notification': 'Notifications',
-        'camera': 'Camera',
-        'microphone': 'Microphone',
-        'cameraAndMicrophone': 'Camera and Microphone',
-        'geolocation': 'Location',
-        'audioPlayback': 'Audio Playback'
+        'notification': {{NOTIFICATIONS}},
+        'camera': {{CAMERA}},
+        'microphone': {{MICROPHONE}},
+        'cameraAndMicrophone': {{CAMERA_AND_MICROPHONE}},
+        'geolocation': {{LOCATION}},
+        'audioPlayback': {{AUDIO_PLAYBACK}}
     };
     return names[permissionType] || permissionType;
 }
@@ -194,8 +194,8 @@ function showEmptyState() {
     container.innerHTML = `
         <div class="empty-state">
             <div class="empty-icon">🔒</div>
-            <h3>No permissions found</h3>
-            <p>Website permissions will appear here when you grant them.</p>
+            <h3>${escapeHtml({{EMPTY_TITLE}})}</h3>
+            <p>${escapeHtml({{EMPTY_MESSAGE}})}</p>
         </div>
     `;
 }
@@ -361,7 +361,7 @@ window.onPermissionRevoked = function(origin, permissionType) {
         }
     }
     
-    showStatus('Permission revoked', 'success');
+    showStatus({{REVOKED}}, 'success');
 };
 
 window.onAllPermissionsRevoked = function(origin) {
@@ -377,21 +377,21 @@ window.onAllPermissionsRevoked = function(origin) {
         }
     }
     
-    showStatus(`All permissions revoked for ${origin}`, 'success');
+    showStatus({{ALL_REVOKED}}.replace('{0}', () => origin), 'success');
 };
 
 window.onAllPermissionsCleared = function() {
     clearPermissionsContainer();
     currentOffset = 0;
     hasMore = true;
-    showStatus('All permissions cleared', 'success');
+    showStatus({{CLEARED}}, 'success');
     showEmptyState();
 };
 
 // Initialize page when loaded
 window.addEventListener('load', function() {
     // Set document title explicitly for custom URL scheme
-    document.title = 'Site Permissions';
+    document.title = {{TITLE}};
     
     // Setup search input
     const searchInput = document.getElementById('searchInput');

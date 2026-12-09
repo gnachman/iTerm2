@@ -37,11 +37,11 @@ NS_ASSUME_NONNULL_BEGIN
 }
 
 - (NSString *)statusBarComponentShortDescription {
-    return @"Memory Utilization";
+    return NSLocalizedStringWithDefaultValue(@"StatusBarMemory.ShortDescription", nil, [NSBundle mainBundle], @"Memory Utilization", @"Name of a status bar component");
 }
 
 - (NSString *)statusBarComponentDetailedDescription {
-    return @"Shows current memory utilization.";
+    return NSLocalizedStringWithDefaultValue(@"StatusBarMemory.DetailedDescription", nil, [NSBundle mainBundle], @"Shows current memory utilization.", @"Description of the “Memory Utilization” status bar component");
 }
 
 - (id)statusBarComponentExemplarWithBackgroundColor:(NSColor *)backgroundColor

@@ -100,15 +100,15 @@ class StatusBarFilterComponent: iTermStatusBarBaseComponent, iTermFilterViewCont
     }
 
     override func statusBarComponentShortDescription() -> String {
-        return "Filter Tool"
+        return String(localized: "StatusBarFilter.ShortDescription", defaultValue: "Filter Tool", comment: "Name of a status bar component")
     }
 
     override func statusBarComponentDetailedDescription() -> String {
-        return "Filter tool to remove non-matching lines from terminal window."
+        return String(localized: "StatusBarFilter.DetailedDescription", defaultValue: "Filter tool to remove non-matching lines from terminal window.", comment: "Description of the “Filter Tool” status bar component")
     }
 
     override func statusBarComponentKnobs() -> [iTermStatusBarComponentKnob] {
-        return [iTermStatusBarComponentKnob(labelText: "Color",
+        return [iTermStatusBarComponentKnob(labelText: String(localized: "StatusBarKnob.Color", defaultValue: "Color", comment: "Label for a status bar component setting: the component’s color"),
                                             type: .color,
                                             placeholder: nil,
                                             defaultValue: nil,
@@ -116,7 +116,7 @@ class StatusBarFilterComponent: iTermStatusBarBaseComponent, iTermFilterViewCont
     }
 
     override func statusBarComponentExemplar(withBackgroundColor backgroundColor: NSColor, textColor: NSColor) -> Any {
-        return "⥹ Filter"
+        return String(localized: "StatusBarFilter.Exemplar", defaultValue: "⥹ Filter", comment: "Sample appearance of the “Filter Tool” status bar component")
     }
 
     override func statusBarComponentView() -> NSView {

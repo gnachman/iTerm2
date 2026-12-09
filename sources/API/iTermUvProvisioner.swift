@@ -62,10 +62,10 @@ class iTermUvProvisioner: NSObject {
     static func fetchSelectedEntry() -> Result<iTermUvManifestEntry, Error> {
         guard let urlString = iTermAdvancedSettingsModel.uvManifestDownloadURL(),
               let manifestURL = URL(string: urlString) else {
-            return .failure(error("The uv manifest URL is not valid."))
+            return .failure(error(String(localized: "UvProvisioner.ManifestURLInvalid", defaultValue: "The uv manifest URL is not valid.", comment: "Error shown when installing the Python runtime fails; uv is the name of a program")))
         }
         guard let data = boundedDownload(from: manifestURL, maxBytes: maxManifestBytes) else {
-            return .failure(error("Could not download the uv manifest from \(urlString)."))
+            return .failure(error(String(localized: "UvProvisioner.ManifestDownloadFailed", defaultValue: "Could not download the uv manifest from \(urlString).", comment: "Error shown when installing the Python runtime fails; uv is the name of a program")))
         }
         return selectedEntry(fromManifestData: data, runningMacOSVersion: runningMacOSVersionString())
     }
@@ -76,13 +76,13 @@ class iTermUvProvisioner: NSObject {
                               runningMacOSVersion: String) -> Result<iTermUvManifestEntry, Error> {
         guard let entries = iTermUvManifest.parse(data) else {
             // parse() returns nil only when the top level is not a JSON array at all.
-            return .failure(error("The uv manifest is not valid JSON (a hosting problem, not a macOS-version problem)."))
+            return .failure(error(String(localized: "UvProvisioner.ManifestNotJSON", defaultValue: "The uv manifest is not valid JSON (a hosting problem, not a macOS-version problem).", comment: "Error shown when installing the Python runtime fails; uv is the name of a program")))
         }
         guard !entries.isEmpty else {
             // Parsed fine but every entry was filtered out (empty manifest, or all entries
             // had a shape this build could not decode). That is a manifest/hosting problem,
             // NOT "unavailable for this macOS", so do not misdiagnose it as such.
-            return .failure(error("The uv manifest lists no usable entries (a hosting or manifest problem)."))
+            return .failure(error(String(localized: "UvProvisioner.ManifestEmpty", defaultValue: "The uv manifest lists no usable entries (a hosting or manifest problem).", comment: "Error shown when installing the Python runtime fails; uv is the name of a program")))
         }
         guard let entry = iTermUvManifest.select(entries: entries,
                                                  runningMacOSVersion: runningMacOSVersion) else {
@@ -92,14 +92,14 @@ class iTermUvProvisioner: NSObject {
         // host could offer an older, still-validly-signed uv (a rollback). Refuse any
         // build older than the minimum the app requires.
         guard iTermDottedVersion.compare(entry.uvVersion, minimumUvVersion) != .orderedAscending else {
-            return .failure(error("The offered uv version (\(entry.uvVersion)) is older than the minimum required (\(minimumUvVersion))."))
+            return .failure(error(String(localized: "UvProvisioner.VersionTooOld", defaultValue: "The offered uv version (\(entry.uvVersion)) is older than the minimum required (\(minimumUvVersion)).", comment: "Error shown when installing the Python runtime fails; uv is the name of a program")))
         }
         // The manifest is unsigned, so `size` is attacker-controlled if the host is
         // compromised. Require a sane positive size here, before any bytes are fetched,
         // so the download cap and the consent-dialog arithmetic can trust it: a huge
         // value would otherwise overflow (crash), and a zero would disable the cap.
         guard entry.size > 0 && entry.size <= maxTarballBytes else {
-            return .failure(error("The uv manifest declares an implausible download size (\(entry.size) bytes)."))
+            return .failure(error(String(localized: "UvProvisioner.BadSize", defaultValue: "The uv manifest declares an implausible download size (\(entry.size) bytes).", comment: "Error shown when installing the Python runtime fails; uv is the name of a program")))
         }
         return .success(entry)
     }
@@ -215,7 +215,7 @@ class iTermUvProvisioner: NSObject {
     static func install(fromExtractedDirectory directory: String,
                         to destinationBinaryPath: String) throws {
         guard let source = locateUvBinary(inDirectory: directory) else {
-            throw error("The uv download did not contain a uv binary.")
+            throw error(String(localized: "UvProvisioner.NoBinary", defaultValue: "The uv download did not contain a uv binary.", comment: "Error shown when installing the Python runtime fails; uv is the name of a program"))
         }
         let fm = FileManager.default
         let destinationDirectory = (destinationBinaryPath as NSString).deletingLastPathComponent
@@ -264,7 +264,7 @@ class iTermUvProvisioner: NSObject {
     static func verifyDownloadedTarball(data: Data, encodedSignature: String) -> Error? {
         guard let keyURL = Bundle.main.url(forResource: "rsa_pub", withExtension: "pem"),
               let publicKey = try? String(contentsOf: keyURL, encoding: .utf8) else {
-            return error("Could not load the uv signature public key.")
+            return error(String(localized: "UvProvisioner.NoPublicKey", defaultValue: "Could not load the uv signature public key.", comment: "Error shown when installing the Python runtime fails; uv is the name of a program"))
         }
         let tempFile = (NSTemporaryDirectory() as NSString)
             .appendingPathComponent("uv-verify-" + UUID().uuidString)
@@ -301,7 +301,7 @@ class iTermUvProvisioner: NSObject {
                                             withArguments: ["-xzf", tarball, "-C", extracted],
                                             path: extracted).blockingRun()
             guard status == 0 else {
-                return error("Failed to extract uv (tar exited with status \(status)).")
+                return error(String(localized: "UvProvisioner.ExtractFailed", defaultValue: "Failed to extract uv (tar exited with status \(status)).", comment: "Error shown when installing the Python runtime fails; uv is the name of a program"))
             }
             try install(fromExtractedDirectory: extracted, to: destinationBinaryPath)
             return nil
@@ -425,7 +425,7 @@ class iTermUvProvisioner: NSObject {
                     return .failure(NSError(domain: NSPOSIXErrorDomain,
                                             code: Int(code),
                                             userInfo: [NSLocalizedDescriptionKey:
-                                                        "Could not install the rebuilt Python environment at \(venvPath) (errno \(code))."]))
+                                                        String(localized: "UvProvisioner.InstallEnvironmentFailed", defaultValue: "Could not install the rebuilt Python environment at \(venvPath) (errno \(code)).", comment: "Error shown when installing the Python runtime fails; uv is the name of a program")]))
                 }
             } else {
                 try? fileManager.removeItem(atPath: buildPath)
@@ -590,7 +590,7 @@ class iTermUvProvisioner: NSObject {
                 deliver(error)
             case .success(let entry):
                 guard let url = URL(string: entry.url) else {
-                    deliver(Self.error("The uv download URL is not valid."))
+                    deliver(Self.error(String(localized: "UvProvisioner.DownloadURLInvalid", defaultValue: "The uv download URL is not valid.", comment: "Error shown when installing the Python runtime fails; uv is the name of a program")))
                     return
                 }
                 DispatchQueue.main.async {
@@ -710,14 +710,12 @@ class iTermUvProvisioner: NSObject {
     // basic-script venv (which is not tied to one script), giving a generic message.
     private static func reportForcedRemap(scriptName: String?, from: String, to: String) {
         let fromMinor = iTermUvPythonVersion.twoPartVersion(from)
-        let caveat = "Python versions are not always compatible across releases, so a bumped script may need small changes."
         let text: String
         if let scriptName = scriptName {
             text = iTermUvMigration.consolidatedWarningText(
                 remaps: [iTermUvPythonRemap(scriptName: scriptName, fromVersion: fromMinor, toVersion: to)])
         } else {
-            text = "A script was written for Python \(fromMinor), which is no longer available, "
-                + "so it now uses Python \(to). " + caveat
+            text = String(localized: "UvProvisioner.SharedScriptBumped", defaultValue: "A script was written for Python \(fromMinor), which is no longer available, so it now uses Python \(to). Python versions are not always compatible across releases, so a bumped script may need small changes.", comment: "Message in the script console; the placeholders are Python versions such as 3.10")
         }
         RLog("uv: \(redacted: text, or: "[\(text.count) characters]")")
         // Console-only, per the design: the ONE user-facing modal is the consolidated
@@ -987,7 +985,7 @@ class iTermUvProvisioner: NSObject {
                         RLog("uv: could not build \(resolved.version) for requested \(requestedPythonVersion) (\(error.localizedDescription)); falling back to \(fallback)")
                         DispatchQueue.main.async {
                             iTermScriptHistoryEntry.global().addOutput(
-                                "Could not build the Python \(resolved.version) environment (\(error.localizedDescription)). Using a previously provisioned environment instead.\n",
+                                String(localized: "UvProvisioner.UsingOldEnvironment", defaultValue: "Could not build the Python \(resolved.version) environment (\(error.localizedDescription)). Using a previously provisioned environment instead.", comment: "Message in the script console; the placeholders are a Python version and an error") + "\n",
                                 completion: {})
                             completion(nil, fallback)
                         }
@@ -1340,7 +1338,7 @@ class iTermUvProvisioner: NSObject {
     static func cancelError() -> NSError {
         return NSError(domain: errorDomain,
                        code: cancelErrorCode,
-                       userInfo: [NSLocalizedDescriptionKey: "The download was canceled."])
+                       userInfo: [NSLocalizedDescriptionKey: String(localized: "UvProvisioner.Canceled", defaultValue: "The download was canceled.", comment: "Error shown when installing the Python runtime fails; uv is the name of a program")])
     }
 
     // Whether an error is the user-cancellation sentinel (so ObjC callers can stay
@@ -1486,11 +1484,11 @@ final class iTermUvWindowControllerFetcher: iTermUvTarballFetcher {
                     completion(.failure(phaseError))
                 }
             } else if overflowed {
-                completion(.failure(iTermUvProvisioner.error("The uv download was larger than expected and was rejected.")))
+                completion(.failure(iTermUvProvisioner.error(String(localized: "UvProvisioner.DownloadTooLarge", defaultValue: "The uv download was larger than expected and was rejected.", comment: "Error shown when installing the Python runtime fails; uv is the name of a program"))))
             } else if let data = downloadedData {
                 completion(.success(data))
             } else {
-                completion(.failure(iTermUvProvisioner.error("The uv download produced no data.")))
+                completion(.failure(iTermUvProvisioner.error(String(localized: "UvProvisioner.DownloadEmpty", defaultValue: "The uv download produced no data.", comment: "Error shown when installing the Python runtime fails; uv is the name of a program"))))
             }
         }
         controller.window?.makeKeyAndOrderFront(nil)

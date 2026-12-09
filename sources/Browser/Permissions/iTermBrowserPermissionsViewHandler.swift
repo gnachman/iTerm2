@@ -32,10 +32,10 @@ extension iTermBrowserPermissionsViewHandler {
     func generatePermissionsHTML() -> String {
         let script = iTermBrowserTemplateLoader.loadTemplate(named: "permissions-page",
                                                              type: "js",
-                                                             substitutions: [:])
+                                                             substitutions: iTermBrowserPageStrings.permissionsScript)
         return iTermBrowserTemplateLoader.loadTemplate(named: "permissions-page",
                                                        type: "html",
-                                                       substitutions: ["PERMISSIONS_SCRIPT": script])
+                                                       substitutions: iTermBrowserPageStrings.permissions.merging(["PERMISSIONS_SCRIPT": script]) { $1 })
     }
     
     func start(urlSchemeTask: WKURLSchemeTask, url: URL) {

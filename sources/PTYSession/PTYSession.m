@@ -4076,7 +4076,7 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
     // Build the message before clearing the property. This file is MRC and
     // `unavailable` is unretained, so niling the copy property here would
     // deallocate the string and leave `unavailable` dangling (issue 12955 crash).
-    NSString *message = [NSString stringWithFormat:@"The directory “%@” is unavailable. Started in home directory instead.",
+    NSString *message = [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"PTYSession.DirectoryUnavailable", nil, [NSBundle mainBundle], @"The directory “%@” is unavailable. Started in home directory instead.", @"Message shown in a new session whose working directory does not exist; %@ is the directory"),
                          unavailable];
     self.unavailableWorkingDirectory = nil;
     [_screen mutateAsynchronously:^(VT100Terminal *terminal,
@@ -11517,14 +11517,14 @@ typedef NS_ENUM(NSUInteger, PTYSessionTmuxReport) {
     // One of tmuxInitialCommandDidCompleteSuccessfully: or
     // tmuxInitialCommandDidFailWithError: will be called on the first %end or
     // %error, respectively.
-    [self printTmuxMessage:@"** tmux mode started **"];
+    [self printTmuxMessage:NSLocalizedStringWithDefaultValue(@"PTYSession.TmuxModeStarted", nil, [NSBundle mainBundle], @"** tmux mode started **", @"Printed in the terminal when tmux integration starts. Keep the asterisks.")];
     [self printTmuxMessage:@""];
-    [self printTmuxMessage:@"Command Menu"];
+    [self printTmuxMessage:NSLocalizedStringWithDefaultValue(@"PTYSession.TmuxCommandMenu", nil, [NSBundle mainBundle], @"Command Menu", @"Printed in the terminal when tmux integration starts. Heading for a list of keys and what they do.")];
     [self printTmuxMessage:@"----------------------------"];
-    [self printTmuxMessage:@"esc    Detach cleanly."];
-    [self printTmuxMessage:@"  X    Force-quit tmux mode."];
-    [self printTmuxMessage:@"  L    Toggle logging."];
-    [self printTmuxMessage:@"  C    Run tmux command."];
+    [self printTmuxMessage:[@"esc    " stringByAppendingString:NSLocalizedStringWithDefaultValue(@"PTYSession.TmuxMenuDetach", nil, [NSBundle mainBundle], @"Detach cleanly.", @"Printed in the terminal when tmux integration starts. Describes what a key does.")]];
+    [self printTmuxMessage:[@"  X    " stringByAppendingString:NSLocalizedStringWithDefaultValue(@"PTYSession.TmuxMenuForceQuit", nil, [NSBundle mainBundle], @"Force-quit tmux mode.", @"Printed in the terminal when tmux integration starts. Describes what a key does.")]];
+    [self printTmuxMessage:[@"  L    " stringByAppendingString:NSLocalizedStringWithDefaultValue(@"PTYSession.TmuxMenuToggleLogging", nil, [NSBundle mainBundle], @"Toggle logging.", @"Printed in the terminal when tmux integration starts. Describes what a key does.")]];
+    [self printTmuxMessage:[@"  C    " stringByAppendingString:NSLocalizedStringWithDefaultValue(@"PTYSession.TmuxMenuRunCommand", nil, [NSBundle mainBundle], @"Run tmux command.", @"Printed in the terminal when tmux integration starts. Describes what a key does.")]];
 
     if ([iTermPreferences boolForKey:kPreferenceKeyAutoHideTmuxClientSession]) {
         _tmuxController.initialWindowHint = self.view.window.frame;
@@ -11544,7 +11544,7 @@ typedef NS_ENUM(NSUInteger, PTYSessionTmuxReport) {
     if (self.tmuxMode != TMUX_GATEWAY) {
         return;
     }
-    [self printTmuxMessage:@"Detaching..."];
+    [self printTmuxMessage:NSLocalizedStringWithDefaultValue(@"PTYSession.TmuxDetaching", nil, [NSBundle mainBundle], @"Detaching…", @"Printed in the terminal when detaching from tmux begins")];
     // Before the detach goes out, so the record leaves with us rather than lingering until another
     // attached controller hears we left.
     [_tmuxController withdrawIT2ClientRecord];
@@ -12241,7 +12241,7 @@ typedef NS_ENUM(NSUInteger, PTYSessionTmuxReport) {
 }
 
 - (void)tmuxInitialCommandDidFailWithError:(NSString *)error {
-    [self printTmuxMessage:[NSString stringWithFormat:@"tmux failed with error: “%@”", error]];
+    [self printTmuxMessage:[NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"PTYSession.TmuxFailed", nil, [NSBundle mainBundle], @"tmux failed with error: “%@”", @"Printed in the terminal when tmux fails to start; %@ is the error"), error]];
 }
 
 - (void)tmuxPrintLine:(NSString *)line {
@@ -12338,7 +12338,7 @@ typedef NS_ENUM(NSUInteger, PTYSessionTmuxReport) {
     [_tmuxController release];
     _tmuxController = nil;
     [_screen mutateAsynchronously:^(VT100Terminal *terminal, VT100ScreenMutableState *mutableState, id<VT100ScreenDelegate> delegate) {
-        [mutableState appendStringAtCursor:@"Detached"];
+        [mutableState appendStringAtCursor:NSLocalizedStringWithDefaultValue(@"PTYSession.TmuxDidDetach", nil, [NSBundle mainBundle], @"Detached", @"Printed in the terminal after detaching from tmux")];
         [mutableState appendCarriageReturnLineFeed];
         [terminal.parser forceUnhookDCS:dcsID];
     }];
@@ -16775,10 +16775,10 @@ static NSUInteger PTYSessionMinimumTurdLength(PTYSessionTurdType turdType) {
     }
     [menu addItem:[NSMenuItem separatorItem]];
     if (_tmuxPaused) {
-        NSMenuItem *item = [menu addItemWithTitle:@"Unpause tmux Pane" action:@selector(toggleTmuxPaused) keyEquivalent:@""];
+        NSMenuItem *item = [menu addItemWithTitle:NSLocalizedStringWithDefaultValue(@"PTYSession.UnpauseTmuxPane", nil, [NSBundle mainBundle], @"Unpause tmux Pane", @"Menu item that resumes output from a paused tmux pane") action:@selector(toggleTmuxPaused) keyEquivalent:@""];
         item.target = self;
     } else {
-        NSMenuItem *item = [menu addItemWithTitle:@"Pause tmux Pane" action:@selector(toggleTmuxPaused) keyEquivalent:@""];
+        NSMenuItem *item = [menu addItemWithTitle:NSLocalizedStringWithDefaultValue(@"PTYSession.PauseTmuxPane", nil, [NSBundle mainBundle], @"Pause tmux Pane", @"Menu item that pauses output from a tmux pane") action:@selector(toggleTmuxPaused) keyEquivalent:@""];
         item.target = self;
     }
 }
@@ -18719,10 +18719,10 @@ static NSUInteger PTYSessionMinimumTurdLength(PTYSessionTurdType turdType) {
     self.alertOnNextMark = NO;
     NSString *action = [iTermApplication.sharedApplication delegate].markAlertAction;
     if ([action isEqualToString:kMarkAlertActionPostNotification]) {
-        NSString *markDescription = [NSString stringWithFormat:@"Session %@ #%d had a mark set.",
+        NSString *markDescription = [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"PTYSession.MarkSetBody", nil, [NSBundle mainBundle], @"Session %1$@ #%2$d had a mark set.", @"Notification body; %1$@ is the session name and %2$d is the tab number"),
                                      [[self name] removingHTMLFromTabTitleIfNeeded],
                                      [_delegate tabNumber]];
-        [[iTermNotificationController sharedInstance] notify:@"Mark Set"
+        [[iTermNotificationController sharedInstance] notify:NSLocalizedStringWithDefaultValue(@"PTYSession.MarkSetTitle", nil, [NSBundle mainBundle], @"Mark Set", @"Notification title shown when a mark is set in a session the user asked to be alerted about")
                                              withDescription:markDescription
                                                  windowIndex:[self screenWindowIndex]
                                                     tabIndex:[self screenTabIndex]
@@ -18731,7 +18731,7 @@ static NSUInteger PTYSessionMinimumTurdLength(PTYSessionTurdType turdType) {
         // Mirror to the paired iPhone when this profile opted in (the bridge is a
         // no-op unless a revision-2 phone is paired and can be notified).
         if ([iTermProfilePreferences boolForKey:KEY_SEND_ALERTS_TO_COMPANION inProfile:self.profile]) {
-            [iTermCompanionAlertBridge postTerminalAlertWithTitle:@"Mark Set"
+            [iTermCompanionAlertBridge postTerminalAlertWithTitle:NSLocalizedStringWithDefaultValue(@"PTYSession.MarkSetTitle", nil, [NSBundle mainBundle], @"Mark Set", @"Notification title shown when a mark is set in a session the user asked to be alerted about")
                                                              body:markDescription
                                                         threadKey:self.stableID];
         }
@@ -23955,7 +23955,7 @@ static const int iTermNestedFramerRecoveryMaximumExtensions = 4;
     NSInteger maxLength = [iTermPreferences integerForKey:kPreferenceKeyAIResponseTokenLimit] / 8;
     if (query.length >= maxLength) {
         [self requestNaturalLanguageQuery:[query substringFromIndex:query.length - maxLength]
-                                   reason:@"⚠️ The selected text was rather long."
+                                   reason:NSLocalizedStringWithDefaultValue(@"PTYSession.SelectedTextLong", nil, [NSBundle mainBundle], @"⚠️ The selected text was rather long.", @"Warning shown when text selected for use as an AI prompt was truncated")
                                bypassable:NO
                                completion:completion];
         return;
@@ -24243,7 +24243,7 @@ static const int iTermNestedFramerRecoveryMaximumExtensions = 4;
                                  accessory:nil
                                 identifier:nil
                                silenceable:kiTermWarningTypePersistent
-                                   heading:@"AI Error"
+                                   heading:NSLocalizedStringWithDefaultValue(@"PTYSession.AIErrorHeading", nil, [NSBundle mainBundle], @"AI Error", @"Heading of an alert shown when an AI request fails")
                                     window:self.view.window];
     }];
 }

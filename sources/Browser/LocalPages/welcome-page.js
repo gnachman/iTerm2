@@ -32,8 +32,8 @@
             container.innerHTML = `
                 <div class="empty-state">
                     <span class="empty-icon">🌟</span>
-                    <p>Your most visited sites will appear here</p>
-                    <p class="empty-hint">Start browsing to build your history!</p>
+                    <p>${escapeHtml({{EMPTY_MESSAGE}})}</p>
+                    <p class="empty-hint">${escapeHtml({{EMPTY_HINT}})}</p>
                 </div>
             `;
             return;
@@ -62,7 +62,7 @@
             <div class="site-info">
                 <div class="site-title">${escapeHtml(site.title || site.hostname)}</div>
                 <div class="site-url">${escapeHtml(site.hostname)}</div>
-                <div class="site-visits">${site.visitCount} ${site.visitCount === 1 ? 'visit' : 'visits'}</div>
+                <div class="site-visits">${escapeHtml(site.visitsText)}</div>
             </div>
         `;
         

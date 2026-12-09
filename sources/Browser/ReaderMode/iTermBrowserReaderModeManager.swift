@@ -178,7 +178,7 @@ class iTermBrowserReaderModeManager: NSObject {
                                                                     substitutions: [:])
         let readerModeJS = iTermBrowserTemplateLoader.loadTemplate(named: "reader-mode-with-styles",
                                                                   type: "js",
-                                                                  substitutions: ["READER_MODE_CSS": readerModeCSS])
+                                                                  substitutions: iTermBrowserPageStrings.readerModeScript.merging(["READER_MODE_CSS": readerModeCSS]) { $1 })
         
         let loadReadabilityScript = iTermBrowserTemplateLoader.loadTemplate(named: "load-readability",
                                                                            type: "js",

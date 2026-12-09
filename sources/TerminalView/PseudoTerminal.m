@@ -16508,7 +16508,7 @@ static BOOL iTermApproximatelyEqualRects(NSRect lhs, NSRect rhs, double epsilon)
 
 - (NSString *)rootTerminalViewWindowSizeViewDetailString {
     if (_sizeLocked && [self windowTypeSupportsSizeLock]) {
-        return @"Window size locked";
+        return NSLocalizedStringWithDefaultValue(@"PseudoTerminal.WindowSizeLocked", nil, [NSBundle mainBundle], @"Window size locked", @"Shown with the window’s dimensions while resizing when its size is locked");
     }
     switch (self.windowType) {
         case WINDOW_TYPE_NORMAL:
@@ -16533,7 +16533,7 @@ static BOOL iTermApproximatelyEqualRects(NSRect lhs, NSRect rhs, double epsilon)
 
         case WINDOW_TYPE_MAXIMIZED:
         case WINDOW_TYPE_COMPACT_MAXIMIZED:
-            return @"Fixed-size window";
+            return NSLocalizedStringWithDefaultValue(@"PseudoTerminal.FixedSizeWindow", nil, [NSBundle mainBundle], @"Fixed-size window", @"Shown with the window’s dimensions when the window is of a kind that cannot be resized");
     }
     return nil;
 }

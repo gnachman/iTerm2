@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{LANG}}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>iTerm2 Browser - Features</title>
+    <title>{{PAGE_TITLE}}</title>
     <style>
         {{COMMON_CSS}}
         
@@ -195,48 +195,48 @@
 <body>
     <div class="onboarding-container">
         <div class="onboarding-header">
-            <h1 class="onboarding-title">What Can It Do?</h1>
-            <p class="onboarding-subtitle">Power features and thoughtful limitations</p>
+            <h1 class="onboarding-title">{{HEADING}}</h1>
+            <p class="onboarding-subtitle">{{SUBTITLE}}</p>
         </div>
         
         <div class="features-section">
             <h2 class="section-title">
                 <span class="section-icon">✨</span>
-                Why You’ll Love It
+                {{LOVE_HEADING}}
             </h2>
             <div class="feature-list">
                 <div class="feature-item">
                     <span class="feature-check">✓</span>
                     <div class="feature-text">
-                        <strong>SSH Integration Magic:</strong> View files on remote servers in the browser when using SSH integration.
+                        <strong>{{SSH_LABEL}}</strong> {{SSH_BODY}}
                     </div>
                 </div>
                 
                 <div class="feature-item">
                     <span class="feature-check">✓</span>
                     <div class="feature-text">
-                        <strong>iTerm2 Superpowers:</strong> Hotkey windows, split panes, and custom key bindings but for the web.
+                        <strong>{{SUPERPOWERS_LABEL}}</strong> {{SUPERPOWERS_BODY}}
                     </div>
                 </div>
                 
                 <div class="feature-item">
                     <span class="feature-check">✓</span>
                     <div class="feature-text">
-                        <strong>Built for Engineers:</strong> Copy on select, broadcast input, advanced paste, and regex search simplify workflows.
+                        <strong>{{ENGINEERS_LABEL}}</strong> {{ENGINEERS_BODY}}
                     </div>
                 </div>
                 
                 <div class="feature-item">
                     <span class="feature-check">✓</span>
                     <div class="feature-text">
-                        <strong>Productivity Tools:</strong> Instant replay, global search, named marks, and the Composer bring iTerm2 features into the browser.
+                        <strong>{{PRODUCTIVITY_LABEL}}</strong> {{PRODUCTIVITY_BODY}}
                     </div>
                 </div>
                 
                 <div class="feature-item">
                     <span class="feature-check">✓</span>
                     <div class="feature-text">
-                        <strong>Browser Basics:</strong> Integrates with the iTerm2 password manager, Webkit adblock lists, and iTerm2’s AI chat feature.
+                        <strong>{{BASICS_LABEL}}</strong> {{BASICS_BODY}}
                     </div>
                 </div>
             </div>
@@ -247,27 +247,27 @@
         <div class="features-section">
             <h2 class="section-title">
                 <span class="section-icon">⚠️</span>
-                Know the Limits
+                {{LIMITS_HEADING}}
             </h2>
             <div class="feature-list">
                 <div class="feature-item">
                     <span class="feature-warning">!</span>
                     <div class="feature-text">
-                        <strong>Beta Alert:</strong> This is the first release! Expect some turbulence. As always, <a href="https://iterm2.com/bugs">file an issue</a> if something goes wrong.
+                        <strong>{{BETA_LABEL}}</strong> {{BETA_BODY}}
                     </div>
                 </div>
 
                 <div class="feature-item">
                     <span class="feature-warning">!</span>
                     <div class="feature-text">
-                        <strong>Secondary Browser:</strong> iTerm2 doesn’t expect to be your primary browser. The purpose is to complement the terminal and facilitate particular tasks that other browser can’t.
+                        <strong>{{SECONDARY_LABEL}}</strong> {{SECONDARY_BODY}}
                     </div>
                 </div>
                 
                 <div class="feature-item">
                     <span class="feature-warning">!</span>
                     <div class="feature-text">
-                        <strong>Platform Constraints:</strong> Some features like Passkeys and advanced ad blocking are unavailable due to Apple’s restrictions on web views.
+                        <strong>{{CONSTRAINTS_LABEL}}</strong> {{CONSTRAINTS_BODY}}
                     </div>
                 </div>
             </div>
@@ -283,10 +283,10 @@
             <div class="nav-buttons">
                 <a href="iterm2-about:onboarding-intro" class="nav-button secondary">
                     <span>←</span>
-                    Back
+                    {{BACK}}
                 </a>
                 <a href="iterm2-about:onboarding-profile" class="nav-button">
-                    Get Started
+                    {{NEXT}}
                     <span>→</span>
                 </a>
             </div>

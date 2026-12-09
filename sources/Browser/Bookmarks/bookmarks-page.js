@@ -47,7 +47,7 @@ window.loadBookmarks = function(offset = 0, limit = 50, searchQuery = '', sortBy
 };
 
 window.deleteBookmark = function(url) {
-    if (confirm('Delete this bookmark?')) {
+    if (confirm({{CONFIRM_DELETE}})) {
         window.webkit.messageHandlers['iterm2-about:bookmarks'].postMessage({
             action: 'deleteBookmark',
             url: url
@@ -63,7 +63,7 @@ window.navigateToURL = function(url) {
 };
 
 window.clearAllBookmarks = function() {
-    if (confirm('This will delete all bookmarks. This action cannot be undone. Continue?')) {
+    if (confirm({{CONFIRM_CLEAR}})) {
         window.webkit.messageHandlers['iterm2-about:bookmarks'].postMessage({
             action: 'clearAllBookmarks'
         });
@@ -114,7 +114,7 @@ function createBookmarkElement(bookmark) {
     bookmarkDiv.className = 'bookmark-entry';
     bookmarkDiv.setAttribute('data-bookmark-url', bookmark.url);
     
-    const title = bookmark.title || 'Untitled';
+    const title = bookmark.title || {{UNTITLED}};
     const url = bookmark.url;
     const dateAdded = new Date(bookmark.dateAdded * 1000);
     const formattedDate = dateAdded.toLocaleDateString([], { 
@@ -130,16 +130,16 @@ function createBookmarkElement(bookmark) {
     bookmarkDiv.innerHTML = `
         <div class="entry-content">
             <div class="entry-header">
-                <span class="entry-date">Added ${formattedDate}</span>
+                <span class="entry-date">${escapeHtml({{ADDED}}.replace('{0}', () => formattedDate))}</span>
                 <div class="entry-title">${escapeHtml(title)}</div>
             </div>
-            <div class="entry-url" onclick="navigateToURL('${escapeAttribute(url)}')" title="Click to navigate to this URL">
+            <div class="entry-url" onclick="navigateToURL('${escapeAttribute(url)}')" title="${escapeHtml({{NAVIGATE_TOOLTIP}})}">
                 ${escapeHtml(url)}
             </div>
             ${tagsHtml ? `<div class="bookmark-meta"><div class="bookmark-tags">${tagsHtml}</div></div>` : ''}
         </div>
         <div class="entry-actions">
-            <button class="delete-button" onclick="deleteBookmark('${escapeAttribute(url)}')" title="Delete this bookmark">
+            <button class="delete-button" onclick="deleteBookmark('${escapeAttribute(url)}')" title="${escapeHtml({{DELETE_TOOLTIP}})}">
                 <span class="delete-icon">×</span>
             </button>
         </div>
@@ -199,8 +199,8 @@ function showEmptyState() {
     container.innerHTML = `
         <div class="empty-state">
             <div class="empty-icon">📚</div>
-            <h3>No bookmarks found</h3>
-            <p>Start bookmarking your favorite websites to see them here.</p>
+            <h3>${escapeHtml({{EMPTY_TITLE}})}</h3>
+            <p>${escapeHtml({{EMPTY_MESSAGE}})}</p>
         </div>
     `;
 }
@@ -347,7 +347,7 @@ window.onBookmarkDeleted = function(url) {
         }
     }
     
-    showStatus('Bookmark deleted', 'success');
+    showStatus({{DELETED}}, 'success');
 };
 
 window.onBookmarksCleared = function() {
@@ -357,14 +357,14 @@ window.onBookmarksCleared = function() {
     activeTags = [];
     previousActiveTags = [];
     updateTagFilters();
-    showStatus('All bookmarks cleared', 'success');
+    showStatus({{CLEARED}}, 'success');
     showEmptyState();
 };
 
 // Initialize page when loaded
 window.addEventListener('load', function() {
     // Set document title explicitly for custom URL scheme
-    document.title = 'Bookmarks';
+    document.title = {{TITLE}};
     // Setup search input
     const searchInput = document.getElementById('searchInput');
     if (searchInput) {

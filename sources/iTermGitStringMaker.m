@@ -57,17 +57,17 @@
         case iTermGitRepoStateNone:
             break;
         case iTermGitRepoStateMerge:
-            return [self attributedStringWithString:@"Merging"];
+            return [self attributedStringWithString:NSLocalizedStringWithDefaultValue(@"GitState.Merging", nil, [NSBundle mainBundle], @"Merging", @"Git status: a git merge is in progress. Shown in the status bar, so keep it short.")];
         case iTermGitRepoStateRevert:
-            return [self attributedStringWithString:@"Reverting"];
+            return [self attributedStringWithString:NSLocalizedStringWithDefaultValue(@"GitState.Reverting", nil, [NSBundle mainBundle], @"Reverting", @"Git status: a git revert is in progress. Shown in the status bar, so keep it short.")];
         case iTermGitRepoStateCherrypick:
-            return [self attributedStringWithString:@"Cherrypicking"];
+            return [self attributedStringWithString:NSLocalizedStringWithDefaultValue(@"GitState.Cherrypicking", nil, [NSBundle mainBundle], @"Cherrypicking", @"Git status: a git cherry-pick is in progress. Shown in the status bar, so keep it short.")];
         case iTermGitRepoStateBisect:
-            return [self attributedStringWithString:@"Bisecting"];
+            return [self attributedStringWithString:NSLocalizedStringWithDefaultValue(@"GitState.Bisecting", nil, [NSBundle mainBundle], @"Bisecting", @"Git status: a git bisect is in progress. Shown in the status bar, so keep it short.")];
         case iTermGitRepoStateRebase:
-            return [self attributedStringWithString:@"Rebasing"];
+            return [self attributedStringWithString:NSLocalizedStringWithDefaultValue(@"GitState.Rebasing", nil, [NSBundle mainBundle], @"Rebasing", @"Git status: a git rebase is in progress. Shown in the status bar, so keep it short.")];
         case iTermGitRepoStateApply:
-            return [self attributedStringWithString:@"Applying"];
+            return [self attributedStringWithString:NSLocalizedStringWithDefaultValue(@"GitState.Applying", nil, [NSBundle mainBundle], @"Applying", @"Git status: a git apply (git am) is in progress. Shown in the status bar, so keep it short.")];
     }
     if (self.currentState.xcode.length > 0) {
         return [self attributedStringWithString:@"⚠️"];

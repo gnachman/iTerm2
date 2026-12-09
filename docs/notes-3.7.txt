@@ -311,6 +311,24 @@ Bug Fixes:
 - The reasons listed under “Why am I being
   prompted?” when quitting iTerm2 were always in
   English. They are now translated.
+- Much of the web browser’s built-in pages was
+  always in English: settings, history,
+  bookmarks, site permissions, the welcome page
+  and the introduction. So were the Companion
+  Device Settings window, many status bar
+  components, the indicators in a session’s
+  corner, the controls for editing named marks
+  on web pages, and various messages and
+  tooltips.
+  They are now translated.
+- Clear Cookies and Clear All Data in the web
+  browser’s settings page did nothing.
+  Clear All Data removes cookies, caches, local
+  storage and browsing history, and keeps your
+  bookmarks.
+- The web browser’s history page could show the
+  wrong dates when your region does not write
+  dates with the month first.
 - After a line with text was made double width
   or double height, links and underline colors
   on it were attached to the wrong characters.

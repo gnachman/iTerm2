@@ -658,8 +658,12 @@ class AdapterPasswordDataSource: CommandLinePasswordDataSource {
 
     // `problem` explains why the previous attempt failed, such as a mistyped password.
     private func requestPassword(_ loginInputs: LoginInputs, problem: String? = nil) {
-        let label = handshakeInfo?.masterPasswordLabel ?? "master password"
-        let alert = ModalPasswordAlert("Enter \(label) for \(loginInputs.name):")
+        let prompt = if let label = handshakeInfo?.masterPasswordLabel {
+            String(localized: "AdapterPassword.EnterLabeledSecret", defaultValue: "Enter \(label) for \(loginInputs.name):", comment: "Prompt for a password manager’s secret; %1$@ is the password manager’s own name for the secret, such as “master password”, and %2$@ is the name of the password manager")
+        } else {
+            String(localized: "AdapterPassword.EnterMasterPassword", defaultValue: "Enter master password for \(loginInputs.name):", comment: "Prompt for a password manager’s master password; %@ is the name of the password manager")
+        }
+        let alert = ModalPasswordAlert(prompt)
         alert.detail = problem
         // Use runAsync because macOS 26 is buggy garbage and doesn’t draw an insertion point
         // in an alert’s accessory in a sheet modal.

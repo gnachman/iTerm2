@@ -1938,7 +1938,9 @@ final class CompanionHostBridge {
             let name = session?.name ?? guid
             try ChatClient.instance?.publishNotice(
                 chatID: chatID,
-                notice: "This chat has been linked to \(terminal ? "terminal" : "browser") session “\(name)”.")
+                notice: terminal
+                    ? String(localized: "CompanionHostBridge.LinkedTerminalNotice", defaultValue: "This chat has been linked to terminal session “\(name)”.", comment: "Notice shown in an AI chat; %@ is the session’s name")
+                    : String(localized: "CompanionHostBridge.LinkedBrowserNotice", defaultValue: "This chat has been linked to browser session “\(name)”.", comment: "Notice shown in an AI chat; %@ is the session’s name"))
             RLog("Companion bridge: linked \(terminal ? "terminal" : "browser") session \(guid) to chat \(chatID)")
         } catch {
             RLog("Companion bridge: linkSession failed: \(error)")
@@ -2023,7 +2025,9 @@ final class CompanionHostBridge {
             guard let guid,
                   let session = iTermController.sharedInstance().anySession(forReference: guid) else {
                 try? client.publishNotice(chatID: chatID,
-                                          notice: "This chat is not linked to any \(browser ? "web browser" : "terminal") session.")
+                                          notice: browser
+                                              ? String(localized: "CompanionHostBridge.NotLinkedBrowserNotice", defaultValue: "This chat is not linked to any web browser session.", comment: "Notice shown in an AI chat")
+                                              : String(localized: "CompanionHostBridge.NotLinkedTerminalNotice", defaultValue: "This chat is not linked to any terminal session.", comment: "Notice shown in an AI chat"))
                 declineRemoteCommand(chatID: chatID,
                                      requestUUID: messageUniqueID,
                                      message: message,

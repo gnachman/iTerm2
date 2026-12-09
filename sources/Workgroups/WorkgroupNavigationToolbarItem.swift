@@ -45,11 +45,11 @@ final class WorkgroupNavigationToolbarItem: SessionToolbarGenericView {
         forwardButton = Self.makeButton(symbol: .chevronRight)
         reloadButton = Self.makeButton(symbol: .arrowClockwise)
         progressLabel = Self.makeProgressLabel()
-        backButton.toolTip = Self.tooltip(action: "Previous file",
+        backButton.toolTip = Self.tooltip(action: String(localized: "WorkgroupNavigation.PreviousFile", defaultValue: "Previous file", comment: "Tooltip for a toolbar button that goes to the previous file in a diff"),
                                           shortcut: shortcuts.back)
-        forwardButton.toolTip = Self.tooltip(action: "Next file",
+        forwardButton.toolTip = Self.tooltip(action: String(localized: "WorkgroupNavigation.NextFile", defaultValue: "Next file", comment: "Tooltip for a toolbar button that goes to the next file in a diff"),
                                              shortcut: shortcuts.forward)
-        reloadButton.toolTip = Self.tooltip(action: "Reload",
+        reloadButton.toolTip = Self.tooltip(action: String(localized: "WorkgroupToolbarItemRegistry.Reload", defaultValue: "Reload", comment: "Toolbar item name: reload button"),
                                             shortcut: shortcuts.reload)
 
         // Plain NSView container, no auto layout — terminal-window
@@ -219,7 +219,7 @@ final class WorkgroupReloadToolbarItem: SessionToolbarGenericView {
          shortcut: WorkgroupToolbarShortcut? = nil) {
         reloadButton = WorkgroupNavigationToolbarItem.makeReloadButton()
         reloadButton.toolTip = WorkgroupNavigationToolbarItem.tooltip(
-            action: "Reload", shortcut: shortcut)
+            action: String(localized: "WorkgroupToolbarItemRegistry.Reload", defaultValue: "Reload", comment: "Toolbar item name: reload button"), shortcut: shortcut)
         let container = NSView(frame: .zero)
         container.addSubview(reloadButton)
         super.init(identifier: identifier, priority: priority, view: container)

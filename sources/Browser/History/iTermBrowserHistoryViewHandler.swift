@@ -32,10 +32,10 @@ class iTermBrowserHistoryViewHandler: NSObject, iTermBrowserPageHandler {
     func generateHistoryHTML() -> String {
         let script = iTermBrowserTemplateLoader.loadTemplate(named: "history-page",
                                                              type: "js",
-                                                             substitutions: [:])
+                                                             substitutions: iTermBrowserPageStrings.historyScript)
         return iTermBrowserTemplateLoader.loadTemplate(named: "history-page",
                                                        type: "html",
-                                                       substitutions: ["HISTORY_SCRIPT": script])
+                                                       substitutions: iTermBrowserPageStrings.history.merging(["HISTORY_SCRIPT": script]) { $1 })
     }
     
     func start(urlSchemeTask: WKURLSchemeTask, url: URL) {

@@ -31,7 +31,7 @@ class iTermBrowserPasswordManagerHandler {
     var javascript: String {
         return iTermBrowserTemplateLoader.loadTemplate(named: "password-button",
                                                        type: "js",
-                                                       substitutions: [ "SECRET": secret ])
+                                                       substitutions: iTermBrowserPageStrings.passwordButtonScript.merging(["SECRET": secret]) { $1 })
 
     }
 

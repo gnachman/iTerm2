@@ -130,7 +130,7 @@
 }
 
 - (NSString *)displayName {
-    return @"Buried Sessions";
+    return NSLocalizedStringWithDefaultValue(@"ScriptConsole.BuriedSessions", nil, [NSBundle mainBundle], @"Buried Sessions", @"Heading in the script inspector above sessions that are hidden");
 }
 
 - (iTermVariableScope *)scope {

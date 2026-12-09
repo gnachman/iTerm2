@@ -31,20 +31,20 @@ final class CompanionAlertBridge: NSObject {
     /// enabled state alone no longer conveys the notification-permission step.
     @objc static var sendToPhoneStatusMessage: String {
         if !CompanionPushRegistry.devicePaired {
-            return "Pair an iPhone running iTerm2 Buddy to use this."
+            return String(localized: "CompanionAlert.NeedsPairing", defaultValue: "Pair an iPhone running iTerm2 Buddy to use this.", comment: "Shown under a checkbox that sends terminal alerts to the user’s iPhone")
         }
         if !CompanionPushRegistry.supportsContentlessWakeup {
             // Either the phone hasn't connected since pairing (so its revision isn't
             // known yet) or it is too old for terminal alerts.
-            return "Open iTerm2 Buddy on your paired iPhone (update it if needed)."
+            return String(localized: "CompanionAlert.NeedsApp", defaultValue: "Open iTerm2 Buddy on your paired iPhone (update it if needed).", comment: "Shown under a checkbox that sends terminal alerts to the user’s iPhone")
         }
         switch CompanionPushRegistry.authorization {
         case .authorized:
-            return "Alerts will be delivered to your paired iPhone."
+            return String(localized: "CompanionAlert.Ready", defaultValue: "Alerts will be delivered to your paired iPhone.", comment: "Shown under a checkbox that sends terminal alerts to the user’s iPhone")
         case .denied:
-            return "Turn on notifications for iTerm2 Buddy in iOS Settings."
+            return String(localized: "CompanionAlert.NotificationsOff", defaultValue: "Turn on notifications for iTerm2 Buddy in iOS Settings.", comment: "Shown under a checkbox that sends terminal alerts to the user’s iPhone")
         case .notDetermined:
-            return "Turn this on to allow notifications on your iPhone."
+            return String(localized: "CompanionAlert.NotDetermined", defaultValue: "Turn this on to allow notifications on your iPhone.", comment: "Shown under a checkbox that sends terminal alerts to the user’s iPhone")
         }
     }
 

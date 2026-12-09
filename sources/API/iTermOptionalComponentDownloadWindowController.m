@@ -61,7 +61,7 @@ const int iTermMinimumPythonEnvironmentVersion = 72;
 }
 
 - (NSString *)progressString {
-    return @"Connecting…";
+    return NSLocalizedStringWithDefaultValue(@"ComponentDownload.Connecting", nil, [NSBundle mainBundle], @"Connecting…", @"Progress shown while starting to download the Python runtime");
 }
 
 - (BOOL)buttonEnabled {
@@ -157,7 +157,7 @@ didCompleteWithError:(nullable NSError *)error {
         int statusCode = [[NSHTTPURLResponse castFrom:task.response] statusCode];
         DLog(@"No error. statusCode=%@", @(statusCode));
         if (statusCode != 200 && statusCode != 206) {
-            error = [NSError errorWithDomain:@"com.iterm2" code:1 userInfo:@{ NSLocalizedDescriptionKey: [NSString stringWithFormat:@"Server returned status code %@: %@", @(statusCode), [NSHTTPURLResponse localizedStringForStatusCode:statusCode] ] }];
+            error = [NSError errorWithDomain:@"com.iterm2" code:1 userInfo:@{ NSLocalizedDescriptionKey: [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"ComponentDownload.BadStatus", nil, [NSBundle mainBundle], @"Server returned status code %1$@: %2$@", @"Error shown when a download fails; %1$@ is an HTTP status code and %2$@ describes it"), @(statusCode), [NSHTTPURLResponse localizedStringForStatusCode:statusCode] ] }];
         }
     }
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -314,7 +314,7 @@ didCompleteWithError:(nullable NSError *)error {
             const int version = [dict[@"version"] intValue];
             if (version < iTermMinimumPythonEnvironmentVersion) {
                 RLog(@"%@ < %@: %@", @(version), @(iTermMinimumPythonEnvironmentVersion), self);
-                innerError = [NSError errorWithDomain:@"com.iterm2" code:3 userInfo:@{ NSLocalizedDescriptionKey: @"☹️ No usable version found." }];
+                innerError = [NSError errorWithDomain:@"com.iterm2" code:3 userInfo:@{ NSLocalizedDescriptionKey: NSLocalizedStringWithDefaultValue(@"ComponentDownload.NoUsableVersion", nil, [NSBundle mainBundle], @"☹️ No usable version found.", @"Error shown when the Python runtime cannot be downloaded") }];
             } else if (dict) {
                 self->_fullComponent =
                 [[iTermDownloadableComponentInfo alloc] initWithURL:[NSURL URLWithString:dict[@"url"]]
@@ -340,7 +340,7 @@ didCompleteWithError:(nullable NSError *)error {
                      @(self->_version), self->_pythonVersionsInArchive, NSStringFromRange(self->_sitePackagesDependencies), self);
             } else {
                 RLog(@"malformed manifest");
-                innerError = [NSError errorWithDomain:@"com.iterm2" code:2 userInfo:@{ NSLocalizedDescriptionKey: @"☹️ Malformed manifest." }];
+                innerError = [NSError errorWithDomain:@"com.iterm2" code:2 userInfo:@{ NSLocalizedDescriptionKey: NSLocalizedStringWithDefaultValue(@"ComponentDownload.MalformedManifest", nil, [NSBundle mainBundle], @"☹️ Malformed manifest.", @"Error shown when the description of the available Python runtimes cannot be read") }];
             }
             [super URLSession:session task:task didCompleteWithError:innerError];
         });
@@ -382,7 +382,7 @@ didCompleteWithError:(nullable NSError *)error {
 }
 
 - (NSString *)progressString {
-    return @"Installing…";
+    return NSLocalizedStringWithDefaultValue(@"ComponentDownload.Installing", nil, [NSBundle mainBundle], @"Installing…", @"Progress shown while installing the Python runtime");
 }
 
 - (BOOL)buttonEnabled {

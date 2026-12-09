@@ -14,7 +14,7 @@
         btn = document.createElement('button');
         btn.type            = 'button';
         btn.tabIndex        = -1;
-        btn.setAttribute('aria-label', 'Open Password Manager');
+        btn.setAttribute('aria-label', {{OPEN_TOOLTIP}});
         Object.assign(btn.style, {
             position:    'absolute',
             display:     'none',
@@ -124,7 +124,7 @@
         // choose emoji based on field type
         const emoji     = activeType === 'username' ? '🎫' : '🔑';
         btn.textContent = emoji;
-        btn.title       = 'Open Password Manager';
+        btn.title       = {{OPEN_TOOLTIP}};
 
         btn.setAttribute('aria-label', btn.title);
 
