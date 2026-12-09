@@ -146,8 +146,10 @@ private final class SettingsStateRecorder {
     /// once an AI plugin check finishes, asynchronously); the window restoration warning and
     /// “restore windows to the same Spaces” (they follow the system setting “Close windows when
     /// quitting an application”); the browser plugin buttons (which one shows depends on whether
-    /// the plugin is installed); and loading shell integration automatically (it depends on the
-    /// user's login shell). Their state isn't recorded.
+    /// the plugin is installed); loading shell integration automatically (it depends on the
+    /// user's login shell); and the warning that the offscreen command line needs shell
+    /// integration (hidden once any command history has been recorded, which a test that ran
+    /// earlier in the same process may have done). Their state isn't recorded.
     static let outletsWithMachineDependentState: [String: [String]] = [
         "GeneralPreferencesViewController": [
             "openAIAPIKey", "resetAIPrompt", "aiSafetyCheck", "automaticallyUpdateAIModels",
@@ -157,6 +159,9 @@ private final class SettingsStateRecorder {
         "ProfilesGeneralPreferencesViewController": [
             "downloadBrowserPluginButton", "revealBrowserPlugin",
             "loadShellIntegrationAutomatically", "reasonShellIntegrationDisabledLabel",
+        ],
+        "ProfilesTerminalPreferencesViewController": [
+            "shellIntegrationRequiredButton",
         ],
     ]
 

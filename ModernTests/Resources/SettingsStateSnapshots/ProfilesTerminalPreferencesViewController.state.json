@@ -20,7 +20,6 @@
       "hidden" : [
         "NSButton help:",
         "NSButton “Filter Alerts” showFilterAlertsPanel: id:<uuid>",
-        "NSButton “⚠️” shellIntegrationRequired:",
         "NSTextField",
         "NSTextField “Bell sound:”",
         "NSTextField “Bell:”",
