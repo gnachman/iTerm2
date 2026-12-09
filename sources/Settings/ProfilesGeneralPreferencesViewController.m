@@ -360,7 +360,7 @@ static NSString *const iTermProfilePreferencesUpdateSessionName = @"iTermProfile
     [self addViewToSearchIndex:_editBadgeButton
                    displayName:NSLocalizedStringWithDefaultValue(@"ProfilesGeneral.SearchEditBadgeAppearance", nil, [NSBundle mainBundle], @"Edit badge appearance", @"Search index display name for the edit badge appearance button")
                        phrases:@[ @"Badge font",
-                                  @"Badge minum and maximum width",
+                                  @"Badge minimum and maximum width",
                                   @"Badge right and top margins" ]
                            key:nil];
     [self defineControl:_badgeText

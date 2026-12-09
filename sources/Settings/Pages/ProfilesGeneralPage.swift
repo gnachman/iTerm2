@@ -179,7 +179,7 @@ final class ProfilesGeneralPage: SettingsPage {
                     .displayName(LocalizedStringResource("Settings.Profiles.General.EditBadgeSearch",
                                                          defaultValue: "Edit badge appearance",
                                                          comment: "Name of the button for a badge's appearance in Settings search results"))
-                        .searchKeywords(verbatim: ["Badge font", "Badge minum and maximum width", "Badge right and top margins"]),
+                        .searchKeywords(verbatim: ["Badge font", "Badge minimum and maximum width", "Badge right and top margins"]),
                 ]),
                 .row(LocalizedStringResource("Settings.Profiles.General.Title",
                                              defaultValue: "Title:",

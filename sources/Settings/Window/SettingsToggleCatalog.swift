@@ -42,7 +42,7 @@ enum SettingsToggleCatalog {
                 let node = visit.node
                 guard case .checkbox(let title, let binding, let inverted) = node.kind,
                       !node.hiddenFromActions,
-                      let (setting, storesBool) = Self.setting(of: binding, node: node, scope: location.page.scope),
+                      let (setting, storesBool) = Self.setting(of: binding, scope: location.page.scope),
                       seen.insert(setting).inserted else {
                     return
                 }
@@ -72,25 +72,28 @@ enum SettingsToggleCatalog {
 
     /// The stored setting a checkbox turns on and off, and whether it's the checkbox's Bool. A
     /// synthetic checkbox counts if it's named for a stored setting (one changed with a
-    /// confirmation, such as the Python API).
+    /// confirmation, such as the Python API); it stores a Bool only if that setting's default
+    /// is one (not, say, a number it turns on and off).
     private static func setting(of binding: SettingsBinding,
-                                node: SettingsNode,
                                 scope: SettingReference.Scope) -> (SettingReference, Bool)? {
         switch binding {
         case .setting(let setting):
             return (setting, true)
         case .synthetic(let id, _, _):
             let named = SettingReference(scope: scope, name: id)
-            return hasDefaultValue(named) ? (named, true) : nil
+            guard let value = defaultValue(named) else {
+                return nil
+            }
+            return (named, CFGetTypeID(value as CFTypeRef) == CFBooleanGetTypeID())
         }
     }
 
-    private static func hasDefaultValue(_ setting: SettingReference) -> Bool {
+    private static func defaultValue(_ setting: SettingReference) -> Any? {
         switch setting.scope {
         case .global:
-            return iTermPreferences.keyHasDefaultValue(setting.name)
+            return iTermPreferences.keyHasDefaultValue(setting.name) ? iTermPreferences.defaultObject(forKey: setting.name) : nil
         case .profile:
-            return iTermProfilePreferences.keyHasDefaultValue(setting.name)
+            return iTermProfilePreferences.keyHasDefaultValue(setting.name) ? iTermProfilePreferences.defaultObject(forKey: setting.name) : nil
         }
     }
 }

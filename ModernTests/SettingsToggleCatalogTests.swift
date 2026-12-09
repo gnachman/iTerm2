@@ -101,6 +101,20 @@ final class SettingsToggleCatalogTests: XCTestCase {
         XCTAssertNotEqual(left?.label, right?.label)
     }
 
+    /// An entry said to store a Bool has a Bool default, so a trigger storing On or Off doesn't
+    /// write a Bool over a number.
+    func testStoresBoolMeansTheDefaultIsABool() {
+        for entry in SettingsToggleCatalog.entries() where entry.storesBool && entry.key != kPreferenceKeyAddBonjourHostsToProfiles {
+            let value: Any? = entry.isProfile
+                ? iTermProfilePreferences.defaultObject(forKey: entry.key)
+                : iTermPreferences.defaultObject(forKey: entry.key)
+            guard let value else {
+                continue
+            }
+            XCTAssertEqual(CFGetTypeID(value as CFTypeRef), CFBooleanGetTypeID(), "\(entry.isProfile ? "profile" : "global") \(entry.key)")
+        }
+    }
+
     /// The Set Profile Setting trigger offers profile checkboxes other than title reporting; an
     /// inverted one only under its name said the way its setting is stored, since the trigger
     /// stores On as true.
