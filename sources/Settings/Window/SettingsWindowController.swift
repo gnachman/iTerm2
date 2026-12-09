@@ -956,7 +956,25 @@ final class SettingsSidebarViewController: NSViewController, NSOutlineViewDataSo
     let results: SettingsSearchResultsViewController
     private var placesScrollView: NSScrollView?
     /// Finds settings. Nil turns search off.
-    var search: SettingsSearching?
+    var search: SettingsSearching? {
+        didSet {
+            if let searchObserver {
+                NotificationCenter.default.removeObserver(searchObserver)
+            }
+            searchObserver = search.map { search in
+                // A search being shown is run again when it may find something else.
+                NotificationCenter.default.addObserver(forName: .settingsSearchIndexDidChange,
+                                                       object: search,
+                                                       queue: .main) { [weak self] _ in
+                    guard let self, self.isSearching else {
+                        return
+                    }
+                    self.updateSearch()
+                }
+            }
+        }
+    }
+    private var searchObserver: NSObjectProtocol?
     var didChooseResult: ((SettingsSearchResult) -> Void)?
     var isSearching: Bool { !query.isEmpty }
     /// What's being searched for.
@@ -1206,6 +1224,9 @@ final class SettingsSidebarViewController: NSViewController, NSOutlineViewDataSo
     deinit {
         if let scrollerStyleObserver {
             NotificationCenter.default.removeObserver(scrollerStyleObserver)
+        }
+        if let searchObserver {
+            NotificationCenter.default.removeObserver(searchObserver)
         }
         // Block observers stay registered until they're removed.
         keyObservers.forEach { NotificationCenter.default.removeObserver($0) }

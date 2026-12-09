@@ -49,6 +49,43 @@ final class SettingsSearchTests: XCTestCase {
                        ["profiles", ProfilesWindowPage.identifier])
     }
 
+    /// When the Sounds folders' scan finds sounds, the index is made again (the bell sound is
+    /// found by their names), and says so, so a search being shown runs again.
+    func testIndexIsMadeAgainWhenTheInstalledSoundsChange() {
+        let search = PagesSettingsSearch(tree: SettingsNavigation.tree, profileTypes: { .all })
+        _ = search.results(for: "bell")
+        _ = search.results(for: "sound")
+        XCTAssertEqual(search.indexBuildCount, 1)
+        let announced = expectation(forNotification: .settingsSearchIndexDidChange, object: search)
+        NotificationCenter.default.post(name: iTermBellSound.installedSoundsDidChangeNotification, object: nil)
+        wait(for: [announced], timeout: 0)
+        _ = search.results(for: "bell")
+        XCTAssertEqual(search.indexBuildCount, 2)
+    }
+
+    private final class CountingSearch: SettingsSearching {
+        var queries = [String]()
+        func results(for query: String) -> [SettingsSearchResult] {
+            queries.append(query)
+            return []
+        }
+    }
+
+    /// The sidebar runs the search it shows again when its index changes, and not when it isn't
+    /// searching.
+    func testSidebarSearchesAgainWhenTheIndexChanges() {
+        let sidebar = SettingsSidebarViewController(tree: SettingsNavigation.tree)
+        let search = CountingSearch()
+        sidebar.search = search
+        sidebar.setQuery("basso")
+        XCTAssertEqual(search.queries, ["basso"])
+        NotificationCenter.default.post(name: .settingsSearchIndexDidChange, object: search)
+        XCTAssertEqual(search.queries, ["basso", "basso"])
+        sidebar.setQuery("")
+        NotificationCenter.default.post(name: .settingsSearchIndexDidChange, object: search)
+        XCTAssertEqual(search.queries, ["basso", "basso"])
+    }
+
     /// A control shown only while editing a session (Profiles › Session's snippets filter) isn't
     /// in Settings' index, where the search engine could pick it over the shown one (one per
     /// identifier); it is in Edit Session's.

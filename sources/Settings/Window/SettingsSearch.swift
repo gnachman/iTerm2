@@ -24,6 +24,12 @@ protocol SettingsSearching: AnyObject {
     func results(for query: String) -> [SettingsSearchResult]
 }
 
+extension NSNotification.Name {
+    /// Posted by a SettingsSearching (the object) when the same query may now find something
+    /// else, so a search being shown should be run again.
+    static let settingsSearchIndexDidChange = NSNotification.Name("SettingsSearchIndexDidChange")
+}
+
 /// Searches the new window's pages: their search documents (SettingsSearchIndex), indexed by the
 /// classic window's engine, so both windows find the same settings by the same words. Neither
 /// loads nor reads the classic window.
@@ -43,10 +49,46 @@ final class PagesSettingsSearch: SettingsSearching {
         self.tree = tree
         self.editingSession = editingSession
         self.profileTypes = profileTypes
+        // The bell sound is found by the installed sounds' names, which a scan of the Sounds
+        // folders finds: the index is made again when it does.
+        soundsObserver = NotificationCenter.default.addObserver(forName: iTermBellSound.installedSoundsDidChangeNotification,
+                                                                object: nil,
+                                                                queue: .main) { [weak self] _ in
+            self?.indexIsStale()
+        }
+        iTermBellSound.refreshInstalledSounds()
     }
 
-    /// Built on the first search, since it defines every page.
-    private lazy var index: (engine: iTermPreferencesSearchEngine, entries: [NSNumber: SettingsSearchEntry]) = {
+    deinit {
+        if let soundsObserver {
+            NotificationCenter.default.removeObserver(soundsObserver)
+        }
+    }
+
+    private var soundsObserver: NSObjectProtocol?
+    private typealias Index = (engine: iTermPreferencesSearchEngine, entries: [NSNumber: SettingsSearchEntry])
+    private var cachedIndex: Index?
+    /// Test hook: how many times the index has been made.
+    private(set) var indexBuildCount = 0
+
+    private func indexIsStale() {
+        DLog("Search index is stale")
+        cachedIndex = nil
+        NotificationCenter.default.post(name: .settingsSearchIndexDidChange, object: self)
+    }
+
+    /// Made on the first search, since it defines every page, and again after it goes stale.
+    private var index: Index {
+        if let cachedIndex {
+            return cachedIndex
+        }
+        let made = makeIndex()
+        cachedIndex = made
+        indexBuildCount += 1
+        return made
+    }
+
+    private func makeIndex() -> Index {
         let engine = iTermPreferencesSearchEngine()
         var entries = [NSNumber: SettingsSearchEntry]()
         SettingsSignposts.measureBuildSearchIndex {
@@ -57,7 +99,7 @@ final class PagesSettingsSearch: SettingsSearching {
         }
         DLog("Indexed \(entries.count) search documents")
         return (engine, entries)
-    }()
+    }
 
     func results(for query: String) -> [SettingsSearchResult] {
         let documents = index.engine.documents(matchingQuery: query, allowedProfileTypes: profileTypes())
