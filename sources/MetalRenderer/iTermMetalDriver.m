@@ -89,8 +89,58 @@
     _normalTextColors[_normalTextColorsCount++] = color;
 }
 
+- (void)setColumnGeometry:(iTermColumnGeometry *)columnGeometry
+                     line:(const screen_char_t *)line
+                    width:(int)width {
+    if (!columnGeometry) {
+        _columnBox = nil;
+        return;
+    }
+    _columnBox = [[iTermNaturalWidthCursorBox alloc] initWithGeometry:columnGeometry
+                                                               column:_coord.x
+                                                                count:_doubleWidth ? 2 : 1
+                                                                 line:line
+                                                                width:width];
+}
+
+- (CGFloat)columnShift {
+    return _columnBox ? _columnBox.columnShift : 0;
+}
+
+- (CGPoint)drawingPixelOffset {
+    return CGPointMake(_pixelOffset.x + self.columnShift * _scale, _pixelOffset.y);
+}
+
+- (CGFloat)columnLeftShift {
+    return _columnBox ? _columnBox.columnLeftShift : 0;
+}
+
+- (CGPoint)columnPixelOffset {
+    return CGPointMake(_pixelOffset.x + self.columnLeftShift * _scale, _pixelOffset.y);
+}
+
+- (CGPoint)copyModeDrawingPixelOffset {
+    return CGPointMake(_copyModeColumnShift * _scale, 0);
+}
+
+- (CGFloat)widthInCells {
+    if (_columnBox) {
+        return _columnBox.widthInCells;
+    }
+    return _doubleWidth ? 2 : 1;
+}
+
 - (void)enumerateBoxCoverageInRowOfWidth:(int)width
                                    block:(void (^ NS_NOESCAPE)(int x, CGFloat coverage))block {
+    if (_columnBox) {
+        [_columnBox enumerateCoverageWithColumnOffset:_columnOffset
+                                                width:width
+                                           maxColumns:iTermBoxCursorMaxColumns
+                                                block:^(int32_t x, CGFloat coverage) {
+            block(x, coverage);
+        }];
+        return;
+    }
     const CGFloat boxLeft = _coord.x + _columnOffset;
     const CGFloat boxRight = boxLeft + (_doubleWidth ? 2 : 1);
     const int firstColumn = MAX(0, (int)floor(boxLeft));
@@ -1610,6 +1660,10 @@ panelReservationPoints:(CGFloat)panelReservationPoints {
         [rowWithCursor.attributesData checkForOverrun];
     }
 
+    // On a natural-width row the cursors are drawn where their columns are, as in
+    // the legacy renderer.
+    const CGPoint cursorPixelOffset = cursorInfo.drawingPixelOffset;
+    const CGFloat cursorWidthInCells = cursorInfo.widthInCells;
     if (cursorInfo.copyMode) {
         iTermCopyModeCursorRendererTransientState *tState = [frameData transientStateForRenderer:_copyModeCursorRenderer];
         // The width decides the size of the texture that setting `selecting` makes, so it is set
@@ -1617,11 +1671,14 @@ panelReservationPoints:(CGFloat)panelReservationPoints {
         tState.doubleWidth = cursorInfo.copyModeCursorDoubleWidth;
         tState.selecting = cursorInfo.copyModeCursorSelecting;
         tState.coord = cursorInfo.copyModeCursorCoord;
+        tState.pixelOffset = cursorInfo.copyModeDrawingPixelOffset;
     }
     const CGFloat cursorFadeAlpha = cursorInfo.fadeAlpha;
     if (cursorInfo.cursorVisible && cursorInfo.password) {
         iTermCursorRendererTransientState *tState = [frameData transientStateForRenderer:_keyCursorRenderer];
         tState.coord = cursorInfo.coord;
+        // The key doesn't slide, so it gets only the column shift.
+        tState.pixelOffset = CGPointMake(cursorInfo.columnLeftShift * cursorInfo.scale, 0);
         tState.fadeAlpha = cursorFadeAlpha;
         tState.backgroundIsDark = SIMDPerceivedBrightness(cursorInfo.backgroundColor) < 0.5;
     } else if (cursorInfo.cursorVisible) {
@@ -1633,14 +1690,16 @@ panelReservationPoints:(CGFloat)panelReservationPoints {
                 tState.useHDRCursor = cursorInfo.useHDRWhite;
                 tState.hdrBrightness = cursorInfo.hdrBrightness;
                 tState.doubleWidth = cursorInfo.doubleWidth;
-                tState.pixelOffset = cursorInfo.pixelOffset;
+                tState.widthInCells = cursorWidthInCells;
+                tState.pixelOffset = cursorPixelOffset;
                 tState.fadeAlpha = cursorFadeAlpha;
 
                 iTermCursorRendererTransientState *shadowTState = [frameData transientStateForRenderer:_horizontalShadowCursorRenderer];
                 shadowTState.coord = cursorInfo.coord;
                 shadowTState.color = cursorInfo.cursorColor;
                 shadowTState.doubleWidth = cursorInfo.doubleWidth;
-                shadowTState.pixelOffset = cursorInfo.pixelOffset;
+                shadowTState.widthInCells = cursorWidthInCells;
+                shadowTState.pixelOffset = cursorPixelOffset;
                 shadowTState.fadeAlpha = cursorFadeAlpha;
                 break;
             }
@@ -1651,15 +1710,17 @@ panelReservationPoints:(CGFloat)panelReservationPoints {
                 tState.useHDRCursor = cursorInfo.useHDRWhite;
                 tState.hdrBrightness = cursorInfo.hdrBrightness;
                 tState.doubleWidth = cursorInfo.doubleWidth;
+                tState.widthInCells = cursorWidthInCells;
                 tState.fadeAlpha = cursorFadeAlpha;
-                tState.pixelOffset = cursorInfo.pixelOffset;
+                tState.pixelOffset = cursorPixelOffset;
 
                 tState = [frameData transientStateForRenderer:_frameCursorRenderer];
                 tState.coord = cursorInfo.coord;
                 tState.color = cursorInfo.cursorColor;
                 tState.doubleWidth = cursorInfo.doubleWidth;
+                tState.widthInCells = cursorWidthInCells;
                 tState.fadeAlpha = cursorFadeAlpha;
-                tState.pixelOffset = cursorInfo.pixelOffset;
+                tState.pixelOffset = cursorPixelOffset;
                 break;
             }
             case CURSOR_VERTICAL: {
@@ -1668,13 +1729,14 @@ panelReservationPoints:(CGFloat)panelReservationPoints {
                 tState.color = cursorInfo.cursorColor;
                 tState.useHDRCursor = cursorInfo.useHDRWhite;
                 tState.hdrBrightness = cursorInfo.hdrBrightness;
-                tState.pixelOffset = cursorInfo.pixelOffset;
+                // The bar is a fixed width, so it goes at its column's left edge.
+                tState.pixelOffset = cursorInfo.columnPixelOffset;
                 tState.fadeAlpha = cursorFadeAlpha;
 
                 iTermCursorRendererTransientState *shadowTState = [frameData transientStateForRenderer:_verticalShadowCursorRenderer];
                 shadowTState.coord = cursorInfo.coord;
                 shadowTState.color = cursorInfo.cursorColor;
-                shadowTState.pixelOffset = cursorInfo.pixelOffset;
+                shadowTState.pixelOffset = cursorInfo.columnPixelOffset;
                 shadowTState.fadeAlpha = cursorFadeAlpha;
                 break;
             }
@@ -1688,6 +1750,7 @@ panelReservationPoints:(CGFloat)panelReservationPoints {
         iTermCursorRendererTransientState *tState = [frameData transientStateForRenderer:_imeCursorRenderer];
         tState.coord = imeInfo.cursorCoord;
         tState.color = imeInfo.cursorColor;
+        tState.pixelOffset = CGPointMake(imeInfo.columnShift * cursorInfo.scale, 0);
     }
 }
 
@@ -1724,8 +1787,8 @@ panelReservationPoints:(CGFloat)panelReservationPoints {
         // populateCursorRendererTransientStateWithFrameData:.
         const CGRect frame = iTermBlockCursorFrame(textState.cellConfiguration,
                                                    coord,
-                                                   cursorInfo.doubleWidth,
-                                                   cursorInfo.pixelOffset);
+                                                   cursorInfo.widthInCells,
+                                                   cursorInfo.drawingPixelOffset);
         info.rect = simd_make_float4(CGRectGetMinX(frame),
                                      CGRectGetMinY(frame),
                                      CGRectGetMaxX(frame),
@@ -1857,6 +1920,7 @@ panelReservationPoints:(CGFloat)panelReservationPoints {
                                      @"Need %@ bytes of glyph keys but have %@",
                                      @(rowData.numberOfDrawableGlyphs * sizeof(iTermMetalGlyphKey)),
                                      @(rowData.keysData.length));
+            const iTermColumnEdges columnEdges = [rowData columnEdgesForPixelCellWidth:textState.cellConfiguration.cellSize.width];
             [textState setGlyphKeysData:rowData.keysData
                           glyphKeyCount:rowData.glyphKeyCount
                                   count:rowData.numberOfDrawableGlyphs
@@ -1864,7 +1928,7 @@ panelReservationPoints:(CGFloat)panelReservationPoints {
                                     row:rowData.y
                  backgroundColorRLEData:rowData.backgroundColorRLEData
                       markedRangeOnLine:markedRangeOnLine
-                            columnEdges:[rowData columnEdgesForPixelCellWidth:textState.cellConfiguration.cellSize.width]
+                            columnEdges:columnEdges
                                 context:textState.poolContext
                                creation:^NSDictionary<NSNumber *, iTermCharacterBitmap *> * _Nonnull(int gkIndex, BOOL *emoji) {
                                    return [frameData.perFrameState metalImagesForGlyphKey:&glyphKeys[gkIndex]
@@ -1890,6 +1954,7 @@ panelReservationPoints:(CGFloat)panelReservationPoints {
                                                    inverseLUT:bidiInfo ? bidiInfo.inverseLUT : NULL
                                                  inverseLUTLen:bidiInfo ? bidiInfo.inverseLUTCount : 0
                                                 lineAttribute:rowData.lineAttribute
+                                                  columnEdges:columnEdges
                                                underlineSpans:isOffscreen ? frameData.offscreenUnderlineSpanData : frameData.underlineSpanData
                                            strikethroughSpans:isOffscreen ? frameData.offscreenStrikethroughSpanData : frameData.strikethroughSpanData];
             }

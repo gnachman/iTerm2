@@ -221,6 +221,7 @@ static struct objc_method_description iTermMetalPerFrameStateTestHelperDelegateM
     NSDate *date = nil;
     BOOL belongsToBlock = NO;
     BOOL hasUnderlineOrStrikethrough = NO;
+    iTermColumnGeometry *columnGeometry = nil;
     [_state metalGetGlyphKeysData:keysData
                     glyphKeyCount:&glyphKeyCount
                        attributes:attributesData.mutableBytes
@@ -238,7 +239,8 @@ static struct objc_method_description iTermMetalPerFrameStateTestHelperDelegateM
                    drawableGlyphs:&drawableGlyphs
                              date:&date
                    belongsToBlock:&belongsToBlock
-      hasUnderlineOrStrikethrough:&hasUnderlineOrStrikethrough];
+      hasUnderlineOrStrikethrough:&hasUnderlineOrStrikethrough
+                   columnGeometry:&columnGeometry];
     _keysDataForRow[@(row)] = keysData;
     _attributesDataForRow[@(row)] = attributesData;
     _glyphKeyCountForRow[@(row)] = @(glyphKeyCount);

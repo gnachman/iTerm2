@@ -96,6 +96,7 @@ NSString *const iTermImageLineAttribute = @"iTermImageLineAttribute";
 NSString *const iTermImageDisplayColumnAttribute = @"iTermImageDisplayColumnAttribute";
 NSString *const iTermIsBoxDrawingAttribute = @"iTermIsBoxDrawingAttribute";
 NSString *const iTermUnderlineLengthAttribute = @"iTermUnderlineLengthAttribute";
+NSString *const iTermUnderlineWidthAttribute = @"iTermUnderlineWidthAttribute";
 NSString *const iTermHasUnderlineColorAttribute = @"iTermHasUnderlineColorAttribute";
 NSString *const iTermOverlineAttribute = @"iTermOverlineAttribute";
 NSString *const iTermUnderlineColorAttribute = @"iTermUnderlineColorAttribute";  // @[r,g,b,mode]
@@ -621,6 +622,20 @@ preferSpeedToFullLigatureSupport:(BOOL)preferSpeedToFullLigatureSupport
                                    renderingHelpers:helpers];
 }
 
+// Records how far a segment's underline or strikethrough extends: `cells` cells, which on a row
+// with a column geometry is where the segment's columns are drawn.
+static void iTermAddUnderlineLength(id<iTermAttributedString> string,
+                                    int cells,
+                                    iTermMutableAttributedStringBuilder *builder,
+                                    iTermColumnGeometry *columnGeometry) {
+    [string addAttribute:iTermUnderlineLengthAttribute value:@(cells)];
+    if (columnGeometry) {
+        const CGFloat width = ([columnGeometry xForColumn:(int)builder.endColumn] -
+                               [columnGeometry xForColumn:(int)builder.startColumn]);
+        [string addAttribute:iTermUnderlineWidthAttribute value:@(width)];
+    }
+}
+
 - (NSArray<id<iTermAttributedString>> *)attributedStringsForLine:(const screen_char_t *)line
                                                         bidiInfo:(iTermBidiDisplayInfo *)bidiInfo
                                               externalAttributes:(id<iTermExternalAttributeIndexReading>)eaIndex
@@ -775,6 +790,8 @@ preferSpeedToFullLigatureSupport:(BOOL)preferSpeedToFullLigatureSupport
                 for (int i = 0; i < charAsString.length; i++) {
                     CTVectorAppend(positions, lastValue);
                 }
+                // The mark's cell is part of the segment, so its underline reaches it.
+                ++segmentLength;
                 continue;
             }
             const UTF32Char base = [charAsString it_firstCharacter];
@@ -897,8 +914,7 @@ preferSpeedToFullLigatureSupport:(BOOL)preferSpeedToFullLigatureSupport
                 previousCharacterAttributes.strikethrough ||
                 previousCharacterAttributes.overline ||
                 previousCharacterAttributes.isURL) {
-                [builtString addAttribute:iTermUnderlineLengthAttribute
-                                    value:@(segmentLength)];
+                iTermAddUnderlineLength(builtString, segmentLength, builder, columnGeometry);
             }
             segmentLength = 0;
             iTermASBTimerAccumulate(_stats.buildMutableAttributedString);
@@ -965,8 +981,7 @@ preferSpeedToFullLigatureSupport:(BOOL)preferSpeedToFullLigatureSupport
             previousCharacterAttributes.strikethrough ||
             previousCharacterAttributes.overline ||
             previousCharacterAttributes.isURL) {
-            [builtString addAttribute:iTermUnderlineLengthAttribute
-                                            value:@(segmentLength)];
+            iTermAddUnderlineLength(builtString, segmentLength, builder, columnGeometry);
         }
         iTermASBTimerAccumulate(_stats.buildMutableAttributedString);
 

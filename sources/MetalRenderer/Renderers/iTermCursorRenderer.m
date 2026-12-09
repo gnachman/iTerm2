@@ -49,8 +49,16 @@ static const NSUInteger iTermFrameCursorTextureCacheLimit = 4;
     self = [super initWithConfiguration:configuration];
     if (self) {
         _fadeAlpha = 1.0;
+        _widthInCells = -1;
     }
     return self;
+}
+
+- (CGFloat)effectiveWidthInCells {
+    if (_widthInCells >= 0) {
+        return _widthInCells;
+    }
+    return _doubleWidth ? 2 : 1;
 }
 
 - (void)writeDebugInfoToFolder:(NSURL *)folder {
@@ -100,14 +108,13 @@ CGPoint iTermCursorOriginForCellConfiguration(iTermCellRenderConfiguration *cell
 
 CGRect iTermBlockCursorFrame(iTermCellRenderConfiguration *cellConfiguration,
                              VT100GridCoord coord,
-                             BOOL doubleWidth,
+                             CGFloat widthInCells,
                              CGPoint pixelOffset) {
     const CGFloat height = iTermCursorHeightForCellConfiguration(cellConfiguration);
     const CGPoint origin = iTermCursorOriginForCellConfiguration(cellConfiguration, coord, pixelOffset, height);
-    const int d = doubleWidth ? 2 : 1;
     const CGFloat width = MIN(cellConfiguration.cellSize.width,
                               cellConfiguration.cellSizeWithoutSpacing.width);
-    return CGRectMake(origin.x, origin.y, width * d, height);
+    return CGRectMake(origin.x, origin.y, width * widthInCells, height);
 }
 
 @interface iTermCopyModeCursorRendererTransientState()
@@ -524,8 +531,7 @@ static CGFloat iTermFrameCursorLineWidth(iTermCellRenderConfiguration *cellConfi
 
 - (void)drawWithFrameData:(iTermMetalFrameData *)frameData transientState:(__kindof iTermMetalCellRendererTransientState *)transientState {
     iTermCursorRendererTransientState *tState = transientState;
-    int d = tState.doubleWidth ? 2 : 1;
-    tState.vertexBuffer = [_cellRenderer newQuadOfSize:CGSizeMake(tState.cellConfiguration.cellSize.width * d,
+    tState.vertexBuffer = [_cellRenderer newQuadOfSize:CGSizeMake(tState.cellConfiguration.cellSize.width * tState.effectiveWidthInCells,
                                                                   [self underlineCursorHeight] * tState.cellConfiguration.scale)
                                            poolContext:tState.poolContext];
     [super drawWithFrameData:frameData transientState:transientState];
@@ -638,7 +644,7 @@ static id<MTLBuffer> iTermNewVertexBufferWithBlockCursorQuad(iTermCursorRenderer
                                                              iTermMetalCellRenderer *cellRenderer) {
     const CGRect frame = iTermBlockCursorFrame(tState.cellConfiguration,
                                                tState.coord,
-                                               tState.doubleWidth,
+                                               tState.effectiveWidthInCells,
                                                tState.pixelOffset);
     return [cellRenderer newQuadWithFrame:CGRectMake(0,
                                                      0,
@@ -735,7 +741,7 @@ static id<MTLBuffer> iTermNewVertexBufferWithBlockCursorQuad(iTermCursorRenderer
     iTermCopyModeCursorRendererTransientState *tState = transientState;
     iTermCursorDescription description = {
         .origin = {
-            tState.cellConfiguration.cellSize.width * tState.coord.x - tState.size.width / 2,
+            tState.cellConfiguration.cellSize.width * tState.coord.x - tState.size.width / 2 + tState.pixelOffset.x,
             tState.cellConfiguration.cellSize.height * (tState.cellConfiguration.gridSize.height - tState.coord.y - 1),
         },
         .color = { 0, 0, 0, 0 }
@@ -782,7 +788,7 @@ static id<MTLBuffer> iTermNewVertexBufferWithBlockCursorQuad(iTermCursorRenderer
     iTermCopyModeCursorRendererTransientState *tState = transientState;
     iTermCursorDescription description = {
         .origin = {
-            tState.cellConfiguration.cellSize.width * tState.coord.x,
+            tState.cellConfiguration.cellSize.width * tState.coord.x + tState.pixelOffset.x,
             tState.cellConfiguration.cellSize.height * (tState.cellConfiguration.gridSize.height - tState.coord.y - 1),
         },
         .color = { 1, 1, 1, 1 }

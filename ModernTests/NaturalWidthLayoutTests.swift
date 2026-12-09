@@ -186,4 +186,82 @@ final class NaturalWidthLayoutTests: XCTestCase {
         }
         XCTAssertNil(result)
     }
+
+    // MARK: - Cursor width
+
+    // The cursor's edges in cells on a row of "ab" followed by blanks, with the given edges in
+    // cells.
+    private func cursorEdges(column: Int32, count: Int32 = 1, edges: [CGFloat], text: String = "ab") -> (left: CGFloat, right: CGFloat) {
+        var line = cells(text)
+        let width = edges.count - 1
+        line += [screen_char_t](repeating: screen_char_t(), count: max(0, width - line.count))
+        let geometry = ColumnGeometry(edges: edges.map { $0 * 7 }, cellWidth: 7)!
+        let result = line.withUnsafeBufferPointer { b in
+            NaturalWidthLayout.cursorEdges(column: column,
+                                           count: count,
+                                           line: b.baseAddress!,
+                                           width: Int32(width),
+                                           geometry: geometry,
+                                           cellWidth: 7)
+        }
+        return (result.left / 7, result.right / 7)
+    }
+
+    private func cursorRight(column: Int32, count: Int32 = 1, edges: [CGFloat], text: String = "ab") -> CGFloat {
+        return cursorEdges(column: column, count: count, edges: edges, text: text).right
+    }
+
+    func testCursorWithoutGeometryCoversItsCells() {
+        let line = cells("ab")
+        let result = line.withUnsafeBufferPointer { b in
+            NaturalWidthLayout.cursorEdges(column: 1, count: 2, line: b.baseAddress!, width: 2, geometry: nil, cellWidth: 7)
+        }
+        XCTAssertEqual(result.left, 7)
+        XCTAssertEqual(result.right, 21)
+    }
+
+    func testCursorOnTextCoversItsColumn() {
+        // b is 0.6 cells wide, and so is a cursor on it.
+        let edges = cursorEdges(column: 1, edges: [0, 1, 1.6, 3, 4])
+        XCTAssertEqual(edges.left, 1, accuracy: 0.001)
+        XCTAssertEqual(edges.right, 1.6, accuracy: 0.001)
+    }
+
+    // A word that took most of the blank cell after it leaves a sliver there; a cursor on it is
+    // a whole cell wide, since the next blank cell has room.
+    func testCursorOnNarrowedBlankIsACellWide() {
+        XCTAssertEqual(cursorRight(column: 2, edges: [0, 1, 2.8, 3, 4, 5]), 3.8, accuracy: 0.001)
+    }
+
+    // But not so wide that it covers the next letter.
+    func testCursorOnNarrowedBlankStopsAtText() {
+        let edges = cursorEdges(column: 2, edges: [0, 1, 2.4, 3, 4], text: "ab c")
+        XCTAssertEqual(edges.left, 2.4, accuracy: 0.001)
+        XCTAssertEqual(edges.right, 3, accuracy: 0.001)
+    }
+
+    // A word that took nearly all of the blank before the next letter would leave a sliver of a
+    // cursor, so it reaches back over the end of the word to stay visible.
+    func testCursorOnNearlyFilledBlankHasMinimumWidth() {
+        let edges = cursorEdges(column: 2, edges: [0, 1, 2.98, 3, 4], text: "ab c")
+        XCTAssertEqual(edges.right, 3, accuracy: 0.001)
+        XCTAssertEqual(edges.left, 3 - NaturalWidthLayout.minimumCursorFraction, accuracy: 0.001)
+    }
+
+    func testCursorOnFilledBlankHasMinimumWidth() {
+        let edges = cursorEdges(column: 2, edges: [0, 1, 3, 3, 4], text: "ab c")
+        XCTAssertEqual(edges.right, 3, accuracy: 0.001)
+        XCTAssertEqual(edges.left, 3 - NaturalWidthLayout.minimumCursorFraction, accuracy: 0.001)
+    }
+
+    // The same when the filled blank is the row's last column.
+    func testCursorOnFilledLastColumnHasMinimumWidth() {
+        let edges = cursorEdges(column: 2, edges: [0, 1, 3, 3])
+        XCTAssertEqual(edges.right, 3, accuracy: 0.001)
+        XCTAssertEqual(edges.left, 3 - NaturalWidthLayout.minimumCursorFraction, accuracy: 0.001)
+    }
+
+    func testCursorPastTheTableIsACellWide() {
+        XCTAssertEqual(cursorRight(column: 4, edges: [0, 1, 1.6, 3, 4]), 5, accuracy: 0.001)
+    }
 }

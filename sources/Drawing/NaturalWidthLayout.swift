@@ -142,4 +142,50 @@ final class NaturalWidthLayout: NSObject {
     private static func isBlank(_ c: screen_char_t) -> Bool {
         return c.complexChar == 0 && c.image == 0 && (c.code == 0 || c.code == 0x20)
     }
+
+    // A cursor is never narrower than this fraction of the cells it covers.
+    static let minimumCursorFraction: CGFloat = 0.5
+
+    // The left and right edges of a cursor on `count` columns starting at `column`. Normally the
+    // cursor covers exactly what's drawn in its columns. But a word wider than its cells takes
+    // room from the blank cells after it, which is where the cursor usually is while typing, and
+    // those columns can be much narrower than a cell, or have no width at all. A cursor on blank
+    // columns is therefore as wide as the cells it covers, as long as that doesn't reach the next
+    // column that isn't blank. Any cursor that would still be narrower than
+    // `minimumCursorFraction` of its cells grows to the left over the end of what's before it, so
+    // it stays visible. With a nil geometry this is the ordinary grid arithmetic.
+    static func cursorEdges(column: Int32,
+                            count: Int32,
+                            line: UnsafePointer<screen_char_t>,
+                            width: Int32,
+                            geometry: ColumnGeometry?,
+                            cellWidth: CGFloat) -> (left: CGFloat, right: CGFloat) {
+        let end = column + count
+        guard let geometry else {
+            return (CGFloat(column) * cellWidth, CGFloat(end) * cellWidth)
+        }
+        var left = geometry.x(forColumn: column)
+        var right = geometry.x(forColumn: end)
+        let full = CGFloat(count) * cellWidth
+        // Columns past the end of the line are blank.
+        func blank(_ i: Int32) -> Bool {
+            return i < 0 || i >= width || isBlank(line[Int(i)])
+        }
+        if right - left < full && (column..<end).allSatisfy(blank) {
+            var next = end
+            while next < width && blank(next) {
+                next += 1
+            }
+            right = max(right, min(left + full, geometry.x(forColumn: next)))
+        }
+        let minimum = full * minimumCursorFraction
+        if right - left < minimum {
+            left = right - minimum
+            if left < 0 {
+                left = 0
+                right = minimum
+            }
+        }
+        return (left, right)
+    }
 }

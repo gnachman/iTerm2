@@ -2709,6 +2709,17 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
     return [NSColor colorWithCGColor:cgColor];
 }
 
+// How wide an underline or strikethrough is, from the attributes the builder recorded, or
+// `defaultCells` cells if it recorded none.
+static CGFloat iTermUnderlineWidth(NSDictionary *attributes, int defaultCells, CGFloat cellWidth) {
+    NSNumber *width = attributes[iTermUnderlineWidthAttribute];
+    if (width) {
+        return width.doubleValue;
+    }
+    NSNumber *cells = attributes[iTermUnderlineLengthAttribute];
+    return (cells ? cells.intValue : defaultCells) * cellWidth;
+}
+
 - (void)drawUnderlineOrStrikethroughForFastPathString:(iTermCheapAttributedString *)cheapString
                                         wantUnderline:(BOOL)wantUnderline
                                               atPoint:(NSPoint)origin
@@ -2729,7 +2740,7 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
     iTermUnderlineContext *underlineContext = &storage;
 
     const NSRange range = NSMakeRange(0, cheapString.length);
-    const NSSize size = NSMakeSize([attributes[iTermUnderlineLengthAttribute] intValue] * _cellSize.width,
+    const NSSize size = NSMakeSize(iTermUnderlineWidth(attributes, 0, _cellSize.width),
                                    _cellSize.height * 2);
     const CGFloat xOrigin = origin.x + iTermLeftmostStringPosition(stringPositions, range);
     const NSRect rect = NSMakeRect(xOrigin,
@@ -3146,11 +3157,10 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
         NSDictionary *const attributes = [attributedString attributesAtIndex:range.location
                                                               effectiveRange:nil];
         const CGFloat minX = iTermLeftmostStringPosition(stringPositions, range);
-        // Use iTermUnderlineLengthAttribute (cell count) to compute the right edge.
-        // This correctly handles double-width characters which occupy two cells
-        // per character in the attributed string.
-        NSNumber *ulLength = attributes[iTermUnderlineLengthAttribute];
-        const CGFloat maxX = minX + (ulLength ? ulLength.intValue : (int)range.length) * _cellSize.width;
+        // Use the underline's recorded length to compute the right edge. This correctly handles
+        // double-width characters, which occupy two cells per character in the attributed
+        // string, and columns that aren't one cell wide.
+        const CGFloat maxX = minX + iTermUnderlineWidth(attributes, (int)range.length, _cellSize.width);
         const NSSize size = NSMakeSize(maxX - minX, _cellSize.height * 2);
         const CGFloat xOrigin = origin.x + minX;
         const NSRect rect = NSMakeRect(xOrigin,
@@ -3191,6 +3201,11 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
                                                 font:(NSFont *)font
                                        virtualOffset:(CGFloat)virtualOffset
                                                block:(void (^)(CGContextRef))block {
+    // On a natural-width row a segment can be narrower than a pixel (a blank whose room a wide
+    // word took). There's nothing to draw, and a mask that narrow can't be created.
+    if (rect.size.width * (self.isRetina ? 2.0 : 1.0) < 1) {
+        return;
+    }
     NSGraphicsContext *graphicsContext = [NSGraphicsContext currentContext];
     CGContextRef cgContext = (CGContextRef)[graphicsContext CGContext];
     // Strikethroughs never have gaps.
@@ -3758,7 +3773,9 @@ static void iTermSetFullOpacityInCurrentContext(void) {
     if (coord.x < 0 || coord.x >= _gridSize.width || coord.y < 0 || coord.y >= _gridSize.height) {
         return NO;
     }
-    const screen_char_t *line = [self lineAtScreenIndex:coord.y];
+    NS_VALID_UNTIL_END_OF_SCOPE ScreenCharArray *paddedOffscreenCommandLine = nil;
+    const screen_char_t *line = [self fullWidthLineAtIndex:coord.y + _numberOfScrollbackLines
+                                                    storage:&paddedOffscreenCommandLine];
     return line[coord.x].image && line[coord.x].virtualPlaceholder;
 }
 
@@ -4419,7 +4436,9 @@ iTermKittyPlaceholderDrawInstructions iTermKittyPlaceholderDrawInstructionsForSp
 
 - (NSRect)cursorFrameForSolidRectangle {
     const VT100GridCoord coord = [self coordinateByTransformingScreenCoordinateForRTL:_cursorCoord];
-    const iTermCursorInfo cursorInfo = [self cursorInfoForCoord:coord logicalColumn:_cursorCoord.x];
+    const iTermCursorInfo cursorInfo = [self cursorInfoForCoord:coord
+                                                  logicalColumn:_cursorCoord.x
+                                                      placement:[self cursorPlacementForCopyMode:NO]];
     return [[iTermCursor cursorOfType:_cursorType] frameForSolidRectangle:cursorInfo.rect];
 }
 
@@ -4461,13 +4480,70 @@ typedef struct {
     NSRect rect;
     BOOL isDoubleWidth;
     screen_char_t screenChar;
+    // The cursor covers part of a letter outside its own columns.
+    BOOL coversNeighboringText;
 } iTermCursorInfo;
+
+// Where a cursor goes on a row with a natural-width geometry.
+typedef NS_ENUM(NSInteger, iTermCursorPlacement) {
+    // A box cursor covers what's drawn in its columns. It isn't rounded, so it's where the GPU
+    // renderer draws it, and the text redrawn on it is clipped to exactly its fill.
+    iTermCursorPlacementBox,
+    // An underline cursor covers the same span, rounded to a point so its edges are sharp.
+    iTermCursorPlacementUnderline,
+    // A cursor of fixed size (the vertical bar, the password key, the copy mode cursor) starts at
+    // its column's left edge, rounded to a point, and keeps its ordinary width.
+    iTermCursorPlacementColumn
+};
+
+// The natural-width geometry of a row the cursor is on, or nil. `line` must be full width and
+// `bidiInfo` the row's bidi info.
+- (iTermColumnGeometry *)columnGeometryForCursorLine:(const screen_char_t *)line
+                                            bidiInfo:(iTermBidiDisplayInfo *)bidiInfo
+                                            metadata:(iTermImmutableMetadata)metadata {
+    if (!iTermNaturalWidthLayoutAppliesToRow([iTermAdvancedSettingsModel naturalWidthComplexScripts],
+                                             bidiInfo != nil,
+                                             metadata.lineAttribute)) {
+        return nil;
+    }
+    return iTermNaturalWidthGeometryForLine(_attributedStringBuilder,
+                                            line,
+                                            _gridSize.width,
+                                            iTermRangeOfCellsNeedingShaping(line, _gridSize.width),
+                                            bidiInfo,
+                                            metadata.lineAttribute,
+                                            iTermImmutableMetadataGetExternalAttributesIndex(metadata));
+}
+
+// `rect` moved and sized to cover `box`. Its width is scaled like an ordinary cursor's, which is
+// narrower than its cell when there's horizontal spacing. It isn't rounded, so a box cursor's fill
+// and the text redrawn on it, which is clipped to this, line up exactly.
+- (NSRect)cursorRect:(NSRect)rect inBox:(iTermNaturalWidthCursorBox *)box {
+    rect.origin.x = [iTermPreferences sideMargins] + box.left;
+    rect.size.width = MIN(_cellSize.width, _cellSizeWithoutSpacing.width) * box.widthInCells;
+    return rect;
+}
+
+// How the cursor of the current type is placed, or the copy mode cursor if `copyMode` is set.
+- (iTermCursorPlacement)cursorPlacementForCopyMode:(BOOL)copyMode {
+    if (copyMode || _passwordInput || _cursorType == CURSOR_VERTICAL) {
+        return iTermCursorPlacementColumn;
+    }
+    if (_cursorType == CURSOR_UNDERLINE) {
+        return iTermCursorPlacementUnderline;
+    }
+    return iTermCursorPlacementBox;
+}
+
 
 // `cursorCoord` is where the cursor is displayed and `logicalColumn` is the column of its cell in
 // the line as it is stored. They differ on a line with right-to-left text.
-- (iTermCursorInfo)cursorInfoForCoord:(VT100GridCoord)cursorCoord logicalColumn:(int)logicalColumn {
+- (iTermCursorInfo)cursorInfoForCoord:(VT100GridCoord)cursorCoord
+                        logicalColumn:(int)logicalColumn
+                            placement:(iTermCursorPlacement)placement {
     const iTermCursorInfo info = [self cursorInfoWithoutUpdatingFindCursorForCoord:cursorCoord
-                                                                     logicalColumn:logicalColumn];
+                                                                     logicalColumn:logicalColumn
+                                                                         placement:placement];
     // Update the "find cursor" view.
     [self.delegate drawingHelperUpdateFindCursorView];
     return info;
@@ -4476,14 +4552,17 @@ typedef struct {
 // The cursor's rect at `cursorCoord`, covering both cells when the character at `logicalColumn`
 // is double width.
 - (NSRect)cursorRectWithoutUpdatingFindCursorForCoord:(VT100GridCoord)cursorCoord logicalColumn:(int)logicalColumn {
-    return [self cursorInfoWithoutUpdatingFindCursorForCoord:cursorCoord logicalColumn:logicalColumn].rect;
+    return [self cursorInfoWithoutUpdatingFindCursorForCoord:cursorCoord
+                                               logicalColumn:logicalColumn
+                                                   placement:[self cursorPlacementForCopyMode:NO]].rect;
 }
 
 // The rect is at `cursorCoord`, where the cursor is displayed. The character, which decides
 // whether the rect is two cells wide, is read at `logicalColumn`, because the line is stored in
 // logical order.
 - (iTermCursorInfo)cursorInfoWithoutUpdatingFindCursorForCoord:(VT100GridCoord)cursorCoord
-                                                 logicalColumn:(int)logicalColumn {
+                                                 logicalColumn:(int)logicalColumn
+                                                     placement:(iTermCursorPlacement)placement {
     // Get the character that's under the cursor.
     const int absoluteLine = cursorCoord.y + _numberOfScrollbackLines;
     NS_VALID_UNTIL_END_OF_SCOPE ScreenCharArray *paddedOffscreenCommandLine = nil;
@@ -4495,15 +4574,38 @@ typedef struct {
                                              lineAttribute:metadata.lineAttribute
                                                doubleWidth:&isDoubleWidth];
 
-    // Get the color of the cursor.
     NSRect rect = [self dumbFrameForCursorAt:cursorCoord];
-    if (isDoubleWidth) {
-        rect.size.width *= 2;
+    const int count = isDoubleWidth ? 2 : 1;
+    // The bidi info matters only for natural-width layout, so don't fetch it otherwise.
+    const BOOL naturalWidth = [iTermAdvancedSettingsModel naturalWidthComplexScripts];
+    iTermBidiDisplayInfo *bidiInfo = (naturalWidth && metadata.rtlFound) ? [self.delegate drawingHelperBidiInfoForLine:absoluteLine] : nil;
+    iTermColumnGeometry *columnGeometry = naturalWidth ? [self columnGeometryForCursorLine:theLine
+                                                                                  bidiInfo:bidiInfo
+                                                                                  metadata:metadata] : nil;
+    BOOL coversNeighboringText = NO;
+    if (!columnGeometry) {
+        rect.size.width *= count;
+    } else if (placement == iTermCursorPlacementColumn) {
+        // It moves to its column but keeps its size, as in the GPU renderer.
+        rect.origin.x = floor([iTermPreferences sideMargins] + [columnGeometry xForColumn:cursorCoord.x]);
+        rect.size.width *= count;
+    } else {
+        iTermNaturalWidthCursorBox *box = [[iTermNaturalWidthCursorBox alloc] initWithGeometry:columnGeometry
+                                                                                       column:cursorCoord.x
+                                                                                        count:count
+                                                                                         line:theLine
+                                                                                        width:_gridSize.width];
+        rect = [self cursorRect:rect inBox:box];
+        if (placement == iTermCursorPlacementUnderline) {
+            rect.origin.x = floor(rect.origin.x);
+        }
+        coversNeighboringText = box.extendsLeftOfColumn;
     }
     return (iTermCursorInfo){
         .rect = rect,
         .isDoubleWidth = isDoubleWidth,
-        .screenChar = screenChar
+        .screenChar = screenChar,
+        .coversNeighboringText = coversNeighboringText
     };
 }
 
@@ -4526,6 +4628,7 @@ typedef struct {
            backgroundColor:cursorBackgroundColor
                         at:VT100GridCoordMake(_copyModeCursorCoord.x, _copyModeCursorCoord.y - _numberOfScrollbackLines)
             coordIsLogical:YES
+                  copyMode:YES
                    outline:NO
              virtualOffset:virtualOffset];
 }
@@ -4564,6 +4667,7 @@ typedef struct {
                              backgroundColor:cursorBackgroundColor
                                           at:_cursorCoord
                               coordIsLogical:YES
+                                    copyMode:NO
                                      outline:outline
                                virtualOffset:virtualOffset];
 
@@ -4636,7 +4740,8 @@ typedef struct {
         // from.
         const VT100GridCoord coord = [self coordinateByTransformingScreenCoordinateForRTL:_cursorCoord];
         const iTermCursorInfo info = [self cursorInfoWithoutUpdatingFindCursorForCoord:coord
-                                                                         logicalColumn:_cursorCoord.x];
+                                                                         logicalColumn:_cursorCoord.x
+                                                                             placement:[self cursorPlacementForCopyMode:NO]];
         const int row = coord.y + _numberOfScrollbackLines;
         iTermBidiDisplayInfo *bidiInfo = [self.delegate drawingHelperBidiInfoForLine:row];
         _leftOutCursorCellLogicalColumn = [iTermBidiDisplayInfo logicalColumnForVisualColumn:coord.x info:bidiInfo];
@@ -4677,7 +4782,9 @@ typedef struct {
     const VT100GridCoord screenCoord = VT100GridCoordMake(_copyModeCursorCoord.x,
                                                           _copyModeCursorCoord.y - _numberOfScrollbackLines);
     const VT100GridCoord visual = [self coordinateByTransformingScreenCoordinateForRTL:screenCoord];
-    return [self cursorInfoWithoutUpdatingFindCursorForCoord:visual logicalColumn:screenCoord.x].isDoubleWidth;
+    return [self cursorInfoWithoutUpdatingFindCursorForCoord:visual
+                                               logicalColumn:screenCoord.x
+                                                   placement:[self cursorPlacementForCopyMode:YES]].isDoubleWidth;
 }
 
 // This is intended to transform the cursor coordinate for bidi lines.
@@ -4714,6 +4821,7 @@ typedef struct {
            backgroundColor:(NSColor *)backgroundColor
                         at:(VT100GridCoord)nominalCursorCoord
             coordIsLogical:(BOOL)coordIsLogical
+                  copyMode:(BOOL)copyMode
                    outline:(BOOL)outline
              virtualOffset:(CGFloat)virtualOffset {
     const VT100GridCoord cursorCoord = coordIsLogical ? [self coordinateByTransformingScreenCoordinateForRTL:nominalCursorCoord] : nominalCursorCoord;
@@ -4721,7 +4829,8 @@ typedef struct {
     // On a line with right-to-left text the cursor is displayed at another column than its cell
     // is stored at. The box goes where it is displayed; its character is the cell's own.
     const iTermCursorInfo cursorInfo = [self cursorInfoForCoord:cursorCoord
-                                                  logicalColumn:coordIsLogical ? nominalCursorCoord.x : cursorCoord.x];
+                                                  logicalColumn:coordIsLogical ? nominalCursorCoord.x : cursorCoord.x
+                                                      placement:[self cursorPlacementForCopyMode:copyMode]];
     NSColor *cursorColor = [self cursorColorWithOutline:outline];
 
     // The HDR cursor hint forces a bright HDR-white cursor when it applies (the
@@ -4794,6 +4903,7 @@ typedef struct {
         cursorTextColor = [NSColor it_colorInDefaultColorSpaceWithRed:0 green:0 blue:0 alpha:1];
     }
     cursor.hdrComponentValue = hdrComponentValue;
+    cursor.redrawsTextOnEmptyCell = cursorInfo.coversNeighboringText;
     // The character is bold only while the cursor, as drawn at its Smooth Blink alpha, is
     // brighter than white. The GPU renderer asks the same question with the same inputs.
     _drawBoldCursorCharacter = (hdrCursor &&
@@ -4813,6 +4923,7 @@ typedef struct {
                    coord:cursorCoord
                  outline:outline
            virtualOffset:virtualOffset];
+    cursor.redrawsTextOnEmptyCell = NO;
     _drawBoldCursorCharacter = NO;
     return cursorInfo.rect;
 }
@@ -5732,8 +5843,6 @@ processedBackgroundColor:(NSColor *)processedBackgroundColor
     int row = coord.y + _numberOfScrollbackLines;
     int width = doubleWidth ? 2 : 1;
     VT100GridCoordRange coordRange = VT100GridCoordRangeMake(coord.x, row, coord.x + width, row + 1);
-    NSRect innerRect = [self rectForCoordRange:coordRange];
-    iTermRectClip(innerRect, virtualOffset);
 
     // Everything below reads a full row, as -drawCharactersForDisplayLine: does.
     NS_VALID_UNTIL_END_OF_SCOPE ScreenCharArray *paddedOffscreenCommandLine = nil;
@@ -5744,18 +5853,20 @@ processedBackgroundColor:(NSColor *)processedBackgroundColor
     id<iTermExternalAttributeIndexReading> eaIndex = iTermImmutableMetadataGetExternalAttributesIndex(metadata);
     // Laid out from the row as drawn, before the cursor cell is made bold, so the cursor's text is
     // where the rest of the row put it.
-    iTermColumnGeometry *columnGeometry = nil;
-    if (iTermNaturalWidthLayoutAppliesToRow([iTermAdvancedSettingsModel naturalWidthComplexScripts],
-                                            bidiInfo != nil,
-                                            metadata.lineAttribute)) {
-        columnGeometry = iTermNaturalWidthGeometryForLine(_attributedStringBuilder,
-                                                          line,
-                                                          _gridSize.width,
-                                                          iTermRangeOfCellsNeedingShaping(line, _gridSize.width),
-                                                          bidiInfo,
-                                                          metadata.lineAttribute,
-                                                          eaIndex);
+    iTermColumnGeometry *columnGeometry = [self columnGeometryForCursorLine:line
+                                                                   bidiInfo:bidiInfo
+                                                                   metadata:metadata];
+    NSRect innerRect = [self rectForCoordRange:coordRange];
+    if (columnGeometry) {
+        // Clip to the cursor's fill, which follows the row's geometry.
+        iTermNaturalWidthCursorBox *box = [[iTermNaturalWidthCursorBox alloc] initWithGeometry:columnGeometry
+                                                                                       column:coord.x
+                                                                                        count:width
+                                                                                         line:line
+                                                                                        width:_gridSize.width];
+        innerRect = [self cursorRect:innerRect inBox:box];
     }
+    iTermRectClip(innerRect, virtualOffset);
 
     // While an HDR cursor is brighter than white, draw the character bold so it stays legible
     // over the bright block (see -reallyDrawCursor:...). Copy the line and set the bold bit on the

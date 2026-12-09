@@ -14,6 +14,8 @@
 
 @import MetalKit;
 @class iTermBidiDisplayInfo;
+@class iTermColumnGeometry;
+@class iTermNaturalWidthCursorBox;
 @class iTermKittyImageDraw;
 @class iTermKittyImageRun;
 @class iTermTerminalButton;
@@ -85,10 +87,40 @@ NS_ASSUME_NONNULL_BEGIN
 // The profile's requested peak HDR brightness (KEY_HDR_CURSOR_BRIGHTNESS).
 @property (nonatomic) CGFloat hdrBrightness;
 
+// Called while the cursor's row is built, with its natural-width geometry (nil
+// when it has none) and its full-width cells. The cursor then covers what's
+// drawn in its columns rather than its cells, as in the legacy renderer.
+- (void)setColumnGeometry:(nullable iTermColumnGeometry *)columnGeometry
+                     line:(const screen_char_t *)line
+                    width:(int)width;
+// Where the cursor is drawn on a row with a column geometry; nil otherwise.
+@property (nonatomic, readonly, nullable) iTermNaturalWidthCursorBox *columnBox;
+// How far the cursor is drawn from its grid position, in points, and its width
+// in cells. Without a geometry these are 0 and 1 or 2 for a double-width
+// character.
+@property (nonatomic, readonly) CGFloat columnShift;
+@property (nonatomic, readonly) CGFloat widthInCells;
+// How far the cursor's column is from its grid position, in points. A cursor of
+// fixed size (the vertical bar and the password key) goes there instead of in
+// the box, which can reach left of the column.
+@property (nonatomic, readonly) CGFloat columnLeftShift;
+// How far the copy mode cursor is drawn from its grid position, in points. Set
+// while its row is built.
+@property (nonatomic) CGFloat copyModeColumnShift;
+// Pixels per point.
+@property (nonatomic) CGFloat scale;
+// What to add to the cursor's grid position when drawing it, in pixels:
+// pixelOffset plus columnShift.
+@property (nonatomic, readonly) CGPoint drawingPixelOffset;
+// pixelOffset plus columnLeftShift.
+@property (nonatomic, readonly) CGPoint columnPixelOffset;
+// The same for the copy mode cursor, which doesn't slide.
+@property (nonatomic, readonly) CGPoint copyModeDrawingPixelOffset;
+
 // Calls `block` for each column in [0, width) that the box cursor currently
 // overlaps, with the fraction of that column it covers in (0, 1]. Takes
-// columnOffset into account but not fadeAlpha. At rest this is exactly
-// coord.x with coverage 1.
+// columnOffset and the column geometry into account but not fadeAlpha. At rest
+// this is exactly the cursor's columns with coverage 1.
 - (void)enumerateBoxCoverageInRowOfWidth:(int)width
                                    block:(void (^ NS_NOESCAPE)(int x, CGFloat coverage))block;
 
@@ -107,6 +139,9 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic) VT100GridCoord cursorCoord;
 @property (nonatomic) VT100GridCoordRange markedRange;
 @property (nonatomic, strong) NSColor *cursorColor;
+// How far the cursor's column is from its grid position on a natural-width row,
+// in points. Set while its row is built.
+@property (nonatomic) CGFloat columnShift;
 
 - (void)setRangeStart:(VT100GridCoord)start;
 - (void)setRangeEnd:(VT100GridCoord)end;

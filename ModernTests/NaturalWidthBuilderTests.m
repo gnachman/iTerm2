@@ -20,10 +20,12 @@
 #import "iTermColorMap.h"
 #import "iTermMutableAttributedStringBuilder.h"
 #import "NSObject+iTerm.h"
+#import "PTYFontInfo.h"
 
 // Swift classes ModernTests cannot see through iTerm2SharedARC-Swift.h; declare just what these
 // tests use.
 @interface iTermFontTable : NSObject
+- (instancetype)initWithAscii:(PTYFontInfo *)ascii nonAscii:(PTYFontInfo *)nonAscii browserZoom:(CGFloat)browserZoom;
 @end
 
 @interface iTermColumnGeometry : NSObject
@@ -241,6 +243,85 @@ static MutableScreenCharArray *Line(NSString *text) {
         XCTAssertGreaterThan(checked, 0);
         CTVectorDestroy(&positions);
     }
+}
+
+// An underlined word wider than its cell is underlined to where its column ends, not one cell.
+- (void)testUnderlineWidthFollowsTheGeometry {
+    MutableScreenCharArray *msca = Line(@"मैं x");
+    msca.mutableLine[0].underline = 1;
+    iTermAttributedStringBuilder *builder = [self builder];
+    // A font in which मैं is wider than these tests' cells.
+    PTYFontInfo *fontInfo = [PTYFontInfo fontInfoWithFont:[NSFont fontWithName:@"Menlo" size:13]];
+    [self configureBuilder:builder
+                 fontTable:[[iTermFontTable alloc] initWithAscii:fontInfo nonAscii:nil browserZoom:1]
+              blinkAllowed:NO
+      blinkingItemsVisible:YES];
+    iTermColumnGeometry *geometry = [self geometryForLine:msca builder:builder];
+    XCTAssertNotNil(geometry);
+    XCTAssertGreaterThan([geometry xForColumn:1], kCellWidth, @"precondition: मैं is wider than a cell");
+    for (int pass = 0; pass < 2; pass++) {
+        iTermColumnGeometry *passGeometry = pass == 0 ? nil : geometry;
+        NSAttributedString *underlined = [self underlinedStringInLine:msca builder:builder geometry:passGeometry];
+        XCTAssertNotNil(underlined, @"pass %d", pass);
+        XCTAssertEqualObjects([underlined attribute:iTermUnderlineLengthAttribute atIndex:0 effectiveRange:nil], @1);
+        NSNumber *widthInPoints = [underlined attribute:iTermUnderlineWidthAttribute atIndex:0 effectiveRange:nil];
+        if (passGeometry) {
+            XCTAssertEqualWithAccuracy(widthInPoints.doubleValue, [geometry xForColumn:1], 0.001);
+        } else {
+            XCTAssertNil(widthInPoints, @"without a geometry the cell count is enough");
+        }
+    }
+}
+
+// A spacing vowel sign has its own cell, which the underline must reach even without a geometry.
+- (void)testUnderlineLengthIncludesSpacingMarkCell {
+    MutableScreenCharArray *msca = Line(@"का x");
+    XCTAssertEqual(msca.length, 4);
+    XCTAssertTrue(msca.line[1].complexChar && ComplexCharCodeIsSpacingCombiningMark(msca.line[1].code),
+                  @"precondition: the vowel sign has its own cell");
+    msca.mutableLine[0].underline = 1;
+    msca.mutableLine[1].underline = 1;
+    NSAttributedString *underlined = [self underlinedStringInLine:msca builder:[self builder] geometry:nil];
+    XCTAssertNotNil(underlined);
+    XCTAssertEqualObjects([underlined attribute:iTermUnderlineLengthAttribute atIndex:0 effectiveRange:nil], @2);
+}
+
+// The last underlined attributed string the builder makes for `msca`.
+- (NSAttributedString *)underlinedStringInLine:(MutableScreenCharArray *)msca
+                                       builder:(iTermAttributedStringBuilder *)builder
+                                      geometry:(iTermColumnGeometry *)geometry {
+    const int width = msca.length;
+    iTermBackgroundColorRun run = {
+        .modelRange = NSMakeRange(0, width),
+        .visualRange = NSMakeRange(0, width),
+        .bgColor = ALTSEM_DEFAULT,
+        .bgColorMode = ColorModeAlternate,
+    };
+    CTVector(CGFloat) positions;
+    CTVectorCreate(&positions, width);
+    NSArray<id<iTermAttributedString>> *strings =
+        [builder attributedStringsForLine:msca.line
+                                 bidiInfo:nil
+                       externalAttributes:nil
+                                    range:NSMakeRange(0, width)
+                          hasSelectedText:NO
+                          selectedIndexes:nil
+                          backgroundColor:nil
+                           forceTextColor:nil
+                                 colorRun:&run
+                              findMatches:nil
+                          underlinedRange:NSMakeRange(0, 0)
+                                positions:&positions
+                           columnGeometry:geometry];
+    CTVectorDestroy(&positions);
+    NSAttributedString *underlined = nil;
+    for (id<iTermAttributedString> string in strings) {
+        NSAttributedString *attributed = iTermAttributedStringAsNSAttributedString(string);
+        if ([attributed attribute:iTermUnderlineLengthAttribute atIndex:0 effectiveRange:nil]) {
+            underlined = attributed;
+        }
+    }
+    return underlined;
 }
 
 #pragma mark - iTermAttributedStringBuilderDelegate

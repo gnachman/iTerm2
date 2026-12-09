@@ -83,6 +83,9 @@ extern NSString *const iTermImageLineAttribute;
 extern NSString *const iTermImageDisplayColumnAttribute;
 extern NSString *const iTermIsBoxDrawingAttribute;
 extern NSString *const iTermUnderlineLengthAttribute;
+// On a row with a natural-width column geometry, the underline's width in points, since its cells
+// aren't all one cell wide. When present it takes precedence over iTermUnderlineLengthAttribute.
+extern NSString *const iTermUnderlineWidthAttribute;
 extern NSString *const iTermHasUnderlineColorAttribute;
 extern NSString *const iTermOverlineAttribute;  // NSNumber bool. SGR 53.
 extern NSString *const iTermUnderlineColorAttribute;

@@ -1326,3 +1326,7 @@ Bug Fixes:
   not join into combined letters, as in “क्या”.
   Khmer, Myanmar and Mongolian text did not
   join either.
+- With GPU rendering off, underlined or struck-
+  through Hindi and other Indic words with a
+  vowel sign that takes its own cell, as in
+  “का”, were underlined only partway.

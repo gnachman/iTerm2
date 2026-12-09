@@ -15,6 +15,9 @@ class UnderlineRendererTransientState: iTermMetalCellRendererTransientState {
         var row: Int32
         var startColumn: Int32
         var endColumn: Int32  // inclusive
+        // Where the span is drawn, in pixels from the grid's left edge.
+        var left: Float
+        var right: Float
         var style: Int32
         var isStrikethrough: Bool
         var isOverline: Bool
@@ -61,6 +64,8 @@ class UnderlineRendererTransientState: iTermMetalCellRendererTransientState {
             spans.append(Span(row: Int32(s.row),
                               startColumn: Int32(s.startColumn),
                               endColumn: Int32(s.endColumn),
+                              left: s.left,
+                              right: s.right,
                               style: baseStyle,
                               isStrikethrough: isStrike,
                               isOverline: isOverline,
@@ -144,7 +149,6 @@ class UnderlineRenderer: NSObject, iTermMetalCellRendererProtocol {
         }
 
         let scale = Float(tState.configuration.scale)
-        let cellWidth = Float(tState.cellConfiguration.cellSize.width)
         let cellHeight = Float(tState.cellConfiguration.cellSize.height)
         let cellHeightWithoutSpacing = Float(tState.cellConfiguration.cellSizeWithoutSpacing.height)
         let marginLeft = Float(tState.margins.left)
@@ -217,8 +221,8 @@ class UnderlineRenderer: NSObject, iTermMetalCellRendererProtocol {
             // Quad covers the full cell height for this row in pixel space (y=0 at viewport bottom).
             // Extend below the cell by a few pixels so the lower line of double/curly/hyperlink
             // underlines isn't clipped (they can sit at offset 0 — the very bottom of the cell).
-            let quadLeft = marginLeft + Float(span.startColumn) * cellWidth
-            let quadRight = marginLeft + Float(span.endColumn + 1) * cellWidth
+            let quadLeft = marginLeft + span.left
+            let quadRight = marginLeft + span.right
             let quadBottom = cellOriginY - scale * 2
             let quadTop = cellOriginY + cellHeight
 

@@ -4,7 +4,7 @@
 //
 //  End to end through the legacy renderer: with natural-width layout on, a complex-script word is
 //  drawn as the font lays it out, starting at its own cell, so it ends sooner than when each
-//  cluster starts at its own cell.
+//  cluster starts at its own cell. Backgrounds and the cursor follow the letters.
 //
 
 import XCTest
@@ -13,11 +13,16 @@ import XCTest
 final class NaturalWidthLegacyRenderTests: XCTestCase {
     private let settingKey = "NaturalWidthComplexScripts"
 
-    private func render(_ text: String, naturalWidth: Bool) throws -> NSBitmapImageRep {
+    private func defaultProfileGUID() throws -> String {
         guard let profile = ProfileModel.sharedInstance()?.defaultProfile(),
               let guid = profile[KEY_GUID] as? String else {
             throw XCTSkip("No default profile")
         }
+        return guid
+    }
+
+    // Runs `body` with the natural-width setting set as given, restoring it afterward.
+    private func withNaturalWidth<T>(_ naturalWidth: Bool, _ body: () throws -> T) rethrows -> T {
         let defaults = iTermUserDefaults.userDefaults()
         let previous = defaults.object(forKey: settingKey)
         defaults.set(naturalWidth, forKey: settingKey)
@@ -26,6 +31,17 @@ final class NaturalWidthLegacyRenderTests: XCTestCase {
             defaults.set(previous, forKey: settingKey)
             iTermAdvancedSettingsModel.loadAdvancedSettingsFromUserDefaults()
         }
+        return try body()
+    }
+
+    private func render(_ text: String, naturalWidth: Bool) throws -> NSBitmapImageRep {
+        let guid = try defaultProfileGUID()
+        return try withNaturalWidth(naturalWidth) {
+            try renderBitmap(text, naturalWidth: naturalWidth, guid: guid)
+        }
+    }
+
+    private func renderBitmap(_ text: String, naturalWidth: Bool, guid: String) throws -> NSBitmapImageRep {
         let path = NSTemporaryDirectory() + "natural-width-\(naturalWidth).png"
         try TerminalRenderer.render(rows: 2,
                                     columns: 20,
@@ -94,6 +110,65 @@ final class NaturalWidthLegacyRenderTests: XCTestCase {
         }
         XCTAssertLessThan(on.lowerBound, off.lowerBound - 2, "the background starts where ब is drawn")
         XCTAssertEqual(on.upperBound, off.upperBound, accuracy: 1, "and ends at its cell's right edge")
+    }
+
+    // The frame of a cursor (a box unless `type` says otherwise) at `column` of the first row,
+    // from a drawing helper configured the way the text view configures one.
+    private func cursorFrame(_ text: String,
+                             column: Int32,
+                             naturalWidth: Bool,
+                             type: ITermCursorType = .CURSOR_BOX) throws -> NSRect {
+        let guid = try defaultProfileGUID()
+        return try withNaturalWidth(naturalWidth) {
+            let (session, frameSize) = try TerminalRenderer.makeSession(rows: 2,
+                                                                         columns: 20,
+                                                                         profileGUID: guid,
+                                                                         data: text.data(using: .utf8)!)
+            guard let textView = session.textview else {
+                throw XCTSkip("No text view")
+            }
+            guard let helper = textView.newDrawingHelperForOffscreenRendering() else {
+                throw XCTSkip("No drawing helper")
+            }
+            let frame = NSRect(origin: .zero, size: frameSize)
+            helper.configureForOffscreenRendering(withFrame: frame, visibleRect: frame)
+            helper.cursorType = type
+            helper.cursorCoord = VT100GridCoordMake(column, 0)
+            return helper.cursorFrameForSolidRectangle
+        }
+    }
+
+    // पू is one cell, so पूरब fills columns 0 through 2. A cursor on ब covers ब where it's
+    // drawn: it starts before ब's own cell and, since the word's spare room is ब's, ends at the
+    // cell's right edge.
+    func testCursorFollowsItsColumn() throws {
+        let off = try cursorFrame("पूरब", column: 2, naturalWidth: false)
+        let on = try cursorFrame("पूरब", column: 2, naturalWidth: true)
+        XCTAssertLessThan(on.minX, off.minX - 1, "the cursor starts where ब is drawn")
+        XCTAssertEqual(on.maxX, off.maxX, accuracy: 1, "and ends at its cell's right edge")
+        XCTAssertEqual(on.minY, off.minY)
+        XCTAssertEqual(on.height, off.height)
+    }
+
+    // A vertical bar goes at the left edge of ब as drawn, rounded to a point so it's sharp.
+    func testBarCursorFollowsItsColumn() throws {
+        let box = try cursorFrame("पूरब", column: 2, naturalWidth: true)
+        let bar = try cursorFrame("पूरब", column: 2, naturalWidth: true, type: .CURSOR_VERTICAL)
+        XCTAssertEqual(bar.minX, floor(box.minX))
+    }
+
+    // र is narrower than a cell, and so is a cursor on it.
+    func testCursorOnNarrowLetterIsNarrow() throws {
+        let off = try cursorFrame("पूरब", column: 1, naturalWidth: false)
+        let on = try cursorFrame("पूरब", column: 1, naturalWidth: true)
+        XCTAssertLessThan(on.width, off.width - 1)
+    }
+
+    // Past the word, columns are on the grid either way.
+    func testCursorAfterWordIsUnchanged() throws {
+        let off = try cursorFrame("पूरब x", column: 4, naturalWidth: false)
+        let on = try cursorFrame("पूरब x", column: 4, naturalWidth: true)
+        XCTAssertEqual(on, off)
     }
 
     func testWordIsDrawnNarrowerAtNaturalWidth() throws {

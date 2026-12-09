@@ -413,6 +413,7 @@ typedef struct {
     const int offset = _visibleRange.start.y - _numberOfScrollbackLines;
     _cursorInfo = [[iTermMetalCursorInfo alloc] init];
     _cursorInfo.fadeAlpha = 1.0;
+    _cursorInfo.scale = _configuration->_scale;
     _cursorInfo.slideAnimationInProgress = textView.slideAnimationInProgress;
     // Decide the HDR-cursor treatment once, where the profile hint, headroom, and
     // background are all known, so the cursor renderer and the bold path agree.
@@ -2074,6 +2075,22 @@ static int iTermEmitGlyphsAndSetAttributes(iTermMetalPerFrameState *self,
                                                                                  width:width
                                                                           complexRange:complexRange
                                                                     externalAttributes:eaIndex];
+        }
+    }
+    iTermColumnGeometry *columnGeometry = *columnGeometryPtr;
+    if (columnGeometry) {
+        // The cursors follow the row's geometry, as in the legacy renderer.
+        if (row == _cursorInfo.coord.y) {
+            [_cursorInfo setColumnGeometry:columnGeometry line:line width:width];
+        }
+        const VT100GridCoord copyModeCoord = _cursorInfo.copyModeCursorCoord;
+        if (_cursorInfo.copyMode && row == copyModeCoord.y) {
+            _cursorInfo.copyModeColumnShift = [columnGeometry xForColumn:copyModeCoord.x] - copyModeCoord.x * columnGeometry.cellWidth;
+        }
+        // Marked text is already in the row, so its cursor follows the geometry too.
+        const VT100GridCoord imeCoord = _imeInfo.cursorCoord;
+        if (_imeInfo && row == imeCoord.y) {
+            _imeInfo.columnShift = [columnGeometry xForColumn:imeCoord.x] - imeCoord.x * columnGeometry.cellWidth;
         }
     }
 

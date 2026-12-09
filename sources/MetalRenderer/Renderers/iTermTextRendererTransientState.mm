@@ -806,8 +806,10 @@ NS_INLINE float iTermColumnGeometryDelta(const iTermTextRendererGlyphState *stat
                                  inverseLUT:(const int *)inverseLUT
                              inverseLUTLen:(int)inverseLUTLen
                               lineAttribute:(iTermLineAttribute)lineAttribute
+                                columnEdges:(iTermColumnEdges)columnEdges
                              underlineSpans:(NSMutableData *)underlineSpans
                          strikethroughSpans:(NSMutableData *)strikethroughSpans {
+    const float cellWidth = self.cellConfiguration.cellSize.width;
     BOOL inUnderlineSpan = NO;
     BOOL inStrikethroughSpan = NO;
     BOOL inOverlineSpan = NO;
@@ -867,6 +869,7 @@ NS_INLINE float iTermColumnGeometryDelta(const iTermTextRendererGlyphState *stat
                 currentUnderline.style == packedStyle &&
                 simd_equal(currentUnderline.color, underlineColor)) {
                 currentUnderline.endColumn = col;
+                currentUnderline.right = iTermColumnEdgesX(&columnEdges, col + 1, cellWidth);
             } else {
                 if (inUnderlineSpan) {
                     [underlineSpans appendBytes:&currentUnderline length:sizeof(currentUnderline)];
@@ -875,6 +878,8 @@ NS_INLINE float iTermColumnGeometryDelta(const iTermTextRendererGlyphState *stat
                     .row = row,
                     .startColumn = col,
                     .endColumn = col,
+                    .left = iTermColumnEdgesX(&columnEdges, col, cellWidth),
+                    .right = iTermColumnEdgesX(&columnEdges, col + 1, cellWidth),
                     .style = packedStyle,
                     .color = underlineColor,
                     .lineAttribute = lineAttribute,
@@ -895,6 +900,7 @@ NS_INLINE float iTermColumnGeometryDelta(const iTermTextRendererGlyphState *stat
                 currentStrikethrough.style == packedStrikethroughStyle &&
                 simd_equal(currentStrikethrough.color, underlineColor)) {
                 currentStrikethrough.endColumn = col;
+                currentStrikethrough.right = iTermColumnEdgesX(&columnEdges, col + 1, cellWidth);
             } else {
                 if (inStrikethroughSpan) {
                     [strikethroughSpans appendBytes:&currentStrikethrough length:sizeof(currentStrikethrough)];
@@ -903,6 +909,8 @@ NS_INLINE float iTermColumnGeometryDelta(const iTermTextRendererGlyphState *stat
                     .row = row,
                     .startColumn = col,
                     .endColumn = col,
+                    .left = iTermColumnEdgesX(&columnEdges, col, cellWidth),
+                    .right = iTermColumnEdgesX(&columnEdges, col + 1, cellWidth),
                     .style = packedStrikethroughStyle,
                     .color = underlineColor,
                     .lineAttribute = lineAttribute,
