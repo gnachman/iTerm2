@@ -8,6 +8,8 @@
 
 #import "iTermImageWell.h"
 
+#import "DebugLogging.h"
+
 @interface iTermImageWell () {
     NSVisualEffectView *_effectView;
     NSTextField       *_overlayLabel;
@@ -110,20 +112,14 @@
         return NO;
     }
 
-    NSPasteboard *pasteboard = [draggingInfo draggingPasteboard];
-    NSString *theString = [pasteboard stringForType:NSPasteboardTypeFileURL];
-
-    if (theString) {
-        NSData *data = [theString dataUsingEncoding:NSUTF8StringEncoding];
-        NSArray *filenames =
-            [NSPropertyListSerialization propertyListWithData:data
-                                                      options:NSPropertyListImmutable
-                                                       format:nil
-                                                        error:nil];
-
-        if (filenames.count) {
-            [_delegate imageWellDidPerformDropOperation:self filename:filenames[0]];
-        }
+    // The pasteboard holds file URLs, not the property list of filenames the old filenames
+    // pasteboard type had.
+    NSArray<NSURL *> *urls = [[draggingInfo draggingPasteboard] readObjectsForClasses:@[[NSURL class]]
+                                                                              options:@{ NSPasteboardURLReadingFileURLsOnlyKey: @YES }];
+    NSString *filename = urls.firstObject.path;
+    DLog(@"Dropped %@", filename);
+    if (filename) {
+        [_delegate imageWellDidPerformDropOperation:self filename:filename];
     }
 
     return YES;

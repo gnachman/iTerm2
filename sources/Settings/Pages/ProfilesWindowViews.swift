@@ -508,6 +508,10 @@ final class BackgroundImagePreview: NSView, SettingsFormCustomView, SettingsForm
         translatesAutoresizingMaskIntoConstraints = false
         well.translatesAutoresizingMaskIntoConstraints = false
         well.delegate = self
+        // Takes drops, as the classic window's does (made in code, it's never awoken from a nib,
+        // where it registers for them).
+        well.isEditable = true
+        well.registerForDraggedTypes(well.registeredDraggedTypes + [.fileURL])
         well.acceptsFolders = true
         well.imageFrameStyle = .grayBezel
         well.wantsLayer = true
@@ -548,6 +552,8 @@ final class BackgroundImagePreview: NSView, SettingsFormCustomView, SettingsForm
 
     /// Test hook: the image shown.
     var image: NSImage? { well.image }
+    /// Test hook: the well itself.
+    var imageWell: iTermImageWell { well }
 
     func refresh(in context: SettingsNodeContext, enabled: Bool) {
         well.isEnabled = enabled
