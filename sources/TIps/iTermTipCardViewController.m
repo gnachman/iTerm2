@@ -39,10 +39,12 @@ static const CGFloat kMarginBetweenTitleAndBody = 8;
 - (void)drawRect:(NSRect)dirtyRect {
     NSRect rect = self.bounds;
     [self.color set];
-    NSRectFill(NSMakeRect(rect.origin.x,
-                          rect.origin.y + 0.5,
-                          rect.size.width,
-                          0.5));
+    // The color may be translucent so blend it.
+    NSRectFillUsingOperation(NSMakeRect(rect.origin.x,
+                                        rect.origin.y + 0.5,
+                                        rect.size.width,
+                                        0.5),
+                             NSCompositingOperationSourceOver);
 }
 
 @end
@@ -70,18 +72,24 @@ static const CGFloat kMarginBetweenTitleAndBody = 8;
 - (void)awakeFromNib {
     [self flipSubviews];
     [self setWantsLayer:YES];
-    self.layer.backgroundColor = [[NSColor controlBackgroundColor] CGColor];
-    self.layer.borderColor = [[NSColor colorWithCalibratedWhite:0.65 alpha:1] CGColor];
     self.layer.borderWidth = 1;
+    [self updateColors];
+}
+
+- (void)updateColors {
+    [self.effectiveAppearance performAsCurrentDrawingAppearance:^{
+        self.layer.backgroundColor = [[NSColor controlBackgroundColor] CGColor];
+        self.layer.borderColor = [iTermTipCardAppearance.dividerColor CGColor];
+    }];
 }
 
 - (void)viewDidChangeEffectiveAppearance {
     [super viewDidChangeEffectiveAppearance];
-    self.layer.backgroundColor = [[NSColor controlBackgroundColor] CGColor];
+    [self updateColors];
 }
 
 - (void)updateLayer {
-    self.layer.backgroundColor = [[NSColor controlBackgroundColor] CGColor];
+    [self updateColors];
 }
 
 @end
@@ -118,7 +126,7 @@ static const CGFloat kMarginBetweenTitleAndBody = 8;
 - (void)awakeFromNib {
     _titleBox.delegate = self;
     _body.textColor = [iTermTipCardViewController tipTextColor];
-    _title.textColor = [NSColor whiteColor];
+    _title.textColor = [NSColor labelColor];
     _title.accessibilityElement = YES;
     _title.accessibilityLabel = NSLocalizedStringWithDefaultValue(@"TipCard.TitleAccessibilityLabel", nil, [NSBundle mainBundle], @"Tip title", @"Accessibility label for the title of a tip card");
 
@@ -155,7 +163,7 @@ static const CGFloat kMarginBetweenTitleAndBody = 8;
     // Create the fake bottom divider to be used later.
     _fakeBottomDivider = [[iTermTipCardFakeDividerView alloc] initWithFrame:NSZeroRect];
     _fakeBottomDivider.hidden = YES;
-    _fakeBottomDivider.color = [NSColor colorWithCalibratedWhite:0.85 alpha:1];
+    _fakeBottomDivider.color = iTermTipCardAppearance.dividerColor;
     [_container addSubview:_fakeBottomDivider];
 
     // We do almost all manual layout here.
@@ -165,10 +173,6 @@ static const CGFloat kMarginBetweenTitleAndBody = 8;
 - (void)setTitleString:(NSString *)titleString {
     _title.stringValue = titleString;
     NSAccessibilityPostNotification(_title, NSAccessibilityValueChangedNotification);
-}
-
-- (void)setColor:(NSColor *)color {
-    _titleBox.fillColor = color;
 }
 
 - (void)setBodyText:(NSString *)body {

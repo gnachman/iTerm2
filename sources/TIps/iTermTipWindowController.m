@@ -9,10 +9,11 @@
 
 #import "iTermTipWindowController.h"
 
-#import "NSImage+iTerm.h"
 #import "NSView+iTerm.h"
 #import "NSWorkspace+iTerm.h"
+#import "SFSymbolEnum/SFSymbolEnum.h"
 #import "SolidColorView.h"
+#import "iTerm2SharedARC-Swift.h"
 #import "iTermCarbonHotKeyController.h"
 #import "iTermFlippedView.h"
 #import "iTermTip.h"
@@ -166,7 +167,7 @@ static const CGFloat kWindowTopMargin = 8;
     __weak __typeof(self) weakSelf = self;
     if (_tip.url) {
         [card addActionWithTitle:kLearnMoreTitle()
-                            icon:[NSImage it_imageNamed:@"Navigate" forClass:self.class]
+                            icon:[iTermTipCardAppearance iconWithSymbolName:SFSymbolGetString(SFSymbolLocationCircle)]
                            block:^(id sendingCard) {
             [weakSelf openURL];
         }];
@@ -174,7 +175,7 @@ static const CGFloat kWindowTopMargin = 8;
     [card addActionWithTitle:kDismissTipTitle()
                     // Localization unneeded
                     shortcut:@"⎋"
-                        icon:[NSImage it_imageNamed:@"Dismiss" forClass:self.class]
+                        icon:[iTermTipCardAppearance iconWithSymbolName:SFSymbolGetString(SFSymbolXmark)]
                        block:^(id sendingCard) {
         [weakSelf dismiss];
     }];
@@ -182,7 +183,7 @@ static const CGFloat kWindowTopMargin = 8;
     NSString *toggleTitle = expanded ? kFewerOptionsTitle() : kMoreOptionsTitle();
     iTermTipCardActionButton *button =
     [card addActionWithTitle:toggleTitle
-                        icon:[NSImage it_imageNamed:@"ChevronDown" forClass:self.class]
+                        icon:[iTermTipCardAppearance iconWithSymbolName:SFSymbolGetString(SFSymbolChevronDown)]
                        block:^(id sendingCard) {
         [weakSelf toggleOptionsInCard:sendingCard];
     }];
@@ -190,7 +191,7 @@ static const CGFloat kWindowTopMargin = 8;
 
     button =
     [card addActionWithTitle:kShowThisLaterTitle()
-                        icon:[NSImage it_imageNamed:@"Later" forClass:self.class]
+                        icon:[iTermTipCardAppearance iconWithSymbolName:SFSymbolGetString(SFSymbolClock)]
                        block:^(id sendingCard) {
         [weakSelf showThisLater];
     }];
@@ -198,22 +199,10 @@ static const CGFloat kWindowTopMargin = 8;
         [button setCollapsed:YES];
     }
 
-
-    NSImage *shareTemplate = [NSImage imageNamed:NSImageNameShareTemplate];
-    shareTemplate.template = YES;
-    NSImage *shareImage = [shareTemplate copy];
-    CGFloat aspectRatio = shareImage.size.width / shareImage.size.height;
-    const CGFloat standardHeight = 22;
-    [shareImage setSize:NSMakeSize(aspectRatio * standardHeight, standardHeight)];
-    [shareImage lockFocus];
-    [[iTermTipCardActionButton blueColor] set];
-    NSRectFillUsingOperation(NSMakeRect(0, 0, shareImage.size.width, shareImage.size.height),
-                             NSCompositingOperationSourceAtop);
-    [shareImage unlockFocus];
-    shareImage.template = NO;
-
     button =
-    [card addActionWithTitle:kShareTitle() icon:shareImage block:^(id sendingCard) {
+    [card addActionWithTitle:kShareTitle()
+                        icon:[iTermTipCardAppearance iconWithSymbolName:SFSymbolGetString(SFSymbolSquareAndArrowUp)]
+                       block:^(id sendingCard) {
         [weakSelf shareThis:sendingCard];
     }];
     if (!expanded) {
@@ -228,7 +217,7 @@ static const CGFloat kWindowTopMargin = 8;
     }
     button =
     [card addActionWithTitle:frequencyTitle
-                        icon:[NSImage it_imageNamed:@"TipCalendar" forClass:self.class]
+                        icon:[iTermTipCardAppearance iconWithSymbolName:SFSymbolGetString(SFSymbolCalendar)]
                        block:^(id sendingCard) {
         iTermTipWindowController *strongSelf = weakSelf;
         if (!strongSelf) {
@@ -255,7 +244,7 @@ static const CGFloat kWindowTopMargin = 8;
     }
     button =
     [card addActionWithTitle:enableOrDisableTitle
-                        icon:[NSImage it_imageNamed:@"DisableTips" forClass:self.class]
+                        icon:[iTermTipCardAppearance iconWithSymbolName:SFSymbolGetString(SFSymbolNosign)]
                        block:^(id sendingCard) {
         iTermTipWindowController *strongSelf = weakSelf;
         if (!strongSelf) {
@@ -276,7 +265,7 @@ static const CGFloat kWindowTopMargin = 8;
     if ([_delegate tipWindowTipAfterTipWithIdentifier:self.tip.identifier]) {
         button =
         [card addActionWithTitle:kShowNextTipTitle()
-                            icon:[NSImage it_imageNamed:@"NextTip" forClass:self.class]
+                            icon:[iTermTipCardAppearance iconWithSymbolName:SFSymbolGetString(SFSymbolArrowRight)]
                            block:^(id sendingCard) {
             [weakSelf showNextTip];
         }];
@@ -287,7 +276,7 @@ static const CGFloat kWindowTopMargin = 8;
     if ([_delegate tipWindowTipBeforeTipWithIdentifier:self.tip.identifier]) {
         button =
         [card addActionWithTitle:kShowPreviousTipTitle()
-                            icon:[NSImage it_imageNamed:@"NextTip" forClass:self.class]
+                            icon:[iTermTipCardAppearance iconWithSymbolName:SFSymbolGetString(SFSymbolArrowRight)]
                            block:^(id sendingCard) {
             [weakSelf showPreviousTip];
         }];

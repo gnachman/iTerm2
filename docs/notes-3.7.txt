@@ -267,6 +267,10 @@ Improvements:
 - Profile lists show each profile’s tags as
   colored capsules under its name. A tag too long
   to fit is shortened rather than hidden.
+- The Tip of the Day has new icons and uses
+  standard system colors in place of lavender.
+  In dark mode, the Learn More icon no longer
+  has a white background.
 
 Bug Fixes:
 - If iTerm2 was updated while an older copy kept

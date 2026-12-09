@@ -555,21 +555,6 @@
 		1D8B8A141806038F00C2DC25 /* VT100Grid.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D8B8A121806038F00C2DC25 /* VT100Grid.h */; };
 		1D8BBA5A1B30E9AF0005A852 /* iTermTipCardActionButton.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D8BBA581B30E9AF0005A852 /* iTermTipCardActionButton.h */; };
 		1D8BBA5B1B30E9AF0005A852 /* iTermTipCardActionButton.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D8BBA581B30E9AF0005A852 /* iTermTipCardActionButton.h */; };
-		1D8BBA681B30F5C30005A852 /* Navigate.png in Resources */ = {isa = PBXBuildFile; fileRef = 1D8BBA661B30F5C30005A852 /* Navigate.png */; };
-		1D8BBA6A1B30F5C30005A852 /* Navigate.png in Resources */ = {isa = PBXBuildFile; fileRef = 1D8BBA661B30F5C30005A852 /* Navigate.png */; };
-		1D8BBA6B1B30F5C30005A852 /* Navigate@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 1D8BBA671B30F5C30005A852 /* Navigate@2x.png */; };
-		1D8BBA6D1B30F5C30005A852 /* Navigate@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 1D8BBA671B30F5C30005A852 /* Navigate@2x.png */; };
-		1D8BBA701B30F7FB0005A852 /* Dismiss@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 1D8BBA6E1B30F7FB0005A852 /* Dismiss@2x.png */; };
-		1D8BBA721B30F7FB0005A852 /* Dismiss@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 1D8BBA6E1B30F7FB0005A852 /* Dismiss@2x.png */; };
-		1D8BBA731B30F7FB0005A852 /* Dismiss.png in Resources */ = {isa = PBXBuildFile; fileRef = 1D8BBA6F1B30F7FB0005A852 /* Dismiss.png */; };
-		1D8BBA751B30F7FB0005A852 /* Dismiss.png in Resources */ = {isa = PBXBuildFile; fileRef = 1D8BBA6F1B30F7FB0005A852 /* Dismiss.png */; };
-		1D8BBA781B30FD230005A852 /* Later.png in Resources */ = {isa = PBXBuildFile; fileRef = 1D8BBA761B30FD230005A852 /* Later.png */; };
-		1D8BBA7A1B30FD230005A852 /* Later.png in Resources */ = {isa = PBXBuildFile; fileRef = 1D8BBA761B30FD230005A852 /* Later.png */; };
-		1D8BBA7B1B30FD230005A852 /* Later@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 1D8BBA771B30FD230005A852 /* Later@2x.png */; };
-		1D8BBA7D1B30FD230005A852 /* Later@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 1D8BBA771B30FD230005A852 /* Later@2x.png */; };
-		1D8BBA841B31DC0D0005A852 /* ChevronDown.png in Resources */ = {isa = PBXBuildFile; fileRef = 1D8BBA801B31DC0D0005A852 /* ChevronDown.png */; };
-		1D8BBA851B31DC0D0005A852 /* ChevronDown@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 1D8BBA811B31DC0D0005A852 /* ChevronDown@2x.png */; };
-		1D8BBA871B31DC160005A852 /* ChevronDown@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 1D8BBA811B31DC0D0005A852 /* ChevronDown@2x.png */; };
 		1D8BBA911B33529E0005A852 /* iTermTip.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D8BBA8F1B33529E0005A852 /* iTermTip.h */; };
 		1D8BBA921B33529E0005A852 /* iTermTip.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D8BBA8F1B33529E0005A852 /* iTermTip.h */; };
 		1D8BBA931B33529E0005A852 /* iTermTip.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D8BBA8F1B33529E0005A852 /* iTermTip.h */; };
@@ -727,6 +712,7 @@
 		26BD366BD1D02047E84E5F8D /* iTermWorkgroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13A6B1D037AF894E662A0EFC /* iTermWorkgroup.swift */; };
 		26EB541CEAA6EC4E871C9D9B /* AgentStatusBackend.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CE64337652D1144ADAE8301 /* AgentStatusBackend.swift */; };
 		1702BC77DE729279B525B6AD /* AgentRunMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDC9A1A704EEC80DFF8B2BC6 /* AgentRunMode.swift */; };
+		173574EFFD8D05CBE9BCA370 /* iTermTipCardAppearance.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48A2103B3FA73ABB8C827B60 /* iTermTipCardAppearance.swift */; };
 		29C503BA29752DF6A4DB2A02 /* iTermBlurRowBuffer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19537E68A2ADEB03B3086882 /* iTermBlurRowBuffer.swift */; };
 		29E20481D55B6787AB1F29AA /* SnoozeDurationPrompt.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3BC08DFD90E0E1EE3D23CFF /* SnoozeDurationPrompt.swift */; };
 		2A871005FAEFACD23C893003 /* WorkgroupAutoSendClippingsToolbarItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BC80D4DB06ABEDF5FADC6B9 /* WorkgroupAutoSendClippingsToolbarItem.swift */; };
@@ -2430,14 +2416,6 @@
 		A65B72791B2BF2D200F947A7 /* iTermProfilesPanel.h in Headers */ = {isa = PBXBuildFile; fileRef = A65B72761B2BF2D200F947A7 /* iTermProfilesPanel.h */; };
 		A65B72A21B3134FB00F947A7 /* iTermTipController.h in Headers */ = {isa = PBXBuildFile; fileRef = A65B72A01B3134FB00F947A7 /* iTermTipController.h */; };
 		A65B72A31B3134FB00F947A7 /* iTermTipController.h in Headers */ = {isa = PBXBuildFile; fileRef = A65B72A01B3134FB00F947A7 /* iTermTipController.h */; };
-		A65B72A91B3285A300F947A7 /* DisableTips.png in Resources */ = {isa = PBXBuildFile; fileRef = A65B72A71B3285A300F947A7 /* DisableTips.png */; };
-		A65B72AB1B3285A300F947A7 /* DisableTips.png in Resources */ = {isa = PBXBuildFile; fileRef = A65B72A71B3285A300F947A7 /* DisableTips.png */; };
-		A65B72AC1B3285A300F947A7 /* DisableTips@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = A65B72A81B3285A300F947A7 /* DisableTips@2x.png */; };
-		A65B72AE1B3285A300F947A7 /* DisableTips@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = A65B72A81B3285A300F947A7 /* DisableTips@2x.png */; };
-		A65B72B11B33C07D00F947A7 /* NextTip.png in Resources */ = {isa = PBXBuildFile; fileRef = A65B72AF1B33C07D00F947A7 /* NextTip.png */; };
-		A65B72B31B33C07D00F947A7 /* NextTip.png in Resources */ = {isa = PBXBuildFile; fileRef = A65B72AF1B33C07D00F947A7 /* NextTip.png */; };
-		A65B72B41B33C07D00F947A7 /* NextTip@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = A65B72B01B33C07D00F947A7 /* NextTip@2x.png */; };
-		A65B72B61B33C07D00F947A7 /* NextTip@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = A65B72B01B33C07D00F947A7 /* NextTip@2x.png */; };
 		A65C242727DD244A00EBF6A2 /* Coprocess.m in Sources */ = {isa = PBXBuildFile; fileRef = 1D9DDD9B142E5FBB00275650 /* Coprocess.m */; };
 		A65D7CB021E1EBCA00E3D81C /* StopStatusIcon.png in Resources */ = {isa = PBXBuildFile; fileRef = A63F34D221E1EB1B000C9D52 /* StopStatusIcon.png */; };
 		A65D7CB121E1EBCA00E3D81C /* StopStatusIcon@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = A63F34D321E1EB1B000C9D52 /* StopStatusIcon@2x.png */; };
@@ -3046,8 +3024,6 @@
 		A69941C82331F7C400C76EF2 /* ToolPasteHistory.m in Sources */ = {isa = PBXBuildFile; fileRef = 1DE8DDAC1415648600F83147 /* ToolPasteHistory.m */; };
 		A699507721E33827009916BC /* iTermRawKeyMapper.h in Headers */ = {isa = PBXBuildFile; fileRef = A699507521E33827009916BC /* iTermRawKeyMapper.h */; };
 		A699507821E33827009916BC /* iTermRawKeyMapper.m in Sources */ = {isa = PBXBuildFile; fileRef = A699507621E33827009916BC /* iTermRawKeyMapper.m */; };
-		A69A15731D7FD78200A9E7EF /* TipCalendar.png in Resources */ = {isa = PBXBuildFile; fileRef = A69A15711D7FD78200A9E7EF /* TipCalendar.png */; };
-		A69A15741D7FD78200A9E7EF /* TipCalendar@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = A69A15721D7FD78200A9E7EF /* TipCalendar@2x.png */; };
 		A69A260B21640F3F0091C16D /* iTermFlexibleView.h in Headers */ = {isa = PBXBuildFile; fileRef = A69A260921640F3F0091C16D /* iTermFlexibleView.h */; };
 		A69A260C21640F3F0091C16D /* iTermFlexibleView.m in Sources */ = {isa = PBXBuildFile; fileRef = A69A260A21640F3F0091C16D /* iTermFlexibleView.m */; };
 		A69A2FA82E5A3B6F00803E66 /* TahoeTabBarShadow.png in Resources */ = {isa = PBXBuildFile; fileRef = A69A2FA62E5A3B6F00803E66 /* TahoeTabBarShadow.png */; };
@@ -5571,14 +5547,6 @@
 		1D8B8B423791410F363E9D3A /* CompanionAlertBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CompanionAlertBridge.swift; sourceTree = "<group>"; };
 		1D8BBA581B30E9AF0005A852 /* iTermTipCardActionButton.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = iTermTipCardActionButton.h; sourceTree = "<group>"; };
 		1D8BBA591B30E9AF0005A852 /* iTermTipCardActionButton.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = iTermTipCardActionButton.m; sourceTree = "<group>"; };
-		1D8BBA661B30F5C30005A852 /* Navigate.png */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; name = Navigate.png; path = images/Navigate.png; sourceTree = "<group>"; };
-		1D8BBA671B30F5C30005A852 /* Navigate@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; name = "Navigate@2x.png"; path = "images/Navigate@2x.png"; sourceTree = "<group>"; };
-		1D8BBA6E1B30F7FB0005A852 /* Dismiss@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; name = "Dismiss@2x.png"; path = "images/Dismiss@2x.png"; sourceTree = "<group>"; };
-		1D8BBA6F1B30F7FB0005A852 /* Dismiss.png */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; name = Dismiss.png; path = images/Dismiss.png; sourceTree = "<group>"; };
-		1D8BBA761B30FD230005A852 /* Later.png */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; name = Later.png; path = images/Later.png; sourceTree = "<group>"; };
-		1D8BBA771B30FD230005A852 /* Later@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; name = "Later@2x.png"; path = "images/Later@2x.png"; sourceTree = "<group>"; };
-		1D8BBA801B31DC0D0005A852 /* ChevronDown.png */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; name = ChevronDown.png; path = images/ChevronDown.png; sourceTree = "<group>"; };
-		1D8BBA811B31DC0D0005A852 /* ChevronDown@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; name = "ChevronDown@2x.png"; path = "images/ChevronDown@2x.png"; sourceTree = "<group>"; };
 		1D8BBA8F1B33529E0005A852 /* iTermTip.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = iTermTip.h; sourceTree = "<group>"; };
 		1D8BBA901B33529E0005A852 /* iTermTip.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = iTermTip.m; sourceTree = "<group>"; };
 		1D8C6BF4126592DF00E2744E /* EncodingsWithLowerCase.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = EncodingsWithLowerCase.plist; sourceTree = "<group>"; };
@@ -5894,6 +5862,7 @@
 		482874524A0A29E2213D9CB9 /* AgentConversationResume.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AgentConversationResume.swift; sourceTree = "<group>"; };
 		4836A8DAE973FFD820A3513A /* ChatBlobAssembler.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ChatBlobAssembler.swift; sourceTree = "<group>"; };
 		48979E229A4FED6FD583CDE4 /* iTermHDRText.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = iTermHDRText.h; sourceTree = "<group>"; };
+		48A2103B3FA73ABB8C827B60 /* iTermTipCardAppearance.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = iTermTipCardAppearance.swift; sourceTree = "<group>"; };
 		490F2382F49288FB53C839C0 /* ShortcutCommands.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ShortcutCommands.swift; path = it2cli/Sources/it2core/Commands/ShortcutCommands.swift; sourceTree = "<group>"; };
 		492BD49DF191574CBABE660D /* iTermTabTitleFrameFingerprint.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = iTermTabTitleFrameFingerprint.m; sourceTree = "<group>"; };
 		497D65789B2C79922BD3D4EB /* iTermManualAIModelsPanelController.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = iTermManualAIModelsPanelController.m; sourceTree = "<group>"; };
@@ -7351,10 +7320,6 @@
 		A65B72771B2BF2D200F947A7 /* iTermProfilesPanel.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = iTermProfilesPanel.m; sourceTree = "<group>"; };
 		A65B72A01B3134FB00F947A7 /* iTermTipController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = iTermTipController.h; sourceTree = "<group>"; };
 		A65B72A11B3134FB00F947A7 /* iTermTipController.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = iTermTipController.m; sourceTree = "<group>"; };
-		A65B72A71B3285A300F947A7 /* DisableTips.png */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; name = DisableTips.png; path = images/DisableTips.png; sourceTree = "<group>"; };
-		A65B72A81B3285A300F947A7 /* DisableTips@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; name = "DisableTips@2x.png"; path = "images/DisableTips@2x.png"; sourceTree = "<group>"; };
-		A65B72AF1B33C07D00F947A7 /* NextTip.png */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; name = NextTip.png; path = images/NextTip.png; sourceTree = "<group>"; };
-		A65B72B01B33C07D00F947A7 /* NextTip@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; name = "NextTip@2x.png"; path = "images/NextTip@2x.png"; sourceTree = "<group>"; };
 		A65DF49A28491E5300AA29AB /* ShellIntegrationInjection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellIntegrationInjection.swift; sourceTree = "<group>"; };
 		A65DF4A02849601A00AA29AB /* .zshenv */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; name = .zshenv; path = OtherResources/.zshenv; sourceTree = "<group>"; };
 		A65DF4A42849C11D00AA29AB /* bash-si-loader */ = {isa = PBXFileReference; lastKnownFileType = text; name = "bash-si-loader"; path = "OtherResources/bash-si-loader"; sourceTree = "<group>"; };
@@ -7795,8 +7760,6 @@
 		A698BF482A5B8DCE0018EA84 /* MoveSessionBuiltInFunction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoveSessionBuiltInFunction.swift; sourceTree = "<group>"; };
 		A699507521E33827009916BC /* iTermRawKeyMapper.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermRawKeyMapper.h; sourceTree = "<group>"; };
 		A699507621E33827009916BC /* iTermRawKeyMapper.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermRawKeyMapper.m; sourceTree = "<group>"; };
-		A69A15711D7FD78200A9E7EF /* TipCalendar.png */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; name = TipCalendar.png; path = images/TipCalendar.png; sourceTree = "<group>"; };
-		A69A15721D7FD78200A9E7EF /* TipCalendar@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; name = "TipCalendar@2x.png"; path = "images/TipCalendar@2x.png"; sourceTree = "<group>"; };
 		A69A260921640F3F0091C16D /* iTermFlexibleView.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermFlexibleView.h; sourceTree = "<group>"; };
 		A69A260A21640F3F0091C16D /* iTermFlexibleView.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermFlexibleView.m; sourceTree = "<group>"; };
 		A69A2FA62E5A3B6F00803E66 /* TahoeTabBarShadow.png */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; name = TahoeTabBarShadow.png; path = images/TahoeTabBarShadow.png; sourceTree = "<group>"; };
@@ -10085,8 +10048,6 @@
 				A659C9982DAF235C0036BA52 /* Channel@2x.png */,
 				A65B72581B1A630100F947A7 /* CheckMark.png */,
 				A65B72591B1A630100F947A7 /* CheckMark@2x.png */,
-				1D8BBA801B31DC0D0005A852 /* ChevronDown.png */,
-				1D8BBA811B31DC0D0005A852 /* ChevronDown@2x.png */,
 				A6E7432D2F98373A001349AE /* clock.png */,
 				FB094A16033D58B601F955DB /* close.png */,
 				A697101118DFA7D5007E901D /* closebutton.png */,
@@ -10107,10 +10068,6 @@
 				A6F1B3BE2693B82B00546767 /* DebugLogging.png */,
 				A6F1B3BD2693B82B00546767 /* DebugLogging@2x.png */,
 				A64F32132B853CED008EFDC9 /* dice.png */,
-				A65B72A71B3285A300F947A7 /* DisableTips.png */,
-				A65B72A81B3285A300F947A7 /* DisableTips@2x.png */,
-				1D8BBA6F1B30F7FB0005A852 /* Dismiss.png */,
-				1D8BBA6E1B30F7FB0005A852 /* Dismiss@2x.png */,
 				A6E743392F98381D001349AE /* document.png */,
 				A6069EAD2DEE70B200EE6CC7 /* document.on.document.png */,
 				A6069EAE2DEE70B200EE6CC7 /* document.on.document@2x.png */,
@@ -10162,8 +10119,6 @@
 				A61094192A4A213D00AC2268 /* key-light.png */,
 				A623D94A1F8983D80011F8C3 /* key@2x.png */,
 				A60A80E02C4F66B3002C3AA2 /* LatchBio.png */,
-				1D8BBA761B30FD230005A852 /* Later.png */,
-				1D8BBA771B30FD230005A852 /* Later@2x.png */,
 				A6E737172F96D931001349AE /* LIMSIQ.png */,
 				1DA3E2AB1970AC4000001E6E /* LogoParts */,
 				1D44CCD91CC6A1DE00BE5630 /* Loupe.png */,
@@ -10174,8 +10129,6 @@
 				1DC2A1CB1949165D005769D5 /* Maximized@2x.png */,
 				A629F5B423B081DC00C2F16B /* MouseReportingCursorOverlay@1x.png */,
 				A629F5B523B081DD00C2F16B /* MouseReportingCursorOverlay@2x.png */,
-				1D8BBA661B30F5C30005A852 /* Navigate.png */,
-				1D8BBA671B30F5C30005A852 /* Navigate@2x.png */,
 				1DEDF56719C917FD005B023A /* new-tab.png */,
 				1DEDF56819C917FD005B023A /* new-tab@2x.png */,
 				A6B70FBF19830F0D007A4284 /* NewOutput.png */,
@@ -10185,8 +10138,6 @@
 				FB896717038D935801F955DB /* newwin.png */,
 				A68E332F1DE746F5003F1D8E /* Next Mark Touch Bar Icon.png */,
 				A68E33301DE746F5003F1D8E /* Next Mark Touch Bar Icon@2x.png */,
-				A65B72AF1B33C07D00F947A7 /* NextTip.png */,
-				A65B72B01B33C07D00F947A7 /* NextTip@2x.png */,
 				1DB40A3E1B1FDC75005B83C7 /* NoColor.png */,
 				1DB40A3F1B1FDC75005B83C7 /* NoColor@2x.png */,
 				53AA7645237E35A40094D75A /* OpenQuicklyActionIcon.png */,
@@ -10292,8 +10243,6 @@
 				A69A2FA62E5A3B6F00803E66 /* TahoeTabBarShadow.png */,
 				A6B3A7481AC8A9A3008E8D4E /* TestBackground.png */,
 				A6B4832729D73DA00055E24A /* text.redaction.png */,
-				A69A15711D7FD78200A9E7EF /* TipCalendar.png */,
-				A69A15721D7FD78200A9E7EF /* TipCalendar@2x.png */,
 				A68BADF91E0DD52F00E4BB7B /* Touch Bar Function Keys.png */,
 				A68BADFA1E0DD52F00E4BB7B /* Touch Bar Function Keys@2x.png */,
 				A65B72501B1A5D7500F947A7 /* WarningSign.png */,
@@ -12494,6 +12443,7 @@
 				5054DC7FD79695CA3527CFC0 /* iTermTipRootView.swift */,
 				1DA76A031B30892900CB272A /* iTermTipWindowController.h */,
 				1DA76A041B30892900CB272A /* iTermTipWindowController.m */,
+				48A2103B3FA73ABB8C827B60 /* iTermTipCardAppearance.swift */,
 			);
 			path = TIps;
 			sourceTree = "<group>";
@@ -17634,7 +17584,6 @@
 				A67F6146214395870093940A /* graphic_java.png in Resources */,
 				A61A85A524F1CCBA00B03880 /* iTermGlobalSearch.xib in Resources */,
 				A67F61E6214395D50093940A /* graphic_vim.png in Resources */,
-				1D8BBA7A1B30FD230005A852 /* Later.png in Resources */,
 				A6F18B492AE2F39C006C08EE /* uniE0C0_flame-thick.pdf in Resources */,
 				A6E7AE57214394CA00DE9F3B /* graphic_bq.png in Resources */,
 				A65DF4A72849C11D00AA29AB /* bash-si-loader in Resources */,
@@ -17703,7 +17652,6 @@
 				A67D0D911A2EE12A003A8B35 /* TmuxDashboard.xib in Resources */,
 				A66C818A294E751800452A11 /* AITerm.xib in Resources */,
 				53B93DE321F25E79001EC59C /* iterm2_git_wrapper.sh in Resources */,
-				A65B72B61B33C07D00F947A7 /* NextTip@2x.png in Resources */,
 				A636C3B722891BD900A83E2F /* StatusBarIconNoBattery.png in Resources */,
 				A67F6149214395870093940A /* graphic_less@2x.png in Resources */,
 				A66A882724DFCCC30043728B /* graphic_erlang.png in Resources */,
@@ -17725,7 +17673,6 @@
 				A6FE7A822E0E188F00BEBCE4 /* dragdrop-demo.html in Resources */,
 				A6F7A721213CB143004DE961 /* StatusBarIconCPU@2x.png in Resources */,
 				A6F6AF832F98995600F9F8F3 /* PasteboardHistory.xib in Resources */,
-				1D8BBA6D1B30F5C30005A852 /* Navigate@2x.png in Resources */,
 				A67F6152214395870093940A /* graphic_less.png in Resources */,
 				A6E312C92E3C1219008222DE /* copy-mode-impl.js in Resources */,
 				A66433512DEA78A60099F722 /* globe@2x.png in Resources */,
@@ -17780,7 +17727,6 @@
 				A6FE7A7D2E0E12DE00BEBCE4 /* clipboard-demo.html in Resources */,
 				A62A7A7E2F988983007CAA0B /* iTermShellIntegrationWindowController.xib in Resources */,
 				A64C56AC2FE323F7003EA5FE /* Onboarding-Screenshot.png in Resources */,
-				A65B72AE1B3285A300F947A7 /* DisableTips@2x.png in Resources */,
 				A635F1F22507621A008C3038 /* iTermSnippetsEditingViewController.xib in Resources */,
 				A67F61C6214395C60093940A /* graphic_search@2x.png in Resources */,
 				A66A882D24DFCCC30043728B /* graphic_postgres.png in Resources */,
@@ -17801,7 +17747,6 @@
 				A66E804D27544E61003ABDF9 /* SecureKeyboardEntry@2x.png in Resources */,
 				A697CEBC2D987C5A0031583F /* OpenQuicklyNamedMark.png in Resources */,
 				A697CEBD2D987C5A0031583F /* OpenQuicklyNamedMark@2x.png in Resources */,
-				A65B72B31B33C07D00F947A7 /* NextTip.png in Resources */,
 				A67F6189214395A70093940A /* graphic_perl@2x.png in Resources */,
 				A69EB72F2E68CE0C00BD3181 /* iTerm2 App Icon for Beta.icon in Resources */,
 				A69EB7302E68CE0C00BD3181 /* iTerm2 App Icon for Nightly.icon in Resources */,
@@ -17870,7 +17815,6 @@
 				1D6ED9B519AEA20D005A7799 /* bell.png in Resources */,
 				A6E7AE9A214394DD00DE9F3B /* graphic_code.png in Resources */,
 				A618FFCF224602F800B8FD88 /* StatusBarIconAction@2x.png in Resources */,
-				A65B72AB1B3285A300F947A7 /* DisableTips.png in Resources */,
 				A6F7A72D213CB143004DE961 /* StatusBarIconNetwork@2x.png in Resources */,
 				1DBBA5E31B3CB0590026E3B6 /* restore-arrangement@2x.png in Resources */,
 				A6DC98A328A82608009D21C0 /* Window@2x.png in Resources */,
@@ -17976,7 +17920,6 @@
 				A6D694682E4480E6005E9AFE /* find-match.js in Resources */,
 				A65E6F572547F1D5008A4866 /* WindowCorner_Square@2x.png in Resources */,
 				A6CBB8E72E0A6C5000B2CCCB /* enter-reader-mode.js in Resources */,
-				1D8BBA871B31DC160005A852 /* ChevronDown@2x.png in Resources */,
 				A6F18B522AE2F39C006C08EE /* uniE0B2_Powerline_normal-right.pdf in Resources */,
 				A6E7AEA8214394F600DE9F3B /* graphic_docker.png in Resources */,
 				A64BD0DD296FDBF4001F3F7E /* conductor.sh in Resources */,
@@ -18002,7 +17945,6 @@
 				1D6ED9CE19AEA20D005A7799 /* TabClose_Front_Rollover@2x.png in Resources */,
 				A6F7A73F213CB143004DE961 /* StatusBarIconJobs@2x.png in Resources */,
 				A6CBB7F62E09124E00B2CCCB /* permissions-page.html in Resources */,
-				1D8BBA721B30F7FB0005A852 /* Dismiss@2x.png in Resources */,
 				A67F616F214395990093940A /* graphic_nano@2x.png in Resources */,
 				1D99C8E91BD59C37001EE1FC /* SearchCursor@2x.png in Resources */,
 				A6D4207D2E4FDC9000E8D3EF /* mark-locator.js in Resources */,
@@ -18076,7 +18018,6 @@
 				A6D6945F2E4480BD005E9AFE /* find-text-segment.js in Resources */,
 				A62A78E52F988080007CAA0B /* CommandInfoViewController.xib in Resources */,
 				A629F58F23AF437400C2F16B /* utilities-manifest.txt in Resources */,
-				1D8BBA751B30F7FB0005A852 /* Dismiss.png in Resources */,
 				1D6ED9DF19AEA20D005A7799 /* PrefsGeneral@2x.png in Resources */,
 				A6A72FE12FAFE50700B391BA /* Cockpit.xib in Resources */,
 				A6F370772DAB193900A0A59E /* folder.png in Resources */,
@@ -18099,7 +18040,6 @@
 				A6A7E22B2F9EEA1200B391BA /* GitBig.png in Resources */,
 				A68CB8672E400A2E002531F5 /* trigger-highlight-text.js in Resources */,
 				A67F61EC214395D50093940A /* graphic_yarn@2x.png in Resources */,
-				1D8BBA6A1B30F5C30005A852 /* Navigate.png in Resources */,
 				1D6ED9E119AEA20D005A7799 /* broken_image.png in Resources */,
 				A62A7B432F988BAB007CAA0B /* iTermStatusBarKnobNumericViewController.xib in Resources */,
 				A62A7B442F988BAB007CAA0B /* iTermStatusBarKnobTextViewController.xib in Resources */,
@@ -18162,7 +18102,6 @@
 				A6E3136C2E3E95E4008222DE /* autofill-fill-all.js in Resources */,
 				A66F52CC2106F6F100571168 /* gitup.png in Resources */,
 				1D6ED9EA19AEA20D005A7799 /* PrefsMouse@2x.png in Resources */,
-				1D8BBA7D1B30FD230005A852 /* Later@2x.png in Resources */,
 				1D6ED9EB19AEA20D005A7799 /* PrefsArrangements.png in Resources */,
 				A67F617D214395A70093940A /* graphic_nodejs.png in Resources */,
 				A6A7ECB92FA0634400B391BA /* graphic_claude_code@2x.png in Resources */,
@@ -18366,11 +18305,9 @@
 				A6F6AF7B2F98990800F9F8F3 /* MainMenu.xib in Resources */,
 				A6339DD81D232CEE000BAD78 /* StatusItem@2x.png in Resources */,
 				A6F7A740213CB143004DE961 /* StatusBarIconHost@2x.png in Resources */,
-				1D8BBA681B30F5C30005A852 /* Navigate.png in Resources */,
 				A65429A320BE7ECA00CE71B1 /* ScriptIcon.png in Resources */,
 				A65E6F5B2547F1D5008A4866 /* WindowCorner_Square.png in Resources */,
 				A62A78D62F987F71007CAA0B /* iTermJobTreeViewController.xib in Resources */,
-				1D8BBA851B31DC0D0005A852 /* ChevronDown@2x.png in Resources */,
 				A6F31A36295BC41700C1A51E /* uniE0C6_PowerlineExtraSymbols.pdf in Resources */,
 				A6B3A7351AC74E02008E8D4E /* FindCursorCell4.png in Resources */,
 				A62A1F781E711DCF00363EE9 /* iTermHelpMessageViewController.xib in Resources */,
@@ -18387,7 +18324,6 @@
 				53C5650D21B8CF65002B3167 /* PowerlineLineRightArrow.pdf in Resources */,
 				A62A78CE2F987EE4007CAA0B /* iTermSavePanelFileFormatAccessory.xib in Resources */,
 				A6EFF2321D2049A300806EEF /* Erase@2x.png in Resources */,
-				1D8BBA841B31DC0D0005A852 /* ChevronDown.png in Resources */,
 				A65E6F522547F1D5008A4866 /* WindowCornerFull_Square@2x.png in Resources */,
 				A6B577D72C0A970E003FEB4F /* ai-plugin.sb in Resources */,
 				A6B3A7381AC74E02008E8D4E /* FindCursorCell3.png in Resources */,
@@ -18478,7 +18414,6 @@
 				A67F614D214395870093940A /* graphic_java@2x.png in Resources */,
 				1DCF3EC61224D03D00AD56F1 /* DefaultBookmark.plist in Resources */,
 				A6A479B82E6E58C000DCF16F /* AppIcon.png in Resources */,
-				1D8BBA731B30F7FB0005A852 /* Dismiss.png in Resources */,
 				A6F1B3BF2693B82C00546767 /* DebugLogging@2x.png in Resources */,
 				A6AF79CC2E065AA5008D77BA /* bookmarks-page.html in Resources */,
 				1DCF3F001224EEBD00AD56F1 /* MigrationMap.plist in Resources */,
@@ -18489,11 +18424,9 @@
 				A686A1161C86A6CB0024C2DE /* NewOutputForDarkTheme@2x.png in Resources */,
 				A68BADFB1E0DD52F00E4BB7B /* Touch Bar Function Keys.png in Resources */,
 				A67F6147214395870093940A /* graphic_less@2x.png in Resources */,
-				1D8BBA701B30F7FB0005A852 /* Dismiss@2x.png in Resources */,
 				A6CBB8E82E0A6C5000B2CCCB /* enter-reader-mode.js in Resources */,
 				A68E33361DE746F5003F1D8E /* Next Mark Touch Bar Icon@2x.png in Resources */,
 				A67F6181214395A70093940A /* graphic_nginx.png in Resources */,
-				1D8BBA781B30FD230005A852 /* Later.png in Resources */,
 				A6E743322F983794001349AE /* command.png in Resources */,
 				A602AAE32B0BCDB100E6C965 /* whitebox_logo@2x.png in Resources */,
 				1D8C6BF5126592DF00E2744E /* EncodingsWithLowerCase.plist in Resources */,
@@ -18516,7 +18449,6 @@
 				A6B70FC319830F0D007A4284 /* NewOutput@2x.png in Resources */,
 				A6F6AF7F2F98992E00F9F8F3 /* NumberOfSpacesAccessoryView.xib in Resources */,
 				1D99C8E41BD59C37001EE1FC /* SearchCursor.png in Resources */,
-				1D8BBA7B1B30FD230005A852 /* Later@2x.png in Resources */,
 				A61220EC2E106F9800F48E64 /* adblock-css-injection.js in Resources */,
 				A686C1951ADF62F200906FAE /* Zoomed.png in Resources */,
 				A6FE7A832E0E188F00BEBCE4 /* dragdrop-demo.html in Resources */,
@@ -18526,7 +18458,6 @@
 				1D94EAAD12D64022008225A9 /* UKCrashReporter Readme.txt in Resources */,
 				A6E16C5F24A85D5F00C6DB06 /* BigSurAddTab@2x.png in Resources */,
 				A6F7A737213CB143004DE961 /* StatusBarIconGitBranch@2x.png in Resources */,
-				A65B72A91B3285A300F947A7 /* DisableTips.png in Resources */,
 				A6F6AF552F9897F400F9F8F3 /* CommandHistoryPopup.xib in Resources */,
 				A66A882524DFCCC30043728B /* graphic_erlang.png in Resources */,
 				A69FF3B72E13173400AFF7A8 /* monitor-context-menu.js in Resources */,
@@ -18545,7 +18476,6 @@
 				A6EFF2381D20F6BE00806EEF /* EraseDarkBackground@2x.png in Resources */,
 				53C5650321B8C8C2002B3167 /* PowerlineLN.pdf in Resources */,
 				1DE922E61AC3709200965876 /* BackgroundStripes.png in Resources */,
-				A69A15731D7FD78200A9E7EF /* TipCalendar.png in Resources */,
 				1DA02CFB1327612600D7E7DB /* bell.png in Resources */,
 				A6CBB8252E0A21F800B2CCCB /* extract-resources.js in Resources */,
 				A62A7B5A2F9896A7007CAA0B /* iTermMinimalComposerViewController.xib in Resources */,
@@ -18564,7 +18494,6 @@
 				A6D694622E4480D5005E9AFE /* find-iframe-segment.js in Resources */,
 				A66E804B27544E61003ABDF9 /* SecureKeyboardEntry@2x.png in Resources */,
 				A68E33371DE746F5003F1D8E /* Previous Mark Touch Bar Icon.png in Resources */,
-				A65B72B11B33C07D00F947A7 /* NextTip.png in Resources */,
 				1DA030FA1328BD7C00D7E7DB /* wrap_to_top.png in Resources */,
 				A68E33341DE746F5003F1D8E /* Add Mark Touch Bar Icon@2x.png in Resources */,
 				A612206D2E0F4C2400F48E64 /* get-xpath-at-point.js in Resources */,
@@ -18626,7 +18555,6 @@
 				A6F7A725213CB143004DE961 /* StatusBarIconHost.png in Resources */,
 				A6350298229B5F620042B779 /* YosemiteAddTab.png in Resources */,
 				53C5650821B8CDF5002B3167 /* PowerlineSolidLeftArrow.pdf in Resources */,
-				A65B72B41B33C07D00F947A7 /* NextTip@2x.png in Resources */,
 				A6F6AF8A2F98999200F9F8F3 /* ProfilesWindow.xib in Resources */,
 				A62A77C42F987ADB007CAA0B /* SplitPanel.xib in Resources */,
 				A6EC8046281B391900493544 /* TextViewPortholeRenderer-dark.css in Resources */,
@@ -18680,10 +18608,8 @@
 				A66F52C12106F6F100571168 /* gitdirty@2x.png in Resources */,
 				A6CBB7AF2E087DBF00B2CCCB /* notification-bridge.js in Resources */,
 				1D8255F9146869D8007CAE78 /* DefaultPointerActions.plist in Resources */,
-				A69A15741D7FD78200A9E7EF /* TipCalendar@2x.png in Resources */,
 				A6CBB8002E09163A00B2CCCB /* check-iframe-origins.js in Resources */,
 				A67F61AA214395B70093940A /* graphic_rails@2x.png in Resources */,
-				1D8BBA6B1B30F5C30005A852 /* Navigate@2x.png in Resources */,
 				A635F1E325076201008C3038 /* iTermActionsEditingViewController.xib in Resources */,
 				A6E3136F2E3E9AE0008222DE /* autofill-core.js in Resources */,
 				A65B725A1B1A630100F947A7 /* CheckMark.png in Resources */,
@@ -18807,7 +18733,6 @@
 				A67F61DB214395D50093940A /* graphic_yo.png in Resources */,
 				A60A80E12C4F66B3002C3AA2 /* LatchBio.png in Resources */,
 				9D737D6017495B4100B3334D /* PrefsGeneral@2x.png in Resources */,
-				A65B72AC1B3285A300F947A7 /* DisableTips@2x.png in Resources */,
 				A67F61E4214395D50093940A /* graphic_vim.png in Resources */,
 				A62A78272F987C8F007CAA0B /* iTermPrintAccessoryViewController.xib in Resources */,
 				A618FFCD224602F800B8FD88 /* StatusBarIconAction@2x.png in Resources */,
@@ -21186,6 +21111,7 @@
 				8742A7AD7470A302DC96A798 /* SettingsPath.swift in Sources */,
 				7D472814A0584E1E5D25DF0E /* SettingsPathReference.swift in Sources */,
 				67036F54EF931190B2F2DE01 /* iTermWarning+Press.swift in Sources */,
+				173574EFFD8D05CBE9BCA370 /* iTermTipCardAppearance.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
