@@ -417,7 +417,16 @@ static PreferencePanel *gSessionsPreferencePanel;
         return;
     }
 
-    textField.stringValue = [sender representedObject];
+    // Replaced as typing would replace it, so the control hears of the change and stores it
+    // (setting the field's string while it's being edited changed only what it showed).
+    NSString *value = [sender representedObject] ?: @"";
+    const NSRange all = NSMakeRange(0, self.string.length);
+    if (![self shouldChangeTextInRange:all replacementString:value]) {
+        return;
+    }
+    DLog(@"Reset %@ to %@", textField, value);
+    [self replaceCharactersInRange:all withString:value];
+    [self didChangeText];
 }
 @end
 
