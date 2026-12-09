@@ -185,7 +185,13 @@ behavior: the conversion test flags it and each case is decided explicitly.
     window found it by where they differ (searchKeywords, searchDocument; the classic panes'
     hand-added documents). SettingsSearchIndexTests checks that every classic document's words
     find the same setting in the new window, with listed exceptions (tooltips the classic XIBs
-    copied from other controls, placeholder items).
+    copied from other controls, placeholder items, filler words). Edit Session indexes its own
+    tree, leaving out controls hidden while editing a session; Settings leaves out controls
+    shown only then. Search keywords that only repeat a control's own text were pruned
+    (2026-12-09), and their translator comments say what each finds, not where it came from.
+  - 2026-12-09: classic-parity checks (SettingsToolTipTests and audits): every classic tooltip
+    is shown as a tooltip or help unless listed as rewritten or copied by mistake; menus,
+    ranges, placeholders, help buttons and enabled/hidden rules were compared and match.
 - DECIDED 2026-11-30 (user): the donate message is in the title bar, as in the classic window.
 - DECIDED 2026-12-01 (user): the sidebar is an outline after all, but only the way to the
   selection is expanded (an accordion), so the whole hierarchy is visible without the density
