@@ -5431,7 +5431,8 @@ static CFAbsoluteTime gDragMoveFirstTime = 0;
     }
     NSMutableArray<PSMTabBarCell *> *result = [NSMutableArray array];
     for (PSMTabBarCell *cell in _cells) {
-        if ([items containsObject:cell.representedObject] &&
+        if (cell.representedObject &&
+            [items containsObject:cell.representedObject] &&
             [self cellIsSelectableTab:cell] &&
             !NSIsEmptyRect(cell.frame)) {
             [result addObject:cell];

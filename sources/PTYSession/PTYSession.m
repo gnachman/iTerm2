@@ -5022,7 +5022,7 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
 }
 
 - (NSArray<iTermTuple<NSString *, NSNumber *> *> *)triggerTuples {
-    NSArray<NSDictionary *> *triggers = self.profile[KEY_TRIGGERS];
+    NSArray<NSDictionary *> *triggers = self.profile[KEY_TRIGGERS] ?: @[];
     return [triggers mapWithBlock:^id(NSDictionary *dict) {
         NSString *title = dict[kTriggerNameKey];
         if (title.length == 0) {

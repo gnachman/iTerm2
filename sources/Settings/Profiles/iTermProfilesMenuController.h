@@ -14,7 +14,7 @@ NS_ASSUME_NONNULL_BEGIN
 @interface iTermProfilesMenuController : NSObject<iTermProfileModelMenuController>
 
 // Shortcut letter -> @YES (added) or @NO (removed)
-+ (NSDictionary<NSString *, NSNumber *> *)applyJournal:(NSDictionary *)journal
++ (NSDictionary<NSString *, NSNumber *> *)applyJournal:(nullable NSDictionary *)journal
                                                 toMenu:(NSMenu *)menu
                                         startingAtItem:(int)skip
                                                 params:(iTermProfileModelJournalParams *)params;

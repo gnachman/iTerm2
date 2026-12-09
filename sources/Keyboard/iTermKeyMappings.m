@@ -342,7 +342,7 @@ static NSDictionary *gGlobalKeyMapping;
 
 #pragma mark - High-Level APIs
 
-+ (iTermKeystroke *)keystrokeForMappingReferencingProfileWithGuid:(NSString *)guid
++ (iTermKeystroke * _Nullable)keystrokeForMappingReferencingProfileWithGuid:(NSString *)guid
                                                         inProfile:(Profile *)profile {
     __block iTermKeystroke *result = nil;
     NSDictionary *keyboardMap = profile[KEY_KEYBOARD_MAP];

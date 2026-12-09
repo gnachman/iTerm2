@@ -65,7 +65,8 @@ NS_ASSUME_NONNULL_BEGIN
 @interface iTermTouchbarItem: NSObject<NSCopying>
 @property (nonatomic, readonly) NSString *identifier;
 
-- (instancetype)initWithIdentifier:(NSString *)identifier NS_DESIGNATED_INITIALIZER;
+// Nil unless the identifier begins with “touchbar:”.
+- (nullable instancetype)initWithIdentifier:(NSString *)identifier NS_DESIGNATED_INITIALIZER;
 - (instancetype)init NS_UNAVAILABLE;
 
 - (nullable NSString *)keyInDictionary:(NSDictionary *)dict;

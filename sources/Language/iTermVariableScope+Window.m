@@ -11,10 +11,12 @@
 
 @implementation iTermVariableScope (Window)
 
-+ (instancetype)newWindowScopeWithVariables:(iTermVariables *)variables
-                               tabVariables:(iTermVariables *)tabVariables {
++ (instancetype)newWindowScopeWithVariables:(nullable iTermVariables *)variables
+                               tabVariables:(nullable iTermVariables *)tabVariables {
     iTermVariableScope<iTermWindowScope> *scope = [[self alloc] init];
-    [scope addVariables:variables toScopeNamed:nil];
+    if (variables) {
+        [scope addVariables:variables toScopeNamed:nil];
+    }
     [scope addVariables:[iTermVariables globalInstance] toScopeNamed:iTermVariableKeyGlobalScopeName];
     [scope setValue:tabVariables forVariableNamed:iTermVariableKeyWindowCurrentTab];
     return scope;
