@@ -9175,8 +9175,12 @@ static NSString *const PTYSessionComposerPrefixUserDataKeyDetectedByTrigger = @"
 
 - (void)sessionHotkeyDidChange:(NSNotification *)notification {
     NSString *theGuid = [notification object];
+    // A profile with no GUID cannot be the one a session hotkey change notification names, so it
+    // never matches.
+    NSString *myGuid = _profile[KEY_GUID];
     if ([self isTmuxClient] &&
-        [theGuid isEqualToString:_profile[KEY_GUID]]) {
+        myGuid != nil &&
+        [theGuid isEqualToString:myGuid]) {
         Profile *profile = [[ProfileModel sessionsInstance] bookmarkWithGuid:theGuid];
         NSDictionary *dict = [iTermProfilePreferences objectForKey:KEY_SESSION_HOTKEY inProfile:profile];
         [_tmuxController setHotkeyForWindowPane:self.tmuxPane to:dict];

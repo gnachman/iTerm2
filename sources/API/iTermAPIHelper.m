@@ -1155,6 +1155,11 @@ static NSString *const iTermAPIFloatingPanesFirstAwarePythonVersion = @"2.26";
 
 - (void)profileDidChange:(NSNotification *)notification {
     NSArray<BookmarkJournalEntry *> *entries = notification.userInfo[@"array"];
+    if (!entries) {
+        // ProfileModel always attaches its journal, but the notification may be posted without
+        // one, and then there are no changed profiles to report.
+        return;
+    }
     NSSet<NSString *> *guids = [NSSet setWithArray:[entries mapWithBlock:^id(BookmarkJournalEntry *entry) {
         return entry.guid;
     }]];
