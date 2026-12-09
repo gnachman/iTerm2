@@ -398,6 +398,32 @@ struct SettingsFormRenderer {
 
     /// A decimal number as a field shows it and sliderValue(in:) reads it: digits and a decimal
     /// point, never an exponent or grouping, with up to six decimal places.
+    /// A setting's default value, if it has one.
+    static func defaultValue(of setting: SettingReference) -> Any? {
+        switch setting.scope {
+        case .global:
+            return iTermPreferences.keyHasDefaultValue(setting.name) ? iTermPreferences.defaultObject(forKey: setting.name) : nil
+        case .profile:
+            return iTermProfilePreferences.keyHasDefaultValue(setting.name) ? iTermProfilePreferences.defaultObject(forKey: setting.name) : nil
+        }
+    }
+
+    /// How a field's default is named in the menu item that resets to it: the text or number, or
+    /// “Empty Default”. Nil for a default a text field doesn't hold.
+    static func resetTitleValue(_ value: Any) -> String? {
+        if let string = value as? String {
+            return string.isEmpty
+                ? String(localized: "Settings.Form.EmptyDefault",
+                         defaultValue: "Empty Default",
+                         comment: "Name of an empty default value in the menu item “Reset to …” of a Settings text field")
+                : string
+        }
+        if let number = value as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID() {
+            return decimalText(number.doubleValue)
+        }
+        return nil
+    }
+
     static func decimalText(_ value: Double) -> String {
         decimalFormatter.string(from: NSNumber(value: value)) ?? String(value)
     }
@@ -1353,6 +1379,7 @@ private struct Builder {
             }
             fieldItem.refresh(in: context)
         }
+        offerReset(on: field, item: fieldItem)
         return fieldItem
     }
 
@@ -1461,6 +1488,7 @@ private struct Builder {
             }
             Self.store(stepper.integerValue, for: fieldItem, form: form, context: context)
         }
+        offerReset(on: field, item: fieldItem)
         return fieldItem
     }
 
@@ -1559,6 +1587,7 @@ private struct Builder {
             }
             fieldItem.refresh(in: context)
         }
+        offerReset(on: field, item: fieldItem)
         return fieldItem
     }
 
@@ -1649,6 +1678,35 @@ private struct Builder {
             sliderItem.refresh(in: context)
         }
         return sliderItem
+    }
+
+    /// A right-click on a field holding a stored setting offers to reset it to its default when
+    /// it holds something else, as the classic window does.
+    private func offerReset(on field: SettingsFormTextField, item: SettingsFormItem) {
+        guard case .setting(let setting)? = item.visit.node.binding else {
+            return
+        }
+        field.resetToDefault = { [weak context, weak form, weak item, weak field] in
+            guard let context, let item, let field,
+                  let value = SettingsFormRenderer.defaultValue(of: setting),
+                  let shown = SettingsFormRenderer.resetTitleValue(value) else {
+                return nil
+            }
+            if let current = context.value(of: setting) as? NSObject, current.isEqual(value) {
+                return nil
+            }
+            let title = String(localized: "Settings.Form.ResetToDefault",
+                               defaultValue: "Reset to \(shown)",
+                               comment: "Menu item in a Settings text field’s context menu that sets it to its default; the parameter is the default value, or “Empty Default”")
+            return (title, { [weak context, weak form, weak item, weak field] in
+                guard let context, let item else {
+                    return
+                }
+                DLog("Reset \(setting.name) to its default")
+                field?.abortEditing()
+                Self.store(value, for: item, form: form, context: context)
+            })
+        }
     }
 
     /// Stores a value the user chose, with the node's hooks around it, then refreshes the form
@@ -2108,6 +2166,10 @@ protocol SettingsFormCustomView: NSView {
 
 final class SettingsFormTextField: NSTextField, NSTextFieldDelegate {
     var onTextChange: (() -> Void)?
+    /// What its context menu's first item resets it to, if anything: the item's title, and what
+    /// choosing it does.
+    var resetToDefault: (() -> (title: String, reset: () -> Void)?)?
+    private var pendingReset: (() -> Void)?
     /// For a page (through SettingsNode.onBuild): editing is ending, before the field shows the
     /// stored value again.
     var willEndEditing: (() -> Void)?
@@ -2122,6 +2184,28 @@ final class SettingsFormTextField: NSTextField, NSTextFieldDelegate {
 
     required init?(coder: NSCoder) {
         it_fatalError("init(coder:) has not been implemented")
+    }
+
+    // MARK: Resetting to the default
+
+    /// The field editor's context menu (it asks the field, its delegate), with “Reset to …”
+    /// first when the field holds something other than its default.
+    @objc func textView(_ textView: NSTextView, menu: NSMenu, for event: NSEvent, at charIndex: Int) -> NSMenu? {
+        guard let offer = resetToDefault?() else {
+            return menu
+        }
+        pendingReset = offer.reset
+        let item = NSMenuItem(title: offer.title, action: #selector(resetToDefaultChosen(_:)), keyEquivalent: "")
+        item.target = self
+        menu.insertItem(item, at: 0)
+        menu.insertItem(.separator(), at: 1)
+        return menu
+    }
+
+    @objc private func resetToDefaultChosen(_ sender: Any?) {
+        let reset = pendingReset
+        pendingReset = nil
+        reset?()
     }
 
     // MARK: Growing with its text

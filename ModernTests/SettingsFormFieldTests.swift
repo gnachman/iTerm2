@@ -56,6 +56,30 @@ final class SettingsFormFieldTests: XCTestCase {
         }
     }
 
+    /// A text field's context menu offers to reset it to its default when it holds something
+    /// else, as the classic window's does, and choosing that stores the default.
+    func testContextMenuResetsToTheDefault() throws {
+        let badge = SettingReference(ProfileKey<String>.badgeText)
+        let context = FakeSettingsConditionContext()
+        context.values[badge] = "foo"
+        let (window, form) = render(ProfilesGeneralPage(), context)
+        defer { window.close() }
+        let field = try XCTUnwrap(form.control(for: badge) as? SettingsFormTextField)
+        let event = try XCTUnwrap(NSEvent.mouseEvent(with: .rightMouseDown, location: .zero, modifierFlags: [],
+                                                     timestamp: 0, windowNumber: window.windowNumber, context: nil,
+                                                     eventNumber: 0, clickCount: 1, pressure: 1))
+        let menu = try XCTUnwrap(field.textView(NSTextView(), menu: NSMenu(), for: event, at: 0))
+        let item = try XCTUnwrap(menu.items.first)
+        XCTAssertEqual(item.title, "Reset to Empty Default")
+        XCTAssertTrue(menu.items[1].isSeparatorItem)
+        NSApp.sendAction(try XCTUnwrap(item.action), to: item.target, from: item)
+        XCTAssertEqual(context.values[badge] as? String, "")
+        XCTAssertEqual(field.stringValue, "")
+        // At its default, there's nothing to reset.
+        let again = try XCTUnwrap(field.textView(NSTextView(), menu: NSMenu(), for: event, at: 0))
+        XCTAssertTrue(again.items.isEmpty)
+    }
+
     /// The custom window and tab title fields complete variables and warn when a title uses a
     /// session's variables directly, as the classic window's do.
     func testCustomTitleFieldsCompleteAndWarn() throws {
