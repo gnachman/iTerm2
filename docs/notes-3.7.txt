@@ -106,6 +106,10 @@ Improvements:
   idle” and “Auto-send clippings when idle”
   buttons no longer act when a turn ends in an
   error.
+- A workgroup’s “Auto-request review when
+  idle” button now waits for the session’s
+  status to become “done”, so interrupting a
+  turn no longer starts a review.
 - When a program pauses its indeterminate
   progress bar, or waits for your answer while
   one is showing (as Claude Code does when it

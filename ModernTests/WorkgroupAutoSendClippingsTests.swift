@@ -343,28 +343,22 @@ final class WorkgroupAutoSendClippingsTests: XCTestCase {
 
     func test_requestReviewDecision_firesForMainOnWorkingToDone() {
         XCTAssertTrue(iTermWorkgroupPeerPort.shouldAutoRequestReview(
-            previousState: .working, newStatusText: "done",
+            turnAwaitingDone: true, newStatusText: "done",
             isMainSession: true, toggleOn: true, reviewCount: 1))
     }
 
     func test_requestReviewDecision_doneIsCaseInsensitive() {
         XCTAssertTrue(iTermWorkgroupPeerPort.shouldAutoRequestReview(
-            previousState: .working, newStatusText: "Done",
+            turnAwaitingDone: true, newStatusText: "Done",
             isMainSession: true, toggleOn: true, reviewCount: 1))
     }
 
-    func test_requestReviewDecision_firesOnWorkingToIdle() {
-        XCTAssertTrue(iTermWorkgroupPeerPort.shouldAutoRequestReview(
-            previousState: .working, newStatusText: "idle",
-            isMainSession: true, toggleOn: true, reviewCount: 1))
-    }
-
-    // Error also ends a working stretch, but a failed turn has nothing ready
-    // to review.
-    func test_requestReviewDecision_noFireUnlessNewStatusIsDoneOrIdle() {
-        for text: String? in ["error", "waiting", "working", "background", "", nil] {
+    // Error and idle also end a working stretch, but a failed or interrupted
+    // turn has nothing ready to review.
+    func test_requestReviewDecision_noFireUnlessNewStatusIsDone() {
+        for text: String? in ["idle", "error", "waiting", "working", "background", "", nil] {
             XCTAssertFalse(iTermWorkgroupPeerPort.shouldAutoRequestReview(
-                previousState: .working, newStatusText: text,
+                turnAwaitingDone: true, newStatusText: text,
                 isMainSession: true, toggleOn: true, reviewCount: 1),
                 "newStatusText=\(String(describing: text)) must not fire")
         }
@@ -372,32 +366,29 @@ final class WorkgroupAutoSendClippingsTests: XCTestCase {
 
     func test_requestReviewDecision_noFireWhenNotMainSession() {
         XCTAssertFalse(iTermWorkgroupPeerPort.shouldAutoRequestReview(
-            previousState: .working, newStatusText: "done",
+            turnAwaitingDone: true, newStatusText: "done",
             isMainSession: false, toggleOn: true, reviewCount: 1))
     }
 
     func test_requestReviewDecision_noFireWhenToggleOff() {
         XCTAssertFalse(iTermWorkgroupPeerPort.shouldAutoRequestReview(
-            previousState: .working, newStatusText: "done",
+            turnAwaitingDone: true, newStatusText: "done",
             isMainSession: true, toggleOn: false, reviewCount: 1))
     }
 
     func test_requestReviewDecision_noFireWhenNotExactlyOneReview() {
         for count in [0, 2, 3] {
             XCTAssertFalse(iTermWorkgroupPeerPort.shouldAutoRequestReview(
-                previousState: .working, newStatusText: "done",
+                turnAwaitingDone: true, newStatusText: "done",
                 isMainSession: true, toggleOn: true, reviewCount: count),
                 "reviewCount=\(count) must not fire")
         }
     }
 
-    func test_requestReviewDecision_noFireWhenNotEdgeFromWorking() {
-        for previous: SessionState? in [.idle, .waiting, .unknown, nil] {
-            XCTAssertFalse(iTermWorkgroupPeerPort.shouldAutoRequestReview(
-                previousState: previous, newStatusText: "done",
-                isMainSession: true, toggleOn: true, reviewCount: 1),
-                "previous=\(String(describing: previous)) must not fire")
-        }
+    func test_requestReviewDecision_noFireWhenNoTurnAwaitsDone() {
+        XCTAssertFalse(iTermWorkgroupPeerPort.shouldAutoRequestReview(
+            turnAwaitingDone: false, newStatusText: "done",
+            isMainSession: true, toggleOn: true, reviewCount: 1))
     }
 
     // MARK: - Arrangement save/restore of the toggle flags
@@ -477,7 +468,7 @@ final class WorkgroupAutoSendClippingsTests: XCTestCase {
             previousState: .working, newStatusText: status.statusText,
             mode: .codeReview, toggleOn: true, mainSessionState: .idle, clippings: oneClipping))
         XCTAssertFalse(iTermWorkgroupPeerPort.shouldAutoRequestReview(
-            previousState: .working, newStatusText: status.statusText,
+            turnAwaitingDone: true, newStatusText: status.statusText,
             isMainSession: true, toggleOn: true, reviewCount: 1))
     }
 
@@ -490,52 +481,96 @@ final class WorkgroupAutoSendClippingsTests: XCTestCase {
             previousState: .working, newStatusText: status.statusText,
             mode: .codeReview, toggleOn: true, mainSessionState: .idle, clippings: oneClipping))
         XCTAssertTrue(iTermWorkgroupPeerPort.shouldAutoRequestReview(
-            previousState: .working, newStatusText: status.statusText,
+            turnAwaitingDone: true, newStatusText: status.statusText,
             isMainSession: true, toggleOn: true, reviewCount: 1))
     }
 
-    // Drives real status texts through the strict reported state the way
+    // Drives real status texts through both decisions the way
     // handle(tabStatusNotification:) does, returning which steps would fire.
+    // A nil text is a cleared status.
     @MainActor
-    private func firingSteps(_ texts: [String]) -> [Bool] {
+    private func firingSteps(_ texts: [String?]) -> (review: [Bool], send: [Bool]) {
         var previous: SessionState? = nil
-        return texts.map { text in
+        var awaitingDone = false
+        var review = [Bool]()
+        var send = [Bool]()
+        for text in texts {
             let status = tabStatus(sessionID: "s", statusText: text)
-            let fires = iTermWorkgroupPeerPort.shouldAutoRequestReview(
+            review.append(iTermWorkgroupPeerPort.shouldAutoRequestReview(
+                turnAwaitingDone: awaitingDone, newStatusText: status.statusText,
+                isMainSession: true, toggleOn: true, reviewCount: 1))
+            send.append(iTermWorkgroupPeerPort.clippingsToAutoSend(
                 previousState: previous, newStatusText: status.statusText,
-                isMainSession: true, toggleOn: true, reviewCount: 1)
-            XCTAssertEqual(
-                fires,
-                iTermWorkgroupPeerPort.clippingsToAutoSend(
-                    previousState: previous, newStatusText: status.statusText,
-                    mode: .codeReview, toggleOn: true, mainSessionState: .idle,
-                    clippings: oneClipping) != nil,
-                "both behaviors must agree at \(text)")
+                mode: .codeReview, toggleOn: true, mainSessionState: .idle,
+                clippings: oneClipping) != nil)
             previous = WorkgroupIntrospection.reportedState(forTabStatus: status)
-            return fires
+            awaitingDone = iTermWorkgroupPeerPort.isTurnAwaitingDone(
+                previously: awaitingDone, newStatusText: status.statusText)
         }
+        return (review, send)
     }
 
     // Done fires once; the keypress that later turns done into idle is a
     // dismissal, not a second finished turn.
     @MainActor
     func test_sequence_workingDoneIdleFiresOnlyOnDone() {
-        XCTAssertEqual(firingSteps(["working", "done", "idle"]), [false, true, false])
+        let steps = firingSteps(["working", "done", "idle"])
+        XCTAssertEqual(steps.review, [false, true, false])
+        XCTAssertEqual(steps.send, [false, true, false])
     }
 
+    // An interrupted turn goes idle without ever being done.
     @MainActor
-    func test_sequence_workingIdleFires() {
-        XCTAssertEqual(firingSteps(["working", "idle"]), [false, true])
+    func test_sequence_workingIdleSendsButDoesNotRequestReview() {
+        let steps = firingSteps(["working", "idle"])
+        XCTAssertEqual(steps.review, [false, false])
+        XCTAssertEqual(steps.send, [false, true])
+    }
+
+    // The working status can expire to idle just before the turn's done
+    // arrives. The review waits for done and is requested once.
+    @MainActor
+    func test_sequence_workingIdleDoneRequestsReviewOnceOnDone() {
+        let steps = firingSteps(["working", "idle", "done", "idle", "done"])
+        XCTAssertEqual(steps.review, [false, false, true, false, false])
+    }
+
+    // A turn blocked on the user hasn't ended. Declining a permission request
+    // can take it straight from waiting to done.
+    @MainActor
+    func test_sequence_workingWaitingDoneRequestsReview() {
+        XCTAssertEqual(firingSteps(["working", "waiting", "done"]).review,
+                       [false, false, true])
+    }
+
+    // Notifications outside any turn also report waiting, so waiting alone
+    // doesn't make a later done a finished turn.
+    @MainActor
+    func test_sequence_waitingDoneWithoutWorkingDoesNotRequestReview() {
+        XCTAssertEqual(firingSteps(["waiting", "done"]).review, [false, false])
     }
 
     @MainActor
     func test_sequence_workingErrorIdleNeverFires() {
-        XCTAssertEqual(firingSteps(["working", "error", "idle"]), [false, false, false])
+        let steps = firingSteps(["working", "error", "idle"])
+        XCTAssertEqual(steps.review, [false, false, false])
+        XCTAssertEqual(steps.send, [false, false, false])
     }
 
     @MainActor
-    func test_sequence_backgroundThenIdleFires() {
-        XCTAssertEqual(firingSteps(["working", "background", "idle"]), [false, false, true])
+    func test_sequence_backgroundThenDoneFires() {
+        let steps = firingSteps(["working", "background", "done"])
+        XCTAssertEqual(steps.review, [false, false, true])
+        XCTAssertEqual(steps.send, [false, false, true])
+    }
+
+    // A done with no working before it, or with the status cleared in between
+    // (a restart), is not a turn that just finished.
+    @MainActor
+    func test_sequence_doneWithoutWorkingDoesNotRequestReview() {
+        XCTAssertEqual(firingSteps(["done"]).review, [false])
+        XCTAssertEqual(firingSteps(["idle", "done"]).review, [false, false])
+        XCTAssertEqual(firingSteps(["working", nil, "done"]).review, [false, false, false])
     }
 
     // The restart-induced sequence working -> (cleared) is .working -> .unknown
@@ -546,7 +581,7 @@ final class WorkgroupAutoSendClippingsTests: XCTestCase {
             previousState: .working, newStatusText: nil,
             mode: .codeReview, toggleOn: true, mainSessionState: .idle, clippings: oneClipping))
         XCTAssertFalse(iTermWorkgroupPeerPort.shouldAutoRequestReview(
-            previousState: .working, newStatusText: nil,
+            turnAwaitingDone: true, newStatusText: nil,
             isMainSession: true, toggleOn: true, reviewCount: 1))
     }
 }

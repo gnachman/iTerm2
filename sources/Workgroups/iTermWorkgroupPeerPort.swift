@@ -70,9 +70,13 @@ final class iTermWorkgroupPeerPort: PTYSessionPeerPort {
 
     // Last observed idle/working/waiting state per peer identifier. Used to
     // detect the working -> idle edge that drives the code-review auto-send-
-    // clippings toggle (see maybeAutoSendClippings) and the main session's
-    // auto-request-review toggle (see maybeAutoRequestReview).
+    // clippings toggle (see maybeAutoSendClippings).
     private var lastPeerState: [String: SessionState] = [:]
+
+    // Peers that have worked since they last reported the end of a turn.
+    // Drives the main session's auto-request-review toggle (see
+    // isTurnAwaitingDone and maybeAutoRequestReview).
+    private var peersAwaitingDone: Set<String> = []
 
     // Count of code-review-mode sessions across the WHOLE workgroup (not just
     // this port's peers). The main session's auto-request-review toggle is
@@ -201,19 +205,26 @@ final class iTermWorkgroupPeerPort: PTYSessionPeerPort {
         let reported = WorkgroupIntrospection.reportedState(forTabStatus: status)
         let previous = lastPeerState[identifier]
         lastPeerState[identifier] = reported
+        let wasAwaitingDone = peersAwaitingDone.contains(identifier)
+        if Self.isTurnAwaitingDone(previously: wasAwaitingDone,
+                                   newStatusText: status.statusText) {
+            peersAwaitingDone.insert(identifier)
+        } else {
+            peersAwaitingDone.remove(identifier)
+        }
         maybeAutoSendClippings(session: session,
                                previousState: previous,
                                newState: reported,
                                newStatusText: status.statusText)
         maybeAutoRequestReview(session: session,
-                               previousState: previous,
+                               turnAwaitingDone: wasAwaitingDone,
                                newStatusText: status.statusText)
     }
 
-    // Whether a state change is the end of a turn that both idle-driven auto
-    // behaviors fire on: working (or background) to "done" or "idle". A turn
-    // that ended in "error" has nothing ready to review or send, so it
-    // doesn't count. Requiring the edge from working (not any -> done/idle)
+    // Whether a state change is the end of a turn that auto-send clippings
+    // fires on: working (or background) to "done" or "idle". A turn that ended
+    // in "error" has nothing ready to send, so it doesn't count.
+    // Requiring the edge from working (not any -> done/idle)
     // means a spurious first status, or a status restored after a restart,
     // never fires, and each finished turn fires once. It also excludes done
     // -> idle, which is the user dismissing a finished turn by pressing a key
@@ -227,34 +238,56 @@ final class iTermWorkgroupPeerPort: PTYSessionPeerPort {
         }
     }
 
+    // Whether a session has worked without yet reporting how the turn ended,
+    // given whether that was so before this status arrived. "idle" leaves the
+    // answer alone: the working status from the agent hooks expires to idle
+    // when the progress bar goes away, which can happen just before the same
+    // turn's "done" arrives. If the turn was interrupted no "done" follows, and
+    // the next turn starts with "working" anyway. "waiting" also leaves it
+    // alone: a turn blocked on the user hasn't ended, and can go straight to
+    // "done" (e.g., after a declined permission request). It doesn't start a
+    // wait, because notifications outside any turn report it too. Everything
+    // else ends the wait: "done", "error", an unrecognized status, and a
+    // cleared status, which is what a restart looks like.
+    static func isTurnAwaitingDone(previously: Bool,
+                                   newStatusText: String?) -> Bool {
+        switch newStatusText?.lowercased() {
+        case "working", "background": return true
+        case "idle", "waiting": return previously
+        default: return false
+        }
+    }
+
     // Pure decision behind the main session's auto-request-review: whether a
-    // review should be requested on this state change. Split out for the same
-    // testability reason as clippingsToAutoSend. `reviewCount` is the count of
-    // code-review sessions in the workgroup; the request needs exactly one
-    // unambiguous target.
-    static func shouldAutoRequestReview(previousState: SessionState?,
+    // review should be requested on this state change. Only "done" counts.
+    // "idle" also follows an interrupted turn, which has nothing ready to
+    // review. `turnAwaitingDone` is isTurnAwaitingDone's answer from before
+    // this status, so a "done" that was merely restored, or is repeated, never
+    // fires. Split out for the same testability reason as clippingsToAutoSend.
+    // `reviewCount` is the count of code-review sessions in the workgroup; the
+    // request needs exactly one unambiguous target.
+    static func shouldAutoRequestReview(turnAwaitingDone: Bool,
                                         newStatusText: String?,
                                         isMainSession: Bool,
                                         toggleOn: Bool,
                                         reviewCount: Int) -> Bool {
-        guard isFinishedTurnEdge(previousState: previousState,
-                                 newStatusText: newStatusText) else {
+        guard turnAwaitingDone, newStatusText?.lowercased() == "done" else {
             return false
         }
         guard isMainSession, toggleOn, reviewCount == 1 else { return false }
         return true
     }
 
-    // When the main session (with the toggle on) finishes a turn (see
-    // isFinishedTurnEdge) and the workgroup has exactly one code-review
-    // session, ask the workgroup instance to run a review on it.
+    // When the main session (with the toggle on) reports a turn done and the
+    // workgroup has exactly one code-review session, ask the workgroup instance
+    // to run a review on it.
     @MainActor
     private func maybeAutoRequestReview(session: PTYSession,
-                                        previousState: SessionState?,
+                                        turnAwaitingDone: Bool,
                                         newStatusText: String?) {
         guard let instance = workgroupInstance else { return }
         guard Self.shouldAutoRequestReview(
-                previousState: previousState,
+                turnAwaitingDone: turnAwaitingDone,
                 newStatusText: newStatusText,
                 isMainSession: instance.mainSession === session,
                 toggleOn: session.autoRequestReviewWhenIdle,
@@ -391,11 +424,18 @@ final class iTermWorkgroupPeerPort: PTYSessionPeerPort {
                   let status = session.tabStatus else {
                 continue
             }
-            // Record the current state so the first observed transition is a
-            // real edge (a peer already working at re-entry, then finishing,
-            // still fires the auto-send working -> idle path).
+            // Record where the peer is now so a turn already running at
+            // re-entry still drives both auto behaviors when it finishes:
+            // lastPeerState for auto-send clippings and peersAwaitingDone for
+            // auto-request review. The latter goes by the status text because
+            // `state` is also .working for an indicator with no text, which is
+            // not a reported turn.
             let state = WorkgroupIntrospection.state(forTabStatus: status)
             lastPeerState[identifier] = state
+            if Self.isTurnAwaitingDone(previously: false,
+                                       newStatusText: status.statusText) {
+                peersAwaitingDone.insert(identifier)
+            }
             if state == .working {
                 setBusy(true, forPeerIdentifier: identifier)
             }

@@ -2013,6 +2013,82 @@ final class WorkgroupEntryTests: WorkgroupEntryTestBase {
         XCTAssertTrue(try sendClippingsToggle(forConfigID: reviewID).isOn)
     }
 
+    // Auto-request review, driven through the real tab status and port: give
+    // the main session its initial status, enter the workgroup, turn the
+    // toggle on, then report each of `texts` in order. Returns how many
+    // reviews were requested of the review peer.
+    private func reviewsRequested(initial: VT100TabStatusUpdate?,
+                                  thenStatusTexts texts: [String]) throws -> Int {
+        spawner.sessionFactory = { AutoReviewSpyPTYSession(synthetic: false)! }
+        let (wg, mainID, reviewID) = autoToggleWorkgroup()
+        if let initial {
+            leader.screenSetTabStatus(initial)
+        }
+        enterWorkgroup(wg)
+        let main = try XCTUnwrap(liveSession(forConfigID: mainID))
+        let review = try XCTUnwrap(liveSession(forConfigID: reviewID) as? AutoReviewSpyPTYSession)
+        main.autoRequestReviewWhenIdle = true
+        for text in texts {
+            main.screenSetTabStatus(statusTextUpdate(text))
+        }
+        return review.spy_autoRequestCodeReviewCount
+    }
+
+    private func statusTextUpdate(_ text: String) -> VT100TabStatusUpdate {
+        let update = VT100TabStatusUpdate()
+        update.statusPresence = .set
+        update.status = text
+        return update
+    }
+
+    // §17.6: a turn already running when the workgroup is entered requests a
+    // review when it is done, even with no further working status in between.
+    func test_17_6_turnRunningAtEntryRequestsReviewWhenDone() throws {
+        for text in ["working", "background"] {
+            leader = PTYSession(synthetic: false)!
+            spawner = FakeWorkgroupSpawner()
+            XCTAssertEqual(try reviewsRequested(initial: statusTextUpdate(text),
+                                                thenStatusTexts: ["done"]),
+                           1,
+                           "initial=\(text)")
+        }
+    }
+
+    // §17.7: the running turn's working status may expire to idle first, and
+    // dismissing the finished turn doesn't request another review.
+    func test_17_7_turnRunningAtEntryRequestsReviewOnceAcrossIdle() throws {
+        XCTAssertEqual(try reviewsRequested(initial: statusTextUpdate("working"),
+                                            thenStatusTexts: ["idle", "done", "idle"]),
+                       1)
+    }
+
+    // §17.8: without a turn running at entry, a done status is not a turn that
+    // just finished.
+    func test_17_8_noTurnRunningAtEntryRequestsNothing() throws {
+        XCTAssertEqual(try reviewsRequested(initial: nil, thenStatusTexts: ["done"]), 0)
+    }
+
+    func test_17_9_idleAtEntryThenDoneRequestsNothing() throws {
+        XCTAssertEqual(try reviewsRequested(initial: statusTextUpdate("idle"),
+                                            thenStatusTexts: ["done"]), 0)
+    }
+
+    func test_17_10_doneAtEntryThenDoneRequestsNothing() throws {
+        XCTAssertEqual(try reviewsRequested(initial: statusTextUpdate("done"),
+                                            thenStatusTexts: ["idle", "done"]), 0)
+    }
+
+    // §17.11: a bare indicator reads as working for the spinner, but it isn't
+    // a reported turn.
+    func test_17_11_indicatorWithoutTextAtEntryThenDoneRequestsNothing() throws {
+        let indicator = VT100TabStatusUpdate()
+        indicator.indicatorPresence = .set
+        indicator.indicator = iTermSRGBColor(r: 0, g: 0, b: 1)
+        leader.screenSetTabStatus(indicator)
+        XCTAssertEqual(leader.tabStatus?.hasIndicator, true)
+        XCTAssertEqual(try reviewsRequested(initial: nil, thenStatusTexts: ["done"]), 0)
+    }
+
     // MARK: - Test helpers
 
     private func expectedToolbarIsPeerPort(cfg: iTermWorkgroupSessionConfig) -> Bool {
