@@ -11,9 +11,3 @@
 - (void)cancelOperation;
 @end
 
-// Invokes the block on cancellation.
-@interface iTermBlockCanceller: NSObject<iTermCancelable>
-@property (nonatomic, readonly, copy) void (^block)(void);
-- (instancetype)initWithBlock:(void (^)(void))block;
-@end
-
