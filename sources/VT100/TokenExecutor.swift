@@ -847,10 +847,15 @@ private class TokenExecutorImpl {
     // Like addSideEffect but does NOT invalidate reportsMaySkipSync. Use this only
     // for purely outbound report-send side effects, which never mutate state a
     // later report reads.
+    //
+    // Reports are urgent: the program that asked is blocked waiting for the reply,
+    // often with a short timeout (nvim waits 100 ms for DSR). In a background session
+    // the report gate's sync starts a batching period, so a non-urgent reply would
+    // wait out most of a second behind it. Issue 13271.
     func addReportSideEffect(_ task: @escaping TokenExecutorTask) {
         appendSideEffect(task)
         if gDebugLogging.boolValue { DLog("addReportSideEffect()") }
-        sideEffectScheduler.markNeedsUpdate()
+        sideEffectScheduler.markNeedsUpdate(within: Self.urgentSideEffectMaximumDelay)
     }
 
     func addDeferredSideEffect(_ task: @escaping TokenExecutorTask) {

@@ -497,8 +497,19 @@ static BOOL sOSC7DisabledWarningShown;
 // mutation and main-thread data in it.
 - (void)addJoinedSideEffect:(void (^)(id<VT100ScreenDelegate> delegate))sideEffect name:(NSString *)name {
     DLog(@"[side effects] %@ Add joined side effect %@", self.config.sessionGuid, name);
+    [self addJoinedSideEffect:sideEffect name:name urgent:NO];
+}
+
+- (void)addUrgentJoinedSideEffect:(void (^)(id<VT100ScreenDelegate> delegate))sideEffect name:(NSString *)name {
+    DLog(@"[side effects] %@ Add urgent joined side effect %@", self.config.sessionGuid, name);
+    [self addJoinedSideEffect:sideEffect name:name urgent:YES];
+}
+
+- (void)addJoinedSideEffect:(void (^)(id<VT100ScreenDelegate> delegate))sideEffect
+                       name:(NSString *)name
+                     urgent:(BOOL)urgent {
     __weak __typeof(self) weakSelf = self;
-    [self addPausedSideEffect:^(id<VT100ScreenDelegate> delegate, iTermTokenExecutorUnpauser *unpauser) {
+    void (^paused)(id<VT100ScreenDelegate>, iTermTokenExecutorUnpauser *) = ^(id<VT100ScreenDelegate> delegate, iTermTokenExecutorUnpauser *unpauser) {
         __strong __typeof(self) strongSelf = weakSelf;
         DLog(@"[side effects] Begin %@", name);
         if (!strongSelf) {
@@ -519,7 +530,12 @@ static BOOL sOSC7DisabledWarningShown;
             sideEffect(delegate);
             [unpauser unpause];
         }];
-    } name:name];
+    };
+    if (urgent) {
+        [self addUrgentPausedSideEffect:paused name:name];
+    } else {
+        [self addPausedSideEffect:paused name:name];
+    }
 }
 
 // This is run on the main queue.
