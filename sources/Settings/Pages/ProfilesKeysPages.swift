@@ -105,27 +105,32 @@ final class ProfilesModifierKeysPage: SettingsPage {
         let help = LocalizedStringResource("Settings.Profiles.Keys.ExtendedModifiersHelp",
                                               defaultValue: "Some key reporting modes support additional modifiers of Hyper, Meta, and Super. A key mapped to one of them works normally when the current key reporting mode doesn’t support extended modifiers. Refer to the manuals for individual applications to see if they support these modifiers and how to configure them.",
                                               comment: "Help for the settings that make control, command or fn act as Hyper, Meta or Super")
-        func row(_ title: LocalizedStringResource, _ key: ProfileKey<Int>) -> SettingsNode {
-            .row(title, .popup(key, Self.extendedModifiers))
+        // Each row's title is bold while its key is pressed, so it's clear which key it's for.
+        func row(_ title: LocalizedStringResource, _ key: ProfileKey<Int>,
+                 pressed: @escaping (NSEvent.ModifierFlags) -> Bool) -> SettingsNode {
+            .row(title, .popup(key, Self.extendedModifiers).titleBold(whilePressed: pressed))
+        }
+        func both(_ flags: NSEvent.ModifierFlags) -> (NSEvent.ModifierFlags) -> Bool {
+            { $0.contains(flags) }
         }
         return .section(LocalizedStringResource("Settings.Profiles.Keys.OtherModifiers",
                                                 defaultValue: "Other Modifiers",
                                                 comment: "Header of settings that make control, command or fn act as Hyper, Meta or Super"), [
             row(LocalizedStringResource("Settings.Profiles.Keys.LeftControl", defaultValue: "Left Control (⌃) key:",
                                         comment: "Label for what the left control key acts as"),
-                .leftControlKey),
+                .leftControlKey, pressed: both([.control, .leftControl])),
             row(LocalizedStringResource("Settings.Profiles.Keys.RightControl", defaultValue: "Right Control (⌃) key:",
                                         comment: "Label for what the right control key acts as"),
-                .rightControlKey),
+                .rightControlKey, pressed: both([.control, .rightControl])),
             row(LocalizedStringResource("Settings.Profiles.Keys.LeftCommand", defaultValue: "Left Command (⌘) key:",
                                         comment: "Label for what the left command key acts as"),
-                .leftCommandKey),
+                .leftCommandKey, pressed: both([.command, .leftCommand])),
             row(LocalizedStringResource("Settings.Profiles.Keys.RightCommand", defaultValue: "Right Command (⌘) key:",
                                         comment: "Label for what the right command key acts as"),
-                .rightCommandKey),
+                .rightCommandKey, pressed: both([.command, .rightCommand])),
             row(LocalizedStringResource("Settings.Profiles.Keys.Function", defaultValue: "fn key:",
                                         comment: "Label for what the fn key acts as"),
-                .functionKey),
+                .functionKey, pressed: { _ in (NSApp as? iTermApplication)?.it_functionPressed() ?? false }),
         ]).help(help)
     }
 

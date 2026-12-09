@@ -73,6 +73,11 @@ final class SettingsForm {
         items.first { $0.visit.node.setting == setting }?.control
     }
 
+    /// The title of a setting's control, if it has one of its own.
+    func title(for setting: SettingReference) -> NSTextField? {
+        items.first { $0.visit.node.setting == setting }?.title
+    }
+
     /// The control for a node with an identifier (a button) or a synthetic binding.
     func control(forNodeIdentifier identifier: String) -> NSView? {
         items.first {
@@ -107,6 +112,8 @@ final class SettingsFormItem {
     /// Secondary text that goes with the control (a slider's end labels), dimmed when it's
     /// disabled.
     fileprivate var secondaryLabels = [NSTextField]()
+    /// Owns the subscription that makes the title bold while a modifier key is pressed.
+    fileprivate var modifierSubscription: NSObject?
     private(set) var isVisible = true
     private(set) var isEnabled = true
 
@@ -613,6 +620,9 @@ private struct Builder {
             if built.count == 1 {
                 built[0].title = title
                 built[0].hideable = row.view.subviews
+                if let isPressed = built[0].visit.node.titleBoldWhilePressed {
+                    boldTitle(title, of: built[0], whilePressed: isPressed)
+                }
             } else {
                 row.sharedTitle = title
             }
@@ -649,6 +659,9 @@ private struct Builder {
             if built.count == 1 {
                 built[0].title = title
                 built[0].hideable = row.view.subviews
+                if let isPressed = built[0].visit.node.titleBoldWhilePressed {
+                    boldTitle(title, of: built[0], whilePressed: isPressed)
+                }
             } else {
                 row.sharedTitle = title
             }
@@ -1678,6 +1691,22 @@ private struct Builder {
             sliderItem.refresh(in: context)
         }
         return sliderItem
+    }
+
+    /// Makes a row's title bold while its modifier key is pressed.
+    private func boldTitle(_ title: NSTextField, of item: SettingsFormItem,
+                           whilePressed isPressed: @escaping (NSEvent.ModifierFlags) -> Bool) {
+        let regular = title.font ?? .systemFont(ofSize: NSFont.systemFontSize)
+        let bold = NSFontManager.shared.convert(regular, toHaveTrait: .boldFontMask)
+        let update = { [weak title] (flags: NSEvent.ModifierFlags) in
+            title?.font = isPressed(flags) ? bold : regular
+        }
+        update(NSEvent.modifierFlags)
+        let owner = NSObject()
+        iTermFlagsChangedNotification.subscribe(owner) { notification in
+            update(notification.event.modifierFlags)
+        }
+        item.modifierSubscription = owner
     }
 
     /// A right-click on a field holding a stored setting offers to reset it to its default when

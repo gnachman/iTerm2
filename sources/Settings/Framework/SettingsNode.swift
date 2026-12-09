@@ -327,6 +327,9 @@ struct SettingsNode {
     /// An inverted checkbox's name said the way its setting is stored (“Disable printing” for
     /// “Sessions may initiate printing”), for pickers that set the stored value.
     var uninvertedName: SettingsText?
+    /// The control's row title is bold while this says its modifier key is pressed (it's asked
+    /// as modifier keys go down and up), as the classic window shows which key a row is for.
+    var titleBoldWhilePressed: ((NSEvent.ModifierFlags) -> Bool)?
     var alphaAllowed = false
     var keepsSpaceWhenHidden = false
     var excludedFromBulkCopy = false
@@ -846,6 +849,12 @@ extension SettingsNode {
 
     /// What VoiceOver and the setting pickers call the control, if not its title.
     func accessibilityName(_ name: LocalizedStringResource) -> Self { with { $0.accessibilityName = .localized(name) } }
+
+    /// Makes the control's row title bold while `isPressed` says its key is pressed, given the
+    /// modifier flags.
+    func titleBold(whilePressed isPressed: @escaping (NSEvent.ModifierFlags) -> Bool) -> Self {
+        with { $0.titleBoldWhilePressed = isPressed }
+    }
 
     /// An inverted checkbox's name said the way its setting is stored, which the Set Profile
     /// Setting trigger shows (it sets the stored value) and search finds it by.

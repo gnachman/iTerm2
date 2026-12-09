@@ -56,6 +56,29 @@ final class SettingsFormFieldTests: XCTestCase {
         }
     }
 
+    /// The Other Modifiers rows' titles are bold while their keys are pressed, as in the classic
+    /// window.
+    func testModifierRowTitlesAreBoldWhileTheirKeysArePressed() throws {
+        let (window, form) = render(ProfilesModifierKeysPage(), FakeSettingsConditionContext())
+        defer { window.close() }
+        let left = try XCTUnwrap(form.title(for: SettingReference(ProfileKey<Int>.leftControlKey)))
+        let right = try XCTUnwrap(form.title(for: SettingReference(ProfileKey<Int>.rightControlKey)))
+        func isBold(_ label: NSTextField) -> Bool {
+            label.font.map { NSFontManager.shared.traits(of: $0).contains(.boldFontMask) } ?? false
+        }
+        func press(_ flags: NSEvent.ModifierFlags) throws {
+            let event = try XCTUnwrap(NSEvent.keyEvent(with: .flagsChanged, location: .zero, modifierFlags: flags,
+                                                       timestamp: 0, windowNumber: 0, context: nil, characters: "",
+                                                       charactersIgnoringModifiers: "", isARepeat: false, keyCode: 59))
+            iTermFlagsChangedNotification.notification(event: event).post()
+        }
+        try press([.control, .leftControl])
+        XCTAssertTrue(isBold(left))
+        XCTAssertFalse(isBold(right))
+        try press([])
+        XCTAssertFalse(isBold(left))
+    }
+
     /// A text field's context menu offers to reset it to its default when it holds something
     /// else, as the classic window's does, and choosing that stores the default.
     func testContextMenuResetsToTheDefault() throws {
