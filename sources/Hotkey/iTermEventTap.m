@@ -36,6 +36,35 @@ BOOL iTermEventTapInstallsListenOnly(iTermEventTapMode mode, BOOL hasListenEvent
     return mode == iTermEventTapModeListenOnly && hasListenEventAccess;
 }
 
+BOOL iTermEventTapShouldReplaceInstalledTap(iTermEventTapMode mode,
+                                            BOOL installedListenOnly,
+                                            BOOL hasListenEventAccess) {
+    switch (mode) {
+        case iTermEventTapModeOff:
+            return YES;
+        case iTermEventTapModeFilter:
+            // A listen-only tap can't do a filtering tap's job.
+            return installedListenOnly;
+        case iTermEventTapModeListenOnly:
+            // An installed listen-only tap stays even if the permission check now fails. Once the
+            // app has been replaced on disk, tccd refuses every check from the running process, but
+            // the existing tap may still work, and a new one couldn't be created. Upgrading a
+            // filtering tap to listen-only is worth it only when listen-only is permitted.
+            return !installedListenOnly && hasListenEventAccess;
+    }
+    return YES;
+}
+
+BOOL iTermEventTapShouldAttemptFilteringTap(BOOL previousAttemptFailed,
+                                            BOOL hasAccessibilityAccess,
+                                            BOOL delegateModifiesEvents) {
+    // A listen-only tap can't serve a delegate that modifies events, so attempt the filtering tap
+    // regardless: if it fails, the listen-only tap is dropped and the delegate's owner sees its
+    // taps aren't working. Otherwise retrying after a failure is pointless until Accessibility is
+    // granted.
+    return delegateModifiesEvents || !previousAttemptFailed || hasAccessibilityAccess;
+}
+
 // Filtering taps run on this thread rather than the main thread. The system holds every matching
 // event until the callback returns, so a busy main thread would otherwise stall typing in every
 // app. See issue 12645.
@@ -85,6 +114,8 @@ static void iTermEventTapPerformOnMainThreadAndWait(void (^block)(void)) {
 }
 
 @interface iTermEventTap ()
+// Whether a tap is installed and it's listen-only.
+@property (nonatomic, readonly) BOOL installedListenOnly;
 - (BOOL)startEventTapListenOnly:(BOOL)listenOnly;
 - (void)filterThreadWillDeferDelivery;
 - (void)notifyObserversOfEventFromInactiveApp:(CGEventRef)event type:(CGEventType)type;
@@ -99,6 +130,9 @@ static void iTermEventTapPerformOnMainThreadAndWait(void (^block)(void)) {
     // Whether the installed tap is listen-only (on the main thread) rather than filtering (on the
     // filter thread). Only meaningful while enabled.
     BOOL _installedListenOnly;
+    // Set when a filtering tap couldn't be created and the listen-only tap was kept in its place.
+    // Only meaningful while a listen-only tap is installed.
+    BOOL _filteringTapCreationFailed;
     CGEventMask _types;
     NSMutableArray<iTermWeakBox<id<iTermEventTapObserver>> *> *_weakObservers;
 }
@@ -177,19 +211,92 @@ static void iTermEventTapPerformOnMainThreadAndWait(void (^block)(void)) {
 - (void)setMode:(iTermEventTapMode)mode {
     DLog(@"iTermEventTap setMode:%@ (currently enabled=%@ mode=%@)\n%@",
          @(mode), @(self.isEnabled), @(_installedListenOnly), [NSThread callStackSymbols]);
-    const BOOL listenOnly = iTermEventTapInstallsListenOnly(mode, CGPreflightListenEventAccess());
-    // Keep a tap that is already the right kind. Rebuilding it leaves a gap where events are
-    // missed, and without Input Monitoring both modes get the same filtering tap.
-    if (self.isEnabled && (mode == iTermEventTapModeOff || listenOnly != _installedListenOnly)) {
+    const BOOL hasListenEventAccess = CGPreflightListenEventAccess();
+    // Keep a tap that can serve the mode. Rebuilding it leaves a gap where events are missed, and
+    // a change in the permission check alone is no reason to rebuild (see
+    // iTermEventTapShouldReplaceInstalledTap).
+    if (self.isEnabled &&
+        !iTermEventTapShouldReplaceInstalledTap(mode, _installedListenOnly, hasListenEventAccess)) {
+        return;
+    }
+    if (mode == iTermEventTapModeOff) {
+        if (self.isEnabled) {
+            [self stopEventTap];
+        }
+        return;
+    }
+    const BOOL listenOnly = iTermEventTapInstallsListenOnly(mode, hasListenEventAccess);
+    if (self.isEnabled && _installedListenOnly) {
+        // A process replaced on disk is refused Accessibility until relaunch. Nothing announces a
+        // grant, so check, but only when the answer matters.
+        const BOOL delegateModifiesEvents = self.remappingDelegateModifiesEvents;
+        const BOOL accessibilityMatters = _filteringTapCreationFailed && !delegateModifiesEvents;
+        const BOOL hasAccessibilityAccess =
+            accessibilityMatters && [[iTermPermissionsHelper accessibility] status];
+        if (!iTermEventTapShouldAttemptFilteringTap(_filteringTapCreationFailed,
+                                                    hasAccessibilityAccess,
+                                                    delegateModifiesEvents)) {
+            DLog(@"Not retrying the filtering event tap without Accessibility permission");
+            return;
+        }
+        [self replaceListenOnlyEventTapWithFilteringTap];
+        return;
+    }
+    // The only other replacement is a filtering tap becoming listen-only, which happens when Input
+    // Monitoring is granted, so creating the new tap is expected to succeed. Stop the old one first:
+    // it runs on the filter thread and could report events the new tap also reports.
+    if (self.isEnabled) {
         [self stopEventTap];
     }
-    if (mode != iTermEventTapModeOff && !self.isEnabled) {
-        [self startEventTapListenOnly:listenOnly];
+    if (![self startEventTapListenOnly:listenOnly]) {
+        [[iTermPermissionsHelper accessibility] request];
+    }
+}
+
+// Creates the filtering tap before removing the listen-only one, and keeps the listen-only tap if
+// creation fails. That happens when tccd refuses the process, as it does once the app has been
+// replaced on disk: a permission prompt can't help then, and losing the tap would break the hotkey
+// until iTerm2 is relaunched. See issue 12645.
+//
+// The two taps can't both report an event: the listen-only tap's source is on the main run loop,
+// which can't service it before it's removed below.
+- (void)replaceListenOnlyEventTapWithFilteringTap {
+    CFMachPortRef oldMachPort = _machPort;
+    CFRunLoopSourceRef oldEventSource = _eventSource;
+    CFRunLoopRef oldRunLoop = _runLoop;
+    _machPort = NULL;
+    _eventSource = NULL;
+    _runLoop = NULL;
+
+    const BOOL started = [self startEventTapListenOnly:NO];
+    // A listen-only tap can stand in for observers, which hear about events a little later than
+    // a filtering tap would tell them. It can't rewrite events, so it's no use to a delegate that
+    // does: drop it, so the remapper sees its taps aren't working and remaps in the app.
+    if (!started && !self.remappingDelegateModifiesEvents) {
+        RLog(@"Could not create a filtering event tap. Keeping the listen-only tap.");
+        AppendPinnedDebugLogMessage(@"EventTap", @"Keeping listen-only event tap after failing to create a filtering one");
+        _machPort = oldMachPort;
+        _eventSource = oldEventSource;
+        _runLoop = oldRunLoop;
+        _installedListenOnly = YES;
+        _filteringTapCreationFailed = YES;
+        return;
+    }
+    CFRunLoopRemoveSource(oldRunLoop, oldEventSource, kCFRunLoopCommonModes);
+    CFRelease(oldEventSource);
+    CFMachPortInvalidate(oldMachPort);
+    CFRelease(oldMachPort);
+    if (!started) {
+        [[iTermPermissionsHelper accessibility] request];
     }
 }
 
 - (BOOL)isEnabled {
     return _machPort != NULL;
+}
+
+- (BOOL)installedListenOnly {
+    return self.isEnabled && _installedListenOnly;
 }
 
 #pragma mark - Private
@@ -378,6 +485,7 @@ static CGEventRef iTermEventTapCallback(CGEventTapProxy proxy,
     CFRelease(_eventSource);
     _eventSource = NULL;
     _runLoop = NULL;
+    _filteringTapCreationFailed = NO;
 
     // Switch off the event taps.
     CFMachPortInvalidate(_machPort);
@@ -403,7 +511,6 @@ static CGEventRef iTermEventTapCallback(CGEventTapProxy proxy,
     if (!_machPort) {
         RLog(@"CGEventTapCreate failed");
         AppendPinnedDebugLogMessage(@"EventTap", @"CGEventTapCreate failed");
-        [[iTermPermissionsHelper accessibility] request];
         goto error;
     }
 
@@ -421,6 +528,7 @@ static CGEventRef iTermEventTapCallback(CGEventTapProxy proxy,
     // A listen-only tap can't delay anyone, so its observers run on the main thread as before.
     _runLoop = listenOnly ? CFRunLoopGetMain() : iTermEventTapFilterRunLoop();
     _installedListenOnly = listenOnly;
+    _filteringTapCreationFailed = NO;
     CFRunLoopAddSource(_runLoop,
                        _eventSource,
                        kCFRunLoopCommonModes);
@@ -447,7 +555,15 @@ error:
 @end
 
 @implementation iTermFlagsChangedEventTap {
+    // Decides whether to inject while a filtering tap is installed, which reports each event before
+    // the app receives it (or defers the report in a way the ledger tracks).
     iTermFlagsChangedLedger *_ledger;
+    // While a listen-only tap is installed its reports and the app's receipts can come in any order
+    // and the tap may be dead, so the ledger's counting doesn't work. Instead the tap records what
+    // it reported, the app injects what the tap hasn't reported and records that, and the tap drops
+    // later reports of injected events. Main thread only.
+    iTermRecentEventLog *_reportedEvents;
+    iTermRecentEventLog *_injectedEvents;
 }
 
 + (instancetype)sharedInstanceCreatingIfNeeded:(BOOL)createIfNeeded {
@@ -471,6 +587,8 @@ error:
     self = [super initWithEventTypes:CGEventMaskBit(kCGEventFlagsChanged)];
     if (self) {
         _ledger = [[iTermFlagsChangedLedger alloc] init];
+        _reportedEvents = [[iTermRecentEventLog alloc] initWithCapacity:16];
+        _injectedEvents = [[iTermRecentEventLog alloc] initWithCapacity:16];
         self.remappingDelegate = self;
         __weak __typeof(self) weakSelf = self;
         [iTermFlagsChangedNotification subscribe:self block:^(iTermFlagsChangedNotification * _Nonnull notification) {
@@ -489,16 +607,45 @@ error:
 }
 
 - (void)flagsDidChange:(iTermFlagsChangedNotification *)notification {
+    CGEventRef event = notification.event.CGEvent;
+    if (self.installedListenOnly) {
+        if (event && ![_reportedEvents containsEvent:event]) {
+            DLog(@"Injecting flagsChanged event %@ the listen-only tap hasn't reported", notification.event);
+            [_injectedEvents recordEvent:event];
+            [super handleEvent:event ofType:kCGEventFlagsChanged];
+        } else {
+            DLog(@"NOT injecting flagsChanged event the listen-only tap already reported");
+        }
+        return;
+    }
     const NSInteger count = _ledger.deliveryCount;
-    if ([_ledger appReceivedEventShouldInject]) {
+    // Consult the ledger even when not injecting so it starts counting afresh.
+    const BOOL ledgerSaysInject = [_ledger appReceivedEventShouldInject];
+    // A listen-only tap replaced by this filtering tap may have reported the event before the app
+    // received it, and the new tap's ledger started from zero.
+    const BOOL reportedByListenOnlyTap = event && [_reportedEvents containsEvent:event];
+    if (ledgerSaysInject && !reportedByListenOnlyTap) {
         DLog(@"Injecting flagsChanged event %@ because the tap didn't report it", notification.event);
-        [super handleEvent:notification.event.CGEvent ofType:kCGEventFlagsChanged];
+        [super handleEvent:event ofType:kCGEventFlagsChanged];
+    } else if (reportedByListenOnlyTap) {
+        DLog(@"NOT injecting flagsChanged event the previous listen-only tap reported");
     } else {
         DLog(@"NOT injecting flagsChanged event. count was %@", @(count));
     }
 }
 
 - (CGEventRef)handleEvent:(CGEventRef)originalEvent ofType:(CGEventType)type {
+    if (self.installedListenOnly) {
+        // Reporting an event the app already injected would make observers hear it twice, which can
+        // look like a double tap. Injecting rather than waiting for the tap keeps observers working
+        // if the tap has silently stopped, as it may once the app is replaced on disk.
+        if ([_injectedEvents containsEvent:originalEvent]) {
+            DLog(@"Dropping the listen-only tap's report of an already-injected flagsChanged event");
+            return originalEvent;
+        }
+        [_reportedEvents recordEvent:originalEvent];
+        return [super handleEvent:originalEvent ofType:type];
+    }
     [_ledger eventTapDidDeliverEvent];
     DLog(@"Incr count to %@", @(_ledger.deliveryCount));
     return [super handleEvent:originalEvent ofType:type];

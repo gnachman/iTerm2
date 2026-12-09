@@ -266,6 +266,14 @@ Improvements:
   to fit is shortened rather than hidden.
 
 Bug Fixes:
+- If iTerm2 was updated while an older copy kept
+  running, the hotkey could stop working after
+  you switched to iTerm2, and iTerm2 asked for
+  Accessibility permission again. It now keeps
+  using the hotkey’s existing keyboard monitor
+  and no longer asks. Relaunch iTerm2 after an
+  update to be sure everything works. Issue
+  12645.
 - Detaching from tmux integration could
   occasionally crash the tmux server, ending
   all of its sessions. This affected tmux 3.6

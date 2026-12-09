@@ -22,6 +22,19 @@ iTermEventTapMode iTermEventTapModeFor(BOOL allowed,
 // Input Monitoring permission; without it a filtering tap is installed instead. Exposed for testing.
 BOOL iTermEventTapInstallsListenOnly(iTermEventTapMode mode, BOOL hasListenEventAccess);
 
+// Whether an installed tap (listen-only or filtering) must be torn down to serve `mode`. Losing
+// Input Monitoring permission doesn't by itself replace a listen-only tap. Exposed for testing.
+BOOL iTermEventTapShouldReplaceInstalledTap(iTermEventTapMode mode,
+                                            BOOL installedListenOnly,
+                                            BOOL hasListenEventAccess);
+
+// Whether to try replacing a listen-only tap with a filtering one. After a failed attempt, only a
+// delegate that modifies events (which a listen-only tap can't serve) or an Accessibility grant
+// warrants another. Exposed for testing.
+BOOL iTermEventTapShouldAttemptFilteringTap(BOOL previousAttemptFailed,
+                                            BOOL hasAccessibilityAccess,
+                                            BOOL delegateModifiesEvents);
+
 @protocol iTermEventTapRemappingDelegate<NSObject>
 
 // Called on every keypress when the event tap is enabled and iTerm2 is active. While iTerm2 is
