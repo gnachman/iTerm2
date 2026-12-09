@@ -56,6 +56,12 @@ class KittyImageController: NSObject {
         static func allocateSequence() -> Int {
             return autoincrement.allocate()
         }
+        // Identifies this image's record in saved state, across launches. Unlike uniqueId, it is
+        // restored with the image.
+        var persistentId = UUID().uuidString
+        // The generation of this image's record in saved state. The image's pixels, id and number
+        // never change once it is stored, so the record is written once and reused by later saves.
+        var encodingGeneration = iTermGenerationNext()
         var metadata: KittyImageCommand.ImageTransmission
         var rawData: Data?
         var decompressedData: Data?
@@ -471,6 +477,19 @@ class KittyImageController: NSObject {
     }
     // The number of placements examined while resolving the positions of relative placements.
     private(set) var parentResolutionWork = 0
+    // The number of times an image's pixels were serialized for saved state.
+    private(set) var imageRecordSerializationCount = 0
+    // The persistent ids of stored images whose pixels could not be serialized for saved state.
+    // They are left out of later saves, which would otherwise try again every time because no
+    // record was written for them.
+    private var unserializableImageIds = Set<String>()
+    // Test-only: makes serializing the pixels of each image whose id it returns true for fail.
+    // It is nil in production and nothing sets it from a command.
+    var imageSerializationFailsForTesting: ((UInt32) -> Bool)?
+    // Test-only: when set, replaces the value that saving is told for whether images with ids
+    // and no saved placement are kept. It is nil in production and nothing sets it from a
+    // command.
+    var keepsUnplacedImagesWithIdsForTesting: Bool?
     // The number of images in the store.
     var storedImageCount: Int {
         return _images.keys.count
@@ -4465,6 +4484,594 @@ class KittyImageController: NSObject {
         }
         cachedDraws = result
         return result
+    }
+}
+
+// MARK: - Saving and restoring
+
+// The images and placements are saved with a session's contents, so they survive a relaunch.
+// Positions are saved relative to the first line of the saved contents, as the interval tree's
+// are. Each image's pixels go in a record of their own whose generation never changes, so a save
+// writes them only once. Not saved: placements that a fold or porthole holds, a chunked
+// transmission in progress, and the record of images whose new transmission has started.
+extension KittyImageController {
+    private enum RestorationKey {
+        static let graphics = "Kitty Graphics"
+        static let primary = "Primary"
+        static let alternate = "Alternate"
+
+        static let version = "Version"
+        static let imageOrder = "Image Order"
+        static let images = "Images"
+        static let imageWrapper = "Image"
+        static let placements = "Placements"
+        static let nextRefId = "Next Ref ID"
+        static let nextIdlessImageKey = "Next Idless Image Key"
+        static let lastIdlessImageKey = "Last Idless Image Key"
+        static let hiddenScreenTop = "Hidden Screen Top"
+
+        // Image order entries
+        static let persistentId = "Persistent ID"
+        static let storeKey = "Key"
+
+        // Image records
+        static let generation = "Generation"
+        static let identifier = "Identifier"
+        static let imageNumber = "Number"
+        static let pixelWidth = "Pixel Width"
+        static let pixelHeight = "Pixel Height"
+        static let width = "Width"
+        static let height = "Height"
+        static let pixels = "Pixels"
+        static let colorSpaceName = "Color Space Name"
+        static let colorSpaceICC = "Color Space ICC"
+        static let indices = "Indices"
+        static let indicesHaveAlpha = "Indices Have Alpha"
+
+        // Placements
+        static let refId = "Ref ID"
+        static let imagePersistentId = "Image"
+        static let placementId = "Placement ID"
+        static let originX = "Origin X"
+        static let originY = "Origin Y"
+        static let parentRefId = "Parent Ref ID"
+        static let displacementX = "Displacement X"
+        static let displacementY = "Displacement Y"
+        static let cursorX = "Cursor X"
+        static let cursorY = "Cursor Y"
+        static let offsetX = "Offset X"
+        static let offsetY = "Offset Y"
+        static let sourceRect = "Source Rect"
+        static let rows = "Rows"
+        static let columns = "Columns"
+        static let zIndex = "Z"
+        static let virtual = "Virtual"
+        static let rowsClippedAtScreenTop = "Rows Clipped At Screen Top"
+    }
+
+    private static let restorationVersion = 1
+
+    // Saves the images and placements of both screens' stores under the contents' encoder.
+    // `lineOffset` is the absolute line number of the first line of the saved contents. A screen
+    // with no images saves nothing. `alternate` is nil when there is no alternate screen.
+    // `keepsUnplacedImagesWithIds` says whether to save images that have an id but no saved
+    // placement. Only a program that knows the id can place such an image again, so they are
+    // worth saving only when the restored session may reattach to the running job.
+    @objc(encodeGraphicsWithEncoder:primary:alternate:lineOffset:keepsUnplacedImagesWithIds:)
+    static func encodeGraphics(encoder: iTermEncoderAdapter,
+                               primary: KittyImageController,
+                               alternate: KittyImageController?,
+                               lineOffset: Int64,
+                               keepsUnplacedImagesWithIds: Bool) {
+        let stores = [(RestorationKey.primary, primary), (RestorationKey.alternate, alternate)].compactMap { key, store in
+            store.map { (key, $0) }
+        }.filter { !$0.1._images.keys.isEmpty }
+        guard !stores.isEmpty else {
+            return
+        }
+        encoder.encodeDictionary(withKey: RestorationKey.graphics,
+                                 generation: iTermGenerationAlwaysEncode) { subencoder in
+            for (key, store) in stores {
+                subencoder.encodeDictionary(withKey: key,
+                                            generation: iTermGenerationAlwaysEncode) { storeEncoder in
+                    store.encode(with: storeEncoder,
+                                 lineOffset: lineOffset,
+                                 keepsUnplacedImagesWithIds: store.keepsUnplacedImagesWithIdsForTesting ?? keepsUnplacedImagesWithIds)
+                    return true
+                }
+            }
+            return true
+        }
+    }
+
+    // Restores what encodeGraphics(encoder:primary:alternate:lineOffset:) saved. `contents` is the
+    // dictionary of the session's contents. `lineOffset` is the absolute line number that the
+    // first line of the restored contents has.
+    @objc(restoreGraphicsFromContents:primary:alternate:lineOffset:)
+    static func restoreGraphics(contents: NSDictionary,
+                                primary: KittyImageController,
+                                alternate: KittyImageController,
+                                lineOffset: Int64) {
+        guard let graphics = contents[RestorationKey.graphics] as? [String: Any] else {
+            return
+        }
+        if let dict = graphics[RestorationKey.primary] as? [String: Any] {
+            primary.restore(from: dict, lineOffset: lineOffset)
+        }
+        if let dict = graphics[RestorationKey.alternate] as? [String: Any] {
+            alternate.restore(from: dict, lineOffset: lineOffset)
+        }
+    }
+
+    // Whether the parents of `placement` can be followed to an absolute or a virtual placement in
+    // `placements` within the depth limit, as resolvedOrigin(of:cellSize:) follows them.
+    private static func parentsResolve(of placement: Placement, among placements: [Int: Placement]) -> Bool {
+        var current = placement
+        var steps = 0
+        while let parentRefId = current.parentRefId {
+            guard steps < parentDepthLimit, let parent = placements[parentRefId] else {
+                return false
+            }
+            steps += 1
+            current = parent
+        }
+        return true
+    }
+
+    private func encode(with encoder: iTermEncoderAdapter,
+                        lineOffset: Int64,
+                        keepsUnplacedImagesWithIds: Bool) {
+        let cellSize = usableCellSize
+        // A non-virtual placement whose own rows are above the saved contents would be removed
+        // as scrolled out as soon as it was restored.
+        let placementsInSavedContents = placementsInCreationOrder.filter { placement in
+            guard !placement.virtual, let cellSize else {
+                return true
+            }
+            return Self.ownBottomRow(of: placement, cellSize: cellSize) >= lineOffset
+        }
+        // Forget images that have left the store.
+        if !unserializableImageIds.isEmpty {
+            unserializableImageIds.formIntersection(_images.map { $0.1.persistentId })
+        }
+
+        // The images' records are written first, because serializing an image can fail, and
+        // then the placements of that image and those relative to them are left out too. Images
+        // left out only because of that keep their records, which restore ignores because they
+        // are not in the image order.
+        let attempted = savedPlacementsAndImages(placementsInSavedContents: placementsInSavedContents,
+                                                 keepsUnplacedImagesWithIds: keepsUnplacedImagesWithIds)
+        let unserializableCountBefore = unserializableImageIds.count
+        encoder.encodeArray(withKey: RestorationKey.images,
+                            identifiers: attempted.images.map(\.image.persistentId),
+                            generation: iTermGenerationAlwaysEncode) { imageEncoder, i, _, _ in
+            let image = attempted.images[i].image
+            // Runs only when the record's generation differs from the saved one, so the pixels
+            // are serialized once per image.
+            return imageEncoder.encodeDictionary(withKey: RestorationKey.imageWrapper,
+                                                 generation: image.encodingGeneration) { recordEncoder in
+                imageRecordSerializationCount += 1
+                guard imageSerializationFailsForTesting?(image.metadata.identifier) != true,
+                      let record = Self.restorableRecord(of: image) else {
+                    RLog("Kitty image \(image.metadata.identifier) could not be serialized. It will not be saved.")
+                    unserializableImageIds.insert(image.persistentId)
+                    return false
+                }
+                recordEncoder.merge(record)
+                return true
+            }
+        }
+        let (savedPlacements, savedImages) = if unserializableImageIds.count == unserializableCountBefore {
+            attempted
+        } else {
+            savedPlacementsAndImages(placementsInSavedContents: placementsInSavedContents,
+                                     keepsUnplacedImagesWithIds: keepsUnplacedImagesWithIds)
+        }
+
+        var state: [String: Any] = [
+            RestorationKey.version: Self.restorationVersion,
+            // The order the images were first transmitted in, which decides the drawing order of
+            // placements with the same z-index. It is not in the images' records because those
+            // are written once and sequence numbers are not comparable across launches.
+            RestorationKey.imageOrder: savedImages.map { entry in
+                [RestorationKey.persistentId: entry.image.persistentId,
+                 RestorationKey.storeKey: NSNumber(value: entry.key)]
+            },
+            RestorationKey.placements: savedPlacements.map { placement in
+                Self.restorableDictionary(of: placement, lineOffset: lineOffset)
+            },
+            RestorationKey.nextRefId: nextRefId,
+            RestorationKey.nextIdlessImageKey: NSNumber(value: nextIdlessImageKey),
+        ]
+        if let lastIdlessImageKey {
+            state[RestorationKey.lastIdlessImageKey] = NSNumber(value: lastIdlessImageKey)
+        }
+        if let hiddenScreenTop {
+            state[RestorationKey.hiddenScreenTop] = NSNumber(value: hiddenScreenTop - lineOffset)
+        }
+        encoder.merge(state)
+    }
+
+    // The placements and images to save, in creation order and transmission order. Images that
+    // have no pixels or could not be serialized are not saved, and neither are their placements.
+    // A relative placement whose parents cannot be followed to a saved absolute or virtual
+    // placement would be removed, and its image freed, the first time the restored store draws,
+    // so it is not saved either. An image with no id can be displayed again only through its
+    // placements, and one with an id only through its placements or a program that knows its id.
+    private func savedPlacementsAndImages(placementsInSavedContents: [Placement],
+                                          keepsUnplacedImagesWithIds: Bool) -> (placements: [Placement], images: [(key: UInt64, image: Image)]) {
+        let storable = _images.compactMap { key, image -> (key: UInt64, image: Image)? in
+            guard image.image.value != nil, !unserializableImageIds.contains(image.persistentId) else {
+                return nil
+            }
+            return (key, image)
+        }
+        let storableIds = Set(storable.map(\.image.uniqueId))
+        let candidates = Dictionary(uniqueKeysWithValues: placementsInSavedContents.filter {
+            storableIds.contains($0.image.uniqueId)
+        }.map { ($0.refId, $0) })
+        let placements = placementsInSavedContents.filter {
+            candidates[$0.refId] != nil && Self.parentsResolve(of: $0, among: candidates)
+        }
+        let placedImages = Set(placements.map(\.image.uniqueId))
+        let images = storable.filter { entry in
+            placedImages.contains(entry.image.uniqueId) || (keepsUnplacedImagesWithIds && entry.image.metadata.identifier != 0)
+        }.sorted { $0.image.sequence < $1.image.sequence }
+        return (placements, images)
+    }
+
+    // Replaces this store's images and placements with saved ones.
+    private func restore(from dict: [String: Any], lineOffset: Int64) {
+        guard (dict[RestorationKey.version] as? NSNumber)?.intValue == Self.restorationVersion else {
+            RLog("Not restoring kitty images: unknown version \(String(describing: dict[RestorationKey.version]))")
+            return
+        }
+        clear()
+
+        var records = [String: [String: Any]]()
+        for case let wrapper as [String: Any] in dict[RestorationKey.images] as? [Any] ?? [] {
+            guard let record = wrapper[RestorationKey.imageWrapper] as? [String: Any],
+                  let persistentId = record[RestorationKey.persistentId] as? String else {
+                continue
+            }
+            records[persistentId] = record
+        }
+
+        // Image persistent id -> unique id of the restored image.
+        var restoredImages = [String: UUID]()
+        var maximumIdlessKey: UInt64?
+        for case let entry as [String: Any] in dict[RestorationKey.imageOrder] as? [Any] ?? [] {
+            guard let persistentId = entry[RestorationKey.persistentId] as? String,
+                  let key = (entry[RestorationKey.storeKey] as? NSNumber)?.uint64Value,
+                  let record = records[persistentId],
+                  let image = restoredImage(from: record, persistentId: persistentId) else {
+                continue
+            }
+            // An image with an id is stored under its id; the others under keys of their own.
+            if image.metadata.identifier != 0 {
+                guard key == UInt64(image.metadata.identifier) else {
+                    continue
+                }
+            } else {
+                guard key > UInt64(UInt32.max) else {
+                    continue
+                }
+                maximumIdlessKey = max(maximumIdlessKey ?? key, key)
+            }
+            _ = handleEvictions(storeImage(image, key: key))
+            restoredImages[persistentId] = image.uniqueId
+        }
+
+        let storedImagesByUniqueId = Dictionary(_images.map { ($0.1.uniqueId, $0.1) },
+                                                uniquingKeysWith: { first, _ in first })
+        let cellSize = usableCellSize
+        var loaded = [Placement]()
+        var loadedRefIds = [Int: Placement]()
+        for case let placementDict as [String: Any] in dict[RestorationKey.placements] as? [Any] ?? [] {
+            guard let persistentId = placementDict[RestorationKey.imagePersistentId] as? String,
+                  let uniqueId = restoredImages[persistentId],
+                  let image = storedImagesByUniqueId[uniqueId],
+                  let placement = Self.restoredPlacement(from: placementDict,
+                                                         image: image,
+                                                         lineOffset: lineOffset),
+                  loadedRefIds[placement.refId] == nil else {
+                continue
+            }
+            loaded.append(placement)
+            loadedRefIds[placement.refId] = placement
+        }
+        // A placement relative to one that could not be restored, such as one whose image could
+        // not be loaded, could not be drawn. As draws() would, remove it and free its image if
+        // that leaves the image with no placements, whether or not it has an id.
+        var imagesOfUnresolvable = Set<UUID>()
+        var maximumRefId = 0
+        for var placement in loaded {
+            guard Self.parentsResolve(of: placement, among: loadedRefIds) else {
+                DLog("Not restoring kitty placement \(placement.refId): its parents were not restored")
+                imagesOfUnresolvable.insert(placement.image.uniqueId)
+                continue
+            }
+            if let cellSize {
+                placement.pixelOffset = Placement.clampedOffset(placement.pixelOffset, cellSize: cellSize)
+            }
+            // Without a cell size the lowest prunable row is a guess, but draws() sets it again
+            // when it next builds the draws, and cellSizeDidChange() clamps the offsets once the
+            // cell size is known.
+            store(placement, cellSize: cellSize ?? NSSize(width: 1, height: 1))
+            maximumRefId = max(maximumRefId, placement.refId)
+        }
+        removeImagesWithoutPlacements(imagesOfUnresolvable)
+
+        nextRefId = max((dict[RestorationKey.nextRefId] as? NSNumber)?.intValue ?? 1, maximumRefId + 1)
+        let savedNextIdlessKey = (dict[RestorationKey.nextIdlessImageKey] as? NSNumber)?.uint64Value ?? 0
+        nextIdlessImageKey = max(nextIdlessImageKey,
+                                 savedNextIdlessKey,
+                                 maximumIdlessKey.map { $0 + 1 } ?? 0)
+        if let key = (dict[RestorationKey.lastIdlessImageKey] as? NSNumber)?.uint64Value,
+           _images.peek(key) != nil {
+            lastIdlessImageKey = key
+        }
+        if let top = (dict[RestorationKey.hiddenScreenTop] as? NSNumber)?.int64Value {
+            hiddenScreenTop = top + lineOffset
+        }
+        RLog("Restored \(_images.keys.count) kitty images and \(placements.count) placements")
+        if !placements.isEmpty {
+            delegate?.kittyImageControllerPlacementsDidChange()
+        }
+    }
+
+    // MARK: Images
+
+    private static func restorableRecord(of image: Image) -> [String: Any]? {
+        var record: [String: Any] = [
+            RestorationKey.persistentId: image.persistentId,
+            // The delta encoder doesn't give a record's generation back, so it is kept in the
+            // record to be adopted when the image is restored.
+            RestorationKey.generation: image.encodingGeneration,
+            RestorationKey.identifier: NSNumber(value: image.metadata.identifier),
+            RestorationKey.imageNumber: NSNumber(value: image.metadata.imageNumber),
+        ]
+        if let indexed = image.indexed {
+            // The colors come from the palette when the image is restored, as they would if the
+            // palette changed.
+            guard let compressed = Self.compressed(indexed.indices) else {
+                return nil
+            }
+            record[RestorationKey.indices] = compressed
+            record[RestorationKey.pixelWidth] = NSNumber(value: indexed.width)
+            record[RestorationKey.pixelHeight] = NSNumber(value: indexed.height)
+            record[RestorationKey.indicesHaveAlpha] = indexed.hasAlpha
+            return record
+        }
+        guard let bitmap = image.image.value,
+              let bitmapRecord = Self.restorableRecord(of: bitmap) else {
+            return nil
+        }
+        record.merge(bitmapRecord) { _, new in new }
+        return record
+    }
+
+    // The first frame's pixels as premultiplied RGBA in the image's own color space, compressed.
+    // Animation is not supported, so only the first frame is drawn.
+    private static func restorableRecord(of bitmap: iTermImage) -> [String: Any]? {
+        guard let nsimage = bitmap.images.firstObject as? NSImage,
+              let cgImage = nsimage.cgImage(forProposedRect: nil, context: nil, hints: nil) else {
+            return nil
+        }
+        let width = cgImage.width
+        let height = cgImage.height
+        guard width > 0, height > 0 else {
+            return nil
+        }
+        let colorSpace: CGColorSpace
+        if let space = cgImage.colorSpace, space.model == .rgb {
+            colorSpace = space
+        } else {
+            colorSpace = CGColorSpace(name: CGColorSpace.sRGB)!
+        }
+        let bytesPerRow = width * 4
+        var pixels = Data(count: bytesPerRow * height)
+        let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
+            guard let context = CGContext(data: buffer.baseAddress,
+                                          width: width,
+                                          height: height,
+                                          bitsPerComponent: 8,
+                                          bytesPerRow: bytesPerRow,
+                                          space: colorSpace,
+                                          bitmapInfo: Self.restoredBitmapInfo.rawValue) else {
+                return false
+            }
+            context.setBlendMode(.copy)
+            context.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
+        }
+        guard drawn, let compressed = Self.compressed(pixels) else {
+            return nil
+        }
+        var record: [String: Any] = [
+            RestorationKey.pixels: compressed,
+            RestorationKey.pixelWidth: width,
+            RestorationKey.pixelHeight: height,
+            RestorationKey.width: Double(bitmap.scaledSize.width),
+            RestorationKey.height: Double(bitmap.scaledSize.height),
+        ]
+        if let name = colorSpace.name {
+            record[RestorationKey.colorSpaceName] = name as String
+        } else if let icc = colorSpace.copyICCData() {
+            record[RestorationKey.colorSpaceICC] = icc as Data
+        }
+        return record
+    }
+
+    private static let restoredBitmapInfo = CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue)
+
+    private func restoredImage(from record: [String: Any], persistentId: String) -> Image? {
+        guard let identifier = (record[RestorationKey.identifier] as? NSNumber)?.uint32Value,
+              let imageNumber = (record[RestorationKey.imageNumber] as? NSNumber)?.uint32Value,
+              let pixelWidth = (record[RestorationKey.pixelWidth] as? NSNumber)?.intValue,
+              let pixelHeight = (record[RestorationKey.pixelHeight] as? NSNumber)?.intValue,
+              pixelWidth > 0, pixelHeight > 0,
+              case let (pixelCount, overflow) = pixelWidth.multipliedReportingOverflow(by: pixelHeight),
+              !overflow, pixelCount <= maximumDataSize else {
+            return nil
+        }
+        let bitmap: iTermImage?
+        var indexed: IndexedPixels?
+        if let compressedIndices = record[RestorationKey.indices] as? Data {
+            let hasAlpha = (record[RestorationKey.indicesHaveAlpha] as? NSNumber)?.boolValue ?? false
+            guard let indices = Self.decompressed(compressedIndices),
+                  indices.count == pixelCount * (hasAlpha ? 2 : 1) else {
+                return nil
+            }
+            let pixels = IndexedPixels(indices: indices,
+                                       width: UInt(pixelWidth),
+                                       height: UInt(pixelHeight),
+                                       hasAlpha: hasAlpha,
+                                       palette: freshIndexedColorPalette())
+            indexed = pixels
+            bitmap = image(of: pixels)
+        } else {
+            bitmap = Self.restoredBitmap(from: record, pixelWidth: pixelWidth, pixelHeight: pixelHeight)
+        }
+        guard let bitmap else {
+            return nil
+        }
+        var image = Image(metadata: .restored(identifier: identifier, imageNumber: imageNumber),
+                          image: ReferenceContainer(bitmap),
+                          indexed: indexed)
+        image.persistentId = persistentId
+        if let generation = (record[RestorationKey.generation] as? NSNumber)?.intValue {
+            // The pixels, id and number are those of the saved record, so the next save can reuse
+            // it instead of serializing the pixels again.
+            iTermGenerationRaiseFloorAbove(generation)
+            image.encodingGeneration = generation
+        }
+        return image
+    }
+
+    private static func restoredBitmap(from record: [String: Any], pixelWidth: Int, pixelHeight: Int) -> iTermImage? {
+        guard let compressed = record[RestorationKey.pixels] as? Data,
+              let pixels = Self.decompressed(compressed),
+              pixels.count == pixelWidth * pixelHeight * 4,
+              let provider = CGDataProvider(data: pixels as CFData) else {
+            return nil
+        }
+        let colorSpace: CGColorSpace
+        if let name = record[RestorationKey.colorSpaceName] as? String,
+           let space = CGColorSpace(name: name as CFString) {
+            colorSpace = space
+        } else if let icc = record[RestorationKey.colorSpaceICC] as? Data,
+                  let space = CGColorSpace(iccData: icc as CFData) {
+            colorSpace = space
+        } else {
+            colorSpace = CGColorSpace(name: CGColorSpace.sRGB)!
+        }
+        guard let cgImage = CGImage(width: pixelWidth,
+                                    height: pixelHeight,
+                                    bitsPerComponent: 8,
+                                    bitsPerPixel: 32,
+                                    bytesPerRow: pixelWidth * 4,
+                                    space: colorSpace,
+                                    bitmapInfo: restoredBitmapInfo,
+                                    provider: provider,
+                                    decode: nil,
+                                    shouldInterpolate: true,
+                                    intent: .defaultIntent) else {
+            return nil
+        }
+        let width = (record[RestorationKey.width] as? NSNumber)?.doubleValue ?? Double(pixelWidth)
+        let height = (record[RestorationKey.height] as? NSNumber)?.doubleValue ?? Double(pixelHeight)
+        return iTermImage(nativeImage: NSImage(cgImage: cgImage, size: NSSize(width: width, height: height)))
+    }
+
+    private static func compressed(_ data: Data) -> Data? {
+        return try? (data as NSData).compressed(using: .lzfse) as Data
+    }
+
+    private static func decompressed(_ data: Data) -> Data? {
+        return try? (data as NSData).decompressed(using: .lzfse) as Data
+    }
+
+    // MARK: Placements
+
+    private static func restorableDictionary(of placement: Placement, lineOffset: Int64) -> [String: Any] {
+        var dict: [String: Any] = [
+            RestorationKey.refId: placement.refId,
+            RestorationKey.imagePersistentId: placement.image.persistentId,
+            RestorationKey.placementId: NSNumber(value: placement.placementId),
+            RestorationKey.cursorX: NSNumber(value: placement.cursorAtPut.x),
+            RestorationKey.cursorY: NSNumber(value: placement.cursorAtPut.y - lineOffset),
+            RestorationKey.offsetX: Double(placement.pixelOffset.x),
+            RestorationKey.offsetY: Double(placement.pixelOffset.y),
+            RestorationKey.sourceRect: [Double(placement.sourceRect.minX),
+                                        Double(placement.sourceRect.minY),
+                                        Double(placement.sourceRect.width),
+                                        Double(placement.sourceRect.height)],
+            RestorationKey.zIndex: NSNumber(value: placement.zIndex),
+            RestorationKey.virtual: placement.virtual,
+            RestorationKey.rowsClippedAtScreenTop: NSNumber(value: placement.rowsClippedAtScreenTop),
+        ]
+        switch placement.origin {
+        case .absolute(let coord):
+            dict[RestorationKey.originX] = NSNumber(value: coord.x)
+            dict[RestorationKey.originY] = NSNumber(value: coord.y - lineOffset)
+        case .relative(parentRefId: let parentRefId, displacement: let displacement):
+            dict[RestorationKey.parentRefId] = parentRefId
+            dict[RestorationKey.displacementX] = NSNumber(value: displacement.x)
+            dict[RestorationKey.displacementY] = NSNumber(value: displacement.y)
+        }
+        if let rows = placement.rows {
+            dict[RestorationKey.rows] = NSNumber(value: rows)
+        }
+        if let columns = placement.columns {
+            dict[RestorationKey.columns] = NSNumber(value: columns)
+        }
+        return dict
+    }
+
+    private static func restoredPlacement(from dict: [String: Any], image: Image, lineOffset: Int64) -> Placement? {
+        func number(_ key: String) -> NSNumber? {
+            return dict[key] as? NSNumber
+        }
+        guard let refId = number(RestorationKey.refId)?.intValue, refId > 0,
+              let placementId = number(RestorationKey.placementId)?.uint32Value,
+              let cursorX = number(RestorationKey.cursorX)?.int32Value,
+              let cursorY = number(RestorationKey.cursorY)?.int64Value,
+              let offsetX = number(RestorationKey.offsetX)?.doubleValue,
+              let offsetY = number(RestorationKey.offsetY)?.doubleValue,
+              let source = dict[RestorationKey.sourceRect] as? [NSNumber], source.count == 4,
+              let zIndex = number(RestorationKey.zIndex)?.int32Value,
+              let virtual = number(RestorationKey.virtual)?.boolValue else {
+            return nil
+        }
+        let origin: Placement.Origin
+        if let x = number(RestorationKey.originX)?.int32Value,
+           let y = number(RestorationKey.originY)?.int64Value {
+            origin = .absolute(VT100GridAbsCoord(x: x, y: y + lineOffset))
+        } else if let parentRefId = number(RestorationKey.parentRefId)?.intValue,
+                  let dx = number(RestorationKey.displacementX)?.int32Value,
+                  let dy = number(RestorationKey.displacementY)?.int32Value {
+            origin = .relative(parentRefId: parentRefId,
+                               displacement: Placement.Displacement(x: dx, y: dy))
+        } else {
+            return nil
+        }
+        var placement = Placement(image: image,
+                                  placementId: placementId,
+                                  refId: refId,
+                                  origin: origin,
+                                  cursorAtPut: VT100GridAbsCoord(x: cursorX, y: cursorY + lineOffset),
+                                  pixelOffset: NSPoint(x: offsetX, y: offsetY),
+                                  sourceRect: NSRect(x: source[0].doubleValue,
+                                                     y: source[1].doubleValue,
+                                                     width: source[2].doubleValue,
+                                                     height: source[3].doubleValue),
+                                  rows: number(RestorationKey.rows)?.uint32Value,
+                                  columns: number(RestorationKey.columns)?.uint32Value,
+                                  zIndex: zIndex,
+                                  virtual: virtual)
+        placement.rowsClippedAtScreenTop = number(RestorationKey.rowsClippedAtScreenTop)?.int64Value ?? 0
+        return placement
     }
 }
 

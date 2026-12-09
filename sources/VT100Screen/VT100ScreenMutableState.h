@@ -18,6 +18,7 @@
 @class iTermKittyImageController;
 @class iTermMutationQueueJoinState;
 @protocol iTermEchoProbeDelegate;
+@protocol iTermEncoderAdapter;
 @protocol iTermLargeContentProvider;
 @protocol iTermOrderedToken;
 @class iTermTokenExecutor;
@@ -685,6 +686,10 @@ lengthExcludingInBandSignaling:(int)lengthExcludingInBandSignaling
                    reattached:(BOOL)reattached
                     isArchive:(BOOL)isArchive
          largeContentProvider:(id<iTermLargeContentProvider> _Nullable)largeContentProvider;
+
+// Saves the kitty graphics images and placements of both screens. `lineOffset` is the absolute
+// line number of the first line of the saved contents. Call with joined threads.
+- (void)encodeKittyGraphicsWithEncoder:(id<iTermEncoderAdapter>)encoder lineOffset:(long long)lineOffset;
 
 // Sets the primary grid's contents and scrollback history. `history` is an array of NSData
 // containing screen_char_t's. It contains a bizarre workaround for tmux bugs.

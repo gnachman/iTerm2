@@ -7755,6 +7755,16 @@ lengthExcludingInBandSignaling:data.length
 
 #pragma mark - State Restoration
 
+- (void)encodeKittyGraphicsWithEncoder:(id<iTermEncoderAdapter>)encoder lineOffset:(long long)lineOffset {
+    // Without job servers a restored session never reattaches to the program that knows the ids
+    // of unplaced images, so nothing could place them again.
+    [iTermKittyImageController encodeGraphicsWithEncoder:encoder
+                                                 primary:_primaryKittyImageController
+                                               alternate:self.altGrid ? _alternateKittyImageController : nil
+                                              lineOffset:lineOffset
+                              keepsUnplacedImagesWithIds:[iTermAdvancedSettingsModel runJobsInServers]];
+}
+
 - (void)restoreFromDictionary:(NSDictionary *)dictionary
      includeRestorationBanner:(BOOL)includeRestorationBanner
                    reattached:(BOOL)reattached
@@ -7789,13 +7799,32 @@ lengthExcludingInBandSignaling:data.length
                                                        maintainBidiInfo:YES];
         lineBuffer.maintainBidiInfo = YES;
         [lineBuffer setMaxLines:self.maxScrollbackLines + self.height];
+        // The absolute line number of the first saved line. Saved positions (marks, kitty
+        // placements, the selection) are relative to it.
+        const long long firstSavedAbsLine = self.cumulativeScrollbackOverflow;
+        int linesDroppedByScrollbackLimit = 0;
         if (!self.unlimitedScrollback) {
-            [lineBuffer dropExcessLinesWithWidth:self.width];
+            linesDroppedByScrollbackLimit = [lineBuffer dropExcessLinesWithWidth:self.width];
         }
         lineBuffer.delegate = self;
         self.linebuffer = lineBuffer;
         // Codes recorded for the history this replaces don't describe the restored one.
         [_imageCodesInHistory removeAllIndexes];
+        // Before the banner, whose lines move the placements on the screen as any output would.
+        [iTermKittyImageController restoreGraphicsFromContents:dictionary
+                                                       primary:_primaryKittyImageController
+                                                     alternate:_alternateKittyImageController
+                                                    lineOffset:firstSavedAbsLine];
+        if (linesDroppedByScrollbackLimit > 0) {
+            // The scrollback limit is lower than when the contents were saved. Count the lines
+            // dropped from the top as overflow so that saved positions stay on their text and
+            // those on dropped lines are pruned. scrollbackOverflow is left alone: it tells the
+            // view how far to move what it shows, and nothing has been shown yet.
+            DLog(@"Restore dropped %d lines over the scrollback limit", linesDroppedByScrollbackLimit);
+            self.cumulativeScrollbackOverflow += linesDroppedByScrollbackLimit;
+            [_primaryKittyImageController scrollbackDidDropLinesWithFirstRetainedAbsLine:self.cumulativeScrollbackOverflow];
+            [_alternateKittyImageController scrollbackDidDropLinesWithFirstRetainedAbsLine:self.cumulativeScrollbackOverflow];
+        }
         if (!reattached) {
             // Only a program that is still running expects its scroll region back.
             [self.primaryGrid discardSavedScrollRegion];

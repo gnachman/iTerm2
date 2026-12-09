@@ -575,6 +575,15 @@ class KittyImageCommand: NSObject {
             verbosity = Verbosity(level: keys.q)
             frameNumber = keys.r
         }
+
+        // The metadata of an image restored from saved state. Once an image is stored only its id
+        // and number are used, so the other keys have their defaults.
+        static func restored(identifier: UInt32, imageNumber: UInt32) -> ImageTransmission {
+            var keys = KittyGraphicsKeys()
+            keys.i = identifier
+            keys.I = imageNumber
+            return ImageTransmission(keys)
+        }
     }
 
     enum Category {

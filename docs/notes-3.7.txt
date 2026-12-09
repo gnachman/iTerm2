@@ -250,6 +250,10 @@ Improvements:
   titles, file paths, URLs, host names, tmux
   commands, the output of password manager
   tools and the start of pasted text.
+- Images that programs show with the kitty
+  graphics protocol are now restored with a
+  session’s contents when iTerm2 relaunches, so
+  they no longer disappear from restored windows.
 
 Bug Fixes:
 - Detaching from tmux integration could

@@ -1675,6 +1675,9 @@ ofCapturedOutput:(id<CapturedOutputReading>)capturedOutput
             if (linesDroppedOut) {
                 *linesDroppedOut = linesDroppedForBrevity;
             }
+            // Positions are saved relative to the first saved line, as the interval tree's are.
+            [mutableState encodeKittyGraphicsWithEncoder:encoder
+                                              lineOffset:linesDroppedForBrevity + _state.cumulativeScrollbackOverflow];
         } else {
             long long intervalOffset = 0;
             const int linesDroppedForBrevity = [self numberOfLinesDroppedWhenEncodingLegacyFormatWithEncoder:encoder
