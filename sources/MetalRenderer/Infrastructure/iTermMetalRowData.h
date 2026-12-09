@@ -7,6 +7,7 @@
 
 #import <Foundation/Foundation.h>
 
+#import "iTermColumnEdges.h"
 #import "iTermData.h"
 #import "iTermMarkRenderer.h"
 #import "ScreenChar.h"
@@ -57,6 +58,10 @@
 // Where each column is drawn, for a row whose complex-script words are drawn at their natural
 // width. Nil when every column is one cell wide.
 @property (nonatomic, strong) iTermColumnGeometry *columnGeometry;
+
+// columnGeometry for a renderer that works in pixels, given its cell width in pixels. Valid while
+// this object is.
+- (iTermColumnEdges)columnEdgesForPixelCellWidth:(CGFloat)pixelCellWidth;
 
 - (void)writeDebugInfoToFolder:(NSURL *)folder;
 

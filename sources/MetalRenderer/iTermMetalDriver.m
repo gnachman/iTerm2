@@ -1851,9 +1851,6 @@ panelReservationPoints:(CGFloat)panelReservationPoints {
         }
 
         iTermMetalGlyphKey *glyphKeys = (iTermMetalGlyphKey *)rowData.keysData.mutableBytes;
-        // The geometry's edges are in points; the text renderer works in pixels.
-        iTermColumnGeometry *columnGeometry = rowData.columnGeometry;
-        const float columnEdgeScale = columnGeometry ? textState.cellConfiguration.cellSize.width / columnGeometry.cellWidth : 0;
 
         if (!textRenderer.rendererDisabled) {
             ITConservativeBetaAssert(rowData.numberOfDrawableGlyphs * sizeof(iTermMetalGlyphKey) <= rowData.keysData.length,
@@ -1867,8 +1864,7 @@ panelReservationPoints:(CGFloat)panelReservationPoints {
                                     row:rowData.y
                  backgroundColorRLEData:rowData.backgroundColorRLEData
                       markedRangeOnLine:markedRangeOnLine
-                            columnEdges:columnGeometry.edgeData
-                        columnEdgeScale:columnEdgeScale
+                            columnEdges:[rowData columnEdgesForPixelCellWidth:textState.cellConfiguration.cellSize.width]
                                 context:textState.poolContext
                                creation:^NSDictionary<NSNumber *, iTermCharacterBitmap *> * _Nonnull(int gkIndex, BOOL *emoji) {
                                    return [frameData.perFrameState metalImagesForGlyphKey:&glyphKeys[gkIndex]
@@ -1924,13 +1920,16 @@ panelReservationPoints:(CGFloat)panelReservationPoints {
                     return NO;
                 }
             }
-            return YES;
+            // Rows drawn as one quad must also have their columns in the same places. The
+            // geometry cache gives rows with the same content the same geometry object.
+            return obj1.columnGeometry == obj2.columnGeometry;
         };
         [frameData.rows enumerateCoalescedObjectsWithComparator:comparator block:^(iTermMetalRowData *rowData, NSUInteger count) {
             [backgroundState setColorRLEs:(const iTermMetalBackgroundColorRLE *)rowData.backgroundColorRLEData.mutableBytes
                                     count:rowData.numberOfBackgroundRLEs
                                       row:rowData.y
                             repeatingRows:count
+                              columnEdges:[rowData columnEdgesForPixelCellWidth:backgroundState.cellConfiguration.cellSize.width]
                                 omitClear:NO];
         }];
         backgroundState.suppressedBottomHeight = frameData.perFrameState.pointsOnBottomToSuppressDrawing;
@@ -2011,6 +2010,7 @@ panelReservationPoints:(CGFloat)panelReservationPoints {
                                 count:frameData.rows[0].numberOfBackgroundRLEs
                                   row:0
                         repeatingRows:1
+                          columnEdges:[frameData.rows[0] columnEdgesForPixelCellWidth:osclBottomState.cellConfiguration.cellSize.width]
                             omitClear:YES];
     }
 }

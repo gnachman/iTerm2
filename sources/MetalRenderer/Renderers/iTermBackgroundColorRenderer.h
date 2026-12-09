@@ -1,5 +1,6 @@
 #import "iTermMetalCellRenderer.h"
 
+#import "iTermColumnEdges.h"
 #import "iTermShaderTypes.h"
 #import "iTermTextRenderer.h"
 
@@ -25,6 +26,8 @@ NS_INLINE NSUInteger iTermBackgroundColorRendererSuppressedBottomPixels(CGFloat 
 // Shifts draws up by this many pixels.
 @property (nonatomic) float verticalOffset;
 
+// columnEdges: where the row's columns are drawn, so a background or selection
+// follows its text on a natural-width row.
 // omitClear: When true, don't draw runs with alpha=0. Those do get drawn
 // otherwise because the specified color is combined with the default
 // background color.
@@ -32,6 +35,7 @@ NS_INLINE NSUInteger iTermBackgroundColorRendererSuppressedBottomPixels(CGFloat 
                count:(size_t)count
                  row:(int)row
        repeatingRows:(int)repeatingRows
+         columnEdges:(iTermColumnEdges)columnEdges
            omitClear:(BOOL)omitClear;
 
 @end

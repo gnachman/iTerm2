@@ -614,12 +614,8 @@ typedef struct {
     CGSize glyphSize;
     const iTermMetalGlyphAttributes *attributes;
     BOOL inMarkedRange;
-    // On a natural-width row, the x position of each column's left edge, and how many there are
-    // (one more than the number of columns). NULL when every column is one cell wide. Multiply by
-    // columnEdgeScale to get pixels.
-    const float *columnEdges;
-    int columnEdgeCount;
-    float columnEdgeScale;
+    // Where each column is drawn on a natural-width row.
+    iTermColumnEdges columnEdges;
     iTermMetalBufferPoolContext *context;
     NSDictionary<NSNumber *, iTermCharacterBitmap *> *(^creation)(int x, BOOL *emoji);
 } iTermTextRendererGlyphState;
@@ -631,8 +627,7 @@ typedef struct {
                      row:(int)row
   backgroundColorRLEData:(nonnull iTermData *)backgroundColorRLEData
        markedRangeOnLine:(NSRange)markedRangeOnLine
-             columnEdges:(NSData *)columnEdges
-         columnEdgeScale:(float)columnEdgeScale
+             columnEdges:(iTermColumnEdges)columnEdges
                  context:(iTermMetalBufferPoolContext *)context
                 creation:(NSDictionary<NSNumber *, iTermCharacterBitmap *> *(NS_NOESCAPE ^)(int x, BOOL *emoji))creation {
     //DLog(@"BEGIN setGlyphKeysData for %@", self);
@@ -659,9 +654,7 @@ typedef struct {
         .cellSize = cellSize,
         .glyphSize = glyphSize,
         .attributes = attributes,
-        .columnEdges = (const float *)columnEdges.bytes,
-        .columnEdgeCount = (int)(columnEdges.length / sizeof(float)),
-        .columnEdgeScale = columnEdgeScale,
+        .columnEdges = columnEdges,
         .context = context,
         .creation = creation
     };
@@ -696,13 +689,12 @@ typedef struct {
 }
 
 // How far right of its grid position a column is drawn on a natural-width row; 0 otherwise.
-// Columns past the last edge continue one cell wide from it, and the last edge is at the grid's
-// right edge, so they aren't moved.
 NS_INLINE float iTermColumnGeometryDelta(const iTermTextRendererGlyphState *state, int visualColumn) {
-    if (!state->columnEdges || visualColumn < 0 || visualColumn >= state->columnEdgeCount) {
+    if (!state->columnEdges.edges) {
         return 0;
     }
-    return state->columnEdges[visualColumn] * state->columnEdgeScale - visualColumn * state->cellSize.width;
+    const float cellWidth = state->cellSize.width;
+    return iTermColumnEdgesX(&state->columnEdges, visualColumn, cellWidth) - visualColumn * cellWidth;
 }
 
 // ASCII fast path

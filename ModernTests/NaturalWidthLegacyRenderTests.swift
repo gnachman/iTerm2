@@ -66,6 +66,36 @@ final class NaturalWidthLegacyRenderTests: XCTestCase {
         return minX <= maxX ? minX...maxX : nil
     }
 
+    // The leftmost and rightmost pixel columns in the top half of the image that are red.
+    private func redExtent(_ bitmap: NSBitmapImageRep) -> ClosedRange<Int>? {
+        var minX = Int.max
+        var maxX = Int.min
+        for y in 0..<(bitmap.pixelsHigh / 2) {
+            for x in 0..<bitmap.pixelsWide {
+                guard let c = bitmap.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) else {
+                    continue
+                }
+                if c.redComponent > 0.5 && c.greenComponent < 0.3 && c.blueComponent < 0.3 {
+                    minX = min(minX, x)
+                    maxX = max(maxX, x)
+                }
+            }
+        }
+        return minX <= maxX ? minX...maxX : nil
+    }
+
+    // A background on ब alone follows ब, which at natural width starts before its own cell. The
+    // word's spare room is ब's, so the background still ends at the cell's right edge.
+    func testBackgroundFollowsItsColumn() throws {
+        let text = "पूर\u{1b}[41mब\u{1b}[0m"
+        guard let off = redExtent(try render(text, naturalWidth: false)),
+              let on = redExtent(try render(text, naturalWidth: true)) else {
+            return XCTFail("no red background")
+        }
+        XCTAssertLessThan(on.lowerBound, off.lowerBound - 2, "the background starts where ब is drawn")
+        XCTAssertEqual(on.upperBound, off.upperBound, accuracy: 1, "and ends at its cell's right edge")
+    }
+
     func testWordIsDrawnNarrowerAtNaturalWidth() throws {
         // पूरब: र is narrower than a cell, so laid out naturally ब starts before its own cell.
         let text = "पूरब"

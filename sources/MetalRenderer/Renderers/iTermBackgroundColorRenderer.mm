@@ -19,6 +19,7 @@
                count:(size_t)count
                  row:(int)row
        repeatingRows:(int)repeatingRows
+         columnEdges:(iTermColumnEdges)columnEdges
            omitClear:(BOOL)omitClear {
     vector_float2 cellSize = simd_make_float2(self.cellConfiguration.cellSize.width, self.cellConfiguration.cellSize.height);
     const int height = self.cellConfiguration.gridSize.height;
@@ -28,9 +29,20 @@
         }
         iTermBackgroundColorPIU &piu = *_pius.get_next();
         piu.color = rles[i].color;
-        piu.runLength = rles[i].count;
+        const int origin = rles[i].origin;
+        float left;
+        if (columnEdges.edges) {
+            // The shader stretches a one-cell quad by runLength, which may be fractional.
+            left = iTermColumnEdgesX(&columnEdges, origin, cellSize.x);
+            const float right = iTermColumnEdgesX(&columnEdges, origin + rles[i].count, cellSize.x);
+            piu.runLength = (right - left) / cellSize.x;
+        } else {
+            // Exact, so adjacent runs on an ordinary row meet without a seam.
+            left = cellSize.x * (float)origin;
+            piu.runLength = rles[i].count;
+        }
         piu.numRows = repeatingRows;
-        piu.offset = simd_make_float2(cellSize.x * (float)rles[i].origin,
+        piu.offset = simd_make_float2(left,
                                       _verticalOffset + cellSize.y * (height - row - repeatingRows));
         piu.isDefault = rles[i].isDefault;
     }

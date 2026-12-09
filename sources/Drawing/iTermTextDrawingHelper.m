@@ -422,12 +422,41 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
     NSInteger count = 1;
     iTermBackgroundColorRunsInLine *reference = backgroundRunArrays[startIndex];
     for (NSInteger i = startIndex + 1; i < backgroundRunArrays.count; i++) {
-        if (![backgroundRunArrays[i].array isEqualToArray:reference.array]) {
+        // Rows drawn as one rectangle must also have their columns in the same places. The
+        // geometry cache gives rows with the same content the same geometry object.
+        if (backgroundRunArrays[i].columnGeometry != reference.columnGeometry ||
+            ![backgroundRunArrays[i].array isEqualToArray:reference.array]) {
             break;
         }
         ++count;
     }
     return count;
+}
+
+static iTermColumnGeometry *iTermNaturalWidthGeometryForLine(iTermAttributedStringBuilder *builder,
+                                                            const screen_char_t *line,
+                                                            int width,
+                                                            NSRange complexRange,
+                                                            iTermBidiDisplayInfo *bidiInfo,
+                                                            iTermLineAttribute lineAttribute,
+                                                            id<iTermExternalAttributeIndexReading> eaIndex);
+
+// Works out the row's complex range and natural-width geometry once, for both the background and
+// text passes. `line` must be the full-width row the text pass draws.
+- (void)setShapingOfRuns:(iTermBackgroundColorRunsInLine *)runs
+                    line:(const screen_char_t *)line
+                bidiInfo:(iTermBidiDisplayInfo *)bidiInfo
+                metadata:(iTermImmutableMetadata)metadata {
+    // A row with RTL text but no bidi info (bidi is off) is not reordered, so it can still be
+    // laid out at natural width, as on the GPU renderer.
+    runs.complexRange = bidiInfo ? NSMakeRange(NSNotFound, 0) : iTermRangeOfCellsNeedingShaping(line, _gridSize.width);
+    runs.columnGeometry = iTermNaturalWidthGeometryForLine(_attributedStringBuilder,
+                                                           line,
+                                                           _gridSize.width,
+                                                           runs.complexRange,
+                                                           bidiInfo,
+                                                           metadata.lineAttribute,
+                                                           iTermImmutableMetadataGetExternalAttributesIndex(metadata));
 }
 
 // NOTE: This will set a clip rect on the graphics state if pointsOnBottomToSuppressDrawing is positive.
@@ -474,14 +503,16 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
 
 //        NSLog(@"Draw line %d at %f", line, y);
         NSData *matches = [_delegate drawingHelperMatchesOnLine:line];
-        BOOL first;
-        const screen_char_t *theLine = [self lineAtIndex:line isFirst:&first];
+        // Everything below reads a full row.
+        NS_VALID_UNTIL_END_OF_SCOPE ScreenCharArray *paddedOffscreenCommandLine = nil;
+        const screen_char_t *theLine = [self fullWidthLineAtIndex:line
+                                                          storage:&paddedOffscreenCommandLine];
         NSIndexSet *selectedIndexes =
             [_selection selectedIndexesIncludingTabFillersInAbsoluteLine:line + _totalScrollbackOverflow];
 
         if ([self canDrawLine:line]) {
             iTermImmutableMetadata metadata = [self.delegate drawingHelperMetadataOnLine:line];
-            const BOOL rtlFound = metadata.rtlFound;
+            iTermBidiDisplayInfo *bidiInfo = metadata.rtlFound ? [self.delegate drawingHelperBidiInfoForLine:line] : nil;
             iTermBackgroundColorRunsInLine *runsInLine =
             [iTermBackgroundColorRunsInLine backgroundRunsInLine:theLine
                                                       lineLength:_gridSize.width
@@ -492,9 +523,10 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
                                                          matches:matches
                                                         anyBlink:&_blinkingFound
                                                                y:y
-                                                            bidi:rtlFound ? [self.delegate drawingHelperBidiInfoForLine:line] : nil
+                                                            bidi:bidiInfo
                                                          eaIndex:[self.delegate drawingHelperExternalAttributesOnLine:line]
                                                         darkMode:_colorMap.backgroundIsDark];
+            [self setShapingOfRuns:runsInLine line:theLine bidiInfo:bidiInfo metadata:metadata];
             [backgroundRunArrays addObject:runsInLine];
         } else {
             [backgroundRunArrays addObject:[iTermBackgroundColorRunsInLine defaultRunOfLength:_gridSize.width
@@ -748,6 +780,7 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
         [self drawBackgroundForLine:runArray.line
                                 atY:runArray.y
                                runs:runArray.array
+                     columnGeometry:runArray.columnGeometry
                      equivalentRows:rows
                         drawingMode:drawingMode
                       virtualOffset:virtualOffset];
@@ -772,6 +805,7 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
 - (void)drawBackgroundForLine:(int)line
                           atY:(CGFloat)yOrigin
                          runs:(NSArray<iTermBoxedBackgroundColorRun *> *)runs
+               columnGeometry:(iTermColumnGeometry *)columnGeometry
                equivalentRows:(NSInteger)rows
                   drawingMode:(iTermBackgroundDrawingMode)drawingMode
                 virtualOffset:(CGFloat)virtualOffset {
@@ -783,6 +817,7 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
     [self drawBackgroundForLine:line
                             atY:yOrigin
                            runs:runs
+                 columnGeometry:columnGeometry
                  equivalentRows:rows
                   virtualOffset:virtualOffset
                             pad:pad
@@ -794,9 +829,12 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
     return !iTermTextIsMonochrome() || [NSView iterm_takingSnapshot];
 }
 
+// columnGeometry, if not nil, gives where the row's columns are drawn (see
+// iTermBackgroundColorRunsInLine.columnGeometry), so a background or selection follows its text.
 - (void)drawBackgroundForLine:(int)line
                           atY:(CGFloat)yOrigin
                          runs:(NSArray<iTermBoxedBackgroundColorRun *> *)runs
+               columnGeometry:(iTermColumnGeometry *)columnGeometry
                equivalentRows:(NSInteger)rows
                 virtualOffset:(CGFloat)virtualOffset
                           pad:(BOOL)pad
@@ -808,9 +846,19 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
 
 //        NSLog(@"Paint background row %d range %@", line, NSStringFromRange(run->range));
 
-        NSRect rect = NSMakeRect(floor([iTermPreferences sideMargins] + run->visualRange.location * _cellSize.width),
+        CGFloat left;
+        CGFloat width;
+        if (columnGeometry) {
+            const int start = (int)run->visualRange.location;
+            left = [columnGeometry xForColumn:start];
+            width = [columnGeometry xForColumn:start + (int)run->visualRange.length] - left;
+        } else {
+            left = run->visualRange.location * _cellSize.width;
+            width = run->visualRange.length * _cellSize.width;
+        }
+        NSRect rect = NSMakeRect(floor([iTermPreferences sideMargins] + left),
                                  yOrigin,
-                                 ceil(run->visualRange.length * _cellSize.width),
+                                 ceil(width),
                                  _cellSize.height * rows);
         // If subpixel AA is enabled, then we want to draw the default background color directly.
         // Otherwise, we'll disable blending and make it clear. Then the background color view can
@@ -1937,13 +1985,6 @@ static BOOL NSRangesAdjacent(NSRange lhs, NSRange rhs) {
     return NSMaxRange(lhs) == rhs.location || NSMaxRange(rhs) == lhs.location;
 }
 
-// Whether a line's words must be shaped whole across selection and find-match edges, with the
-// text colors then decided per cell: a bidi line, where a split severs Arabic joining, or a line
-// with characters in a script whose shaping spans cells, where it breaks a Devanagari conjunct.
-static BOOL iTermLineIsShapedAcrossHighlightEdges(BOOL rtlFound, const screen_char_t *line, int width) {
-    return rtlFound || iTermRangeOfCellsNeedingShaping(line, width).location != NSNotFound;
-}
-
 // The geometry for drawing the row's complex-script words at their natural width, or nil to draw
 // every column one cell wide. complexRange is the row's iTermRangeOfCellsNeedingShaping; callers
 // compute it only for rows that iTermNaturalWidthLayoutAppliesToRow allows or that need it anyway.
@@ -2020,21 +2061,15 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
                 break;
             }
         }
-        BOOL shapeAcrossHighlightEdges = NO;
-        if (hasHighlightEdge && [self canDrawLine:runs.line]) {
-            BOOL isFirst = NO;
-            const screen_char_t *line = [self lineAtIndex:runs.sourceLine isFirst:&isFirst];
-            // The scan reads a whole row. Kept alive until end of scope: line points into it.
-            NS_VALID_UNTIL_END_OF_SCOPE ScreenCharArray *paddedOffscreenCommandLine = nil;
-            if (isFirst) {
-                paddedOffscreenCommandLine = [self offscreenCommandLinePaddedToGridWidth];
-                line = paddedOffscreenCommandLine.line;
-            }
-            shapeAcrossHighlightEdges =
-                iTermLineIsShapedAcrossHighlightEdges([self.delegate drawingHelperMetadataOnLine:runs.sourceLine].rtlFound,
-                                                      line,
-                                                      _gridSize.width);
-        }
+        // Words must be shaped whole across selection and find-match edges, with the text colors
+        // then decided per cell, on a bidi line, where a split severs Arabic joining, or on a line
+        // with characters in a script whose shaping spans cells, where it breaks a Devanagari
+        // conjunct. The row's complex range was found when its runs were built.
+        const BOOL shapeAcrossHighlightEdges =
+            (hasHighlightEdge &&
+             [self canDrawLine:runs.line] &&
+             (runs.complexRange.location != NSNotFound ||
+              [self.delegate drawingHelperMetadataOnLine:runs.sourceLine].rtlFound));
         NSArray<iTermBoxedBackgroundColorRun *> *combinedRuns =
             iTermCombineBackgroundRunsForUnprocessedForeground(runs.array, shapeAcrossHighlightEdges);
 
@@ -2044,6 +2079,8 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
         fakeRuns.y = runs.y;
         fakeRuns.numberOfEquivalentRows = runs.numberOfEquivalentRows;
         fakeRuns.array = combinedRuns;
+        fakeRuns.complexRange = runs.complexRange;
+        fakeRuns.columnGeometry = runs.columnGeometry;
         return fakeRuns;
     }];
     [self drawForegroundForBackgroundRunArrays:fakeRunArrays
@@ -2080,6 +2117,8 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
                               displayLineNumber:runArray.line
                                               y:y
                                  backgroundRuns:representativeRunArray.array
+                                   complexRange:runArray.complexRange
+                                 columnGeometry:runArray.columnGeometry
                                         context:ctx
                                   virtualOffset:virtualOffset];
     }
@@ -2089,6 +2128,8 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
                         displayLineNumber:(int)displayLineNumber
                                   y:(CGFloat)y
                      backgroundRuns:(NSArray<iTermBoxedBackgroundColorRun *> *)backgroundRuns
+                       complexRange:(NSRange)complexRange
+                     columnGeometry:(iTermColumnGeometry *)columnGeometry
                             context:(CGContextRef)ctx
                       virtualOffset:(CGFloat)virtualOffset {
     if (![self canDrawLine:displayLineNumber]) {
@@ -2098,6 +2139,8 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
                             sourceLine:sourceLineNumber
                                    atY:y
                         backgroundRuns:backgroundRuns
+                          complexRange:complexRange
+                        columnGeometry:columnGeometry
                                context:ctx
                          virtualOffset:virtualOffset];
     if (sourceLineNumber == displayLineNumber) {
@@ -2117,20 +2160,20 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
 
 #pragma mark - Drawing: Text
 
+// complexRange and columnGeometry are the row's, from -setShapingOfRuns:..., which lays out the
+// same row this reads.
 - (void)drawCharactersForDisplayLine:(int)displayLine
                           sourceLine:(int)sourceLine
                           atY:(CGFloat)y
                backgroundRuns:(NSArray<iTermBoxedBackgroundColorRun *> *)backgroundRuns
+                 complexRange:(NSRange)complexRange
+               columnGeometry:(iTermColumnGeometry *)columnGeometry
                       context:(CGContextRef)ctx
                 virtualOffset:(CGFloat)virtualOffset {
-    BOOL isFirst = NO;
-    const screen_char_t *theLine = [self lineAtIndex:sourceLine isFirst:&isFirst];
-    // Everything below reads a full row. Kept alive until end of scope: theLine points into it.
+    // Everything below reads a full row.
     NS_VALID_UNTIL_END_OF_SCOPE ScreenCharArray *paddedOffscreenCommandLine = nil;
-    if (isFirst) {
-        paddedOffscreenCommandLine = [self offscreenCommandLinePaddedToGridWidth];
-        theLine = paddedOffscreenCommandLine.line;
-    }
+    const screen_char_t *theLine = [self fullWidthLineAtIndex:sourceLine
+                                                      storage:&paddedOffscreenCommandLine];
     iTermImmutableMetadata metadata = [self.delegate drawingHelperMetadataOnLine:sourceLine];
     id<iTermExternalAttributeIndexReading> eaIndex = iTermImmutableMetadataGetExternalAttributesIndex(metadata);
     const BOOL rtlFound = metadata.rtlFound;
@@ -2138,17 +2181,7 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
     NSData *matches = [_delegate drawingHelperMatchesOnLine:sourceLine];
     // On a bidi or complex-script line a run may span a selection or find-match
     // edge (see iTermCombineBackgroundRunsForUnprocessedForeground), so the
-    // attributed string builder decides those colors per cell from these. A row with RTL text
-    // but no bidi info (bidi is off) is not reordered, so it can still be laid out at natural
-    // width, as on the GPU renderer.
-    const NSRange complexRange = bidiInfo ? NSMakeRange(NSNotFound, 0) : iTermRangeOfCellsNeedingShaping(theLine, _gridSize.width);
-    iTermColumnGeometry *columnGeometry = iTermNaturalWidthGeometryForLine(_attributedStringBuilder,
-                                                                          theLine,
-                                                                          _gridSize.width,
-                                                                          complexRange,
-                                                                          bidiInfo,
-                                                                          metadata.lineAttribute,
-                                                                          eaIndex);
+    // attributed string builder decides those colors per cell from these.
     NSIndexSet *selectedIndexes = nil;
     if (rtlFound || complexRange.location != NSNotFound) {
         selectedIndexes = [_selection selectedIndexesIncludingTabFillersInAbsoluteLine:sourceLine + _totalScrollbackOverflow] ?: [NSIndexSet indexSet];
@@ -4127,10 +4160,12 @@ iTermKittyPlaceholderDrawInstructions iTermKittyPlaceholderDrawInstructionsForSp
 
     const int line = _offscreenCommandLine.absoluteLineNumber - _totalScrollbackOverflow;
     iTermImmutableMetadata metadata = [self.delegate drawingHelperMetadataOnLine:line];
-    const BOOL rtlFound = metadata.rtlFound;
+    iTermBidiDisplayInfo *bidiInfo = metadata.rtlFound ? [self.delegate drawingHelperBidiInfoForLine:line] : nil;
+    // The run builder reads a whole row.
+    ScreenCharArray *paddedOffscreenCommandLine = [self offscreenCommandLinePaddedToGridWidth];
 
     iTermBackgroundColorRunsInLine *backgroundRuns =
-    [iTermBackgroundColorRunsInLine backgroundRunsInLine:_offscreenCommandLine.characters.line
+    [iTermBackgroundColorRunsInLine backgroundRunsInLine:paddedOffscreenCommandLine.line
                                               lineLength:_gridSize.width
                                         sourceLineNumber:line
                                        displayLineNumber:row
@@ -4139,9 +4174,16 @@ iTermKittyPlaceholderDrawInstructions iTermKittyPlaceholderDrawInstructionsForSp
                                                  matches:nil
                                                 anyBlink:&blink
                                                        y:row * _cellSize.height
-                                                    bidi:rtlFound ? [self.delegate drawingHelperBidiInfoForLine:line] : nil
+                                                    bidi:bidiInfo
                                                  eaIndex:iTermImmutableMetadataGetExternalAttributesIndex(metadata)
                                                 darkMode:_colorMap.backgroundIsDark];
+    // The text pass draws source line `line` (see -drawCharactersForDisplayLine:...), so that's
+    // the row laid out.
+    NS_VALID_UNTIL_END_OF_SCOPE ScreenCharArray *paddedSourceLine = nil;
+    [self setShapingOfRuns:backgroundRuns
+                      line:[self fullWidthLineAtIndex:line storage:&paddedSourceLine]
+                  bidiInfo:bidiInfo
+                  metadata:metadata];
 
 
     [self drawOffscreenCommandLineDecorationsInContext:ctx
@@ -4152,6 +4194,7 @@ iTermKittyPlaceholderDrawInstructions iTermKittyPlaceholderDrawInstructionsForSp
     [self drawBackgroundForLine:0
                             atY:row * _cellSize.height + iTermOffscreenCommandLineVerticalPadding - vmargin - 1
                            runs:backgroundRuns.array
+                 columnGeometry:backgroundRuns.columnGeometry
                  equivalentRows:1
                   virtualOffset:virtualOffset
                             pad:YES
@@ -4442,13 +4485,9 @@ typedef struct {
 - (iTermCursorInfo)cursorInfoWithoutUpdatingFindCursorForCoord:(VT100GridCoord)cursorCoord
                                                  logicalColumn:(int)logicalColumn {
     // Get the character that's under the cursor.
-    const screen_char_t *theLine;
     const int absoluteLine = cursorCoord.y + _numberOfScrollbackLines;
-    if (cursorCoord.y >= 0) {
-        theLine = [self lineAtScreenIndex:cursorCoord.y];
-    } else {
-        theLine = [self lineAtIndex:absoluteLine isFirst:nil];
-    }
+    NS_VALID_UNTIL_END_OF_SCOPE ScreenCharArray *paddedOffscreenCommandLine = nil;
+    const screen_char_t *theLine = [self fullWidthLineAtIndex:absoluteLine storage:&paddedOffscreenCommandLine];
     iTermImmutableMetadata metadata = [self.delegate drawingHelperMetadataOnLine:absoluteLine];
     BOOL isDoubleWidth;
     screen_char_t screenChar = [self charForCursorAtColumn:logicalColumn
@@ -4610,13 +4649,9 @@ typedef struct {
 
 - (NSColor *)blockCursorFillColorRespectingSmartSelection {
     if (_useSmartCursorColor) {
-        const screen_char_t *theLine;
         const int absoluteLine = _cursorCoord.y + _numberOfScrollbackLines;
-        if (_cursorCoord.y >= 0) {
-            theLine = [self lineAtScreenIndex:_cursorCoord.y];
-        } else {
-            theLine = [self lineAtIndex:absoluteLine isFirst:nil];
-        }
+        NS_VALID_UNTIL_END_OF_SCOPE ScreenCharArray *paddedOffscreenCommandLine = nil;
+        const screen_char_t *theLine = [self fullWidthLineAtIndex:absoluteLine storage:&paddedOffscreenCommandLine];
         iTermImmutableMetadata metadata = [self.delegate drawingHelperMetadataOnLine:absoluteLine];
         BOOL isDoubleWidth;
         screen_char_t screenChar = [self charForCursorAtColumn:_cursorCoord.x
@@ -5223,8 +5258,18 @@ static CGRect iTermHDRTextGlyphBounds(CTFontRef font,
     return [_offscreenCommandLine.characters paddedToAtLeastLength:_gridSize.width];
 }
 
-- (const screen_char_t *)lineAtScreenIndex:(int)line {
-    return [self lineAtIndex:line + _numberOfScrollbackLines isFirst:nil];
+// Like -lineAtIndex:isFirst:, but always at least the grid's width, so the caller may read any
+// column. When the row is the offscreen command line, the padded copy is stored in *storage, which
+// the caller must keep alive (NS_VALID_UNTIL_END_OF_SCOPE) while it uses the result.
+- (const screen_char_t *)fullWidthLineAtIndex:(int)line
+                                      storage:(ScreenCharArray * __strong *)storage {
+    BOOL isFirst = NO;
+    const screen_char_t *result = [self lineAtIndex:line isFirst:&isFirst];
+    if (isFirst) {
+        *storage = [self offscreenCommandLinePaddedToGridWidth];
+        result = (*storage).line;
+    }
+    return result;
 }
 
 #pragma mark - Background Utilities
@@ -5356,6 +5401,8 @@ static CGRect iTermHDRTextGlyphBounds(CTFontRef font,
     // On a line with right-to-left text the cursor is drawn at another column than its cell is
     // stored at, and its neighbors are the cells drawn around it.
     const int visualColumn = [self coordinateByTransformingScreenCoordinateForRTL:_cursorCoord].x;
+    // Keeps padded offscreen command lines alive while the returned pointers are read.
+    NSMutableArray<ScreenCharArray *> *storage = [NSMutableArray array];
     return [iTermSmartCursorColor neighborsForCursorAtCoord:_cursorCoord
                                                visualColumn:visualColumn
                                                    gridSize:_gridSize
@@ -5364,7 +5411,13 @@ static CGRect iTermHDRTextGlyphBounds(CTFontRef font,
         if (y < firstVisibleScreenRow || y >= firstVisibleScreenRow + numberOfVisibleRows) {
             return nil;
         }
-        return [self lineAtScreenIndex:y];
+        ScreenCharArray *padded = nil;
+        const screen_char_t *line = [self fullWidthLineAtIndex:y + self->_numberOfScrollbackLines
+                                                       storage:&padded];
+        if (padded) {
+            [storage addObject:padded];
+        }
+        return line;
     }
                                    externalAttributesSource:^id<iTermExternalAttributeIndexReading>(int y) {
         const int line = [self sourceLineOfScreenRow:y];
@@ -5682,15 +5735,10 @@ processedBackgroundColor:(NSColor *)processedBackgroundColor
     NSRect innerRect = [self rectForCoordRange:coordRange];
     iTermRectClip(innerRect, virtualOffset);
 
-    BOOL isFirst = NO;
-    const screen_char_t *line = [self lineAtIndex:row isFirst:&isFirst];
-    // Everything below reads a full row, as -drawCharactersForDisplayLine: does. Kept alive until
-    // end of scope: line points into it.
+    // Everything below reads a full row, as -drawCharactersForDisplayLine: does.
     NS_VALID_UNTIL_END_OF_SCOPE ScreenCharArray *paddedOffscreenCommandLine = nil;
-    if (isFirst) {
-        paddedOffscreenCommandLine = [self offscreenCommandLinePaddedToGridWidth];
-        line = paddedOffscreenCommandLine.line;
-    }
+    const screen_char_t *line = [self fullWidthLineAtIndex:row
+                                                   storage:&paddedOffscreenCommandLine];
     iTermImmutableMetadata metadata = [self.delegate drawingHelperMetadataOnLine:row];
     iTermBidiDisplayInfo *bidiInfo = metadata.rtlFound ? [self.delegate drawingHelperBidiInfoForLine:row] : nil;
     id<iTermExternalAttributeIndexReading> eaIndex = iTermImmutableMetadataGetExternalAttributesIndex(metadata);

@@ -229,8 +229,17 @@ static NSRange NSMakeRangeFromEndpointsInclusive(NSUInteger start, NSUInteger in
     return backgroundColorRuns;
 }
 
+- (instancetype)init {
+    self = [super init];
+    if (self) {
+        _complexRange = NSMakeRange(NSNotFound, 0);
+    }
+    return self;
+}
+
 - (void)dealloc {
     [_array release];
+    [_columnGeometry release];
     [super dealloc];
 }
 
