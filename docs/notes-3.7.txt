@@ -1214,3 +1214,6 @@ Bug Fixes:
 - Changing the attributes of a range of text
   (DECCARA, DECRARA) also changed empty cells,
   unless rectangle mode was on.
+- Reversing attributes in a rectangle (DECRARA)
+  with 0 did nothing. It now reverses bold,
+  underline, blink and inverse, as in xterm.

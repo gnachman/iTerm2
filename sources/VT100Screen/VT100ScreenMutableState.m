@@ -3265,6 +3265,13 @@ static BOOL VT100ScreenCellIsUnoccupied(const screen_char_t *sct) {
       iTermExternalAttribute *ea,
       BOOL *stop) {
         switch (sgrAttribute) {
+            case 0:
+                // As in the VT420 and xterm, 0 reverses all four attributes.
+                sct->bold = !sct->bold;
+                sct->underline = !sct->underline;
+                sct->blink = !sct->blink;
+                ScreenCharInvert(sct);
+                break;
             case 1:
                 sct->bold = !sct->bold;
                 break;

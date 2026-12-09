@@ -57,4 +57,13 @@ final class StreamModeAttributeChangeTests: PendingWrapTestCase {
         feed(csi("2*x") + csi("1;1;2;5;4$t") + csi("*x"))
         XCTAssertEqual(sgr(row: 2, column: 2), csi("0;4m"))
     }
+
+    // DECRARA with 0 reverses bold, underline, blink and inverse, as in the VT420 and xterm.
+
+    func testDECRARAWithZeroReversesAllFourAttributes() {
+        feed(csi("1;1H") + csi("1;4m") + "a" + csi("0m") + csi("5;7m") + "b" + csi("0m"))
+        feed(csi("1;1;1;2;0$t"))
+        XCTAssertEqual(sgr(row: 1, column: 1), csi("0;39;49;5;7m"))
+        XCTAssertEqual(sgr(row: 1, column: 2), csi("0;1;4m"))
+    }
 }
