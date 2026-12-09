@@ -545,6 +545,9 @@ const CGFloat kDefaultTagsHeight = 120;
     for (int i = 0; i < [guids count]; i++) {
         [[dataSource_ underlyingModel] moveGuid:[guids objectAtIndex:i] toRow:i];
     }
+    // Saved, as a drop's order is (pushOrderToUnderlyingModel), so undoing a move isn't lost.
+    [[dataSource_ underlyingModel] recordSortOrder];
+    [[dataSource_ underlyingModel] flush];
     [self syncTableViewsWithSelectedGuids:selectedGuids];
 }
 

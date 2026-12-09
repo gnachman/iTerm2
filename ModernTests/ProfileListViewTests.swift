@@ -19,7 +19,32 @@ private final class RestorableStateWindow: NSWindow {
     }
 }
 
+/// Counts the times it's saved.
+private final class FlushCountingProfileModel: ProfileModel {
+    var flushes = 0
+
+    override func flush() {
+        flushes += 1
+        super.flush()
+    }
+}
+
 final class ProfileListViewTests: XCTestCase {
+    /// Undoing a move of profiles in the list saves the order it restores, as the move saved its
+    /// own (else the moved order comes back after a relaunch).
+    func testRestoringARowOrderSavesIt() throws {
+        let model = try XCTUnwrap(FlushCountingProfileModel(name: "ProfileListViewTests"))
+        for name in ["A", "B", "C"] {
+            model.addBookmark([KEY_GUID: name, KEY_NAME: name])
+        }
+        let list = try XCTUnwrap(ProfileListView(frame: NSRect(x: 0, y: 0, width: 600, height: 400), model: model))
+        let order: NSDictionary = ["guids": ["C", "A", "B"]]
+        let before = model.flushes
+        list.perform(NSSelectorFromString("setRowOrder:"), with: order)
+        XCTAssertEqual((0..<3).map { model.profile(at: Int32($0))?[KEY_GUID] as? String }, ["C", "A", "B"])
+        XCTAssertGreaterThan(model.flushes, before)
+    }
+
     /// Dragging the divider beside visible tags changes their saved width (tagsFraction), so the
     /// window saves its state again.
     func testResizingVisibleTagsInvalidatesRestorableState() throws {
