@@ -71,6 +71,17 @@ extern NSString *const kProfileWasDeletedNotification;
 @property(nonatomic, readonly) NSString *selectedGuid;
 @property(nonatomic, readonly) NSDictionary *restorableState;
 @property(nonatomic) ProfileType profileTypes;
+// The filter field. Normally at the top of this view.
+@property(nonatomic, readonly) NSSearchField *searchField;
+// When YES, the search field has been moved to another view, which lays it out, and the list
+// fills this view.
+@property(nonatomic) BOOL searchFieldPlacedElsewhere;
+// When YES, the tags are shown above the list rather than beside it.
+@property(nonatomic) BOOL tagsAbove;
+// When YES, the default profile's star is at the right of its row rather than before its name.
+@property(nonatomic) BOOL defaultStarAtTrailingEdge;
+// Holds the tags and the profiles.
+@property(nonatomic, readonly) NSSplitView *tagsSplitView;
 
 - (instancetype)initWithFrame:(NSRect)frameRect model:(ProfileModel*)dataSource;
 - (instancetype)initWithFrame:(NSRect)frameRect model:(ProfileModel*)dataSource font:(NSFont *)font;
@@ -97,6 +108,8 @@ extern NSString *const kProfileWasDeletedNotification;
 - (void)resizeSubviewsWithOldSize:(NSSize)oldBoundsSize;
 - (void)turnOnDebug;
 - (NSTableView*)tableView;
+// The table listing tags.
+- (NSTableView *)tagsTableView;
 
 - (void)setFont:(NSFont *)theFont;
 - (void)disableArrowHandler;

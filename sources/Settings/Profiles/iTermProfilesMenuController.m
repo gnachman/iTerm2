@@ -376,7 +376,7 @@ static id gAltOpenAllRepresentedObject;
                              params:(iTermProfileModelJournalParams *)params {
 }
 
-+ (NSDictionary<NSString *, NSNumber *> *)applyJournal:(NSDictionary *)journalDict
++ (NSDictionary<NSString *, NSNumber *> *)applyJournal:(nullable NSDictionary *)journalDict
                                                 toMenu:(NSMenu *)menu
                                         startingAtItem:(int)skip
                                                 params:(iTermProfileModelJournalParams *)params {

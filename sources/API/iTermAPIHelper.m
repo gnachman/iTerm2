@@ -483,7 +483,7 @@ static BOOL iTermAPIHelperLastApplescriptAuthRequiredSetting;
     warning.notOfferedRemotelyLabels = @[ revealPreference ];
     const iTermWarningSelection selection = [warning runModal];
     if (selection == kiTermWarningSelection1) {
-        [[PreferencePanel sharedInstance] openToPreferenceWithKey:kPreferenceKeyAPIAuthentication];
+        [iTermSettingsRouter revealSettingWithKey:kPreferenceKeyAPIAuthentication];
     }
 
     return YES;
@@ -1652,7 +1652,7 @@ static NSString *const iTermAPIFloatingPanesFirstAwarePythonVersion = @"2.26";
         return YES;
     }
     if (![iTermAPIHelper requireApplescriptAuth]) {
-        *reason = NSLocalizedStringWithDefaultValue(@"APIHelper.AuthReasonAllAppsAllowed", nil, [NSBundle mainBundle], @"All apps are allowed to use the API, per “Settings > General > Magic > Allow all apps to connect”.", @"API authorization reason logged when access is granted because the user enabled the allow-all-apps setting");
+        *reason = [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"APIHelper.AuthReasonAllAppsAllowedIn", nil, [NSBundle mainBundle], @"All apps are allowed to use the API because “%@” is set to “Allow all apps to connect”.", @"API authorization reason logged when access is granted because the user enabled the allow-all-apps setting. “Allow all apps to connect” is an item in that setting’s menu and should match its translation. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."), [iTermSettingsPath pathWithoutLoadingSettingsToReference:iTermSettingsPathReferenceApiAuthentication]];
         return YES;
     }
     if (disableAuthUI) {

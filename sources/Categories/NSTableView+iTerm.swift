@@ -41,6 +41,29 @@ extension NSTableView {
         }
         endUpdates()
     }
+
+    /// Like scrollRowToVisible(_:), but the row ends up below the floating header of its group
+    /// rather than under it.
+    @objc(it_scrollRowToVisibleBelowFloatingGroupRow:)
+    func scrollRowToVisibleBelowFloatingGroupRow(_ row: Int) {
+        scrollRowToVisible(row)
+        guard floatsGroupRows, row >= 0, row < numberOfRows,
+              let isGroupRow = delegate?.tableView(_:isGroupRow:) else {
+            return
+        }
+        guard let group = (0...row).reversed().first(where: { isGroupRow(self, $0) }), group != row else {
+            return
+        }
+        let header = rect(ofRow: group).height
+        let rowRect = rect(ofRow: row)
+        // What's under a top inset (a full-size content view's title bar) isn't visible.
+        let inset = enclosingScrollView?.contentInsets.top ?? 0
+        let visible = visibleRect
+        if rowRect.minY < visible.minY + inset + header {
+            DLog("Scroll row \(row) out from under its group's header")
+            scroll(NSPoint(x: visible.minX, y: max(-inset, rowRect.minY - header - inset)))
+        }
+    }
 }
 
 extension NSOutlineView {

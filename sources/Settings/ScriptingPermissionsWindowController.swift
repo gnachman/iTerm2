@@ -106,3 +106,92 @@ final class ScriptingPermissionsWindowController: NSWindowController {
         parent.endSheet(window)
     }
 }
+
+/// The same lists as the sheet (the websites browser scripts may use, and the remote hosts that
+/// may use the API over SSH), in a page of the new Settings window.
+final class ScriptingPermissionsView: NSView, SettingsFormCustomView, SettingsFormStretchingView, SettingsFormFillingView {
+    /// As tall as the sheet's lists, at least; the page makes it taller to fill the window.
+    static let minimumHeight: CGFloat = 340
+    var minimumFillHeight: CGFloat { Self.minimumHeight }
+    var minimumFillHeightDidChange: (() -> Void)?
+
+    private let browserScripting = BrowserScriptingPermissionsViewController()
+    private let hostGrants = IT2HostGrantsViewController(store: .shared)
+    private var keyObserver: NSObjectProtocol?
+
+    init() {
+        super.init(frame: .zero)
+        translatesAutoresizingMaskIntoConstraints = false
+        let tabView = NSTabView()
+        tabView.translatesAutoresizingMaskIntoConstraints = false
+        let browserItem = NSTabViewItem(viewController: browserScripting)
+        browserItem.label = String(localized: "ScriptingPermissions.BrowserTab",
+                                   defaultValue: "Browser Scripting",
+                                   comment: "Tab listing the websites on which scripts may load URLs or run JavaScript in a browser session")
+        tabView.addTabViewItem(browserItem)
+        let hostsItem = NSTabViewItem(viewController: hostGrants)
+        hostsItem.label = String(localized: "ScriptingPermissions.APIOverSSHTab",
+                                 defaultValue: "API Access over SSH",
+                                 comment: "Tab listing the remote hosts always allowed to use the iTerm2 API over SSH integration")
+        tabView.addTabViewItem(hostsItem)
+        // The tab view sizes its tabs' views by frame: they follow it as the page grows (each
+        // otherwise keeps the size it had when first shown).
+        for item in [browserItem, hostsItem] {
+            item.view?.autoresizingMask = [.width, .height]
+        }
+        addSubview(tabView)
+        NSLayoutConstraint.activate([
+            tabView.topAnchor.constraint(equalTo: topAnchor, constant: 8),
+            tabView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8),
+            tabView.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8),
+            tabView.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -8),
+            heightAnchor.constraint(greaterThanOrEqualToConstant: Self.minimumHeight),
+        ])
+    }
+
+    required init?(coder: NSCoder) {
+        it_fatalError("init(coder:) is not supported")
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if let keyObserver {
+            NotificationCenter.default.removeObserver(keyObserver)
+            self.keyObserver = nil
+        }
+        guard let window else {
+            return
+        }
+        reload()
+        // A script may be approved while the page is shown.
+        keyObserver = NotificationCenter.default.addObserver(forName: NSWindow.didBecomeKeyNotification,
+                                                             object: window,
+                                                             queue: .main) { [weak self] _ in
+            self?.reload()
+        }
+    }
+
+    private func reload() {
+        browserScripting.refresh()
+        hostGrants.reload()
+    }
+
+    private var isEnabled = true
+
+    /// Dimmed and not taking clicks while disabled (the API is off). The lists enable their own
+    /// buttons by their selection, so their controls are left as they are.
+    func refresh(in context: SettingsNodeContext, enabled: Bool) {
+        guard enabled != isEnabled else {
+            return
+        }
+        isEnabled = enabled
+        alphaValue = enabled ? 1 : 0.5
+        if !enabled, let responder = window?.firstResponder as? NSView, responder.isDescendant(of: self) {
+            window?.makeFirstResponder(nil)
+        }
+    }
+
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        isEnabled ? super.hitTest(point) : nil
+    }
+}

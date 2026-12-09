@@ -1,0 +1,1060 @@
+{
+  "otherControls" : [
+    {
+      "action" : "toggle:",
+      "class" : "NSButton",
+      "nextKeyView" : "key:TabStyleWithAutomaticOption",
+      "tag" : -1
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Aesthetics:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Appearance:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Control-Tab Switcher:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Dimming amount:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Features:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "HTML titles:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Menu bar icon:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "New Tabs"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Per-pane UI:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Resizing:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Side margins:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Status bar location:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Tab bar location:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Theme:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Title bar:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Top & bottom margins:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Visibility:"
+    }
+  ],
+  "searchDocuments" : [
+    {
+      "displayName" : "Auto-hide menu bar in non-native fullscreen",
+      "identifier" : "HideMenuBarInFullscreen",
+      "keywordPhrases" : [
+        "For this setting to take effect you must disable \"Native full screen windows\" in Settings > General. If this setting is enabled, the menu bar will remain visible. This is useful for multi-monitor systems.",
+        "Auto-hide menu bar in non-native fullscreen"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Dim background windows",
+      "identifier" : "DimBackgroundWindows",
+      "keywordPhrases" : [
+        "Dim background windows"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Dim inactive split panes",
+      "identifier" : "DimInactiveSplitPanes",
+      "keywordPhrases" : [
+        "Dim inactive split panes"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Dimming affects only text, not background.",
+      "identifier" : "DimOnlyText",
+      "keywordPhrases" : [
+        "Dimming affects only text, not background."
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Dimming amount",
+      "identifier" : "SplitPaneDimmingAmount",
+      "keywordPhrases" : [
+        "Inactive sessions get dimmed to help find the active session.",
+        "slider",
+        "Dimming amount"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Disable transparency for non-native fullscreen windows by default",
+      "identifier" : "DisableFullscreenTransparency",
+      "keywordPhrases" : [
+        "If this is on then transparency can be toggled window-by-window under View>Use Transparency. Note that this doesn't apply to native fullscreen windows (those that are managed by macOS and go in their own Desktop) because there is nothing to see behind them. Use `Settings > General > Window > Native full screen windows` to control which type of full screen windows you use. Hotkey windows, when full screen, can only be non-native fullscreen windows.",
+        "Disable transparency for non-native fullscreen windows by default"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Exclude from Dock and ⌘-Tab Application Switcher",
+      "identifier" : "HideFromDockAndAppSwitcher",
+      "keywordPhrases" : [
+        "This is useful if you only use iTerm2 with a hotkey window. The preference is disabled if no dedicated hotkey window is defined since it would be impossible to get to iTerm2 when it has no windows and no hotkey is defined.",
+        "Exclude from Dock and ⌘-Tab Application Switcher"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Flash tab bar when switching tabs in fullscreen",
+      "identifier" : "FlashTabBarInFullscreen",
+      "keywordPhrases" : [
+        "Flash tab bar when switching tabs in fullscreen"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Heavy border around windows in light mode",
+      "identifier" : "UseBorder",
+      "keywordPhrases" : [
+        "Draws a border around the window when the OS otherwise would not. This is effective in light mode or when the window contains a transparent pane.",
+        "Heavy border around windows in light mode"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Hide menu item icons",
+      "identifier" : "NSMenuEnableActionImages",
+      "keywordPhrases" : [
+        "For this setting to take effect you must disable \"Native full screen windows\" in Settings > General. If this setting is enabled, the menu bar will remain visible. This is useful for multi-monitor systems.",
+        "Hide menu item icons"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Hide scrollbars",
+      "identifier" : "HideScrollbar",
+      "keywordPhrases" : [
+        "Hide scrollbars"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "New tabs open at end of tab bar",
+      "identifier" : "AddNewTabAtEndOfTabs",
+      "keywordPhrases" : [
+        "New tabs open at end of tab bar"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Preserve window size when tab bar shows or hides",
+      "identifier" : "PreserveWindowSizeWhenTabBarVisibilityChanges",
+      "keywordPhrases" : [
+        "Preserve window size when tab bar shows or hides"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Separate background images per pane",
+      "identifier" : "PerPaneBackgroundImage",
+      "keywordPhrases" : [
+        "Separate background images per pane"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Separate status bars per pane",
+      "identifier" : "SeparateStatusBarsPerPane",
+      "keywordPhrases" : [
+        "Separate status bars per pane"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Show a list of tabs with a preview while cycling through tabs",
+      "identifier" : "ShowTabSwitcherWhenCyclingTabs",
+      "keywordPhrases" : [
+        "When Cycle Tabs Forward or Cycle Tabs Backward is bound to a key with a modifier, such as Control-Tab, holding the modifier shows the window’s tabs, most recently used first, with a preview of the highlighted tab. Release the modifier to switch to it.",
+        "Show a list of tabs with a preview while cycling through tabs"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Show activity indicator",
+      "identifier" : "HideActivityIndicator",
+      "keywordPhrases" : [
+        "Show activity indicator"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Show line under title bar when the tab bar is not visible",
+      "identifier" : "EnableDivisionView",
+      "keywordPhrases" : [
+        "If this is on then transparency can be toggled window-by-window under View>Use Transparency",
+        "Show line under title bar when the tab bar is not visible"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Show menu bar icon",
+      "identifier" : "ShowMenuBarItem",
+      "keywordPhrases" : [
+        "Shows an iTerm2 icon in the menu bar, followed by the text below. It is always shown while iTerm2 is excluded from the Dock so you can get back to Settings.",
+        "Show menu bar icon"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Show new-output indicator",
+      "identifier" : "ShowNewOutputIndicator",
+      "keywordPhrases" : [
+        "Show new-output indicator"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Show per-pane title bars",
+      "identifier" : "ShowPaneTitles",
+      "keywordPhrases" : [
+        "Show per-pane title bars"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Show proxy icon in window title bar",
+      "identifier" : "EnableProxyIcon",
+      "keywordPhrases" : [
+        "Enables an icon in the window title bar that represents the current working directory.",
+        "Show proxy icon in window title bar"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Show tab bar even when there is only one tab",
+      "identifier" : "HideTab",
+      "keywordPhrases" : [
+        "Show tab bar even when there is only one tab"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Show tab bar in fullscreen",
+      "identifier" : "ShowFullScreenTabBar",
+      "keywordPhrases" : [
+        "Show tab bar in fullscreen"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Show tab numbers",
+      "identifier" : "HideTabNumber",
+      "keywordPhrases" : [
+        "Show tab numbers"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Show window number in title bar",
+      "identifier" : "WindowNumber",
+      "keywordPhrases" : [
+        "Show window number in title bar"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Side margins",
+      "identifier" : "TerminalMargin",
+      "keywordPhrases" : [
+        "Side margins"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Status bar location",
+      "identifier" : "StatusBarPosition",
+      "keywordPhrases" : [
+        "Top",
+        "Top",
+        "Bottom",
+        "Top",
+        "Status bar location"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Stretch tabs to fill bar",
+      "identifier" : "StretchTabsToFillBar",
+      "keywordPhrases" : [
+        "Stretch tabs to fill bar"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Support basic HTML tags in tab titles",
+      "identifier" : "HTMLTabTitles",
+      "keywordPhrases" : [
+        "The following tags are recognized: <u>, <i>, and <b>. You can also use &lt; and &amp;.",
+        "Support basic HTML tags in tab titles"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Tab bar location",
+      "identifier" : "TabViewType",
+      "keywordPhrases" : [
+        "Top",
+        "Top",
+        "Bottom",
+        "Left",
+        "Right​",
+        "Top",
+        "Tab bar location"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Tab bar scrolls when tabs don’t fit",
+      "identifier" : "ScrollableSideTabBar",
+      "keywordPhrases" : [
+        "Tab bar scrolls when tabs don’t fit"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Tabs have close buttons",
+      "identifier" : "TabsHaveCloseButton",
+      "keywordPhrases" : [
+        "Tabs have close buttons"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Theme",
+      "identifier" : "TabStyleWithAutomaticOption",
+      "keywordPhrases" : [
+        "Regular",
+        "Regular",
+        "Minimal",
+        "Compact",
+        "",
+        "Light",
+        "Dark",
+        "",
+        "Light (High Contrast)",
+        "Dark (High Contrast)",
+        "Regular",
+        "Theme"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Top & bottom margins",
+      "identifier" : "TerminalVMargin",
+      "keywordPhrases" : [
+        "Top & bottom margins"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "…but only if all windows are hotkey windows",
+      "identifier" : "UIElementRequiresHotkeys",
+      "keywordPhrases" : [
+        "This is useful if you only use iTerm2 with a hotkey window. The preference is disabled if no dedicated hotkey window is defined since it would be impossible to get to iTerm2 when it has no windows and no hotkey is defined.",
+        "…but only if all windows are hotkey windows"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "…but only if it would cause the window to go off-screen",
+      "identifier" : "PreserveWindowSizeToKeepOnScreenWhenTabBarVisibilityChanges",
+      "keywordPhrases" : [
+        "When the appearance of the tab bar causes a window to grow, part of it may move outside the main area of the screen (for example, under the Dock). When this setting is enabled, the window’s size will remain the same if growing it to accommodate a tab bar would cause that to occur.",
+        "…but only if it would cause the window to go off-screen"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "…even if there is only one pane",
+      "identifier" : "ShowPaneTitlesEvenIfOnlyOnePane",
+      "keywordPhrases" : [
+        "…even if there is only one pane"
+      ],
+      "profileTypes" : 3
+    }
+  ],
+  "settings" : [
+    {
+      "control" : {
+        "accessibilityLabel" : "Exclude from Dock only if all windows are hotkey windows",
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "key:NSMenuEnableActionImages",
+        "title" : "…but only if all windows are hotkey windows",
+        "toolTip" : "This is useful if you only use iTerm2 with a hotkey window. The preference is disabled if no dedicated hotkey window is defined since it would be impossible to get to iTerm2 when it has no windows and no hotkey is defined."
+      },
+      "key" : "UIElementRequiresHotkeys",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "accessibilityLabel" : "Show per-pane title bars even if there is only one pane",
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "title" : "…even if there is only one pane"
+      },
+      "key" : "ShowPaneTitlesEvenIfOnlyOnePane",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "ExpandingTextField",
+        "nextKeyView" : "NSButton",
+        "placeholder" : "Interpolated string to show in menu bar (global scope)"
+      },
+      "key" : "MenuBarItemString",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "stringTextField"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "key:DimBackgroundWindows",
+        "title" : "Dim inactive split panes"
+      },
+      "key" : "DimInactiveSplitPanes",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "key:DimInactiveSplitPanes",
+        "title" : "Disable transparency for non-native fullscreen windows by default",
+        "toolTip" : "If this is on then transparency can be toggled window-by-window under View>Use Transparency. Note that this doesn't apply to native fullscreen windows (those that are managed by macOS and go in their own Desktop) because there is nothing to see behind them. Use `Settings > General > Window > Native full screen windows` to control which type of full screen windows you use. Hotkey windows, when full screen, can only be non-native fullscreen windows."
+      },
+      "key" : "DisableFullscreenTransparency",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "key:DimInactiveSplitPanes",
+        "title" : "Hide scrollbars"
+      },
+      "key" : "HideScrollbar",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "key:DimInactiveSplitPanes",
+        "title" : "Show line under title bar when the tab bar is not visible",
+        "toolTip" : "If this is on then transparency can be toggled window-by-window under View>Use Transparency"
+      },
+      "key" : "EnableDivisionView",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "key:DimInactiveSplitPanes",
+        "title" : "Show proxy icon in window title bar",
+        "toolTip" : "Enables an icon in the window title bar that represents the current working directory."
+      },
+      "key" : "EnableProxyIcon",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "key:DimOnlyText",
+        "title" : "Flash tab bar when switching tabs in fullscreen"
+      },
+      "key" : "FlashTabBarInFullscreen",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "key:DimOnlyText",
+        "title" : "Show a list of tabs with a preview while cycling through tabs",
+        "toolTip" : "When Cycle Tabs Forward or Cycle Tabs Backward is bound to a key with a modifier, such as Control-Tab, holding the modifier shows the window’s tabs, most recently used first, with a preview of the highlighted tab. Release the modifier to switch to it."
+      },
+      "key" : "ShowTabSwitcherWhenCyclingTabs",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "key:DimOnlyText",
+        "title" : "Show activity indicator"
+      },
+      "key" : "HideActivityIndicator",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "invertedCheckbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "key:DimOnlyText",
+        "title" : "Show new-output indicator"
+      },
+      "key" : "ShowNewOutputIndicator",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "key:DimOnlyText",
+        "title" : "Show tab bar in fullscreen"
+      },
+      "key" : "ShowFullScreenTabBar",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "key:DimOnlyText",
+        "title" : "Show tab numbers"
+      },
+      "key" : "HideTabNumber",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "invertedCheckbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "key:DimOnlyText",
+        "title" : "Stretch tabs to fill bar"
+      },
+      "key" : "StretchTabsToFillBar",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "key:DimOnlyText",
+        "title" : "Tab bar scrolls when tabs don’t fit"
+      },
+      "key" : "ScrollableSideTabBar",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "key:DimOnlyText",
+        "title" : "Tabs have close buttons"
+      },
+      "key" : "TabsHaveCloseButton",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "key:HideFromDockAndAppSwitcher",
+        "title" : "Auto-hide menu bar in non-native fullscreen",
+        "toolTip" : "For this setting to take effect you must disable \"Native full screen windows\" in Settings > General. If this setting is enabled, the menu bar will remain visible. This is useful for multi-monitor systems."
+      },
+      "key" : "HideMenuBarInFullscreen",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "key:MenuBarItemString",
+        "title" : "Show menu bar icon",
+        "toolTip" : "Shows an iTerm2 icon in the menu bar, followed by the text below. It is always shown while iTerm2 is excluded from the Dock so you can get back to Settings."
+      },
+      "key" : "ShowMenuBarItem",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "key:ShowMenuBarItem",
+        "title" : "Hide menu item icons",
+        "toolTip" : "For this setting to take effect you must disable \"Native full screen windows\" in Settings > General. If this setting is enabled, the menu bar will remain visible. This is useful for multi-monitor systems."
+      },
+      "key" : "NSMenuEnableActionImages",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "invertedCheckbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "key:ShowTabSwitcherWhenCyclingTabs",
+        "title" : "Support basic HTML tags in tab titles",
+        "toolTip" : "The following tags are recognized: <u>, <i>, and <b>. You can also use &lt; and &amp;."
+      },
+      "key" : "HTMLTabTitles",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "key:SplitPaneDimmingAmount",
+        "title" : "Dimming affects only text, not background."
+      },
+      "key" : "DimOnlyText",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "key:UIElementRequiresHotkeys",
+        "title" : "Exclude from Dock and ⌘-Tab Application Switcher",
+        "toolTip" : "This is useful if you only use iTerm2 with a hotkey window. The preference is disabled if no dedicated hotkey window is defined since it would be impossible to get to iTerm2 when it has no windows and no hotkey is defined."
+      },
+      "key" : "HideFromDockAndAppSwitcher",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "key:WindowNumber",
+        "title" : "Dim background windows"
+      },
+      "key" : "DimBackgroundWindows",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "title" : "Heavy border around windows in light mode",
+        "toolTip" : "Draws a border around the window when the OS otherwise would not. This is effective in light mode or when the window contains a transparent pane."
+      },
+      "key" : "UseBorder",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "title" : "New tabs open at end of tab bar"
+      },
+      "key" : "AddNewTabAtEndOfTabs",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "title" : "Preserve window size when tab bar shows or hides"
+      },
+      "key" : "PreserveWindowSizeWhenTabBarVisibilityChanges",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "title" : "Separate background images per pane"
+      },
+      "key" : "PerPaneBackgroundImage",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "title" : "Separate status bars per pane"
+      },
+      "key" : "SeparateStatusBarsPerPane",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "title" : "Show per-pane title bars"
+      },
+      "key" : "ShowPaneTitles",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "title" : "Show tab bar even when there is only one tab"
+      },
+      "key" : "HideTab",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "invertedCheckbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "title" : "Show window number in title bar"
+      },
+      "key" : "WindowNumber",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "title" : "…but only if it would cause the window to go off-screen",
+        "toolTip" : "When the appearance of the tab bar causes a window to grow, part of it may move outside the main area of the screen (for example, under the Dock). When this setting is enabled, the window’s size will remain the same if growing it to accommodate a tab bar would cause that to occur."
+      },
+      "key" : "PreserveWindowSizeToKeepOnScreenWhenTabBarVisibilityChanges",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSPopUpButton",
+        "items" : [
+          "Regular [4]",
+          "Minimal [5]",
+          "Compact [6]",
+          "---",
+          "Light [0]",
+          "Dark [1]",
+          "---",
+          "Light (High Contrast) [2]",
+          "Dark (High Contrast) [3]"
+        ],
+        "nextKeyView" : "key:TabViewType"
+      },
+      "key" : "TabStyleWithAutomaticOption",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "relatedView" : {
+        "class" : "NSTextField",
+        "label" : "Theme:"
+      },
+      "type" : "popup"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSPopUpButton",
+        "items" : [
+          "Top [0]",
+          "Bottom [1]"
+        ],
+        "nextKeyView" : "key:HideMenuBarInFullscreen"
+      },
+      "key" : "StatusBarPosition",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "relatedView" : {
+        "class" : "NSTextField",
+        "label" : "Status bar location:"
+      },
+      "type" : "popup"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSPopUpButton",
+        "items" : [
+          "Top [0]",
+          "Bottom [1]",
+          "Left [2]",
+          "Right​ [3]"
+        ],
+        "nextKeyView" : "key:StatusBarPosition"
+      },
+      "key" : "TabViewType",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "relatedView" : {
+        "class" : "NSTextField",
+        "label" : "Tab bar location:"
+      },
+      "type" : "popup"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSSlider",
+        "continuous" : true,
+        "nextKeyView" : "key:DimInactiveSplitPanes",
+        "range" : [
+          "0.01",
+          "0.6"
+        ],
+        "toolTip" : "Inactive sessions get dimmed to help find the active session."
+      },
+      "key" : "SplitPaneDimmingAmount",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "relatedView" : {
+        "class" : "NSTextField",
+        "label" : "Dimming amount:"
+      },
+      "type" : "slider"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSStepper",
+        "range" : [
+          "0.0",
+          "100.0",
+          "1.0"
+        ]
+      },
+      "hasStepper" : true,
+      "key" : "TerminalMargin",
+      "range" : [
+        0,
+        101
+      ],
+      "relatedView" : {
+        "class" : "NSTextField",
+        "label" : "Side margins:"
+      },
+      "type" : "integerTextField"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSStepper",
+        "range" : [
+          "0.0",
+          "100.0",
+          "1.0"
+        ]
+      },
+      "hasStepper" : true,
+      "key" : "TerminalVMargin",
+      "range" : [
+        0,
+        101
+      ],
+      "relatedView" : {
+        "class" : "NSTextField",
+        "label" : "Top & bottom margins:"
+      },
+      "type" : "integerTextField"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSTextField"
+      },
+      "hasStepper" : true,
+      "key" : "TerminalMargin",
+      "range" : [
+        0,
+        101
+      ],
+      "relatedView" : {
+        "class" : "NSTextField",
+        "label" : "Side margins:"
+      },
+      "type" : "integerTextField"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSTextField"
+      },
+      "hasStepper" : true,
+      "key" : "TerminalVMargin",
+      "range" : [
+        0,
+        101
+      ],
+      "relatedView" : {
+        "class" : "NSTextField",
+        "label" : "Top & bottom margins:"
+      },
+      "type" : "integerTextField"
+    }
+  ]
+}

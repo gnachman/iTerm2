@@ -41,6 +41,7 @@
 #import "ProfileTableRow.h"
 #import "ProfileTableView.h"
 #import "ProfileTagsView.h"
+#import "iTerm2SharedARC-Swift.h"
 #import "iTermSearchField.h"
 #import "NSView+RecursiveDescription.h"
 #import "NSWindow+iTerm.h"
@@ -58,6 +59,8 @@ const int kSearchWidgetHeight = 22;
 const int kInterWidgetMargin = 10;
 const CGFloat kTagsViewWidth = 0;  // TODO: remember this for each superview
 const CGFloat kDefaultTagsWidth = 80;
+// The tags' height when they're above the list.
+const CGFloat kDefaultTagsHeight = 120;
 
 @interface ProfileListView () <NSSearchFieldDelegate, ProfileTagsViewDelegate>
 @end
@@ -77,6 +80,12 @@ const CGFloat kDefaultTagsWidth = 80;
     ProfileModelWrapper *dataSource_;
     int margin_;
     ProfileTagsView *tagsView_;
+    // The tags are opening (from nothing), so their size isn't a request to hide them.
+    BOOL _openingTags;
+    // How wide (or tall, above the list) the tags were when last closed; 0 until then.
+    CGFloat _lastTagsExtent;
+    // The size they last opened at, which may be smaller than _lastTagsExtent to fit.
+    CGFloat _openedTagsExtent;
     NSSplitView *splitView_;
     NSMutableDictionary<NSNumber *, NSNumber *> *_savedHeights;
 
@@ -262,6 +271,15 @@ const CGFloat kDefaultTagsWidth = 80;
     [[self window] makeFirstResponder:searchField_];
 }
 
+- (NSSearchField *)searchField {
+    return searchField_;
+}
+
+- (void)setSearchFieldPlacedElsewhere:(BOOL)searchFieldPlacedElsewhere {
+    _searchFieldPlacedElsewhere = searchFieldPlacedElsewhere;
+    [self resizeSubviewsWithOldSize:self.frame.size];
+}
+
 - (BOOL)searchFieldHasText
 {
     return [[searchField_ stringValue] length] > 0;
@@ -432,7 +450,9 @@ const CGFloat kDefaultTagsWidth = 80;
     }
 
     [cellMenu insertItem:[NSMenuItem separatorItem] atIndex:cellMenu.numberOfItems];
-    [cellMenu addItemWithTitle:NSLocalizedStringWithDefaultValue(@"ProfileListView.SearchSyntaxHelp", nil, [NSBundle mainBundle], @"Search Syntax Help", @"Menu item that opens help about search syntax") action:@selector(openHowToSearchHelp:) keyEquivalent:@""];
+    // Targeted: the field may be outside this view, and so outside its responder chain.
+    NSMenuItem *helpItem = [cellMenu addItemWithTitle:NSLocalizedStringWithDefaultValue(@"ProfileListView.SearchSyntaxHelp", nil, [NSBundle mainBundle], @"Search Syntax Help", @"Menu item that opens help about search syntax") action:@selector(openHowToSearchHelp:) keyEquivalent:@""];
+    helpItem.target = self;
 
     id searchCell = [searchField cell];
     [searchCell setSearchMenuTemplate:cellMenu];
@@ -703,8 +723,42 @@ const CGFloat kDefaultTagsWidth = 80;
     return [[[NSAttributedString alloc] initWithString:string ?: @"" attributes:attributes] autorelease];
 }
 
+- (NSSplitView *)tagsSplitView {
+    return splitView_;
+}
+
+// The profile's name, and its tags in capsules under it (iTermProfileListCellView).
+- (NSView *)cellForProfileAtRow:(NSInteger)row {
+    Profile *profile = [dataSource_ profileAtIndex:(int)row];
+    const BOOL isBrowser = [profile[KEY_CUSTOM_COMMAND] isEqualToString:kProfilePreferenceCommandTypeBrowserValue];
+    NSString *guid = profile[KEY_GUID];
+    // The list's own model, which may not be the shared one.
+    ProfileModel *model = [dataSource_ underlyingModel];
+    const BOOL isDefault = (iTermObjectIsEqualToString(guid, [model defaultBookmark][KEY_GUID]) ||
+                            iTermObjectIsEqualToString(guid, [model defaultBrowserProfile][KEY_GUID]));
+    // A default browser profile has a filled icon instead of the star.
+    const BOOL starAtRight = _defaultStarAtTrailingEdge && isDefault && !isBrowser;
+    NSString *filter = [searchField_ stringValue];
+    NSAttributedString *name = [self attributedStringForName:profile[KEY_NAME] ?: @""
+                                                        tags:nil
+                                                    selected:[[tableView_ selectedRowIndexes] containsIndex:row]
+                                                   isDefault:isDefault && !starAtRight
+                                                   isBrowser:isBrowser
+                                                   isDynamic:profile.profileIsDynamic
+                                                      filter:filter];
+    NSArray<NSString *> *tags = [NSArray castFrom:profile[KEY_TAGS]] ?: @[];
+    return [[[iTermProfileListCellView alloc] initWithName:name
+                                                      tags:tags
+                                                    filter:filter ?: @""
+                                                   tagFont:self.tagFont
+                                                 showsStar:starAtRight] autorelease];
+}
+
 - (NSView *)tableView:(NSTableView *)tableView viewForTableColumn:(NSTableColumn *)tableColumn row:(NSInteger)row {
     static NSString *const identifier = @"ProfileListViewIdentifier";
+    if (tableColumn == tableColumn_) {
+        return [self cellForProfileAtRow:row];
+    }
     BOOL multiline = NO;
     id value = [self stringOrAttributedStringForColumn:tableColumn row:row multiline:&multiline];
     NSTableCellView *result;
@@ -729,7 +783,7 @@ const CGFloat kDefaultTagsWidth = 80;
              (int)rowIndex, bookmark, bookmark[KEY_NAME]);
         Profile *defaultProfile = [[ProfileModel sharedInstance] defaultBookmark];
         Profile *defaultBrowserProfile = [[ProfileModel sharedInstance] defaultBrowserProfile];
-        *multilinePtr = [bookmark[KEY_TAGS] count] > 0;
+        *multilinePtr = [(NSArray *)bookmark[KEY_TAGS] count] > 0;
         // Either default profile can be missing; the helper gives what -isEqualToString:
         // gave for nil.
         return [self attributedStringForName:bookmark[KEY_NAME] ?: @""
@@ -1063,18 +1117,23 @@ const CGFloat kDefaultTagsWidth = 80;
 - (void)resizeSubviewsWithOldSize:(NSSize)oldBoundsSize {
     NSRect frame = [self frame];
 
-    NSRect searchFieldFrame;
-    searchFieldFrame.origin.x = 0;
-    searchFieldFrame.origin.y = frame.size.height - kSearchWidgetHeight;
-    searchFieldFrame.size.height = kSearchWidgetHeight;
-    searchFieldFrame.size.width = frame.size.width;
-    [searchField_ setFrame:searchFieldFrame];
+    if (_searchFieldPlacedElsewhere) {
+        // The search field is laid out by whoever moved it; the list fills this view.
+        splitView_.frame = NSMakeRect(0, 0, frame.size.width, frame.size.height);
+    } else {
+        NSRect searchFieldFrame;
+        searchFieldFrame.origin.x = 0;
+        searchFieldFrame.origin.y = frame.size.height - kSearchWidgetHeight;
+        searchFieldFrame.size.height = kSearchWidgetHeight;
+        searchFieldFrame.size.width = frame.size.width;
+        [searchField_ setFrame:searchFieldFrame];
 
-    NSRect splitViewFrame = NSMakeRect(0,
-                                       0,
-                                       frame.size.width,
-                                       frame.size.height - kSearchWidgetHeight - margin_);
-    splitView_.frame = splitViewFrame;
+        NSRect splitViewFrame = NSMakeRect(0,
+                                           0,
+                                           frame.size.width,
+                                           frame.size.height - kSearchWidgetHeight - margin_);
+        splitView_.frame = splitViewFrame;
+    }
 
     if (tableView_.delegate && frame.size.width != oldBoundsSize.width) {
         NSMutableIndexSet *rowsWithHeightChange = [NSMutableIndexSet indexSet];
@@ -1134,21 +1193,32 @@ const CGFloat kDefaultTagsWidth = 80;
         return;
     }
 
-    const CGFloat oldDividerPosition = NSWidth(tagsView_.frame);
-    if (open && NSWidth(tagsView_.frame) < 4) {
-        const CGFloat newTagsWidth = kDefaultTagsWidth;
+    if (open) {
+        const CGFloat newTagsWidth = [self extentForOpeningTags];
+        _openedTagsExtent = newTagsWidth;
+        // A hidden subview may keep its old size, so start from nothing.
+        _openingTags = YES;
+        [splitView_ setPosition:0 ofDividerAtIndex:0];
+        [self setTagsHidden:NO];
         if (animated) {
             [[[[iTermSplitViewAnimation alloc] initWithSplitView:splitView_
                                                   dividerAtIndex:0
-                                                            from:oldDividerPosition
+                                                            from:0
                                                               to:newTagsWidth
                                                         duration:0.125
-                                                      completion:nil] autorelease] startAnimation];
+                                                      completion:^{
+                _openingTags = NO;
+            }] autorelease] startAnimation];
         } else {
-            [splitView_.animator setPosition:newTagsWidth ofDividerAtIndex:0];
+            [splitView_ setPosition:newTagsWidth ofDividerAtIndex:0];
+            _openingTags = NO;
         }
-        tagsView_.hidden = !open;
-    } else if (!open) {
+    } else {
+        const CGFloat oldDividerPosition = [self tagsExtent];
+        // Remember a size the user chose, not one squeezed to fit a short window.
+        if (oldDividerPosition >= 4 && fabs(oldDividerPosition - _openedTagsExtent) > 1) {
+            _lastTagsExtent = oldDividerPosition;
+        }
         if (animated) {
             [[[[iTermSplitViewAnimation alloc] initWithSplitView:splitView_
                                                   dividerAtIndex:0
@@ -1156,25 +1226,92 @@ const CGFloat kDefaultTagsWidth = 80;
                                                               to:0
                                                         duration:0.125
                                                       completion:^{
-                tagsView_.hidden = YES;
+                [self setTagsHidden:YES];
             }] autorelease] startAnimation];
         } else {
-            [splitView_ setPosition:0 ofDividerAtIndex:oldDividerPosition];
-            tagsView_.hidden = YES;
+            [splitView_ setPosition:0 ofDividerAtIndex:0];
+            [self setTagsHidden:YES];
         }
     }
+}
 
+// The size the tags open at: what they were left at, or the default the first time, leaving the
+// list room to show some profiles.
+- (CGFloat)extentForOpeningTags {
+    const CGFloat preferred = _lastTagsExtent > 0 ? _lastTagsExtent : (_tagsAbove ? kDefaultTagsHeight : kDefaultTagsWidth);
+    const CGFloat available = (_tagsAbove ? NSHeight(splitView_.frame) : NSWidth(splitView_.frame)) - splitView_.dividerThickness;
+    const CGFloat minimumListExtent = 60;
+    return MAX(0, MIN(preferred, MAX(available - minimumListExtent, available / 2)));
+}
+
+- (NSTableView *)tagsTableView {
+    return [NSTableView castFrom:tagsView_.scrollView.documentView];
+}
+
+// Shows or hides the tags, and says so if that changes whether they're visible.
+- (void)setTagsHidden:(BOOL)hidden {
+    tagsView_.hidden = hidden;
+    if (hidden) {
+        // Without its divider (see splitView:shouldHideDividerAtIndex:).
+        [splitView_ adjustSubviews];
+        splitView_.needsDisplay = YES;
+    }
+    if (tagsViewIsCollapsed_ != hidden) {
+        tagsViewIsCollapsed_ = hidden;
+        if ([self.delegate respondsToSelector:@selector(profileTableTagsVisibilityDidChange:)]) {
+            [self.delegate profileTableTagsVisibilityDidChange:self];
+        }
+        [self.window invalidateRestorableState];
+    }
 }
 
 - (BOOL)tagsVisible {
     return !tagsView_.isHidden;
 }
 
+// The tags' width, or their height when they're above the list.
+- (CGFloat)tagsExtent {
+    return _tagsAbove ? NSHeight(tagsView_.frame) : NSWidth(tagsView_.frame);
+}
+
+- (void)setTagsAbove:(BOOL)tagsAbove {
+    if (tagsAbove == _tagsAbove) {
+        return;
+    }
+    // A collapsed tags view is collapsed in its width; it would get the whole height.
+    const BOOL collapsed = tagsView_.isHidden || [self tagsExtent] < 4;
+    _tagsAbove = tagsAbove;
+    // A remembered width isn't a height.
+    _lastTagsExtent = 0;
+    splitView_.vertical = !tagsAbove;
+    if (collapsed) {
+        NSRect frame = tagsView_.frame;
+        if (tagsAbove) {
+            frame.size.height = 0;
+            frame.size.width = NSWidth(splitView_.frame);
+        } else {
+            frame.size.width = 0;
+            frame.size.height = NSHeight(splitView_.frame);
+        }
+        tagsView_.frame = frame;
+        tagsView_.hidden = YES;
+        tagsViewIsCollapsed_ = YES;
+    }
+    [splitView_ adjustSubviews];
+}
+
 - (CGFloat)tagsFraction {
+    if (_tagsAbove) {
+        return NSHeight(tagsView_.frame) / NSHeight(splitView_.frame);
+    }
     return tagsView_.frame.size.width / splitView_.frame.size.width;
 }
 
 - (void)setTagsFraction:(CGFloat)tagsFraction {
+    if (_tagsAbove) {
+        [splitView_ setPosition:tagsFraction * NSHeight(splitView_.frame) ofDividerAtIndex:0];
+        return;
+    }
     NSRect rect = tagsView_.frame;
     rect.size.width = tagsFraction * splitView_.frame.size.width;
     tagsView_.frame = rect;
@@ -1215,16 +1352,23 @@ const CGFloat kDefaultTagsWidth = 80;
 
 #pragma mark - NSSplitViewDelegate
 
+// With the tags hidden, no divider: it would leave a gap (with a grip) beside the list.
+- (BOOL)splitView:(NSSplitView *)splitView shouldHideDividerAtIndex:(NSInteger)dividerIndex {
+    return tagsView_.isHidden;
+}
+
 - (void)splitViewDidResizeSubviews:(NSNotification *)notification {
-    if (!tagsViewIsCollapsed_ && NSWidth(tagsView_.frame) < 4) {
-        tagsView_.hidden = YES;
+    // Dragging the divider (nearly) closed hides the tags. Not while they're opening, which
+    // starts from nothing.
+    if (!_openingTags && !tagsView_.isHidden && [self tagsExtent] < 4) {
+        [self setTagsHidden:YES];
+    } else if (tagsView_.isHidden != tagsViewIsCollapsed_) {
+        // Something else showed or hid them (the split view can uncollapse a hidden subview).
+        [self setTagsHidden:tagsView_.isHidden];
+    } else if (!tagsView_.isHidden) {
+        // Their size changed (dragging the divider, say), and the window saves it (tagsFraction).
+        [self.window invalidateRestorableState];
     }
-    if (tagsView_.isHidden != tagsViewIsCollapsed_ &&
-        [self.delegate respondsToSelector:@selector(profileTableTagsVisibilityDidChange:)]) {
-        [self.delegate profileTableTagsVisibilityDidChange:self];
-    }
-    tagsViewIsCollapsed_ = (tagsView_.isHidden);
-    [self.window invalidateRestorableState];
 }
 
 @end

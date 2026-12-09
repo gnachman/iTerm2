@@ -1,0 +1,38 @@
+{
+  "baseline" : {
+    "disabled" : [
+      "NSButton removeProfile:"
+    ],
+    "hidden" : [
+      "NSTextField “No profile selected.”",
+      "NSTextField “Select a profile on the left to access its settings.”"
+    ],
+    "tabs" : {
+      "tabView 1" : [
+        "General",
+        "Colors",
+        "Text",
+        "Window",
+        "Terminal",
+        "Session",
+        "Keys",
+        "Advanced"
+      ]
+    }
+  },
+  "changes" : {
+    "browser profile" : {
+      "tabs" : {
+        "tabView 1" : [
+          "General",
+          "Colors",
+          "Web",
+          "Window",
+          "Session",
+          "Keys",
+          "Advanced"
+        ]
+      }
+    }
+  }
+}

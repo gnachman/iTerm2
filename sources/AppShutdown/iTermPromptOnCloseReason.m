@@ -7,6 +7,7 @@
 //
 
 #import "iTermPromptOnCloseReason.h"
+#import "iTerm2SharedARC-Swift.h"
 #import "ITAddressBookMgr.h"
 #import "NSArray+iTerm.h"
 
@@ -117,7 +118,7 @@
 }
 
 + (NSString *)groupFooter {
-    return @"You can change this setting in Settings > Profiles > Session";
+    return [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"PromptOnCloseReason.ChangeSettingIn", nil, [NSBundle mainBundle], @"You can change this setting in “%@”.", @"Footer under the reasons iTerm2 asks for confirmation before closing sessions because of a profile setting. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."), [iTermSettingsPath pathToReference:iTermSettingsPathReferencePromptBeforeClosing]];
 }
 
 - (NSNumber *)priority {
@@ -165,7 +166,7 @@
 }
 
 + (NSString *)groupFooter {
-    return @"You can change this setting in Settings > Profiles > Session";
+    return [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"PromptOnCloseReason.ChangeSettingIn", nil, [NSBundle mainBundle], @"You can change this setting in “%@”.", @"Footer under the reasons iTerm2 asks for confirmation before closing sessions because of a profile setting. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."), [iTermSettingsPath pathToReference:iTermSettingsPathReferencePromptBeforeClosing]];
 }
 
 - (NSNumber *)priority {
@@ -179,6 +180,9 @@
 
 @implementation iTermPromptOnCloseMessageReason {
     NSString *_message;
+    // Makes the message when it's shown, for one that names a place in Settings: finding its path
+    // can load the Settings window, which isn't worth doing for a reason that's never shown.
+    NSString *(^_messageProvider)(void);
     double _priority;
 }
 
@@ -191,12 +195,25 @@
     return self;
 }
 
+- (instancetype)initWithMessageProvider:(NSString *(^)(void))messageProvider priority:(double)priority {
+    self = [super init];
+    if (self) {
+        _messageProvider = [messageProvider copy];
+        _priority = priority;
+    }
+    return self;
+}
+
 - (void)dealloc {
     [_message release];
+    [_messageProvider release];
     [super dealloc];
 }
 
 - (NSString *)message {
+    if (_messageProvider) {
+        return _messageProvider();
+    }
     return _message;
 }
 
@@ -221,15 +238,21 @@
 }
 
 + (instancetype)alwaysConfirmQuitPreferenceEnabled {
-    return [[[iTermPromptOnCloseMessageReason alloc] initWithMessage:@"“Settings > General > Closing > Confirm Quit iTerm2” is enabled and there is at least one terminal window." priority:100] autorelease];
+    return [[[iTermPromptOnCloseMessageReason alloc] initWithMessageProvider:^NSString *{
+        return [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"PromptOnCloseReason.ConfirmQuitEnabled", nil, [NSBundle mainBundle], @"“%@” is enabled and there is at least one terminal window.", @"A reason iTerm2 asks for confirmation before quitting. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."), [iTermSettingsPath pathToReference:iTermSettingsPathReferenceConfirmQuit]];
+    } priority:100] autorelease];
 }
 
 + (instancetype)alwaysConfirmQuitPreferenceEvenIfThereAreNoWindowsEnabled {
-    return [[[iTermPromptOnCloseMessageReason alloc] initWithMessage:@"“Settings > General > Closing > Confirm Quit iTerm2” and “Even if there are no windows” is enabled." priority:100] autorelease];
+    return [[[iTermPromptOnCloseMessageReason alloc] initWithMessageProvider:^NSString *{
+        return [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"PromptOnCloseReason.ConfirmQuitEvenWithNoWindowsEnabled", nil, [NSBundle mainBundle], @"“%1$@” and “%2$@” are enabled.", @"A reason iTerm2 asks for confirmation before quitting. Each placeholder is the path to a setting in Settings, such as “Settings › General › Closing › Confirm “Quit iTerm2 (⌘Q)””, shown verbatim. Use words that take the grammatical case themselves so the paths needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."), [iTermSettingsPath pathToReference:iTermSettingsPathReferenceConfirmQuit], [iTermSettingsPath pathToReference:iTermSettingsPathReferenceConfirmQuitEvenIfThereAreNoWindows]];
+    } priority:100] autorelease];
 }
 
 + (instancetype)closingMultipleSessionsPreferenceEnabled {
-    return [[[iTermPromptOnCloseMessageReason alloc] initWithMessage:@"“Settings > General > Closing > Confirm closing multiple sessions” is enabled." priority:90] autorelease];
+    return [[[iTermPromptOnCloseMessageReason alloc] initWithMessageProvider:^NSString *{
+        return [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"PromptOnCloseReason.ConfirmClosingMultipleSessionsEnabled", nil, [NSBundle mainBundle], @"“%@” is enabled.", @"A reason iTerm2 asks for confirmation before closing more than one session. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."), [iTermSettingsPath pathToReference:iTermSettingsPathReferenceConfirmClosingMultipleSessions]];
+    } priority:90] autorelease];
 }
 
 + (instancetype)tmuxClientsAlwaysPromptBecauseJobsAreNotExposed {

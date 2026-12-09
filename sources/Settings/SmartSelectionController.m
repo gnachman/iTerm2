@@ -114,6 +114,9 @@ static NSString *iTermLocalizedSmartSelectionNote(NSString *note) {
     IBOutlet NSButton *_helpButton;
     IBOutlet NSTextField *_regexLabel;
     NSUndoManager *_undoManager;
+    // The regex's typing, in another window, apart from that window's undo (see
+    // -undoManagerForTextView:).
+    NSUndoManager *_regexUndoManager;
     iTermRegexVisualizationViewController *_visualizationViewController;
     NSPopover *_popover;
 }
@@ -138,10 +141,10 @@ static NSString *iTermLocalizedSmartSelectionNote(NSString *note) {
 - (BOOL)validateMenuItem:(NSMenuItem *)menuItem {
     DLog(@"%@", menuItem);
     if (menuItem.action == @selector(undo:)) {
-        return [_undoManager canUndo];
+        return [self.rulesUndoManager canUndo];
     }
     if (menuItem.action == @selector(redo:)) {
-        return [_undoManager canRedo];
+        return [self.rulesUndoManager canRedo];
     }
     return YES;
 }
@@ -347,14 +350,14 @@ static NSString *iTermLocalizedSmartSelectionNote(NSString *note) {
     [[NSWorkspace sharedWorkspace] it_openURL:[NSURL URLWithString:@"https://unicode-org.github.io/icu/userguide/strings/regexp.html"]
                                        target:nil
                                         style:iTermOpenStyleTab
-                                       window:self.window];
+                                       window:self.presentingWindow];
 }
 
 - (IBAction)help:(id)sender {
     [[NSWorkspace sharedWorkspace] it_openURL:[NSURL URLWithString:@"http://www.iterm2.com/smartselection.html"]
                                        target:nil
                                         style:iTermOpenStyleTab
-                                       window:self.window];
+                                       window:self.presentingWindow];
 }
 
 - (IBAction)addRule:(id)sender {
@@ -388,6 +391,9 @@ static NSString *iTermLocalizedSmartSelectionNote(NSString *note) {
         return;
     }
     guid_ = [guid copy];
+    // Undo restores rules to the profile shown; the history belongs to the one before.
+    [_undoManager removeAllActions];
+    [self.hostWindow.undoManager removeAllActionsWithTarget:self];
     [self reloadData];
 }
 
@@ -550,6 +556,8 @@ static NSString *iTermLocalizedSmartSelectionNote(NSString *note) {
     } else {
         _noRuleSelected.stringValue = NSLocalizedStringWithDefaultValue(@"SmartSelection.NoRuleSelected", nil, [NSBundle mainBundle], @"No rule selected", @"Shown in the smart selection editor when no rule is selected");
     }
+    // Typing undone in the regex belongs to the rule it was typed in.
+    [_regexUndoManager removeAllActions];
     if (self.hasSelection) {
         const NSInteger row = [tableView_ selectedRow];
         NSDictionary *rule = self.rules[row];
@@ -575,6 +583,12 @@ static NSString *iTermLocalizedSmartSelectionNote(NSString *note) {
 - (IBAction)logDebugInfoChanged:(id)sender {
     [[iTermUserDefaults userDefaults] setObject:[NSNumber numberWithInt:logDebugInfo_.state]
                                               forKey:kLogDebugInfoKey];
+}
+
++ (void)setLogDebugInfo:(BOOL)logDebugInfo {
+    // Stored as the checkbox's state, as -logDebugInfoChanged: stores it.
+    [[iTermUserDefaults userDefaults] setObject:@(logDebugInfo ? NSControlStateValueOn : NSControlStateValueOff)
+                                         forKey:kLogDebugInfoKey];
 }
 
 + (BOOL)logDebugInfo {
@@ -605,13 +619,21 @@ static NSString *iTermLocalizedSmartSelectionNote(NSString *note) {
     [contextMenuPrefsController_ window];
     [contextMenuPrefsController_ setDelegate:self];
     __weak __typeof(self) weakSelf = self;
-    [self.window beginSheet:contextMenuPrefsController_.window completionHandler:^(NSModalResponse returnCode) {
+    [self.presentingWindow beginSheet:contextMenuPrefsController_.window completionHandler:^(NSModalResponse returnCode) {
         __strong __typeof(weakSelf) strongSelf = weakSelf;
         if (strongSelf) {
             [strongSelf->contextMenuPrefsController_.window close];
             [strongSelf updateDetailView];
         }
     }];
+}
+
+- (IBAction)closeSmartSelectionSheet:(id)sender {
+    [self.window.sheetParent endSheet:self.window];
+}
+
+- (NSWindow *)presentingWindow {
+    return self.hostWindow ?: self.window;
 }
 
 - (void)windowWillOpen {
@@ -712,26 +734,45 @@ static NSString *iTermLocalizedSmartSelectionNote(NSString *note) {
                                                                     result.absEndY)];
 }
 
+// In another window, rule edits are undone with that window's other edits.
+- (NSUndoManager *)rulesUndoManager {
+    return self.hostWindow.undoManager ?: _undoManager;
+}
+
 - (IBAction)undo:(id)sender {
-    [_undoManager undo];
+    [self.rulesUndoManager undo];
 }
 
 - (IBAction)redo:(id)sender {
-    [_undoManager redo];
+    [self.rulesUndoManager redo];
 }
 
 - (void)pushUndo {
-    [_undoManager registerUndoWithTarget:self
-                                selector:@selector(setRules:)
-                                  object:self.rules];
+    [self.rulesUndoManager registerUndoWithTarget:self
+                                         selector:@selector(setRules:)
+                                           object:self.rules];
 }
 
 - (void)setRules:(NSArray<NSDictionary *> *)rules {
+    // Registered while undoing, this is the redo.
+    [self pushUndo];
     Profile *profile = [self bookmark];
     [[self modelForBookmark:profile] setObject:rules forKey:KEY_SMART_SELECTION_RULES
                                     inBookmark:profile];
     [self reloadData];
     [delegate_ smartSelectionChanged:nil];
+}
+
+#pragma mark - NSTextViewDelegate
+
+- (NSUndoManager *)undoManagerForTextView:(NSTextView *)view {
+    if (view != _regexTextView || !self.hostWindow) {
+        return view.window.undoManager;
+    }
+    if (!_regexUndoManager) {
+        _regexUndoManager = [[NSUndoManager alloc] init];
+    }
+    return _regexUndoManager;
 }
 
 #pragma mark - iTermPlaygroundTextViewDelegate

@@ -258,6 +258,12 @@ Improvements:
   graphics protocol are now restored with a
   session’s contents when iTerm2 relaunches, so
   they no longer disappear from restored windows.
+- The tags beside the profile list in Settings >
+  Profiles now reopen at the size you left them,
+  as long as the window has room.
+- Profile lists show each profile’s tags as
+  colored capsules under its name. A tag too long
+  to fit is shortened rather than hidden.
 
 Bug Fixes:
 - Detaching from tmux integration could
@@ -1114,3 +1120,40 @@ Bug Fixes:
   was opened from, now survives restarting
   iTerm2. It is cleared when that session
   closes instead of keeping old values.
+- In Settings > Profiles, a setting that is only
+  available when another is turned on (such as
+  Progress Bar Height and Enable Progress Bars)
+  now updates for every profile when you change
+  the other one, and when you select a profile.
+  A field’s stepper now turns off along with the
+  field.
+- When a session offers to show one of its
+  settings, for example after a program’s
+  attempt to resize the window was denied, it
+  now opens Edit Session only if the session has
+  its own value for that setting. Otherwise it
+  opens the session’s profile in Settings, where
+  the change takes effect.
+- Choosing some Settings search results, such as
+  Profile Key Bindings or Triggers, highlights
+  the setting again after the Settings window
+  has been closed and reopened.
+- The margin fields in Settings > Appearance >
+  Panes now go up to 100, as their steppers do,
+  rather than accepting any number.
+- The Page Zoom slider in Settings > Profiles >
+  Web no longer shows a tooltip meant for
+  another slider.
+- The donation link in the Settings window’s
+  title bar is now readable in dark mode.
+- The profile list in Settings > Profiles no
+  longer leaves a gap with a stray handle on its
+  left while its tags are hidden.
+- Search fields in the Toolbelt and in Settings >
+  Profiles now scroll to keep up with your typing
+  when the text is longer than the field.
+- Turning off “Use separate colors for light
+  and dark mode” in Settings > Profiles > Colors
+  now keeps the colors of the mode you were
+  editing, instead of going back to the colors
+  from before you turned it on.

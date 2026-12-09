@@ -82,9 +82,17 @@
         } else {
             if (_mouseDown && self.enabled) {
                 fieldColor = [NSColor colorWithWhite:0.9 alpha:1];
+            } else if (!self.isEnabled) {
+                // Recessed, so it plainly can't be used, in light and dark appearances alike.
+                fieldColor = [[NSColor controlBackgroundColor] colorWithAlphaComponent:0.4];
             } else {
                 fieldColor = [NSColor controlBackgroundColor];
             }
+        }
+        if (!self.isEnabled) {
+            outerLineColor = [NSColor quaternaryLabelColor];
+            innerLineColor = [NSColor clearColor];
+            textColor = [NSColor tertiaryLabelColor];
         }
     } else {
         if (self.isEnabled) {
@@ -282,6 +290,7 @@
 - (void)setEnabled:(BOOL)flag {
     _enabled = flag;
     _clearButton.enabled = flag;
+    _clearButton.alphaValue = flag ? 1 : 0.4;
     if (!flag && self.window.firstResponder == self) {
         [self.window makeFirstResponder:self.window];
     }

@@ -26,13 +26,13 @@ NS_ASSUME_NONNULL_BEGIN
 void iTermCallMethodByIdentifier(NSString *identifier,
                                  NSString *name,
                                  NSDictionary *args,
-                                 void (^completion)(id, NSError *));
+                                 void (^completion)(id _Nullable, NSError * _Nullable));
 
 void iTermCallMethodByIdentifierWithConnectionKey(NSString *identifier,
                                                   NSString *name,
                                                   NSDictionary *args,
                                                   id _Nullable connectionKey,
-                                                  void (^completion)(id, NSError *));
+                                                  void (^completion)(id _Nullable, NSError * _Nullable));
 
 // A method that takes a cancellation: argument receives `cancellation`.
 void iTermCallMethodByIdentifierWithConnectionKeyAndCancellation(NSString *identifier,
@@ -40,25 +40,25 @@ void iTermCallMethodByIdentifierWithConnectionKeyAndCancellation(NSString *ident
                                                                  NSDictionary *args,
                                                                  id _Nullable connectionKey,
                                                                  iTermScriptCallCancellation * _Nullable cancellation,
-                                                                 void (^completion)(id, NSError *));
+                                                                 void (^completion)(id _Nullable, NSError * _Nullable));
 
 void iTermCallMethodOnObject(id<iTermObject> object,
                              NSString *name,
                              NSDictionary *args,
-                             void (^completion)(id, NSError *));
+                             void (^completion)(id _Nullable, NSError * _Nullable));
 
 void iTermCallMethodOnObjectWithConnectionKey(id<iTermObject> object,
                                               NSString *name,
                                               NSDictionary *args,
                                               id _Nullable connectionKey,
-                                              void (^completion)(id, NSError *));
+                                              void (^completion)(id _Nullable, NSError * _Nullable));
 
 void iTermCallMethodOnObjectWithConnectionKeyAndCancellation(id<iTermObject> object,
                                                              NSString *name,
                                                              NSDictionary *args,
                                                              id _Nullable connectionKey,
                                                              iTermScriptCallCancellation * _Nullable cancellation,
-                                                             void (^completion)(id, NSError *));
+                                                             void (^completion)(id _Nullable, NSError * _Nullable));
 
 
 NS_ASSUME_NONNULL_END

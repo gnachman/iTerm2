@@ -58,7 +58,8 @@ NS_ASSUME_NONNULL_BEGIN
                             transparencyAlpha:(CGFloat)transparencyAlpha;
 
 // Default background color for status bar. Accounts for shared vs non-shared.
-- (nullable NSColor *)statusBarContainerBackgroundColorForTabColor:(NSColor *)tabColor
+// tabColor is nil when the session has no tab color.
+- (nullable NSColor *)statusBarContainerBackgroundColorForTabColor:(nullable NSColor *)tabColor
                                                effectiveAppearance:(NSAppearance *)effectiveAppearance
                                                           tabStyle:(id<PSMTabStyle>)tabStyle
                                             sessionBackgroundColor:(NSColor *)sessionBackgroundColor

@@ -5762,7 +5762,7 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
     }
     showing = YES;
     const iTermWarningSelection selection =
-        [iTermWarning showWarningWithTitle:NSLocalizedStringWithDefaultValue(@"PTYSession.PhysicalKeyBindingExplanation", nil, [NSBundle mainBundle], @"A keyboard shortcut didn’t run because this physical key now produces a different character than it did when the shortcut was created, usually after switching keyboard layout or input method. Matching key bindings by physical key makes shortcuts work regardless of the character a key produces. This affects all key bindings; you can change it later in Settings > Keys.", @"Detailed explanation offering to match key bindings by physical key")
+        [iTermWarning showWarningWithTitle:[NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"PTYSession.PhysicalKeyBindingExplanationIn", nil, [NSBundle mainBundle], @"A keyboard shortcut didn’t run because this physical key now produces a different character than it did when the shortcut was created, usually after switching keyboard layout or input method. Matching key bindings by physical key makes shortcuts work regardless of the character a key produces. This affects all key bindings; you can change it later in “%@”.", @"Detailed explanation offering to match key bindings by physical key. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."), [iTermSettingsPath pathToReference:iTermSettingsPathReferencePhysicalKeyBindings]]
                                    actions:@[ NSLocalizedStringWithDefaultValue(@"PTYSession.UsePhysicalKey", nil, [NSBundle mainBundle], @"Use Physical Key", @"Button that enables physical key bindings"), NSLocalizedStringWithDefaultValue(@"PTYSession.NotNow", nil, [NSBundle mainBundle], @"Not Now", @"Button that postpones an action"), NSLocalizedStringWithDefaultValue(@"PTYSession.DontAskAgainCurly", nil, [NSBundle mainBundle], @"Don’t Ask Again", @"Button that suppresses future prompts") ]
                                  accessory:nil
                                 identifier:nil
@@ -9429,8 +9429,8 @@ static NSString *const PTYSessionComposerPrefixUserDataKeyDetectedByTrigger = @"
         [[ProfileModel sessionsInstance] setBookmark:[self profile] withGuid:guid];
 
         // Update an existing one-bookmark prefs dialog, if open.
-        if ([[[PreferencePanel sessionsInstance] windowIfLoaded] isVisible]) {
-            [[PreferencePanel sessionsInstance] underlyingProfileDidChange];
+        if (iTermSettingsRouter.editSessionIsVisible) {
+            [iTermSettingsRouter editSessionProfileDidChange];
         }
     }
 }
@@ -11379,6 +11379,8 @@ typedef NS_ENUM(NSUInteger, PTYSessionTmuxReport) {
         // making the pane content visibly bounce.
         [self setSessionSpecificProfileValues:@{ KEY_TMUX_PANE_TITLE: title ?: @""} reload:NO];
         [self.delegate sessionDidUpdatePaneTitle:self];
+        // The new Edit Session window shows the pane title as the session's name while open.
+        [iTermSettingsRouter editSessionValuesDidChangeForProfileGuid:_profile[KEY_GUID]];
     }
 }
 
@@ -12503,7 +12505,7 @@ typedef NS_ENUM(NSUInteger, PTYSessionTmuxReport) {
                 [weakSelf setTmuxPaused:NO allowAutomaticUnpause:YES];
                 break;
             case 1:
-                [[PreferencePanel sharedInstance] openToPreferenceWithKey:kPreferenceKeyTmuxPauseModeAgeLimit];
+                [iTermSettingsRouter revealSettingWithKey:kPreferenceKeyTmuxPauseModeAgeLimit];
                 [weakSelf showTmuxPausedAnnouncement:notification];
                 break;
         }
@@ -13929,7 +13931,7 @@ typedef NS_ENUM(NSUInteger, PTYSessionTmuxReport) {
 - (void)toggleSettingWithKey:(NSString *)key
                    isProfile:(BOOL)isProfile {
     if (isProfile) {
-        PreferencePanel *panel = [PreferencePanel sessionsInstance];
+        PreferencePanel *panel = [PreferencePanel sessionsInstance];  // settings-router-ok: toggles through the classic window, unseen (phase 6 replaces this)
         NSString *newGuid = [self divorceAddressBookEntryFromPreferences];
         [self willOpenEditSessionSettings];
         [panel openToProfileWithGuid:newGuid
@@ -17835,18 +17837,20 @@ static NSUInteger PTYSessionMinimumTurdLength(PTYSessionTurdType turdType) {
 }
 
 - (void)revealProfileSettingWithKey:(NSString *)key {
-    PreferencePanel *panel;
-    NSString *guid;
-    if (self.isDivorced && ([_overriddenFields containsObject:KEY_STATUS_BAR_LAYOUT] ||
-                            [_overriddenFields containsObject:KEY_SHOW_STATUS_BAR])) {
-        panel = [PreferencePanel sessionsInstance];
-        guid = _profile[KEY_GUID];
-    } else {
-        panel = [PreferencePanel sharedInstance];
-        guid = _originalProfile[KEY_GUID];
+    // Edit this session's own profile only if it overrides this setting.
+    const BOOL editSession = [iTermProfileSettingsTarget editsSessionProfileWhenDivorced:self.isDivorced
+                                                                          overriddenKeys:_overriddenFields
+                                                                                    keys:@[ key ]];
+    if (editSession) {
+        [iTermSettingsRouter revealSettingWithKey:key
+                         inSessionProfileWithGuid:_profile[KEY_GUID]
+                                             tmux:self.isTmuxClient
+                                            scope:self.variablesScope];
+        return;
     }
-    [panel openToProfileWithGuid:guid key:key];
-    [panel.window makeKeyAndOrderFront:nil];
+    [iTermSettingsRouter revealSettingWithKey:key
+                            inProfileWithGuid:_originalProfile[KEY_GUID]
+                                      makeKey:YES];
 }
 
 - (void)askToEnableTerminalInitiatedResizing:(void (^)(void))allowOnce {
@@ -21865,6 +21869,10 @@ static const NSTimeInterval PTYSessionFocusReportBellSquelchTimeIntervalThreshol
         unicodeVersion <= kMaximumUnicodeVersion &&
         unicodeVersion != [iTermProfilePreferences integerForKey:KEY_UNICODE_VERSION inProfile:self.profile]) {
         [self setSessionSpecificProfileValues:@{ KEY_UNICODE_VERSION: @(unicodeVersion) }];
+        // Edit Session shows the session's profile.
+        if (iTermSettingsRouter.editSessionIsVisible) {
+            [iTermSettingsRouter editSessionProfileDidChange];
+        }
     }
 }
 
@@ -21999,28 +22007,37 @@ static const NSTimeInterval PTYSessionFocusReportBellSquelchTimeIntervalThreshol
     }
 }
 
+// The announcement that clipboard access was denied, naming the setting at `path`.
+static NSString *PTYSessionClipboardAccessDeniedNotice(NSString *path) {
+    return [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"PTYSession.ClipboardAccessDeniedIn", nil, [NSBundle mainBundle], @"The terminal attempted to access the clipboard but it was denied. Enable clipboard access in “%@”.", @"Announcement that clipboard access was denied and how to enable it. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."), path];
+}
+
 - (void)screenTerminalAttemptedPasteboardAccess {
     [self.textview didCopyToPasteboardWithControlSequence];
     if ([iTermPreferences boolForKey:kPreferenceKeyAllowClipboardAccessFromTerminal]) {
-        return;
-    }
-    NSString *notice = NSLocalizedStringWithDefaultValue(@"PTYSession.ClipboardAccessDenied", nil, [NSBundle mainBundle], @"The terminal attempted to access the clipboard but it was denied. Enable clipboard access in “Settings > General > Selection > Applications in terminal may access clipboard”.", @"Announcement that clipboard access was denied and how to enable it");
-    iTermAnnouncementSuppression *suppression = [iTermAnnouncementSuppression suppressionWithUserDefaultsKey:[iTermAdvancedSettingsModel noSyncSuppressClipboardAccessDeniedWarningUserDefaultsKey] title:notice];
-    if ([iTermAdvancedSettingsModel noSyncSuppressClipboardAccessDeniedWarning] &&
-        [suppression shouldSuppressWithResponse:nil]) {
         return;
     }
     NSString *identifier = @"ClipboardAccessDenied";
     if ([self hasAnnouncementWithIdentifier:identifier]) {
         return;
     }
+    // The Suppressed Alerts panel lists it with this title, which is built (each time this
+    // happens) without loading the Settings window to name the setting.
+    NSString *suppressionTitle = PTYSessionClipboardAccessDeniedNotice([iTermSettingsPath pathWithoutLoadingSettingsToReference:iTermSettingsPathReferenceClipboardAccess]);
+    iTermAnnouncementSuppression *suppression = [iTermAnnouncementSuppression suppressionWithUserDefaultsKey:[iTermAdvancedSettingsModel noSyncSuppressClipboardAccessDeniedWarningUserDefaultsKey] title:suppressionTitle];
+    if ([iTermAdvancedSettingsModel noSyncSuppressClipboardAccessDeniedWarning] &&
+        [suppression shouldSuppressWithResponse:nil]) {
+        return;
+    }
+    // Only now that it will be shown, since naming the setting can load the Settings window.
+    NSString *notice = PTYSessionClipboardAccessDeniedNotice([iTermSettingsPath pathToReference:iTermSettingsPathReferenceClipboardAccess]);
     iTermAnnouncementViewController *announcement =
     [iTermAnnouncementViewController announcementWithTitle:notice
                                                      style:kiTermAnnouncementViewStyleWarning
                                                withActions:@[ NSLocalizedStringWithDefaultValue(@"PTYSession.OpenSettings", nil, [NSBundle mainBundle], @"_Open Settings", @"Button that opens settings; underscore marks the keyboard shortcut key"), NSLocalizedStringWithDefaultValue(@"PTYSession.DontShowThisAgain", nil, [NSBundle mainBundle], @"Don't Show This Again", @"Button that suppresses future announcements") ]
                                                 completion:^(int selection) {
         if (selection == 0) {
-            [[PreferencePanel sharedInstance] openToPreferenceWithKey:kPreferenceKeyAllowClipboardAccessFromTerminal];
+            [iTermSettingsRouter revealSettingWithKey:kPreferenceKeyAllowClipboardAccessFromTerminal];
         } else if (selection == 1) {
             [iTermAdvancedSettingsModel setNoSyncSuppressClipboardAccessDeniedWarning:YES];
             [suppression recordChoiceWithResponse:nil];
@@ -24494,7 +24511,7 @@ static const int iTermNestedFramerRecoveryMaximumExtensions = 4;
 - (void)showCommandSelectionInfo {
     const NSPoint point = [_view convertPoint:NSApp.currentEvent.locationInWindow
                                      fromView:nil];
-    NSString *html = NSLocalizedStringWithDefaultValue(@"PTYSession.CommandSelectionInfo", nil, [NSBundle mainBundle], @"You’ve selected a command by clicking on it. This restricts Find, Filter, and Select All to the content of the command. You can turn this feature off in Settings > General > Selection. <a href=\"iterm2:disable-command-selection\">Click here to disable this feature.</a>", @"Informational message explaining command selection and how to disable it; contains an HTML link");
+    NSString *html = [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"PTYSession.CommandSelectionInfoIn", nil, [NSBundle mainBundle], @"You’ve selected a command by clicking on it. This restricts Find, Filter, and Select All to the content of the command. You can turn this feature off in “%@”. <a href=\"iterm2:disable-command-selection\">Click here to disable this feature.</a>", @"Informational message explaining command selection and how to disable it; contains an HTML link. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."), [iTermSettingsPath pathToReference:iTermSettingsPathReferenceClickToSelectCommand]];
     NSAttributedString *attributedString = [NSAttributedString attributedStringWithHTML:html
                                                                                    font:[NSFont systemFontOfSize:[NSFont systemFontSize]]
                                                                          paragraphStyle:[NSParagraphStyle defaultParagraphStyle]];
@@ -24529,7 +24546,7 @@ static const int iTermNestedFramerRecoveryMaximumExtensions = 4;
                 break;
             case 0:
                 // Disable reporting
-                [[PreferencePanel sharedInstance] openToPreferenceWithKey:kPreferenceKeyReportHorizontalScrollEvents];
+                [iTermSettingsRouter revealSettingWithKey:kPreferenceKeyReportHorizontalScrollEvents];
                 break;
         }
         [[iTermUserDefaults userDefaults] setBool:YES forKey:warningKey];
@@ -25911,21 +25928,15 @@ resolveSymlinksInDirectory:(NSString *)directory
 }
 
 - (void)statusBarOpenPreferencesToComponent:(nullable id<iTermStatusBarComponent>)component {
-    PreferencePanel *panel;
-    NSString *guid;
-    if (self.isDivorced && ([_overriddenFields containsObject:KEY_STATUS_BAR_LAYOUT] ||
-                            [_overriddenFields containsObject:KEY_SHOW_STATUS_BAR])) {
-        panel = [PreferencePanel sessionsInstance];
-        guid = _profile[KEY_GUID];
-    } else {
-        panel = [PreferencePanel sharedInstance];
-        guid = _originalProfile[KEY_GUID];
-    }
-    [panel openToProfileWithGuid:guid
-  andEditComponentWithIdentifier:component.statusBarComponentIdentifier
-                            tmux:self.isTmuxClient
-                           scope:self.variablesScope];
-    [panel.window makeKeyAndOrderFront:nil];
+    const BOOL editSession = [iTermProfileSettingsTarget editsSessionProfileWhenDivorced:self.isDivorced
+                                                                          overriddenKeys:_overriddenFields
+                                                                                    keys:@[ KEY_STATUS_BAR_LAYOUT, KEY_SHOW_STATUS_BAR ]];
+    NSString *guid = editSession ? _profile[KEY_GUID] : _originalProfile[KEY_GUID];
+    [iTermSettingsRouter editStatusBarComponentWithIdentifier:component.statusBarComponentIdentifier
+                                                  profileGuid:guid
+                                                         tmux:self.isTmuxClient
+                                                        scope:self.variablesScope
+                                                  editSession:editSession];
 }
 
 - (void)statusBarDisable {
@@ -27119,7 +27130,7 @@ static NSError *PTYSessionBrowserEvalJSError(NSInteger code, NSString *message) 
 
     [iTermProfilePreferences setObjectsFromDictionary:update inProfile:self.profile model:[ProfileModel sharedInstance]];
     [[iTermNotificationController sharedInstance] notify:NSLocalizedStringWithDefaultValue(@"PTYSession.ProfileUpdated", nil, [NSBundle mainBundle], @"Profile Updated", @"Notification title when a profile was updated")
-                                         withDescription:NSLocalizedStringWithDefaultValue(@"PTYSession.TriggersDisabledProfile", nil, [NSBundle mainBundle], @"Triggers disabled in interactive apps. You can change this in Settings > Profiles > Advanced.", @"Notification description that triggers were disabled in interactive apps, editable in profile settings")];
+                                         withDescription:[NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"PTYSession.TriggersDisabledProfileIn", nil, [NSBundle mainBundle], @"Triggers disabled in interactive apps. You can change this in “%@”.", @"Notification description that triggers were disabled in interactive apps, editable in profile settings. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."), [iTermSettingsPath pathToReference:iTermSettingsPathReferenceTriggersInInteractiveApps]]];
 }
 
 - (void)naggingControllerAssignProfileToSession:(NSString *)arrangementName guid:(NSString *)guid {
@@ -27945,7 +27956,7 @@ preferredOffsetFromTopDidChange:(CGFloat)offset {
                                                 completion:^(int selection) {
         switch (selection) {
             case 0:
-                [[PreferencePanel sharedInstance] openToPreferenceWithKey:kPreferenceKeyTmuxPauseModeAgeLimit];
+                [iTermSettingsRouter revealSettingWithKey:kPreferenceKeyTmuxPauseModeAgeLimit];
                 break;
         }
     }];

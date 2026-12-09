@@ -250,9 +250,9 @@ final class CompanionWizardWindowController: NSWindowController, NSWindowDelegat
                                       defaultValue: "Chat with the orchestrator and per-session agents using the AI model you already set up.",
                                       comment: "Detail under the with-AI button on the choose-mode screen when the user’s AI model already works")
             case .manualModelNeedsConfiguration:
-                withAIDetail = String(localized: "Companion.ChooseMode.WithAIManualModelDetail",
-                                      defaultValue: "Chat with the orchestrator and per-session agents. Requires the AI model selected in Settings > General > AI to be configured.",
-                                      comment: "Detail under the with-AI button on the choose-mode screen when the user’s manually chosen AI model is not yet usable")
+                withAIDetail = String(localized: "Companion.ChooseMode.WithAIManualModelDetailIn",
+                                      defaultValue: "Chat with the orchestrator and per-session agents. Requires the AI model selected in “\(SettingsPathReference.aiModel.path)” to be configured.",
+                                      comment: "Detail under the with-AI button on the choose-mode screen when the user’s manually chosen AI model is not yet usable. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”).")
             }
         }
         let withAI = makeButton(String(localized: "Companion.ChooseMode.WithAIButton",
@@ -347,12 +347,12 @@ final class CompanionWizardWindowController: NSWindowController, NSWindowDelegat
             // works) or might not be the key a manual model uses (the wizard
             // can't tell which one it uses), so explain instead of asking.
             addBodyLabel(aiMode == .alreadyConfigured
-                         ? String(localized: "Companion.InstallAIConfigured",
-                                  defaultValue: "AI features will use the model you already set up in Settings > General > AI, so no API key is needed here.",
-                                  comment: "Shown on the full setup screen instead of the API key field when the user’s AI model already works")
-                         : String(localized: "Companion.InstallAIManualModelNeedsConfiguration",
-                                  defaultValue: "The AI model selected in Settings > General > AI needs an API key or a valid configuration before AI features will work. You can install now and finish setting up the model later.",
-                                  comment: "Shown on the full setup screen instead of the API key field when the user’s manually chosen AI model cannot authenticate"),
+                         ? String(localized: "Companion.InstallAIConfiguredIn",
+                                  defaultValue: "AI features will use the model you already set up in “\(SettingsPathReference.aiModel.path)”, so no API key is needed here.",
+                                  comment: "Shown on the full setup screen instead of the API key field when the user’s AI model already works. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”).")
+                         : String(localized: "Companion.InstallAIManualModelNeedsConfigurationIn",
+                                  defaultValue: "The AI model selected in “\(SettingsPathReference.aiModel.path)” needs an API key or a valid configuration before AI features will work. You can install now and finish setting up the model later.",
+                                  comment: "Shown on the full setup screen instead of the API key field when the user’s manually chosen AI model cannot authenticate. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."),
                          to: view, y: nextY - 80, height: 80)
         } else if full {
             let keyLabel = NSTextField(labelWithString: String(localized: "Companion.APIKeyLabel",
@@ -1152,9 +1152,9 @@ enum CompanionWizardSetupError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .aiModelCannotAuthenticate:
-            return String(localized: "Companion.SetupFailed.AIModelCannotAuthenticate",
-                          defaultValue: "The AI and companion plugins were installed, but the AI model is not configured to use the API key you entered. Check the provider and the AI model in Settings > General > AI, then try again.",
-                          comment: "Error shown when the companion setup wizard installed its plugins but the AI model still cannot authenticate with the entered API key")
+            return String(localized: "Companion.SetupFailed.AIModelCannotAuthenticateIn",
+                          defaultValue: "The AI and companion plugins were installed, but the AI model is not configured to use the API key you entered. Check the provider and the AI model in “\(SettingsPathReference.aiGeneral.path)”, then try again.",
+                          comment: "Error shown when the companion setup wizard installed its plugins but the AI model still cannot authenticate with the entered API key. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”).")
         }
     }
 }

@@ -1070,11 +1070,11 @@ typedef NS_ENUM(NSUInteger, iTermWindowUnitsTag) {
     panel.allowsMultipleSelection = NO;
     panel.treatsFilePackagesAsDirectories = NO;
     panel.message = NSLocalizedStringWithDefaultValue(@"Profiles.Window.BackgroundImagePickerMessage", nil, [NSBundle mainBundle], @"Choose an image for the background, or a folder to rotate through its images.", @"Prompt in the open panel for choosing a background image or folder.");
-    // Image-only filter dims non-image files. Folders stay selectable because
-    // canChooseDirectories=YES treats them as containers, not content.
-    panel.allowedContentTypes = [NSImage.imageTypes mapWithBlock:^id _Nullable(NSString *ext) {
+    // Image-only filter dims non-image files. Folders must be allowed too:
+    // canChooseDirectories alone lets you select one, but Open stays disabled.
+    panel.allowedContentTypes = [[NSImage.imageTypes mapWithBlock:^id _Nullable(NSString *ext) {
         return [UTType typeWithIdentifier:ext];
-    }];
+    }] arrayByAddingObject:UTTypeFolder];
 
     void (^completion)(NSInteger) = ^(NSInteger result) {
         if (result == NSModalResponseOK) {

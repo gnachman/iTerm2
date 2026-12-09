@@ -1,0 +1,47 @@
+{
+  "baseline" : {
+    "disabled" : [
+      "NSButton “Browse” browseCustomFolder:",
+      "NSButton “Browse” browseScriptsFolder:",
+      "NSButton “Save Now” pushToCustomFolder:",
+      "key:API Authentication Method",
+      "key:CheckTestRelease",
+      "key:CustomScriptsFolder",
+      "key:MaximumConcurrentTokenExecutions",
+      "key:NoSyncNeverRemindPrefsChangesLostForFile_selection",
+      "key:PrefsCustomFolder"
+    ],
+    "hidden" : [
+      "NSPopUpButton ollamaBudgetModelChanged:",
+      "NSPopUpButton ollamaRegularModelChanged:",
+      "NSTextField",
+      "NSTextField “Budget:”",
+      "NSTextField “Regular:”",
+      "key:WordSelectionRegexPattern"
+    ],
+    "tabs" : {
+      "tabView 1" : [
+        "Startup",
+        "Closing",
+        "Magic",
+        "AI",
+        "Software Update",
+        "Selection",
+        "Window",
+        "Settings",
+        "tmux",
+        "Experimental"
+      ],
+      "tabView 2" : [
+        "General",
+        "Prompts",
+        "Features"
+      ]
+    }
+  },
+  "dependencies" : {
+    "PhonyOpenUnrecognizedTmuxWindowsIn" : [
+      "OpenTmuxWindowsIn"
+    ]
+  }
+}

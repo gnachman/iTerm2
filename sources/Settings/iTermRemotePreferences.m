@@ -303,7 +303,7 @@ respectingTimeoutSetting:(BOOL)respectingTimeoutSetting
                                                                        heading:heading
                                                                         window:nil];
     if (selection == kiTermWarningSelection1) {
-        [[PreferencePanel sharedInstance] openToPreferenceWithKey:kPreferenceKeyLoadPrefsFromCustomFolder];
+        [iTermSettingsRouter revealSettingWithKey:kPreferenceKeyLoadPrefsFromCustomFolder];
     } else if (selection == kiTermWarningSelection2) {
         NSError *innerError = nil;
         NSData *data = [self loadFromURL:url respectingTimeoutSetting:NO error:&innerError];

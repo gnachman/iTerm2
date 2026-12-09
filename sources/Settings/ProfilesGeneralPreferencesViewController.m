@@ -485,16 +485,7 @@ static NSString *const iTermProfilePreferencesUpdateSessionName = @"iTermProfile
 }
 
 - (void)updateSubtitlesAllowed {
-    BOOL subtitlesAllowed;
-    if (@available(macOS 26, *)) {
-        if ([iTermPreferences intForKey:kPreferenceKeyTabStyle] == TAB_STYLE_COMPACT) {
-            subtitlesAllowed = ([iTermAdvancedSettingsModel defaultTabBarHeight] >= 28);
-        } else {
-            subtitlesAllowed = YES;
-        }
-    } else {
-        subtitlesAllowed = ((iTermPreferencesTabStyle)[iTermPreferences intForKey:kPreferenceKeyTabStyle] == TAB_STYLE_MINIMAL || [iTermAdvancedSettingsModel defaultTabBarHeight] >= 28);
-    }
+    const BOOL subtitlesAllowed = [iTermSubtitleSupport subtitlesAllowed];
     _subtitleText.hidden = !subtitlesAllowed;
     [_subtitleLabel setLabelEnabled:subtitlesAllowed];
     _tallTabBarRequestView.hidden = subtitlesAllowed;
@@ -764,29 +755,7 @@ static NSString *const iTermProfilePreferencesUpdateSessionName = @"iTermProfile
 }
 
 + (NSUInteger)titleComponentsShowingSessionName:(NSUInteger)components {
-    if (components == iTermTitleComponentsCustom) {
-        return components;
-    }
-    // The AI title occupies the name slot, so don't add SessionName, which would render
-    // AI | SessionName and break the name-group mutual exclusion the popup toggle maintains.
-    // But a session name typed here is a deliberate choice that must out-rank both the AI
-    // title and the program's OSC icon name that stands in for it, so turn on
-    // TemporarySessionName, as a manual rename or Set Title trigger does.
-    if (components & iTermTitleComponentsAI) {
-        return components | iTermTitleComponentsTemporarySessionName;
-    }
-    // The name group EXCEPT ProfileName, which is not yet in the session-name slot and is
-    // handled by the promotion branch below.
-    if (components & (iTermTitleComponentsNameGroup & ~iTermTitleComponentsProfileName)) {
-        return components;
-    }
-    if (components & iTermTitleComponentsProfileName) {
-        NSUInteger updated = components;
-        updated &= ~iTermTitleComponentsProfileName;
-        updated |= iTermTitleComponentsProfileAndSessionName;
-        return updated;
-    }
-    return components | iTermTitleComponentsSessionName;
+    return [iTermTitleComponentsMenu componentsShowingSessionName:components];
 }
 
 - (void)updateTitleSettingsMenu {
@@ -796,13 +765,8 @@ static NSString *const iTermProfilePreferencesUpdateSessionName = @"iTermProfile
 
 + (BOOL)shouldOfferAITitleComponentWithSettingEnabled:(BOOL)enabled
                                     profileComponents:(NSUInteger)components {
-    // Normally gated behind the off-by-default advanced setting so the feature
-    // stays invisible in a public build. But if the profile already carries the
-    // AI bit (the user enabled the setting, selected AI, then turned it back off)
-    // keep offering it, so the bit stays reachable to uncheck. Otherwise it is
-    // stuck set, the popup label reads "AI" for an item that isn't there, and an
-    // AI-only profile renders the tab as a single blank space.
-    return enabled || (components & iTermTitleComponentsAI) != 0;
+    return [iTermTitleComponentsMenu shouldOfferAIComponentWithSettingEnabled:enabled
+                                                                   components:components];
 }
 
 - (void)updateTitleSettingsMenuForView:(NSPopUpButton *)titleSettings {
@@ -1087,9 +1051,8 @@ static NSString *const iTermProfilePreferencesUpdateSessionName = @"iTermProfile
 #pragma mark - Tall Tab Bar
 
 - (IBAction)enableTallTabBar:(id)sender {
-    [iTermAdvancedSettingsModel setDefaultTabBarHeight:28];
+    [iTermSubtitleSupport enableTallTabBar];
     [self updateSubtitlesAllowed];
-    [[NSNotificationCenter defaultCenter] postNotificationName:kRefreshTerminalNotification object:nil];
 }
 
 #pragma mark - Badge
@@ -1122,21 +1085,11 @@ static NSString *const iTermProfilePreferencesUpdateSessionName = @"iTermProfile
 // guid of the profile from which all that data came.n
 - (IBAction)changeProfile:(id)sender {
     NSString *guid = [_profiles selectedGuid];
-    if (!guid) {
+    NSString *origGuid = [self.delegate profilePreferencesCurrentProfile][KEY_GUID];
+    if (!guid || !origGuid) {
         return;
     }
-    Profile *bookmark = [[ProfileModel sharedInstance] bookmarkWithGuid:guid];
-    Profile *origProfile = [self.delegate profilePreferencesCurrentProfile];
-    NSString* origGuid = origProfile[KEY_GUID];
-    NSDictionary<NSString *, id> *overrides;
-    if ([self boolForKey:KEY_PREVENT_APS]) {
-        overrides = @{ KEY_PREVENT_APS: @YES };
-    } else {
-        overrides = @{};
-    }
-    [[ProfileModel sessionsInstance] setProfilePreservingGuidWithGuid:origGuid
-                                                          fromProfile:bookmark
-                                                            overrides:overrides];
+    [iTermEditSessionProfileActions useProfileWithGuid:guid forSessionProfileWithGuid:origGuid];
     [self reloadProfile];
 }
 
@@ -1540,41 +1493,8 @@ static NSString *const iTermProfilePreferencesUpdateSessionName = @"iTermProfile
 
     const iTermTitleComponents originalValue = [self unsignedIntegerForKey:KEY_TITLE_COMPONENTS];
     const iTermTitleComponents selectedTag = (iTermTitleComponents)titleSettings.selectedItem.tag;
-    NSUInteger newValue = originalValue;
-
-    if (selectedTag == iTermTitleComponentsCustom &&
-        originalValue != iTermTitleComponentsCustom) {
-        newValue = iTermTitleComponentsCustom;
-    } else {
-        newValue &= ~iTermTitleComponentsCustom;
-        newValue ^= selectedTag;
-    }
-
-    // Ensure only one of job or commandline is enabled.
-    if ((newValue & iTermTitleComponentsJob) &&
-        (newValue & iTermTitleComponentsCommandLine)) {
-        if (menuItem.tag == iTermTitleComponentsCommandLine) {
-            newValue ^= iTermTitleComponentsJob;
-        } else {
-            newValue ^= iTermTitleComponentsCommandLine;
-        }
-    }
-
-    // AI is a name-slot winner in titleForSessionName (it out-ranks the other
-    // name components), and its item lives in the same name popup, so it must be
-    // part of the mutually-exclusive name group: selecting it deselects the other
-    // name components and vice versa. Omitting it left both checked (AI silently
-    // dropping the other name) and made switching back to a plain name impossible
-    // without toggling AI off first.
-    NSUInteger nameTagsMask = iTermTitleComponentsNameGroup;
-    if (selectedTag & nameTagsMask) {
-        // Selected a name tag. Deselect all other name tags. Toggle the selected one.
-        const NSUInteger originalTitleBits = (originalValue & nameTagsMask);
-        const NSUInteger toggledTitleBits = (originalTitleBits ^ selectedTag);
-        const NSUInteger nonTitleBits = (newValue & ~nameTagsMask);
-        const NSUInteger selectedBit = (selectedTag & toggledTitleBits);
-        newValue = nonTitleBits | selectedBit;
-    }
+    const NSUInteger newValue = [iTermTitleComponentsMenu componentsAfterChoosingTag:selectedTag
+                                                                            original:originalValue];
 
     [self setUnsignedInteger:newValue forKey:KEY_TITLE_COMPONENTS];
     [self updateSelectedTitleComponents];
@@ -1623,27 +1543,7 @@ static NSString *const iTermProfilePreferencesUpdateSessionName = @"iTermProfile
         }
     }
 
-    titleSettings.title = customName ?: [iTermSessionTitleBuiltInFunction titleForSessionName:NSLocalizedStringWithDefaultValue(@"ProfilesGeneral.TitlePreviewName", nil, [NSBundle mainBundle], @"Name", @"Sample session name shown in the title-format preview")
-                                                                                  profileName:NSLocalizedStringWithDefaultValue(@"ProfilesGeneral.TitlePreviewProfile", nil, [NSBundle mainBundle], @"Profile", @"Sample profile name shown in the title-format preview")
-                                                                                          job:NSLocalizedStringWithDefaultValue(@"ProfilesGeneral.TitlePreviewJob", nil, [NSBundle mainBundle], @"Job", @"Sample job name shown in the title-format preview")
-                                                                                  commandLine:NSLocalizedStringWithDefaultValue(@"ProfilesGeneral.TitlePreviewCommandLine", nil, [NSBundle mainBundle], @"Job+Args", @"Sample command line shown in the title-format preview")
-                                                                                          // Localization unneeded
-                                                                                          pwd:@"PWD"
-                                                                                          // Localization unneeded
-                                                                                          tty:@"TTY"
-                                                                                         user:NSLocalizedStringWithDefaultValue(@"ProfilesGeneral.TitlePreviewUser", nil, [NSBundle mainBundle], @"User", @"Sample user name shown in the title-format preview")
-                                                                                         host:NSLocalizedStringWithDefaultValue(@"ProfilesGeneral.TitlePreviewHost", nil, [NSBundle mainBundle], @"Host", @"Sample host name shown in the title-format preview")
-                                                                                      aiTitle:NSLocalizedStringWithDefaultValue(@"ProfilesGeneral.TitlePreviewAI", nil, [NSBundle mainBundle], @"AI", @"Sample AI-generated name shown in the title-format preview; an abbreviation for artificial intelligence")
-                                                                                homeDirectory:nil
-                                                                                     tmuxPane:nil
-                                                                                     iconName:NSLocalizedStringWithDefaultValue(@"ProfilesGeneral.TitlePreviewIconName", nil, [NSBundle mainBundle], @"“Shell”", @"Sample icon name shown in the title-format preview")
-                                                                                   windowName:@""
-                                                                               tmuxWindowName:nil
-                                                                              tmuxWindowTitle:nil
-                                                                                         rows:@80
-                                                                                      columns:@25
-                                                                                   components:value
-                                                                                isWindowTitle:NO];
+    titleSettings.title = customName ?: [iTermTitleComponentsMenu previewTitleForComponents:value];
 
     [titleSettings sizeToFit];
     NSRect frame = titleSettings.frame;

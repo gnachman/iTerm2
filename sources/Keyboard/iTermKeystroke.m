@@ -556,7 +556,7 @@ static const unsigned int iTermKeystrokeSerializationVersion = 1;
 
 @implementation iTermTouchbarItem
 
-- (instancetype)initWithIdentifier:(NSString *)identifier {
+- (nullable instancetype)initWithIdentifier:(NSString *)identifier {
     if (![identifier hasPrefix:@"touchbar:"]) {
         return nil;
     }

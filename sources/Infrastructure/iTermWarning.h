@@ -336,6 +336,10 @@ typedef void(^iTermWarningActionBlock)(iTermWarningSelection);
 // The label of the saved selection (set when shownDueToRememberedAlertsMode is YES).
 @property(nonatomic, copy) NSString * _Nullable savedSelectionLabel;
 
+// The alert while it's shown as a sheet by -runModalAsync:, and nil otherwise. A warning that
+// shows progress ends itself with -press(actionAt:) (in Swift) when the work is done.
+@property(nonatomic, weak, readonly, nullable) NSAlert *presentedAlert;
+
 // Modally show the alert. Returns the selection.
 - (iTermWarningSelection)runModal;
 // With a window, shows a sheet and returns at once; the completion runs on a later pass of the

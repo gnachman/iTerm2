@@ -67,6 +67,7 @@
  *  additional profile: parameter. The analog of iTermPreferences is iTermProfilePreferences.
  *  */
 #import "PreferencePanel.h"
+#import "BulkCopyProfilePreferencesWindowController.h"
 #import "SFSymbolEnum/SFSymbolEnum.h"
 
 #import "AppearancePreferencesViewController.h"
@@ -514,6 +515,9 @@ static PreferencePanel *gSessionsPreferencePanel;
 @end
 
 static iTermPreferencesSearchEngine *gSearchEngine;
+// The panel whose documents gSearchEngine has. Documents for controls without a key get a new
+// identifier each time a panel loads, so another panel's would be stale.
+static __weak PreferencePanel *gSearchEnginePanel;
 
 @implementation PreferencePanel {
     ProfileModel *_profileModel;
@@ -828,11 +832,18 @@ andEditComponentWithIdentifier:(NSString *)identifier
 
 - (NSWindow *)window {
     BOOL shouldPostWindowLoadNotification = !self.windowLoaded;
-    NSWindow *window = [super window];
-    if (shouldPostWindowLoadNotification) {
+    if (!shouldPostWindowLoadNotification) {
+        return [super window];
+    }
+    __block NSWindow *window = nil;
+    // The notification is inside the interval because its observers (one per control) are
+    // part of the cost of loading. They observe every panel's notification, so controls
+    // belonging to other live panels add to this interval too.
+    [iTermSettingsSignposts measureWindowLoad:^{
+        window = [super window];
         [[NSNotificationCenter defaultCenter] postNotificationName:kPreferencePanelDidLoadNotification
                                                             object:self];
-    }
+    }];
     return window;
 }
 
@@ -853,15 +864,17 @@ andEditComponentWithIdentifier:(NSString *)identifier
 }
 
 - (void)runAndShow:(BOOL)show {
-    if (show) {
-        [NSApp activateIgnoringOtherApps:YES];
-    }
-    [self window];
-    [_generalPreferencesViewController updateEnabledState];
-    [_profilesViewController selectFirstProfileIfNecessary];
-    if (!self.window.isVisible && show) {
-        [self showWindow:self];
-    }
+    [iTermSettingsSignposts measureShow:^{
+        if (show) {
+            [NSApp activateIgnoringOtherApps:YES];
+        }
+        [self window];
+        [self->_generalPreferencesViewController updateEnabledState];
+        [self->_profilesViewController selectFirstProfileIfNecessary];
+        if (!self.window.isVisible && show) {
+            [self showWindow:self];
+        }
+    }];
 }
 
 // Update the values in form fields to reflect the profile's state
@@ -1125,20 +1138,40 @@ andEditComponentWithIdentifier:(NSString *)identifier
             }
         }
 
-        NSMenu *menu = [[NSMenu alloc] initWithTitle:@"Search Options"];
-        NSMenuItem *menuItem = [[NSMenuItem alloc] initWithTitle:NSLocalizedStringWithDefaultValue(@"PreferencePanel.ShowIndicatorsForNonDefaultValues", nil, [NSBundle mainBundle], @"Show indicators for non-default values", @"Search options menu item to show indicators for non-default values")
-                                                          action:@selector(toggleIndicateNonDefaultValues:)
-                                                   keyEquivalent:@""];
-        menuItem.target = self;
-        menuItem.state = NSControlStateValueOff;
-
-        [menu addItem:menuItem];
-        _bigSurSearchFieldToolbarItem.searchField.searchMenuTemplate = menu;
-
-        // Store the reference to the menu item for later use
-        _showNonDefaultValuesMenuItem = menuItem;
+        [self updateSearchOptionsMenu];
     }
     return _bigSurSearchFieldToolbarItem;
+}
+
+- (void)updateSearchOptionsMenu {
+    if (!_bigSurSearchFieldToolbarItem) {
+        // It's built with the search field.
+        return;
+    }
+    NSMenu *menu = [[NSMenu alloc] initWithTitle:@"Search Options"];
+    NSMenuItem *menuItem = [[NSMenuItem alloc] initWithTitle:NSLocalizedStringWithDefaultValue(@"PreferencePanel.ShowIndicatorsForNonDefaultValues", nil, [NSBundle mainBundle], @"Show indicators for non-default values", @"Search options menu item to show indicators for non-default values")
+                                                      action:@selector(toggleIndicateNonDefaultValues:)
+                                               keyEquivalent:@""];
+    menuItem.target = self;
+    menuItem.state = NSControlStateValueOff;
+    [menu addItem:menuItem];
+    _showNonDefaultValuesMenuItem = menuItem;
+
+    // Back to the new Settings window, for those who've used it. Edit Session follows Settings.
+    if (!_editCurrentSessionMode && iTermSettingsRouter.offersNewWindow) {
+        [menu addItem:[NSMenuItem separatorItem]];
+        NSMenuItem *switchItem = [[NSMenuItem alloc] initWithTitle:NSLocalizedStringWithDefaultValue(@"Settings.Window.UseNewSettings", nil, [NSBundle mainBundle], @"Use New Settings", @"Menu item in the classic Settings window's search menu that switches to the new Settings window")
+                                                            action:@selector(switchToNewSettingsWindow:)
+                                                     keyEquivalent:@""];
+        switchItem.target = self;
+        [menu addItem:switchItem];
+    }
+    DLog(@"Search options menu has %@ items", @(menu.numberOfItems));
+    _bigSurSearchFieldToolbarItem.searchField.searchMenuTemplate = menu;
+}
+
+- (void)switchToNewSettingsWindow:(id)sender {
+    [iTermSettingsRouter switchToNewWindow];
 }
 
 - (void)toggleIndicateNonDefaultValues:(id)sender {
@@ -1431,22 +1464,44 @@ andEditComponentWithIdentifier:(NSString *)identifier
 }
 
 - (void)buildSearchEngineIfNeeded {
-    if (gSearchEngine) {
+    if (gSearchEngine && gSearchEnginePanel == self) {
         return;
     }
-    gSearchEngine = [[iTermPreferencesSearchEngine alloc] init];
+    gSearchEnginePanel = self;
+    [iTermSettingsSignposts measureBuildSearchIndex:^{
+        gSearchEngine = [[iTermPreferencesSearchEngine alloc] init];
 
-    for (id<iTermSearchableViewController> viewController in self.searchableViewControllers) {
-        for (iTermPreferencesSearchDocument *doc in [viewController searchableViewControllerDocuments]) {
-            [gSearchEngine addDocumentToIndex:doc];
+        for (id<iTermSearchableViewController> viewController in self.searchableViewControllers) {
+            for (iTermPreferencesSearchDocument *doc in [viewController searchableViewControllerDocuments]) {
+                [gSearchEngine addDocumentToIndex:doc];
+            }
         }
-    }
+    }];
 }
 
 - (ProfileType)currentProfileType {
     NSString *guid = [self currentProfileGuid];
     Profile *profile = [_profileModel bookmarkWithGuid:guid] ?: [_profileModel defaultProfile];
     return profile.profileType ?: ProfileTypeAll;
+}
+
+- (NSArray<iTermPreferencesSearchDocument *> *)searchDocumentsMatchingQuery:(NSString *)query
+                                                        allowedProfileTypes:(ProfileType)profileTypes {
+    [self window];
+    [self buildSearchEngineIfNeeded];
+    return [gSearchEngine documentsMatchingQuery:query allowedProfileTypes:profileTypes];
+}
+
+- (NSWindowController *)bulkCopyControllerForProfileWithGuid:(NSString *)guid {
+    [self window];
+    return [_profilesViewController bulkCopyControllerForProfileWithGuid:guid allCategories:YES];
+}
+
+- (NSArray<iTermPreferencesSearchDocument *> *)allSearchDocuments {
+    [self window];
+    return [self.searchableViewControllers flatMapWithBlock:^NSArray *(id<iTermSearchableViewController> vc) {
+        return [vc searchableViewControllerDocuments];
+    }];
 }
 
 - (NSArray<iTermPreferencesSearchDocument *> *)searchResults {
@@ -1530,6 +1585,7 @@ andEditComponentWithIdentifier:(NSString *)identifier
 }
 
 - (id<iTermSearchableViewController>)viewControllerForDocumentOwnerIdentifier:(NSString *)ownerIdentifier {
+    [self window];
     for (id<iTermSearchableViewController> vc in [self searchableViewControllers]) {
         if ([vc.documentOwnerIdentifier isEqualToString:ownerIdentifier]) {
             return vc;

@@ -33,6 +33,9 @@
 #import "TriggerController.h"
 #import "WindowArrangements.h"
 
+@class iTermPreferencesSearchDocument;
+@protocol iTermSearchableViewController;
+
 NS_ASSUME_NONNULL_BEGIN
 
 extern NSString *const kRefreshTerminalNotification;
@@ -104,6 +107,8 @@ void LoadPrefsFromCustomFolder(void);
 - (IBAction)showKeyboardTabView:(id _Nullable)sender;
 - (IBAction)showArrangementsTabView:(id _Nullable)sender;
 - (IBAction)showMouseTabView:(id _Nullable)sender;
+- (IBAction)showAdvancedTabView:(id _Nullable)sender;
+- (IBAction)showShortcutsTabView:(id _Nullable)sender;
 
 - (void)underlyingProfileDidChange;
 
@@ -115,8 +120,9 @@ void LoadPrefsFromCustomFolder(void);
 
 // Go to the profiles tab, go to its Keys sub-tab, and open the Hotkey window panel.
 - (void)configureHotkeyForProfile:(Profile *)profile;
+// A nil identifier opens the status bar settings without editing a component.
 - (void)openToProfileWithGuid:(NSString *)guid
-andEditComponentWithIdentifier:(NSString *)identifier
+andEditComponentWithIdentifier:(NSString * _Nullable)identifier
                          tmux:(BOOL)tmux
                         scope:(iTermVariableScope<iTermSessionScope> *)scope;
 
@@ -126,6 +132,16 @@ andEditComponentWithIdentifier:(NSString *)identifier
 - (void)openToPreferenceWithKey:(NSString *)key;
 - (NSArray<iTermSetting *> *)allSettings;
 
+// For the new Settings window's search, which uses this window's index. These load the window
+// (without showing it) if it isn't loaded.
+- (NSArray<iTermPreferencesSearchDocument *> *)searchDocumentsMatchingQuery:(NSString *)query
+                                                        allowedProfileTypes:(ProfileType)profileTypes;
+- (NSArray<iTermPreferencesSearchDocument *> *)allSearchDocuments;
+- (nullable id<iTermSearchableViewController>)viewControllerForDocumentOwnerIdentifier:(NSString *)ownerIdentifier;
+// For the new Settings window's profile list: a bulk copy window copying from a profile, with the
+// profile panes' categories and keys. Loads the window (without showing it).
+- (nullable NSWindowController *)bulkCopyControllerForProfileWithGuid:(NSString *)guid;
+
 #if ITERM_DEBUG
 // Debug-only: walk every tab/sub-tab and log controls whose localized text is
 // truncated in the current UI locale (see iTermSettingsTruncationChecker).
@@ -133,6 +149,9 @@ andEditComponentWithIdentifier:(NSString *)identifier
 #endif
 - (BOOL)toggleSetting:(NSString * _Nullable)key;
 - (BOOL)toggleProfileSetting:(NSString * _Nullable)key;
+// Rebuilds the search field's options menu, which offers switching to the new Settings window
+// once it's been used.
+- (void)updateSearchOptionsMenu;
 
 @end
 

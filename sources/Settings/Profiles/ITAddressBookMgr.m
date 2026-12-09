@@ -869,7 +869,7 @@ iTermPercentage iTermPercentageFromProfile(Profile *profile, iTermWindowType win
     const BOOL custom = [profile[KEY_CUSTOM_COMMAND] isEqualToString:kProfilePreferenceCommandTypeCustomValue];
     NSString *swifty = [self bookmarkCommandSwiftyString:profile forObjectType:objectType];
     if (!custom && !ssh) {
-        RLog(@"Don't have a custom command. Computed command is %@", swifty);
+        RLog(@"Don't have a custom command. Computed command is %@", RLogRedact(swifty, @"[command]"));
         completion(swifty, ssh);
         return;
     }
