@@ -72,7 +72,7 @@ class StatusBarTriggersComponent: iTermStatusBarTextComponent {
     }
 
     override func statusBarComponentIsEmpty() -> Bool {
-        return (dataSource?.numberOfTriggers ?? 0) > 0
+        return (dataSource?.numberOfTriggers ?? 0) == 0
     }
 
     override func statusBarComponentDidClick(with view: NSView) {

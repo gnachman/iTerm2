@@ -21227,7 +21227,12 @@ static NSString *PTYSessionDECRQCRANoLabel(void) {
                                                                             inProfile:self.profile];
         _config.triggerParametersUseInterpolatedStrings = [iTermProfilePreferences boolForKey:KEY_TRIGGERS_USE_INTERPOLATED_STRINGS
                                                                                     inProfile:self.profile];
+        const BOOL hadTriggers = _config.triggerProfileDicts.count > 0;
         _config.triggerProfileDicts = [iTermProfilePreferences objectForKey:KEY_TRIGGERS inProfile:self.profile];
+        const BOOL haveTriggers = _config.triggerProfileDicts.count > 0;
+        if (hadTriggers != haveTriggers) {
+            [_statusBarViewController componentEmptinessDidChange];
+        }
         [_eventTriggerEvaluator loadFromProfileArray:_config.triggerProfileDicts];
         _eventTriggerEvaluator.triggerParametersUseInterpolatedStrings = _config.triggerParametersUseInterpolatedStrings;
         _config.useSeparateColorsForLightAndDarkMode = [iTermProfilePreferences boolForKey:KEY_USE_SEPARATE_COLORS_FOR_LIGHT_AND_DARK_MODE

@@ -1233,3 +1233,7 @@ Bug Fixes:
   Hammerspoon, typed an emoji while iTerm2 was
   holding back input, as it does when Buffer
   Input is on. Issue 13272.
+- The status bar’s Triggers Menu was hidden when
+  the profile had triggers, and shown when it
+  had none, if “Remove components with empty
+  values” was on. Issue 13273.
