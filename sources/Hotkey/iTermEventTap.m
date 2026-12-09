@@ -342,11 +342,13 @@ static CGEventRef iTermEventTapCallback(CGEventTapProxy proxy,
     if (type == kCGEventTapDisabledByTimeout || type == kCGEventTapDisabledByUserInput) {
         RLog(@"event tap special type %@", @(type));
     } else {
-        @try {
-            DLog(@"event tap %@ for %@", eventTap, [NSEvent eventWithCGEvent:event]);
-        } @catch (NSException *exception) {
-            DLog(@"Exception while trying to log event");
-        }
+        // Don't log an NSEvent here. Its description translates the key code using input source APIs
+        // that assert they're on the main queue, and this may be the filter thread.
+        DLog(@"event tap %@ type=%@ keycode=%@ flags=0x%llx",
+             eventTap,
+             @(type),
+             @(CGEventGetIntegerValueField(event, kCGKeyboardEventKeycode)),
+             (unsigned long long)CGEventGetFlags(event));
     }
     if ([NSThread isMainThread]) {
         return [eventTap eventTapCallbackWithProxy:proxy type:type event:event];

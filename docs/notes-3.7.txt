@@ -1217,3 +1217,7 @@ Bug Fixes:
 - Reversing attributes in a rectangle (DECRARA)
   with 0 did nothing. It now reverses bold,
   underline, blink and inverse, as in xterm.
+- Pressing a key could crash iTerm2 while debug
+  logging was on, if you used a hotkey that is a
+  double-tapped modifier or had remapped
+  modifiers. Fixed.
