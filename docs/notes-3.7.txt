@@ -1092,3 +1092,9 @@ Bug Fixes:
   invisible window stayed behind. Coming back to
   iTerm2 could then switch to the Space where
   the message had appeared. Fixed.
+- In a tab that was not selected, iTerm2 took
+  up to a second to answer queries such as
+  device attributes and cursor position.
+  Programs that check for a quick reply at
+  startup, like Neovim, could warn that the
+  terminal was not responding. Issue 13271.

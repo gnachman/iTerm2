@@ -710,7 +710,10 @@ typedef struct {
     iTermTokenExecutorUnpauser *unpauser = [self.tokenExecutor pause];
     const BOOL arm = coalescible;
     __weak __typeof(self) weakSelf = self;
-    [self addJoinedSideEffect:^(id<VT100ScreenDelegate> delegate) {
+    // Urgent because it holds a pause and the program is blocked waiting for the
+    // reply. In a background session a batched sync would wait out most of a
+    // second. Issue 13271.
+    [self addUrgentJoinedSideEffect:^(id<VT100ScreenDelegate> delegate) {
         DLog(@"Synced; allow the re-executed report and (if coalescible) arm skip-sync");
         // Allow the rolled-back token to send when it re-executes.
         weakSelf.allowNextReport = YES;
