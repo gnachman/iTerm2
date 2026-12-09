@@ -18,6 +18,11 @@ private extension NSString {
 @objc(iTermComplexCharRegistry)
 class ComplexCharRegistry: NSObject {
     @objc(sharedInstance) static let instance = ComplexCharRegistry()
+    // Advances whenever an existing code may come to mean a different string: when the registry
+    // has wrapped and reuses its oldest code, or when a saved map is loaded. Code that remembers
+    // something derived from a complex character's code, rather than its string, discards it when
+    // this changes. Unlike ScreenCharGeneration, it doesn't advance for each new code.
+    @objc static let codeReuseCounter = MonotonicCounter()
     private let impl: ComplexCharRegistryImpl
     private let mutex = Mutex()
     // Returns a string's hash. Injectable so tests can make hashes collide.
@@ -301,6 +306,7 @@ private class ComplexCharRegistryImpl: NSObject {
         }
         self._nextCode = nextKey
         self.hasWrapped = hasWrapped
+        ComplexCharRegistry.codeReuseCounter.advance()
     }
 
     func string(for code: Int) -> NSString? {
@@ -357,6 +363,7 @@ private class ComplexCharRegistryImpl: NSObject {
         let newCode = nextCode
         if hasWrapped, let oldString = stringsByCode[newCode] {
             // The oldest code is reused: the string that had it loses it.
+            ComplexCharRegistry.codeReuseCounter.advance()
             let oldHash = hashString(oldString)
             entriesByHash[oldHash]?.removeAll { $0.code == newCode }
             if entriesByHash[oldHash]?.isEmpty == true {

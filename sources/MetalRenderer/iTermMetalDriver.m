@@ -875,6 +875,7 @@ panelReservationPoints:(CGFloat)panelReservationPoints {
             BOOL belongsToBlock;
             NSUInteger glyphKeyCount;
             BOOL hasUnderlineOrStrikethrough;
+            iTermColumnGeometry *columnGeometry = nil;
             [frameData.perFrameState metalGetGlyphKeysData:rowData.keysData
                                              glyphKeyCount:&glyphKeyCount
                                                 attributes:rowData.attributesData.mutableBytes
@@ -892,8 +893,10 @@ panelReservationPoints:(CGFloat)panelReservationPoints {
                                             drawableGlyphs:&drawableGlyphs
                                                       date:&date
                                             belongsToBlock:&belongsToBlock
-                               hasUnderlineOrStrikethrough:&hasUnderlineOrStrikethrough];
+                               hasUnderlineOrStrikethrough:&hasUnderlineOrStrikethrough
+                                            columnGeometry:&columnGeometry];
             rowData.glyphKeyCount = glyphKeyCount;
+            rowData.columnGeometry = columnGeometry;
             rowData.backgroundColorRLEData.length = rles * sizeof(iTermMetalBackgroundColorRLE);
             rowData.date = date;
             rowData.numberOfBackgroundRLEs = rles;
@@ -1848,6 +1851,9 @@ panelReservationPoints:(CGFloat)panelReservationPoints {
         }
 
         iTermMetalGlyphKey *glyphKeys = (iTermMetalGlyphKey *)rowData.keysData.mutableBytes;
+        // The geometry's edges are in points; the text renderer works in pixels.
+        iTermColumnGeometry *columnGeometry = rowData.columnGeometry;
+        const float columnEdgeScale = columnGeometry ? textState.cellConfiguration.cellSize.width / columnGeometry.cellWidth : 0;
 
         if (!textRenderer.rendererDisabled) {
             ITConservativeBetaAssert(rowData.numberOfDrawableGlyphs * sizeof(iTermMetalGlyphKey) <= rowData.keysData.length,
@@ -1861,6 +1867,8 @@ panelReservationPoints:(CGFloat)panelReservationPoints {
                                     row:rowData.y
                  backgroundColorRLEData:rowData.backgroundColorRLEData
                       markedRangeOnLine:markedRangeOnLine
+                            columnEdges:columnGeometry.edgeData
+                        columnEdgeScale:columnEdgeScale
                                 context:textState.poolContext
                                creation:^NSDictionary<NSNumber *, iTermCharacterBitmap *> * _Nonnull(int gkIndex, BOOL *emoji) {
                                    return [frameData.perFrameState metalImagesForGlyphKey:&glyphKeys[gkIndex]

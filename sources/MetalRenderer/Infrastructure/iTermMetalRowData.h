@@ -13,6 +13,7 @@
 
 @class ScreenCharArray;
 @class iTermBidiDisplayInfo;
+@class iTermColumnGeometry;
 @class iTermKittyImageRun;
 @class iTermMetalImageRun;
 
@@ -53,6 +54,9 @@
 @property (nonatomic) iTermLineAttribute lineAttribute;
 @property (nonatomic, readonly) BOOL hasFold;
 @property (nonatomic) BOOL hasUnderlineOrStrikethrough;
+// Where each column is drawn, for a row whose complex-script words are drawn at their natural
+// width. Nil when every column is one cell wide.
+@property (nonatomic, strong) iTermColumnGeometry *columnGeometry;
 
 - (void)writeDebugInfoToFolder:(NSURL *)folder;
 

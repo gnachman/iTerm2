@@ -15,6 +15,24 @@
 @protocol FontProviderProtocol;
 @protocol iTermAttributedString;
 @class iTermBidiDisplayInfo;
+@class iTermColumnGeometry;
+@class iTermNaturalWidthGeometryCache;
+
+// The cells from the first to the last character in a script whose shaping spans cells (see
+// iTermComplexShapingDetector), or location NSNotFound. Called for every row drawn, so a row of
+// ordinary text is ruled out with one comparison per cell and no call into the detector.
+NSRange iTermRangeOfCellsNeedingShaping(const screen_char_t *line, int width);
+
+// Whether a row may be laid out at natural width (see -naturalWidthGeometryForLine:...): the
+// feature is on, the row isn't reordered for display (it has no bidi info), and it isn't double
+// width or height. Both renderers and the legacy renderer's cursor redraw decide with this, so
+// they agree on which rows are laid out. It's cheap, so test it before scanning a row for complex
+// scripts.
+NS_INLINE BOOL iTermNaturalWidthLayoutAppliesToRow(BOOL enabled,
+                                                   BOOL hasBidiInfo,
+                                                   iTermLineAttribute lineAttribute) {
+    return enabled && !hasBidiInfo && lineAttribute == iTermLineAttributeSingleWidth;
+}
 @class iTermColorMap;
 @protocol iTermExternalAttributeIndexReading;
 @class iTermFontTable;
@@ -101,6 +119,9 @@ extern NSString *const iTermKittyPlaceholderAttribute;
 @property (nonatomic, readonly) NSString *statisticsString;
 
 @property (nonatomic, weak) id<iTermAttributedStringBuilderDelegate> delegate;
+// Where -naturalWidthGeometryForLine:... remembers its results, shared by the builders of one text
+// view's renderers. -copySettingsFrom: copies it. Nil to compute every time.
+@property (nonatomic, strong, nullable) iTermNaturalWidthGeometryCache *naturalWidthGeometryCache;
 
 - (void)setColorMap:(iTermColorMap *)colorMap
        reverseVideo:(BOOL)reverseVideo
@@ -155,6 +176,35 @@ useNativePowerlineGlyphs:(BOOL)useNativePowerlineGlyphs
                                                      findMatches:(NSData *)findMatches
                                                  underlinedRange:(NSRange)underlinedRange
                                                        positions:(CTVector(CGFloat) *)positions;
+
+// columnGeometry, if non-nil, gives the x position of each display column for `positions`, for
+// a row laid out at natural width (see -naturalWidthGeometryForLine:...). Nil means each column
+// is one cell wide.
+- (NSArray<id<iTermAttributedString>> *)attributedStringsForLine:(const screen_char_t *)line
+                                                        bidiInfo:(iTermBidiDisplayInfo *)bidiInfo
+                                              externalAttributes:(id<iTermExternalAttributeIndexReading>)eaIndex
+                                                           range:(NSRange)indexRange
+                                                 hasSelectedText:(BOOL)hasSelectedText
+                                                 selectedIndexes:(NSIndexSet *)selectedIndexes
+                                                 backgroundColor:(NSColor *)backgroundColor
+                                                  forceTextColor:(NSColor *)forceTextColor
+                                                        colorRun:(const iTermBackgroundColorRun *)colorRun
+                                                     findMatches:(NSData *)findMatches
+                                                 underlinedRange:(NSRange)underlinedRange
+                                                       positions:(CTVector(CGFloat) *)positions
+                                                  columnGeometry:(iTermColumnGeometry *)columnGeometry;
+
+// The geometry that draws the row's complex-script words at their natural width with this
+// builder's fonts, or nil if nothing on the row changes. complexRange is the row's
+// iTermRangeOfCellsNeedingShaping; nothing is shaped when it has location NSNotFound. Both
+// renderers get a row's geometry from here, so they agree on where every column is drawn.
+// Selection and mouse hit testing don't use it yet. The row must not have bidi info or a
+// double-width line attribute. With a naturalWidthGeometryCache, a row whose content was laid out
+// before isn't shaped again.
+- (iTermColumnGeometry *)naturalWidthGeometryForLine:(const screen_char_t *)line
+                                               width:(int)width
+                                        complexRange:(NSRange)complexRange
+                                  externalAttributes:(id<iTermExternalAttributeIndexReading>)eaIndex;
 
 - (void)copySettingsFrom:(iTermAttributedStringBuilder *)other
                 colorMap:(iTermColorMap *)colorMap

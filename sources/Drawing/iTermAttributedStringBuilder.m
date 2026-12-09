@@ -16,6 +16,7 @@
 #import "iTermCharacterSets.h"
 #import "iTermExternalAttributeIndex.h"
 #import "iTermColorMap.h"
+#import "iTermCoreTextLineRenderingHelper.h"
 #import "iTermMutableAttributedStringBuilder.h"
 
 #define likely(x) __builtin_expect(!!(x), 1)
@@ -351,6 +352,15 @@ enum {
     kDictCacheMinHitRateDivisor = 4,
 };
 
+NSRange iTermRangeOfCellsNeedingShaping(const screen_char_t *line, int width) {
+    for (int i = 0; i < width; i++) {
+        if (ScreenCharMayNeedCrossCellShaping(line[i])) {
+            return [iTermComplexShapingDetector rangeOfCellsNeedingShapingInLine:line width:width];
+        }
+    }
+    return NSMakeRange(NSNotFound, 0);
+}
+
 @implementation iTermAttributedStringBuilder {
     int _statsCount;
     // Interns -dictionaryForCharacterAttributes: results across runs and frames.
@@ -363,6 +373,10 @@ enum {
     NSInteger _dictCacheHits;
     BOOL _dictCacheDisabled;  // Set when the hit rate is too low to be worth the overhead.
     BOOL _timersEnabled;  // Snapshot of logDrawingPerformance, taken per line.
+    // The settings that affect a natural-width layout, for naturalWidthGeometryCache, and the
+    // same with blinking text hidden. Built lazily and cleared whenever a setting changes.
+    NSArray *_naturalWidthConfiguration;
+    NSArray *_naturalWidthConfigurationWithBlinkingTextHidden;
 }
 
 - (instancetype)initWithStats:(iTermAttributedStringBuilderStatsPointers)stats {
@@ -419,6 +433,60 @@ preferSpeedToFullLigatureSupport:(BOOL)preferSpeedToFullLigatureSupport
     _fontProvider = fontProvider;
     _fontTable = fontTable;
     _delegate = delegate;
+    [self naturalWidthConfigurationDidChange];
+}
+
+- (void)setFontTable:(iTermFontTable *)fontTable {
+    _fontTable = fontTable;
+    [self naturalWidthConfigurationDidChange];
+}
+
+- (void)naturalWidthConfigurationDidChange {
+    _naturalWidthConfiguration = nil;
+    _naturalWidthConfigurationWithBlinkingTextHidden = nil;
+}
+
+// Does the range have text that blinking hides right now? Hidden text isn't drawn, so it isn't
+// shaped, and the row lays out differently.
+- (BOOL)rangeHasHiddenBlinkingText:(NSRange)range inLine:(const screen_char_t *)line {
+    if (!_blinkAllowed || _blinkingItemsVisible) {
+        return NO;
+    }
+    for (NSUInteger i = range.location; i < NSMaxRange(range); i++) {
+        if (line[i].blink) {
+            return YES;
+        }
+    }
+    return NO;
+}
+
+// Equal for two builders exactly when they lay a row's text out the same way: the fonts, the
+// settings that choose fonts or segment text into strings, and the cell width. Colors don't
+// matter. A row with hidden blinking text uses the variant, so the blink phase doesn't change the
+// key of rows without blinking text.
+- (NSArray *)naturalWidthConfigurationHidingBlinkingText:(BOOL)hidingBlinkingText {
+    if (hidingBlinkingText) {
+        if (!_naturalWidthConfigurationWithBlinkingTextHidden) {
+            _naturalWidthConfigurationWithBlinkingTextHidden =
+                [[self naturalWidthConfigurationHidingBlinkingText:NO] arrayByAddingObject:@"blinking text hidden"];
+        }
+        return _naturalWidthConfigurationWithBlinkingTextHidden;
+    }
+    if (!_naturalWidthConfiguration) {
+        _naturalWidthConfiguration = @[ _fontTable ?: [NSNull null],
+                                        @(_cellSize.width),
+                                        @(_zippy),
+                                        @(_asciiLigaturesAvailable),
+                                        @(_asciiLigatures),
+                                        @(_nonAsciiLigatures),
+                                        @(_preferSpeedToFullLigatureSupport),
+                                        @(_lowFiCombiningMarks),
+                                        @(_useNonAsciiFont),
+                                        @(_boldAllowed),
+                                        @(_italicAllowed),
+                                        @(_useNativePowerlineGlyphs) ];
+    }
+    return _naturalWidthConfiguration;
 }
 
 - (NSArray<id<iTermAttributedString>> *)attributedStringsForLine:(const screen_char_t *)line
@@ -458,6 +526,114 @@ preferSpeedToFullLigatureSupport:(BOOL)preferSpeedToFullLigatureSupport
                                                      findMatches:(NSData *)findMatches
                                                  underlinedRange:(NSRange)underlinedRange
                                                        positions:(CTVector(CGFloat) *)positions {
+    return [self attributedStringsForLine:line
+                                 bidiInfo:bidiInfo
+                       externalAttributes:eaIndex
+                                    range:indexRange
+                          hasSelectedText:hasSelectedText
+                          selectedIndexes:selectedIndexes
+                          backgroundColor:backgroundColor
+                           forceTextColor:forceTextColor
+                                 colorRun:colorRun
+                              findMatches:findMatches
+                          underlinedRange:underlinedRange
+                                positions:positions
+                           columnGeometry:nil];
+}
+
+- (iTermColumnGeometry *)naturalWidthGeometryForLine:(const screen_char_t *)line
+                                               width:(int)width
+                                        complexRange:(NSRange)complexRange
+                                  externalAttributes:(id<iTermExternalAttributeIndexReading>)eaIndex {
+    if (complexRange.location == NSNotFound) {
+        return nil;
+    }
+    if (!_naturalWidthGeometryCache) {
+        return [self computeNaturalWidthGeometryForLine:line
+                                                  width:width
+                                           complexRange:complexRange
+                                     externalAttributes:eaIndex];
+    }
+    return [_naturalWidthGeometryCache geometryForLine:line
+                                                 width:width
+                                    externalAttributes:eaIndex
+                                         configuration:[self naturalWidthConfigurationHidingBlinkingText:[self rangeHasHiddenBlinkingText:complexRange inLine:line]]
+                                               compute:^iTermColumnGeometry *{
+        return [self computeNaturalWidthGeometryForLine:line
+                                                  width:width
+                                           complexRange:complexRange
+                                     externalAttributes:eaIndex];
+    }];
+}
+
+- (iTermColumnGeometry *)computeNaturalWidthGeometryForLine:(const screen_char_t *)line
+                                                      width:(int)width
+                                               complexRange:(NSRange)complexRange
+                                         externalAttributes:(id<iTermExternalAttributeIndexReading>)eaIndex {
+    // Colors don't affect shaping, so the range is built with default colors and no highlights.
+    iTermBackgroundColorRun run = {
+        .modelRange = complexRange,
+        .visualRange = complexRange,
+        .bgColor = ALTSEM_DEFAULT,
+        .bgColorMode = ColorModeAlternate,
+    };
+    CTVector(CGFloat) positions;
+    CTVectorCreate(&positions, width);
+    NSArray<id<iTermAttributedString>> *strings = [self attributedStringsForLine:line
+                                                                        bidiInfo:nil
+                                                              externalAttributes:eaIndex
+                                                                           range:complexRange
+                                                                 hasSelectedText:NO
+                                                                 selectedIndexes:nil
+                                                                 backgroundColor:nil
+                                                                  forceTextColor:nil
+                                                                        colorRun:&run
+                                                                     findMatches:nil
+                                                                 underlinedRange:NSMakeRange(0, 0)
+                                                                       positions:&positions
+                                                                  columnGeometry:nil];
+    CTVectorDestroy(&positions);
+    NSMutableArray<iTermCoreTextLineRenderingHelper *> *helpers = [NSMutableArray array];
+    for (id<iTermAttributedString> string in strings) {
+        // Only ASCII gets a cheap string, so one never holds a complex-script word. Skip ASCII
+        // between the range's words without converting it.
+        NSAttributedString *attributedString = [NSAttributedString castFrom:string];
+        if (attributedString.length == 0) {
+            continue;
+        }
+        NSDictionary *attributes = [attributedString attributesAtIndex:0 effectiveRange:nil];
+        NSData *drawInCellIndex = [NSData castFrom:attributes[iTermDrawInCellIndexAttribute]];
+        if (drawInCellIndex.length == 0 ||
+            attributes[iTermImageCodeAttribute] ||
+            [attributes[iTermIsBoxDrawingAttribute] boolValue]) {
+            continue;
+        }
+        CTLineRef lineRef = CTLineCreateWithAttributedString((CFAttributedStringRef)attributedString);
+        [helpers addObject:[[iTermCoreTextLineRenderingHelper alloc] initWithLine:lineRef
+                                                                           string:attributedString.string
+                                                                  drawInCellIndex:drawInCellIndex]];
+        CFRelease(lineRef);
+    }
+    return [iTermNaturalWidthLayout geometryForLine:line
+                                              width:width
+                                       complexRange:complexRange
+                                          cellWidth:_cellSize.width
+                                   renderingHelpers:helpers];
+}
+
+- (NSArray<id<iTermAttributedString>> *)attributedStringsForLine:(const screen_char_t *)line
+                                                        bidiInfo:(iTermBidiDisplayInfo *)bidiInfo
+                                              externalAttributes:(id<iTermExternalAttributeIndexReading>)eaIndex
+                                                           range:(NSRange)indexRange
+                                                 hasSelectedText:(BOOL)hasSelectedText
+                                                 selectedIndexes:(NSIndexSet *)selectedIndexes
+                                                 backgroundColor:(NSColor *)backgroundColor
+                                                  forceTextColor:(NSColor *)forceTextColor
+                                                        colorRun:(const iTermBackgroundColorRun *)colorRun
+                                                     findMatches:(NSData *)findMatches
+                                                 underlinedRange:(NSRange)underlinedRange
+                                                       positions:(CTVector(CGFloat) *)positions
+                                                  columnGeometry:(iTermColumnGeometry *)columnGeometry {
     _timersEnabled = [iTermAdvancedSettingsModel logDrawingPerformance];
     NSMutableArray<id<iTermAttributedString>> *attributedStrings = [NSMutableArray array];
     iTermColorMap *colorMap = self.colorMap;
@@ -558,7 +734,7 @@ preferSpeedToFullLigatureSupport:(BOOL)preferSpeedToFullLigatureSupport
         } else {
             cellDraw = i;
         }
-        xPosition = cellDraw * _cellSize.width;
+        xPosition = columnGeometry ? [columnGeometry xForColumn:cellDraw] : cellDraw * _cellSize.width;
 
         if (isComplex && !c.image) {
             charAsString = ComplexCharToStr(code);
@@ -1306,6 +1482,8 @@ withExtendedAttributes:(iTermExternalAttribute *)ea2 {
     _fontProvider = [other.fontProvider cloneFontProvider];
     _fontTable = other.fontTable;
     _delegate = delegate;
+    _naturalWidthGeometryCache = other.naturalWidthGeometryCache;
+    [self naturalWidthConfigurationDidChange];
 }
 
 - (NSString *)statisticsString {

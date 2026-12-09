@@ -10,7 +10,7 @@
 //  out, starting at the word's first cell. A word narrower than its cells leaves the spare room
 //  after its last letter, so the next word still starts at its own cell; a wider one may take room
 //  from blank cells after it. The result is a ColumnGeometry for the row that gives each column the
-//  x position where its glyphs are drawn, which renderers and hit testing then share.
+//  x position where its glyphs are drawn, which both renderers share.
 //
 //  Only the row's complex-script words change. Every other column stays one cell wide, and a word
 //  that can't be laid out this way (it overflows into text, or its glyphs aren't in order) is left
@@ -25,17 +25,19 @@ final class NaturalWidthLayout: NSObject {
     private static let tolerance: CGFloat = 0.01
 
     // The geometry that draws the row's complex-script words at their natural width, or nil if no
-    // word on the row changes. `renderingHelpers` hold the row's shaped attributed strings, built
-    // by the attributed-string builder exactly as for drawing, so that the widths here are the
-    // widths drawn. The row must not have bidi text or a double-width line attribute: display
-    // cells are taken to be logical cells.
-    @objc(geometryForLine:width:cellWidth:renderingHelpers:)
+    // word on the row changes. `complexRange` is the row's range from
+    // ComplexShapingDetector.rangeOfCellsNeedingShaping; a row without one has nothing to lay
+    // out, so callers check it first and don't shape anything for such a row. `renderingHelpers`
+    // hold the range's shaped attributed strings, built by the attributed-string builder exactly
+    // as for drawing, so that the widths here are the widths drawn. The row must not have bidi
+    // text or a double-width line attribute: display cells are taken to be logical cells.
+    @objc(geometryForLine:width:complexRange:cellWidth:renderingHelpers:)
     static func geometry(line: UnsafePointer<screen_char_t>,
                          width: Int32,
+                         complexRange: NSRange,
                          cellWidth: CGFloat,
                          renderingHelpers: [iTermCoreTextLineRenderingHelper]) -> ColumnGeometry? {
-        let complexRange = ComplexShapingDetector.rangeOfCellsNeedingShaping(line: line, width: width)
-        guard complexRange.location != NSNotFound, cellWidth > 0 else {
+        guard complexRange.location != NSNotFound, cellWidth > 0, !renderingHelpers.isEmpty else {
             return nil
         }
         let words = ComplexShapingDetector.wordRanges(line: line, range: complexRange)

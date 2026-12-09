@@ -63,11 +63,11 @@ final class ColumnGeometryTests: XCTestCase {
         let geometry = packed()
         XCTAssertEqual(geometry.width, 5)
         XCTAssertEqual(geometry.x(forColumn: 0), 0)
-        XCTAssertEqual(geometry.x(forColumn: 1), 0.93 * cellWidth, accuracy: 1e-9)
-        XCTAssertEqual(geometry.x(forColumn: 2), 1.60 * cellWidth, accuracy: 1e-9)
+        XCTAssertEqual(geometry.x(forColumn: 1), 0.93 * cellWidth, accuracy: 1e-4)
+        XCTAssertEqual(geometry.x(forColumn: 2), 1.60 * cellWidth, accuracy: 1e-4)
         XCTAssertEqual(geometry.x(forColumn: 3), 3 * cellWidth, "the next word starts at its own cell")
         XCTAssertEqual(ColumnGeometry.width(ofColumns: 2, count: 1, geometry: geometry, cellWidth: cellWidth),
-                       1.40 * cellWidth, accuracy: 1e-9, "the last column of the word gets its spare room")
+                       1.40 * cellWidth, accuracy: 1e-4, "the last column of the word gets its spare room")
     }
 
     func testColumnsPastTheEndsAreOneCellWide() {
@@ -108,6 +108,16 @@ final class ColumnGeometryTests: XCTestCase {
         let geometry = ColumnGeometry(edges: [0, 1.5 * w, 1.5 * w, 3 * w], cellWidth: w)!
         XCTAssertEqual(geometry.column(forX: 1.4 * w, nextNeighborFraction: 0), 0)
         XCTAssertEqual(geometry.column(forX: 1.5 * w, nextNeighborFraction: 0), 2)
+    }
+
+    // The edges are stored once as 32-bit floats, which the GPU renderer reads directly.
+    func testEdgeDataHoldsTheEdgesAsFloats() {
+        let data = packed().edgeData as Data
+        let floats = data.withUnsafeBytes { Array($0.bindMemory(to: Float.self)) }
+        XCTAssertEqual(floats.count, 6)
+        XCTAssertEqual(floats[0], 0)
+        XCTAssertEqual(floats[1], Float(0.93 * cellWidth), accuracy: 0.0001)
+        XCTAssertEqual(floats[5], Float(5 * cellWidth))
     }
 
     // MARK: - Validation

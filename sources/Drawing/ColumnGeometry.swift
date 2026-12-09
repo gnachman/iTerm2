@@ -18,12 +18,17 @@ import Foundation
 
 @objc(iTermColumnGeometry)
 final class ColumnGeometry: NSObject {
-    // edges[c] is the x position of column c's left edge, relative to the row's first column.
-    // There are width + 1 edges; the last is the right edge of the last column.
-    private let edges: [CGFloat]
-    private let cellWidth: CGFloat
+    // The x position of each column's left edge, relative to the row's first column, as 32-bit
+    // floats. There are width + 1 edges; the last is the right edge of the last column. Float is
+    // ample: it resolves well under a thousandth of a point across any row. The GPU renderer reads
+    // this buffer directly, scaling it to pixels, so it's stored once in the form it wants.
+    @objc let edgeData: NSData
+    private let edges: UnsafePointer<Float>
+    private let edgeCount: Int
+    // The width of an ordinary column, in the same units as the edges.
+    @objc let cellWidth: CGFloat
 
-    @objc var width: Int32 { Int32(edges.count - 1) }
+    @objc var width: Int32 { Int32(edgeCount - 1) }
 
     // Returns nil if the edges are not a valid geometry for a row of edges.count - 1 columns
     // of the given cell width: they must start at 0, end at width * cellWidth, and never
@@ -38,40 +43,54 @@ final class ColumnGeometry: NSObject {
             DLog("Reject geometry: edges run from \(edges[0]) to \(edges[edges.count - 1]), expected 0 to \(expectedEnd)")
             return nil
         }
-        for i in 1..<edges.count where edges[i] < edges[i - 1] {
+        var floats = edges.map { Float($0) }
+        // Exactly the grid's right edge, so columns past the table continue on the grid.
+        floats[floats.count - 1] = Float(expectedEnd)
+        for i in 1..<floats.count where floats[i] < floats[i - 1] {
             DLog("Reject geometry: edge \(i) at \(edges[i]) is left of edge \(i - 1) at \(edges[i - 1])")
             return nil
         }
-        self.edges = edges
+        let data = floats.withUnsafeBufferPointer { NSData(bytes: $0.baseAddress!, length: $0.count * MemoryLayout<Float>.stride) }
+        // An immutable NSData's bytes don't move for its lifetime, which is this object's.
+        self.edgeData = data
+        self.edges = data.bytes.assumingMemoryBound(to: Float.self)
+        self.edgeCount = floats.count
         self.cellWidth = cellWidth
     }
 
+    private func edge(_ i: Int) -> CGFloat {
+        return CGFloat(edges[i])
+    }
+
     override var description: String {
-        "<iTermColumnGeometry: \(it_addressString) width=\(width) edges=\(edges)>"
+        let values = (0..<edgeCount).map { edges[$0] }
+        return "<iTermColumnGeometry: \(it_addressString) width=\(width) edges=\(values)>"
     }
 
     // The x position of a column's left edge. Columns past either end continue at one cell each,
     // so a cursor just past the last column has a position.
+    @objc(xForColumn:)
     func x(forColumn column: Int32) -> CGFloat {
         let c = Int(column)
         if c < 0 {
             return CGFloat(c) * cellWidth
         }
-        let last = edges.count - 1
+        let last = edgeCount - 1
         if c > last {
-            return edges[last] + CGFloat(c - last) * cellWidth
+            return edge(last) + CGFloat(c - last) * cellWidth
         }
-        return edges[c]
+        return edge(c)
     }
 
     // The column drawn at x. A position in the right `nextNeighborFraction` of a column's width
     // belongs to the next column, matching how a click near a character's right edge selects
     // from after it.
+    @objc(columnForX:nextNeighborFraction:)
     func column(forX x: CGFloat, nextNeighborFraction fraction: CGFloat) -> Int32 {
-        let last = edges.count - 1
-        if x < 0 || x >= edges[last] {
+        let last = edgeCount - 1
+        if x < 0 || x >= edge(last) {
             // Outside the table every column is one cell wide.
-            let base = x < 0 ? 0 : edges[last]
+            let base = x < 0 ? 0 : edge(last)
             let offset = x < 0 ? 0 : last
             return Int32(offset) + Int32((x - base + cellWidth * fraction) / cellWidth)
         }
@@ -81,14 +100,14 @@ final class ColumnGeometry: NSObject {
         var hi = last - 1
         while lo < hi {
             let mid = (lo + hi + 1) / 2
-            if edges[mid] <= x {
+            if edge(mid) <= x {
                 lo = mid
             } else {
                 hi = mid - 1
             }
         }
-        let columnWidth = edges[lo + 1] - edges[lo]
-        if x >= edges[lo + 1] - columnWidth * fraction {
+        let columnWidth = edge(lo + 1) - edge(lo)
+        if x >= edge(lo + 1) - columnWidth * fraction {
             return Int32(lo + 1)
         }
         return Int32(lo)

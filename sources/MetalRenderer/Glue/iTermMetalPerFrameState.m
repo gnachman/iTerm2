@@ -1425,14 +1425,8 @@ NS_INLINE int iTermGlyphKeyEmitDecomposed(iTermCachedGlyphKeysBuffer *buf,
         if (result >= 0) {
             return result;
         }
-        NSString *string = [NSString stringWithCharacters:cheapString.characters
-                                                   length:cheapString.length];
-        nsAttributedString = [NSAttributedString attributedStringWithString:string
-                                                                 attributes:cheapString.attributes];
     }
-    if (!nsAttributedString) {
-        nsAttributedString = [NSAttributedString castFrom:attributedString];
-    }
+    nsAttributedString = iTermAttributedStringAsNSAttributedString(attributedString);
     if (!nsAttributedString) {
         assert(false);
         return gk;
@@ -2016,7 +2010,9 @@ static int iTermEmitGlyphsAndSetAttributes(iTermMetalPerFrameState *self,
                drawableGlyphs:(int *)drawableGlyphsPtr
                          date:(out NSDate **)datePtr
                belongsToBlock:(out BOOL *)belongsToBlockPtr
-  hasUnderlineOrStrikethrough:(out BOOL *)hasUnderlineOrStrikethroughPtr {
+  hasUnderlineOrStrikethrough:(out BOOL *)hasUnderlineOrStrikethroughPtr
+               columnGeometry:(out iTermColumnGeometry **)columnGeometryPtr {
+    *columnGeometryPtr = nil;
     iTermCachedGlyphKeysBuffer buf = { 0 };
     iTermCachedGlyphKeysBufferInit(&buf, glyphKeysData);
     if (_configuration->_timestampsEnabled) {
@@ -2063,6 +2059,24 @@ static int iTermEmitGlyphsAndSetAttributes(iTermMetalPerFrameState *self,
                                      ScreenCharBoldCanChangeDrawing(line[_cursorLogicalColumn],
                                                                     eaIndex[_cursorLogicalColumn].url != nil));
 
+    // Laid out from the row's content before the HDR cursor cell is made bold below, so the
+    // cursor doesn't move the words around it. The legacy renderer chooses rows with the same
+    // predicate. The range is kept for shaping below; making a cell bold doesn't change it.
+    NSRange complexRange = NSMakeRange(NSNotFound, 0);
+    BOOL haveComplexRange = NO;
+    if (iTermNaturalWidthLayoutAppliesToRow(_configuration->_naturalWidthComplexScripts,
+                                            bidiInfo != nil,
+                                            rowLineAttribute)) {
+        complexRange = iTermRangeOfCellsNeedingShaping(line, width);
+        haveComplexRange = YES;
+        if (complexRange.location != NSNotFound) {
+            *columnGeometryPtr = [_attributedStringBuilder naturalWidthGeometryForLine:line
+                                                                                 width:width
+                                                                          complexRange:complexRange
+                                                                    externalAttributes:eaIndex];
+        }
+    }
+
     *hoverStatePtr =_rows[row]->_hoverState;
     *markStylePtr = [_rows[row]->_markStyle intValue];
     *lineStyleMarkPtr = _rows[row]->_lineStyleMark;
@@ -2085,7 +2099,9 @@ static int iTermEmitGlyphsAndSetAttributes(iTermMetalPerFrameState *self,
                              findMatches != nil ||
                              underlinedRange.length > 0 ||
                              annotatedIndexes.count > 0);
+    // The cache doesn't store a row's column geometry, so a row with one always rebuilds.
     const BOOL cacheable = (_rowOutputCache != nil &&
+                            *columnGeometryPtr == nil &&
                             !suppressed &&
                             !hasOverlay &&
                             !hdrBoldCursorOnRow &&
@@ -2170,8 +2186,10 @@ static int iTermEmitGlyphsAndSetAttributes(iTermMetalPerFrameState *self,
     // such characters, keeps the per-cell path. With the row output cache off (the default) a
     // shaped range is rebuilt every frame; Core Text's layout is cached, but building the
     // attributed string and aligning its glyphs are not.
-    const NSRange complexRange = shapeWholeRow ? NSMakeRange(NSNotFound, 0) : [iTermComplexShapingDetector rangeOfCellsNeedingShapingInLine:line width:width];
-    const BOOL shapeComplexRange = (complexRange.location != NSNotFound);
+    if (!shapeWholeRow && !haveComplexRange) {
+        complexRange = iTermRangeOfCellsNeedingShaping(line, width);
+    }
+    const BOOL shapeComplexRange = (!shapeWholeRow && complexRange.location != NSNotFound);
     if (shapeWholeRow || shapeComplexRange) {
         allAttributedStrings = [NSMutableArray array];
 

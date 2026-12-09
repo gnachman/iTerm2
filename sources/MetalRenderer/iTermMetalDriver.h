@@ -192,7 +192,8 @@ NS_ASSUME_NONNULL_BEGIN
                drawableGlyphs:(int *)drawableGlyphsPtr
                          date:(out NSDate * _Nonnull * _Nonnull)date
                belongsToBlock:(out BOOL * _Nonnull)belongsToBlock
-   hasUnderlineOrStrikethrough:(out BOOL * _Nonnull)hasUnderlineOrStrikethroughPtr;
+   hasUnderlineOrStrikethrough:(out BOOL * _Nonnull)hasUnderlineOrStrikethroughPtr
+               columnGeometry:(out iTermColumnGeometry * _Nullable * _Nonnull)columnGeometryPtr;
 
 - (iTermCharacterSourceDescriptor *)characterSourceDescriptorForASCIIWithGlyphSize:(CGSize)glyphSize
                                                                        asciiOffset:(CGSize)asciiOffset;

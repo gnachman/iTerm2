@@ -581,6 +581,7 @@ extern NSString *const iTermAdvancedSettingsDidChange;
 + (BOOL)throttleMetalConcurrentFrames;
 + (BOOL)metalSynchronizedDrawing;
 + (BOOL)metalRowOutputCacheEnabled;
++ (BOOL)naturalWidthComplexScripts;
 + (double)timeBetweenBlinks;
 + (double)timeBetweenTips;
 + (void)setTimeBetweenTips:(double)time;

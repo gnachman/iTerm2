@@ -351,3 +351,14 @@ NSString *const iTermDrawInCellIndexAttribute = @"iTermDrawInCellIndexAttribute"
 }
 
 @end
+
+NSAttributedString *iTermAttributedStringAsNSAttributedString(id<iTermAttributedString> string) {
+    iTermCheapAttributedString *cheapString = [iTermCheapAttributedString castFrom:string];
+    if (cheapString) {
+        NSString *characters = [NSString stringWithCharacters:cheapString.characters
+                                                       length:cheapString.length];
+        return [NSAttributedString attributedStringWithString:characters
+                                                   attributes:cheapString.attributes];
+    }
+    return [NSAttributedString castFrom:string];
+}

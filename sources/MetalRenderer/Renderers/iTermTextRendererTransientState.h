@@ -70,6 +70,8 @@ normalBackgroundColors:(const vector_float4 *)backgroundColors;
                      row:(int)row
   backgroundColorRLEData:(iTermData *)backgroundColorData  // array of iTermMetalBackgroundColorRLE background colors.
        markedRangeOnLine:(NSRange)markedRangeOnLine
+             columnEdges:(nullable NSData *)columnEdges  // iTermColumnGeometry.edgeData
+         columnEdgeScale:(float)columnEdgeScale  // pixels per unit of columnEdges
                  context:(iTermMetalBufferPoolContext *)context
                 creation:(NSDictionary<NSNumber *, iTermCharacterBitmap *> *(NS_NOESCAPE ^)(int x, BOOL *emoji))creation;
 - (void)willDraw;

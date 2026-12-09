@@ -85,6 +85,10 @@ static inline BOOL iTermCharacterSupportsFastPath(unichar code, BOOL asciiLigatu
 - (iTermCheapAttributedString *)copyWithAttributes:(NSDictionary *)attributes;
 @end
 
+// The string as an NSAttributedString: itself, or for a cheap string a new attributed string with
+// the same characters and attributes.
+NSAttributedString *iTermAttributedStringAsNSAttributedString(id<iTermAttributedString> string);
+
 @interface NSMutableAttributedString(iTermMutableAttributedStringBuilder) <iTermAttributedString>
 // Adds the attribute across the whole length of the string. For compat with
 // how iTermCheapAttributedString works.

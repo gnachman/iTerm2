@@ -60,10 +60,12 @@ final class NaturalWidthLayoutTests: XCTestCase {
     private func geometry(_ line: [screen_char_t]) -> ColumnGeometry? {
         let helpers = shapedText(line).map { [$0.helper] } ?? []
         return line.withUnsafeBufferPointer { b in
-            NaturalWidthLayout.geometry(line: b.baseAddress!,
-                                        width: Int32(b.count),
-                                        cellWidth: cellWidth,
-                                        renderingHelpers: helpers)
+            let range = ComplexShapingDetector.rangeOfCellsNeedingShaping(line: b.baseAddress!, width: Int32(b.count))
+            return NaturalWidthLayout.geometry(line: b.baseAddress!,
+                                               width: Int32(b.count),
+                                               complexRange: range,
+                                               cellWidth: cellWidth,
+                                               renderingHelpers: helpers)
         }
     }
 
@@ -176,7 +178,11 @@ final class NaturalWidthLayoutTests: XCTestCase {
     func testNoShapedTextMeansNoGeometry() {
         let line = cells("पूरब")
         let result = line.withUnsafeBufferPointer { b in
-            NaturalWidthLayout.geometry(line: b.baseAddress!, width: Int32(b.count), cellWidth: cellWidth, renderingHelpers: [])
+            NaturalWidthLayout.geometry(line: b.baseAddress!,
+                                        width: Int32(b.count),
+                                        complexRange: NSRange(location: 0, length: b.count),
+                                        cellWidth: cellWidth,
+                                        renderingHelpers: [])
         }
         XCTAssertNil(result)
     }

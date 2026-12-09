@@ -614,6 +614,12 @@ typedef struct {
     CGSize glyphSize;
     const iTermMetalGlyphAttributes *attributes;
     BOOL inMarkedRange;
+    // On a natural-width row, the x position of each column's left edge, and how many there are
+    // (one more than the number of columns). NULL when every column is one cell wide. Multiply by
+    // columnEdgeScale to get pixels.
+    const float *columnEdges;
+    int columnEdgeCount;
+    float columnEdgeScale;
     iTermMetalBufferPoolContext *context;
     NSDictionary<NSNumber *, iTermCharacterBitmap *> *(^creation)(int x, BOOL *emoji);
 } iTermTextRendererGlyphState;
@@ -625,6 +631,8 @@ typedef struct {
                      row:(int)row
   backgroundColorRLEData:(nonnull iTermData *)backgroundColorRLEData
        markedRangeOnLine:(NSRange)markedRangeOnLine
+             columnEdges:(NSData *)columnEdges
+         columnEdgeScale:(float)columnEdgeScale
                  context:(iTermMetalBufferPoolContext *)context
                 creation:(NSDictionary<NSNumber *, iTermCharacterBitmap *> *(NS_NOESCAPE ^)(int x, BOOL *emoji))creation {
     //DLog(@"BEGIN setGlyphKeysData for %@", self);
@@ -651,6 +659,9 @@ typedef struct {
         .cellSize = cellSize,
         .glyphSize = glyphSize,
         .attributes = attributes,
+        .columnEdges = (const float *)columnEdges.bytes,
+        .columnEdgeCount = (int)(columnEdges.length / sizeof(float)),
+        .columnEdgeScale = columnEdgeScale,
         .context = context,
         .creation = creation
     };
@@ -684,6 +695,16 @@ typedef struct {
     }
 }
 
+// How far right of its grid position a column is drawn on a natural-width row; 0 otherwise.
+// Columns past the last edge continue one cell wide from it, and the last edge is at the grid's
+// right edge, so they aren't moved.
+NS_INLINE float iTermColumnGeometryDelta(const iTermTextRendererGlyphState *state, int visualColumn) {
+    if (!state->columnEdges || visualColumn < 0 || visualColumn >= state->columnEdgeCount) {
+        return 0;
+    }
+    return state->columnEdges[visualColumn] * state->columnEdgeScale - visualColumn * state->cellSize.width;
+}
+
 // ASCII fast path
 - (void)addASCII:(const iTermTextRendererGlyphState *)state {
     const iTermMetalGlyphKey theGlyphKey = state->glyphKeys[state->i];
@@ -695,7 +716,7 @@ typedef struct {
     [self addASCIICellToPIUsForCode:theGlyphKey.payload.regular.code
                        logicalIndex:logicalIndex
                        visualColumn:theGlyphKey.visualColumn
-                             offset:CGSizeMake(state->asciiXOffset,
+                             offset:CGSizeMake(state->asciiXOffset + iTermColumnGeometryDelta(state, theGlyphKey.visualColumn),
                                                state->yOffset + state->asciiYOffset)
                                   w:state->reciprocalAsciiAtlasSize.x
                                   h:state->reciprocalAsciiAtlasSize.y
@@ -735,6 +756,7 @@ typedef struct {
     const bool hasUnderline = suppressUnderlines ? false : attributes[visualIndex].underlineStyle != iTermMetalGlyphAttributesUnderlineNone;
     const iTerm2::GlyphEntry *firstGlyphEntry = (*entries)[0];
     const int outerPIUIndex = iTermOuterPIUIndex(hasAnnotation, hasUnderline, firstGlyphEntry->_is_emoji);
+    const float columnX = theGlyphKey.visualColumn * state->cellSize.width + iTermColumnGeometryDelta(state, theGlyphKey.visualColumn);
     for (auto entry : *entries) {
         auto it = _pius[outerPIUIndex].find(entry->_page);
         iTerm2::PIUArray<iTermTextPIU> *array;
@@ -748,7 +770,7 @@ typedef struct {
         const int &part = entry->_part;
         const int dx = iTermImagePartDX(part);
         const int dy = iTermImagePartDY(part);
-        piu->offset = simd_make_float2(theGlyphKey.visualColumn * state->cellSize.width + dx * state->glyphSize.width,
+        piu->offset = simd_make_float2(columnX + dx * state->glyphSize.width,
                                        -dy * state->glyphSize.height + state->yOffset);
         MTLOrigin origin = entry->get_origin();
         vector_float2 reciprocal_atlas_size = entry->_page->get_reciprocal_atlas_size();
