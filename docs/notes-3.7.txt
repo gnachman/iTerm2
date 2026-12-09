@@ -274,6 +274,9 @@ Bug Fixes:
   and no longer asks. Relaunch iTerm2 after an
   update to be sure everything works. Issue
   12645.
+- An image exactly 10,000 pixels wide or tall
+  could not be shown. Images up to that size
+  now work, as in kitty.
 - Detaching from tmux integration could
   occasionally crash the tmux server, ending
   all of its sessions. This affected tmux 3.6
