@@ -220,6 +220,18 @@ final class SettingsWindowController: NSWindowController {
                 self?.profilesDidChange()
             })
         }
+        // A session's own profile changes without those (it's in a model that doesn't post them):
+        // its colors from escape sequences, its badge, or a script setting a property. The
+        // session says so with its profile's guid, as the classic window hears it.
+        profileObservers.append(NotificationCenter.default.addObserver(forName: NSNotification.Name(kSessionProfileDidChange),
+                                                                       object: nil,
+                                                                       queue: .main) { [weak self] notification in
+            guard let self, let guid = notification.object as? String, guid == self.profileGuid else {
+                return
+            }
+            DLog("Session profile \(guid) changed")
+            self.profileDidChangeElsewhere()
+        })
         if kind == .settings {
             let savedProfile = persistent ? iTermUserDefaults.userDefaults().string(forKey: Self.profileKey) : nil
             content.profileList.select(guid: savedProfile)

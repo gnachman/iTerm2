@@ -180,6 +180,25 @@ final class SettingsEditSessionTests: XCTestCase, iTermObject {
         XCTAssertNotEqual(checkbox.state, before)
     }
 
+    /// A session says its own profile changed (as for colors set by escape sequences) with its
+    /// guid; Edit Session shows the new values for that profile only.
+    func testSessionProfileDidChangeShowsOnThePage() throws {
+        let model = makeModel()
+        let controller = makeController(model)
+        controller.edit(profileGuid: browserGuid, selectGeneral: false)
+        controller.select(identifierPath: [ProfilesWebPage.identifier])
+        let page = try XCTUnwrap(controller.content.shown as? SettingsPageViewController)
+        let checkbox = try XCTUnwrap(page.form?.control(for: SettingReference(ProfileKey<Bool>.instantReplay)) as? NSButton)
+        let before = checkbox.state
+        let changed = model.bookmark(withGuid: browserGuid)!.merging(["Instant Replay": before == .off]) { $1 }
+        model.setBookmark(changed, withGuid: browserGuid)
+        // Another profile's change isn't this one's.
+        NotificationCenter.default.post(name: NSNotification.Name(kSessionProfileDidChange), object: terminalGuid)
+        XCTAssertEqual(checkbox.state, before)
+        NotificationCenter.default.post(name: NSNotification.Name(kSessionProfileDidChange), object: browserGuid)
+        XCTAssertNotEqual(checkbox.state, before)
+    }
+
     /// Placeholders open the classic panel at the session's profile.
     func testPlaceholdersOpenTheClassicPanelAtTheProfile() throws {
         let controller = makeControllerWithPlaceholder(makeModel())
