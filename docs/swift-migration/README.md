@@ -180,19 +180,24 @@ the dated record with reasons; this section states the rules that follow.
 
 - An out-of-bounds array access is a bug that at least sometimes crashes in
   Objective-C. It may crash in Swift too. Do not add code to tolerate it.
-- In release builds ported arithmetic and conversions do what the C they
-  replace does in practice: add, subtract, multiply and negate wrap,
-  narrowing keeps the low bits, a left shift drops the bits shifted out and
-  masks its count as the hardware does. A float converted to an integer is
+- Where a port uses an arithmetic helper or a conversion helper, in
+  release builds it does what the C it replaces does in practice: add,
+  subtract, multiply and negate wrap, narrowing keeps the low bits, a left
+  shift drops the bits shifted out and masks its count as the hardware
+  does. A float converted to an integer is
   the exception, because C has no fixed result for it: it clamps to the
   type's range and NaN gives 0. In Development, beta and nightly builds
   and in tests each such event is a beta assertion, so that it is found
   ([translation-rules.md §1](translation-rules.md); changed 2026-11-20,
   replacing the rule that overflow clamps in release).
-- The helper calls that do this are scaffolding. Each is replaced with
+- Helper calls are written only where overflow is plausible, above all on
+  values from outside the program; everywhere else the plain operator is
+  written, and always in tests
+  ([translation-rules.md §1](translation-rules.md); the owner,
+  2026-12-09). The helper calls are scaffolding. Each is replaced with
   ordinary Swift in stage two, and the inventory counts the calls that
-  remain. Code whose C relies on wrapping (a hash, a checksum, bit packing)
-  uses Swift's wrapping operators instead, with a comment.
+  remain. Code whose C relies on wrapping (a hash, a checksum, bit
+  packing) uses Swift's wrapping operators instead, with a comment.
 - Messaging nil and getting zero is very often the intended behavior
   (`int count = [myArray count];`). Port it as such and do not assert on it. Assert
   on real assumptions: a value in a range, an object belonging to a

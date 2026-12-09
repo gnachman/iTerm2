@@ -69,7 +69,8 @@ Assumptions the code makes and does not check:
   ([concurrency.md §9](concurrency.md)).
 - Postconditions on values the rest of the code relies on: a count that was
   preserved, a result inside the input's bounds.
-- The bound stated for an arithmetic site classified as Bounded
+- The bound that lets an arithmetic site use the plain operator, when it
+  rests on a fact about the program that is not visible at the site
   ([translation-rules.md §1](translation-rules.md)).
 
 The dossier lists the assumptions found in each method. Finding them is part

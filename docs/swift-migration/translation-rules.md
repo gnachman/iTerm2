@@ -35,15 +35,18 @@ expression.
 | Integer to float | A plain initializer, which the lint allows. Note precision loss above 2^53 for `Double` and 2^24 for `Float` |
 | Float to float | A plain initializer. `Float(d)` rounds and gives infinity out of range, as C does |
 
-**Arithmetic.** Swift traps on overflow where C wrapped, so every `+`, `-`,
-`*`, negation, and shift on a fixed-width integer in ported code is a possible
-new crash, in release builds as well as development ones. The owner's rule
+**Arithmetic.** Swift traps on overflow where C wrapped, so a `+`, `-`,
+`*`, negation, or shift on a fixed-width integer in ported code is a possible
+new crash, in release builds as well as development ones, wherever its
+operands can really reach the limit. Most cannot, and those are written with
+the plain operator (the classification below; the owner, 2026-12-09). For
+the sites where overflow is plausible, the owner's rule
 (decisions.md, 2026-11-20): **in release builds the port does what the C did
 in practice, and in Development, beta and nightly builds and in tests every
 overflow, changed value, undefined shift and out-of-range float conversion is
-a beta assertion.** A port then changes nothing for release users, good or
-bad, while development builds and tests find the problems. This replaced a
-rule under which overflow clamped in release, which was itself a behavior
+a beta assertion.** At those sites a port then changes nothing for release
+users, good or bad, while development builds and tests find the problems.
+This replaced a rule under which overflow clamped in release, which was itself a behavior
 change and could turn a loop that relied on wrapping into one that never
 ends. Float-to-integer conversion is the one exception, because there what C
 does is not one fixed result: `it_floatToInteger` clamps (below). Integer
@@ -51,7 +54,8 @@ wraparound, narrowing and shifts keep the C result (decisions.md,
 2026-11-20).
 
 The helpers in `sources/Infrastructure/SwiftMigrationHelpers.swift`
-([phase0.md §7](phase0.md)) implement it. Each replaces one C expression whose
+([phase0.md §7](phase0.md)) implement it at the sites the classification
+below sends to them. Each replaces one C expression whose
 operands have type `T` and whose result is stored in a `T`:
 
 | C expression | Swift | Result, in every build | Beta assertion when |
@@ -130,33 +134,71 @@ bit types only; for an 8 or 16 bit value whose count can reach 8 or 16, shift
 in `Int32` and convert with `truncatingIfNeeded:`.
 
 Signs that code relies on wrapping: unsigned arithmetic (wrapping is defined
-behavior for unsigned types in C, so assume reliance until shown otherwise),
+behavior for unsigned types in C, so assume reliance until shown otherwise,
+except an add on a 64-bit count, index, length or size, which the table
+below covers),
 hashes and checksums, random number generators, counters compared by
 difference, bit manipulation, and a mask or `%` applied right after.
 
-**Each arithmetic site is classified individually**, and the classification
-is a row in the dossier's arithmetic table that the reviewer checks.
+**Each arithmetic site is classified individually.** Write the plain
+operator unless there is a real way for the value to overflow. A helper call
+is for a site where overflow is plausible, not for one where it is merely
+not proven impossible (the owner, 2026-12-09: “There's no way it's ever
+going to overflow a 64 bit counter that is only ever incremented by 1...
+Code legibility is important, and + is more readable than it_add.”, and
+“outside data could easily be just under the max int and paranoia is
+justified there.”).
 
-| Class | When | What to write |
-|---|---|---|
-| Bounded by type | Overflow cannot happen whatever the values: for example the sum of two `Int32` values computed in `Int64` | The plain operator, with a `// bounded-by-type:` comment. The reviewer checks the reasoning |
-| Bounded by argument | The operands are limited by a fact about the program: a loop index below a count, a column below the grid width | The helper, because the argument may be wrong: a plain operator would then trap in release where C wrapped, and the helper finds it in development. Plain operators are allowed here only in hot code, with the bound asserted outside the loop, and each such site is listed in the dossier. Since 2026-12-08 a plain operator is also allowed where a guard or an early return just above the site, in the same function, makes overflow impossible (for example `length - 2` after `length < 2` has returned), with a `// bounded-by-guard:` comment naming the guard. The reviewer checks the reasoning (the owner, 2026-12-08: “you can use regular arithmetic operators if you know they can be used safely”) |
-| Intended wrap | The C relies on wrapping or truncating | The wrapping operator or `init(truncatingIfNeeded:)`, with the comment above |
-| Possible overflow | Anything else | The helper |
-| Widen | The value should never have been 32 bits | Stage two. In stage one pick one of the rows above and log it |
+| When | What to write |
+|---|---|
+| Test code | The plain operator, always. A trap in a test is a failed test |
+| A 64-bit `Int` or `UInt` add or subtract whose operands are counts, indexes, lengths, sizes or small constants from the program's own state: a counter stepped by 1, `count - 1` after an emptiness check, an index plus an offset inside a collection | The plain operator, with no comment |
+| A guard just above, or the types, make overflow impossible (the sum of two `Int32` values computed in `Int64`; `length - 2` after `length < 2` has returned) | The plain operator. No comment when the reason is visible within a few lines; a one-line comment saying why when it is not |
+| A value that comes from outside the program and is not range-checked first: terminal escape sequence parameters, file or network contents, tmux and API messages, pasteboard data, user-entered numbers | The helper. This is where C wrapped quietly and Swift would crash on hostile or broken input |
+| Multiplication, shifts and negation of values not known to be small; any arithmetic in 32 bits or narrower on values not known to be small | The helper |
+| Unsigned subtraction where the right side can exceed the left | An explicit check, or the helper |
+| The C relies on wrapping or truncating | The wrapping operator or `init(truncatingIfNeeded:)`, with the comment above (“Intended wraps”) |
+| The value should never have been 32 bits | Stage two. In stage one pick one of the rows above |
+
+When in doubt, ask what input or state would make the site overflow. If the
+answer is “nothing a running app could reach”, use the plain operator. A
+reviewer challenges a plain operator only by naming such an input.
+
+The dossier's arithmetic table ([lifecycle.md §1](lifecycle.md), step 2)
+lists only the sites that use a helper or a wrapping operator, each with its
+reason. The `// bounded-by-type:` and `// bounded-by-guard:` comments that
+earlier rules required are no longer needed; those already written stay, and
+the lint still accepts them. Helper calls already in ported code stay until
+stage two removes them.
+
+The lint (`swift_ast_lints.py`, integer-arithmetic;
+[phase0.md §6](phase0.md)) does not report a `+` or `+=` on a 64-bit type,
+a `-` or `-=` on a signed 64-bit type, or any arithmetic in test code (a
+file under a directory named `AILiveHarness` or ending in `Tests`, such as
+`ModernTests`). It still reports multiplication, shifts, negation, any
+arithmetic on a type narrower than 64 bits, and subtraction on an unsigned
+type, unless a `// bounded-by-type:` or `// bounded-by-guard:` comment
+covers the line. In those cases a plain operator therefore carries the
+comment, naming the type or the guard that bounds it, even where the table
+would need none (the second and third rows); a `-` on `UInt` after an
+emptiness check is one. The lint cannot tell whether a value comes from
+outside the program, so the row for outside data is the reviewer's job: a
+plain `+` on an escape sequence parameter passes the lint and must be caught
+in review.
 
 **The helper calls are scaffolding.** They make code hard to read, and they
 exist only so that a port neither traps where C wrapped nor hides an overflow.
 Every one is removed in stage two ([stage-two.md](stage-two.md)) by replacing it
 with ordinary Swift once the question at that site has been answered: a plain
-operator where overflow cannot happen, an explicit check, or a wrapping
-operator. The inventory's summary counts the calls that remain
-(`tools/swift_migration/inventory.py summary`).
+operator where overflow is not plausible (the classification above), an
+explicit check, or a wrapping operator. The inventory's summary counts the
+calls that remain (`tools/swift_migration/inventory.py summary`).
 
 Why 64-bit intermediates help: sums and differences of 32-bit values cannot
 overflow 64 bits, and the product of two cannot either. Only chains of
-products, and arithmetic on values that are already 64 bits, need the
-helpers.
+products, multiplication, shifts and negation of 64-bit values not known to
+be small, and arithmetic on values that come from outside the program, need
+the helpers.
 
 Further cases that need individual attention:
 

@@ -11,6 +11,13 @@ own commit with a test first.
   pixel offset. Change one field or one signature at a time. Because Swift has
   no implicit conversions, the compiler lists every place that mixes them,
   which is precisely what could not be done in C.
+- **Arithmetic helper calls** (`it_add` and the others of
+  [translation-rules.md §1](translation-rules.md)) are replaced with
+  ordinary Swift: the plain operator where overflow is not plausible, by
+  the classification in that section, an explicit check, or a wrapping
+  operator. Calls written before that classification (2026-12-09) are the
+  first candidates, since many guard counters and indexes that cannot
+  overflow.
 - **Bug fixes** from the ledger.
 - **Swift-native types**: `URL`, `String`-based APIs, value-type collections,
   `Codable` only for new formats.

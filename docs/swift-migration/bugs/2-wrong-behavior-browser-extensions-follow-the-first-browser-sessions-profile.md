@@ -1,6 +1,6 @@
 # Browser extension settings follow the profile of whichever browser session opened first
 
-**Waiting on the owner:** he deferred the design (2026-11-28: “I’d prefer to defer this decision”) and asked that it not be worked on until he takes it up.
+**On hold indefinitely (the owner, 2026-12-09):** “Browser extension development is on hold indefinitely, so file that away and don’t bring it up again until it is resumed.” Do not work on this, do not raise it with the owner, and do not list it in a report or among the things waiting on him, until he says extension work has resumed. He had already deferred the design on 2026-11-28 (“I’d prefer to defer this decision”).
 
 **Where:** `iTermBrowserUserState.instance(for:configuration:profileObserver:profileMutator:)` in `sources/Browser/Core/iTermBrowserUserState.swift`, `iTermBrowserExtensionManager` in `sources/Browser/Extensions/iTermBrowserExtensionManager.swift`, and `becomeBrowser` in `sources/PTYSession/PTYSession.swift`, which builds the observer and mutator.
 

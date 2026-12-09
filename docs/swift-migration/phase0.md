@@ -281,11 +281,15 @@ with the reason. They fail the gate on:
   `init(bitPattern:)`, `init(exactly:)`, or the helpers in [translation-rules.md §1](translation-rules.md).
   Floating-point initializers (`Double(x)`, `CGFloat(x)`, `Float(x)`) cannot
   trap and are allowed.
-- A plain `+`, `-`, `*`, unary `-` or `<<` on a fixed-width integer type
+- A plain `*`, unary `-` or `<<` on a fixed-width integer type, a plain `+`
+  or `-` on one narrower than 64 bits, or a plain `-` on an unsigned type,
   without an arithmetic helper, a `// bounded-by-type: <reason>` comment or
   a `// bounded-by-guard: <reason>` comment naming the guard just above the
-  site ([translation-rules.md §1](translation-rules.md)). If this proves impractical as a lint it becomes a
-  review checklist item.
+  site ([translation-rules.md §1](translation-rules.md)). A `+` on a 64-bit
+  type, a `-` on a signed 64-bit type, and any arithmetic in test code are
+  not reported (the owner, 2026-12-09). Whether an operand comes from
+  outside the program, where the helper is still required, is a review
+  item. `swift_ast_lints.py` checks this rule; this token lint cannot.
 - Unsafe pointer APIs without a marker comment on the line above
   ([translation-rules.md §8](translation-rules.md)): `UnsafePointer`, `UnsafeMutablePointer`,
   `UnsafeRawPointer`, `UnsafeMutableRawPointer`, `UnsafeBufferPointer` and its

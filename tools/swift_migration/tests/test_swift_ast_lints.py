@@ -147,10 +147,10 @@ class ArithmeticTests(CompilerTestCase):
         # helper call (25), a bounded-by-type comment at the end of the line (26) or alone on the line above
         # (28), division, comparison and floating-point negation (32 to 34), an operator this module
         # declares (36), and a bounded-by-guard comment at the end of the line (37) or alone on the line above
-        # (39). A bounded-by-guard comment with no reason after the colon covers nothing (41).
+        # (39). A bounded-by-guard comment with no reason after the colon covers nothing (41). A subtraction on
+        # Int (9) is not reported either: Arithmetic64Tests covers the 64-bit rule.
         self.assertEqual(triples(self.result, 'Arithmetic.swift'), [
             (8, 11, 'integer-arithmetic'),
-            (9, 11, 'integer-arithmetic'),
             (10, 11, 'integer-arithmetic'),
             (11, 9, 'integer-arithmetic'),
             (12, 11, 'integer-arithmetic'),
@@ -167,13 +167,77 @@ class ArithmeticTests(CompilerTestCase):
         findings, _ = self.result.files[fixture('Arithmetic.swift')]
         by_line = dict((f.line, f.message) for f in findings)
         self.assertIn('"+" on Int32', by_line[8])
-        self.assertIn('"-" on Int', by_line[9])  # NSInteger is Int
         self.assertIn('"*" on Int32', by_line[10])  # a typealias of Int32
         self.assertIn('unary "-" on Int32', by_line[11])
         self.assertIn('"<<" on Int32', by_line[12])
         self.assertIn('"+" on UInt8', by_line[13])
         self.assertIn('"+=" on Int32', by_line[15])
         self.assertIn('"// bounded-by-guard: <reason>"', by_line[41])
+
+
+class Arithmetic64Tests(CompilerTestCase):
+    """translation-rules.md section 1 (the owner, 2026-12-09): a plain + or - on a 64-bit integer, and their compound
+    forms, is not reported, except a subtraction on an unsigned type, which can wrap below zero. Multiplication,
+    shifts, negation and arithmetic on narrower types are still reported."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.result = None if SKIP_REASON else standalone(['Arithmetic64.swift'])
+
+    def test_exact_findings(self):
+        # Not reported: + and - on Int and Int64 (4, 5, 6, 7, 12), + on UInt and UInt64 (8, 9), += on Int and UInt
+        # (11, 14), an unsigned subtraction covered by a bounded-by-guard comment (26), -= on Int64 (28) and += on
+        # UInt64 (30).
+        self.assertEqual(triples(self.result, 'Arithmetic64.swift'), [
+            (15, 11, 'integer-arithmetic'),
+            (16, 11, 'integer-arithmetic'),
+            (17, 7, 'integer-arithmetic'),
+            (18, 11, 'integer-arithmetic'),
+            (19, 11, 'integer-arithmetic'),
+            (20, 9, 'integer-arithmetic'),
+            (21, 7, 'integer-arithmetic'),
+            (22, 11, 'integer-arithmetic'),
+            (23, 11, 'integer-arithmetic'),
+            (24, 11, 'integer-arithmetic'),
+            (25, 11, 'integer-arithmetic'),
+        ])
+
+    def test_unsigned_subtraction_is_named(self):
+        findings, _ = self.result.files[fixture('Arithmetic64.swift')]
+        by_line = dict((f.line, f.message) for f in findings)
+        self.assertIn('"-" on UInt', by_line[15])
+        self.assertIn('unsigned subtraction', by_line[15])
+        self.assertIn('"-" on UInt64', by_line[16])
+        self.assertIn('"-=" on UInt', by_line[17])
+        self.assertNotIn('unsigned subtraction', by_line[18])
+
+
+class ArithmeticInTestCodeTests(CompilerTestCase):
+    """translation-rules.md section 1 (the owner, 2026-12-09): arithmetic in test code is never reported, because a
+    trap in a test is a failed test. The other lints still apply there."""
+
+    NAME = os.path.join('ModernTests', 'ArithmeticInTests.swift')
+
+    def test_test_code_reports_no_arithmetic(self):
+        path = fixture(self.NAME)
+        result = al.lint_standalone(READER, [path], module_cache=MODULE_CACHE, test_code={path})
+        self.assertEqual(triples(result, self.NAME), [(12, 9, 'integer-init-nonliteral')])
+
+    def test_the_same_file_as_app_code_reports_its_arithmetic(self):
+        result = standalone([self.NAME])
+        self.assertEqual([line for line, _, lint in triples(result, self.NAME) if lint == 'integer-arithmetic'],
+                         [6, 7, 8, 9, 10])
+
+    def test_test_paths(self):
+        for path in ('ModernTests/iTermBlockCancellerTests.swift', 'ModernTests/Sub/X.swift',
+                     'ColorPicker/ColorPickerTests/X.swift', 'Companion/iTerm2CompanionTests/X.swift',
+                     'it2cli/Tests/it2coreTests/X.swift', 'PerformanceTests/X.swift', 'AILiveHarness/X.swift',
+                     'WebExtensionsFramework/WebExtensionsFrameworkTests/X.swift'):
+            self.assertTrue(al.is_test_path(path), path)
+        for path in ('sources/iTermBlockCanceller.swift', 'sources/Tests.swift', 'sources/FooTests.swift',
+                     'tools/swift_migration/tests/X.swift', 'ColorPicker/ColorPicker/X.swift',
+                     'sources/Testsuite/X.swift'):
+            self.assertFalse(al.is_test_path(path), path)
 
 
 class ConversionTests(CompilerTestCase):
@@ -675,9 +739,21 @@ class CommandLineTests(CompilerTestCase):
         self.assertEqual(status, 1, err)
         self.assertEqual(report['incomplete'], [])
         lines = [(f['path'], f['line'], f['lint']) for f in report['findings']]
-        self.assertEqual(len(lines), 12)
+        self.assertEqual(len(lines), 11)
         self.assertIn(('sources/Arithmetic.swift', 8, 'integer-arithmetic'), lines)
-        self.assertEqual(report['counts']['integer-arithmetic'], 12)
+        self.assertEqual(report['counts']['integer-arithmetic'], 11)
+
+    def test_tree_mode_reports_no_arithmetic_in_test_code(self):
+        repo = make_repo({'sources/Arithmetic.swift': fixture('Arithmetic.swift'),
+                          'ModernTests/ArithmeticInTests.swift': fixture('ModernTests/ArithmeticInTests.swift')})
+        fragments = make_capture(repo, ['sources/Arithmetic.swift', 'ModernTests/ArithmeticInTests.swift'])
+        status, report, err = run_cli(repo, fragments)
+        self.assertEqual(status, 1, err)
+        self.assertEqual(report['incomplete'], [])
+        lines = [(f['path'], f['line'], f['lint']) for f in report['findings']]
+        self.assertEqual([x for x in lines if x[0].startswith('ModernTests/')],
+                         [('ModernTests/ArithmeticInTests.swift', 12, 'integer-init-nonliteral')])
+        self.assertEqual(report['counts']['integer-arithmetic'], 11)
 
     def test_file_missing_from_capture_is_incomplete(self):
         repo = make_repo({'sources/Arithmetic.swift': fixture('Arithmetic.swift'),
@@ -701,7 +777,7 @@ class CommandLineTests(CompilerTestCase):
         status, report, err = run_cli(repo, fragments)
         self.assertEqual(status, 1, err)
         self.assertEqual(report['incomplete'], [])
-        self.assertEqual(report['counts']['integer-arithmetic'], 12)
+        self.assertEqual(report['counts']['integer-arithmetic'], 11)
 
     def test_no_capture_is_incomplete(self):
         repo = make_repo({'sources/Arithmetic.swift': fixture('Arithmetic.swift')})

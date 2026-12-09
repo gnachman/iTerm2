@@ -47,6 +47,14 @@ THE LINTS
       helpers (phase0.md section 7) or, where wrapping is relied on, &+, &-,
       &*, &<<. translation-rules.md section 1; phase0.md section 6. The
       compound assignments are included because they are the same operators.
+      Not reported (the owner, 2026-12-09): + and += on a 64-bit type (Int,
+      UInt, Int64, UInt64), and - and -= on a signed one (Int, Int64); a
+      subtraction on an unsigned type is still reported, since it wraps below
+      zero. Nothing in test code is reported: a file with a directory named
+      AILiveHarness or ending in "Tests" in its path (ModernTests,
+      ColorPicker/ColorPickerTests, it2cli/Tests). Whether a value comes from
+      outside the program, where the helper is still required for + and -,
+      is the reviewer's question; this lint cannot tell.
   integer-init-nonliteral
       A call of an unlabeled initializer of a fixed-width integer type with
       one argument of a fixed-width integer or floating-point type that is
@@ -179,8 +187,9 @@ LINTS = OrderedDict([
      'phase0.md section 6; nullability.md section 4: an implicitly unwrapped value from Objective-C or C used '
      'without binding it first (the compiler force-unwraps it)'),
     ('integer-arithmetic',
-     'phase0.md section 6; translation-rules.md section 1: plain +, -, *, <<, unary - (or +=, -=, *=, <<=) on a '
-     'fixed-width integer without a helper, "// bounded-by-type: <reason>" or "// bounded-by-guard: <reason>"'),
+     'phase0.md section 6; translation-rules.md section 1: plain *, <<, unary - (or *=, <<=) on a fixed-width '
+     'integer, + or += on one narrower than 64 bits, or - or -= on one narrower than 64 bits or unsigned, without a '
+     'helper, "// bounded-by-type: <reason>" or "// bounded-by-guard: <reason>"; never in test code'),
     ('integer-init-nonliteral',
      'phase0.md section 6; translation-rules.md section 1: an integer initializer applied to a non-literal integer or '
      'floating-point value; use numericCast, init(truncatingIfNeeded:), init(bitPattern:), init(exactly:), '
@@ -192,9 +201,10 @@ LINTS = OrderedDict([
 # this unit), 'needs facts the dump lacks', or 'review' (a question of meaning).
 CLASSIFICATION = [
     ('Integer initializer applied to a non-literal', 'implemented', 'integer-init-nonliteral'),
-    ('Plain +, -, *, unary - or << on a fixed-width integer without a helper, "// bounded-by-type:" or '
-     '"// bounded-by-guard:"',
-     'implemented', 'integer-arithmetic (also +=, -=, *=, <<=)'),
+    ('Plain +, -, *, unary - or << on a fixed-width integer where overflow is plausible, without a helper, '
+     '"// bounded-by-type:" or "// bounded-by-guard:"',
+     'implemented', 'integer-arithmetic (also +=, -=, *=, <<=), except + and - on 64-bit types (- only signed) and '
+     'anything in test code; whether an operand comes from outside the program is review'),
     ('&x (or an array or string) passed to a pointer parameter needs the unsafe marker', 'implemented',
      'unsafe-pointer-arg-unmarked'),
     ('Use of an implicitly unwrapped value from Objective-C without binding it first', 'implemented',
@@ -277,6 +287,16 @@ FLOAT_TYPES = {
     '$s14CoreFoundation7CGFloatVD': 'CGFloat',
 }
 LITERAL_KINDS = frozenset(['integer_literal_expr', 'float_literal_expr'])
+# translation-rules.md section 1 (the owner, 2026-12-09): a + on these types, and a - on the signed ones, is
+# written with the plain operator unless its operands come from outside the program, which only a reviewer can
+# tell. The lint reports a - on UInt and UInt64, which wraps below zero.
+SIXTY_FOUR_BIT_TYPES = frozenset(['Int', 'UInt', 'Int64', 'UInt64'])
+UNSIGNED_TYPES = frozenset(['UInt', 'UInt8', 'UInt16', 'UInt32', 'UInt64', 'UInt128'])
+ADDITIVE_OPERATORS = frozenset(['+', '+=', '-', '-='])
+SUBTRACTION_OPERATORS = frozenset(['-', '-='])
+# A directory with one of these names, or one whose name ends in "Tests", holds test code: ModernTests,
+# ColorPicker/ColorPickerTests, it2cli/Tests. AILiveHarness holds the live AI tests.
+TEST_DIRECTORY_NAMES = frozenset(['AILiveHarness'])
 CONVERSION_WORDS = {'inout_to_pointer': '&x', 'string_to_pointer': 'string'}
 _BOUNDED_RX = re.compile(r'// bounded-by-(?:type|guard): (\S.*?)\s*')
 
@@ -515,10 +535,26 @@ def is_stdlib_usr(usr):
     return usr.startswith('s:s') or bool(re.match(r's:S[A-Za-z]', usr))
 
 
-def lint_document(path, data, facts, demangler):
+def is_test_path(path):
+    """Whether path, relative to the repository, is test code: a file in a directory named in
+    TEST_DIRECTORY_NAMES or whose name ends in "Tests"."""
+    directories = path.split('/')[:-1]
+    return any(d.endswith('Tests') or d in TEST_DIRECTORY_NAMES for d in directories)
+
+
+def arithmetic_is_reported(op_name, type_name):
+    """Whether integer-arithmetic reports the operator op_name ('+', '-=', 'prefix-' and so on) on the integer type
+    type_name in app code (translation-rules.md section 1)."""
+    if op_name in ADDITIVE_OPERATORS and type_name in SIXTY_FOUR_BIT_TYPES:
+        return op_name in SUBTRACTION_OPERATORS and type_name in UNSIGNED_TYPES
+    return True
+
+
+def lint_document(path, data, facts, demangler, test_code=False):
     """(findings, notes, skipped) for one file: data is its bytes (the content the compiler read), facts the
-    reader's facts for it. path is the name used in findings. Raises sl.LexError when the token lexer cannot read
-    the file (its markers and comments cannot be found)."""
+    reader's facts for it. path is the name used in findings. test_code says the file is test code, where
+    integer-arithmetic reports nothing. Raises sl.LexError when the token lexer cannot read the file (its markers
+    and comments cannot be found)."""
     text = data.decode('utf-8')
     lexed = sl.lex(text)
     markers = unsafe_marker_lines(path, lexed)
@@ -569,17 +605,21 @@ def lint_document(path, data, facts, demangler):
         elif f.kind == 'A':
             op, operand_type, kinds, usr = f.fields
             ty = INTEGER_TYPES.get(strip_inout(operand_type))
-            if ty is None or not is_stdlib_usr(usr):
+            if test_code or ty is None or not is_stdlib_usr(usr):
                 continue
             if all(k in LITERAL_KINDS for k in kinds.split(',')):
                 continue
             if line in bounded:
                 continue
+            if not arithmetic_is_reported(op, ty):
+                continue
             prefix = op.startswith('prefix')
             name = op[len('prefix'):] if prefix else op
-            add(f, 'integer-arithmetic', '%s"%s" on %s without a helper, "// bounded-by-type: <reason>" or '
+            unsigned_subtraction = name in SUBTRACTION_OPERATORS and ty in UNSIGNED_TYPES and not prefix
+            add(f, 'integer-arithmetic', '%s"%s" on %s%s without a helper, "// bounded-by-type: <reason>" or '
                 '"// bounded-by-guard: <reason>"'
-                % ('unary ' if prefix else '', name, ty))
+                % ('unary ' if prefix else '', name, ty,
+                   ' (unsigned subtraction, which wraps below zero)' if unsigned_subtraction else ''))
         elif f.kind == 'I':
             result, label, arg_type, arg_kind, count = f.fields
             ty = INTEGER_TYPES.get(result)
@@ -708,9 +748,10 @@ def _count_assertions(path):
 
 
 def lint_standalone(reader, files, header=None, module_cache=None, work=None, limit_kb=DEFAULT_LIMIT_KB,
-                    timeout=600):
+                    timeout=600, test_code=frozenset()):
     """Lints files (absolute paths) compiled together as one module without a capture: fixtures, and files that
-    type-check on their own. Returns a Result whose files is {path: (findings, notes)}."""
+    type-check on their own. test_code holds the paths among them to treat as test code. Returns a Result whose
+    files is {path: (findings, notes)}."""
     own = work is None
     work = work or tempfile.mkdtemp(prefix='swift-ast-lints-')
     try:
@@ -723,7 +764,7 @@ def lint_standalone(reader, files, header=None, module_cache=None, work=None, li
             with open(p, 'rb') as f:
                 data = f.read()
             try:
-                findings, notes, sk = lint_document(p, data, facts, demangler)
+                findings, notes, sk = lint_document(p, data, facts, demangler, test_code=p in test_code)
             except sl.LexError as e:
                 incomplete.append((p, 'the token lexer cannot read it: %s' % e.message))
                 continue
@@ -1105,7 +1146,8 @@ def run_modules(repo, args, modules, texts, work, results, incomplete, modules_i
         for x, facts in docs.items():
             rel = rels[x]
             try:
-                findings, notes, sk = lint_document(rel, texts[rel], facts, demangler)
+                findings, notes, sk = lint_document(rel, texts[rel], facts, demangler,
+                                                    test_code=is_test_path(rel))
             except sl.LexError as e:
                 incomplete.append((rel, 'the token lexer of swift_lints.py cannot read it, so its markers are '
                                         'unknown: %s' % e.message))

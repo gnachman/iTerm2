@@ -47,8 +47,9 @@ saying so, and how that was established. It lists:
   then causes.
 - Every implicit integer or floating-point conversion, and whether overflow or
   truncation can occur with real inputs.
-- The arithmetic table from [translation-rules.md §1](translation-rules.md): one row per arithmetic site that is
-  not provably bounded, with the chosen treatment and the reason.
+- The arithmetic table from [translation-rules.md §1](translation-rules.md): one row per site that uses an
+  arithmetic helper or a wrapping operator, with the reason. Sites written with the plain operator are not
+  listed.
 - Every implicit assumption that would make a good assertion.
 - Hot-path status: is any method called per character, per cell, per frame, or
   per token? If yes, stop and move the unit to the hot-path list.

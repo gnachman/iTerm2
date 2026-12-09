@@ -2003,29 +2003,33 @@ Fixed: `pbxproj_swap.py --m <the .m> --add-swift <the .swift> [--target NAME]` a
 
 ## `compare_runtime_snapshots.sh` fails on `-[NSString isNumeric]`, a duplicate outside the unit present identically in both snapshots, noted 2026-12-08
 
-- **Where:** `tools/swift_migration/compare_runtime_snapshots.sh`. It
-  ignores a duplicate selector only when every definition is in a system
-  image. The owner's rule (2026-11-25, lifecycle.md section 3, trivial
-  path step 3) is broader: a duplicate that is present identically in both
-  snapshots and is not in the unit's own code is ignored.
-- **Evidence:** in the port of `NSString(CommonAdditions)` on 2026-12-08
-  the before and after snapshots of `NSString` are byte-identical (`cmp`),
-  and the only failing entry is `DUPLICATE instance-method -isNumeric
-  count=2`, from `-[NSString(iTerm) isNumeric]` in
-  `sources/Categories/NSStringITerm.m` (not the unit) and from the system
-  framework FMCore. The same failure comes from comparing the before
-  snapshot with itself. Logs: `tmp/commonadditions/` in the night clone
-  (`snapshot-before.txt`, `snapshot-after.txt`, `compare.txt`). So any unit
-  that snapshots `NSString` fails the comparison through no fault of its
-  own. The unit was committed with this recorded (workflow.md section 2).
-- **Also, possibly a bug in the app (unconfirmed):** two implementations
-  of `-isNumeric` on `NSString` means which one runs is undefined. Whether
-  FMCore is loaded in the running app, and whether its `isNumeric` answers
-  differently from the app's (callers include the window-identifier check
-  in `iTermAPIHelper.m` and the Python version parsing in
-  `iTermAPIScriptLauncher.m`), has not been checked.
-- **Wanted:** the comparison applies the owner's rule as stated (a `tool`
-  commit through the loop).
+Fixed for `NSString`: the app's method is now `-[NSString(iTerm) it_isNumeric]`
+(the owner's decision of 2026-12-09), so only FMCore defines `-isNumeric`. On
+2026-12-09 a snapshot of `NSString` from the ModernTests test host listed
+`-isNumeric` once (FMCore) and `-it_isNumeric` once (iTerm2.debug.dylib), and
+comparing that snapshot with itself passed (exit 0); the remaining duplicates
+on `NSString` are all between system images and are ignored by the existing
+rule.
+
+- **Still open:** the tool still ignores a duplicate only when every
+  definition is in a system image, which is narrower than the owner's rule
+  (2026-11-25, lifecycle.md section 3, trivial path step 3): a duplicate
+  present identically in both snapshots and not in the unit's own code is
+  ignored. The next duplicate between the app and a system framework will
+  fail every unit that snapshots its class again. Wanted: the comparison
+  applies the owner's rule as stated (a `tool` commit through the loop).
+- **What the duplicate did in the app:** when FMCore is loaded after launch,
+  its category method replaces the app's (a probe that defines its own
+  `-[NSString isNumeric]` and then loads FMCore with `dlopen` gets FMCore's
+  answer afterwards). FMCore's version answers YES for the empty string,
+  where the app's answered NO; for every other input tried (ASCII,
+  Arabic-Indic, fullwidth and mathematical digits, signs, spaces, a newline,
+  a decimal point, letters) the two agree. FMCore is loaded in the
+  ModernTests test host, which is iTerm2.app itself, and XCTest alone does
+  not load it; whether the app loads it outside tests was not established.
+  Only the Find My frameworks (FMCoreUI, FMFCore, FMIPCore, FMNetworking,
+  FindMyDeviceUI, SPShared) link it, and none of the app's linked system
+  libraries load it. No release note was written for that reason.
 - **Found:** 2026-12-08, by the author of the NSString(CommonAdditions) port.
 
 ## `swift_interface.py check --rev` cannot build the old side when the range deletes a header, noted 2026-12-08
@@ -2092,35 +2096,8 @@ Fixed: `--capture-root <main>` reads the main checkout's capture and takes its p
 
 ## Thread sanitizer: `VT100Grid currentDate` race again, in the kitty restoration tests, noted 2026-12-09
 
-- **Where:** `-[VT100Grid currentDate]` against `-[VT100Grid setCurrentDate:]`,
-  reported in `KittyPlaceholderTests.testEraseInDisplayIgnoresChildrenOfVirtualPlacements`,
-  `KittyRestorationTests.testEachScreenKeepsItsOwnImages` and
-  `KittyRestorationTests.testRestoredImagesReuseTheirSavedRecords`
-  (7 reports in one process).
-- **What:** the same pair as thread-baseline.md entry 2.2, which was
-  resolved in `FlagAcrossWritesTests` by giving each screen its own
-  `FakeSession`. The kitty restoration tests arrived upstream on
-  2026-12-08 (“Restore kitty graphics images with a session's contents”)
-  and were not in the thread run of 2026-12-08, which passed. Probably the
-  same fixture pattern (two screens sharing one delegate); not checked.
-- **Evidence:** the closing thread run of 2026-12-09,
-  `<lanes>/lane-3/tmp/sanitizers/runs/thread-20261209-023825`, verdict
-  FAIL (9 reports outside the baseline), all tests passed. The night's
-  only port, `iTermBlockCanceller`, touches none of these files.
-- **Meanwhile:** not in the baseline; the thread verdict fails until the
-  fixture is fixed or the race is shown to be the app's.
+Fixed on 2026-12-09 (unit `tsan-races-kitty-restoration-and-byte-count-tests`): a test fixture fault, not the app. `KittyPlaceholderTests` and `KittyRestorationTests` made every screen the delegate of one `ReportingSession`, whose `screenRestore(_:)` forwards to the screen made last, so joining the first screen merged the second while its mutation queue ran; each screen now has its own session, as in `FlagAcrossWritesTests` (thread-baseline.md entry 2.2).
 
 ## Thread sanitizer: a race inside `TokenExecutorByteCountTests`, noted 2026-12-09
 
-- **Where:** `TokenExecutorByteCountTests.Delegate.tokenExecutorDidExecute(lengthTotal:lengthExcludingInBandSignaling:throughput:)`
-  against `TokenExecutorByteCountTests.runCoalescedGroup(delegate:executor:expected:onToken:)`
-  (`ModernTests/TokenExecutorByteCountTests.swift` near line 42), in
-  `testACoalescedGroupStoppedByInjectedTokensIsCountedOnceAndRemoved`
-  (2 reports in one process).
-- **What:** the test's delegate records counts on the executor's queue
-  and the test reads them without synchronization. The test file has not
-  changed since 2026-12-02, and the thread run of 2026-12-08 did not
-  report it, so it fires only on some runs. Test code, not the app.
-- **Evidence:** the same run as the entry above.
-- **Meanwhile:** not in the baseline; the test's delegate needs a lock or
-  to be read on the queue that writes it.
+Fixed on 2026-12-09 (same unit): test code. A paused executor with no permits still runs `execute()` for queued tokens, executes none and reports zero bytes, which read the delegate's `onDidExecute` on the executor's queue while `runCoalescedGroup` set it on the main thread; the delegate's mutex now guards `onToken` and `onDidExecute`.
