@@ -1201,3 +1201,6 @@ Bug Fixes:
   again, so later features such as reading the
   screen's checksum stopped answering until the
   terminal was reset.
+- In origin mode, filling, erasing or changing
+  the attributes of a rectangle could reach
+  outside the scrolling margins.

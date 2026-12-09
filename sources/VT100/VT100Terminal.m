@@ -1582,6 +1582,17 @@ static int VT100TerminalSaturatingAdd(int a, int b) {
         coordRange.start.y = VT100TerminalSaturatingAdd(coordRange.start.y, scrollRegion.origin.y);
         coordRange.end.x = VT100TerminalSaturatingAdd(coordRange.end.x, scrollRegion.origin.x);
         coordRange.end.y = VT100TerminalSaturatingAdd(coordRange.end.y, scrollRegion.origin.y);
+
+        // As in xterm, a rectangle in origin mode cannot reach outside the margins: each corner
+        // is clamped to them. The bounds are 1-based, like coordRange.
+        const int minX = scrollRegion.origin.x + 1;
+        const int minY = scrollRegion.origin.y + 1;
+        const int maxX = VT100GridRectMax(scrollRegion).x + 1;
+        const int maxY = VT100GridRectMax(scrollRegion).y + 1;
+        coordRange.start.x = MIN(MAX(coordRange.start.x, minX), maxX);
+        coordRange.start.y = MIN(MAX(coordRange.start.y, minY), maxY);
+        coordRange.end.x = MIN(MAX(coordRange.end.x, minX), maxX);
+        coordRange.end.y = MIN(MAX(coordRange.end.y, minY), maxY);
     }
 
     // Convert the coordRange to a 0-based rect (all coords are 1-based so far) and return it.
