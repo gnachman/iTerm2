@@ -1241,3 +1241,8 @@ Bug Fixes:
   the profile had triggers, and shown when it
   had none, if “Remove components with empty
   values” was on. Issue 13273.
+- If a profile had a trigger that iTerm2 can’t
+  read, as a hand-written Dynamic Profile might,
+  the status bar’s Triggers Menu showed the wrong
+  checkmarks for the triggers after it, and
+  choosing one changed a different trigger.
