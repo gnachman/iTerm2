@@ -2071,3 +2071,56 @@ Fixed: `--capture-root <main>` reads the main checkout's capture and takes its p
   against this entry.
 - **Found:** 2026-12-08, by the author of the pbxproj_swap add mode, with
   the reviewer's diagnosis.
+
+## `pbxproj_swap.py` cannot replace a `.m` in one target and drop it from another, noted 2026-12-09
+
+- **Where:** `tools/swift_migration/pbxproj_swap.py`.
+- **What:** for a `.m` compiled in two targets, the swap either refuses
+  (“iTermCancelable.m is in 2 targets (iTerm2SharedARC, pidinfo); pass
+  --all-targets to replace it in every one”) or, with `--all-targets`,
+  puts the Swift into every target, including one with no Swift bridging
+  header (pidinfo), where the Swift cannot see the project's Objective-C.
+  There is no mode that swaps in one target and removes the `.m` from the
+  others when nothing there uses the unit.
+- **Meanwhile:** the `iTermBlockCanceller` port (2026-12-09) used
+  `--m sources/Infrastructure/iTermCancelable.m --add-swift
+  sources/Infrastructure/iTermBlockCanceller.swift --target
+  iTerm2SharedARC`, leaving `iTermCancelable.m` holding only its import,
+  still compiled in both targets. A later `tool` change could add the
+  missing mode and delete that file.
+- **Found:** 2026-12-09, by the author of the `iTermBlockCanceller` port.
+
+## Thread sanitizer: `VT100Grid currentDate` race again, in the kitty restoration tests, noted 2026-12-09
+
+- **Where:** `-[VT100Grid currentDate]` against `-[VT100Grid setCurrentDate:]`,
+  reported in `KittyPlaceholderTests.testEraseInDisplayIgnoresChildrenOfVirtualPlacements`,
+  `KittyRestorationTests.testEachScreenKeepsItsOwnImages` and
+  `KittyRestorationTests.testRestoredImagesReuseTheirSavedRecords`
+  (7 reports in one process).
+- **What:** the same pair as thread-baseline.md entry 2.2, which was
+  resolved in `FlagAcrossWritesTests` by giving each screen its own
+  `FakeSession`. The kitty restoration tests arrived upstream on
+  2026-12-08 (“Restore kitty graphics images with a session's contents”)
+  and were not in the thread run of 2026-12-08, which passed. Probably the
+  same fixture pattern (two screens sharing one delegate); not checked.
+- **Evidence:** the closing thread run of 2026-12-09,
+  `<lanes>/lane-3/tmp/sanitizers/runs/thread-20261209-023825`, verdict
+  FAIL (9 reports outside the baseline), all tests passed. The night's
+  only port, `iTermBlockCanceller`, touches none of these files.
+- **Meanwhile:** not in the baseline; the thread verdict fails until the
+  fixture is fixed or the race is shown to be the app's.
+
+## Thread sanitizer: a race inside `TokenExecutorByteCountTests`, noted 2026-12-09
+
+- **Where:** `TokenExecutorByteCountTests.Delegate.tokenExecutorDidExecute(lengthTotal:lengthExcludingInBandSignaling:throughput:)`
+  against `TokenExecutorByteCountTests.runCoalescedGroup(delegate:executor:expected:onToken:)`
+  (`ModernTests/TokenExecutorByteCountTests.swift` near line 42), in
+  `testACoalescedGroupStoppedByInjectedTokensIsCountedOnceAndRemoved`
+  (2 reports in one process).
+- **What:** the test's delegate records counts on the executor's queue
+  and the test reads them without synchronization. The test file has not
+  changed since 2026-12-02, and the thread run of 2026-12-08 did not
+  report it, so it fires only on some runs. Test code, not the app.
+- **Evidence:** the same run as the entry above.
+- **Meanwhile:** not in the baseline; the test's delegate needs a lock or
+  to be read on the queue that writes it.
