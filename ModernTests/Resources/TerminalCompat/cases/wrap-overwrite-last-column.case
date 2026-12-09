@@ -1,0 +1,6 @@
+# wrap-overwrite-last-column
+description: Text that soft-wraps from row 1 onto row 2, then X printed in the last column of row 1.
+# The rows look the same in both. Only whether row 1 stays marked as wrapped
+# differs.
+send: \e[1;1H01234567890123456789ab
+send: \e[1;20HX

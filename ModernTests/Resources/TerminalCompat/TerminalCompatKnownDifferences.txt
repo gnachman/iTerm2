@@ -54,3 +54,10 @@ deccra-destination | kitty does not implement | kitty does not implement DECCRA;
 deccra-destination-origin-mode | kitty does not implement | kitty does not implement DECCRA; iTerm2 copies the rectangle.
 decfra-basic | kitty does not implement | kitty does not implement DECFRA; iTerm2 fills the rectangle.
 decfra-out-of-range-character | kitty does not implement | kitty does not implement DECFRA; iTerm2 fills nothing because the character is out of range, so the two match.
+
+# Printing in the last column of a soft-wrapped line. kitty clears the line's
+# wrapped mark, so the two rows become separate lines; iTerm2 keeps them one
+# line. Shells and editors reprint the last column when they redraw a long
+# command line, and kitty's behavior would split it when copied or reflowed.
+# Decided by the owner on 2026-12-08.
+wrap-overwrite-last-column | decided: keep iTerm2's behavior | kitty clears the soft-wrap mark of a line whose last column is printed; iTerm2 keeps it.
