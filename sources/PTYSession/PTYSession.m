@@ -4715,7 +4715,17 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
             PTYScroller *verticalScroller = [_view.scrollview ptyVerticalScroller];
             [verticalScroller setUserScroll:NO];
         }
-        NSData *data = [self dataForInputString:string usingEncoding:encoding];
+        // Reports bypass the surrogate handling because one can be sent between the two halves of a
+        // typed surrogate pair, and it must not disturb the saved high surrogate.
+        NSData *data = (reporting ?
+                        [string dataUsingEncoding:encoding allowLossyConversion:YES] :
+                        [self dataForInputString:string usingEncoding:encoding]);
+        if (!data) {
+            // This is normal for a lone high surrogate, which is saved until its low surrogate
+            // arrives. There is nothing to write or queue yet. Issue 13272.
+            DLog(@"No data to write for string of length %@", @(string.length));
+            return;
+        }
         if (_conductor.queueWrites) {
             if (!_sshWriteQueue) {
                 _sshWriteQueue = [[NSMutableData alloc] init];

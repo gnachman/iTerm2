@@ -1229,3 +1229,7 @@ Bug Fixes:
   logging was on, if you used a hotkey that is a
   double-tapped modifier or had remapped
   modifiers. Fixed.
+- Fixed a crash when another app, such as
+  Hammerspoon, typed an emoji while iTerm2 was
+  holding back input, as it does when Buffer
+  Input is on. Issue 13272.
