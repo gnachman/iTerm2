@@ -96,6 +96,8 @@ final class JobsToIgnoreEditor: NSView, SettingsFormCustomView, NSTableViewDataS
     private func store() {
         DLog("Store jobs to ignore: \(jobs)")
         context?.set(jobs, for: setting)
+        // As the classic window does after each change.
+        NotificationCenter.default.post(name: .refreshTerminal, object: nil)
     }
 
     @objc private func buttonClicked(_ sender: NSSegmentedControl) {

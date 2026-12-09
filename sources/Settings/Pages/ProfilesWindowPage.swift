@@ -19,6 +19,26 @@ final class ProfilesWindowPage: SettingsPage {
 
     init() {}
 
+    /// The title fields' delegates (a text field's delegate is weak; this page lives as long as
+    /// its views).
+    private var titleDelegates = [iTermFunctionCallTextFieldDelegate]()
+
+    /// A custom title field completes variables and functions, as interpolated strings do, for
+    /// the window or tab it titles, and warns when the title uses a session's variables directly,
+    /// as they aren't in its context.
+    private func completeTitle(in view: NSView, context: iTermVariablesSuggestionContext, mistake: String) {
+        guard let field = view as? NSTextField else {
+            return
+        }
+        let delegate = iTermFunctionCallTextFieldDelegate(pathSource: iTermVariableHistory.pathSource(for: context),
+                                                          passthrough: field.delegate,
+                                                          functionsOnly: false)
+        delegate.canWarnAboutContextMistake = true
+        delegate.contextMistakeText = mistake
+        field.delegate = delegate
+        titleDelegates.append(delegate)
+    }
+
     func define() -> [SettingsNode] {
         [newWindows, newTabs]
     }
@@ -136,7 +156,14 @@ final class ProfilesWindowPage: SettingsPage {
                     .textField(.customWindowTitle,
                                placeholder: LocalizedStringResource("Settings.Profiles.Window.WindowTitlePlaceholder",
                                                                     defaultValue: "Window Title (Interpolated String)",
-                                                                    comment: "Placeholder of the custom window title, which can include variables")),
+                                                                    comment: "Placeholder of the custom window title, which can include variables"))
+                        .onBuild { [weak self] view, _ in
+                            self?.completeTitle(in: view,
+                                                context: .window,
+                                                mistake: String(localized: "Settings.Profiles.Window.WindowTitleContextMistake",
+                                                                defaultValue: "This interpolated string is evaluated in the window’s context, not the session’s context. To access variables in the current session, use currentTab.currentSession.sessionVariableNameHere",
+                                                                comment: "Warning shown while typing a custom window title that uses a session’s variables directly. currentTab.currentSession.sessionVariableNameHere is code: don’t translate it."))
+                        },
                 ]),
             .checkbox(LocalizedStringResource("Settings.Profiles.Window.ShowRichTabContent",
                                               defaultValue: "Show rich tab content",
@@ -172,7 +199,14 @@ final class ProfilesWindowPage: SettingsPage {
                     .textField(.customTabTitle,
                                placeholder: LocalizedStringResource("Settings.Profiles.Window.TabTitlePlaceholder",
                                                                     defaultValue: "Tab Title (Interpolated String)",
-                                                                    comment: "Placeholder of the custom tab title, which can include variables")),
+                                                                    comment: "Placeholder of the custom tab title, which can include variables"))
+                        .onBuild { [weak self] view, _ in
+                            self?.completeTitle(in: view,
+                                                context: .tab,
+                                                mistake: String(localized: "Settings.Profiles.Window.TabTitleContextMistake",
+                                                                defaultValue: "This interpolated string is evaluated in the tab’s context, not the session’s context. To access variables in the current session, use currentSession.sessionVariableNameHere",
+                                                                comment: "Warning shown while typing a custom tab title that uses a session’s variables directly. currentSession.sessionVariableNameHere is code: don’t translate it."))
+                        },
                 ]),
         ]).visible(when: !.editingCurrentSession)
     }

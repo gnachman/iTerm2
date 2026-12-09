@@ -58,7 +58,7 @@ final class ProfilesBackgroundPage: SettingsPage {
                     .row(LocalizedStringResource("Settings.Profiles.Window.BlurRadius",
                                                  defaultValue: "Blur radius:",
                                                  comment: "Label for a slider from a small to a large blur radius"),
-                         .slider(.blurRadius, range: 0...Double(iTermMaxBlurRadius()))
+                         .slider(.blurRadius, range: 0.1...Double(iTermMaxBlurRadius()))
                             .sliderLabels(LocalizedStringResource("Settings.Profiles.Window.SliderSmallRadius", defaultValue: "Small Radius", comment: "Left end of the blur radius slider"),
                                           LocalizedStringResource("Settings.Profiles.Window.SliderLargeRadius", defaultValue: "Large Radius", comment: "Right end of the blur radius slider"))),
                     .label(LocalizedStringResource("Settings.Profiles.Window.LargeBlurWarning",

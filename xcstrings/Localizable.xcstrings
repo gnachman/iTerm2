@@ -1447314,6 +1447314,270 @@
         }
       }
     },
+    "Settings.Profiles.Window.TabTitleContextMistake" : {
+      "comment" : "Warning shown while typing a custom tab title that uses a session’s variables directly. currentSession.sessionVariableNameHere is code: don’t translate it.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aquesta cadena interpolada s’avalua en el context de la pestanya, no en el de la sessió. Per accedir a les variables de la sessió actual, utilitza currentSession.sessionVariableNameHere"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tento interpolovaný řetězec se vyhodnocuje v kontextu panelu, nikoli relace. Pro přístup k proměnným aktuální relace použijte currentSession.sessionVariableNameHere"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denne interpolerede streng evalueres i fanens kontekst, ikke sessionens kontekst. Brug currentSession.sessionVariableNameHere for at få adgang til variabler i den aktuelle session"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese interpolierte Zeichenfolge wird im Kontext des Tabs ausgewertet, nicht im Kontext der Sitzung. Um auf Variablen der aktuellen Sitzung zuzugreifen, verwenden Sie currentSession.sessionVariableNameHere"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Αυτή η παρεμβαλλόμενη συμβολοσειρά αξιολογείται στο περιβάλλον της καρτέλας, όχι της συνεδρίας. Για πρόσβαση σε μεταβλητές της τρέχουσας συνεδρίας, χρησιμοποιήστε currentSession.sessionVariableNameHere"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This interpolated string is evaluated in the tab’s context, not the session’s context. To access variables in the current session, use currentSession.sessionVariableNameHere"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This interpolated string is evaluated in the tab’s context, not the session’s context. To access variables in the current session, use currentSession.sessionVariableNameHere"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This interpolated string is evaluated in the tab’s context, not the session’s context. To access variables in the current session, use currentSession.sessionVariableNameHere"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This interpolated string is evaluated in the tab’s context, not the session’s context. To access variables in the current session, use currentSession.sessionVariableNameHere"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This interpolated string is evaluated in the tab’s context, not the session’s context. To access variables in the current session, use currentSession.sessionVariableNameHere"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This interpolated string is evaluated in the tab’s context, not the session’s context. To access variables in the current session, use currentSession.sessionVariableNameHere"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta cadena interpolada se evalúa en el contexto de la pestaña, no en el de la sesión. Para acceder a las variables de la sesión actual, usa currentSession.sessionVariableNameHere"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta cadena interpolada se evalúa en el contexto de la pestaña, no en el de la sesión. Para acceder a las variables de la sesión actual, usa currentSession.sessionVariableNameHere"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta cadena interpolada se evalúa en el contexto de la pestaña, no en el de la sesión. Para acceder a las variables de la sesión actual, usa currentSession.sessionVariableNameHere"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tämä interpoloitu merkkijono arvioidaan välilehden kontekstissa, ei istunnon kontekstissa. Käytä nykyisen istunnon muuttujia varten: currentSession.sessionVariableNameHere"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette chaîne interpolée est évaluée dans le contexte de l’onglet, pas dans celui de la session. Pour accéder aux variables de la session actuelle, utilisez currentSession.sessionVariableNameHere"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette chaîne interpolée est évaluée dans le contexte de l’onglet, pas dans celui de la session. Pour accéder aux variables de la session actuelle, utilisez currentSession.sessionVariableNameHere"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यह इंटरपोलेटेड स्ट्रिंग टैब के संदर्भ में मूल्यांकित होती है, सत्र के संदर्भ में नहीं। वर्तमान सत्र के वैरिएबल ऐक्सेस करने के लिए currentSession.sessionVariableNameHere उपयोग करें"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ovaj interpolirani niz izračunava se u kontekstu kartice, a ne sesije. Za pristup varijablama trenutačne sesije koristite currentSession.sessionVariableNameHere"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ez az interpolált karakterlánc a lap környezetében kerül kiértékelésre, nem a munkamenetében. Az aktuális munkamenet változóinak eléréséhez használja a currentSession.sessionVariableNameHere kifejezést"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "String terinterpolasi ini dievaluasi dalam konteks tab, bukan konteks sesi. Untuk mengakses variabel di sesi saat ini, gunakan currentSession.sessionVariableNameHere"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa stringa interpolata viene valutata nel contesto del pannello, non in quello della sessione. Per accedere alle variabili della sessione corrente, usa currentSession.sessionVariableNameHere"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この補間文字列はセッションのコンテキストではなく、タブのコンテキストで評価されます。現在のセッションの変数にアクセスするには、currentSession.sessionVariableNameHereを使用してください"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 보간 문자열은 세션의 컨텍스트가 아닌 탭의 컨텍스트에서 평가됩니다. 현재 세션의 변수에 접근하려면 currentSession.sessionVariableNameHere를 사용하십시오"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rentetan terinterpolasi ini dinilai dalam konteks tab, bukan konteks sesi. Untuk mengakses pemboleh ubah dalam sesi semasa, gunakan currentSession.sessionVariableNameHere"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denne interpolerte strengen evalueres i fanens kontekst, ikke øktens kontekst. Bruk currentSession.sessionVariableNameHere for å få tilgang til variabler i gjeldende økt"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze geïnterpoleerde tekenreeks wordt geëvalueerd in de context van het tabblad, niet in die van de sessie. Gebruik currentSession.sessionVariableNameHere om variabelen in de huidige sessie te benaderen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ten ciąg interpolowany jest obliczany w kontekście karty, a nie sesji. Aby uzyskać dostęp do zmiennych bieżącej sesji, użyj currentSession.sessionVariableNameHere"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta string interpolada é avaliada no contexto da aba, não no contexto da sessão. Para acessar variáveis na sessão atual, use currentSession.sessionVariableNameHere"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta string interpolada é avaliada no contexto do separador, não no contexto da sessão. Para aceder a variáveis na sessão atual, utilize currentSession.sessionVariableNameHere"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acest șir interpolat este evaluat în contextul filei, nu în contextul sesiunii. Pentru a accesa variabilele sesiunii curente, folosiți currentSession.sessionVariableNameHere"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Эта интерполированная строка вычисляется в контексте вкладки, а не в контексте сессии. Чтобы получить доступ к переменным текущей сессии, используйте currentSession.sessionVariableNameHere"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tento interpolovaný reťazec sa vyhodnocuje v kontexte tabu, nie relácie. Na prístup k premenným aktuálnej relácie použite currentSession.sessionVariableNameHere"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta interpoliran niz se vrednoti v kontekstu zavihka, ne seje. Za dostop do spremenljivk trenutne seje uporabite currentSession.sessionVariableNameHere"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den här interpolerade strängen utvärderas i flikens kontext, inte sessionens. Om du vill komma åt variabler i den aktuella sessionen använder du currentSession.sessionVariableNameHere"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สตริงแบบแทรกค่านี้ถูกประเมินในบริบทของแถบ ไม่ใช่บริบทของเซสชั่น หากต้องการเข้าถึงตัวแปรในเซสชั่นปัจจุบัน ให้ใช้ currentSession.sessionVariableNameHere"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu ara değerli dize, oturumun değil sekmenin bağlamında değerlendirilir. Geçerli oturumdaki değişkenlere erişmek için currentSession.sessionVariableNameHere kullanın"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Цей інтерпольований рядок обчислюється в контексті вкладки, а не сеансу. Щоб отримати доступ до змінних поточного сеансу, використовуйте currentSession.sessionVariableNameHere"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chuỗi nội suy này được đánh giá trong ngữ cảnh của tab, không phải của phiên. Để truy cập các biến trong phiên hiện tại, hãy dùng currentSession.sessionVariableNameHere"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此插值字符串在标签页的上下文而非会话的上下文中计算。要访问当前会话中的变量，请使用currentSession.sessionVariableNameHere"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此插值字串是在分頁的環境中求值，而非工作階段的環境。如要存取目前工作階段中的變數，請使用 currentSession.sessionVariableNameHere"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此插值字符串在标签页上下文中被计算，而非会话上下文。要访问当前会话中的变量，请使用 currentSession.sessionVariableNameHere"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此插值字串是在標籤頁的環境中求值，而非工作階段的環境。若要存取目前工作階段中的變數，請使用 currentSession.sessionVariableNameHere"
+          }
+        }
+      }
+    },
     "Settings.Profiles.Window.TabTitlePlaceholder" : {
       "comment" : "Placeholder of the custom tab title, which can include variables",
       "extractionState" : "extracted_with_value",
@@ -1450742,6 +1451006,270 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "寬度"
+          }
+        }
+      }
+    },
+    "Settings.Profiles.Window.WindowTitleContextMistake" : {
+      "comment" : "Warning shown while typing a custom window title that uses a session’s variables directly. currentTab.currentSession.sessionVariableNameHere is code: don’t translate it.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aquesta cadena interpolada s’avalua en el context de la finestra, no en el de la sessió. Per accedir a les variables de la sessió actual, utilitza currentTab.currentSession.sessionVariableNameHere"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tento interpolovaný řetězec se vyhodnocuje v kontextu okna, nikoli relace. Pro přístup k proměnným aktuální relace použijte currentTab.currentSession.sessionVariableNameHere"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denne interpolerede streng evalueres i vinduets kontekst, ikke sessionens kontekst. Brug currentTab.currentSession.sessionVariableNameHere for at få adgang til variabler i den aktuelle session"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese interpolierte Zeichenfolge wird im Kontext des Fensters ausgewertet, nicht im Kontext der Sitzung. Um auf Variablen der aktuellen Sitzung zuzugreifen, verwenden Sie currentTab.currentSession.sessionVariableNameHere"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Αυτή η παρεμβαλλόμενη συμβολοσειρά αξιολογείται στο περιβάλλον του παραθύρου, όχι της συνεδρίας. Για πρόσβαση σε μεταβλητές της τρέχουσας συνεδρίας, χρησιμοποιήστε currentTab.currentSession.sessionVariableNameHere"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This interpolated string is evaluated in the window’s context, not the session’s context. To access variables in the current session, use currentTab.currentSession.sessionVariableNameHere"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This interpolated string is evaluated in the window’s context, not the session’s context. To access variables in the current session, use currentTab.currentSession.sessionVariableNameHere"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This interpolated string is evaluated in the window’s context, not the session’s context. To access variables in the current session, use currentTab.currentSession.sessionVariableNameHere"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This interpolated string is evaluated in the window’s context, not the session’s context. To access variables in the current session, use currentTab.currentSession.sessionVariableNameHere"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This interpolated string is evaluated in the window’s context, not the session’s context. To access variables in the current session, use currentTab.currentSession.sessionVariableNameHere"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This interpolated string is evaluated in the window’s context, not the session’s context. To access variables in the current session, use currentTab.currentSession.sessionVariableNameHere"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta cadena interpolada se evalúa en el contexto de la ventana, no en el de la sesión. Para acceder a las variables de la sesión actual, usa currentTab.currentSession.sessionVariableNameHere"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta cadena interpolada se evalúa en el contexto de la ventana, no en el de la sesión. Para acceder a las variables de la sesión actual, usa currentTab.currentSession.sessionVariableNameHere"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta cadena interpolada se evalúa en el contexto de la ventana, no en el de la sesión. Para acceder a las variables de la sesión actual, usa currentTab.currentSession.sessionVariableNameHere"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tämä interpoloitu merkkijono arvioidaan ikkunan kontekstissa, ei istunnon kontekstissa. Käytä nykyisen istunnon muuttujia varten: currentTab.currentSession.sessionVariableNameHere"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette chaîne interpolée est évaluée dans le contexte de la fenêtre, pas dans celui de la session. Pour accéder aux variables de la session actuelle, utilisez currentTab.currentSession.sessionVariableNameHere"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette chaîne interpolée est évaluée dans le contexte de la fenêtre, pas dans celui de la session. Pour accéder aux variables de la session actuelle, utilisez currentTab.currentSession.sessionVariableNameHere"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यह इंटरपोलेटेड स्ट्रिंग विंडो के संदर्भ में मूल्यांकित होती है, सत्र के संदर्भ में नहीं। वर्तमान सत्र के वैरिएबल ऐक्सेस करने के लिए currentTab.currentSession.sessionVariableNameHere उपयोग करें"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ovaj interpolirani niz izračunava se u kontekstu prozora, a ne sesije. Za pristup varijablama trenutačne sesije koristite currentTab.currentSession.sessionVariableNameHere"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ez az interpolált karakterlánc az ablak környezetében kerül kiértékelésre, nem a munkamenetében. Az aktuális munkamenet változóinak eléréséhez használja a currentTab.currentSession.sessionVariableNameHere kifejezést"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "String terinterpolasi ini dievaluasi dalam konteks jendela, bukan konteks sesi. Untuk mengakses variabel di sesi saat ini, gunakan currentTab.currentSession.sessionVariableNameHere"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa stringa interpolata viene valutata nel contesto della finestra, non in quello della sessione. Per accedere alle variabili della sessione corrente, usa currentTab.currentSession.sessionVariableNameHere"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この補間文字列はセッションのコンテキストではなく、ウインドウのコンテキストで評価されます。現在のセッションの変数にアクセスするには、currentTab.currentSession.sessionVariableNameHereを使用してください"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 보간 문자열은 세션의 컨텍스트가 아니라 윈도우의 컨텍스트에서 평가됩니다. 현재 세션의 변수에 접근하려면 currentTab.currentSession.sessionVariableNameHere를 사용하십시오."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rentetan terinterpolasi ini dinilai dalam konteks tetingkap, bukan konteks sesi. Untuk mengakses pemboleh ubah dalam sesi semasa, gunakan currentTab.currentSession.sessionVariableNameHere"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denne interpolerte strengen evalueres i vinduets kontekst, ikke øktens kontekst. Bruk currentTab.currentSession.sessionVariableNameHere for å få tilgang til variabler i gjeldende økt"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze geïnterpoleerde tekenreeks wordt geëvalueerd in de context van het venster, niet in die van de sessie. Gebruik currentTab.currentSession.sessionVariableNameHere om variabelen in de huidige sessie te benaderen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ten ciąg interpolowany jest obliczany w kontekście okna, a nie sesji. Aby uzyskać dostęp do zmiennych bieżącej sesji, użyj currentTab.currentSession.sessionVariableNameHere"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta string interpolada é avaliada no contexto da janela, não no contexto da sessão. Para acessar variáveis na sessão atual, use currentTab.currentSession.sessionVariableNameHere"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta string interpolada é avaliada no contexto da janela, não no contexto da sessão. Para aceder a variáveis na sessão atual, utilize currentTab.currentSession.sessionVariableNameHere"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acest șir interpolat este evaluat în contextul ferestrei, nu în contextul sesiunii. Pentru a accesa variabilele sesiunii curente, folosiți currentTab.currentSession.sessionVariableNameHere"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Эта интерполированная строка вычисляется в контексте окна, а не в контексте сессии. Чтобы получить доступ к переменным текущей сессии, используйте currentTab.currentSession.sessionVariableNameHere"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tento interpolovaný reťazec sa vyhodnocuje v kontexte okna, nie relácie. Na prístup k premenným aktuálnej relácie použite currentTab.currentSession.sessionVariableNameHere"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta interpoliran niz se vrednoti v kontekstu okna, ne seje. Za dostop do spremenljivk trenutne seje uporabite currentTab.currentSession.sessionVariableNameHere"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den här interpolerade strängen utvärderas i fönstrets kontext, inte sessionens. Om du vill komma åt variabler i den aktuella sessionen använder du currentTab.currentSession.sessionVariableNameHere"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สตริงแบบแทรกค่านี้ถูกประเมินในบริบทของหน้าต่าง ไม่ใช่บริบทของเซสชั่น หากต้องการเข้าถึงตัวแปรในเซสชั่นปัจจุบัน ให้ใช้ currentTab.currentSession.sessionVariableNameHere"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu ara değerli dize, oturumun değil pencerenin bağlamında değerlendirilir. Geçerli oturumdaki değişkenlere erişmek için currentTab.currentSession.sessionVariableNameHere kullanın"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Цей інтерпольований рядок обчислюється в контексті вікна, а не сеансу. Щоб отримати доступ до змінних поточного сеансу, використовуйте currentTab.currentSession.sessionVariableNameHere"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chuỗi nội suy này được đánh giá trong ngữ cảnh của cửa sổ, không phải của phiên. Để truy cập các biến trong phiên hiện tại, hãy dùng currentTab.currentSession.sessionVariableNameHere"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此插值字符串在窗口的上下文而非会话的上下文中计算。要访问当前会话中的变量，请使用currentTab.currentSession.sessionVariableNameHere"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此插值字串是在視窗的環境中求值，而非工作階段的環境。如要存取目前工作階段中的變數，請使用 currentTab.currentSession.sessionVariableNameHere"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此插值字符串在窗口上下文中被计算，而非会话上下文。要访问当前会话中的变量，请使用 currentTab.currentSession.sessionVariableNameHere"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此插值字串是在視窗的環境中求值，而非工作階段的環境。若要存取目前工作階段中的變數，請使用 currentTab.currentSession.sessionVariableNameHere"
           }
         }
       }

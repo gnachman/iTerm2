@@ -56,6 +56,22 @@ final class SettingsFormFieldTests: XCTestCase {
         }
     }
 
+    /// The custom window and tab title fields complete variables and warn when a title uses a
+    /// session's variables directly, as the classic window's do.
+    func testCustomTitleFieldsCompleteAndWarn() throws {
+        let context = FakeSettingsConditionContext()
+        let page = ProfilesWindowPage()
+        let (window, form) = render(page, context)
+        defer { window.close() }
+        for setting in [SettingReference(ProfileKey<String>.customWindowTitle), SettingReference(ProfileKey<String>.customTabTitle)] {
+            let field = try XCTUnwrap(form.control(for: setting) as? NSTextField, setting.name)
+            let delegate = try XCTUnwrap(field.delegate as? iTermFunctionCallTextFieldDelegate, setting.name)
+            XCTAssertTrue(delegate.canWarnAboutContextMistake, setting.name)
+            XCTAssertFalse(delegate.contextMistakeText?.isEmpty ?? true, setting.name)
+        }
+        withExtendedLifetime(page) {}
+    }
+
     func testDecimalFieldShowsLargeNumbersWithoutAnExponent() throws {
         let context = FakeSettingsConditionContext()
         context.values[idlePeriod] = 1234567.0
