@@ -1193,3 +1193,6 @@ Bug Fixes:
   on the screen (XTREPORTSGR) or the current
   colors (DECRQSS), a bright background color
   was reported with the wrong code.
+- In those reports, a 24-bit color named
+  color space 1, which is not a valid color
+  space. It is now left empty, as in xterm.

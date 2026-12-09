@@ -38,8 +38,8 @@
 #4[0;31mRed[0;32m Green[0;34m Blue[0m[0m
 #3[0;38:5:208mOrange 256-color[0m[0m
 #4[0;38:5:208mOrange 256-color[0m[0m
-#3[0;38:2:1:128:0:255mPurple 24-bit[0m[0m
-#4[0;38:2:1:128:0:255mPurple 24-bit[0m[0m
+#3[0;38:2::128:0:255mPurple 24-bit[0m[0m
+#4[0;38:2::128:0:255mPurple 24-bit[0m[0m
 [0m
 === DECDHL with emoji ===[0m
 #3Hello 🌍 World 🎉[0m

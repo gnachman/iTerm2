@@ -45,4 +45,23 @@ final class SGRReportTests: PendingWrapTestCase {
     func testBrightBackgroundSetByIndex() {
         XCTAssertEqual(reportForCell(withSGR: "48:5:8"), csi("0;100m"))
     }
+
+    // ITU T.416 puts a color space id after the 2. Terminals have no color spaces to name, so
+    // the report leaves it empty, as xterm does.
+
+    func testDirectForegroundColorLeavesTheColorSpaceEmpty() {
+        XCTAssertEqual(reportForCell(withSGR: "38:2::127:0:255"), csi("0;38:2::127:0:255m"))
+    }
+
+    func testDirectBackgroundColorLeavesTheColorSpaceEmpty() {
+        XCTAssertEqual(reportForCell(withSGR: "48:2::127:0:255"), csi("0;48:2::127:0:255m"))
+    }
+
+    func testDirectColorSetWithAColorSpaceIsReportedWithAnEmptyOne() {
+        XCTAssertEqual(reportForCell(withSGR: "38:2:0:127:0:255"), csi("0;38:2::127:0:255m"))
+    }
+
+    func testDirectColorSetWithSemicolonsIsReportedWithAnEmptyColorSpace() {
+        XCTAssertEqual(reportForCell(withSGR: "38;2;127;0;255"), csi("0;38:2::127:0:255m"))
+    }
 }

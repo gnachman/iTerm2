@@ -4033,7 +4033,7 @@ static BOOL VT100TokenIsTmux(VT100Token *token) {
             break;
 
         case ColorMode24bit:
-            [result addObject:[NSString stringWithFormat:@"38:2:1:%@:%@:%@",
+            [result addObject:[NSString stringWithFormat:@"38:2::%@:%@:%@",
               @(graphicRendition.fgColorCode), @(graphicRendition.fgGreen), @(graphicRendition.fgBlue)]];
             if (graphicRendition.hasDualModeFg && graphicRendition.fgDarkColorMode == ColorMode24bit) {
                 [result addObject:[NSString stringWithFormat:@"38:12:%@:%@:%@:%@:%@:%@",
@@ -4090,7 +4090,7 @@ static BOOL VT100TokenIsTmux(VT100Token *token) {
             break;
 
         case ColorMode24bit:
-            [result addObject:[NSString stringWithFormat:@"48:2:1:%@:%@:%@",
+            [result addObject:[NSString stringWithFormat:@"48:2::%@:%@:%@",
               @(graphicRendition.bgColorCode), @(graphicRendition.bgGreen), @(graphicRendition.bgBlue)]];
             if (graphicRendition.hasDualModeBg && graphicRendition.bgDarkColorMode == ColorMode24bit) {
                 [result addObject:[NSString stringWithFormat:@"48:12:%@:%@:%@:%@:%@:%@",
