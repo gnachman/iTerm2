@@ -12847,6 +12847,9 @@ typedef NS_ENUM(NSUInteger, PTYSessionTmuxReport) {
     if (_temporarilySuspendOffscreenMarkAlerts) {
         DLog(@"_temporarilySuspendOffscreenMarkAlerts = NO for %@", self);
         _temporarilySuspendOffscreenMarkAlerts = NO;
+        if (iTermCursorJumpTrace.active) {
+            [iTermCursorJumpTrace log:@"enableOffscreenMarkAlertsIfNeeded will sync"];
+        }
         [self sync];
     }
 }
@@ -12856,6 +12859,7 @@ typedef NS_ENUM(NSUInteger, PTYSessionTmuxReport) {
     [self enableOffscreenMarkAlertsIfNeeded];
     const BOOL accept = [self shouldAcceptKeyDownEvent:event];
     if (accept) {
+        [iTermCursorJumpTrace keyDown];
         [_cadenceController didHandleKeystroke];
         [_screen expediteExecutorUpdate];
     }
@@ -22446,6 +22450,10 @@ static const NSTimeInterval PTYSessionFocusReportBellSquelchTimeIntervalThreshol
 
 - (void)screenExecutorDidUpdate:(VT100ScreenTokenExecutorUpdate *)update {
     DLog(@"screenExecutorDidUpdate");
+    if (iTermCursorJumpTrace.active) {
+        [iTermCursorJumpTrace log:[NSString stringWithFormat:@"screenExecutorDidUpdate bytes=%@ throughput=%@",
+                                   @(update.numberOfBytesExecutedExcludingInBandSignaling), @(update.estimatedThroughput)]];
+    }
     _estimatedThroughput = update.estimatedThroughput;
     DLog(@"estimated throughput: %@", @(_estimatedThroughput));
 

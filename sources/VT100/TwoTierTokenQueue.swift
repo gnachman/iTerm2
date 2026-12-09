@@ -179,6 +179,17 @@ class TwoTierTokenQueue {
         }
     }
 
+    // Temporary, for issue 13275. Describes how far execution got through each queued pty array,
+    // as consumed/count. Call only where the executor can't run concurrently.
+    var progressDescriptionForTrace: String {
+        let arrays = queues[1].allArrays
+        if arrays.isEmpty {
+            return "empty"
+        }
+        return arrays.prefix(4).map { "\($0.count - $0.numberRemaining)/\($0.count)" }.joined(separator: ",") +
+            (arrays.count > 4 ? ",+\(arrays.count - 4)" : "")
+    }
+
     func addTokens(_ tokenArray: TokenArray, highPriority: Bool) {
         if gDebugLogging.boolValue {
             DLog("add \(tokenArray.count) tokens, highpri=\(highPriority)")

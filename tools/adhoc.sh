@@ -6,11 +6,14 @@ function die {
 
 echo Enter the notarization password
 read -s NOTPASS
+echo got it
 COMPACTDATE=$(date +"%Y%m%d_%H%M%S")
 VERSION="0.$COMPACTDATE-adhoc"
 echo "$VERSION" > version.txt
 NAME=$(echo $VERSION | sed -e "s/\\./_/g")
+echo doing a clean build
 make clean
+echo doing a release build
 make SIGNED=1 UNIVERSAL=1 release || die "make release failed"
 [ -d build/Deployment/iTerm2.app ] || die "Build did not produce build/Deployment/iTerm2.app"
 rm -rf build/Deployment/iTerm.app

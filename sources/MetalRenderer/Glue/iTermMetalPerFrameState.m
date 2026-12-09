@@ -433,6 +433,10 @@ typedef struct {
                                                                                                                   textView.dataSource.cursorY - 1)];
     cursorCoord.y -= offset;
     _cursorInfo.coord = cursorCoord;
+    if (iTermCursorJumpTrace.active) {
+        [iTermCursorJumpTrace log:[NSString stringWithFormat:@"metal frame cursor=%@ visible=%@",
+                                   VT100GridCoordDescription(cursorCoord), @(_cursorVisible)]];
+    }
 
     _cursorInfo.cursorShadow = drawingHelper.cursorShadow;
 

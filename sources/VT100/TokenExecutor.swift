@@ -670,6 +670,9 @@ private class TokenExecutorImpl {
 
     // You can call this on any queue
     func addTokens(_ tokenArray: TokenArray, highPriority: Bool) {
+        if CursorJumpTrace.active {
+            CursorJumpTrace.log("addTokens count=\(tokenArray.count) bytes=\(tokenArray.lengthTotal) highPriority=\(highPriority)")
+        }
         throughputEstimator.addByteCount(tokenArray.lengthTotal)
         tokenQueue.addTokens(tokenArray, highPriority: highPriority)
         if !isBackgroundSession {
@@ -721,6 +724,7 @@ private class TokenExecutorImpl {
             DLog("Mutation queue unpaused")
         }
         let joinStart = TokenExecutionStats.enabled ? monotonicNanoseconds() : nil
+        let joinStartForTrace = CursorJumpTrace.active ? DispatchTime.now().uptimeNanoseconds : nil
         if endPause != nil {
             sema2.wait()
         } else {
@@ -738,7 +742,15 @@ private class TokenExecutorImpl {
             TokenExecutionStats.recordJoinWait(secondsSince(joinStart))
         }
         DLog("Mutation queue paused")
+        let traceJoin = CursorJumpTrace.active
+        if traceJoin {
+            let waited = joinStartForTrace.map { (DispatchTime.now().uptimeNanoseconds - $0) / 1000 } ?? 0
+            CursorJumpTrace.log("join paused waitForIdle=\(waitForIdle) pausedImmediately=\(!waitForIdle) waited=\(waited)us queue=\(tokenQueue.progressDescriptionForTrace) executing=\(executingCount) cursor=\(delegate?.tokenExecutorCursorCoordString() ?? "nil") callers=\(CursorJumpTrace.returnAddresses())")
+        }
         block()
+        if traceJoin {
+            CursorJumpTrace.log("join end cursor=\(delegate?.tokenExecutorCursorCoordString() ?? "nil")")
+        }
         if endPause != nil {
             if gDebugLogging.boolValue { DLog("Decr pending pauses") }
         }
@@ -1044,6 +1056,9 @@ private class TokenExecutorImpl {
         }
         statsSample?.bytes += accumulatedLength.total
         // A session waiting for a permit executed nothing, and will be scheduled again when it gets one.
+        if CursorJumpTrace.active {
+            CursorJumpTrace.log("execute end bytes=\(accumulatedLength.total) permit=\(String(describing: permitDecision)) queueEmpty=\(tokenQueue.isEmpty)")
+        }
         if accumulatedLength.total > 0 || (hadTokens && permitDecision != .waitForPermit) {
             delegate.tokenExecutorDidExecute(lengthTotal: accumulatedLength.total,
                                              lengthExcludingInBandSignaling: accumulatedLength.excludingInBandSignaling,
@@ -1114,6 +1129,9 @@ private class TokenExecutorImpl {
                 // Give the permit to a waiting session. Settling puts this one back in line
                 // with its remaining tokens.
                 DLog("Yield permit")
+                if CursorJumpTrace.active {
+                    CursorJumpTrace.log("executeTokenGroups yield permit remaining=\(group.arrays.map(\.numberRemaining)) cursor=\(delegate.tokenExecutorCursorCoordString())")
+                }
                 return false
             }
             if vectorHasNext && !hasOwnQueue && isBackgroundSession && !Self.activeSessionsWithTokens.value.isEmpty {
@@ -1124,6 +1142,9 @@ private class TokenExecutorImpl {
                 // counting its bytes (see the accumulation below), which flow control for a
                 // hidden workgroup peer depends on.
                 DLog("Stop processing early because active session has tokens")
+                if CursorJumpTrace.active {
+                    CursorJumpTrace.log("executeTokenGroups background stop remaining=\(group.arrays.map(\.numberRemaining)) cursor=\(delegate.tokenExecutorCursorCoordString())")
+                }
                 queue.async { [weak self] in
                     self?.execute()
                 }
@@ -1132,6 +1153,9 @@ private class TokenExecutorImpl {
             paused = isPaused
         }
         didStopExecutingGroupForTesting?()
+        if CursorJumpTrace.active {
+            CursorJumpTrace.log("executeTokenGroups end paused=\(paused) pauseCount=\(pauseCount) global=\(iTermAtomicInt64Get(TokenExecutor.globalPauseCount)) quitEarly=\(quitVectorEarly) remaining=\(group.arrays.map(\.numberRemaining)) cursor=\(delegate.tokenExecutorCursorCoordString())")
+        }
         // A group that stops early because execution paused (a join from the main thread can
         // pause it at any moment) or because injected tokens arrived may already have consumed
         // its last token. It then leaves the queue as soon as this returns (see

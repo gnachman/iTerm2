@@ -13,6 +13,7 @@
 #import "iTermAdvancedSettingsModel.h"
 #import "iTermHistogram.h"
 #import "iTermWarning.h"
+#import "iTerm2SharedARC-Swift.h"
 
 // Timer period for background sessions. This changes the tab item's color
 // so it must run often enough for that to be useful.
@@ -83,6 +84,9 @@ static const NSTimeInterval kBackgroundUpdateCadence = 1;
     const NSInteger kThroughputLimit = 1024;
     if (estimatedThroughput < kThroughputLimit && [self lastKeystrokeWasRecent]) {
         DLog(@"  low bandwidth so call updateDisplay");
+        if (iTermCursorJumpTrace.active) {
+            [iTermCursorJumpTrace log:@"didHandleInput calling updateDisplay"];
+        }
         [self updateDisplay];
     }
 }

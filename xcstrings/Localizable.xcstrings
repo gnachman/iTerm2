@@ -47622,6 +47622,18 @@
         }
       }
     },
+    "APIHelper.AuthReasonParentGrant" : {
+      "comment" : "API authorization reason logged when it2 connects without a cookie because the program that ran it was already allowed to request one",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "it2, run by a program that has already been allowed to request an API cookie"
+          }
+        }
+      }
+    },
     "APIHelper.AuthReasonUserLaunched" : {
       "comment" : "API authorization reason logged when a script was preauthorized because the user launched it",
       "extractionState" : "extracted_with_value",
@@ -1168360,6 +1168372,36 @@
       "comment" : "Description of a Set Tab Status trigger. The placeholder is the status text, such as Working.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Defineix l’estat de la pestanya a «%@»"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nastavit stav panelu na „%@“"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angiv fanestatus til »%@«"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tab-Status auf „%@“ festlegen"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ορισμός κατάστασης καρτέλας σε «%@»"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -1168396,36 +1168438,6 @@
             "value" : "Set Tab Status to “%@”"
           }
         },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Defineix l’estat de la pestanya a «%@»"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nastavit stav panelu na „%@“"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Angiv fanestatus til »%@«"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tab-Status auf „%@“ festlegen"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ορισμός κατάστασης καρτέλας σε «%@»"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1168433,6 +1168445,12 @@
           }
         },
         "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Definir estado de la pestaña como “%@”"
+          }
+        },
+        "es-US" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Definir estado de la pestaña como “%@”"
@@ -1168588,6 +1168606,18 @@
             "value" : "Đặt trạng thái tab thành “%@”"
           }
         },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将标签页状态设置为“%@”"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將標籤頁狀態設定為「%@」"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1168599,24 +1168629,6 @@
             "state" : "translated",
             "value" : "將標籤頁狀態設定為「%@」"
           }
-        },
-        "es-US" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Definir estado de la pestaña como “%@”"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "將標籤頁狀態設定為「%@」"
-          }
-        },
-        "yue-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "将标签页状态设置为“%@”"
-          }
         }
       }
     },
@@ -1168624,6 +1168636,36 @@
       "comment" : "Description of a Set Tab Status trigger with no status text",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Defineix l’estat de la pestanya"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nastavit stav panelu"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angiv fanestatus"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tab-Status festlegen"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ορισμός κατάστασης καρτέλας"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -1168660,36 +1168702,6 @@
             "value" : "Set Tab Status"
           }
         },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Defineix l’estat de la pestanya"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nastavit stav panelu"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Angiv fanestatus"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tab-Status festlegen"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ορισμός κατάστασης καρτέλας"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1168697,6 +1168709,12 @@
           }
         },
         "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Definir estado de la pestaña"
+          }
+        },
+        "es-US" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Definir estado de la pestaña"
@@ -1168852,6 +1168870,18 @@
             "value" : "Đặt trạng thái tab"
           }
         },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设置标签页状态"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定標籤頁狀態"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1168862,24 +1168892,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "設定標籤頁狀態"
-          }
-        },
-        "es-US" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Definir estado de la pestaña"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "設定標籤頁狀態"
-          }
-        },
-        "yue-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "设置标签页状态"
           }
         }
       }
@@ -1200130,12 +1200142,6 @@
       "comment" : "Explanation in the prompt that asks how long to snooze a session. A snoozed session wakes when its time is up or when its status changes, whichever comes first.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "The snooze also ends if the status changes first."
-          }
-        },
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1200164,6 +1200170,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Η αναβολή λήγει επίσης αν αλλάξει πρώτα η κατάσταση."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The snooze also ends if the status changes first."
           }
         },
         "en-AU" : {
@@ -1200370,16 +1200382,16 @@
             "value" : "如果状态先发生变化，稍后提醒也会结束。"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "如果状态先发生变化，稍后提醒也会结束。"
-          }
-        },
         "zh-HK" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "如果狀態先變更，稍後提醒也會結束。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果状态先发生变化，稍后提醒也会结束。"
           }
         },
         "zh-Hant" : {
@@ -1200394,12 +1200406,6 @@
       "comment" : "Heading of the prompt that asks how long to snooze a session.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Snooze For How Long?"
-          }
-        },
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1200428,6 +1200434,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Για πόσο καιρό να γίνει αναβολή;"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Snooze For How Long?"
           }
         },
         "en-AU" : {
@@ -1200634,16 +1200646,16 @@
             "value" : "稍后提醒多久？"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "稍后提醒多久？"
-          }
-        },
         "zh-HK" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "稍後提醒多久？"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "稍后提醒多久？"
           }
         },
         "zh-Hant" : {
@@ -1200658,12 +1200670,6 @@
       "comment" : "Label for the number-of-hours field in the prompt that asks how long to snooze a session.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Hours:"
-          }
-        },
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1200692,6 +1200698,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ώρες:"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Hours:"
           }
         },
         "en-AU" : {
@@ -1200898,16 +1200910,16 @@
             "value" : "小时："
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "小时："
-          }
-        },
         "zh-HK" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "小時："
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "小时："
           }
         },
         "zh-Hant" : {
@@ -1200922,12 +1200934,6 @@
       "comment" : "Label for the number-of-minutes field in the prompt that asks how long to snooze a session.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Minutes:"
-          }
-        },
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1200956,6 +1200962,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Λεπτά:"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Minutes:"
           }
         },
         "en-AU" : {
@@ -1201162,16 +1201174,16 @@
             "value" : "分钟："
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "分钟："
-          }
-        },
         "zh-HK" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "分鐘："
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分钟："
           }
         },
         "zh-Hant" : {
@@ -1201186,12 +1201198,6 @@
       "comment" : "Item in the Snooze submenu that asks how long to snooze a session for.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Custom…"
-          }
-        },
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1201220,6 +1201226,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Προσαρμογή…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Custom…"
           }
         },
         "en-AU" : {
@@ -1201426,16 +1201438,16 @@
             "value" : "自定…"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自定…"
-          }
-        },
         "zh-HK" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "自訂…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自定…"
           }
         },
         "zh-Hant" : {
@@ -1375211,7 +1375223,6 @@
     },
     "ToolSnippets.ShowCommandPreviews" : {
       "comment" : "Context menu item in the Snippets toolbelt tool that toggles whether a titled snippet’s content is shown after its title",
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
           "stringUnit" : {
@@ -1375475,7 +1375486,6 @@
     },
     "ToolSnippets.ShowTags" : {
       "comment" : "Context menu item in the Snippets toolbelt tool that toggles whether each snippet’s tags are shown below it",
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
           "stringUnit" : {
@@ -1396392,6 +1396402,36 @@
       "comment" : "Description of a Show Alert trigger. The placeholder is the alert text.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra un avís «%@»"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zobrazit upozornění „%@“"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vis advarsel »%@«"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warnung „%@“ anzeigen"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Εμφάνιση ειδοποίησης «%@»"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -1396428,36 +1396468,6 @@
             "value" : "Show alert “%@”"
           }
         },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostra un avís «%@»"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zobrazit upozornění „%@“"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vis advarsel »%@«"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Warnung „%@“ anzeigen"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Εμφάνιση ειδοποίησης «%@»"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1396465,6 +1396475,12 @@
           }
         },
         "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar alerta “%@”"
+          }
+        },
+        "es-US" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mostrar alerta “%@”"
@@ -1396620,6 +1396636,18 @@
             "value" : "Hiển thị cảnh báo “%@”"
           }
         },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示警报“%@”"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示警示「%@」"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1396630,24 +1396658,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "顯示警示「%@」"
-          }
-        },
-        "es-US" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostrar alerta “%@”"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "顯示警示「%@」"
-          }
-        },
-        "yue-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "显示警报“%@”"
           }
         }
       }
@@ -1397184,6 +1397194,36 @@
       "comment" : "Description of an Annotate trigger. The placeholder is the annotation text.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anota com a «%@»"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anotovat jako „%@“"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annotér som »%@«"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anmerkung „%@“ hinzufügen"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Προσθήκη επισημείωσης «%@»"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -1397220,36 +1397260,6 @@
             "value" : "Annotate as “%@”"
           }
         },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Anota com a «%@»"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Anotovat jako „%@“"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Annotér som »%@«"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Anmerkung „%@“ hinzufügen"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Προσθήκη επισημείωσης «%@»"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1397257,6 +1397267,12 @@
           }
         },
         "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anotar como “%@”"
+          }
+        },
+        "es-US" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Anotar como “%@”"
@@ -1397412,6 +1397428,18 @@
             "value" : "Chú thích là “%@”"
           }
         },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "注释为“%@”"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加上註解「%@」"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1397422,24 +1397450,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "加上註解「%@」"
-          }
-        },
-        "es-US" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Anotar como “%@”"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "加上註解「%@」"
-          }
-        },
-        "yue-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "注释为“%@”"
           }
         }
       }
@@ -1397976,6 +1397986,36 @@
       "comment" : "Description of a Ring Bell trigger, shown when importing triggers and in the Triggers menu",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fes sonar la campana"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spustit zvonek"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ring med klokken"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signalton auslösen"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Χτύπημα καμπάνας"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -1398012,36 +1398052,6 @@
             "value" : "Ring Bell"
           }
         },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fes sonar la campana"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Spustit zvonek"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ring med klokken"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Signalton auslösen"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Χτύπημα καμπάνας"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1398049,6 +1398059,12 @@
           }
         },
         "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hacer sonar la campana"
+          }
+        },
+        "es-US" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hacer sonar la campana"
@@ -1398204,6 +1398220,18 @@
             "value" : "Rung chuông"
           }
         },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发出响铃"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "發出響鈴"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1398214,24 +1398242,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "發出響鈴"
-          }
-        },
-        "es-US" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hacer sonar la campana"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "發出響鈴"
-          }
-        },
-        "yue-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "发出响铃"
           }
         }
       }
@@ -1398504,6 +1398514,36 @@
       "comment" : "Description of a Bounce Dock Icon trigger that bounces a single time",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fes rebotar la icona del Dock una vegada"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jednou poskočit ikonou v Docku"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hop med symbol i Dock én gang"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dock-Symbol einmal hüpfen lassen"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Αναπήδηση εικονιδίου Dock μία φορά"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -1398540,36 +1398580,6 @@
             "value" : "Bounce Dock icon once"
           }
         },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fes rebotar la icona del Dock una vegada"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jednou poskočit ikonou v Docku"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hop med symbol i Dock én gang"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dock-Symbol einmal hüpfen lassen"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Αναπήδηση εικονιδίου Dock μία φορά"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1398577,6 +1398587,12 @@
           }
         },
         "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebotar ícono del Dock una vez"
+          }
+        },
+        "es-US" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rebotar ícono del Dock una vez"
@@ -1398732,6 +1398748,18 @@
             "value" : "Nảy biểu tượng Dock một lần"
           }
         },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "弹跳 Dock 图标一次"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "彈跳 Dock 圖像一次"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1398743,24 +1398771,6 @@
             "state" : "translated",
             "value" : "彈跳 Dock 圖像一次"
           }
-        },
-        "es-US" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rebotar ícono del Dock una vez"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "彈跳 Dock 圖像一次"
-          }
-        },
-        "yue-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "弹跳 Dock 图标一次"
-          }
         }
       }
     },
@@ -1398768,6 +1398778,36 @@
       "comment" : "Description of a Bounce Dock Icon trigger that keeps bouncing until iTerm2 is activated",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fes rebotar la icona del Dock fins que tingui el focus"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poskakovat ikonou v Docku až do aktivace"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hop med symbol i Dock, indtil det får fokus"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dock-Symbol hüpfen lassen, bis iTerm2 aktiv ist"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Αναπήδηση εικονιδίου Dock μέχρι την ενεργοποίηση"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -1398804,36 +1398844,6 @@
             "value" : "Bounce Dock icon until focused"
           }
         },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fes rebotar la icona del Dock fins que tingui el focus"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Poskakovat ikonou v Docku až do aktivace"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hop med symbol i Dock, indtil det får fokus"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dock-Symbol hüpfen lassen, bis iTerm2 aktiv ist"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Αναπήδηση εικονιδίου Dock μέχρι την ενεργοποίηση"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1398841,6 +1398851,12 @@
           }
         },
         "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebotar ícono del Dock hasta que tenga el foco"
+          }
+        },
+        "es-US" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rebotar ícono del Dock hasta que tenga el foco"
@@ -1398996,6 +1399012,18 @@
             "value" : "Nảy biểu tượng Dock cho đến khi được kích hoạt"
           }
         },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "弹跳 Dock 图标直到获得焦点"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "彈跳 Dock 圖像直到取得焦點"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1399006,24 +1399034,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "彈跳 Dock 圖像直到取得焦點"
-          }
-        },
-        "es-US" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rebotar ícono del Dock hasta que tenga el foco"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "彈跳 Dock 圖像直到取得焦點"
-          }
-        },
-        "yue-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "弹跳 Dock 图标直到获得焦点"
           }
         }
       }
@@ -1399824,6 +1399834,36 @@
       "comment" : "Description of a Buffer Input trigger that starts buffering keyboard input",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memòria intermèdia d’entrada"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bufferovat vstup"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buffer input"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eingabe puffern"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Προσωρινή αποθήκευση εισόδου"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -1399860,36 +1399900,6 @@
             "value" : "Buffer Input"
           }
         },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Memòria intermèdia d’entrada"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bufferovat vstup"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Buffer input"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eingabe puffern"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Προσωρινή αποθήκευση εισόδου"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1399897,6 +1399907,12 @@
           }
         },
         "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Búfer de entrada"
+          }
+        },
+        "es-US" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Búfer de entrada"
@@ -1400052,6 +1400068,18 @@
             "value" : "Đệm đầu vào"
           }
         },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "缓冲输入"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "緩衝輸入"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1400063,24 +1400091,6 @@
             "state" : "translated",
             "value" : "緩衝輸入"
           }
-        },
-        "es-US" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Búfer de entrada"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "緩衝輸入"
-          }
-        },
-        "yue-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "缓冲输入"
-          }
         }
       }
     },
@@ -1400088,6 +1400098,36 @@
       "comment" : "Description of a Buffer Input trigger that stops buffering and releases buffered input",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atura la memòria intermèdia d’entrada"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ukončit bufferování vstupu"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop buffering af input"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puffern der Eingabe beenden"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Διακοπή προσωρινής αποθήκευσης εισόδου"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -1400124,36 +1400164,6 @@
             "value" : "Stop Buffering Input"
           }
         },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Atura la memòria intermèdia d’entrada"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ukončit bufferování vstupu"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stop buffering af input"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Puffern der Eingabe beenden"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Διακοπή προσωρινής αποθήκευσης εισόδου"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1400161,6 +1400171,12 @@
           }
         },
         "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detener el búfer de entrada"
+          }
+        },
+        "es-US" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Detener el búfer de entrada"
@@ -1400316,6 +1400332,18 @@
             "value" : "Dừng đệm đầu vào"
           }
         },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止缓冲输入"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止緩衝輸入"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1400326,24 +1400354,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "停止緩衝輸入"
-          }
-        },
-        "es-US" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Detener el búfer de entrada"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "停止緩衝輸入"
-          }
-        },
-        "yue-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "停止缓冲输入"
           }
         }
       }
@@ -1400880,6 +1400890,36 @@
       "comment" : "Trigger list label for a Buffer Input trigger that starts buffering keyboard input",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicia la memòria intermèdia"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zahájit bufferování"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start buffering"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puffern starten"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Έναρξη προσωρινής αποθήκευσης"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -1400916,36 +1400956,6 @@
             "value" : "Start buffering"
           }
         },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inicia la memòria intermèdia"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zahájit bufferování"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Start buffering"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Puffern starten"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Έναρξη προσωρινής αποθήκευσης"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1400953,6 +1400963,12 @@
           }
         },
         "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iniciar búfer"
+          }
+        },
+        "es-US" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Iniciar búfer"
@@ -1401108,6 +1401124,18 @@
             "value" : "Bắt đầu đệm"
           }
         },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开始缓冲"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開始緩衝"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1401119,24 +1401147,6 @@
             "state" : "translated",
             "value" : "開始緩衝"
           }
-        },
-        "es-US" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Iniciar búfer"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "開始緩衝"
-          }
-        },
-        "yue-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "开始缓冲"
-          }
         }
       }
     },
@@ -1401144,6 +1401154,36 @@
       "comment" : "Trigger list label for a Buffer Input trigger that stops buffering keyboard input",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atura la memòria intermèdia"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ukončit bufferování"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop buffering"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puffern beenden"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Διακοπή προσωρινής αποθήκευσης"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -1401180,36 +1401220,6 @@
             "value" : "Stop buffering"
           }
         },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Atura la memòria intermèdia"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ukončit bufferování"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stop buffering"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Puffern beenden"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Διακοπή προσωρινής αποθήκευσης"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1401217,6 +1401227,12 @@
           }
         },
         "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detener búfer"
+          }
+        },
+        "es-US" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Detener búfer"
@@ -1401372,6 +1401388,18 @@
             "value" : "Dừng đệm"
           }
         },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止缓冲"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止緩衝"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1401382,24 +1401410,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "停止緩衝"
-          }
-        },
-        "es-US" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Detener búfer"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "停止緩衝"
-          }
-        },
-        "yue-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "停止缓冲"
           }
         }
       }
@@ -1401672,6 +1401682,36 @@
       "comment" : "Description of a Capture Output trigger with no command",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Captura la sortida"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zachytit výstup"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opfang output"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausgabe erfassen"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Καταγραφή εξόδου"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -1401708,36 +1401748,6 @@
             "value" : "Capture Output"
           }
         },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Captura la sortida"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zachytit výstup"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Opfang output"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ausgabe erfassen"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Καταγραφή εξόδου"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1401745,6 +1401755,12 @@
           }
         },
         "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Capturar salida"
+          }
+        },
+        "es-US" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Capturar salida"
@@ -1401900,6 +1401916,18 @@
             "value" : "Bắt lấy đầu ra"
           }
         },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "捕获输出"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "擷取輸出"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1401911,24 +1401939,6 @@
             "state" : "translated",
             "value" : "擷取輸出"
           }
-        },
-        "es-US" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Capturar salida"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "擷取輸出"
-          }
-        },
-        "yue-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "捕获输出"
-          }
         }
       }
     },
@@ -1401936,6 +1401946,36 @@
       "comment" : "Description of a Capture Output trigger that runs a coprocess when a captured line is double-clicked. The placeholder is the command.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Captura la sortida i executa «%@» en fer doble clic"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zachytit výstup a po dvojitém kliknutí spustit „%@“"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opfang output, og kør »%@« ved dobbeltklik"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausgabe erfassen, bei Doppelklick „%@“ ausführen"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Καταγραφή εξόδου, με εκτέλεση «%@» στο διπλό κλικ"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -1401972,36 +1402012,6 @@
             "value" : "Capture output, running “%@” on double-click"
           }
         },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Captura la sortida i executa «%@» en fer doble clic"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zachytit výstup a po dvojitém kliknutí spustit „%@“"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Opfang output, og kør »%@« ved dobbeltklik"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ausgabe erfassen, bei Doppelklick „%@“ ausführen"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Καταγραφή εξόδου, με εκτέλεση «%@» στο διπλό κλικ"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1402009,6 +1402019,12 @@
           }
         },
         "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Capturar salida y ejecutar “%@” al hacer doble clic"
+          }
+        },
+        "es-US" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Capturar salida y ejecutar “%@” al hacer doble clic"
@@ -1402164,6 +1402180,18 @@
             "value" : "Bắt lấy đầu ra, chạy “%@” khi nhấp đúp"
           }
         },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "捕获输出，双击时运行“%@”"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "擷取輸出，按兩下時執行「%@」"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1402174,24 +1402202,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "擷取輸出，按兩下時執行「%@」"
-          }
-        },
-        "es-US" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Capturar salida y ejecutar “%@” al hacer doble clic"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "擷取輸出，按兩下時執行「%@」"
-          }
-        },
-        "yue-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "捕获输出，双击时运行“%@”"
           }
         }
       }
@@ -1403256,6 +1403266,36 @@
       "comment" : "Description of a Run Coprocess trigger. The placeholder is the command.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Executa el coprocés «%@»"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spustit koproces „%@“"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kør medproces »%@«"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koprozess „%@“ ausführen"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Εκτέλεση συνδιεργασίας «%@»"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -1403292,36 +1403332,6 @@
             "value" : "Run Coprocess “%@”"
           }
         },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Executa el coprocés «%@»"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Spustit koproces „%@“"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kør medproces »%@«"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Koprozess „%@“ ausführen"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Εκτέλεση συνδιεργασίας «%@»"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1403329,6 +1403339,12 @@
           }
         },
         "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ejecutar coproceso “%@”"
+          }
+        },
+        "es-US" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ejecutar coproceso “%@”"
@@ -1403484,6 +1403500,18 @@
             "value" : "Chạy tiến trình đồng hành “%@”"
           }
         },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "运行协处理器“%@”"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "執行協同程序「%@」"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1403494,24 +1403522,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "執行協同程序「%@」"
-          }
-        },
-        "es-US" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ejecutar coproceso “%@”"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "執行協同程序「%@」"
-          }
-        },
-        "yue-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "运行协处理器“%@”"
           }
         }
       }
@@ -1404048,6 +1404058,36 @@
       "comment" : "Description of an Enter Workgroup trigger. The placeholder is the workgroup’s name.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entra al grup de treball «%@»"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vstoupit do pracovní skupiny „%@“"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gå ind i arbejdsgruppe »%@«"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arbeitsgruppe „%@“ betreten"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Είσοδος στην ομάδα εργασίας «%@»"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -1404084,36 +1404124,6 @@
             "value" : "Enter Workgroup “%@”"
           }
         },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Entra al grup de treball «%@»"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vstoupit do pracovní skupiny „%@“"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gå ind i arbejdsgruppe »%@«"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Arbeitsgruppe „%@“ betreten"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Είσοδος στην ομάδα εργασίας «%@»"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1404121,6 +1404131,12 @@
           }
         },
         "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entrar en el grupo de trabajo “%@”"
+          }
+        },
+        "es-US" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Entrar en el grupo de trabajo “%@”"
@@ -1404276,6 +1404292,18 @@
             "value" : "Vào nhóm làm việc “%@”"
           }
         },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加入工作组“%@”"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "進入工作群組「%@」"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1404287,24 +1404315,6 @@
             "state" : "translated",
             "value" : "進入工作群組「%@」"
           }
-        },
-        "es-US" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Entrar en el grupo de trabajo “%@”"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "進入工作群組「%@」"
-          }
-        },
-        "yue-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "加入工作组“%@”"
-          }
         }
       }
     },
@@ -1404312,6 +1404322,36 @@
       "comment" : "Shown in place of a workgroup name in an Enter Workgroup trigger when the chosen workgroup no longer exists",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "(no trobat)"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "(chybí)"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "(mangler)"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "(fehlt)"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "(λείπει)"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -1404348,36 +1404388,6 @@
             "value" : "(missing)"
           }
         },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "(no trobat)"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "(chybí)"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "(mangler)"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "(fehlt)"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "(λείπει)"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1404385,6 +1404395,12 @@
           }
         },
         "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "(no encontrado)"
+          }
+        },
+        "es-US" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "(no encontrado)"
@@ -1404540,6 +1404556,18 @@
             "value" : "(bị thiếu)"
           }
         },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "（缺失）"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "（遺失）"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1404550,24 +1404578,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "（遺失）"
-          }
-        },
-        "es-US" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "(no encontrado)"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "（遺失）"
-          }
-        },
-        "yue-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "（缺失）"
           }
         }
       }
@@ -1404840,6 +1404850,36 @@
       "comment" : "Shown in place of a workgroup name in an Enter Workgroup trigger when no workgroup has been chosen",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "(no definit)"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "(nenastaveno)"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "(ikke angivet)"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "(nicht festgelegt)"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "(δεν έχει οριστεί)"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -1404876,36 +1404916,6 @@
             "value" : "(unset)"
           }
         },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "(no definit)"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "(nenastaveno)"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "(ikke angivet)"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "(nicht festgelegt)"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "(δεν έχει οριστεί)"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1404913,6 +1404923,12 @@
           }
         },
         "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "(sin definir)"
+          }
+        },
+        "es-US" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "(sin definir)"
@@ -1405068,6 +1405084,18 @@
             "value" : "(chưa đặt)"
           }
         },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "（未设置）"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "（未設定）"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1405079,24 +1405107,6 @@
             "state" : "translated",
             "value" : "（未設定）"
           }
-        },
-        "es-US" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "(sin definir)"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "（未設定）"
-          }
-        },
-        "yue-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "（未设置）"
-          }
         }
       }
     },
@@ -1405104,6 +1405114,36 @@
       "comment" : "Shown in place of a workgroup name in an Enter Workgroup trigger when the workgroup has an empty name",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sense títol"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bez názvu"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uden navn"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne Titel"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Χωρίς τίτλο"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -1405140,36 +1405180,6 @@
             "value" : "Untitled"
           }
         },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sense títol"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bez názvu"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Uden navn"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ohne Titel"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Χωρίς τίτλο"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1405177,6 +1405187,12 @@
           }
         },
         "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin título"
+          }
+        },
+        "es-US" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sin título"
@@ -1405332,22 +1405348,10 @@
             "value" : "Không có tiêu đề"
           }
         },
-        "zh-Hans" : {
+        "yue-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "未命名"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未命名"
-          }
-        },
-        "es-US" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sin título"
           }
         },
         "zh-HK" : {
@@ -1405356,7 +1405360,13 @@
             "value" : "未命名"
           }
         },
-        "yue-Hans" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未命名"
+          }
+        },
+        "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "未命名"
@@ -1406160,6 +1406170,36 @@
       "comment" : "Description of an Exit Workgroup trigger",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Surt del grup de treball"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opustit pracovní skupinu"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forlad arbejdsgruppe"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arbeitsgruppe verlassen"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Έξοδος από ομάδα εργασίας"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -1406196,36 +1406236,6 @@
             "value" : "Exit Workgroup"
           }
         },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Surt del grup de treball"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Opustit pracovní skupinu"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Forlad arbejdsgruppe"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Arbeitsgruppe verlassen"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Έξοδος από ομάδα εργασίας"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1406233,6 +1406243,12 @@
           }
         },
         "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salir del grupo de trabajo"
+          }
+        },
+        "es-US" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Salir del grupo de trabajo"
@@ -1406388,6 +1406404,18 @@
             "value" : "Thoát nhóm làm việc"
           }
         },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "退出工作组"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "結束工作群組"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1406398,24 +1406426,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "結束工作群組"
-          }
-        },
-        "es-US" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Salir del grupo de trabajo"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "結束工作群組"
-          }
-        },
-        "yue-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "退出工作组"
           }
         }
       }
@@ -1406688,6 +1406698,36 @@
       "comment" : "Description of an Exit Workgroup trigger on a browser session",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Surt del grup de treball"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opustit pracovní skupinu"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forlad arbejdsgruppe"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arbeitsgruppe verlassen"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Έξοδος από ομάδα εργασίας"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -1406724,36 +1406764,6 @@
             "value" : "Exit Workgroup"
           }
         },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Surt del grup de treball"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Opustit pracovní skupinu"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Forlad arbejdsgruppe"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Arbeitsgruppe verlassen"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Έξοδος από ομάδα εργασίας"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1406761,6 +1406771,12 @@
           }
         },
         "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salir del grupo de trabajo"
+          }
+        },
+        "es-US" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Salir del grupo de trabajo"
@@ -1406916,6 +1406932,18 @@
             "value" : "Thoát nhóm làm việc"
           }
         },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "退出工作组"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "結束工作群組"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1406926,24 +1406954,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "結束工作群組"
-          }
-        },
-        "es-US" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Salir del grupo de trabajo"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "結束工作群組"
-          }
-        },
-        "yue-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "退出工作组"
           }
         }
       }
@@ -1407216,6 +1407226,36 @@
       "comment" : "Description of a Fold to Named Mark trigger. The placeholder is the mark name.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contreu fins a «%@»"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sbalit po „%@“"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fold sammen til »%@«"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bis „%@“ einklappen"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Σύμπτυξη έως «%@»"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -1407252,36 +1407292,6 @@
             "value" : "Fold to “%@”"
           }
         },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Contreu fins a «%@»"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sbalit po „%@“"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fold sammen til »%@«"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bis „%@“ einklappen"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Σύμπτυξη έως «%@»"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1407289,6 +1407299,12 @@
           }
         },
         "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plegar hasta “%@”"
+          }
+        },
+        "es-US" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Plegar hasta “%@”"
@@ -1407444,6 +1407460,18 @@
             "value" : "Thu gọn đến “%@”"
           }
         },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "折叠至“%@”"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "摺疊至「%@」"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1407454,24 +1407482,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "摺疊至「%@」"
-          }
-        },
-        "es-US" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Plegar hasta “%@”"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "摺疊至「%@」"
-          }
-        },
-        "yue-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "折叠至“%@”"
           }
         }
       }
@@ -1417512,6 +1417522,36 @@
       "comment" : "Description of a Make Hyperlink trigger. The placeholder is the URL template.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crea un enllaç amb l’URL «%@»"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vytvořit odkaz s URL „%@“"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opret link med URL »%@«"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hyperlink mit URL „%@“ erstellen"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Δημιουργία συνδέσμου με URL «%@»"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -1417548,36 +1417588,6 @@
             "value" : "Make Hyperlink with URL “%@”"
           }
         },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Crea un enllaç amb l’URL «%@»"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vytvořit odkaz s URL „%@“"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Opret link med URL »%@«"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hyperlink mit URL „%@“ erstellen"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Δημιουργία συνδέσμου με URL «%@»"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1417585,6 +1417595,12 @@
           }
         },
         "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crear hiperenlace con URL “%@”"
+          }
+        },
+        "es-US" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Crear hiperenlace con URL “%@”"
@@ -1417740,6 +1417756,18 @@
             "value" : "Tạo liên kết với URL “%@”"
           }
         },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "创建 URL 为“%@”的超链接"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "建立 URL 為「%@」的超連結"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1417750,24 +1417778,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "建立 URL 為「%@」的超連結"
-          }
-        },
-        "es-US" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Crear hiperenlace con URL “%@”"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "建立 URL 為「%@」的超連結"
-          }
-        },
-        "yue-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "创建 URL 为“%@”的超链接"
           }
         }
       }
@@ -1418040,6 +1418050,36 @@
       "comment" : "Description of a Make Hyperlink browser trigger. The placeholder is the URL template.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crea un enllaç amb l’URL «%@»"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vytvořit odkaz s URL „%@“"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opret link med URL »%@«"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hyperlink mit URL „%@“ erstellen"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Δημιουργία συνδέσμου με URL «%@»"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -1418076,36 +1418116,6 @@
             "value" : "Make Hyperlink with URL “%@”"
           }
         },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Crea un enllaç amb l’URL «%@»"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vytvořit odkaz s URL „%@“"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Opret link med URL »%@«"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hyperlink mit URL „%@“ erstellen"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Δημιουργία συνδέσμου με URL «%@»"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1418113,6 +1418123,12 @@
           }
         },
         "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crear hiperenlace con URL “%@”"
+          }
+        },
+        "es-US" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Crear hiperenlace con URL “%@”"
@@ -1418268,6 +1418284,18 @@
             "value" : "Tạo liên kết với URL “%@”"
           }
         },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "创建 URL 为“%@”的超链接"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "建立 URL 為「%@」的超連結"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1418279,24 +1418307,6 @@
             "state" : "translated",
             "value" : "建立 URL 為「%@」的超連結"
           }
-        },
-        "es-US" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Crear hiperenlace con URL “%@”"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "建立 URL 為「%@」的超連結"
-          }
-        },
-        "yue-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "创建 URL 为“%@”的超链接"
-          }
         }
       }
     },
@@ -1418304,6 +1418314,36 @@
       "comment" : "Description of a Make Hyperlink browser trigger with no URL set",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crea un enllaç"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vytvořit odkaz"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opret link"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hyperlink erstellen"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Δημιουργία συνδέσμου"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -1418340,36 +1418380,6 @@
             "value" : "Make Hyperlink"
           }
         },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Crea un enllaç"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vytvořit odkaz"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Opret link"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hyperlink erstellen"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Δημιουργία συνδέσμου"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1418377,6 +1418387,12 @@
           }
         },
         "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crear hiperenlace"
+          }
+        },
+        "es-US" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Crear hiperenlace"
@@ -1418532,6 +1418548,18 @@
             "value" : "Tạo liên kết"
           }
         },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "创建超链接"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "建立超連結"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1418542,24 +1418570,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "建立超連結"
-          }
-        },
-        "es-US" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Crear hiperenlace"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "建立超連結"
-          }
-        },
-        "yue-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "创建超链接"
           }
         }
       }
@@ -1418832,6 +1418842,36 @@
       "comment" : "Description of an Inject Data trigger. The placeholder is the data to inject.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Injecta les dades «%@»"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vložit data „%@“"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indsæt data »%@«"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daten „%@“ einschleusen"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Έγχυση δεδομένων «%@»"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -1418868,36 +1418908,6 @@
             "value" : "Inject Data “%@”"
           }
         },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Injecta les dades «%@»"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vložit data „%@“"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Indsæt data »%@«"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Daten „%@“ einschleusen"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Έγχυση δεδομένων «%@»"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1418905,6 +1418915,12 @@
           }
         },
         "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inyectar datos “%@”"
+          }
+        },
+        "es-US" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Inyectar datos “%@”"
@@ -1419060,6 +1419076,18 @@
             "value" : "Chèn dữ liệu “%@”"
           }
         },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "注入数据“%@”"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "注入資料「%@」"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1419070,24 +1419098,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "注入資料「%@」"
-          }
-        },
-        "es-US" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inyectar datos “%@”"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "注入資料「%@」"
-          }
-        },
-        "yue-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "注入数据“%@”"
           }
         }
       }
@@ -1419888,6 +1419898,36 @@
       "comment" : "Description of an Inject JavaScript trigger that matches on the page content",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Injecta JavaScript (regex de contingut)"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vložit JavaScript (regulární výraz obsahu)"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indsæt JavaScript (regulært udtryk for indhold)"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JavaScript einschleusen (Inhalts-Regex)"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Έγχυση JavaScript (κανονική παράσταση περιεχομένου)"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -1419924,36 +1419964,6 @@
             "value" : "Inject JavaScript (Content Regex)"
           }
         },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Injecta JavaScript (regex de contingut)"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vložit JavaScript (regulární výraz obsahu)"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Indsæt JavaScript (regulært udtryk for indhold)"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "JavaScript einschleusen (Inhalts-Regex)"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Έγχυση JavaScript (κανονική παράσταση περιεχομένου)"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1419961,6 +1419971,12 @@
           }
         },
         "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inyectar JavaScript (regex de contenido)"
+          }
+        },
+        "es-US" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Inyectar JavaScript (regex de contenido)"
@@ -1420116,6 +1420132,18 @@
             "value" : "Chèn JavaScript (biểu thức chính quy nội dung)"
           }
         },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "注入 JavaScript（内容正则表达式）"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "注入 JavaScript（內容正規表示式）"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1420126,24 +1420154,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "注入 JavaScript（內容正規表示式）"
-          }
-        },
-        "es-US" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inyectar JavaScript (regex de contenido)"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "注入 JavaScript（內容正規表示式）"
-          }
-        },
-        "yue-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "注入 JavaScript（内容正则表达式）"
           }
         }
       }
@@ -1420416,6 +1420426,36 @@
       "comment" : "Description of an Inject JavaScript trigger that matches on the page URL",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Injecta JavaScript (regex d’URL)"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vložit JavaScript (regulární výraz URL)"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indsæt JavaScript (regulært udtryk for URL)"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JavaScript einschleusen (URL-Regex)"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Έγχυση JavaScript (κανονική παράσταση URL)"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -1420452,36 +1420492,6 @@
             "value" : "Inject JavaScript (URL Regex)"
           }
         },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Injecta JavaScript (regex d’URL)"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vložit JavaScript (regulární výraz URL)"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Indsæt JavaScript (regulært udtryk for URL)"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "JavaScript einschleusen (URL-Regex)"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Έγχυση JavaScript (κανονική παράσταση URL)"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1420489,6 +1420499,12 @@
           }
         },
         "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inyectar JavaScript (regex de URL)"
+          }
+        },
+        "es-US" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Inyectar JavaScript (regex de URL)"
@@ -1420644,6 +1420660,18 @@
             "value" : "Chèn JavaScript (biểu thức chính quy URL)"
           }
         },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "注入 JavaScript（URL 正则表达式）"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "注入 JavaScript（URL 正規表示式）"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1420654,24 +1420682,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "注入 JavaScript（URL 正規表示式）"
-          }
-        },
-        "es-US" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inyectar JavaScript (regex de URL)"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "注入 JavaScript（URL 正規表示式）"
-          }
-        },
-        "yue-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "注入 JavaScript（URL 正则表达式）"
           }
         }
       }
@@ -1421208,6 +1421218,36 @@
       "comment" : "Description of a Set Mark trigger that keeps scrolling",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Defineix una marca i continua el desplaçament"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nastavit značku a pokračovat v posouvání"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sæt mærke, og fortsæt rulning"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Markierung setzen und weiter scrollen"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ορισμός σημαδιού και συνέχιση κύλισης"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -1421244,36 +1421284,6 @@
             "value" : "Set Mark and continue scrolling"
           }
         },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Defineix una marca i continua el desplaçament"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nastavit značku a pokračovat v posouvání"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sæt mærke, og fortsæt rulning"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Markierung setzen und weiter scrollen"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ορισμός σημαδιού και συνέχιση κύλισης"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1421281,6 +1421291,12 @@
           }
         },
         "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Establecer marca y seguir desplazando"
+          }
+        },
+        "es-US" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Establecer marca y seguir desplazando"
@@ -1421436,6 +1421452,18 @@
             "value" : "Đặt dấu và tiếp tục cuộn"
           }
         },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设置标记并继续滚动"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定標記並繼續捲動"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1421447,24 +1421475,6 @@
             "state" : "translated",
             "value" : "設定標記並繼續捲動"
           }
-        },
-        "es-US" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Establecer marca y seguir desplazando"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "設定標記並繼續捲動"
-          }
-        },
-        "yue-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "设置标记并继续滚动"
-          }
         }
       }
     },
@@ -1421472,6 +1421482,36 @@
       "comment" : "Description of a Set Mark trigger that also stops scrolling",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Defineix una marca i atura el desplaçament"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nastavit značku a zastavit posouvání"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sæt mærke, og stop rulning"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Markierung setzen und Scrollen stoppen"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ορισμός σημαδιού και διακοπή κύλισης"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -1421508,36 +1421548,6 @@
             "value" : "Set Mark and stop scrolling"
           }
         },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Defineix una marca i atura el desplaçament"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nastavit značku a zastavit posouvání"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sæt mærke, og stop rulning"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Markierung setzen und Scrollen stoppen"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ορισμός σημαδιού και διακοπή κύλισης"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1421545,6 +1421555,12 @@
           }
         },
         "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Establecer marca y detener el desplazamiento"
+          }
+        },
+        "es-US" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Establecer marca y detener el desplazamiento"
@@ -1421700,6 +1421716,18 @@
             "value" : "Đặt dấu và dừng cuộn"
           }
         },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设置标记并停止滚动"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定標記並停止捲動"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1421710,24 +1421738,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "設定標記並停止捲動"
-          }
-        },
-        "es-US" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Establecer marca y detener el desplazamiento"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "設定標記並停止捲動"
-          }
-        },
-        "yue-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "设置标记并停止滚动"
           }
         }
       }
@@ -1422264,6 +1422274,36 @@
       "comment" : "Shown in the trigger list right after the action name “Set Mark”, so together they read “Set Mark and stop scrolling”. Translate so it reads naturally after the translated action name.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "i atura el desplaçament"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "a zastavit posouvání"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "og stop rulning"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "und Scrollen stoppen"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "και διακοπή κύλισης"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -1422300,36 +1422340,6 @@
             "value" : "and stop scrolling"
           }
         },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "i atura el desplaçament"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "a zastavit posouvání"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "og stop rulning"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "und Scrollen stoppen"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "και διακοπή κύλισης"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1422337,6 +1422347,12 @@
           }
         },
         "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "y detener el desplazamiento"
+          }
+        },
+        "es-US" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "y detener el desplazamiento"
@@ -1422492,6 +1422508,18 @@
             "value" : "và dừng cuộn"
           }
         },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "并停止滚动"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "並停止捲動"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1422502,24 +1422530,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "並停止捲動"
-          }
-        },
-        "es-US" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "y detener el desplazamiento"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "並停止捲動"
-          }
-        },
-        "yue-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "并停止滚动"
           }
         }
       }
@@ -1424112,6 +1424122,36 @@
       "comment" : "Description of an Open Password Manager trigger with no account selected",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obre el gestor de contrasenyes"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otevřít správce hesel"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Åbn adgangskodeadministrator"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passwort-Manager öffnen"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Άνοιγμα διαχείρισης συνθηματικών"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -1424148,36 +1424188,6 @@
             "value" : "Open Password Manager"
           }
         },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Obre el gestor de contrasenyes"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Otevřít správce hesel"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Åbn adgangskodeadministrator"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Passwort-Manager öffnen"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Άνοιγμα διαχείρισης συνθηματικών"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1424185,6 +1424195,12 @@
           }
         },
         "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir gestor de contraseñas"
+          }
+        },
+        "es-US" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Abrir gestor de contraseñas"
@@ -1424340,6 +1424356,18 @@
             "value" : "Mở Trình quản lý mật khẩu"
           }
         },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开密码管理器"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打開密碼管理器"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1424351,24 +1424379,6 @@
             "state" : "translated",
             "value" : "打開密碼管理器"
           }
-        },
-        "es-US" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abrir gestor de contraseñas"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "打開密碼管理器"
-          }
-        },
-        "yue-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "打开密码管理器"
-          }
         }
       }
     },
@@ -1424376,6 +1424386,36 @@
       "comment" : "Description of an Open Password Manager trigger. The placeholder is the account name to select.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obre el gestor de contrasenyes a «%@»"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otevřít správce hesel na „%@“"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Åbn adgangskodeadministrator til »%@«"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passwort-Manager für „%@“ öffnen"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Άνοιγμα διαχείρισης συνθηματικών στο «%@»"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -1424412,36 +1424452,6 @@
             "value" : "Open Password Manager to “%@”"
           }
         },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Obre el gestor de contrasenyes a «%@»"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Otevřít správce hesel na „%@“"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Åbn adgangskodeadministrator til »%@«"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Passwort-Manager für „%@“ öffnen"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Άνοιγμα διαχείρισης συνθηματικών στο «%@»"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1424449,6 +1424459,12 @@
           }
         },
         "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir gestor de contraseñas en “%@”"
+          }
+        },
+        "es-US" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Abrir gestor de contraseñas en “%@”"
@@ -1424604,6 +1424620,18 @@
             "value" : "Mở Trình quản lý mật khẩu đến “%@”"
           }
         },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开密码管理器并定位到“%@”"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打開密碼管理器並前往「%@」"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1424614,24 +1424642,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打開密碼管理器並前往「%@」"
-          }
-        },
-        "es-US" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abrir gestor de contraseñas en “%@”"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "打開密碼管理器並前往「%@」"
-          }
-        },
-        "yue-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "打开密码管理器并定位到“%@”"
           }
         }
       }
@@ -1425432,6 +1425442,36 @@
       "comment" : "Description of an Invoke Script Function trigger. The placeholder is the function call.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invoca la funció de script «%@»"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vyvolat funkci skriptu „%@“"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kald instruksfunktion »%@«"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skriptfunktion „%@“ aufrufen"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Κλήση συνάρτησης σκριπτ «%@»"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -1425468,36 +1425508,6 @@
             "value" : "Invoke Script Function “%@”"
           }
         },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Invoca la funció de script «%@»"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vyvolat funkci skriptu „%@“"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kald instruksfunktion »%@«"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Skriptfunktion „%@“ aufrufen"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Κλήση συνάρτησης σκριπτ «%@»"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1425505,6 +1425515,12 @@
           }
         },
         "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invocar función de script “%@”"
+          }
+        },
+        "es-US" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Invocar función de script “%@”"
@@ -1425660,6 +1425676,18 @@
             "value" : "Gọi hàm tập lệnh “%@”"
           }
         },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "调用脚本函数“%@”"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "呼叫腳本函式「%@」"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1425670,24 +1425698,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "呼叫腳本函式「%@」"
-          }
-        },
-        "es-US" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Invocar función de script “%@”"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "呼叫腳本函式「%@」"
-          }
-        },
-        "yue-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "调用脚本函数“%@”"
           }
         }
       }
@@ -1426224,6 +1426234,36 @@
       "comment" : "Description of an Enter Reader Mode browser trigger",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entra al mode de lectura"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přejít do režimu čtečky"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktiver læsetilstand"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lesemodus aktivieren"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Είσοδος σε προβολή ανάγνωσης"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -1426260,36 +1426300,6 @@
             "value" : "Enter Reader Mode"
           }
         },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Entra al mode de lectura"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Přejít do režimu čtečky"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aktiver læsetilstand"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lesemodus aktivieren"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Είσοδος σε προβολή ανάγνωσης"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1426297,6 +1426307,12 @@
           }
         },
         "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entrar en modo de lectura"
+          }
+        },
+        "es-US" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Entrar en modo de lectura"
@@ -1426452,6 +1426468,18 @@
             "value" : "Vào chế độ đọc"
           }
         },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "进入阅读模式"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "進入閱讀器模式"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1426462,24 +1426490,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "進入閱讀器模式"
-          }
-        },
-        "es-US" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Entrar en modo de lectura"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "進入閱讀器模式"
-          }
-        },
-        "yue-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "进入阅读模式"
           }
         }
       }
@@ -1426752,6 +1426762,36 @@
       "comment" : "Description of a Reload Page browser trigger",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Torna a carregar després d’un retard"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Znovu načíst po prodlevě"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indlæs igen efter forsinkelse"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach Verzögerung neu laden"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Επαναφόρτωση μετά από καθυστέρηση"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -1426788,36 +1426828,6 @@
             "value" : "Reload After Delay"
           }
         },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Torna a carregar després d’un retard"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Znovu načíst po prodlevě"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Indlæs igen efter forsinkelse"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nach Verzögerung neu laden"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Επαναφόρτωση μετά από καθυστέρηση"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1426825,6 +1426835,12 @@
           }
         },
         "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recargar tras un retraso"
+          }
+        },
+        "es-US" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recargar tras un retraso"
@@ -1426980,6 +1426996,18 @@
             "value" : "Tải lại sau độ trễ"
           }
         },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "延迟后重新加载"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "延遲後重新載入"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1426990,24 +1427018,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "延遲後重新載入"
-          }
-        },
-        "es-US" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recargar tras un retraso"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "延遲後重新載入"
-          }
-        },
-        "yue-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "延迟后重新加载"
           }
         }
       }
@@ -1427544,6 +1427554,36 @@
       "comment" : "Description of a Change Style trigger. The placeholder is the SGR codes.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Canvia l’estil «%@»"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Změnit styl „%@“"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skift typografi »%@«"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stil ändern: „%@“"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Αλλαγή στυλ «%@»"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -1427580,36 +1427620,6 @@
             "value" : "Change Style “%@”"
           }
         },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Canvia l’estil «%@»"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Změnit styl „%@“"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Skift typografi »%@«"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stil ändern: „%@“"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Αλλαγή στυλ «%@»"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1427617,6 +1427627,12 @@
           }
         },
         "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar estilo “%@”"
+          }
+        },
+        "es-US" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cambiar estilo “%@”"
@@ -1427772,6 +1427788,18 @@
             "value" : "Đổi kiểu “%@”"
           }
         },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更改样式“%@”"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "變更樣式「%@」"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1427782,24 +1427810,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "變更樣式「%@」"
-          }
-        },
-        "es-US" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cambiar estilo “%@”"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "變更樣式「%@」"
-          }
-        },
-        "yue-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "更改样式“%@”"
           }
         }
       }
@@ -1444968,6 +1444978,36 @@
       "comment" : "Description of a Run Command trigger. The placeholder is the command.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Executa l’ordre «%@»"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spustit příkaz „%@“"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kør kommando »%@«"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Befehl „%@“ ausführen"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Εκτέλεση εντολής «%@»"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -1445004,36 +1445044,6 @@
             "value" : "Run Command “%@”"
           }
         },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Executa l’ordre «%@»"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Spustit příkaz „%@“"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kør kommando »%@«"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Befehl „%@“ ausführen"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Εκτέλεση εντολής «%@»"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1445041,6 +1445051,12 @@
           }
         },
         "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ejecutar comando “%@”"
+          }
+        },
+        "es-US" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ejecutar comando “%@”"
@@ -1445196,6 +1445212,18 @@
             "value" : "Chạy lệnh “%@”"
           }
         },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "运行命令“%@”"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "執行指令「%@」"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1445206,24 +1445234,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "執行指令「%@」"
-          }
-        },
-        "es-US" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ejecutar comando “%@”"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "執行指令「%@」"
-          }
-        },
-        "yue-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "运行命令“%@”"
           }
         }
       }
@@ -1445760,6 +1445770,36 @@
       "comment" : "Description of a Send Text trigger. The placeholder is the text.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envia el text «%@»"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odeslat text „%@“"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send tekst »%@«"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text „%@“ senden"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Αποστολή κειμένου «%@»"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -1445796,36 +1445836,6 @@
             "value" : "Send text “%@”"
           }
         },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Envia el text «%@»"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Odeslat text „%@“"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Send tekst »%@«"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Text „%@“ senden"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Αποστολή κειμένου «%@»"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1445833,6 +1445843,12 @@
           }
         },
         "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviar texto “%@”"
+          }
+        },
+        "es-US" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enviar texto “%@”"
@@ -1445988,6 +1446004,18 @@
             "value" : "Gửi văn bản “%@”"
           }
         },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发送文本“%@”"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "傳送文字「%@」"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1445998,24 +1446026,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "傳送文字「%@」"
-          }
-        },
-        "es-US" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enviar texto “%@”"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "傳送文字「%@」"
-          }
-        },
-        "yue-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "发送文本“%@”"
           }
         }
       }
@@ -1446816,6 +1446826,36 @@
       "comment" : "Description of a Report Directory trigger. The placeholder is the directory.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Informa del directori com a «%@»"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nahlásit adresář jako „%@“"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rapporter mappe som »%@«"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verzeichnis als „%@“ melden"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Αναφορά καταλόγου ως «%@»"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -1446852,36 +1446892,6 @@
             "value" : "Report Directory as “%@”"
           }
         },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Informa del directori com a «%@»"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nahlásit adresář jako „%@“"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rapporter mappe som »%@«"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Verzeichnis als „%@“ melden"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Αναφορά καταλόγου ως «%@»"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1446889,6 +1446899,12 @@
           }
         },
         "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reportar directorio como “%@”"
+          }
+        },
+        "es-US" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reportar directorio como “%@”"
@@ -1447044,6 +1447060,18 @@
             "value" : "Báo cáo thư mục là “%@”"
           }
         },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将目录报告为“%@”"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將目錄回報為「%@」"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1447054,24 +1447082,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "將目錄回報為「%@」"
-          }
-        },
-        "es-US" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reportar directorio como “%@”"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "將目錄回報為「%@」"
-          }
-        },
-        "yue-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "将目录报告为“%@”"
           }
         }
       }
@@ -1447608,6 +1447618,36 @@
       "comment" : "Description of a Report User & Host trigger. The placeholder is user@host.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Informa de l’usuari i el host com a «%@»"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nahlásit uživatele a hostitele jako „%@“"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rapporter bruger og vært som »%@«"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Benutzer und Host als „%@“ melden"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Αναφορά χρήστη και υπολογιστή υπηρεσίας ως «%@»"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -1447644,36 +1447684,6 @@
             "value" : "Report User & Host as “%@”"
           }
         },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Informa de l’usuari i el host com a «%@»"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nahlásit uživatele a hostitele jako „%@“"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rapporter bruger og vært som »%@«"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Benutzer und Host als „%@“ melden"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Αναφορά χρήστη και υπολογιστή υπηρεσίας ως «%@»"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1447681,6 +1447691,12 @@
           }
         },
         "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reportar usuario y host como “%@”"
+          }
+        },
+        "es-US" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reportar usuario y host como “%@”"
@@ -1447836,6 +1447852,18 @@
             "value" : "Báo cáo người dùng & máy chủ là “%@”"
           }
         },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将用户与主机报告为“%@”"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將使用者與主機回報為「%@」"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1447846,24 +1447874,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "將使用者與主機回報為「%@」"
-          }
-        },
-        "es-US" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reportar usuario y host como “%@”"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "將使用者與主機回報為「%@」"
-          }
-        },
-        "yue-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "将用户与主机报告为“%@”"
           }
         }
       }
@@ -1448400,6 +1448410,36 @@
       "comment" : "Description of a Set Named Mark trigger. The placeholder is the mark name.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Defineix la marca amb nom «%@»"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nastavit pojmenovanou značku na „%@“"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sæt navngivet mærke til »%@«"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Benannte Markierung „%@“ setzen"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ορισμός επώνυμου σημαδιού σε «%@»"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -1448436,36 +1448476,6 @@
             "value" : "Set Named Mark to “%@”"
           }
         },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Defineix la marca amb nom «%@»"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nastavit pojmenovanou značku na „%@“"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sæt navngivet mærke til »%@«"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Benannte Markierung „%@“ setzen"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ορισμός επώνυμου σημαδιού σε «%@»"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1448473,6 +1448483,12 @@
           }
         },
         "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Establecer marca con nombre “%@”"
+          }
+        },
+        "es-US" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Establecer marca con nombre “%@”"
@@ -1448628,6 +1448644,18 @@
             "value" : "Đặt dấu có tên thành “%@”"
           }
         },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将命名标记设置为“%@”"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將具名標記設定為「%@」"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1448638,24 +1448666,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "將具名標記設定為「%@」"
-          }
-        },
-        "es-US" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Establecer marca con nombre “%@”"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "將具名標記設定為「%@」"
-          }
-        },
-        "yue-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "将命名标记设置为“%@”"
           }
         }
       }
@@ -1449192,6 +1449202,36 @@
       "comment" : "Description of a Set Profile Setting trigger with no setting chosen",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Defineix una opció del perfil"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Změnit nastavení profilu"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angiv profilindstilling"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profileinstellung festlegen"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ορισμός ρύθμισης προφίλ"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -1449228,36 +1449268,6 @@
             "value" : "Set Profile Setting"
           }
         },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Defineix una opció del perfil"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Změnit nastavení profilu"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Angiv profilindstilling"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Profileinstellung festlegen"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ορισμός ρύθμισης προφίλ"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1449265,6 +1449275,12 @@
           }
         },
         "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Establecer configuración del perfil"
+          }
+        },
+        "es-US" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Establecer configuración del perfil"
@@ -1449420,6 +1449436,18 @@
             "value" : "Đặt cài đặt hồ sơ"
           }
         },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设置配置文件设置"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定描述檔設定"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1449430,24 +1449458,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "設定描述檔設定"
-          }
-        },
-        "es-US" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Establecer configuración del perfil"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "設定描述檔設定"
-          }
-        },
-        "yue-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "设置配置文件设置"
           }
         }
       }
@@ -1450248,6 +1450258,36 @@
       "comment" : "Description of a Set Title trigger. The placeholder is the new title.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Defineix el títol a «%@»"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nastavit název na „%@“"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angiv titel til »%@«"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titel auf „%@“ festlegen"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ορισμός τίτλου σε «%@»"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -1450284,36 +1450324,6 @@
             "value" : "Set Title to “%@”"
           }
         },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Defineix el títol a «%@»"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nastavit název na „%@“"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Angiv titel til »%@«"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Titel auf „%@“ festlegen"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ορισμός τίτλου σε «%@»"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1450321,6 +1450331,12 @@
           }
         },
         "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Establecer título como “%@”"
+          }
+        },
+        "es-US" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Establecer título como “%@”"
@@ -1450476,6 +1450492,18 @@
             "value" : "Đặt tiêu đề thành “%@”"
           }
         },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将标题设置为“%@”"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將標題設定為「%@」"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1450486,24 +1450514,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "將標題設定為「%@」"
-          }
-        },
-        "es-US" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Establecer título como “%@”"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "將標題設定為「%@」"
-          }
-        },
-        "yue-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "将标题设置为“%@”"
           }
         }
       }
@@ -1451832,6 +1451842,36 @@
       "comment" : "Description of a Post Notification trigger. The placeholder is the message.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Publica la notificació «%@»"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zobrazit oznámení „%@“"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send notifikation »%@«"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Benachrichtigung „%@“ senden"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Εμφάνιση γνωστοποίησης «%@»"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -1451868,36 +1451908,6 @@
             "value" : "Post Notification “%@”"
           }
         },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Publica la notificació «%@»"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zobrazit oznámení „%@“"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Send notifikation »%@«"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Benachrichtigung „%@“ senden"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Εμφάνιση γνωστοποίησης «%@»"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1451905,6 +1451915,12 @@
           }
         },
         "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Publicar notificación “%@”"
+          }
+        },
+        "es-US" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Publicar notificación “%@”"
@@ -1452060,6 +1452076,18 @@
             "value" : "Đăng thông báo “%@”"
           }
         },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发送通知“%@”"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "發出通知「%@」"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1452070,24 +1452098,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "發出通知「%@」"
-          }
-        },
-        "es-US" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Publicar notificación “%@”"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "發出通知「%@」"
-          }
-        },
-        "yue-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "发送通知“%@”"
           }
         }
       }

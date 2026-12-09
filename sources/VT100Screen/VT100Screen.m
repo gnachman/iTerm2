@@ -1888,6 +1888,11 @@ ofCapturedOutput:(id<CapturedOutputReading>)capturedOutput
     if ([_state mergeFrom:_mutableState]) {
         _syncedContentChangeCount += 1;
     }
+    if (iTermCursorJumpTrace.active) {
+        [iTermCursorJumpTrace log:[NSString stringWithFormat:@"restoreState merged cursor=%@ visible=%@ tdb=%@",
+                                   VT100GridCoordDescription(_state.currentGrid.cursor), @(_state.cursorVisible),
+                                   self.temporaryDoubleBuffer ? @"yes" : @"no"]];
+    }
 
     // This is important during resizing since the search buffer has to be kept in lockstep with the readonly line buffer.
     [self updateSearchBuffer:YES];
@@ -1972,6 +1977,12 @@ ofCapturedOutput:(id<CapturedOutputReading>)capturedOutput
         const BOOL mutableStateLineBufferWasDirty = mutableState.linebuffer.dirty;
         if ([_state mergeFrom:mutableState]) {
             _syncedContentChangeCount += 1;
+        }
+        if (iTermCursorJumpTrace.active) {
+            [iTermCursorJumpTrace log:[NSString stringWithFormat:@"sync merged cursor=%@ visible=%@ tdb=%@ callers=%@",
+                                       VT100GridCoordDescription(_state.currentGrid.cursor), @(_state.cursorVisible),
+                                       self.temporaryDoubleBuffer ? @"yes" : @"no",
+                                       [iTermCursorJumpTrace returnAddresses]]];
         }
         mutableState.namedMarksDirty = NO;
 
