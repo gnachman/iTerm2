@@ -107,6 +107,12 @@
     return [super prepareForDragOperation:sender];
 }
 
+- (void)concludeDragOperation:(id<NSDraggingInfo>)sender {
+    // NSImageView would show the dropped image here, after the delegate has shown what it
+    // stored for it (fitted to the window, say). Its delegate shows what's dropped, so the
+    // picture is left as the delegate made it.
+}
+
 - (BOOL)hasFileURL:(id<NSDraggingInfo>)draggingInfo {
     return [[draggingInfo draggingPasteboard] canReadObjectForClasses:@[[NSURL class]]
                                                               options:@{ NSPasteboardURLReadingFileURLsOnlyKey: @YES }];

@@ -50,7 +50,7 @@ enum BindingFirstResponderTable {
         "copyModeShortcuts:": ["PseudoTerminal"],
         "copyWithControlSequences:": ["PTYTextView", "iTermComposerTextView"],
         "copyWithStyles:": ["PTYTextView", "iTermComposerTextView", "iTermPopupWindowController"],
-        "cut:": ["iTerm2SharedARC.MultiCursorTextView"],
+        "cut:": ["iTerm2SharedARC.MultiCursorTextView", "iTermImageWell"],
         "debugLogging:": ["iTermApplicationDelegate"],
         "decreaseHeight:": ["PseudoTerminal"],
         "decreaseWidth:": ["PseudoTerminal"],
@@ -129,7 +129,7 @@ enum BindingFirstResponderTable {
         // P33_ are a discriminator Swift derives from the source file's name,
         // so renaming or moving that file changes this key: run
         // BindingTests.testFirstResponderActions and paste the line it prints.
-        "paste:": ["PTYSession", "PTYTextView", "_TtC15iTerm2SharedARCP33_5FD130FCA7F3F33D6B2DD84C2E73CFF019SessionNoteTextView", "iTerm2SharedARC.ChatInputTextView", "iTerm2SharedARC.MultiCursorTextView", "iTermComposerManager", "iTermComposerTextView", "iTermMinimalComposerViewController", "iTermPopupWindowController", "iTermUnformattedTextView"],
+        "paste:": ["PTYSession", "PTYTextView", "_TtC15iTerm2SharedARCP33_5FD130FCA7F3F33D6B2DD84C2E73CFF019SessionNoteTextView", "iTerm2SharedARC.ChatInputTextView", "iTerm2SharedARC.MultiCursorTextView", "iTermComposerManager", "iTermComposerTextView", "iTermImageWell", "iTermMinimalComposerViewController", "iTermPopupWindowController", "iTermUnformattedTextView"],
         "pasteBase64Encoded:": ["PTYTextView"],
         "pasteOptions:": ["PTYSession", "PTYTextView", "iTermBrowserViewController", "iTermStatusBarLargeComposerViewController"],
         "pasteSelection:": ["PTYTextView"],

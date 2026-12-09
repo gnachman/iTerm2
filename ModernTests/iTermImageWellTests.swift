@@ -35,9 +35,14 @@ final class iTermImageWellTests: XCTestCase {
 
     private final class Spy: NSObject, iTermImageWellDelegate {
         var dropped = [String]()
+        /// What the delegate shows for a drop, as the Settings windows show the image fitted.
+        var shows: NSImage?
         func imageWellDidClick(_ imageWell: iTermImageWell) {}
         func imageWellDidPerformDropOperation(_ imageWell: iTermImageWell, filename: String) {
             dropped.append(filename)
+            if let shows {
+                imageWell.image = shows
+            }
         }
     }
 
@@ -52,12 +57,18 @@ final class iTermImageWellTests: XCTestCase {
         try? FileManager.default.removeItem(at: directory)
     }
 
+    /// Drops a file as AppKit does: performs the drop, then concludes it.
     private func drop(_ url: URL, on well: iTermImageWell) -> Bool {
         let pasteboard = NSPasteboard(name: NSPasteboard.Name("iTermImageWellTests.\(UUID().uuidString)"))
         defer { pasteboard.releaseGlobally() }
         pasteboard.clearContents()
         pasteboard.writeObjects([url as NSURL])
-        return well.performDragOperation(FakeDrop(pasteboard))
+        let drop = FakeDrop(pasteboard)
+        guard well.performDragOperation(drop) else {
+            return false
+        }
+        well.concludeDragOperation(drop)
+        return true
     }
 
     private func makeImage() throws -> URL {
@@ -81,6 +92,18 @@ final class iTermImageWellTests: XCTestCase {
         let url = try makeImage()
         XCTAssertTrue(drop(url, on: well))
         XCTAssertEqual(spy.dropped, [url.path])
+    }
+
+    /// The picture is what the delegate shows for the drop, not the dropped image as it is.
+    func testTheDelegateDecidesWhatADropShows() throws {
+        let well = iTermImageWell()
+        well.isEditable = true
+        let spy = Spy()
+        let shown = NSImage(size: NSSize(width: 1, height: 1))
+        spy.shows = shown
+        well.delegate = spy
+        XCTAssertTrue(drop(try makeImage(), on: well))
+        XCTAssertTrue(well.image === shown)
     }
 
     func testDroppingAFolderTellsTheDelegate() {
@@ -125,6 +148,13 @@ final class iTermImageWellTests: XCTestCase {
             let item = NSMenuItem(title: action, action: selector, keyEquivalent: "")
             XCTAssertFalse(well.validateMenuItem(item), action)
         }
+    }
+
+    /// The new Settings window's custom icon well takes drops, as its help says.
+    func testProfileIconChooserTakesDrops() {
+        let chooser = ProfileIconChooser(context: FakeSettingsConditionContext())
+        XCTAssertTrue(chooser.imageWell.isEditable)
+        XCTAssertTrue(chooser.imageWell.registeredDraggedTypes.contains(.fileURL))
     }
 
     /// The new Settings window's background image preview takes drops, as the classic window's

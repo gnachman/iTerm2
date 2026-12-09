@@ -380,6 +380,10 @@ final class ProfileIconChooser: NSView, SettingsFormCustomView, iTermImageWellDe
         popup.action = #selector(choose(_:))
         well.translatesAutoresizingMaskIntoConstraints = false
         well.delegate = self
+        // Takes a dropped image (made in code, it's never awoken from a nib, where it registers
+        // for drops). It shows what's loaded for the drop, not the image as dropped.
+        well.isEditable = true
+        well.registerForDraggedTypes(well.registeredDraggedTypes + [.fileURL])
         well.imageScaling = .scaleProportionallyUpOrDown
         well.setAccessibilityLabel(String(localized: "Settings.Profiles.General.CustomIcon",
                                           defaultValue: "Custom icon",
@@ -495,6 +499,9 @@ final class ProfileIconChooser: NSView, SettingsFormCustomView, iTermImageWellDe
     func imageWellDidPerformDropOperation(_ imageWell: iTermImageWell, filename: String) {
         load(filename)
     }
+
+    /// Test hook: the well.
+    var imageWell: iTermImageWell { well }
 }
 
 // MARK: - URL schemes
