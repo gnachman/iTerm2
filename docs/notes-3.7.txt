@@ -1083,3 +1083,8 @@ Bug Fixes:
   wrapped instead, and erasing, inserting,
   deleting and cursor reports acted on the wrong
   column. They now behave as in xterm.
+- After iTerm2 briefly showed a message such as
+  “Copied” in the middle of the screen, an
+  invisible window stayed behind. Coming back to
+  iTerm2 could then switch to the Space where
+  the message had appeared. Fixed.
