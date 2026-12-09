@@ -1189,3 +1189,7 @@ Bug Fixes:
   protection. Erasing then left spaces instead
   of empty cells, so copied text could end with
   extra spaces.
+- When a program asked for the colors of text
+  on the screen (XTREPORTSGR) or the current
+  colors (DECRQSS), a bright background color
+  was reported with the wrong code.

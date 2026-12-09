@@ -4058,7 +4058,7 @@ static BOOL VT100TokenIsTmux(VT100Token *token) {
             if (graphicRendition.bgColorCode < 8) {
                 [result addObject:[NSString stringWithFormat:@"%@", @(graphicRendition.bgColorCode + 40)]];
             } else if (graphicRendition.bgColorCode < 16) {
-                [result addObject:[NSString stringWithFormat:@"%@", @(graphicRendition.bgColorCode + 100)]];
+                [result addObject:[NSString stringWithFormat:@"%@", @(graphicRendition.bgColorCode - 8 + 100)]];
             } else {
                 [result addObject:[NSString stringWithFormat:@"48:5:%@", @(graphicRendition.bgColorCode)]];
             }
