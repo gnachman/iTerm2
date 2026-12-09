@@ -413,8 +413,6 @@ struct SettingsFormRenderer {
         return (clamped, !text.isEmpty && (ignored || number > range.upperBound))
     }
 
-    /// A decimal number as a field shows it and sliderValue(in:) reads it: digits and a decimal
-    /// point, never an exponent or grouping, with up to six decimal places.
     /// A setting's default value, if it has one.
     static func defaultValue(of setting: SettingReference) -> Any? {
         switch setting.scope {
@@ -441,6 +439,8 @@ struct SettingsFormRenderer {
         return nil
     }
 
+    /// A decimal number as a field shows it and sliderValue(in:) reads it: digits and a decimal
+    /// point, never an exponent or grouping, with up to six decimal places.
     static func decimalText(_ value: Double) -> String {
         decimalFormatter.string(from: NSNumber(value: value)) ?? String(value)
     }

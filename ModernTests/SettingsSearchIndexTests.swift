@@ -163,10 +163,6 @@ final class SettingsSearchIndexTests: XCTestCase {
         "Prompt Before Closing 2": "Browser profiles have a menu of their own with only Never and Always",
     ]
 
-    /// Every classic document has a new one for the same setting (or, for a document with no
-    /// setting, the same name), for the same types of profile, with every word that finds it.
-    /// The new window's names may differ (it names some settings better); the classic names'
-    /// words are then among the new one's keywords.
     /// The installed bell sounds, once the Sounds folders have been scanned (both windows' bell
     /// sound menus, and so their search words, have them only then).
     private func waitForInstalledSounds() {
@@ -186,6 +182,10 @@ final class SettingsSearchIndexTests: XCTestCase {
         XCTAssertTrue(results.contains { $0.bindingIdentifier == "terminal.bellSound" }, "\(name): \(results)")
     }
 
+    /// Every classic document has a new one for the same setting (or, for a document with no
+    /// setting, the same name), for the same types of profile, with every word that finds it.
+    /// The new window's names may differ (it names some settings better); the classic names'
+    /// words are then among the new one's keywords.
     func testNewDocumentsFindWhatTheClassicOnesFind() {
         // Both windows have the same words for the bell sound however far the scan has got;
         // with it done, there are more of them to compare.

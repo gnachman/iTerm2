@@ -898,8 +898,9 @@ exist before the first conversion.
   profiles.general. The content controller has no profile list (showsProfileList false; the
   list's view is never loaded) and edits the guid given to edit(profileGuid:selectGeneral:).
   Its own selection and frame defaults; title is the classic panel's (same string key, so its
-  translations). Search is EditSessionSettingsSearch: the classic index's results under
-  Profiles, minus Profiles › General's, with the "profiles" level dropped. The router makes it
+  translations). Search was EditSessionSettingsSearch, filtering the classic index; superseded
+  (2026-12-09, see the 2026-12-08 search decision): it's PagesSettingsSearch(editingSession:
+  true) over Edit Session's own tree. The router makes it
   on the first editSessionProfile with the new window in use, discards it when it closes (as
   the classic panel's instance is), and opens the classic Edit Session panel from its
   placeholders and search results (with the session's tmux flag and scope) and closes it then.
