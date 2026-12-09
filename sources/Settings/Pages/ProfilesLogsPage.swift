@@ -53,7 +53,7 @@ final class ProfilesLogsPage: SettingsPage {
                             .item(verbatim: "asciinema", tag: Int(iTermLoggingStyle.asciicast.rawValue)),
                          ])
                          .searchKeywords([
-                             LocalizedStringResource("Settings.Search.Session.LogPlainText", defaultValue: "Log plain text, ignoring control sequences", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
+                             LocalizedStringResource("Settings.Search.Session.LogPlainText", defaultValue: "Log plain text, ignoring control sequences", comment: "One of the choices for “Log format” (Settings › Profiles › Logs), so that Settings search finds the setting by it. Not shown."),
                          ])),
                     .row(LocalizedStringResource("Settings.Profiles.Session.LogFolder",
                                                  defaultValue: "Folder:",

@@ -195,7 +195,7 @@ final class KeysSystemPage: SettingsPage {
                              .popup(.keyboardLocale, .lazy(rebuildOn: [Self.inputSourcesChanged],
                                                            build: { _ in Self.keyboardLayouts() }))
                                  .searchKeywords([
-                                     LocalizedStringResource("Settings.Search.Keys.KeyboardLocale", defaultValue: "Keyboard locale", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
+                                     LocalizedStringResource("Settings.Search.Keys.KeyboardLocale", defaultValue: "Keyboard locale", comment: "Other words for “Keyboard layout” (Settings › Keys › System) that find it in Settings search. Not shown."),
                                  ])),
                         .checkbox(LocalizedStringResource("Settings.Keys.System.OncePerSession",
                                                           defaultValue: "Only force once per session when it first receives keyboard focus",

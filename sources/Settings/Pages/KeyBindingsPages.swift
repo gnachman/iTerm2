@@ -47,7 +47,7 @@ final class ProfilesKeyBindingsPage: SettingsPage {
                         }
                     }
                 }
-                .displayName(LocalizedStringResource("Settings.Search.Keys.ProfileKeyBindings", defaultValue: "Profile key bindings", comment: "Name of a setting or control in Settings search results, from what the classic Settings window called it."))
+                .displayName(LocalizedStringResource("Settings.Search.Keys.ProfileKeyBindings", defaultValue: "Profile key bindings", comment: "Name of a result in Settings search: the list of a profile’s key bindings (Settings › Profiles › Key Bindings)."))
                 .searchKeywords(verbatim: ["mapping", "shortcuts", "touch bar", "preset", "xterm", "natural", "terminal.app compatibility", "numeric keypad"])
                 .fillsHeight(minimum: 320),
             ]),
@@ -268,18 +268,18 @@ final class KeysKeyBindingsPage: SettingsPage {
                         controller.placeholderView = placeholder
                     }
                 }
-                .searchDocument(LocalizedStringResource("Settings.Search.Keys.GlobalKeyBindings", defaultValue: "Global key bindings", comment: "Name of a setting or control in Settings search results, from what the classic Settings window called it."),
+                .searchDocument(LocalizedStringResource("Settings.Search.Keys.GlobalKeyBindings", defaultValue: "Global key bindings", comment: "Name of a result in Settings search: the list of global key bindings (Settings › Keys › Key Bindings)."),
                     verbatimKeywords: ["mapping", "shortcuts", "touch bar", "preset", "xterm", "natural", "terminal.app compatibility", "numeric keypad"])
-                .searchDocument(LocalizedStringResource("Settings.Search.Keys.AddTouchBarItem", defaultValue: "Add touch bar item", comment: "Name of a setting or control in Settings search results, from what the classic Settings window called it."),
+                .searchDocument(LocalizedStringResource("Settings.Search.Keys.AddTouchBarItem", defaultValue: "Add touch bar item", comment: "Name of a result in Settings search: the button that adds a touch bar item to the global key bindings (Settings › Keys › Key Bindings)."),
                     identifier: "keys.keyBindings.addTouchBarItem")
-                .searchDocument(LocalizedStringResource("Settings.Search.Keys.KeyBindingPresets", defaultValue: "Key binding presets", comment: "Name of a setting or control in Settings search results, from what the classic Settings window called it."),
+                .searchDocument(LocalizedStringResource("Settings.Search.Keys.KeyBindingPresets", defaultValue: "Key binding presets", comment: "Name of a result in Settings search: the menu of key binding presets (Settings › Keys › Key Bindings)."),
                     identifier: "keys.keyBindings.presets")
-                .searchDocument(LocalizedStringResource("Settings.Search.Keys.TouchBarMitigations", defaultValue: "Touch bar mitigations", comment: "Name of a setting or control in Settings search results, from what the classic Settings window called it."),
+                .searchDocument(LocalizedStringResource("Settings.Search.Keys.TouchBarMitigations", defaultValue: "Touch bar mitigations", comment: "Name of a result in Settings search: what happens when the touch bar’s esc key is pressed: a sound, haptic feedback, or an indicator (Settings › Keys › Key Bindings)."),
                     identifier: "keys.keyBindings.touchBarMitigations",
                     keywords: [
-                        LocalizedStringResource("Settings.Search.Keys.HapticEsc", defaultValue: "Haptic feedback for esc key", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
-                        LocalizedStringResource("Settings.Search.Keys.ClickEsc", defaultValue: "Key click sound for esc key", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
-                        LocalizedStringResource("Settings.Search.Keys.VisualEsc", defaultValue: "Visual indicator for esc key", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
+                        LocalizedStringResource("Settings.Search.Keys.HapticEsc", defaultValue: "Haptic feedback for esc key", comment: "One of the touch bar mitigations (Settings › Keys › Key Bindings), so that Settings search finds them by it. Not shown."),
+                        LocalizedStringResource("Settings.Search.Keys.ClickEsc", defaultValue: "Key click sound for esc key", comment: "One of the touch bar mitigations (Settings › Keys › Key Bindings), so that Settings search finds them by it. Not shown."),
+                        LocalizedStringResource("Settings.Search.Keys.VisualEsc", defaultValue: "Visual indicator for esc key", comment: "One of the touch bar mitigations (Settings › Keys › Key Bindings), so that Settings search finds them by it. Not shown."),
                     ])
                 .fillsHeight(minimum: 320),
             ]),

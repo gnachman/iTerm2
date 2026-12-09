@@ -30,7 +30,7 @@ final class ProfilesAutomaticSwitchingPage: SettingsPage {
                 AutomaticSwitchingRulesEditor(context: context)
             }
             .searchKeywords([
-                LocalizedStringResource("Settings.Search.AutomaticSwitching.Rules", defaultValue: "Automatic profile switching rules", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
+                LocalizedStringResource("Settings.Search.AutomaticSwitching.Rules", defaultValue: "Automatic profile switching rules", comment: "Other words for “Rules” (Settings › Profiles › Automatic Switching) that find it in Settings search. Not shown."),
             ])
             // A session's own profile isn't one to switch to.
             .enabled(when: !.editingCurrentSession)

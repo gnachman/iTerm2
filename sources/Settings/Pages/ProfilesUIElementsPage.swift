@@ -171,7 +171,7 @@ final class ProfilesUIElementsPage: SettingsPage {
                                   tag: Int(iTermTimestampsMode.adjacent.rawValue)),
                          ])
                          .searchKeywords([
-                             LocalizedStringResource("Settings.Search.Session.TimestampsHover", defaultValue: "Over contents when mouse hovers over scrollbar", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
+                             LocalizedStringResource("Settings.Search.Session.TimestampsHover", defaultValue: "Over contents when mouse hovers over scrollbar", comment: "One of the choices for “Style” (Settings › Profiles › UI Elements › Timestamps), so that Settings search finds the setting by it. Not shown."),
                          ]))
                     .independent(),
                 ]),

@@ -142,7 +142,7 @@ final class ProfilesBackgroundPage: SettingsPage {
                                          comment: "Label for how many seconds each image in a folder of background images is shown"),
                  .textField(.backgroundImageFolderInterval, range: minimumInterval...Int(Int32.max))
                      .searchKeywords([
-                         LocalizedStringResource("Settings.Search.Background.FolderInterval", defaultValue: "Background image folder interval", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
+                         LocalizedStringResource("Settings.Search.Background.FolderInterval", defaultValue: "Background image folder interval", comment: "Other words for “Rotation interval” (Settings › Profiles › Background) that find it in Settings search. Not shown."),
                      ]))
                 .visible(when: folder),
             .row(LocalizedStringResource("Settings.Profiles.Window.ScalingMode",
@@ -172,7 +172,7 @@ final class ProfilesBackgroundPage: SettingsPage {
                                          comment: "Label for a slider from the background color to the background image"),
                  .slider(.blend, range: 0...1)
                      .searchKeywords([
-                         LocalizedStringResource("Settings.Search.Background.BlendingToolTip", defaultValue: "How much of the background image is visible through the background color.", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
+                         LocalizedStringResource("Settings.Search.Background.BlendingToolTip", defaultValue: "How much of the background image is visible through the background color.", comment: "A description of “Blending” (Settings › Profiles › Background) that finds it in Settings search. Not shown."),
                      ])
                     .sliderLabels(LocalizedStringResource("Settings.Profiles.Window.SliderBackgroundColor", defaultValue: "Background Color", comment: "Left end of the background image blending slider: only the background color shows"),
                                   LocalizedStringResource("Settings.Profiles.Window.SliderImage", defaultValue: "Image", comment: "Right end of the background image blending slider: only the image shows")))

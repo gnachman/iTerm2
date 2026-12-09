@@ -169,14 +169,14 @@ final class ProfilesTerminalPage: SettingsPage {
                                               comment: "Checkbox: apps may print"),
                       .disablePrinting, inverted: true)
                 .searchKeywords([
-                    LocalizedStringResource("Settings.Search.Terminal.DisablePrinting", defaultValue: "Disable session-initiated printing", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
+                    LocalizedStringResource("Settings.Search.Terminal.DisablePrinting", defaultValue: "Disable session-initiated printing", comment: "Other words for “Sessions may initiate printing” (Settings › Profiles › Terminal), said the other way around, that find it in Settings search. Not shown."),
                 ]),
             .checkbox(LocalizedStringResource("Settings.Profiles.Terminal.AllowAlternateScreen",
                                               defaultValue: "Sessions may save and restore the alternate screen",
                                               comment: "Checkbox: full-screen apps use a separate screen instead of sharing the screen with the shell"),
                       .disableSmcupRmcup, inverted: true)
                 .searchKeywords([
-                    LocalizedStringResource("Settings.Search.Terminal.DisableAlternateScreen", defaultValue: "Disable save/restore alternate screen", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
+                    LocalizedStringResource("Settings.Search.Terminal.DisableAlternateScreen", defaultValue: "Disable save/restore alternate screen", comment: "Other words for “Sessions may save and restore the alternate screen” (Settings › Profiles › Terminal), said the other way around, that find it in Settings search. Not shown."),
                 ]),
             .checkbox(LocalizedStringResource("Settings.Profiles.Terminal.AllowWindowResizing",
                                               defaultValue: "A session may cause the window to resize",
@@ -214,7 +214,7 @@ final class ProfilesTerminalPage: SettingsPage {
                      BellSoundPopUp(context: context)
                  }
                  .searchKeywords([
-                     LocalizedStringResource("Settings.Search.Terminal.SystemAlertSound", defaultValue: "System Alert Sound", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
+                     LocalizedStringResource("Settings.Search.Terminal.SystemAlertSound", defaultValue: "System Alert Sound", comment: "One of the choices for “Bell sound” (Settings › Profiles › Terminal), so that Settings search finds the setting by it. Not shown."),
                  ]))
                 .enabled(when: !.setting(.silenceBell, .isOn)),
             .checkbox(LocalizedStringResource("Settings.Profiles.Terminal.FlashVisualBell",
@@ -229,7 +229,7 @@ final class ProfilesTerminalPage: SettingsPage {
                                               defaultValue: "Notification Center alerts",
                                               comment: "Checkbox: sessions post alerts to Notification Center"),
                       .bmGrowl)
-                .searchDocument(LocalizedStringResource("Settings.Search.Terminal.FilterAlerts", defaultValue: "Filter alerts", comment: "Name of a setting or control in Settings search results, from what the classic Settings window called it."), identifier: "terminal.filterAlerts", verbatimKeywords: ["idle", "session ended", "new output"])
+                .searchDocument(LocalizedStringResource("Settings.Search.Terminal.FilterAlerts", defaultValue: "Filter alerts", comment: "Name of a result in Settings search: which Notification Center alerts a session sends (Settings › Profiles › Terminal)."), identifier: "terminal.filterAlerts", verbatimKeywords: ["idle", "session ended", "new output"])
                 .inlineRefinement(
                     .popover(LocalizedStringResource("Settings.Profiles.Terminal.FilterAlerts",
                                                      defaultValue: "Filter Alerts…",

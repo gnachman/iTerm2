@@ -372,7 +372,7 @@ final class ProfilesColorsPage: SettingsPage {
                  .custom(id: "colors.presets") { context in
                      ColorPresetsButton(context: context)
                  }
-                 .searchDocument(LocalizedStringResource("Settings.Search.Colors.ColorPresets", defaultValue: "Color presets", comment: "Name of a setting or control in Settings search results, from what the classic Settings window called it."))),
+                 .searchDocument(LocalizedStringResource("Settings.Search.Colors.ColorPresets", defaultValue: "Color presets", comment: "Name of a result in Settings search: the menu of color presets (Settings › Profiles › Colors)."))),
             .buttons([
                 command(LocalizedStringResource("Settings.Profiles.Colors.ImportPresets",
                                                 defaultValue: "Import…",

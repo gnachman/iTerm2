@@ -343,7 +343,7 @@ enum TmuxIntegrationSettings {
                                              comment: "Label of the number of seconds a tmux pane may fall behind before it's paused"),
                      .textField(.tmuxPauseModeAgeLimit, range: 0...Int(Int32.max))
                          .searchKeywords([
-                             LocalizedStringResource("Settings.Search.Tmux.PauseAge", defaultValue: "Pause a tmux pane if it would take more than this many seconds to catch up.", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
+                             LocalizedStringResource("Settings.Search.Tmux.PauseAge", defaultValue: "Pause a tmux pane if it would take more than this many seconds to catch up.", comment: "A description of “Pause a pane if catching up would take longer than” (Settings › General › tmux) that finds it in Settings search. Not shown."),
                          ])),
                 .checkbox(LocalizedStringResource("Settings.General.Tmux.WarnBeforePausing",
                                                   defaultValue: "Warn before pausing",

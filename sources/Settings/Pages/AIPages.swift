@@ -208,7 +208,7 @@ final class AIPromptsPage: SettingsPage {
                     return editor
                 }
                 .searchKeywords([
-                    LocalizedStringResource("Settings.Search.AI.EngageMenuItem", defaultValue: "Edit > Engage Artificial Intelligence", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
+                    LocalizedStringResource("Settings.Search.AI.EngageMenuItem", defaultValue: "Edit > Engage Artificial Intelligence", comment: "A menu item that uses the AI prompts (Settings › AI › Prompts), so that Settings search finds them by it. Translate “Edit” and “Engage Artificial Intelligence” as the Edit menu and that item are named. Not shown."),
                 ])
                 .enabled(when: .state(AIPluginStatus.aiAllowed))
                 .fillsHeight(minimum: 240),
@@ -526,7 +526,7 @@ final class AIGeneralPage: SettingsPage {
                 // Named for the classic window's key, which the warning about a missing plugin
                 // reveals.
                 .custom(id: kPhonyPreferenceKeyInstallAIPlugin) { _ in AIPluginStatusView() }
-                    .searchDocument(LocalizedStringResource("Settings.Search.AI.InstallPlugin", defaultValue: "Install AI Plugin", comment: "Name of a setting or control in Settings search results, from what the classic Settings window called it.")),
+                    .searchDocument(LocalizedStringResource("Settings.Search.AI.InstallPlugin", defaultValue: "Install AI Plugin", comment: "Name of a result in Settings search: the AI plugin’s status, where it can be installed (Settings › AI › General).")),
             ]),
             .section(LocalizedStringResource("Settings.AI.General.Consent",
                                              defaultValue: "Consent",
@@ -582,7 +582,7 @@ final class AIGeneralPage: SettingsPage {
                     })
                     .edits(Self.modelSettings)
                     .searchKeywords([
-                        LocalizedStringResource("Settings.Search.AI.DefaultModel", defaultValue: "Default model for new AI chats", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
+                        LocalizedStringResource("Settings.Search.AI.DefaultModel", defaultValue: "Default model for new AI chats", comment: "Other words for “AI Model” (Settings › AI › General) that find it in Settings search. Not shown."),
                     ])
                     .searchKeywords(verbatim: ["AI default provider", "AI manual model default"]),
                     .button(LocalizedStringResource("Settings.AI.General.ManageModels",
@@ -645,7 +645,7 @@ final class AIGeneralPage: SettingsPage {
                             NotificationCenter.default.post(name: AIModelSettings.didChange, object: nil)
                         }
                     }
-                    .searchDocument(LocalizedStringResource("Settings.Search.AI.ManageAPIKeys", defaultValue: "Manage AI API Keys", comment: "Name of a setting or control in Settings search results, from what the classic Settings window called it."),
+                    .searchDocument(LocalizedStringResource("Settings.Search.AI.ManageAPIKeys", defaultValue: "Manage AI API Keys", comment: "Name of a result in Settings search: the button that manages the API keys of AI providers (Settings › AI › General)."),
                         verbatimKeywords: ["OpenAI Anthropic Gemini DeepSeek API keys"])
                     .enabled(when: allowed),
                 ]),

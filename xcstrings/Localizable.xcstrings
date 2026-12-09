@@ -1451011,7 +1451011,7 @@
       }
     },
     "Settings.Search.AI.DefaultModel" : {
-      "comment" : "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown.",
+      "comment" : "Other words for “AI Model” (Settings › AI › General) that find it in Settings search. Not shown.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
@@ -1451275,7 +1451275,7 @@
       }
     },
     "Settings.Search.AI.EngageMenuItem" : {
-      "comment" : "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown.",
+      "comment" : "A menu item that uses the AI prompts (Settings › AI › Prompts), so that Settings search finds them by it. Translate “Edit” and “Engage Artificial Intelligence” as the Edit menu and that item are named. Not shown.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
@@ -1451539,7 +1451539,7 @@
       }
     },
     "Settings.Search.AI.InstallPlugin" : {
-      "comment" : "Name of a setting or control in Settings search results, from what the classic Settings window called it.",
+      "comment" : "Name of a result in Settings search: the AI plugin’s status, where it can be installed (Settings › AI › General).",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
@@ -1451803,7 +1451803,7 @@
       }
     },
     "Settings.Search.AI.ManageAPIKeys" : {
-      "comment" : "Name of a setting or control in Settings search results, from what the classic Settings window called it.",
+      "comment" : "Name of a result in Settings search: the button that manages the API keys of AI providers (Settings › AI › General).",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
@@ -1452067,7 +1452067,7 @@
       }
     },
     "Settings.Search.AutomaticSwitching.Rules" : {
-      "comment" : "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown.",
+      "comment" : "Other words for “Rules” (Settings › Profiles › Automatic Switching) that find it in Settings search. Not shown.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
@@ -1452331,7 +1452331,7 @@
       }
     },
     "Settings.Search.Background.BlendingToolTip" : {
-      "comment" : "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown.",
+      "comment" : "A description of “Blending” (Settings › Profiles › Background) that finds it in Settings search. Not shown.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
@@ -1452595,7 +1452595,7 @@
       }
     },
     "Settings.Search.Background.FolderInterval" : {
-      "comment" : "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown.",
+      "comment" : "Other words for “Rotation interval” (Settings › Profiles › Background) that find it in Settings search. Not shown.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
@@ -1452859,7 +1452859,7 @@
       }
     },
     "Settings.Search.Colors.ColorPresets" : {
-      "comment" : "Name of a setting or control in Settings search results, from what the classic Settings window called it.",
+      "comment" : "Name of a result in Settings search: the menu of color presets (Settings › Profiles › Colors).",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
@@ -1453123,7 +1453123,7 @@
       }
     },
     "Settings.Search.General.AdvancedGPU" : {
-      "comment" : "Name of a setting or control in Settings search results, from what the classic Settings window called it.",
+      "comment" : "Name of a result in Settings search: the GPU renderer’s settings under “GPU rendering” (Settings › General › Performance).",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
@@ -1453387,7 +1453387,7 @@
       }
     },
     "Settings.Search.General.InstantReplayMemory" : {
-      "comment" : "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown.",
+      "comment" : "Other words for “Instant Replay memory per session” (Settings › General › Performance) that find it in Settings search. Not shown.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
@@ -1453651,7 +1453651,7 @@
       }
     },
     "Settings.Search.General.ScriptingPermissions" : {
-      "comment" : "Name of a setting or control in Settings search results, from what the classic Settings window called it.",
+      "comment" : "Name of a result in Settings search: the list of what scripts and remote hosts may do (Settings › General › Scripting).",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
@@ -1453915,7 +1453915,7 @@
       }
     },
     "Settings.Search.General.ScriptingPermissionsSSH" : {
-      "comment" : "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown.",
+      "comment" : "A word that finds “Permissions for scripts and remote hosts” (Settings › General › Scripting) in Settings search: ssh, the name of a program, usually left as is. Not shown.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
@@ -1454179,7 +1454179,7 @@
       }
     },
     "Settings.Search.General.SessionsProcessingOutput" : {
-      "comment" : "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown.",
+      "comment" : "Other words for “Maximum number of CPU cores to use” (Settings › General › Performance) that find it in Settings search. Not shown.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
@@ -1454443,7 +1454443,7 @@
       }
     },
     "Settings.Search.Keys.AddTouchBarItem" : {
-      "comment" : "Name of a setting or control in Settings search results, from what the classic Settings window called it.",
+      "comment" : "Name of a result in Settings search: the button that adds a touch bar item to the global key bindings (Settings › Keys › Key Bindings).",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
@@ -1454707,7 +1454707,7 @@
       }
     },
     "Settings.Search.Keys.ClickEsc" : {
-      "comment" : "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown.",
+      "comment" : "One of the touch bar mitigations (Settings › Keys › Key Bindings), so that Settings search finds them by it. Not shown.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
@@ -1454971,7 +1454971,7 @@
       }
     },
     "Settings.Search.Keys.GlobalKeyBindings" : {
-      "comment" : "Name of a setting or control in Settings search results, from what the classic Settings window called it.",
+      "comment" : "Name of a result in Settings search: the list of global key bindings (Settings › Keys › Key Bindings).",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
@@ -1455235,7 +1455235,7 @@
       }
     },
     "Settings.Search.Keys.HapticEsc" : {
-      "comment" : "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown.",
+      "comment" : "One of the touch bar mitigations (Settings › Keys › Key Bindings), so that Settings search finds them by it. Not shown.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
@@ -1455499,7 +1455499,7 @@
       }
     },
     "Settings.Search.Keys.KeyBindingPresets" : {
-      "comment" : "Name of a setting or control in Settings search results, from what the classic Settings window called it.",
+      "comment" : "Name of a result in Settings search: the menu of key binding presets (Settings › Keys › Key Bindings).",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
@@ -1455763,7 +1455763,7 @@
       }
     },
     "Settings.Search.Keys.KeyboardLocale" : {
-      "comment" : "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown.",
+      "comment" : "Other words for “Keyboard layout” (Settings › Keys › System) that find it in Settings search. Not shown.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
@@ -1456027,7 +1456027,7 @@
       }
     },
     "Settings.Search.Keys.ProfileKeyBindings" : {
-      "comment" : "Name of a setting or control in Settings search results, from what the classic Settings window called it.",
+      "comment" : "Name of a result in Settings search: the list of a profile’s key bindings (Settings › Profiles › Key Bindings).",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
@@ -1456291,7 +1456291,7 @@
       }
     },
     "Settings.Search.Keys.TouchBarMitigations" : {
-      "comment" : "Name of a setting or control in Settings search results, from what the classic Settings window called it.",
+      "comment" : "Name of a result in Settings search: what happens when the touch bar’s esc key is pressed: a sound, haptic feedback, or an indicator (Settings › Keys › Key Bindings).",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
@@ -1456555,7 +1456555,7 @@
       }
     },
     "Settings.Search.Keys.VisualEsc" : {
-      "comment" : "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown.",
+      "comment" : "One of the touch bar mitigations (Settings › Keys › Key Bindings), so that Settings search finds them by it. Not shown.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
@@ -1457083,7 +1457083,7 @@
       }
     },
     "Settings.Search.Profiles.CommandPlaceholder" : {
-      "comment" : "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown.",
+      "comment" : "Other words for the command a profile’s sessions run (Settings › Profiles › General › Startup) that find it in Settings search. Not shown.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
@@ -1457347,7 +1457347,7 @@
       }
     },
     "Settings.Search.Profiles.IconBuiltIn" : {
-      "comment" : "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown.",
+      "comment" : "One of the choices for “Icon” (Settings › Profiles › General), so that Settings search finds the setting by it. Not shown.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
@@ -1457611,7 +1457611,7 @@
       }
     },
     "Settings.Search.Profiles.IconCustom" : {
-      "comment" : "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown.",
+      "comment" : "One of the choices for “Icon” (Settings › Profiles › General), so that Settings search finds the setting by it. Not shown.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
@@ -1457875,7 +1457875,7 @@
       }
     },
     "Settings.Search.Profiles.Shortcut" : {
-      "comment" : "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown.",
+      "comment" : "Other words for “Shortcut key” (Settings › Profiles › General) that find it in Settings search. Not shown.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
@@ -1458139,7 +1458139,7 @@
       }
     },
     "Settings.Search.Profiles.TagsExample" : {
-      "comment" : "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown.",
+      "comment" : "An example of a profile’s tags (Settings › Profiles › General) that finds them in Settings search. A slash separates a tag from the one it’s in. Not shown.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
@@ -1458403,7 +1458403,7 @@
       }
     },
     "Settings.Search.Profiles.TitleColumnsRows" : {
-      "comment" : "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown.",
+      "comment" : "Something a session’s title can show (Settings › Profiles › General › Title), so that Settings search finds the setting by it. Not shown.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
@@ -1458667,7 +1458667,7 @@
       }
     },
     "Settings.Search.Profiles.TitleComponents" : {
-      "comment" : "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown.",
+      "comment" : "Other words for what a session’s title shows (Settings › Profiles › General › Title) that find it in Settings search. Not shown.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
@@ -1458931,7 +1458931,7 @@
       }
     },
     "Settings.Search.Profiles.TitleForegroundJob" : {
-      "comment" : "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown.",
+      "comment" : "Something a session’s title can show (Settings › Profiles › General › Title), so that Settings search finds the setting by it. Not shown.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
@@ -1459195,7 +1459195,7 @@
       }
     },
     "Settings.Search.Profiles.TitleHost" : {
-      "comment" : "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown.",
+      "comment" : "Something a session’s title can show (Settings › Profiles › General › Title), so that Settings search finds the setting by it. Not shown.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
@@ -1459459,7 +1459459,7 @@
       }
     },
     "Settings.Search.Profiles.TitleJobNameWithArguments" : {
-      "comment" : "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown.",
+      "comment" : "Something a session’s title can show (Settings › Profiles › General › Title), so that Settings search finds the setting by it. Not shown.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
@@ -1459723,7 +1459723,7 @@
       }
     },
     "Settings.Search.Profiles.TitlePWD" : {
-      "comment" : "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown.",
+      "comment" : "Something a session’s title can show (Settings › Profiles › General › Title), so that Settings search finds the setting by it. PWD is the current directory. Not shown.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
@@ -1459987,7 +1459987,7 @@
       }
     },
     "Settings.Search.Profiles.TitleSessionName" : {
-      "comment" : "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown.",
+      "comment" : "Something a session’s title can show (Settings › Profiles › General › Title), so that Settings search finds the setting by it. Not shown.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
@@ -1460251,7 +1460251,7 @@
       }
     },
     "Settings.Search.Profiles.TitleTTY" : {
-      "comment" : "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown.",
+      "comment" : "Something a session’s title can show (Settings › Profiles › General › Title), so that Settings search finds the setting by it. TTY is the terminal device. Not shown.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
@@ -1460515,7 +1460515,7 @@
       }
     },
     "Settings.Search.Profiles.TitleUser" : {
-      "comment" : "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown.",
+      "comment" : "Something a session’s title can show (Settings › Profiles › General › Title), so that Settings search finds the setting by it. Not shown.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
@@ -1460779,7 +1460779,7 @@
       }
     },
     "Settings.Search.Profiles.URLSchemes" : {
-      "comment" : "Name of a setting or control in Settings search results, from what the classic Settings window called it.",
+      "comment" : "Name of a result in Settings search: the URL schemes a profile handles (Settings › Profiles › General).",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
@@ -1461043,7 +1461043,7 @@
       }
     },
     "Settings.Search.Session.LogPlainText" : {
-      "comment" : "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown.",
+      "comment" : "One of the choices for “Log format” (Settings › Profiles › Logs), so that Settings search finds the setting by it. Not shown.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
@@ -1461307,7 +1461307,7 @@
       }
     },
     "Settings.Search.Session.TimestampsHover" : {
-      "comment" : "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown.",
+      "comment" : "One of the choices for “Style” (Settings › Profiles › UI Elements › Timestamps), so that Settings search finds the setting by it. Not shown.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
@@ -1461571,7 +1461571,7 @@
       }
     },
     "Settings.Search.Terminal.DisableAlternateScreen" : {
-      "comment" : "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown.",
+      "comment" : "Other words for “Sessions may save and restore the alternate screen” (Settings › Profiles › Terminal), said the other way around, that find it in Settings search. Not shown.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
@@ -1461835,7 +1461835,7 @@
       }
     },
     "Settings.Search.Terminal.DisablePrinting" : {
-      "comment" : "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown.",
+      "comment" : "Other words for “Sessions may initiate printing” (Settings › Profiles › Terminal), said the other way around, that find it in Settings search. Not shown.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
@@ -1462099,7 +1462099,7 @@
       }
     },
     "Settings.Search.Terminal.FilterAlerts" : {
-      "comment" : "Name of a setting or control in Settings search results, from what the classic Settings window called it.",
+      "comment" : "Name of a result in Settings search: which Notification Center alerts a session sends (Settings › Profiles › Terminal).",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
@@ -1462363,7 +1462363,7 @@
       }
     },
     "Settings.Search.Terminal.SetLocaleAutomatically" : {
-      "comment" : "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown.",
+      "comment" : "One of the choices for “Locale” (Settings › Profiles › Session), so that Settings search finds the setting by it. Not shown.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
@@ -1462627,7 +1462627,7 @@
       }
     },
     "Settings.Search.Terminal.SystemAlertSound" : {
-      "comment" : "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown.",
+      "comment" : "One of the choices for “Bell sound” (Settings › Profiles › Terminal), so that Settings search finds the setting by it. Not shown.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
@@ -1462891,7 +1462891,7 @@
       }
     },
     "Settings.Search.Tmux.PauseAge" : {
-      "comment" : "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown.",
+      "comment" : "A description of “Pause a pane if catching up would take longer than” (Settings › General › tmux) that finds it in Settings search. Not shown.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
@@ -1463155,7 +1463155,7 @@
       }
     },
     "Settings.Search.Window.HeightInPixels" : {
-      "comment" : "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown.",
+      "comment" : "Other words for “Height” (Settings › Profiles › Windows & Tabs) that find it in Settings search. Not shown.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
@@ -1463419,7 +1463419,7 @@
       }
     },
     "Settings.Search.Window.HeightInRows" : {
-      "comment" : "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown.",
+      "comment" : "Other words for a new window’s size (Settings › Profiles › Windows & Tabs) that find it in Settings search. Not shown.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
@@ -1463683,7 +1463683,7 @@
       }
     },
     "Settings.Search.Window.RichTabContent" : {
-      "comment" : "Name of a setting or control in Settings search results, from what the classic Settings window called it.",
+      "comment" : "Name of a result in Settings search: the button that configures the lines of information tabs show (Settings › Profiles › Windows & Tabs).",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
@@ -1463947,7 +1463947,7 @@
       }
     },
     "Settings.Search.Window.WidthInColumns" : {
-      "comment" : "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown.",
+      "comment" : "Other words for a new window’s size (Settings › Profiles › Windows & Tabs) that find it in Settings search. Not shown.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
@@ -1464211,7 +1464211,7 @@
       }
     },
     "Settings.Search.Window.WidthInPixels" : {
-      "comment" : "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown.",
+      "comment" : "Other words for “Width” (Settings › Profiles › Windows & Tabs) that find it in Settings search. Not shown.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
@@ -1464475,7 +1464475,7 @@
       }
     },
     "Settings.Search.Window.WidthPercentage" : {
-      "comment" : "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown.",
+      "comment" : "Other words for a new window’s size (Settings › Profiles › Windows & Tabs) that find it in Settings search. Not shown.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {

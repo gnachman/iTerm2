@@ -248,7 +248,7 @@ final class ProfilesSessionPage: SettingsPage {
                           tag: Int(iTermSetLocalVarsMode.doNotSet.rawValue)),
                  ])
                  .searchKeywords([
-                     LocalizedStringResource("Settings.Search.Terminal.SetLocaleAutomatically", defaultValue: "Set locale environment variables automatically", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
+                     LocalizedStringResource("Settings.Search.Terminal.SetLocaleAutomatically", defaultValue: "Set locale environment variables automatically", comment: "One of the choices for “Locale” (Settings › Profiles › Session), so that Settings search finds the setting by it. Not shown."),
                  ]))
                 // A session's environment is set when it starts.
                 .enabled(when: !.editingCurrentSession),

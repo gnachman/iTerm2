@@ -63,7 +63,7 @@ final class GeneralPerformancePage: SettingsPage {
                                              comment: "Label of how much memory Instant Replay may use per session, in megabytes"),
                      .textField(.irMemory, range: 0...1000)
                          .searchKeywords([
-                             LocalizedStringResource("Settings.Search.General.InstantReplayMemory", defaultValue: "Instant Replay memory usage limit", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
+                             LocalizedStringResource("Settings.Search.General.InstantReplayMemory", defaultValue: "Instant Replay memory usage limit", comment: "Other words for “Instant Replay memory per session” (Settings › General › Performance) that find it in Settings search. Not shown."),
                          ])),
             ]),
             .section(LocalizedStringResource("Settings.General.Magic.GPURenderer",
@@ -73,7 +73,7 @@ final class GeneralPerformancePage: SettingsPage {
                                                   defaultValue: "GPU rendering",
                                                   comment: "Checkbox: terminals are drawn with the GPU"),
                           .useMetal)
-                    .searchDocument(LocalizedStringResource("Settings.Search.General.AdvancedGPU", defaultValue: "Advanced GPU settings", comment: "Name of a setting or control in Settings search results, from what the classic Settings window called it."),
+                    .searchDocument(LocalizedStringResource("Settings.Search.General.AdvancedGPU", defaultValue: "Advanced GPU settings", comment: "Name of a result in Settings search: the GPU renderer’s settings under “GPU rendering” (Settings › General › Performance)."),
                         identifier: "general.advancedGPU",
                         keywords: [
                             Self.disableWhenUnpluggedTitle,
@@ -148,7 +148,7 @@ final class GeneralPerformancePage: SettingsPage {
                                          context.set(ExecutionPermits.clampedCapacity(Int(value.rounded())), for: concurrency)
                                      })
                                      .searchKeywords([
-                                         LocalizedStringResource("Settings.Search.General.SessionsProcessingOutput", defaultValue: "Sessions processing output at once", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
+                                         LocalizedStringResource("Settings.Search.General.SessionsProcessingOutput", defaultValue: "Sessions processing output at once", comment: "Other words for “Maximum number of CPU cores to use” (Settings › General › Performance) that find it in Settings search. Not shown."),
                                      ])
                             .reads([concurrency])
                             .onBuild { view, _ in
@@ -276,9 +276,9 @@ final class GeneralScriptingPage: SettingsPage {
                 .custom(id: "general.integrations.permissions") { _ in
                     ScriptingPermissionsView()
                 }
-                .searchDocument(LocalizedStringResource("Settings.Search.General.ScriptingPermissions", defaultValue: "Permissions for scripts and remote hosts", comment: "Name of a setting or control in Settings search results, from what the classic Settings window called it."),
+                .searchDocument(LocalizedStringResource("Settings.Search.General.ScriptingPermissions", defaultValue: "Permissions for scripts and remote hosts", comment: "Name of a result in Settings search: the list of what scripts and remote hosts may do (Settings › General › Scripting)."),
                     keywords: [
-                        LocalizedStringResource("Settings.Search.General.ScriptingPermissionsSSH", defaultValue: "ssh", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
+                        LocalizedStringResource("Settings.Search.General.ScriptingPermissionsSSH", defaultValue: "ssh", comment: "A word that finds “Permissions for scripts and remote hosts” (Settings › General › Scripting) in Settings search: ssh, the name of a program, usually left as is. Not shown."),
                     ],
                     verbatimKeywords: ["Python API browser JavaScript load URL allowed websites", "it2", "always allow", "api access over ssh"])
                 .enabled(when: apiEnabled)

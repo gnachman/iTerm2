@@ -113,14 +113,14 @@ final class ProfilesGeneralPage: SettingsPage {
                      ProfileShortcutPopUp(context: context)
                  }
                  .searchKeywords([
-                     LocalizedStringResource("Settings.Search.Profiles.Shortcut", defaultValue: "Open profile shortcut keystroke", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
+                     LocalizedStringResource("Settings.Search.Profiles.Shortcut", defaultValue: "Open profile shortcut keystroke", comment: "Other words for “Shortcut key” (Settings › Profiles › General) that find it in Settings search. Not shown."),
                  ])),
             .row(LocalizedStringResource("Settings.Profiles.General.Tags",
                                          defaultValue: "Tags:",
                                          comment: "Label for a profile's tags"),
                  .tokenField(.tags)
                      .searchKeywords([
-                         LocalizedStringResource("Settings.Search.Profiles.TagsExample", defaultValue: "Example: linux, dark bg, tag/subtag/subsubtag", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
+                         LocalizedStringResource("Settings.Search.Profiles.TagsExample", defaultValue: "Example: linux, dark bg, tag/subtag/subsubtag", comment: "An example of a profile’s tags (Settings › Profiles › General) that finds them in Settings search. A slash separates a tag from the one it’s in. Not shown."),
                      ])
                     .toolTip(LocalizedStringResource("Settings.Profiles.General.TagsToolTip",
                                                      defaultValue: "Tags with slashes create a hierarchy which you can navigate in the Profiles menu or in the tags list adjacent to lists of profiles.",
@@ -177,15 +177,15 @@ final class ProfilesGeneralPage: SettingsPage {
                          TitleComponentsPopUpButton()
                      }
                      .searchKeywords([
-                         LocalizedStringResource("Settings.Search.Profiles.TitleComponents", defaultValue: "Components", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
-                         LocalizedStringResource("Settings.Search.Profiles.TitleSessionName", defaultValue: "Session Name", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
-                         LocalizedStringResource("Settings.Search.Profiles.TitleForegroundJob", defaultValue: "Foreground Job", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
-                         LocalizedStringResource("Settings.Search.Profiles.TitleJobNameWithArguments", defaultValue: "Job Name with Arguments", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
-                         LocalizedStringResource("Settings.Search.Profiles.TitleColumnsRows", defaultValue: "Columns × Rows", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
-                         LocalizedStringResource("Settings.Search.Profiles.TitleHost", defaultValue: "Host", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
-                         LocalizedStringResource("Settings.Search.Profiles.TitleUser", defaultValue: "User", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
-                         LocalizedStringResource("Settings.Search.Profiles.TitlePWD", defaultValue: "PWD", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
-                         LocalizedStringResource("Settings.Search.Profiles.TitleTTY", defaultValue: "TTY", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
+                         LocalizedStringResource("Settings.Search.Profiles.TitleComponents", defaultValue: "Components", comment: "Other words for what a session’s title shows (Settings › Profiles › General › Title) that find it in Settings search. Not shown."),
+                         LocalizedStringResource("Settings.Search.Profiles.TitleSessionName", defaultValue: "Session Name", comment: "Something a session’s title can show (Settings › Profiles › General › Title), so that Settings search finds the setting by it. Not shown."),
+                         LocalizedStringResource("Settings.Search.Profiles.TitleForegroundJob", defaultValue: "Foreground Job", comment: "Something a session’s title can show (Settings › Profiles › General › Title), so that Settings search finds the setting by it. Not shown."),
+                         LocalizedStringResource("Settings.Search.Profiles.TitleJobNameWithArguments", defaultValue: "Job Name with Arguments", comment: "Something a session’s title can show (Settings › Profiles › General › Title), so that Settings search finds the setting by it. Not shown."),
+                         LocalizedStringResource("Settings.Search.Profiles.TitleColumnsRows", defaultValue: "Columns × Rows", comment: "Something a session’s title can show (Settings › Profiles › General › Title), so that Settings search finds the setting by it. Not shown."),
+                         LocalizedStringResource("Settings.Search.Profiles.TitleHost", defaultValue: "Host", comment: "Something a session’s title can show (Settings › Profiles › General › Title), so that Settings search finds the setting by it. Not shown."),
+                         LocalizedStringResource("Settings.Search.Profiles.TitleUser", defaultValue: "User", comment: "Something a session’s title can show (Settings › Profiles › General › Title), so that Settings search finds the setting by it. Not shown."),
+                         LocalizedStringResource("Settings.Search.Profiles.TitlePWD", defaultValue: "PWD", comment: "Something a session’s title can show (Settings › Profiles › General › Title), so that Settings search finds the setting by it. PWD is the current directory. Not shown."),
+                         LocalizedStringResource("Settings.Search.Profiles.TitleTTY", defaultValue: "TTY", comment: "Something a session’s title can show (Settings › Profiles › General › Title), so that Settings search finds the setting by it. TTY is the terminal device. Not shown."),
                      ]))
                      .help(LocalizedStringResource("Settings.Profiles.General.TitleHelp",
                                                    defaultValue: "Choose what a session’s title shows: its name, the running job, the working directory, and more, or a title of your own made by a function.",
@@ -227,8 +227,8 @@ final class ProfilesGeneralPage: SettingsPage {
                      ProfileIconChooser(context: context)
                  }
                  .searchKeywords([
-                     LocalizedStringResource("Settings.Search.Profiles.IconBuiltIn", defaultValue: "Built-in Icon for Current App", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
-                     LocalizedStringResource("Settings.Search.Profiles.IconCustom", defaultValue: "Custom", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
+                     LocalizedStringResource("Settings.Search.Profiles.IconBuiltIn", defaultValue: "Built-in Icon for Current App", comment: "One of the choices for “Icon” (Settings › Profiles › General), so that Settings search finds the setting by it. Not shown."),
+                     LocalizedStringResource("Settings.Search.Profiles.IconCustom", defaultValue: "Custom", comment: "One of the choices for “Icon” (Settings › Profiles › General), so that Settings search finds the setting by it. Not shown."),
                  ])),
         ])
     }
@@ -274,7 +274,7 @@ final class ProfilesGeneralPage: SettingsPage {
                 ProfileCommandField(context: context)
             }
             .searchKeywords([
-                LocalizedStringResource("Settings.Search.Profiles.CommandPlaceholder", defaultValue: "Command for new sessions (interpolated string)", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
+                LocalizedStringResource("Settings.Search.Profiles.CommandPlaceholder", defaultValue: "Command for new sessions (interpolated string)", comment: "Other words for the command a profile’s sessions run (Settings › Profiles › General › Startup) that find it in Settings search. Not shown."),
             ])
             // The login shell isn't chosen here, so there's nothing to edit.
             .visible(when: !.setting(.customCommand, .equals(ProfileCommandType.loginShell.rawValue))),
@@ -386,7 +386,7 @@ final class ProfilesGeneralPage: SettingsPage {
                  .custom(id: "general.urlSchemes") { context in
                      ProfileURLSchemesButton(context: context)
                  }
-                 .searchDocument(LocalizedStringResource("Settings.Search.Profiles.URLSchemes", defaultValue: "URL schemes handled by profile", comment: "Name of a setting or control in Settings search results, from what the classic Settings window called it."))
+                 .searchDocument(LocalizedStringResource("Settings.Search.Profiles.URLSchemes", defaultValue: "URL schemes handled by profile", comment: "Name of a result in Settings search: the URL schemes a profile handles (Settings › Profiles › General)."))
                  .searchKeywords(verbatim: ["ssh", "https"])),
             // Snippets are for terminals.
             .terminalOnly([Self.snippetsFilter]),

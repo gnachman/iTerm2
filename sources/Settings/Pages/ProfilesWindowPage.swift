@@ -52,9 +52,9 @@ final class ProfilesWindowPage: SettingsPage {
                          ProfileWindowSizeControl(context: context)
                      }
                      .searchKeywords([
-                         LocalizedStringResource("Settings.Search.Window.WidthInColumns", defaultValue: "Window width in columns", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
-                         LocalizedStringResource("Settings.Search.Window.HeightInRows", defaultValue: "Window height in rows", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
-                         LocalizedStringResource("Settings.Search.Window.WidthPercentage", defaultValue: "Window width in percentage of screen width", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
+                         LocalizedStringResource("Settings.Search.Window.WidthInColumns", defaultValue: "Window width in columns", comment: "Other words for a new window’s size (Settings › Profiles › Windows & Tabs) that find it in Settings search. Not shown."),
+                         LocalizedStringResource("Settings.Search.Window.HeightInRows", defaultValue: "Window height in rows", comment: "Other words for a new window’s size (Settings › Profiles › Windows & Tabs) that find it in Settings search. Not shown."),
+                         LocalizedStringResource("Settings.Search.Window.WidthPercentage", defaultValue: "Window width in percentage of screen width", comment: "Other words for a new window’s size (Settings › Profiles › Windows & Tabs) that find it in Settings search. Not shown."),
                      ])),
             ]),
             .browserOnly([
@@ -63,14 +63,14 @@ final class ProfilesWindowPage: SettingsPage {
                                              comment: "Label for a new browser window's width in points"),
                      .textField(.widthInPoints, range: 1...iTermMaxInitialSessionSize)
                          .searchKeywords([
-                             LocalizedStringResource("Settings.Search.Window.WidthInPixels", defaultValue: "Window width in pixels", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
+                             LocalizedStringResource("Settings.Search.Window.WidthInPixels", defaultValue: "Window width in pixels", comment: "Other words for “Width” (Settings › Profiles › Windows & Tabs) that find it in Settings search. Not shown."),
                          ])),
                 .row(LocalizedStringResource("Settings.Profiles.Window.BrowserHeight",
                                              defaultValue: "Height (points):",
                                              comment: "Label for a new browser window's height in points"),
                      .textField(.heightInPoints, range: 1...iTermMaxInitialSessionSize)
                          .searchKeywords([
-                             LocalizedStringResource("Settings.Search.Window.HeightInPixels", defaultValue: "Window height in pixels", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
+                             LocalizedStringResource("Settings.Search.Window.HeightInPixels", defaultValue: "Window height in pixels", comment: "Other words for “Height” (Settings › Profiles › Windows & Tabs) that find it in Settings search. Not shown."),
                          ])),
             ]),
             .row(LocalizedStringResource("Settings.Profiles.Window.Screen",
@@ -153,7 +153,7 @@ final class ProfilesWindowPage: SettingsPage {
                         RichTabContentEditing.begin(in: context)
                     }
                     .edits(RichTabContentEditing.edited)
-                    .displayName(LocalizedStringResource("Settings.Search.Window.RichTabContent", defaultValue: "Rich tab content", comment: "Name of a setting or control in Settings search results, from what the classic Settings window called it."))
+                    .displayName(LocalizedStringResource("Settings.Search.Window.RichTabContent", defaultValue: "Rich tab content", comment: "Name of a result in Settings search: the button that configures the lines of information tabs show (Settings › Profiles › Windows & Tabs)."))
                     .searchKeywords(verbatim: ["Tab lines", "Vertical tabs", "Tab height"])),
         ]).visible(when: !.editingCurrentSession)
     }
