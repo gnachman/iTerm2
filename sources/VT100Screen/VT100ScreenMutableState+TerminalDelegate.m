@@ -3201,10 +3201,9 @@ typedef struct {
         const screen_char_t *theLine = sca.line;
         id<iTermExternalAttributeIndexReading> eaIndex = iTermImmutableMetadataGetExternalAttributesIndex(metadata);
         for (int x = rect.origin.x; x < right; x++) {
+            // Empty cells count too, as in xterm: they hold attributes that DECCARA and
+            // erasing with a background color can set.
             const screen_char_t c = theLine[x];
-            if (c.code == 0 && !c.complexChar && !c.image) {
-                continue;
-            }
             NSOrderedSet<NSString *> *charCodes = [VT100Terminal sgrCodesForCharacter:c
                                                                    externalAttributes:eaIndex[x]];
             if (!codes) {
@@ -3218,7 +3217,9 @@ typedef struct {
             }
         }
     }];
-    return codes.array ?: @[];
+    // With no cells to look at, report the reset that every report starts with, as xterm does,
+    // rather than an empty parameter list.
+    return codes.array ?: @[ @"0" ];
 }
 
 - (void)terminalWillReceiveFileNamed:(NSString *)name

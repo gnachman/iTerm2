@@ -64,4 +64,30 @@ final class SGRReportTests: PendingWrapTestCase {
     func testDirectColorSetWithSemicolonsIsReportedWithAnEmptyColorSpace() {
         XCTAssertEqual(reportForCell(withSGR: "38;2;127;0;255"), csi("0;38:2::127:0:255m"))
     }
+
+    // Empty cells are reported like any other, as in xterm.
+
+    func testAnEmptyCellReportsItsAttributes() {
+        XCTAssertEqual(report(for: csi("3;3;3;3#|")), csi("0m"))
+    }
+
+    func testAnEmptyCellErasedWithABackgroundColorReportsIt() {
+        feed(csi("3;1H") + csi("44m") + csi("K") + csi("0m"))
+        XCTAssertEqual(report(for: csi("3;3;3;3#|")), csi("0;44m"))
+    }
+
+    func testDECCARAInRectangleModeChangesAndReportsEmptyCells() {
+        feed(csi("2*x") + csi("2;2;3;3;4$r") + csi("*x"))
+        XCTAssertEqual(report(for: csi("2;2;3;3#|")), csi("0;4m"))
+    }
+
+    func testARectangleMixingTextAndEmptyCellsReportsWhatTheyShare() {
+        feed(csi("1;1H") + csi("1;44m") + "ab" + csi("0m"))
+        feed(csi("1;3H") + csi("44m") + csi("K") + csi("0m"))
+        XCTAssertEqual(report(for: csi("1;1;1;5#|")), csi("0;44m"))
+    }
+
+    func testARectangleBelowTheScreenReportsOnlyTheReset() {
+        XCTAssertEqual(report(for: csi("100;1;100;1#|")), csi("0m"))
+    }
 }

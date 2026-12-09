@@ -1207,3 +1207,7 @@ Bug Fixes:
 - Filling a rectangle (DECFRA) with the
   character left out or 0 did nothing. It now
   fills with spaces, as in xterm.
+- Asking for the colors of empty cells
+  (XTREPORTSGR) gave a malformed reply. Empty
+  cells are now reported like any other, as in
+  xterm.

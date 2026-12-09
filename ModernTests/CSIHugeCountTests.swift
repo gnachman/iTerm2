@@ -517,7 +517,7 @@ final class CSIHugeCountTests: XCTestCase {
         XCTAssertEqual(sgrCodes(screen, VT100GridRectMake(0, 10, Self.width, 20)), onScreen)
         XCTAssertEqual(sgrCodes(screen, VT100GridRectMake(0, 10, Self.width, Int32(Self.huge))), onScreen)
         XCTAssertEqual(sgrCodes(screen, VT100GridRectMake(0, 10, Int32(Self.huge), 5)), onScreen)
-        XCTAssertEqual(sgrCodes(screen, VT100GridRectMake(0, Int32(Self.huge) - 1, Self.width, 1)), [])
+        XCTAssertEqual(sgrCodes(screen, VT100GridRectMake(0, Int32(Self.huge) - 1, Self.width, 1)), ["0"])
         XCTAssertFalse(sgrCodes(screen, VT100GridRectMake(0, 0, Self.width, 15)).contains("1"))
     }
 
