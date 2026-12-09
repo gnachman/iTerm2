@@ -5355,11 +5355,16 @@ static NSString *iTermTmuxRelativeFlags(int columns, int rows, NSString *right, 
 }
 
 - (void)copyBufferToLocalPasteboard:(NSString *)bufferName {
+    // Tolerates errors because the buffer may have been deleted by the time tmux gets this, as with
+    // “tmux set-buffer text \; paste-buffer -d”.
     [gateway_ sendCommand:[NSString stringWithFormat:@"show-buffer -b %@", bufferName]
            responseTarget:self
-         responseSelector:@selector(handleShowBuffer:)];
+         responseSelector:@selector(handleShowBuffer:)
+           responseObject:nil
+                    flags:kTmuxGatewayCommandShouldTolerateErrors];
 }
 
+// content is nil if the buffer no longer exists. The clipboard is left alone then.
 - (void)handleShowBuffer:(NSString *)content {
     if ([content length]) {
         NSPasteboard *pasteboard = [NSPasteboard generalPasteboard];
