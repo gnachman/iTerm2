@@ -1204,3 +1204,6 @@ Bug Fixes:
 - In origin mode, filling, erasing or changing
   the attributes of a rectangle could reach
   outside the scrolling margins.
+- Filling a rectangle (DECFRA) with the
+  character left out or 0 did nothing. It now
+  fills with spaces, as in xterm.

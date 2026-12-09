@@ -1259,12 +1259,10 @@ static int VT100TerminalSaturatingAdd(int a, int b) {
 }
 
 - (void)executeDECFRA:(VT100Token *)token {
-    if (token.csi->count < 1) {
-        return;
-    }
     // Check the parameter's range before narrowing it, so 65601 is rejected rather than truncated
-    // to 65 ('A').
-    const int code = token.csi->p[0];
+    // to 65 ('A'). An omitted or zero character fills with spaces, as in xterm.
+    const int param = token.csi->count < 1 ? 0 : token.csi->p[0];
+    const int code = param <= 0 ? ' ' : param;
     if (code < 32) {
         return;
     }
