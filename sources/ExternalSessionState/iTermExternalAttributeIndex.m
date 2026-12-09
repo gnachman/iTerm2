@@ -311,6 +311,10 @@ NSString *const iTermExternalAttributeBlockIDDelimiter = @"\uf8ff";
     return [self copyWithZone:zone];
 }
 
+- (iTermExternalAttributeIndex *)mutableCopyWithLength:(int)length {
+    return [self mutableCopy];
+}
+
 - (void)eraseAt:(int)x {
     [_attributes removeObjectForKey:@(x + _offset)];
 }
@@ -1248,8 +1252,15 @@ static NSArray<NSNumber *> *iTermUnderlineColorAsArray(const VT100TerminalColorV
     return self;
 }
 
+// This can't be changed, but -mutableCopyWithLength: gives one that can.
 - (id)mutableCopyWithZone:(NSZone *)zone {
     return [self copyWithZone:zone];
+}
+
+- (iTermExternalAttributeIndex *)mutableCopyWithLength:(int)length {
+    iTermExternalAttributeIndex *copy = [[iTermExternalAttributeIndex alloc] init];
+    [copy setAttributes:_attr at:0 count:length];
+    return copy;
 }
 
 - (id)copyWithZone:(NSZone *)zone {

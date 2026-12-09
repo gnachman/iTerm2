@@ -1330,3 +1330,7 @@ Bug Fixes:
   through Hindi and other Indic words with a
   vowel sign that takes its own cell, as in
   “का”, were underlined only partway.
+- With GPU rendering off, text being composed
+  with an input method was drawn apart from the
+  text next to it, so Hindi and other Indic
+  letters did not join with it.

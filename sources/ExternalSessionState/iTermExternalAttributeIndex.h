@@ -130,6 +130,10 @@ isEqualToExternalAttribute:(iTermExternalAttribute * _Nullable)rhs;
           source:(int)source
      destination:(int)destination
            count:(int)count;
+// A copy that can be changed, with the same attributes in columns 0..<length. Unlike
+// -mutableCopy, this works for a uniform index, which covers every column and so can't be
+// copied into a sparse one without knowing how many columns there are.
+- (iTermExternalAttributeIndex *)mutableCopyWithLength:(int)length;
 - (void)mutateAttributesFrom:(int)start
                           to:(int)end
                        block:(iTermExternalAttribute * _Nullable(^)(iTermExternalAttribute * _Nullable))block;

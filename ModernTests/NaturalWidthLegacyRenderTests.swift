@@ -181,4 +181,219 @@ final class NaturalWidthLegacyRenderTests: XCTestCase {
         XCTAssertEqual(on.lowerBound, off.lowerBound, accuracy: 1, "the word starts at its own cell either way")
         XCTAssertLessThan(on.upperBound, off.upperBound - 2, "the word ends sooner at its natural width")
     }
+
+    // MARK: - Marked text
+
+    // Draws the first row after `committed` has been received, through a drawing helper set up
+    // the way the text view sets one up, with `marked` as the input method's marked text at
+    // (`column`, `row`) and its insertion point at `selected` (UTF-16). `extraRows` rows below the
+    // last one are drawn too, as when marked text runs past the bottom. Returns the bitmap and
+    // where the input method's cursor was drawn.
+    private func drawWithMarkedText(committed: String,
+                                    marked: String?,
+                                    selected: Int? = nil,
+                                    column: Int32 = 0,
+                                    row: Int32 = 0,
+                                    extraRows: Int = 0,
+                                    naturalWidth: Bool) throws -> (NSBitmapImageRep, NSPoint) {
+        let guid = try defaultProfileGUID()
+        return try withNaturalWidth(naturalWidth) {
+            let (session, gridFrameSize) = try TerminalRenderer.makeSession(rows: 2,
+                                                                             columns: 20,
+                                                                             profileGUID: guid,
+                                                                             data: committed.data(using: .utf8)!)
+            guard let textView = session.textview,
+                  let helper = textView.newDrawingHelperForOffscreenRendering() else {
+                throw XCTSkip("No drawing helper")
+            }
+            let frameSize = NSSize(width: gridFrameSize.width,
+                                   height: gridFrameSize.height + CGFloat(extraRows) * textView.lineHeight)
+            let scale = 2
+            guard let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil,
+                                                pixelsWide: Int(frameSize.width) * scale,
+                                                pixelsHigh: Int(frameSize.height) * scale,
+                                                bitsPerSample: 8,
+                                                samplesPerPixel: 4,
+                                                hasAlpha: true,
+                                                isPlanar: false,
+                                                colorSpaceName: .calibratedRGB,
+                                                bytesPerRow: 0,
+                                                bitsPerPixel: 0) else {
+                throw XCTSkip("No bitmap")
+            }
+            // Set before making the context, so it draws in points at 2x.
+            bitmap.size = frameSize
+            guard let context = NSGraphicsContext(bitmapImageRep: bitmap) else {
+                throw XCTSkip("No graphics context")
+            }
+            var frame = NSRect(origin: .zero, size: frameSize)
+            helper.isRetina = true
+            helper.configureForOffscreenRendering(withFrame: frame, visibleRect: frame)
+            if let marked {
+                let length = (marked as NSString).length
+                helper.markedText = NSAttributedString(string: marked)
+                helper.inputMethodMarkedRange = NSRange(location: 0, length: length)
+                helper.inputMethodSelectedRange = NSRange(location: selected ?? length, length: 0)
+                helper.cursorCoord = VT100GridCoordMake(column, row)
+            }
+            NSGraphicsContext.saveGraphicsState()
+            NSGraphicsContext.current = context
+            let transform = NSAffineTransform()
+            transform.translateX(by: 0, yBy: frameSize.height)
+            transform.scaleX(by: 1, yBy: -1)
+            transform.concat()
+            helper.drawTextViewContent(in: frame, rectsPtr: &frame, rectCount: 1, virtualOffset: 0)
+            NSGraphicsContext.restoreGraphicsState()
+            return (bitmap, helper.imeCursorLastPos)
+        }
+    }
+
+    // Marked text is drawn exactly as the same text would be once committed (with the marked
+    // text's underline), apart from the input method's cursor after it.
+    func testMarkedTextIsDrawnLikeCommittedText() throws {
+        for naturalWidth in [false, true] {
+            let (committed, _) = try drawWithMarkedText(committed: "\u{1b}[4mपूरब", marked: nil, naturalWidth: naturalWidth)
+            let (marked, cursor) = try drawWithMarkedText(committed: "", marked: "पूरब", naturalWidth: naturalWidth)
+            let scale = committed.pixelsWide / Int(committed.size.width)
+            let limit = Int(cursor.x) * scale - 1
+            XCTAssertGreaterThan(limit, 0)
+            var differences = 0
+            for y in 0..<committed.pixelsHigh {
+                for x in 0..<limit {
+                    if committed.colorAt(x: x, y: y) != marked.colorAt(x: x, y: y) {
+                        differences += 1
+                    }
+                }
+            }
+            XCTAssertEqual(differences, 0, "naturalWidth=\(naturalWidth)")
+        }
+    }
+
+    // The input method's cursor before ब goes where ब is drawn, which at natural width is before
+    // its own cell.
+    func testIMECursorFollowsItsColumn() throws {
+        let (_, off) = try drawWithMarkedText(committed: "", marked: "पूरब", selected: 3, naturalWidth: false)
+        let (_, on) = try drawWithMarkedText(committed: "", marked: "पूरब", selected: 3, naturalWidth: true)
+        XCTAssertLessThan(on.x, off.x - 1)
+        XCTAssertEqual(on.y, off.y)
+    }
+
+    // Marked text that runs past the last row is drawn on the row below it.
+    func testMarkedTextWrapsOntoTheNextRow() throws {
+        let (bitmap, cursor) = try drawWithMarkedText(committed: "", marked: "abcd", column: 18, naturalWidth: false)
+        let (blank, _) = try drawWithMarkedText(committed: "", marked: nil, naturalWidth: false)
+        XCTAssertGreaterThan(cursor.y, 0, "the cursor is on the second row")
+        let scale = bitmap.pixelsWide / Int(bitmap.size.width)
+        let rowHeight = bitmap.pixelsHigh / 2
+        var inked = false
+        for y in rowHeight..<bitmap.pixelsHigh {
+            for x in 0..<(Int(cursor.x) * scale - 1) where bitmap.colorAt(x: x, y: y) != blank.colorAt(x: x, y: y) {
+                inked = true
+            }
+        }
+        XCTAssertTrue(inked, "cd is drawn at the start of the second row")
+    }
+
+    // Marked text that runs past the last row is drawn on a row below the grid.
+    func testMarkedTextRunsPastTheLastRow() throws {
+        let (bitmap, cursor) = try drawWithMarkedText(committed: "", marked: "abcd", column: 18, row: 1, extraRows: 1, naturalWidth: false)
+        let (blank, _) = try drawWithMarkedText(committed: "", marked: nil, extraRows: 1, naturalWidth: false)
+        let scale = bitmap.pixelsWide / Int(bitmap.size.width)
+        let lineHeight = Int(cursor.y) * scale / 2
+        XCTAssertGreaterThan(lineHeight, 0, "the cursor is on the third row")
+        var inked = false
+        for y in (lineHeight * 2)..<bitmap.pixelsHigh {
+            for x in 0..<(Int(cursor.x) * scale - 1) where bitmap.colorAt(x: x, y: y) != blank.colorAt(x: x, y: y) {
+                inked = true
+            }
+        }
+        XCTAssertTrue(inked, "cd is drawn at the start of the row below the grid")
+    }
+
+    // Counts pixels that differ, apart from a strip around the input method's cursor, which only
+    // the marked text has.
+    private func differences(_ a: NSBitmapImageRep, _ b: NSBitmapImageRep, cursor: NSPoint) -> Int {
+        let scale = a.pixelsWide / Int(a.size.width)
+        let cursorStart = (Int(cursor.x) - 1) * scale
+        let cursorEnd = (Int(cursor.x) + 3) * scale
+        var count = 0
+        for y in 0..<a.pixelsHigh {
+            for x in 0..<a.pixelsWide where (x < cursorStart || x >= cursorEnd) && a.colorAt(x: x, y: y) != b.colorAt(x: x, y: y) {
+                count += 1
+            }
+        }
+        return count
+    }
+
+    private func withBidi<T>(_ block: () throws -> T) rethrows -> T {
+        let saved = iTermPreferences.bool(forKey: kPreferenceKeyBidi)
+        func set(_ enabled: Bool) {
+            iTermPreferences.setBool(enabled, forKey: kPreferenceKeyBidi)
+            // The preference is cached by KVO dispatched to the main queue.
+            let deadline = Date().addingTimeInterval(5)
+            while iTermPreferences.bidiEnabled() != enabled && Date() < deadline {
+                RunLoop.main.run(mode: .default, before: Date(timeIntervalSinceNow: 0.005))
+            }
+        }
+        set(true)
+        defer {
+            set(saved)
+        }
+        XCTAssertTrue(iTermPreferences.bidiEnabled())
+        return try block()
+    }
+
+    // Left-to-right marked text in a row with right-to-left text is drawn in order, as it will be
+    // once committed, and its cursor is drawn after it.
+    func testMarkedTextOnRightToLeftRow() throws {
+        try withBidi {
+            let (committed, _) = try drawWithMarkedText(committed: "ab \u{1b}[4mxyz\u{1b}[24mםשל", marked: nil, naturalWidth: false)
+            let (marked, cursor) = try drawWithMarkedText(committed: "ab שלוםשל", marked: "xyz", column: 3, naturalWidth: false)
+            let (_, plainCursor) = try drawWithMarkedText(committed: "", marked: "ab xyz", naturalWidth: false)
+            XCTAssertEqual(differences(committed, marked, cursor: cursor), 0)
+            XCTAssertEqual(cursor.x, plainCursor.x, "the cursor is right of z")
+        }
+    }
+
+    // On a double-width (DECDWL) row, marked text is spaced as committed text is.
+    func testMarkedTextOnDoubleWidthRow() throws {
+        let (committed, _) = try drawWithMarkedText(committed: "\u{1b}#6\u{1b}[4mabcd", marked: nil, naturalWidth: false)
+        let (marked, cursor) = try drawWithMarkedText(committed: "\u{1b}#6", marked: "abcd", naturalWidth: false)
+        let (_, singleWidthCursor) = try drawWithMarkedText(committed: "", marked: "abcd", naturalWidth: false)
+        XCTAssertEqual(differences(committed, marked, cursor: cursor), 0)
+        XCTAssertGreaterThan(cursor.x, singleWidthCursor.x * 1.5, "the cursor is after eight cells")
+    }
+
+    // Marked text over text with a colored underline is underlined in its own color.
+    func testMarkedTextDoesNotTakeTheUnderlineColorUnderIt() throws {
+        let (plain, _) = try drawWithMarkedText(committed: "", marked: "abcd", naturalWidth: false)
+        let (overColored, cursor) = try drawWithMarkedText(committed: "\u{1b}[4:3m\u{1b}[58:2::255:0:0mabcd", marked: "abcd", naturalWidth: false)
+        XCTAssertEqual(differences(plain, overColored, cursor: cursor), 0)
+    }
+
+    // Marked text on a DECDWL row takes two cells per character, so on the bottom row it can need
+    // a row below the grid that a single-width count wouldn't make room for.
+    func testDoubleWidthBottomRowMakesRoomForWrappedMarkedText() throws {
+        let guid = try defaultProfileGUID()
+        // Seven letters fill 14 of the 20 cells of the bottom row. Four more need eight cells.
+        let (session, _) = try TerminalRenderer.makeSession(rows: 2,
+                                                            columns: 20,
+                                                            profileGUID: guid,
+                                                            data: "\r\n\u{1b}#6abcdefg".data(using: .utf8)!)
+        guard let textView = session.textview else {
+            throw XCTSkip("No text view")
+        }
+        textView.setMarkedText("hijk",
+                               selectedRange: NSRange(location: 4, length: 0),
+                               replacementRange: NSRange(location: NSNotFound, length: 0))
+        defer {
+            textView.unmarkText()
+        }
+        guard let layout = textView.currentMarkedTextLayout() else {
+            XCTFail("No layout")
+            return
+        }
+        XCTAssertEqual(layout.lastRow - layout.firstRow, 1, "the marked text wraps")
+        XCTAssertEqual(textView.drawingHelper.numberOfIMELines, 1)
+    }
 }

@@ -1354,3 +1354,34 @@ extension PTYTextView {
 
 // MARK: - Extend URL Search Results Across Soft Boundaries
 
+
+extension PTYTextView {
+    // Where the input method's marked text goes, by line number, laid out as the renderers will
+    // lay it out. Nil when there is none.
+    @objc
+    func currentMarkedTextLayout() -> MarkedTextLayout? {
+        guard hasMarkedText(),
+              let dataSource,
+              let delegate,
+              let markedText = drawingHelper.markedText else {
+            return nil
+        }
+        let width = dataSource.width()
+        guard width > 0 else {
+            return nil
+        }
+        let numberOfLines = dataSource.numberOfLines()
+        let cursorLine = dataSource.cursorY() - 1 + numberOfLines - dataSource.height()
+        return MarkedTextLayout(string: markedText.string,
+                                selectedLocation: Int32(clamping: drawingHelper.inputMethodSelectedRange.location),
+                                start: VT100GridCoordMake(dataSource.cursorX() - 1, cursorLine),
+                                gridWidth: width,
+                                ambiguousIsDoubleWidth: delegate.textViewAmbiguousWidthCharsAreDoubleWidth(),
+                                normalization: delegate.textViewUnicodeNormalizationForm(),
+                                unicodeVersion: delegate.textViewUnicodeVersion(),
+                                softAlternateScreen: dataSource.terminalSoftAlternateScreenMode(),
+                                baseLine: { y in
+            return (y >= 0 && y < numberOfLines) ? dataSource.screenCharArray(forLine: y) : nil
+        })
+    }
+}

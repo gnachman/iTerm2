@@ -794,53 +794,6 @@ const CGFloat PTYTextViewMarginClickGraceWidth = 2.0;
     return _keyboardHandler.keyIsARepeat;
 }
 
-// Compute the length, in _charWidth cells, of the input method text.
-- (int)inputMethodEditorLength {
-    if (![self hasMarkedText]) {
-        return 0;
-    }
-    NSString* str = [_drawingHelper.markedText string];
-
-    const int maxLen = [str length] * kMaxParts;
-    screen_char_t buf[maxLen];
-    screen_char_t fg, bg;
-    memset(&bg, 0, sizeof(bg));
-    memset(&fg, 0, sizeof(fg));
-    int len;
-    StringToScreenChars(str,
-                        buf,
-                        fg,
-                        bg,
-                        &len,
-                        [_delegate textViewAmbiguousWidthCharsAreDoubleWidth],
-                        NULL,
-                        NULL,
-                        [_delegate textViewUnicodeNormalizationForm],
-                        [_delegate textViewUnicodeVersion],
-                        self.dataSource.terminalSoftAlternateScreenMode,
-                        NULL);
-
-    // Count how many additional cells are needed due to double-width chars
-    // that span line breaks being wrapped to the next line.
-    int x = [_dataSource cursorX] - 1;  // cursorX is 1-based
-    int width = [_dataSource width];
-    if (width == 0 && len > 0) {
-        // Width should only be zero in weirdo edge cases, but the modulo below caused crashes.
-        return len;
-    }
-    int extra = 0;
-    int curX = x;
-    for (int i = 0; i < len; ++i) {
-        if (curX == 0 && (ScreenCharIsDWC_RIGHT(buf[i]) || ScreenCharIsDWL_SPACER(buf[i]))) {
-            ++extra;
-            ++curX;
-        }
-        ++curX;
-        curX %= width;
-    }
-    return len + extra;
-}
-
 #pragma mark - Scrolling Helpers
 
 - (void)scrollBy:(CGFloat)deltaY {
@@ -1175,24 +1128,25 @@ const CGFloat PTYTextViewMarginClickGraceWidth = 2.0;
     if ([_dataSource width] == 0) {
         return;
     }
-    const int length = [self inputMethodEditorLength];
-    if (length == 0) {
+    iTermMarkedTextLayout *layout = [self currentMarkedTextLayout];
+    if (!layout || layout.firstRow > layout.lastRow) {
         // Composition cleared. Erase the entire previous footprint.
         _lastInvalidatedIMERect = NSZeroRect;
         [self requestDelegateRedraw];
         return;
     }
-    // Number of rows the marked text occupies, ceiling((cursorX-1+length) / width).
     const int width = [_dataSource width];
-    const int imeLines = ([_dataSource cursorX] - 1 + length - 1) / width + 1;
     // The IME is always drawn at the cursor's natural row in PTYTextView coords.
     // _drawingHelper.numberOfIMELines enlarges PTYTextView's frame downward (see
     // -desiredHeight) and bumps -virtualOffset (PTYTextView.m near 1552) so the
     // IME appears higher in the legacy viewport when it would otherwise overflow
     // the bottom of the grid — it does not change the IME's PTYTextView origin.
-    // imeLines counts the rows the marked text actually covers, which can extend
-    // below numberOfLines * _lineHeight into the extra IME headroom.
-    const int topRow = [_dataSource cursorY] - 1 + [_dataSource numberOfLines] - [_dataSource height];
+    // The rows come from the same layout the renderers use, so they account for
+    // wrapping, double-width characters, and DECDWL rows, and can extend below
+    // numberOfLines * _lineHeight into the extra IME headroom.
+    const int cursorRow = [_dataSource cursorY] - 1 + [_dataSource numberOfLines] - [_dataSource height];
+    const int topRow = MIN(cursorRow, layout.firstRow);
+    const int imeLines = MAX(cursorRow, layout.lastRow) - topRow + 1;
     const NSRect imeRect = NSMakeRect([iTermPreferences sideMargins],
                                       topRow * _lineHeight,
                                       width * _charWidth,
@@ -5625,19 +5579,9 @@ placeholderLinesOfHiddenScreen:[self.dataSource kittyPlaceholderLinesOfHiddenScr
     _drawingHelper.inputMethodMarkedRange = NSMakeRange(0, [_drawingHelper.markedText length]);
     _drawingHelper.inputMethodSelectedRange = selRange;
 
-    // Compute the proper imeOffset.
-    int dirtStart;
-    int dirtEnd;
-    int dirtMax; 
-    _drawingHelper.numberOfIMELines = 0;
-    do {
-        dirtStart = ([_dataSource cursorY] - 1 - _drawingHelper.numberOfIMELines) * [_dataSource width] + [_dataSource cursorX] - 1;
-        dirtEnd = dirtStart + [self inputMethodEditorLength];
-        dirtMax = [_dataSource height] * [_dataSource width];
-        if (dirtEnd > dirtMax) {
-            _drawingHelper.numberOfIMELines = _drawingHelper.numberOfIMELines + 1;
-        }
-    } while (dirtEnd > dirtMax);
+    // Make room for rows of marked text that go below the last line.
+    iTermMarkedTextLayout *layout = [self currentMarkedTextLayout];
+    _drawingHelper.numberOfIMELines = layout ? MAX(0, layout.lastRow - ([_dataSource numberOfLines] - 1)) : 0;
 
     if (![_drawingHelper.markedText length]) {
         // The call to refresh won't invalidate the IME rect because

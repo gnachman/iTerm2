@@ -161,6 +161,9 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
     NSColor *_cursorCellProcessedBackgroundColorForText;
     // Whether the fill of the block cursor being drawn was redone for a fade over a kitty image.
     BOOL _cursorFadeRedone;
+    // While drawing with marked text: where it goes, and the rows it's on, by line number, with
+    // it written in. -lineAtIndex:isFirst: returns these, so the rows are drawn like any other.
+    iTermMarkedTextLayout *_markedTextLayout;
 
     NSFont *_cachedFont;
     CGFontRef _cgFont;
@@ -325,6 +328,7 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
     // bounding rect that contains them all. Luckily, we can get the list of the "real" dirty rects
     // and they're guaranteed to be disjoint. So draw each of them individually.
     [self startTiming];
+    [self prepareMarkedText];
 
     if (![NSView iterm_takingSnapshot]) {
         // Issue 9352 - you have to clear the surface or else you can get artifacts. However, doing
@@ -334,7 +338,7 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
     }
 
     const int haloWidth = 4;
-    NSInteger yLimit = _numberOfLines;
+    NSInteger yLimit = [self drawableLineLimit];
 
     VT100GridCoordRange boundingCoordRange = [self visualCoordRangeForRect:rect];
     DLog(@"BEFORE: boundingCoordRange=%@", VT100GridCoordRangeDescription(boundingCoordRange));
@@ -352,6 +356,7 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
     int numRowsInRect = MAX(0, boundingCoordRange.end.y - boundingCoordRange.start.y);
     if (numRowsInRect == 0) {
         DLog(@"No rows in rect given bounding coord range %@", VT100GridCoordRangeDescription(boundingCoordRange));
+        [self clearMarkedText];
         return;
     }
     // X ranges to draw for each line.
@@ -413,6 +418,7 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
     // This keeps us from having too many lines cached at once.
     _lineRefCache = _replacementLineRefCache;
     _replacementLineRefCache = [[NSMutableDictionary alloc] init];
+    [self clearMarkedText];
 
     DLog(@"end drawRect:%@ in view %@", [NSValue valueWithRect:rect], _delegate);
 }
@@ -511,8 +517,8 @@ static iTermColumnGeometry *iTermNaturalWidthGeometryForLine(iTermAttributedStri
             [_selection selectedIndexesIncludingTabFillersInAbsoluteLine:line + _totalScrollbackOverflow];
 
         if ([self canDrawLine:line]) {
-            iTermImmutableMetadata metadata = [self.delegate drawingHelperMetadataOnLine:line];
-            iTermBidiDisplayInfo *bidiInfo = metadata.rtlFound ? [self.delegate drawingHelperBidiInfoForLine:line] : nil;
+            iTermImmutableMetadata metadata = [self metadataOnLine:line];
+            iTermBidiDisplayInfo *bidiInfo = metadata.rtlFound ? [self bidiInfoForLine:line] : nil;
             iTermBackgroundColorRunsInLine *runsInLine =
             [iTermBackgroundColorRunsInLine backgroundRunsInLine:theLine
                                                       lineLength:_gridSize.width
@@ -524,7 +530,7 @@ static iTermColumnGeometry *iTermNaturalWidthGeometryForLine(iTermAttributedStri
                                                         anyBlink:&_blinkingFound
                                                                y:y
                                                             bidi:bidiInfo
-                                                         eaIndex:[self.delegate drawingHelperExternalAttributesOnLine:line]
+                                                         eaIndex:[self externalAttributesOnLine:line]
                                                         darkMode:_colorMap.backgroundIsDark];
             [self setShapingOfRuns:runsInLine line:theLine bidiInfo:bidiInfo metadata:metadata];
             [backgroundRunArrays addObject:runsInLine];
@@ -665,15 +671,8 @@ static iTermColumnGeometry *iTermNaturalWidthGeometryForLine(iTermAttributedStri
                              virtualOffset:virtualOffset];
     [self drawBlockBoundariesInRect:boundingRect virtualOffset:virtualOffset];
 
-    // If the IME is in use, draw its contents over top of the "real" screen
-    // contents.
-    [self drawInputMethodEditorTextAt:_cursorCoord.x
-                                    y:_cursorCoord.y
-                                width:_gridSize.width
-                               height:_gridSize.height
-                         cursorHeight:_cellSizeWithoutSpacing.height
-                                  ctx:ctx
-                        virtualOffset:virtualOffset];
+    // The marked text was drawn with its rows; draw the input method's insertion point.
+    [self drawInputMethodEditorCursorWithVirtualOffset:virtualOffset];
     _blinkingFound |= self.cursorBlinking;
 
     if (!shouldDrawCursorGuideBelowText) {
@@ -1113,7 +1112,7 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
           virtualOffset:(CGFloat)virtualOffset {
     NSRect leftMargin = [self leftMarginRectAt:y];
 
-    id<iTermExternalAttributeIndexReading> eaIndex = [self.delegate drawingHelperExternalAttributesOnLine:line];
+    id<iTermExternalAttributeIndexReading> eaIndex = [self externalAttributesOnLine:line];
 
     if (eaIndex.attributes[@0].blockIDList) {
         if ([self canDrawLine:line]) {
@@ -2069,7 +2068,7 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
             (hasHighlightEdge &&
              [self canDrawLine:runs.line] &&
              (runs.complexRange.location != NSNotFound ||
-              [self.delegate drawingHelperMetadataOnLine:runs.sourceLine].rtlFound));
+              [self metadataOnLine:runs.sourceLine].rtlFound));
         NSArray<iTermBoxedBackgroundColorRun *> *combinedRuns =
             iTermCombineBackgroundRunsForUnprocessedForeground(runs.array, shapeAcrossHighlightEdges);
 
@@ -2174,10 +2173,10 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
     NS_VALID_UNTIL_END_OF_SCOPE ScreenCharArray *paddedOffscreenCommandLine = nil;
     const screen_char_t *theLine = [self fullWidthLineAtIndex:sourceLine
                                                       storage:&paddedOffscreenCommandLine];
-    iTermImmutableMetadata metadata = [self.delegate drawingHelperMetadataOnLine:sourceLine];
+    iTermImmutableMetadata metadata = [self metadataOnLine:sourceLine];
     id<iTermExternalAttributeIndexReading> eaIndex = iTermImmutableMetadataGetExternalAttributesIndex(metadata);
     const BOOL rtlFound = metadata.rtlFound;
-    iTermBidiDisplayInfo *bidiInfo = rtlFound ? [self.delegate drawingHelperBidiInfoForLine:sourceLine] : nil;
+    iTermBidiDisplayInfo *bidiInfo = rtlFound ? [self bidiInfoForLine:sourceLine] : nil;
     NSData *matches = [_delegate drawingHelperMatchesOnLine:sourceLine];
     // On a bidi or complex-script line a run may span a selection or find-match
     // edge (see iTermCombineBackgroundRunsForUnprocessedForeground), so the
@@ -3653,7 +3652,7 @@ placeholderLinesOfHiddenScreen:(iTermKittyLineSet *)placeholderLinesOfHiddenScre
             return [self lineAtIndex:line isFirst:nil];
         }
                                    externalAttributes:^id<iTermExternalAttributeIndexReading>(int line) {
-            return [self.delegate drawingHelperExternalAttributesOnLine:line];
+            return [self externalAttributesOnLine:line];
         }];
 }
 
@@ -4009,7 +4008,7 @@ iTermKittyPlaceholderDrawInstructions iTermKittyPlaceholderDrawInstructionsForSp
         externalAttributesLine = (int)(_offscreenCommandLine.absoluteLineNumber - _totalScrollbackOverflow);
     }
     id<iTermExternalAttributeIndexReading> eaIndex =
-        externalAttributesLine >= 0 ? [self.delegate drawingHelperExternalAttributesOnLine:externalAttributesLine] : nil;
+        externalAttributesLine >= 0 ? [self externalAttributesOnLine:externalAttributesLine] : nil;
     iTermKittyPlaceholderScanner scanner;
     iTermKittyPlaceholderScannerInit(&scanner);
     const CGFloat left = [iTermPreferences sideMargins];
@@ -4176,8 +4175,8 @@ iTermKittyPlaceholderDrawInstructions iTermKittyPlaceholderDrawInstructionsForSp
     const int row = [self rangeOfVisibleRows].location;
 
     const int line = _offscreenCommandLine.absoluteLineNumber - _totalScrollbackOverflow;
-    iTermImmutableMetadata metadata = [self.delegate drawingHelperMetadataOnLine:line];
-    iTermBidiDisplayInfo *bidiInfo = metadata.rtlFound ? [self.delegate drawingHelperBidiInfoForLine:line] : nil;
+    iTermImmutableMetadata metadata = [self metadataOnLine:line];
+    iTermBidiDisplayInfo *bidiInfo = metadata.rtlFound ? [self bidiInfoForLine:line] : nil;
     // The run builder reads a whole row.
     ScreenCharArray *paddedOffscreenCommandLine = [self offscreenCommandLinePaddedToGridWidth];
 
@@ -4259,160 +4258,47 @@ iTermKittyPlaceholderDrawInstructions iTermKittyPlaceholderDrawInstructionsForSp
                                 virtualOffset);
 }
 
-- (BOOL)drawInputMethodEditorTextAt:(int)xStart
-                                  y:(int)yStart
-                              width:(int)width
-                             height:(int)height
-                       cursorHeight:(double)cursorHeight
-                                ctx:(CGContextRef)ctx
-                      virtualOffset:(CGFloat)virtualOffset {
-    iTermColorMap *colorMap = _colorMap;
-
-    // draw any text for NSTextInput
-    if ([self hasMarkedText]) {
-        NSString* str = [_markedText string];
-        const int maxLen = [str length] * kMaxParts;
-        screen_char_t buf[maxLen];
-        screen_char_t fg = {0}, bg = {0};
-        int len;
-        int cursorIndex = (int)_inputMethodSelectedRange.location;
-        // If I can ever find a case that reproduces IME + RTL then this code should be updated to support bidi.
-        StringToScreenChars(str,
-                            buf,
-                            fg,
-                            bg,
-                            &len,
-                            _ambiguousIsDoubleWidth,
-                            &cursorIndex,
-                            NULL,
-                            _normalization,
-                            self.unicodeVersion,
-                            self.softAlternateScreenMode,
-                            NULL);
-        int cursorX = 0;
-        int baseX = floor(xStart * _cellSize.width + [iTermPreferences sideMargins]);
-        int i;
-        int y = (yStart + _numberOfLines - height) * _cellSize.height;
-        int cursorY = y;
-        int x = baseX;
-        int preWrapY = 0;
-        BOOL justWrapped = NO;
-        BOOL foundCursor = NO;
-        for (i = 0; i < len; ) {
-            const int remainingCharsInBuffer = len - i;
-            const int remainingCharsInLine = width - xStart;
-            int charsInLine = MIN(remainingCharsInLine,
-                                  remainingCharsInBuffer);
-            int skipped = 0;
-            if (charsInLine + i < len &&
-                (ScreenCharIsDWC_RIGHT(buf[charsInLine + i]) || ScreenCharIsDWL_SPACER(buf[charsInLine + i]))) {
-                // If we actually drew 'charsInLine' chars then half of a
-                // double-width char would be drawn. Skip it and draw it on the
-                // next line.
-                skipped = 1;
-                --charsInLine;
-            }
-            // Draw the background.
-            NSRect r = NSMakeRect(x,
-                                  y,
-                                  charsInLine * _cellSize.width,
-                                  _cellSize.height);
-            [[self defaultBackgroundColor] set];
-            iTermRectFill(r, virtualOffset);
-            [self drawAccessoriesInRect:r virtualOffset:virtualOffset];
-
-            // Draw the characters.
-            [self constructAndDrawRunsForLine:buf
-                                     bidiInfo:nil
-                           externalAttributes:nil
-                              sourceLineNumer:y
-                            displayLineNumber:y
-                                      inRange:NSMakeRange(i, charsInLine)
-                              startingAtPoint:NSMakePoint(x, y)
-                                   bgselected:NO
-                              selectedIndexes:nil
-                                      bgColor:nil
-                     processedBackgroundColor:[self defaultBackgroundColor]
-                                     colorRun:nil
-                                      matches:nil
-                               forceTextColor:[self defaultTextColor]
-                                      context:ctx
-                                virtualOffset:virtualOffset
-                                lineAttribute:iTermLineAttributeSingleWidth
-                               columnGeometry:nil];
-            // Draw an underline.
-            BOOL unusedBold = NO;
-            BOOL unusedItalic = NO;
-            UTF32Char ignore = 0;
-            PTYFontInfo *fontInfo = [_delegate drawingHelperFontForChar:128
-                                                              isComplex:NO
-                                                             renderBold:&unusedBold
-                                                           renderItalic:&unusedItalic
-                                                               remapped:&ignore];
-            NSRect rect = NSMakeRect(x,
-                                     y - round((_cellSize.height - _cellSizeWithoutSpacing.height) / 2.0),
-                                     charsInLine * _cellSize.width,
-                                     _cellSize.height);
-            [self drawUnderlineOrStrikethroughOfColor:[self defaultTextColor]
-                                        wantUnderline:YES
-                                                style:NSUnderlineStyleSingle
-                                                 font:fontInfo.font
-                                                 rect:rect
-                                              context:ctx
-                                        virtualOffset:virtualOffset];
-
-            // Save the cursor's cell coords
-            if (i <= cursorIndex && i + charsInLine > cursorIndex) {
-                // The char the cursor is at was drawn in this line.
-                const int cellsAfterStart = cursorIndex - i;
-                cursorX = x + _cellSize.width * cellsAfterStart;
-                cursorY = y;
-                foundCursor = YES;
-            }
-
-            // Advance the cell and screen coords.
-            xStart += charsInLine + skipped;
-            if (xStart == width) {
-                justWrapped = YES;
-                preWrapY = y;
-                xStart = 0;
-                yStart++;
-            } else {
-                justWrapped = NO;
-            }
-            x = floor(xStart * _cellSize.width + [iTermPreferences sideMargins]);
-            y = (yStart + _numberOfLines - height) * _cellSize.height;
-            i += charsInLine;
-        }
-
-        if (!foundCursor && i == cursorIndex) {
-            if (justWrapped) {
-                cursorX = [iTermPreferences sideMargins] + width * _cellSize.width;
-                cursorY = preWrapY;
-            } else {
-                cursorX = x;
-                cursorY = y;
-            }
-        }
-        const double kCursorWidth = 2.0;
-        double rightMargin = [iTermPreferences sideMargins] + _gridSize.width * _cellSize.width;
-        if (cursorX + kCursorWidth >= rightMargin) {
-            // Make sure the cursor doesn't draw in the margin. Shove it left
-            // a little bit so it fits.
-            cursorX = rightMargin - kCursorWidth;
-        }
-        NSRect cursorFrame = NSMakeRect(cursorX,
-                                        cursorY + round((_cellSize.height - _cellSizeWithoutSpacing.height) / 2.0),
-                                        2.0,
-                                        cursorHeight);
-        _imeCursorLastPos = cursorFrame.origin;
-        [self.delegate drawingHelperUpdateFindCursorView];
-        [[colorMap processedBackgroundColorForBackgroundColor:[colorMap colorForKey:kColorMapIMECursor]] set];
-        iTermRectFill(cursorFrame, virtualOffset);
-
-        return YES;
+// Draws the input method's insertion point. The marked text itself was drawn with the rows it's
+// on (see -prepareMarkedText).
+- (void)drawInputMethodEditorCursorWithVirtualOffset:(CGFloat)virtualOffset {
+    iTermMarkedTextLayout *layout = _markedTextLayout;
+    if (!layout) {
+        return;
     }
-    return NO;
+    // A visual column, so it lands with its text on a row with right-to-left text.
+    const VT100GridCoord coord = layout.visualCursorCoord;
+    const CGFloat sideMargins = [iTermPreferences sideMargins];
+    CGFloat x = coord.x * _cellSize.width;
+    if (coord.y >= 0) {
+        // On a natural-width row the cursor goes where its column is drawn.
+        NS_VALID_UNTIL_END_OF_SCOPE ScreenCharArray *paddedOffscreenCommandLine = nil;
+        const screen_char_t *line = [self fullWidthLineAtIndex:coord.y storage:&paddedOffscreenCommandLine];
+        const iTermImmutableMetadata metadata = [self metadataOnLine:coord.y];
+        const BOOL naturalWidth = [iTermAdvancedSettingsModel naturalWidthComplexScripts];
+        iTermBidiDisplayInfo *bidiInfo = (naturalWidth && metadata.rtlFound) ? [self bidiInfoForLine:coord.y] : nil;
+        iTermColumnGeometry *columnGeometry = naturalWidth ? [self columnGeometryForCursorLine:line
+                                                                                      bidiInfo:bidiInfo
+                                                                                      metadata:metadata] : nil;
+        if (columnGeometry) {
+            x = [columnGeometry xForColumn:coord.x];
+        }
+    }
+    CGFloat cursorX = floor(sideMargins + x);
+    const double kCursorWidth = 2.0;
+    const double rightMargin = sideMargins + _gridSize.width * _cellSize.width;
+    if (cursorX + kCursorWidth >= rightMargin) {
+        // Make sure the cursor doesn't draw in the margin. Shove it left
+        // a little bit so it fits.
+        cursorX = rightMargin - kCursorWidth;
+    }
+    const NSRect cursorFrame = NSMakeRect(cursorX,
+                                          coord.y * _cellSize.height + round((_cellSize.height - _cellSizeWithoutSpacing.height) / 2.0),
+                                          kCursorWidth,
+                                          _cellSizeWithoutSpacing.height);
+    _imeCursorLastPos = cursorFrame.origin;
+    [self.delegate drawingHelperUpdateFindCursorView];
+    [[_colorMap processedBackgroundColorForBackgroundColor:[_colorMap colorForKey:kColorMapIMECursor]] set];
+    iTermRectFill(cursorFrame, virtualOffset);
 }
 
 #pragma mark - Drawing: Cursor
@@ -4567,7 +4453,7 @@ typedef NS_ENUM(NSInteger, iTermCursorPlacement) {
     const int absoluteLine = cursorCoord.y + _numberOfScrollbackLines;
     NS_VALID_UNTIL_END_OF_SCOPE ScreenCharArray *paddedOffscreenCommandLine = nil;
     const screen_char_t *theLine = [self fullWidthLineAtIndex:absoluteLine storage:&paddedOffscreenCommandLine];
-    iTermImmutableMetadata metadata = [self.delegate drawingHelperMetadataOnLine:absoluteLine];
+    iTermImmutableMetadata metadata = [self metadataOnLine:absoluteLine];
     BOOL isDoubleWidth;
     screen_char_t screenChar = [self charForCursorAtColumn:logicalColumn
                                                     inLine:theLine
@@ -4578,7 +4464,7 @@ typedef NS_ENUM(NSInteger, iTermCursorPlacement) {
     const int count = isDoubleWidth ? 2 : 1;
     // The bidi info matters only for natural-width layout, so don't fetch it otherwise.
     const BOOL naturalWidth = [iTermAdvancedSettingsModel naturalWidthComplexScripts];
-    iTermBidiDisplayInfo *bidiInfo = (naturalWidth && metadata.rtlFound) ? [self.delegate drawingHelperBidiInfoForLine:absoluteLine] : nil;
+    iTermBidiDisplayInfo *bidiInfo = (naturalWidth && metadata.rtlFound) ? [self bidiInfoForLine:absoluteLine] : nil;
     iTermColumnGeometry *columnGeometry = naturalWidth ? [self columnGeometryForCursorLine:theLine
                                                                                   bidiInfo:bidiInfo
                                                                                   metadata:metadata] : nil;
@@ -4743,7 +4629,7 @@ typedef NS_ENUM(NSInteger, iTermCursorPlacement) {
                                                                          logicalColumn:_cursorCoord.x
                                                                              placement:[self cursorPlacementForCopyMode:NO]];
         const int row = coord.y + _numberOfScrollbackLines;
-        iTermBidiDisplayInfo *bidiInfo = [self.delegate drawingHelperBidiInfoForLine:row];
+        iTermBidiDisplayInfo *bidiInfo = [self bidiInfoForLine:row];
         _leftOutCursorCellLogicalColumn = [iTermBidiDisplayInfo logicalColumnForVisualColumn:coord.x info:bidiInfo];
         _cursorCellLeftOutForFade = (_leftOutCursorCellLogicalColumn >= 0 &&
                                      _leftOutCursorCellLogicalColumn < _gridSize.width);
@@ -4757,7 +4643,7 @@ typedef NS_ENUM(NSInteger, iTermCursorPlacement) {
         const int absoluteLine = _cursorCoord.y + _numberOfScrollbackLines;
         NS_VALID_UNTIL_END_OF_SCOPE ScreenCharArray *paddedOffscreenCommandLine = nil;
         const screen_char_t *theLine = [self fullWidthLineAtIndex:absoluteLine storage:&paddedOffscreenCommandLine];
-        iTermImmutableMetadata metadata = [self.delegate drawingHelperMetadataOnLine:absoluteLine];
+        iTermImmutableMetadata metadata = [self metadataOnLine:absoluteLine];
         BOOL isDoubleWidth;
         screen_char_t screenChar = [self charForCursorAtColumn:_cursorCoord.x
                                                         inLine:theLine
@@ -4789,7 +4675,7 @@ typedef NS_ENUM(NSInteger, iTermCursorPlacement) {
 
 // This is intended to transform the cursor coordinate for bidi lines.
 - (VT100GridCoord)coordinateByTransformingScreenCoordinateForRTL:(VT100GridCoord)screenCoord {
-    iTermBidiDisplayInfo *bidiInfo = [self.delegate drawingHelperBidiInfoForLine:screenCoord.y + _numberOfScrollbackLines];
+    iTermBidiDisplayInfo *bidiInfo = [self bidiInfoForLine:screenCoord.y + _numberOfScrollbackLines];
     if (!bidiInfo) {
         return screenCoord;
     }
@@ -5269,7 +5155,7 @@ static CGRect iTermHDRTextGlyphBounds(CTFontRef font,
                                                                         MAX(0, ceil((NSMaxX(rect) - sideMargin) / _cellSize.width)),
                                                                         i);
         VT100GridCoordRange visualRect;
-        iTermBidiDisplayInfo *bidi = [self.delegate drawingHelperBidiInfoForLine:i];
+        iTermBidiDisplayInfo *bidi = [self bidiInfoForLine:i];
         if (bidi) {
             NSRange visualRange = [bidi visualRangeForLogicalRange:NSMakeRange(logicalRect.start.x, logicalRect.end.x - logicalRect.start.x)];
             visualRect.start.x = visualRange.location;
@@ -5339,7 +5225,7 @@ static CGRect iTermHDRTextGlyphBounds(CTFontRef font,
 
     // Ensure valid line ranges
     range.start.y = MAX(0, lineStart);
-    range.end.y = MIN(lineEnd, _numberOfLines);
+    range.end.y = MIN(lineEnd, [self drawableLineLimit]);
 
     return range;
 }
@@ -5360,7 +5246,91 @@ static CGRect iTermHDRTextGlyphBounds(CTFontRef font,
     if (isFirstPtr) {
         *isFirstPtr = NO;
     }
+    ScreenCharArray *marked = [_markedTextLayout lineOnRow:line];
+    if (marked) {
+        return marked.line;
+    }
     return [self.delegate drawingHelperLineAtIndex:line];
+}
+
+// A row with marked text on it has its own metadata, external attributes, and bidi info. Rows
+// past the data source's last line exist only while marked text spills onto them.
+- (iTermImmutableMetadata)metadataOnLine:(int)line {
+    ScreenCharArray *marked = [_markedTextLayout lineOnRow:line];
+    if (marked) {
+        return marked.metadata;
+    }
+    if (line >= _numberOfLines) {
+        return iTermImmutableMetadataDefault();
+    }
+    return [self.delegate drawingHelperMetadataOnLine:line];
+}
+
+- (iTermBidiDisplayInfo *)bidiInfoForLine:(int)line {
+    ScreenCharArray *marked = [_markedTextLayout lineOnRow:line];
+    if (marked) {
+        return marked.bidiInfo;
+    }
+    return [self.delegate drawingHelperBidiInfoForLine:line];
+}
+
+- (id<iTermExternalAttributeIndexReading>)externalAttributesOnLine:(int)line {
+    ScreenCharArray *marked = [_markedTextLayout lineOnRow:line];
+    if (marked) {
+        return marked.eaIndex;
+    }
+    return [self.delegate drawingHelperExternalAttributesOnLine:line];
+}
+
+#pragma mark - Marked Text
+
+// How many lines can be drawn: the data source's, plus any rows below them that marked text
+// spills onto.
+- (int)drawableLineLimit {
+    return MAX(_numberOfLines, _markedTextLayout.lastRow + 1);
+}
+
+// Writes the marked text into copies of the rows it covers, for this draw, as the GPU renderer
+// does. Then it's drawn like committed text: shaped and laid out with the text around it.
+- (void)prepareMarkedText {
+    [self clearMarkedText];
+    if (![self hasMarkedText]) {
+        return;
+    }
+    const int width = _gridSize.width;
+    const int cursorLine = _cursorCoord.y + _numberOfLines - _gridSize.height;
+    const int numberOfLines = _numberOfLines;
+    id<iTermTextDrawingHelperDelegate> delegate = self.delegate;
+    _markedTextLayout =
+        [[iTermMarkedTextLayout alloc] initWithString:_markedText.string
+                                     selectedLocation:(int)_inputMethodSelectedRange.location
+                                                start:VT100GridCoordMake(_cursorCoord.x, cursorLine)
+                                            gridWidth:width
+                               ambiguousIsDoubleWidth:_ambiguousIsDoubleWidth
+                                        normalization:_normalization
+                                       unicodeVersion:self.unicodeVersion
+                                  softAlternateScreen:self.softAlternateScreenMode
+                                             baseLine:^ScreenCharArray *(int y) {
+        if (y < 0 || y >= numberOfLines) {
+            return nil;
+        }
+        // The data source's rows are valid through the continuation cell at [width]. The layout
+        // copies this before the call returns.
+        const screen_char_t *line = [delegate drawingHelperLineAtIndex:y];
+        const iTermImmutableMetadata metadata = [delegate drawingHelperMetadataOnLine:y];
+        iTermBidiDisplayInfo *bidiInfo = metadata.rtlFound ? [delegate drawingHelperBidiInfoForLine:y] : nil;
+        MutableScreenCharArray *base = [[MutableScreenCharArray alloc] initWithLine:line
+                                                                             length:width
+                                                                           metadata:metadata
+                                                                       continuation:line[width]
+                                                                           bidiInfo:bidiInfo];
+        [base setExternalAttributesIndex:[[delegate drawingHelperExternalAttributesOnLine:y] mutableCopyWithZone:nil]];
+        return base;
+    }];
+}
+
+- (void)clearMarkedText {
+    _markedTextLayout = nil;
 }
 
 // The offscreen command line's buffer holds exactly its own length, which can be shorter than the
@@ -5532,11 +5502,11 @@ static CGRect iTermHDRTextGlyphBounds(CTFontRef font,
     }
                                    externalAttributesSource:^id<iTermExternalAttributeIndexReading>(int y) {
         const int line = [self sourceLineOfScreenRow:y];
-        return line >= 0 ? [self.delegate drawingHelperExternalAttributesOnLine:line] : nil;
+        return line >= 0 ? [self externalAttributesOnLine:line] : nil;
     }
                                              bidiInfoSource:^iTermBidiDisplayInfo *(int y) {
         const int line = [self sourceLineOfScreenRow:y];
-        return line >= 0 ? [self.delegate drawingHelperBidiInfoForLine:line] : nil;
+        return line >= 0 ? [self bidiInfoForLine:line] : nil;
     }];
 }
 
@@ -5771,7 +5741,7 @@ static CGRect iTermHDRTextGlyphBounds(CTFontRef font,
                                   inLine:(const screen_char_t *)line
                                      row:(int)row {
     const long long absoluteRow = row + _totalScrollbackOverflow;
-    iTermImmutableMetadata metadata = [self.delegate drawingHelperMetadataOnLine:row];
+    iTermImmutableMetadata metadata = [self metadataOnLine:row];
     // Selection indexes are logical columns, like the column of the character shown.
     NSIndexSet *selectedIndexes = _selection.hasSelection ? [_selection selectedIndexesIncludingTabFillersInAbsoluteLine:absoluteRow] : nil;
     CTVector(CGFloat) positions;
@@ -5848,8 +5818,8 @@ processedBackgroundColor:(NSColor *)processedBackgroundColor
     NS_VALID_UNTIL_END_OF_SCOPE ScreenCharArray *paddedOffscreenCommandLine = nil;
     const screen_char_t *line = [self fullWidthLineAtIndex:row
                                                    storage:&paddedOffscreenCommandLine];
-    iTermImmutableMetadata metadata = [self.delegate drawingHelperMetadataOnLine:row];
-    iTermBidiDisplayInfo *bidiInfo = metadata.rtlFound ? [self.delegate drawingHelperBidiInfoForLine:row] : nil;
+    iTermImmutableMetadata metadata = [self metadataOnLine:row];
+    iTermBidiDisplayInfo *bidiInfo = metadata.rtlFound ? [self bidiInfoForLine:row] : nil;
     id<iTermExternalAttributeIndexReading> eaIndex = iTermImmutableMetadataGetExternalAttributesIndex(metadata);
     // Laid out from the row as drawn, before the cursor cell is made bold, so the cursor's text is
     // where the rest of the row put it.

@@ -1868,15 +1868,13 @@ panelReservationPoints:(CGFloat)panelReservationPoints {
 
     CGSize glyphSize = textState.cellConfiguration.glyphSize;
 
-    iTermMetalIMEInfo *imeInfo = frameData.perFrameState.imeInfo;
-
     [self configureHDRTextForTextState:textState frameData:frameData];
     [self configureCursorTextForTextState:textState
                                 frameData:frameData
                  drawOffscreenCommandLine:drawOffscreenCommandLine.boolValue];
     textState.suppressedTopHeight = suppressedTopHeight;
     [frameData.rows enumerateObjectsUsingBlock:^(iTermMetalRowData * _Nonnull rowData, NSUInteger idx, BOOL * _Nonnull stop) {
-        NSRange markedRangeOnLine = NSMakeRange(NSNotFound, 0);
+        const NSRange markedRangeOnLine = NSMakeRange(NSNotFound, 0);
         if (drawOffscreenCommandLine) {
             if (drawOffscreenCommandLine.boolValue && idx != 0) {
                 return;
@@ -1885,34 +1883,8 @@ panelReservationPoints:(CGFloat)panelReservationPoints {
                 return;
             }
         }
-        if (imeInfo &&
-            rowData.y >= imeInfo.markedRange.start.y &&
-            rowData.y <= imeInfo.markedRange.end.y &&
-            !drawOffscreenCommandLine.boolValue) {
-            // This line contains at least part of the marked range
-            if (rowData.y == imeInfo.markedRange.start.y) {
-                // Marked range starts on this line
-                if (rowData.y == imeInfo.markedRange.end.y) {
-                    // Marked range starts and ends on this line.
-                    markedRangeOnLine = NSMakeRange(imeInfo.markedRange.start.x,
-                                                    imeInfo.markedRange.end.x - imeInfo.markedRange.start.x);
-                } else {
-                    // Marked line begins on this line and ends later
-                    markedRangeOnLine = NSMakeRange(imeInfo.markedRange.start.x,
-                                                    frameData.gridSize.width - imeInfo.markedRange.start.x);
-                }
-            } else {
-                // Marked range started on a prior line
-                if (rowData.y == imeInfo.markedRange.end.y) {
-                    // Marked range ends on this line
-                    markedRangeOnLine = NSMakeRange(0, imeInfo.markedRange.end.x);
-                } else {
-                    // Marked range ends on a later line
-                    markedRangeOnLine = NSMakeRange(0, frameData.gridSize.width);
-                }
-            }
-        }
-
+        // Marked text's cells carry its underline (see iTermMarkedTextLayout), so it needs no
+        // marked range here. A range would be in logical columns and miss on right-to-left rows.
         iTermMetalGlyphKey *glyphKeys = (iTermMetalGlyphKey *)rowData.keysData.mutableBytes;
 
         if (!textRenderer.rendererDisabled) {

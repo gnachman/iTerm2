@@ -760,26 +760,6 @@ typedef struct {
     [textView.indicatorsHelper didDraw];
 }
 
-- (screen_char_t)screenCharStyledForMarkedText:(screen_char_t)input {
-    screen_char_t c = input;
-    c.foregroundColor = ALTSEM_DEFAULT;
-    c.fgGreen = 0;
-    c.fgBlue = 0;
-    c.foregroundColorMode = ColorModeAlternate;
-
-    c.backgroundColor = ALTSEM_DEFAULT;
-    c.bgGreen = 0;
-    c.bgBlue = 0;
-    c.backgroundColorMode = ColorModeAlternate;
-
-    c.underline = YES;
-    ScreenCharSetUnderlineStyle(&c, VT100UnderlineStyleSingle);
-    c.strikethrough = NO;
-    c.rtlStatus = RTLStatusUnknown;
-
-    return c;
-}
-
 - (void)copyMarkedText:(NSString *)str
         cursorLocation:(int)cursorLocation
                     to:(VT100GridCoord)startCoord
@@ -789,85 +769,46 @@ ambiguousIsDoubleWidth:(BOOL)ambiguousIsDoubleWidth
              gridWidth:(int)gridWidth
       numberOfIMELines:(int)numberOfIMELines
    softAlternateScreen:(BOOL)softAlternateScreen {
-    const int maxLen = [str length] * kMaxParts;
-    screen_char_t buf[maxLen];
-    screen_char_t fg = {0}, bg = {0};
-    int len;
-    int cursorIndex = cursorLocation;
-    StringToScreenChars(str,
-                        buf,
-                        fg,
-                        bg,
-                        &len,
-                        ambiguousIsDoubleWidth,
-                        &cursorIndex,
-                        NULL,
-                        normalization,
-                        unicodeVersion,
-                        softAlternateScreen,
-                        NULL);
     VT100GridCoord coord = startCoord;
     coord.y -= numberOfIMELines;
-    BOOL foundCursor = NO;
-    BOOL justWrapped = NO;
-    BOOL foundStart = NO;
-    if (coord.x == gridWidth) {
-        coord.x = 0;
-        coord.y++;
-        justWrapped = YES;
-    }
-
+    NSArray<iTermMetalPerFrameStateRow *> *rows = _rows;
+    iTermMarkedTextLayout *layout = [[iTermMarkedTextLayout alloc] initWithString:str
+                                                                 selectedLocation:cursorLocation
+                                                                            start:coord
+                                                                        gridWidth:gridWidth
+                                                           ambiguousIsDoubleWidth:ambiguousIsDoubleWidth
+                                                                    normalization:normalization
+                                                                   unicodeVersion:unicodeVersion
+                                                              softAlternateScreen:softAlternateScreen
+                                                                         baseLine:^ScreenCharArray *(int y) {
+        if (y < 0 || y >= (int)rows.count) {
+            return nil;
+        }
+        // The row's external attributes are kept apart from its characters, so put them together.
+        iTermMetalPerFrameStateRow *row = rows[y];
+        MutableScreenCharArray *base = [row->_screenCharLine mutableCopy];
+        [base setExternalAttributesIndex:[row->_eaIndex mutableCopyWithZone:nil]];
+        return base;
+    }];
     _imeInfo = [[iTermMetalIMEInfo alloc] init];
     _imeInfo.cursorColor = [_configuration->_colorMap colorForKey:kColorMapIMECursor];
-    // i indexes into buf.
-    for (int i = 0; i < len; i++) {
-        if (coord.y >= 0 && coord.y < _rows.count) {
-            if (i == cursorIndex) {
-                foundCursor = YES;
-                _imeInfo.cursorCoord = coord;
-            }
-
-            const BOOL wouldSplit = (i + 1 < len &&
-                                     coord.x == gridWidth - 1 &&
-                                     (ScreenCharIsDWC_RIGHT(buf[i+1]) || ScreenCharIsDWL_SPACER(buf[i+1])) &&
-                                     !buf[i+1].complexChar);
-            if (wouldSplit) {
-                // Bump DWC to start of next line instead of splitting it
-                i--;
-            } else {
-                if (!foundStart) {
-                    foundStart = YES;
-                    [_imeInfo setRangeStart:coord];
-                }
-                ScreenCharArray *sca = _rows[coord.y]->_screenCharLine;
-                const screen_char_t styled = [self screenCharStyledForMarkedText:buf[i]];
-                _rows[coord.y]->_screenCharLine = [sca screenCharArrayBySettingCharacterAtIndex:coord.x
-                                                                                             to:styled];
-                // Marked text is not committed to the grid, so the underlying
-                // line's generation is frozen during composition while the row's
-                // content changes each keystroke. Mark the row uncacheable (as the
-                // offscreen-command-line path does) so the cache can't serve a
-                // stale pre-composition or earlier-composition blob under the same
-                // content identity.
-                _rows[coord.y]->_contentIdentity.generation = iTermRowContentGenerationUncacheable;
-            }
-        }
-        justWrapped = NO;
-        coord.x++;
-        if (coord.x == gridWidth) {
-            coord.x = 0;
-            coord.y++;
-            justWrapped = YES;
-        }
-        [_imeInfo setRangeEnd:coord];
-    }
-
-    if (!foundCursor) {
-        if (justWrapped) {
-            _imeInfo.cursorCoord = VT100GridCoordMake(gridWidth, coord.y - 1);
-        } else {
-            _imeInfo.cursorCoord = coord;
-        }
+    // A visual column, so it lands with its text on a row with right-to-left text.
+    _imeInfo.cursorCoord = layout.visualCursorCoord;
+    [_imeInfo setRangeStart:layout.markedRange.start];
+    [_imeInfo setRangeEnd:layout.markedRange.end];
+    const int lastRow = MIN(layout.lastRow, (int)_rows.count - 1);
+    for (int y = MAX(0, layout.firstRow); y <= lastRow; y++) {
+        ScreenCharArray *line = [layout lineOnRow:y];
+        _rows[y]->_screenCharLine = line;
+        // The marked text's cells don't take the external attributes of the cells it covers.
+        _rows[y]->_eaIndex = line.eaIndex;
+        // Marked text is not committed to the grid, so the underlying
+        // line's generation is frozen during composition while the row's
+        // content changes each keystroke. Mark the row uncacheable (as the
+        // offscreen-command-line path does) so the cache can't serve a
+        // stale pre-composition or earlier-composition blob under the same
+        // content identity.
+        _rows[y]->_contentIdentity.generation = iTermRowContentGenerationUncacheable;
     }
 }
 
