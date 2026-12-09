@@ -33,9 +33,6 @@ final class ProfilesSmartSelectionPage: SettingsPage {
                     self?.editor = editor
                     return editor
                 }
-                .searchKeywords([
-                    LocalizedStringResource("Settings.Search.SmartSelection.Name", defaultValue: "Smart selection", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
-                ])
                 .searchKeywords(verbatim: ["regular expression", "regex"])
                 // The list takes the height the window has to spare.
                 .fillsHeight(minimum: 0),

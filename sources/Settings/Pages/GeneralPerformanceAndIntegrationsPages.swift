@@ -40,6 +40,18 @@ final class GeneralPerformancePage: SettingsPage {
         NotificationCenter.default.post(name: .iTermMetalSettingsDidChange, object: nil)
     }
 
+    // Titles of the checkboxes the classic window had in its Advanced GPU Settings sheet, which
+    // also find the sheet's button by its classic name.
+    private static let disableWhenUnpluggedTitle = LocalizedStringResource("Settings.General.Magic.DisableWhenUnplugged",
+                                                                           defaultValue: "Disable GPU renderer when disconnected from power",
+                                                                           comment: "Checkbox: on battery, terminals aren't drawn with the GPU")
+    private static let disableInLowPowerModeTitle = LocalizedStringResource("Settings.General.Magic.DisableInLowPowerMode",
+                                                                            defaultValue: "Disable GPU renderer in low power mode",
+                                                                            comment: "Checkbox: in Low Power Mode, terminals aren't drawn with the GPU")
+    private static let preferIntegratedGPUTitle = LocalizedStringResource("Settings.General.Magic.PreferIntegratedGPU",
+                                                                          defaultValue: "Prefer integrated to discrete GPU",
+                                                                          comment: "Checkbox: the GPU renderer uses the low power GPU")
+
     func define() -> [SettingsNode] {
         let concurrency = SettingReference(GlobalKey<Int>.maximumConcurrentTokenExecutions)
         return [
@@ -64,28 +76,22 @@ final class GeneralPerformancePage: SettingsPage {
                     .searchDocument(LocalizedStringResource("Settings.Search.General.AdvancedGPU", defaultValue: "Advanced GPU settings", comment: "Name of a setting or control in Settings search results, from what the classic Settings window called it."),
                         identifier: "general.advancedGPU",
                         keywords: [
-                            LocalizedStringResource("Settings.Search.General.DisableGPUUnplugged", defaultValue: "Disable GPU renderer when disconnected from power", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
-                            LocalizedStringResource("Settings.Search.General.DisableGPULowPower", defaultValue: "Disable GPU renderer in low power mode", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
-                            LocalizedStringResource("Settings.Search.General.PreferIntegratedGPU", defaultValue: "Prefer integrated to discrete GPU", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
+                            Self.disableWhenUnpluggedTitle,
+                            Self.disableInLowPowerModeTitle,
+                            Self.preferIntegratedGPUTitle,
                         ])
                     .toolTip(LocalizedStringResource("Settings.General.Magic.GPURenderingToolTip",
                                                      defaultValue: "When enabled, terminals are rendered using the GPU. This improves performance.",
                                                      comment: "Tooltip of the GPU rendering checkbox"))
                     .refinedBy([
                         // What the classic window has in its Advanced GPU Settings sheet.
-                        .checkbox(LocalizedStringResource("Settings.General.Magic.DisableWhenUnplugged",
-                                                          defaultValue: "Disable GPU renderer when disconnected from power",
-                                                          comment: "Checkbox: on battery, terminals aren't drawn with the GPU"),
+                        .checkbox(Self.disableWhenUnpluggedTitle,
                                   .disableMetalWhenUnplugged)
                             .onChange(Self.metalSettingsDidChange),
-                        .checkbox(LocalizedStringResource("Settings.General.Magic.DisableInLowPowerMode",
-                                                          defaultValue: "Disable GPU renderer in low power mode",
-                                                          comment: "Checkbox: in Low Power Mode, terminals aren't drawn with the GPU"),
+                        .checkbox(Self.disableInLowPowerModeTitle,
                                   .disableMetalInLowPowerMode)
                             .onChange(Self.metalSettingsDidChange),
-                        .checkbox(LocalizedStringResource("Settings.General.Magic.PreferIntegratedGPU",
-                                                          defaultValue: "Prefer integrated to discrete GPU",
-                                                          comment: "Checkbox: the GPU renderer uses the low power GPU"),
+                        .checkbox(Self.preferIntegratedGPUTitle,
                                   .preferIntegratedGPU)
                             // On a Mac with one GPU there's nothing to prefer.
                             .enabled(when: .state(Self.canPreferIntegratedGPU))
@@ -217,10 +223,7 @@ final class GeneralScriptingPage: SettingsPage {
                         .custom(id: "general.magic.customScriptsFolder",
                                 edits: [SettingReference(GlobalKey<String>.customScriptsFolder)]) { _ in
                             SettingsFolderField(Self.scriptsFolder)
-                        }
-                        .searchKeywords([
-                            LocalizedStringResource("Settings.Search.General.CustomScriptsFolder", defaultValue: "Custom folder for Python API scripts", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
-                        ]),
+                        },
                     ]),
             ]),
             .section(LocalizedStringResource("Settings.General.Magic.PythonAPI",
@@ -263,9 +266,6 @@ final class GeneralScriptingPage: SettingsPage {
                         // that's refused.
                         iTermAPIHelper.setRequireApplescriptAuth(tag == 0, window: context.window)
                      })
-                     .searchKeywords([
-                         LocalizedStringResource("Settings.Search.General.APIAuthentication", defaultValue: "Authentication method for Python API", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
-                     ])
                      .reads(changes: [.iTermAPIHelperDidDetectChangeOfPythonAuthMethod]))
                     .help(LocalizedStringResource("Settings.General.Magic.APIAuthenticationHelp",
                                                   defaultValue: "By default, an app connecting to the Python API needs macOS’s “Automation” permission to control iTerm2. Allowing all apps to connect skips that check.",
@@ -280,7 +280,7 @@ final class GeneralScriptingPage: SettingsPage {
                     keywords: [
                         LocalizedStringResource("Settings.Search.General.ScriptingPermissionsSSH", defaultValue: "ssh", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
                     ],
-                    verbatimKeywords: ["Python API browser JavaScript load URL allowed websites", "it2", "remote", "always allow", "api access over ssh"])
+                    verbatimKeywords: ["Python API browser JavaScript load URL allowed websites", "it2", "always allow", "api access over ssh"])
                 .enabled(when: apiEnabled)
                 // The lists take the height the window has to spare.
                 .fillsHeight(minimum: 0),

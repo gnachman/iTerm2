@@ -526,8 +526,7 @@ final class AIGeneralPage: SettingsPage {
                 // Named for the classic window's key, which the warning about a missing plugin
                 // reveals.
                 .custom(id: kPhonyPreferenceKeyInstallAIPlugin) { _ in AIPluginStatusView() }
-                    .searchDocument(LocalizedStringResource("Settings.Search.AI.InstallPlugin", defaultValue: "Install AI Plugin", comment: "Name of a setting or control in Settings search results, from what the classic Settings window called it."),
-                        verbatimKeywords: ["AI Plugin"]),
+                    .searchDocument(LocalizedStringResource("Settings.Search.AI.InstallPlugin", defaultValue: "Install AI Plugin", comment: "Name of a setting or control in Settings search results, from what the classic Settings window called it.")),
             ]),
             .section(LocalizedStringResource("Settings.AI.General.Consent",
                                              defaultValue: "Consent",
@@ -647,7 +646,7 @@ final class AIGeneralPage: SettingsPage {
                         }
                     }
                     .searchDocument(LocalizedStringResource("Settings.Search.AI.ManageAPIKeys", defaultValue: "Manage AI API Keys", comment: "Name of a setting or control in Settings search results, from what the classic Settings window called it."),
-                        verbatimKeywords: ["Set API key for AI", "OpenAI Anthropic Gemini DeepSeek API keys"])
+                        verbatimKeywords: ["OpenAI Anthropic Gemini DeepSeek API keys"])
                     .enabled(when: allowed),
                 ]),
                 .checkbox(LocalizedStringResource("Settings.AI.General.ZeroDataRetention",
@@ -682,10 +681,7 @@ final class AIGeneralPage: SettingsPage {
                 .row(LocalizedStringResource("Settings.AI.General.Timeout",
                                              defaultValue: "Timeout (seconds):",
                                              comment: "Label of how long to wait for an AI response, in seconds"),
-                     .textField(.aiTimeout, range: 0...Double(Int32.max))
-                         .searchKeywords([
-                             LocalizedStringResource("Settings.Search.AI.Timeout", defaultValue: "AI timeout", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
-                         ])),
+                     .textField(.aiTimeout, range: 0...Double(Int32.max))),
                 .checkbox(LocalizedStringResource("Settings.AI.General.SafetyCheck",
                                                   defaultValue: "Use AI to check safety of commands before running them",
                                                   comment: "Checkbox: the AI checks a command before it's run"),

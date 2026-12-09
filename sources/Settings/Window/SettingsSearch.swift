@@ -56,7 +56,6 @@ final class PagesSettingsSearch: SettingsSearching {
     }()
 
     func results(for query: String) -> [SettingsSearchResult] {
-        let index = index
         let documents = index.engine.documents(matchingQuery: query, allowedProfileTypes: profileTypes())
         var seen = Set<[String]>()
         return documents.compactMap { document in

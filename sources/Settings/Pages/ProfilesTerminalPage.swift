@@ -44,10 +44,7 @@ final class ProfilesTerminalPage: SettingsPage {
                 .checkbox(LocalizedStringResource("Settings.Profiles.Terminal.Unlimited",
                                                   defaultValue: "Unlimited",
                                                   comment: "Checkbox beside the number of scrollback lines: keep every line"),
-                          .unlimitedScrollback)
-                    .searchKeywords([
-                        LocalizedStringResource("Settings.Search.Terminal.UnlimitedScrollback", defaultValue: "Unlimited scrollback", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
-                    ]),
+                          .unlimitedScrollback),
             ]),
             .checkbox(LocalizedStringResource("Settings.Profiles.Terminal.ScrollbackWithStatusBar",
                                               defaultValue: "Save lines to scrollback when an app status bar is present",
@@ -218,7 +215,6 @@ final class ProfilesTerminalPage: SettingsPage {
                  }
                  .searchKeywords([
                      LocalizedStringResource("Settings.Search.Terminal.SystemAlertSound", defaultValue: "System Alert Sound", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
-                     LocalizedStringResource("Settings.Search.Terminal.OtherSound", defaultValue: "Other…", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
                  ]))
                 .enabled(when: !.setting(.silenceBell, .isOn)),
             .checkbox(LocalizedStringResource("Settings.Profiles.Terminal.FlashVisualBell",
@@ -233,7 +229,7 @@ final class ProfilesTerminalPage: SettingsPage {
                                               defaultValue: "Notification Center alerts",
                                               comment: "Checkbox: sessions post alerts to Notification Center"),
                       .bmGrowl)
-                .searchDocument(LocalizedStringResource("Settings.Search.Terminal.FilterAlerts", defaultValue: "Filter alerts", comment: "Name of a setting or control in Settings search results, from what the classic Settings window called it."), identifier: "terminal.filterAlerts", verbatimKeywords: ["bell", "idle", "session ended", "new output"])
+                .searchDocument(LocalizedStringResource("Settings.Search.Terminal.FilterAlerts", defaultValue: "Filter alerts", comment: "Name of a setting or control in Settings search results, from what the classic Settings window called it."), identifier: "terminal.filterAlerts", verbatimKeywords: ["idle", "session ended", "new output"])
                 .inlineRefinement(
                     .popover(LocalizedStringResource("Settings.Profiles.Terminal.FilterAlerts",
                                                      defaultValue: "Filter Alerts…",

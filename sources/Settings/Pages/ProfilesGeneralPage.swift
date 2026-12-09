@@ -120,7 +120,6 @@ final class ProfilesGeneralPage: SettingsPage {
                                          comment: "Label for a profile's tags"),
                  .tokenField(.tags)
                      .searchKeywords([
-                         LocalizedStringResource("Settings.Search.Profiles.Tags", defaultValue: "Profile tags", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
                          LocalizedStringResource("Settings.Search.Profiles.TagsExample", defaultValue: "Example: linux, dark bg, tag/subtag/subsubtag", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
                      ])
                     .toolTip(LocalizedStringResource("Settings.Profiles.General.TagsToolTip",
@@ -152,9 +151,6 @@ final class ProfilesGeneralPage: SettingsPage {
                                placeholder: LocalizedStringResource("Settings.Profiles.General.BadgePlaceholder",
                                                                     defaultValue: "Enter badge text (interpolated string)",
                                                                     comment: "Placeholder in a profile's empty badge field"))
-                        .searchKeywords([
-                            LocalizedStringResource("Settings.Search.Profiles.Badge", defaultValue: "Profile badge", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
-                        ])
                         .toolTip(LocalizedStringResource("Settings.Profiles.General.BadgeToolTip",
                                                          defaultValue: "The badge is text that appears in the top right of a session.",
                                                          comment: "Tooltip of a profile's badge field"))
@@ -183,19 +179,13 @@ final class ProfilesGeneralPage: SettingsPage {
                      .searchKeywords([
                          LocalizedStringResource("Settings.Search.Profiles.TitleComponents", defaultValue: "Components", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
                          LocalizedStringResource("Settings.Search.Profiles.TitleSessionName", defaultValue: "Session Name", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
-                         LocalizedStringResource("Settings.Search.Profiles.TitleProfileName", defaultValue: "Profile Name", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
-                         LocalizedStringResource("Settings.Search.Profiles.TitleProfileAndSessionName", defaultValue: "Profile & Session Name", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
                          LocalizedStringResource("Settings.Search.Profiles.TitleForegroundJob", defaultValue: "Foreground Job", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
-                         LocalizedStringResource("Settings.Search.Profiles.TitleJobName", defaultValue: "Job Name", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
                          LocalizedStringResource("Settings.Search.Profiles.TitleJobNameWithArguments", defaultValue: "Job Name with Arguments", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
                          LocalizedStringResource("Settings.Search.Profiles.TitleColumnsRows", defaultValue: "Columns × Rows", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
                          LocalizedStringResource("Settings.Search.Profiles.TitleHost", defaultValue: "Host", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
                          LocalizedStringResource("Settings.Search.Profiles.TitleUser", defaultValue: "User", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
                          LocalizedStringResource("Settings.Search.Profiles.TitlePWD", defaultValue: "PWD", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
                          LocalizedStringResource("Settings.Search.Profiles.TitleTTY", defaultValue: "TTY", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
-                     ])
-                     .searchKeywords([
-                         LocalizedStringResource("Settings.Search.Profiles.TitleOptions", defaultValue: "Profile title options", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
                      ]))
                      .help(LocalizedStringResource("Settings.Profiles.General.TitleHelp",
                                                    defaultValue: "Choose what a session’s title shows: its name, the running job, the working directory, and more, or a title of your own made by a function.",
@@ -237,8 +227,6 @@ final class ProfilesGeneralPage: SettingsPage {
                      ProfileIconChooser(context: context)
                  }
                  .searchKeywords([
-                     LocalizedStringResource("Settings.Search.Profiles.Icon", defaultValue: "Profile icon", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
-                     LocalizedStringResource("Settings.Search.Profiles.IconNone", defaultValue: "No Icon", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
                      LocalizedStringResource("Settings.Search.Profiles.IconBuiltIn", defaultValue: "Built-in Icon for Current App", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
                      LocalizedStringResource("Settings.Search.Profiles.IconCustom", defaultValue: "Custom", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
                  ])),
@@ -286,7 +274,6 @@ final class ProfilesGeneralPage: SettingsPage {
                 ProfileCommandField(context: context)
             }
             .searchKeywords([
-                LocalizedStringResource("Settings.Search.Profiles.Command", defaultValue: "Profile custom command", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
                 LocalizedStringResource("Settings.Search.Profiles.CommandPlaceholder", defaultValue: "Command for new sessions (interpolated string)", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
             ])
             // The login shell isn't chosen here, so there's nothing to edit.
@@ -400,7 +387,7 @@ final class ProfilesGeneralPage: SettingsPage {
                      ProfileURLSchemesButton(context: context)
                  }
                  .searchDocument(LocalizedStringResource("Settings.Search.Profiles.URLSchemes", defaultValue: "URL schemes handled by profile", comment: "Name of a setting or control in Settings search results, from what the classic Settings window called it."))
-                 .searchKeywords(verbatim: ["ssh", "http", "https"])),
+                 .searchKeywords(verbatim: ["ssh", "https"])),
             // Snippets are for terminals.
             .terminalOnly([Self.snippetsFilter]),
         ])

@@ -57,13 +57,43 @@ final class SettingsSearchIndexTests: XCTestCase {
         }
 
         /// The classic words a new document lacks: what finds the classic one but not the new one.
+        /// Filler words don't count: nobody finds a setting by “the” or “through”.
         func missing(classic document: iTermPreferencesSearchDocument,
                      new candidate: iTermPreferencesSearchDocument) -> [String] {
             let have = words(of: candidate)
             return classicWords(of: document).filter {
-                !have.words.contains($0.word) && !have.stems.contains($0.stem)
+                !SettingsSearchIndexTests.isUnneeded($0.word, classic: document) &&
+                    !have.words.contains($0.word) && !have.stems.contains($0.stem)
             }.map(\.word)
         }
+    }
+
+    /// Words too common to find a setting by, which a new document needn't have even if the
+    /// classic one did (as in “Enable custom tab title for new tabs” beside a checkbox titled
+    /// “Use custom tab title”).
+    private static let fillerWords: Set<String> = [
+        "a", "an", "and", "are", "as", "at", "be", "by", "can", "do", "enable", "enabled", "for",
+        "from", "if", "in", "into", "is", "it", "its", "no", "not", "of", "on", "or", "so", "that",
+        "the", "this", "through", "to", "use", "using", "when", "with", "you", "your",
+    ]
+
+    /// Classic words a new document rightly lacks, by classic identifier (or name, for a
+    /// document with no setting), and why: the classic name said its new name in more words.
+    private static let unneededClassicWords: [String: [String: String]] = [
+        "API Authentication Method": ["method": "“Authentication” says it"],
+        "NoUserDefaultAIAPIKey": ["set": "“Manage AI API Keys” says it"],
+        "Command": ["custom": "The command field says it"],
+        "Title Components": ["options": "“Title” says it"],
+        "NoUserDefaultConfigureHotkeyWindow": ["configure": "“Hotkey Window” says it"],
+        "Bell Sound": ["other": "The menu item “Other…”, not a word anyone searches for"],
+        "Background Image Source Mode": ["mode": "“Background Image” › “Source” says it"],
+        "Background image source mode": ["mode": "“Background Image” › “Source” says it"],
+    ]
+
+    private static func isUnneeded(_ word: String, classic document: iTermPreferencesSearchDocument) -> Bool {
+        fillerWords.contains(word) ||
+            unneededClassicWords[document.identifier]?[word] != nil ||
+            unneededClassicWords[document.displayName]?[word] != nil
     }
 
     /// Classic documents (by identifier, or by name for those with no setting) that the new

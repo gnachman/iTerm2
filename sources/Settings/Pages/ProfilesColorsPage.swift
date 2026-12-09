@@ -118,10 +118,7 @@ final class ProfilesColorsPage: SettingsPage {
             .row(LocalizedStringResource("Settings.Profiles.Colors.Foreground",
                                          defaultValue: "Foreground",
                                          comment: "Label for a foreground (text) color"),
-                 well(.foregroundColor)
-                .searchKeywords([
-                    LocalizedStringResource("Settings.Search.Colors.Defaults", defaultValue: "Defaults", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
-                ])),
+                 well(.foregroundColor)),
             .row(LocalizedStringResource("Settings.Profiles.Colors.Background",
                                          defaultValue: "Background",
                                          comment: "Label for a background color"),
@@ -168,10 +165,7 @@ final class ProfilesColorsPage: SettingsPage {
             .row(LocalizedStringResource("Settings.Profiles.Colors.Background",
                                          defaultValue: "Background",
                                          comment: "Label for a background color"),
-                 well(.cursorColor)
-                .searchKeywords([
-                    LocalizedStringResource("Settings.Search.Colors.Cursor", defaultValue: "Cursor", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
-                ]))
+                 well(.cursorColor))
                 .enabled(when: colorsChosen),
             .checkbox(LocalizedStringResource("Settings.Profiles.Colors.SmartCursorColor",
                                               defaultValue: "Context-aware cursor color (affects box cursor only)",
@@ -303,10 +297,7 @@ final class ProfilesColorsPage: SettingsPage {
             .row(LocalizedStringResource("Settings.Profiles.Colors.Background",
                                          defaultValue: "Background",
                                          comment: "Label for a background color"),
-                 well(.selectionColor)
-                .searchKeywords([
-                    LocalizedStringResource("Settings.Search.Colors.Selection", defaultValue: "Selection", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
-                ])),
+                 well(.selectionColor)),
             .checkbox(LocalizedStringResource("Settings.Profiles.Colors.UseSelectedTextColor",
                                               defaultValue: "Use custom color for selected text",
                                               comment: "Checkbox: whether selected text has a color of its own"),

@@ -249,8 +249,6 @@ final class ProfilesSessionPage: SettingsPage {
                  ])
                  .searchKeywords([
                      LocalizedStringResource("Settings.Search.Terminal.SetLocaleAutomatically", defaultValue: "Set locale environment variables automatically", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
-                     LocalizedStringResource("Settings.Search.Terminal.DoNotSetLocale", defaultValue: "Do not set locale environment variables", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
-                     LocalizedStringResource("Settings.Search.Terminal.UseCustomLocale", defaultValue: "Use custom locale…", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
                  ]))
                 // A session's environment is set when it starts.
                 .enabled(when: !.editingCurrentSession),

@@ -266,9 +266,6 @@ final class ProfilesHotkeyPage: SettingsPage {
                          .custom(id: "hotkey.shortcut", edits: ProfileHotkeySettings.edited) { _ in
                              ProfileHotkeySettings.makeRecorder()
                          }
-                         .searchKeywords([
-                             LocalizedStringResource("Settings.Search.Keys.ConfigureHotkeyWindow", defaultValue: "Configure hotkey window", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
-                         ])
                          // Profiles copied to mustn't all get the same hotkey.
                          .excludedFromBulkCopy()),
                     .label(LocalizedStringResource("Settings.Profiles.Hotkey.ShortcutInUse",

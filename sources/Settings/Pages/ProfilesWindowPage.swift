@@ -55,7 +55,6 @@ final class ProfilesWindowPage: SettingsPage {
                          LocalizedStringResource("Settings.Search.Window.WidthInColumns", defaultValue: "Window width in columns", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
                          LocalizedStringResource("Settings.Search.Window.HeightInRows", defaultValue: "Window height in rows", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
                          LocalizedStringResource("Settings.Search.Window.WidthPercentage", defaultValue: "Window width in percentage of screen width", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
-                         LocalizedStringResource("Settings.Search.Window.HeightPercentage", defaultValue: "Window height in percentage of screen height", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
                      ])),
             ]),
             .browserOnly([
@@ -133,18 +132,11 @@ final class ProfilesWindowPage: SettingsPage {
                                               defaultValue: "Use custom window title",
                                               comment: "Checkbox: new windows have the title given here"),
                       .useCustomWindowTitle)
-                .searchKeywords([
-                    LocalizedStringResource("Settings.Search.Window.EnableCustomWindowTitle", defaultValue: "Enable custom window title for new windows", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
-                    LocalizedStringResource("Settings.Search.Window.UseCustomWindowTitleToolTip", defaultValue: "Use custom window title for new windows using this profile", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
-                ])
                 .refinedBy([
                     .textField(.customWindowTitle,
                                placeholder: LocalizedStringResource("Settings.Profiles.Window.WindowTitlePlaceholder",
                                                                     defaultValue: "Window Title (Interpolated String)",
-                                                                    comment: "Placeholder of the custom window title, which can include variables"))
-                        .searchKeywords([
-                            LocalizedStringResource("Settings.Search.Window.CustomWindowTitle", defaultValue: "Custom window title for new windows", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
-                        ]),
+                                                                    comment: "Placeholder of the custom window title, which can include variables")),
                 ]),
             .checkbox(LocalizedStringResource("Settings.Profiles.Window.ShowRichTabContent",
                                               defaultValue: "Show rich tab content",
@@ -162,7 +154,7 @@ final class ProfilesWindowPage: SettingsPage {
                     }
                     .edits(RichTabContentEditing.edited)
                     .displayName(LocalizedStringResource("Settings.Search.Window.RichTabContent", defaultValue: "Rich tab content", comment: "Name of a setting or control in Settings search results, from what the classic Settings window called it."))
-                    .searchKeywords(verbatim: ["Tab content", "Rich tabs", "Tab lines", "Vertical tabs", "Tab height"])),
+                    .searchKeywords(verbatim: ["Tab lines", "Vertical tabs", "Tab height"])),
         ]).visible(when: !.editingCurrentSession)
     }
 
@@ -176,18 +168,11 @@ final class ProfilesWindowPage: SettingsPage {
                                               defaultValue: "Use custom tab title",
                                               comment: "Checkbox: new tabs have the title given here"),
                       .useCustomTabTitle)
-                .searchKeywords([
-                    LocalizedStringResource("Settings.Search.Window.EnableCustomTabTitle", defaultValue: "Enable custom tab title for new tabs", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
-                    LocalizedStringResource("Settings.Search.Window.UseCustomTabTitleToolTip", defaultValue: "Use custom title for new tabs using this profile", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
-                ])
                 .refinedBy([
                     .textField(.customTabTitle,
                                placeholder: LocalizedStringResource("Settings.Profiles.Window.TabTitlePlaceholder",
                                                                     defaultValue: "Tab Title (Interpolated String)",
-                                                                    comment: "Placeholder of the custom tab title, which can include variables"))
-                        .searchKeywords([
-                            LocalizedStringResource("Settings.Search.Window.CustomTabTitle", defaultValue: "Custom tab title for new tabs", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
-                        ]),
+                                                                    comment: "Placeholder of the custom tab title, which can include variables")),
                 ]),
         ]).visible(when: !.editingCurrentSession)
     }
