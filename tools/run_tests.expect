@@ -1,7 +1,7 @@
 #!/usr/bin/expect --
 
 if {$argc < 1} {
-    puts "Usage: run_tests.expect \[-parallel\] <test-name> ..."
+    puts "Usage: run_tests.expect \[-nullability\] \[-parallel\] <test-name> ..."
     puts "Example: run_tests.expect ModernTests/iTermScriptFunctionCallTest/testSignature"
     puts ""
     puts "  -parallel   Run test classes across two worker processes."
@@ -12,15 +12,32 @@ if {$argc < 1} {
     puts "              without it to find out why something failed."
     puts ""
     puts "              With -parallel and no test name, the whole suite runs."
+    puts ""
+    puts "  -nullability"
+    puts "              Build and run the same tests with the nullability"
+    puts "              sanitizer, through"
+    puts "              tools/swift_migration/sanitizer_tests.sh nullability,"
+    puts "              which keeps its own build products under tmp/sanitizers"
+    puts "              so the normal build is left alone. Any report outside"
+    puts "              docs/swift-migration/nullability-baseline.tsv is listed."
+    puts "              The output ends with the test result and the verdict"
+    puts "              line (Verdict: PASS or Verdict: FAIL), and the exit"
+    puts "              status is nonzero if a test failed or the verdict is"
+    puts "              not PASS. With -nullability and no test name, the whole"
+    puts "              suite runs."
     exit 1
 }
 
-# -parallel anywhere in the arguments; everything else is a test name.
+# -parallel and -nullability anywhere in the arguments; everything else is a
+# test name.
 set parallel NO
+set nullability NO
 set test_names {}
 foreach arg $argv {
     if {$arg eq "-parallel" || $arg eq "--parallel"} {
         set parallel YES
+    } elseif {$arg eq "-nullability" || $arg eq "--nullability"} {
+        set nullability YES
     } else {
         lappend test_names $arg
     }
@@ -149,6 +166,119 @@ proc names_that_ran_nothing {} {
         }
     }
     return $result
+}
+
+# With -nullability the run belongs to sanitizer_tests.sh, which builds into
+# its own directory, runs the tests under its own stall watchdog and judges
+# the reports against the nullability baseline. It is spawned like xcodebuild
+# below, so that its output is shown as it comes and an interruption is
+# handled at once even while it prints nothing (its build is silent). Each
+# line is also read for test results, so that the same checks as a plain run
+# (no test executed, a name that matched nothing) apply. The run ends by
+# repeating the test result and the verdict, which otherwise sit above the
+# report summary, so that the last two lines answer whether it passed.
+proc run_with_nullability_sanitizer {} {
+    global script_dir parallel test_names executed_count unparsed_names env
+    set sanitizer [file join $script_dir swift_migration sanitizer_tests.sh]
+    if {![file executable $sanitizer]} {
+        puts stderr "error: -nullability needs $sanitizer, which is missing or not executable"
+        exit 1
+    }
+    set command [list $sanitizer nullability]
+    if {$parallel eq "YES"} {
+        lappend command --parallel
+    }
+    if {[info exists env(RUN_TESTS_STALL_SECONDS)]} {
+        lappend command --stall-seconds $env(RUN_TESTS_STALL_SECONDS)
+    }
+    lappend command {*}$test_names
+
+    spawn {*}$command
+    set sanitizer_pid [exp_pid]
+    # On SIGINT or SIGTERM, sanitizer_tests.sh gets SIGTERM and its own
+    # handler stops xcodebuild and the test hosts. This script waits for it
+    # to finish that before exiting, because killing it outright would leave
+    # them running.
+    trap [list apply {{sanitizer_pid} {
+        send_user "\n\n*** Interrupted, stopping sanitizer_tests.sh ***\n\n"
+        catch {exec kill -TERM $sanitizer_pid}
+        catch {close}
+        catch {wait}
+        exit 1
+    }} $sanitizer_pid] {SIGINT SIGTERM}
+
+    set test_result ""
+    set verdict ""
+    set timeout -1
+    expect {
+        -re "\[^\n\]*\n" {
+            set line $expect_out(0,string)
+            note_test_result $line
+            # xcodebuild may print the result in bold and follow it with the
+            # run's duration, as in "** TEST SUCCEEDED ** [99.628 sec]".
+            set plain [string trim [regsub -all {\x1b\[[0-9;]*[A-Za-z]} $line {}]]
+            if {[regexp {^\*\* TEST (SUCCEEDED|FAILED|INTERRUPTED) \*\*( |$)} $plain]} {
+                set test_result $plain
+            } elseif {[regexp {^Verdict: } $plain]} {
+                set verdict $plain
+            }
+            exp_continue
+        }
+        eof {}
+    }
+    set result [wait]
+    # wait returns {pid spawn_id os_error status}, followed by CHILDKILLED and
+    # the signal's name when a signal ended the process.
+    set code [lindex $result 3]
+    if {[lindex $result 2] != 0 || [lindex $result 4] eq "CHILDKILLED"} {
+        set code 1
+    }
+
+    send_user "\n"
+    if {$test_result eq ""} {
+        send_user "Tests: no TEST SUCCEEDED or TEST FAILED line (sanitizer_tests.sh exited with status $code)\n"
+    } else {
+        send_user "Tests: $test_result\n"
+    }
+    if {$verdict eq ""} {
+        send_user "Verdict: none (sanitizer_tests.sh printed no verdict line)\n"
+        if {$code == 0} {
+            set code 1
+        }
+    } else {
+        send_user "$verdict\n"
+    }
+    if {$code != 0} {
+        if {$parallel eq "YES" && [string match {*TEST FAILED*} $test_result]} {
+            send_user "\n*** Tests failed. A parallel run reports only the test NAME;\n"
+            send_user "*** re-run without -parallel to see the assertion and its line. ***\n\n"
+        }
+        exit $code
+    }
+    if {$executed_count == 0} {
+        send_user "\n*** FAILED: the run executed no tests. Check the test names. ***\n\n"
+        exit 1
+    }
+    if {[llength $unparsed_names] > 0} {
+        send_user "\n*** Could not tell which test names ran: a result line named a test in an\n"
+        send_user "*** unexpected form (for example [lindex $unparsed_names 0]), so the check\n"
+        send_user "*** that every given name ran something was skipped. ***\n\n"
+    } else {
+        set missing [names_that_ran_nothing]
+        if {[llength $missing] > 0} {
+            send_user "\n*** FAILED: these test names matched no test, so nothing ran for them:\n"
+            foreach name $missing {
+                send_user "***   $name\n"
+            }
+            send_user "*** Check the names. $executed_count test(s) ran for the others. ***\n\n"
+            exit 1
+        }
+    }
+    exit 0
+}
+
+if {$nullability eq "YES"} {
+    run_with_nullability_sanitizer
 }
 
 spawn xcodebuild test -project iTerm2.xcodeproj -scheme ModernTests {*}$only_testing_flags -parallel-testing-enabled $parallel {*}$parallel_flags {*}$signing_flags
