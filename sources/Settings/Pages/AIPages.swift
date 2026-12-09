@@ -520,7 +520,9 @@ final class AIGeneralPage: SettingsPage {
                 .label(LocalizedStringResource("Settings.AI.General.PluginNote",
                                                defaultValue: "To ensure privacy, the AI features in iTerm2 require the installation of a plugin.",
                                                comment: "Explains why AI needs a plugin")),
-                .custom(id: "general.ai.pluginStatus") { _ in AIPluginStatusView() },
+                // Named for the classic window's key, which the warning about a missing plugin
+                // reveals.
+                .custom(id: kPhonyPreferenceKeyInstallAIPlugin) { _ in AIPluginStatusView() },
             ]),
             .section(LocalizedStringResource("Settings.AI.General.Consent",
                                              defaultValue: "Consent",

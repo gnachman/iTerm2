@@ -291,13 +291,22 @@ final class SettingsWindowController: NSWindowController {
 
     /// Where a setting is in `tree`, by its key: the page with its control, or the page that
     /// edits it as a whole (such as Actions' table), or nil if no page has it (it's only in the
-    /// classic window, or nowhere). A synthetic control whose id is the key counts, as in search.
+    /// classic window, or nowhere). A synthetic control or custom view whose id is the key counts,
+    /// as in search.
     static func place(forKey key: String, in tree: [SettingsCategory]) -> SettingsKeyPlace? {
         for location in tree.flatMap(\.pages) {
             let nodes = location.page.init().define()
             var found: SettingsKeyPlace?
             nodes.walk { visit in
-                guard found == nil, let binding = visit.node.binding else {
+                guard found == nil else {
+                    return
+                }
+                guard let binding = visit.node.binding else {
+                    if visit.node.identifier == key {
+                        found = SettingsKeyPlace(identifierPath: location.identifierPath,
+                                                 nodeIdentifier: key,
+                                                 scope: location.page.scope)
+                    }
                     return
                 }
                 if let reference = binding.reference {
