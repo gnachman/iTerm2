@@ -1655753,7 +1655753,6 @@
     },
     "ToolSnippets.ShowCommandPreviews" : {
       "comment" : "Context menu item in the Snippets toolbelt tool that toggles whether a titled snippet’s content is shown after its title",
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
           "stringUnit" : {
@@ -1656017,7 +1656016,6 @@
     },
     "ToolSnippets.ShowTags" : {
       "comment" : "Context menu item in the Snippets toolbelt tool that toggles whether each snippet’s tags are shown below it",
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
           "stringUnit" : {
@@ -1831694,6 +1831692,2871 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "APIHelper.AuthReasonParentGrant" : {
+      "comment" : "API authorization reason logged when it2 connects without a cookie because the program that ran it was already allowed to request one",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "it2, run by a program that has already been allowed to request an API cookie"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "it2, executat per un programa que ja té permís per demanar una cookie de l’API"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "it2, spuštěný programem, kterému již bylo povoleno vyžádat si cookie API"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "it2, kørt af et program, der allerede har fået tilladelse til at anmode om en API-cookie"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "it2, ausgeführt von einem Programm, dem bereits erlaubt wurde, ein API-Cookie anzufordern"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "it2, που εκτελείται από πρόγραμμα στο οποίο έχει ήδη επιτραπεί να ζητά cookie του API"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "it2, jonka suoritti ohjelma, jolle on jo annettu lupa pyytää API-evästettä"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "it2, ऐसे प्रोग्राम द्वारा चलाया गया जिसे API कुकी का अनुरोध करने की अनुमति पहले ही दी जा चुकी है"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "it2, koji je pokrenuo program kojem je već dozvoljeno zatražiti API kolačić"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "it2, amelyet egy olyan program futtatott, amelynek már engedélyezték API-süti kérését"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "it2, dijalankan oleh program yang sudah diizinkan untuk meminta cookie API"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "it2, eseguito da un programma già autorizzato a richiedere un cookie dell’API"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API Cookieの要求をすでに許可されているプログラムによって実行されたit2"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API 쿠키 요청이 이미 허용된 프로그램에서 실행한 it2"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "it2, dijalankan oleh program yang telah dibenarkan untuk meminta kuki API"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "it2, kjørt av et program som allerede har fått tillatelse til å be om en API-informasjonskapsel"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "it2, uitgevoerd door een programma dat al toestemming heeft om een API-cookie aan te vragen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "it2, uruchomione przez program, któremu już pozwolono żądać ciasteczka API"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "it2, executado por um programa que já tem permissão para solicitar um cookie da API"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "it2, executado por um programa que já tem permissão para pedir um cookie da API"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "it2, rulat de un program căruia i s-a permis deja să solicite un cookie API"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "it2, запущенный программой, которой уже разрешено запрашивать cookie для API"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "it2, spustený programom, ktorému už bolo povolené vyžiadať si cookie API"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "it2, ki ga je zagnal program, ki mu je že dovoljeno zahtevati piškotek API"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "it2, kört av ett program som redan har fått tillåtelse att begära en API-cookie"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "it2 ที่เรียกใช้โดยโปรแกรมซึ่งได้รับอนุญาตให้ขอคุกกี้ API แล้ว"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API çerezi istemesine zaten izin verilmiş bir program tarafından çalıştırılan it2"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "it2, запущений програмою, якій уже дозволено запитувати cookie для API"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "it2, được chạy bởi một chương trình đã được phép yêu cầu cookie API"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "it2，由已获准请求API cookie的程序运行"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "it2，由已获准请求API cookie的程序运行"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "it2，由已獲准要求 API cookie 的程式執行"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "it2，由已獲准要求 API cookie 的程式執行"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "it2, ejecutado por un programa que ya tiene permiso para solicitar una cookie de la API"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "it2, ejecutado por un programa que ya tiene permiso para solicitar una cookie de la API"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "it2, ejecutado por un programa que ya tiene permiso para solicitar una cookie de la API"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "it2, exécuté par un programme déjà autorisé à demander un cookie d’API"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "it2, exécuté par un programme déjà autorisé à demander un cookie d’API"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "it2, run by a program that has already been allowed to request an API cookie"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "it2, run by a program that has already been allowed to request an API cookie"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "it2, run by a program that has already been allowed to request an API cookie"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "it2, run by a program that has already been allowed to request an API cookie"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "it2, run by a program that has already been allowed to request an API cookie"
+          }
+        }
+      }
+    },
+    "PromptOnCloseReason.PaneLocked" : {
+      "comment" : "Reason shown for a close or quit confirmation when a split pane is locked",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aquesta subfinestra està bloquejada."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toto podokno je zamknuté."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denne rude er låst."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Bereich ist gesperrt."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Αυτό το πλαίσιο είναι κλειδωμένο."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This pane is locked."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This pane is locked."
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This pane is locked."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This pane is locked."
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This pane is locked."
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This pane is locked."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este panel está bloqueado."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este panel está bloqueado."
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este panel está bloqueado."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tämä paneeli on lukittu."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce volet est verrouillé."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce volet est verrouillé."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यह पेन लॉक है।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ovo je okno zaključano."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ez a panel zárolva van."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Panel ini terkunci."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo riquadro è bloccato."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このペインはロックされています。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 패널은 잠겨 있습니다."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anak tetingkap ini dikunci."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denne ruten er låst."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit paneel is vergrendeld."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ten panel jest zablokowany."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este painel está bloqueado."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este painel está bloqueado."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acest panou este blocat."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Эта панель заблокирована."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tento panel je zamknutý."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To podokno je zaklenjeno."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den här panelen är låst."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บานหน้าต่างนี้ถูกล็อค"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu bölme kilitli."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Цю панель замкнено."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Khung này đã bị khóa."
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此窗格已锁定。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此窗格已鎖定。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此窗格已锁定。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此窗格已鎖定。"
+          }
+        }
+      }
+    },
+    "PromptOnCloseReason.ProfileAlwaysPrompts" : {
+      "comment" : "Reason shown for a close or quit confirmation; %@ is a profile name",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El perfil “%@” sempre requereix confirmació."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profil „%@“ vždy vyžaduje potvrzení."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profilen “%@” kræver altid bekræftelse."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Profil „%@“ erfordert immer eine Bestätigung."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το προφίλ «%@» απαιτεί πάντα επιβεβαίωση."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The profile “%@” always requires confirmation."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The profile “%@” always requires confirmation."
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The profile “%@” always requires confirmation."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The profile “%@” always requires confirmation."
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The profile “%@” always requires confirmation."
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The profile “%@” always requires confirmation."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El perfil “%@” siempre requiere confirmación."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El perfil “%@” siempre requiere confirmación."
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El perfil “%@” siempre requiere confirmación."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profiili ”%@” vaatii aina vahvistuksen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le profil « %@ » demande toujours une confirmation."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le profil « %@ » demande toujours une confirmation."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "प्रोफ़ाइल “%@” के लिए हमेशा पुष्टि आवश्यक है।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profil “%@” uvijek zahtijeva potvrdu."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A(z) „%@” profil mindig megerősítést kér."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profil “%@” selalu memerlukan konfirmasi."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il profilo “%@” richiede sempre una conferma."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プロファイル「%@」では常に確認が必要です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "프로파일 “%@”은(는) 항상 확인이 필요합니다."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profil “%@” sentiasa memerlukan pengesahan."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profilen «%@» krever alltid bekreftelse."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het profiel ‘%@’ vereist altijd bevestiging."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profil „%@” zawsze wymaga potwierdzenia."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O perfil “%@” sempre exige confirmação."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O perfil “%@” requer sempre confirmação."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profilul „%@” necesită întotdeauna confirmare."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Профиль «%@» всегда требует подтверждения."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profil „%@“ vždy vyžaduje potvrdenie."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profil »%@« vedno zahteva potrditev."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profilen ”%@” kräver alltid bekräftelse."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โปรไฟล์ “%@” ต้องได้รับการยืนยันเสมอ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” profili her zaman onay gerektirir."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Профіль «%@» завжди потребує підтвердження."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hồ sơ “%@” luôn yêu cầu xác nhận."
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "描述文件“%@”始终要求确认。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "描述檔「%@」一律需要確認。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "配置文件“%@”始终要求确认。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "描述檔「%@」一律需要確認。"
+          }
+        }
+      }
+    },
+    "PromptOnCloseReason.RunningJobs" : {
+      "comment" : "Reason shown for a close or quit confirmation; %1$@ is a profile name and %2$@ is a list of one to three job names like “vim, make, and ssh”",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una sessió amb el perfil “%1$@” està executant %2$@."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "V relaci s profilem „%1$@“ běží: %2$@."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En session med profilen “%1$@” kører %2$@."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Sitzung mit dem Profil „%1$@“ führt %2$@ aus."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Σε μια συνεδρία με το προφίλ «%1$@» εκτελείται: %2$@."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "A session with profile “%1$@” is running %2$@."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A session with profile “%1$@” is running %2$@."
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A session with profile “%1$@” is running %2$@."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A session with profile “%1$@” is running %2$@."
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A session with profile “%1$@” is running %2$@."
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A session with profile “%1$@” is running %2$@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una sesión con el perfil “%1$@” está ejecutando %2$@."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una sesión con el perfil “%1$@” está ejecutando %2$@."
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una sesión con el perfil “%1$@” está ejecutando %2$@."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Istunnossa, jonka profiili on ”%1$@”, on käynnissä %2$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une session avec le profil « %1$@ » exécute %2$@."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une session avec le profil « %1$@ » exécute %2$@."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "प्रोफ़ाइल “%1$@” वाला एक सत्र %2$@ चला रहा है।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesija s profilom “%1$@” izvodi %2$@."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Egy „%1$@” profilú munkamenet a következőt futtatja: %2$@."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesi dengan profil “%1$@” sedang menjalankan %2$@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una sessione con il profilo “%1$@” sta eseguendo %2$@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プロファイル「%1$@」のセッションで%2$@が実行されています。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "프로파일이 “%1$@”인 세션에서 %2$@이(가) 실행 중입니다."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesi dengan profil “%1$@” sedang menjalankan %2$@."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En økt med profilen «%1$@» kjører %2$@."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In een sessie met profiel ‘%1$@’ wordt %2$@ uitgevoerd."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W sesji z profilem „%1$@” działa: %2$@."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma sessão com o perfil “%1$@” está executando %2$@."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma sessão com o perfil “%1$@” está a executar %2$@."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O sesiune cu profilul „%1$@” rulează %2$@."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В сессии с профилем «%1$@» выполняется %2$@."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "V relácii s profilom „%1$@“ beží: %2$@."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seja s profilom »%1$@« izvaja: %2$@."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En session med profilen ”%1$@” kör %2$@."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เซสชั่นที่ใช้โปรไฟล์ “%1$@” กำลังเรียกใช้ %2$@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@” profilini kullanan bir oturumda %2$@ çalışıyor."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У сеансі з профілем «%1$@» виконується %2$@."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Một phiên với hồ sơ “%1$@” đang chạy %2$@."
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用描述文件“%1$@”的会话正在运行%2$@。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用描述檔「%1$@」的工作階段正在執行 %2$@。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用配置文件“%1$@”的会话正在运行 %2$@。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用描述檔「%1$@」的工作階段正在執行 %2$@。"
+          }
+        }
+      }
+    },
+    "PromptOnCloseReason.RunningManyJobs" : {
+      "comment" : "Reason shown for a close or quit confirmation; %1$@ is a profile name, %2$@ is a comma-separated list of three job names, and %3$lld is the number of additional jobs",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%3$#@jobs@"
+          },
+          "substitutions" : {
+            "jobs" : {
+              "argNum" : 3,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Una sessió amb el perfil “%1$@” està executant %2$@ i %3$lld tasca més."
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Una sessió amb el perfil “%1$@” està executant %2$@ i %3$lld tasques més."
+                    }
+                  },
+                  "many" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Una sessió amb el perfil “%1$@” està executant %2$@ i %3$lld tasques més."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%3$#@jobs@"
+          },
+          "substitutions" : {
+            "jobs" : {
+              "argNum" : 3,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "few" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "V relaci s profilem „%1$@“ běží: %2$@ a %3$lld další úlohy."
+                    }
+                  },
+                  "many" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "V relaci s profilem „%1$@“ běží: %2$@ a %3$lld další úlohy."
+                    }
+                  },
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "V relaci s profilem „%1$@“ běží: %2$@ a %3$lld další úloha."
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "V relaci s profilem „%1$@“ běží: %2$@ a %3$lld dalších úloh."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%3$#@jobs@"
+          },
+          "substitutions" : {
+            "jobs" : {
+              "argNum" : 3,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "En session med profilen “%1$@” kører %2$@ og %3$lld andet job."
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "En session med profilen “%1$@” kører %2$@ og %3$lld andre job."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%3$#@jobs@"
+          },
+          "substitutions" : {
+            "jobs" : {
+              "argNum" : 3,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Eine Sitzung mit dem Profil „%1$@“ führt %2$@ und %3$lld weiteren Job aus."
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Eine Sitzung mit dem Profil „%1$@“ führt %2$@ und %3$lld weitere Jobs aus."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%3$#@jobs@"
+          },
+          "substitutions" : {
+            "jobs" : {
+              "argNum" : 3,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Σε μια συνεδρία με το προφίλ «%1$@» εκτελούνται: %2$@ και %3$lld ακόμη εργασία."
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Σε μια συνεδρία με το προφίλ «%1$@» εκτελούνται: %2$@ και %3$lld ακόμη εργασίες."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%3$#@jobs@"
+          },
+          "substitutions" : {
+            "jobs" : {
+              "argNum" : 3,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "new",
+                      "value" : "A session with profile “%1$@” is running %2$@, and %3$lld other job."
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "new",
+                      "value" : "A session with profile “%1$@” is running %2$@, and %3$lld other jobs."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%3$#@jobs@"
+          },
+          "substitutions" : {
+            "jobs" : {
+              "argNum" : 3,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "A session with profile “%1$@” is running %2$@, and %3$lld other job."
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "A session with profile “%1$@” is running %2$@, and %3$lld other jobs."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%3$#@jobs@"
+          },
+          "substitutions" : {
+            "jobs" : {
+              "argNum" : 3,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "A session with profile “%1$@” is running %2$@, and %3$lld other job."
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "A session with profile “%1$@” is running %2$@, and %3$lld other jobs."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%3$#@jobs@"
+          },
+          "substitutions" : {
+            "jobs" : {
+              "argNum" : 3,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "A session with profile “%1$@” is running %2$@, and %3$lld other job."
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "A session with profile “%1$@” is running %2$@, and %3$lld other jobs."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%3$#@jobs@"
+          },
+          "substitutions" : {
+            "jobs" : {
+              "argNum" : 3,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "A session with profile “%1$@” is running %2$@, and %3$lld other job."
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "A session with profile “%1$@” is running %2$@, and %3$lld other jobs."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%3$#@jobs@"
+          },
+          "substitutions" : {
+            "jobs" : {
+              "argNum" : 3,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "A session with profile “%1$@” is running %2$@, and %3$lld other job."
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "A session with profile “%1$@” is running %2$@, and %3$lld other jobs."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%3$#@jobs@"
+          },
+          "substitutions" : {
+            "jobs" : {
+              "argNum" : 3,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Una sesión con el perfil “%1$@” está ejecutando %2$@ y %3$lld tarea más."
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Una sesión con el perfil “%1$@” está ejecutando %2$@ y %3$lld tareas más."
+                    }
+                  },
+                  "many" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Una sesión con el perfil “%1$@” está ejecutando %2$@ y %3$lld tareas más."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%3$#@jobs@"
+          },
+          "substitutions" : {
+            "jobs" : {
+              "argNum" : 3,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Una sesión con el perfil “%1$@” está ejecutando %2$@ y %3$lld tarea más."
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Una sesión con el perfil “%1$@” está ejecutando %2$@ y %3$lld tareas más."
+                    }
+                  },
+                  "many" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Una sesión con el perfil “%1$@” está ejecutando %2$@ y %3$lld tareas más."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%3$#@jobs@"
+          },
+          "substitutions" : {
+            "jobs" : {
+              "argNum" : 3,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Una sesión con el perfil “%1$@” está ejecutando %2$@ y %3$lld tarea más."
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Una sesión con el perfil “%1$@” está ejecutando %2$@ y %3$lld tareas más."
+                    }
+                  },
+                  "many" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Una sesión con el perfil “%1$@” está ejecutando %2$@ y %3$lld tareas más."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%3$#@jobs@"
+          },
+          "substitutions" : {
+            "jobs" : {
+              "argNum" : 3,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Istunnossa, jonka profiili on ”%1$@”, on käynnissä %2$@ ja %3$lld muu työ."
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Istunnossa, jonka profiili on ”%1$@”, on käynnissä %2$@ ja %3$lld muuta työtä."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%3$#@jobs@"
+          },
+          "substitutions" : {
+            "jobs" : {
+              "argNum" : 3,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Une session avec le profil « %1$@ » exécute %2$@ et %3$lld autre tâche."
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Une session avec le profil « %1$@ » exécute %2$@ et %3$lld autres tâches."
+                    }
+                  },
+                  "many" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Une session avec le profil « %1$@ » exécute %2$@ et %3$lld autres tâches."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%3$#@jobs@"
+          },
+          "substitutions" : {
+            "jobs" : {
+              "argNum" : 3,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Une session avec le profil « %1$@ » exécute %2$@ et %3$lld autre tâche."
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Une session avec le profil « %1$@ » exécute %2$@ et %3$lld autres tâches."
+                    }
+                  },
+                  "many" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Une session avec le profil « %1$@ » exécute %2$@ et %3$lld autres tâches."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%3$#@jobs@"
+          },
+          "substitutions" : {
+            "jobs" : {
+              "argNum" : 3,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "प्रोफ़ाइल “%1$@” वाला एक सत्र %2$@ और %3$lld अन्य जॉब चला रहा है।"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "प्रोफ़ाइल “%1$@” वाला एक सत्र %2$@ और %3$lld अन्य जॉब चला रहा है।"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%3$#@jobs@"
+          },
+          "substitutions" : {
+            "jobs" : {
+              "argNum" : 3,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "few" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Sesija s profilom “%1$@” izvodi %2$@ i još %3$lld zadatka."
+                    }
+                  },
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Sesija s profilom “%1$@” izvodi %2$@ i još %3$lld zadatak."
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Sesija s profilom “%1$@” izvodi %2$@ i još %3$lld zadataka."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%3$#@jobs@"
+          },
+          "substitutions" : {
+            "jobs" : {
+              "argNum" : 3,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Egy „%1$@” profilú munkamenet a következőket futtatja: %2$@ és még %3$lld feladat."
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Egy „%1$@” profilú munkamenet a következőket futtatja: %2$@ és még %3$lld feladat."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%3$#@jobs@"
+          },
+          "substitutions" : {
+            "jobs" : {
+              "argNum" : 3,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Sesi dengan profil “%1$@” sedang menjalankan %2$@, dan %3$lld tugas lainnya."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%3$#@jobs@"
+          },
+          "substitutions" : {
+            "jobs" : {
+              "argNum" : 3,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Una sessione con il profilo “%1$@” sta eseguendo %2$@ e %3$lld altro processo."
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Una sessione con il profilo “%1$@” sta eseguendo %2$@ e altri %3$lld processi."
+                    }
+                  },
+                  "many" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Una sessione con il profilo “%1$@” sta eseguendo %2$@ e altri %3$lld processi."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%3$#@jobs@"
+          },
+          "substitutions" : {
+            "jobs" : {
+              "argNum" : 3,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "プロファイル「%1$@」のセッションで%2$@、ほか%3$lld個のジョブが実行されています。"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%3$#@jobs@"
+          },
+          "substitutions" : {
+            "jobs" : {
+              "argNum" : 3,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "프로파일이 “%1$@”인 세션에서 %2$@ 외 %3$lld개의 작업이 실행 중입니다."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%3$#@jobs@"
+          },
+          "substitutions" : {
+            "jobs" : {
+              "argNum" : 3,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Sesi dengan profil “%1$@” sedang menjalankan %2$@, dan %3$lld tugas lain."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%3$#@jobs@"
+          },
+          "substitutions" : {
+            "jobs" : {
+              "argNum" : 3,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "En økt med profilen «%1$@» kjører %2$@ og %3$lld annen jobb."
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "En økt med profilen «%1$@» kjører %2$@ og %3$lld andre jobber."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%3$#@jobs@"
+          },
+          "substitutions" : {
+            "jobs" : {
+              "argNum" : 3,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "In een sessie met profiel ‘%1$@’ worden %2$@ en %3$lld andere taak uitgevoerd."
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "In een sessie met profiel ‘%1$@’ worden %2$@ en %3$lld andere taken uitgevoerd."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%3$#@jobs@"
+          },
+          "substitutions" : {
+            "jobs" : {
+              "argNum" : 3,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "few" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "W sesji z profilem „%1$@” działają: %2$@ i %3$lld inne zadania."
+                    }
+                  },
+                  "many" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "W sesji z profilem „%1$@” działają: %2$@ i %3$lld innych zadań."
+                    }
+                  },
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "W sesji z profilem „%1$@” działają: %2$@ i %3$lld inne zadanie."
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "W sesji z profilem „%1$@” działają: %2$@ i %3$lld innego zadania."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%3$#@jobs@"
+          },
+          "substitutions" : {
+            "jobs" : {
+              "argNum" : 3,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Uma sessão com o perfil “%1$@” está executando %2$@ e mais %3$lld tarefa."
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Uma sessão com o perfil “%1$@” está executando %2$@ e mais %3$lld tarefas."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%3$#@jobs@"
+          },
+          "substitutions" : {
+            "jobs" : {
+              "argNum" : 3,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Uma sessão com o perfil “%1$@” está a executar %2$@ e mais %3$lld tarefa."
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Uma sessão com o perfil “%1$@” está a executar %2$@ e mais %3$lld tarefas."
+                    }
+                  },
+                  "many" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Uma sessão com o perfil “%1$@” está a executar %2$@ e mais %3$lld tarefas."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%3$#@jobs@"
+          },
+          "substitutions" : {
+            "jobs" : {
+              "argNum" : 3,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "few" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "O sesiune cu profilul „%1$@” rulează %2$@ și încă %3$lld sarcini."
+                    }
+                  },
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "O sesiune cu profilul „%1$@” rulează %2$@ și încă %3$lld sarcină."
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "O sesiune cu profilul „%1$@” rulează %2$@ și încă %3$lld de sarcini."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%3$#@jobs@"
+          },
+          "substitutions" : {
+            "jobs" : {
+              "argNum" : 3,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "few" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "В сессии с профилем «%1$@» выполняются %2$@ и ещё %3$lld задания."
+                    }
+                  },
+                  "many" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "В сессии с профилем «%1$@» выполняются %2$@ и ещё %3$lld заданий."
+                    }
+                  },
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "В сессии с профилем «%1$@» выполняются %2$@ и ещё %3$lld задание."
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "В сессии с профилем «%1$@» выполняются %2$@ и ещё %3$lld задания."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%3$#@jobs@"
+          },
+          "substitutions" : {
+            "jobs" : {
+              "argNum" : 3,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "few" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "V relácii s profilom „%1$@“ beží: %2$@ a %3$lld ďalšie úlohy."
+                    }
+                  },
+                  "many" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "V relácii s profilom „%1$@“ beží: %2$@ a %3$lld ďalšej úlohy."
+                    }
+                  },
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "V relácii s profilom „%1$@“ beží: %2$@ a %3$lld ďalšia úloha."
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "V relácii s profilom „%1$@“ beží: %2$@ a %3$lld ďalších úloh."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%3$#@jobs@"
+          },
+          "substitutions" : {
+            "jobs" : {
+              "argNum" : 3,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "few" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Seja s profilom »%1$@« izvaja: %2$@ in še %3$lld opravila."
+                    }
+                  },
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Seja s profilom »%1$@« izvaja: %2$@ in še %3$lld opravilo."
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Seja s profilom »%1$@« izvaja: %2$@ in še %3$lld opravil."
+                    }
+                  },
+                  "two" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Seja s profilom »%1$@« izvaja: %2$@ in še %3$lld opravili."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%3$#@jobs@"
+          },
+          "substitutions" : {
+            "jobs" : {
+              "argNum" : 3,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "En session med profilen ”%1$@” kör %2$@ och %3$lld annat jobb."
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "En session med profilen ”%1$@” kör %2$@ och %3$lld andra jobb."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%3$#@jobs@"
+          },
+          "substitutions" : {
+            "jobs" : {
+              "argNum" : 3,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "เซสชั่นที่ใช้โปรไฟล์ “%1$@” กำลังเรียกใช้ %2$@ และงานอื่นอีก %3$lld งาน"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%3$#@jobs@"
+          },
+          "substitutions" : {
+            "jobs" : {
+              "argNum" : 3,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "“%1$@” profilini kullanan bir oturumda %2$@ ve %3$lld iş daha çalışıyor."
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "“%1$@” profilini kullanan bir oturumda %2$@ ve %3$lld iş daha çalışıyor."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%3$#@jobs@"
+          },
+          "substitutions" : {
+            "jobs" : {
+              "argNum" : 3,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "few" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "У сеансі з профілем «%1$@» виконуються %2$@ і ще %3$lld завдання."
+                    }
+                  },
+                  "many" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "У сеансі з профілем «%1$@» виконуються %2$@ і ще %3$lld завдань."
+                    }
+                  },
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "У сеансі з профілем «%1$@» виконуються %2$@ і ще %3$lld завдання."
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "У сеансі з профілем «%1$@» виконуються %2$@ і ще %3$lld завдання."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%3$#@jobs@"
+          },
+          "substitutions" : {
+            "jobs" : {
+              "argNum" : 3,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Một phiên với hồ sơ “%1$@” đang chạy %2$@ và %3$lld tác vụ khác."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%3$#@jobs@"
+          },
+          "substitutions" : {
+            "jobs" : {
+              "argNum" : 3,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "使用描述文件“%1$@”的会话正在运行%2$@，以及另外%3$lld个任务。"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%3$#@jobs@"
+          },
+          "substitutions" : {
+            "jobs" : {
+              "argNum" : 3,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "使用描述檔「%1$@」的工作階段正在執行 %2$@，以及另外 %3$lld 個工作。"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%3$#@jobs@"
+          },
+          "substitutions" : {
+            "jobs" : {
+              "argNum" : 3,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "使用配置文件“%1$@”的会话正在运行 %2$@，以及另外 %3$lld 个任务。"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%3$#@jobs@"
+          },
+          "substitutions" : {
+            "jobs" : {
+              "argNum" : 3,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "使用描述檔「%1$@」的工作階段正在執行 %2$@，以及另外 %3$lld 個工作。"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "PromptOnCloseReason.TabPinned" : {
+      "comment" : "Reason shown for a close or quit confirmation; %d is the tab’s number",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La pestanya núm. %d està fixada."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Panel č. %d je připnutý."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fane nr. %d er fastgjort."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tab Nr. %d ist angeheftet."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Η καρτέλα αρ. %d είναι καρφιτσωμένη."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Tab #%d is pinned."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tab #%d is pinned."
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tab #%d is pinned."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tab #%d is pinned."
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tab #%d is pinned."
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tab #%d is pinned."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La pestaña n.º %d está fijada."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La pestaña n.º %d está fijada."
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La pestaña n.º %d está fijada."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Välilehti nro %d on kiinnitetty."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’onglet nº %d est épinglé."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’onglet nº %d est épinglé."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "टैब #%d पिन किया गया है।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kartica br. %d je zakvačena."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A(z) %d. lap ki van tűzve."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tab #%d dipin."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il pannello n. %d è fissato."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "タブ%dはピン留めされています。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "탭 #%d이(가) 고정되어 있습니다."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tab #%d dipin."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fane nr. %d er festet."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabblad %d is vastgemaakt."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Karta nr %d jest przypięta."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A aba nº %d está fixada."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O separador n.º %d está fixado."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fila nr. %d este fixată."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вкладка № %d закреплена."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tab č. %d je pripnutý."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zavihek št. %d je pripet."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flik nr %d är fäst."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แถบที่ %d ถูกปักหมุดไว้"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sekme %d sabitlenmiş."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вкладку № %d закріплено."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tab số %d đã được ghim."
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "标签页%d已固定。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分頁 %d 已釘選。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "标签页 %d 已固定。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "標籤頁 %d 已釘選。"
+          }
+        }
+      }
+    },
+    "PromptOnCloseReason.TmuxJobsNotExposed" : {
+      "comment" : "Reason shown for a close or quit confirmation when iTerm2 can’t tell which jobs are running in tmux",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una sessió de tmux està configurada per demanar confirmació si hi ha tasques en execució, però tmux no exposa l’arbre de processos."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Relace tmux je nastavena tak, aby vyžadovala potvrzení, pokud běží úlohy, ale tmux nezpřístupňuje strom procesů."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En tmux-session er indstillet til at bede om bekræftelse, hvis der kører job, men tmux giver ikke adgang til procestræet."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine tmux-Sitzung ist so konfiguriert, dass bei laufenden Jobs nachgefragt wird, aber tmux legt den Prozessbaum nicht offen."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Μια συνεδρία tmux έχει ρυθμιστεί να ζητά επιβεβαίωση αν εκτελούνται εργασίες, αλλά το tmux δεν παρέχει πρόσβαση στο δέντρο διεργασιών."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "A tmux session is configured to prompt if jobs are running, but tmux doesn’t expose the process tree."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A tmux session is configured to prompt if jobs are running, but tmux doesn’t expose the process tree."
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A tmux session is configured to prompt if jobs are running, but tmux doesn’t expose the process tree."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A tmux session is configured to prompt if jobs are running, but tmux doesn’t expose the process tree."
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A tmux session is configured to prompt if jobs are running, but tmux doesn’t expose the process tree."
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A tmux session is configured to prompt if jobs are running, but tmux doesn’t expose the process tree."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una sesión de tmux está configurada para pedir confirmación si hay tareas en ejecución, pero tmux no expone el árbol de procesos."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una sesión de tmux está configurada para pedir confirmación si hay tareas en ejecución, pero tmux no expone el árbol de procesos."
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una sesión de tmux está configurada para pedir confirmación si hay tareas en ejecución, pero tmux no expone el árbol de procesos."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tmux-istunto on määritetty pyytämään vahvistusta, jos töitä on käynnissä, mutta tmux ei paljasta prosessipuuta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une session tmux est configurée pour demander une confirmation si des tâches sont en cours d’exécution, mais tmux n’expose pas l’arborescence des processus."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une session tmux est configurée pour demander une confirmation si des tâches sont en cours d’exécution, mais tmux n’expose pas l’arborescence des processus."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "एक tmux सत्र को जॉब चलने पर पुष्टि माँगने के लिए कॉन्फ़िगर किया गया है, लेकिन tmux प्रोसेस ट्री उपलब्ध नहीं कराता।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesija tmuxa postavljena je tako da traži potvrdu ako se izvode zadaci, ali tmux ne otkriva stablo procesa."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Egy tmux-munkamenet úgy van beállítva, hogy megerősítést kérjen, ha feladatok futnak, de a tmux nem teszi elérhetővé a folyamatfát."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesi tmux dikonfigurasi untuk meminta konfirmasi jika ada tugas yang berjalan, tetapi tmux tidak menampilkan pohon proses."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una sessione tmux è configurata per chiedere conferma se ci sono processi in esecuzione, ma tmux non espone l’albero dei processi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tmuxセッションはジョブの実行中に確認するように設定されていますが、tmuxはプロセスツリーを公開していません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tmux 세션이 작업 실행 중에 확인하도록 구성되어 있지만 tmux는 프로세스 트리를 제공하지 않습니다."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesi tmux dikonfigurasikan untuk meminta pengesahan jika ada tugas yang sedang berjalan, tetapi tmux tidak mendedahkan pepohon proses."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En tmux-økt er konfigurert til å be om bekreftelse hvis jobber kjører, men tmux gir ikke tilgang til prosesstreet."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een tmux-sessie is ingesteld om bevestiging te vragen als er taken actief zijn, maar tmux geeft de processtructuur niet vrij."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesja tmux jest skonfigurowana tak, aby prosić o potwierdzenie, jeśli działają zadania, ale tmux nie udostępnia drzewa procesów."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma sessão do tmux está configurada para pedir confirmação se houver tarefas em execução, mas o tmux não expõe a árvore de processos."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma sessão do tmux está configurada para pedir confirmação se houver tarefas em execução, mas o tmux não expõe a árvore de processos."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O sesiune tmux este configurată să ceară confirmare dacă rulează sarcini, dar tmux nu expune arborele de procese."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сессия tmux настроена запрашивать подтверждение, если выполняются задания, но tmux не предоставляет доступ к дереву процессов."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Relácia tmux je nastavená tak, aby vyžadovala potvrdenie, ak bežia úlohy, ale tmux nesprístupňuje strom procesov."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seja tmux je nastavljena tako, da zahteva potrditev, če se izvajajo opravila, vendar tmux ne razkrije drevesa procesov."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En tmux-session är inställd på att be om bekräftelse om jobb körs, men tmux exponerar inte processträdet."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เซสชั่น tmux ถูกกำหนดค่าให้ขอการยืนยันหากมีงานกำลังทำงานอยู่ แต่ tmux ไม่เปิดเผยแผนผังโปรเซส"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir tmux oturumu, çalışan işler varsa onay isteyecek şekilde yapılandırılmış ancak tmux işlem ağacını göstermiyor."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сеанс tmux налаштовано запитувати підтвердження, якщо виконуються завдання, але tmux не надає доступу до дерева процесів."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Một phiên tmux được cấu hình để yêu cầu xác nhận nếu có tác vụ đang chạy, nhưng tmux không cung cấp cây tiến trình."
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "某个tmux会话设置为在有任务运行时要求确认，但tmux不提供进程树。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "某個 tmux 工作階段設定為在有工作執行時要求確認，但 tmux 不提供程序樹。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "某个 tmux 会话设置为在有任务运行时要求确认，但 tmux 不提供进程树。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "某個 tmux 工作階段設定為在有工作執行時要求確認，但 tmux 不提供程序樹。"
           }
         }
       }

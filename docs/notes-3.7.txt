@@ -308,6 +308,9 @@ Bug Fixes:
   English. They are now translated, as are the
   trigger descriptions shown in the Triggers
   menu and when importing triggers.
+- The reasons listed under “Why am I being
+  prompted?” when quitting iTerm2 were always in
+  English. They are now translated.
 - After a line with text was made double width
   or double height, links and underline colors
   on it were attached to the wrong characters.

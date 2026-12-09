@@ -93,7 +93,19 @@
 
 @end
 
-@interface iTermPromptOnCloseAlwaysReason : iTermPromptOnCloseReason
+// Base class for reasons that come from the profile’s prompt-on-close setting.
+@interface iTermPromptOnCloseProfileReason : iTermPromptOnCloseReason
+@end
+
+@implementation iTermPromptOnCloseProfileReason
+
++ (NSString *)groupFooter {
+    return [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"PromptOnCloseReason.ChangeSettingIn", nil, [NSBundle mainBundle], @"You can change this setting in “%@”.", @"Footer under the reasons iTerm2 asks for confirmation before closing sessions because of a profile setting. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."), [iTermSettingsPath pathToReference:iTermSettingsPathReferencePromptBeforeClosing]];
+}
+
+@end
+
+@interface iTermPromptOnCloseAlwaysReason : iTermPromptOnCloseProfileReason
 @end
 
 @implementation iTermPromptOnCloseAlwaysReason {
@@ -114,11 +126,7 @@
 }
 
 - (NSString *)message {
-    return [NSString stringWithFormat:@"The profile “%@” always requires confirmation.", _name];
-}
-
-+ (NSString *)groupFooter {
-    return [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"PromptOnCloseReason.ChangeSettingIn", nil, [NSBundle mainBundle], @"You can change this setting in “%@”.", @"Footer under the reasons iTerm2 asks for confirmation before closing sessions because of a profile setting. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."), [iTermSettingsPath pathToReference:iTermSettingsPathReferencePromptBeforeClosing]];
+    return [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"PromptOnCloseReason.ProfileAlwaysPrompts", nil, [NSBundle mainBundle], @"The profile “%@” always requires confirmation.", @"Reason shown for a close or quit confirmation; %@ is a profile name"), _name];
 }
 
 - (NSNumber *)priority {
@@ -127,7 +135,7 @@
 
 @end
 
-@interface iTermPromptOnCloseBlockedReason : iTermPromptOnCloseReason
+@interface iTermPromptOnCloseBlockedReason : iTermPromptOnCloseProfileReason
 @end
 
 @implementation iTermPromptOnCloseBlockedReason {
@@ -153,20 +161,15 @@
 - (NSString *)message {
     const NSInteger maxJobsToList = 3;
     if (_jobs.count <= maxJobsToList) {
-        return [NSString stringWithFormat:@"A session with profile “%@” is running %@.",
+        return [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"PromptOnCloseReason.RunningJobs", nil, [NSBundle mainBundle], @"A session with profile “%1$@” is running %2$@.", @"Reason shown for a close or quit confirmation; %1$@ is a profile name and %2$@ is a list of one to three job names like “vim, make, and ssh”"),
                 _name,
-                [_jobs componentsJoinedWithOxfordComma]];
+                [NSListFormatter localizedStringByJoiningStrings:_jobs]];
     } else {
-        return [NSString stringWithFormat:@"A session with profile “%@” is running %@, and %@ other %@.",
+        return [NSString localizedStringWithFormat:NSLocalizedStringWithDefaultValue(@"PromptOnCloseReason.RunningManyJobs", nil, [NSBundle mainBundle], @"A session with profile “%1$@” is running %2$@, and %3$lld other jobs.", @"Reason shown for a close or quit confirmation; %1$@ is a profile name, %2$@ is a comma-separated list of three job names, and %3$lld is the number of additional jobs"),
                 _name,
                 [[_jobs subarrayWithRange:NSMakeRange(0, maxJobsToList)] componentsJoinedByString:@", "],
-                @(_jobs.count - maxJobsToList),
-                _jobs.count == (maxJobsToList + 1) ? @"job" : @"jobs"];
+                (long long)(_jobs.count - maxJobsToList)];
     }
-}
-
-+ (NSString *)groupFooter {
-    return [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"PromptOnCloseReason.ChangeSettingIn", nil, [NSBundle mainBundle], @"You can change this setting in “%@”.", @"Footer under the reasons iTerm2 asks for confirmation before closing sessions because of a profile setting. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."), [iTermSettingsPath pathToReference:iTermSettingsPathReferencePromptBeforeClosing]];
 }
 
 - (NSNumber *)priority {
@@ -256,15 +259,15 @@
 }
 
 + (instancetype)tmuxClientsAlwaysPromptBecauseJobsAreNotExposed {
-    return [[[iTermPromptOnCloseMessageReason alloc] initWithMessage:@"A tmux session is configured to prompt if jobs are running, but tmux doesn’t expose the process tree." priority:80] autorelease];
+    return [[[iTermPromptOnCloseMessageReason alloc] initWithMessage:NSLocalizedStringWithDefaultValue(@"PromptOnCloseReason.TmuxJobsNotExposed", nil, [NSBundle mainBundle], @"A tmux session is configured to prompt if jobs are running, but tmux doesn’t expose the process tree.", @"Reason shown for a close or quit confirmation when iTerm2 can’t tell which jobs are running in tmux") priority:80] autorelease];
 }
 
 + (instancetype)sessionIsLocked {
-    return [[[iTermPromptOnCloseMessageReason alloc] initWithMessage:@"This pane is locked." priority:75] autorelease];
+    return [[[iTermPromptOnCloseMessageReason alloc] initWithMessage:NSLocalizedStringWithDefaultValue(@"PromptOnCloseReason.PaneLocked", nil, [NSBundle mainBundle], @"This pane is locked.", @"Reason shown for a close or quit confirmation when a split pane is locked") priority:75] autorelease];
 }
 
 + (instancetype)tabIsPinnedWithNumber:(int)tabNumber {
-    NSString *const message = [NSString stringWithFormat:@"Tab #%d is pinned.", tabNumber];
+    NSString *const message = [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"PromptOnCloseReason.TabPinned", nil, [NSBundle mainBundle], @"Tab #%d is pinned.", @"Reason shown for a close or quit confirmation; %d is the tab’s number"), tabNumber];
     return [[[iTermPromptOnCloseMessageReason alloc] initWithMessage:message priority:70] autorelease];
 }
 

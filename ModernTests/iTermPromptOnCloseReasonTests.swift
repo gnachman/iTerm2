@@ -52,4 +52,31 @@ final class iTermPromptOnCloseReasonTests: XCTestCase {
         XCTAssertTrue(c.message.contains("This pane is locked."))
         XCTAssertTrue(c.message.contains("Tab #5 is pinned."))
     }
+
+    private func blocked(_ jobs: [String]) -> iTermPromptOnCloseReason {
+        return iTermPromptOnCloseReason.profile([KEY_NAME: "Default"], blockedByJobs: jobs)!
+    }
+
+    func testBlockedByOneJob() {
+        XCTAssertEqual(blocked(["vim"]).message,
+                       "A session with profile “Default” is running vim.")
+    }
+
+    func testBlockedByManyJobsUsesSingularForOneExtraJob() {
+        XCTAssertEqual(blocked(["a", "b", "c", "d"]).message,
+                       "A session with profile “Default” is running a, b, c, and 1 other job.")
+    }
+
+    func testBlockedByManyJobsUsesPluralForSeveralExtraJobs() {
+        XCTAssertEqual(blocked(["a", "b", "c", "d", "e"]).message,
+                       "A session with profile “Default” is running a, b, c, and 2 other jobs.")
+    }
+
+    func testProfileReasonsShareOneFooter() {
+        let c = compound()
+        c.add(blocked(["vim"]))
+        c.add(blocked(["make"]))
+        let footer = "You can change this setting in Settings > Profiles > Session"
+        XCTAssertEqual(c.message.components(separatedBy: footer).count - 1, 1)
+    }
 }
