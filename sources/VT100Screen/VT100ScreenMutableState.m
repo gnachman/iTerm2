@@ -3178,6 +3178,13 @@ void VT100ScreenEraseCell(screen_char_t *sct,
     }
 }
 
+// DEC STD 070 calls a cell that holds no character, because it was never written or was erased,
+// unoccupied. In stream mode (DECSACE 0 or 1) DECCARA and DECRARA leave such cells alone; in
+// rectangle mode they change every cell.
+static BOOL VT100ScreenCellIsUnoccupied(const screen_char_t *sct) {
+    return sct->code == 0 && !sct->complexChar && !sct->image;
+}
+
 - (void)setAttribute:(int)sgrAttribute inRect:(VT100GridRect)rect {
     void (^block)(VT100GridCoord, screen_char_t *, iTermExternalAttribute *, BOOL *) =
     ^(VT100GridCoord coord,
@@ -3243,6 +3250,9 @@ void VT100ScreenEraseCell(screen_char_t *sct,
                                                     iTermExternalAttribute **eaOut,
                                                     VT100GridCoord coord,
                                                     BOOL *stop) {
+            if (VT100ScreenCellIsUnoccupied(sct)) {
+                return;
+            }
             block(coord, sct, *eaOut, stop);
         }];
     }
@@ -3287,6 +3297,9 @@ void VT100ScreenEraseCell(screen_char_t *sct,
                                                     iTermExternalAttribute **eaOut,
                                                     VT100GridCoord coord,
                                                     BOOL *stop) {
+            if (VT100ScreenCellIsUnoccupied(sct)) {
+                return;
+            }
             block(coord, sct, *eaOut, stop);
         }];
     }

@@ -1211,3 +1211,6 @@ Bug Fixes:
   (XTREPORTSGR) gave a malformed reply. Empty
   cells are now reported like any other, as in
   xterm.
+- Changing the attributes of a range of text
+  (DECCARA, DECRARA) also changed empty cells,
+  unless rectangle mode was on.
