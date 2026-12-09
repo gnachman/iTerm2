@@ -2,228 +2,89 @@
 //  SettingsSearchTests.swift
 //  ModernTests
 //
-//  Search in the new Settings window: finding the classic window's search documents in the
-//  navigation (ClassicSettingsSearch), and the sidebar's results.
+//  Search in the new Settings window: finding settings in the pages (PagesSettingsSearch), and
+//  the sidebar's results.
 //
 
 import XCTest
 @testable import iTerm2SharedARC
 
 final class SettingsSearchTests: XCTestCase {
-    // MARK: - Finding documents in the navigation
+    // MARK: - Finding settings in the pages
 
-    /// Every setting the classic window can find has a page or placeholder in the new window, and
-    /// it's the one for the tab the setting is on (not just its pane).
-    func testEveryClassicDocumentHasAPlace() {
-        let model = SettingsTestPanel.makeProfileModel()
-        SettingsTestPanel.withPanel(profileModel: model) { panel in
-            let search = ClassicSettingsSearch(tree: SettingsNavigation.tree, panel: { panel })
-            let documents = panel.allSearchDocuments()
-            XCTAssertGreaterThan(documents.count, 500)
-            var missing = [String]()
-            var notOnTheirTab = [String]()
-            for document in documents {
-                guard let result = search.result(for: document, in: panel) else {
-                    missing.append("\(document.ownerIdentifier): \(document.displayName) (\(document.identifier))")
-                    continue
-                }
-                XCTAssertTrue(Self.isPageOrPlaceholder(result.identifierPath),
-                              "\(document.displayName) goes to \(result.identifierPath)")
-                guard result.bindingIdentifier == nil,
-                      let ownerPath = ClassicSettingsSearch.ownerPlaces[document.ownerIdentifier],
-                      let viewController = panel.viewController(forDocumentOwnerIdentifier: document.ownerIdentifier) as? iTermPreferencesBaseViewController else {
-                    continue
-                }
-                // Each tab it's in matched a place's title.
-                let labels = ClassicSettingsSearch.tabLabels(toDocument: document, in: viewController)
-                if labels == nil {
-                    // Some controls are in popovers, outside the pane's views. That's fine where
-                    // the pane is one page.
-                    if !Self.isPageOrPlaceholder(ownerPath) {
-                        notOnTheirTab.append("\(document.displayName): control not found")
-                    }
-                } else if let labels,
-                          case let (placePath, placeLabels) = ClassicSettingsSearch.movedPlace(owner: document.ownerIdentifier, tabLabels: labels) ?? (ownerPath, labels),
-                          result.identifierPath.count < placePath.count + placeLabels.count {
-                    notOnTheirTab.append("\(document.displayName): tabs \(labels) → \(result.identifierPath)")
-                }
-            }
-            XCTAssertEqual(missing, [])
-            XCTAssertEqual(notOnTheirTab, [])
-        }
+    /// What a search finds, by identifier.
+    private func result(_ search: PagesSettingsSearch, _ query: String, key: String,
+                        file: StaticString = #filePath, line: UInt = #line) throws -> SettingsSearchResult {
+        let results = search.results(for: query)
+        return try XCTUnwrap(results.first { $0.key == key }, "\(key) not among \(results.map(\.key))", file: file, line: line)
     }
 
     func testDocumentsGoToTheirPlaces() throws {
-        let model = SettingsTestPanel.makeProfileModel()
-        let failure: Error? = SettingsTestPanel.withPanel(profileModel: model) { panel in
-          do {
-            let search = ClassicSettingsSearch(tree: SettingsNavigation.tree, panel: { panel })
-            let documents = panel.allSearchDocuments()
-            func result(_ identifier: String) throws -> SettingsSearchResult {
-                let document = try XCTUnwrap(documents.first { $0.identifier == identifier }, identifier)
-                return try XCTUnwrap(search.result(for: document, in: panel), identifier)
-            }
-            func resultNamed(_ displayName: String) throws -> SettingsSearchResult {
-                let document = try XCTUnwrap(documents.first { $0.displayName == displayName }, displayName)
-                return try XCTUnwrap(search.result(for: document, in: panel), displayName)
-            }
-            // A page found by its tab.
-            XCTAssertEqual(try result("OpenArrangementAtStartup").identifierPath, ["general", "general.startup"])
-            XCTAssertEqual(try result("AI Safety Check").identifierPath, ["ai", "ai.general"])
-            // A converted page, with what its form knows the setting by.
-            let converted = try result(GlobalKey<Bool>.commandSelection.name)
-            XCTAssertEqual(converted.identifierPath, ["pointer", PointerGeneralPage.identifier])
-            XCTAssertEqual(converted.bindingIdentifier, GlobalKey<Bool>.commandSelection.name)
-            // Something without a setting, found by its view.
-            XCTAssertEqual(try resultNamed("Profile key bindings").identifierPath,
-                           ["profiles", ProfilesKeyBindingsPage.identifier])
-            XCTAssertEqual(try result("Advanced Preferences").identifierPath, ["advanced"])
-            // The classic Shortcuts pane's tabs, which are top-level places.
-            XCTAssertEqual(try result(kPreferenceKeyActions).identifierPath, ["actions"])
-            XCTAssertEqual(try result(kPreferenceKeySnippets).identifierPath, ["snippets"])
-            return nil
-          } catch {
-            return error
-          }
-        }
-        if let failure {
-            throw failure
-        }
+        let search = PagesSettingsSearch(tree: SettingsNavigation.tree, profileTypes: { .all })
+        // A synthetic control, by its id.
+        let startup = try result(search, "window restoration policy", key: "general.startup.policy")
+        XCTAssertEqual(startup.identifierPath, ["general", GeneralStartupPage.identifier])
+        XCTAssertEqual(startup.bindingIdentifier, "general.startup.policy")
+        // A setting, with what its form knows it by.
+        let converted = try result(search, "opens filename", key: GlobalKey<Bool>.commandSelection.name)
+        XCTAssertEqual(converted.identifierPath, ["pointer", PointerGeneralPage.identifier])
+        XCTAssertEqual(converted.bindingIdentifier, GlobalKey<Bool>.commandSelection.name)
+        // A hosted editor, found by what the classic window called it.
+        XCTAssertEqual(try result(search, "profile key bindings", key: "profiles.keyBindings.editor").identifierPath,
+                       ["profiles", ProfilesKeyBindingsPage.identifier])
+        XCTAssertEqual(try result(search, "global key bindings", key: "keys.keyBindings.editor").identifierPath,
+                       ["keys", KeysKeyBindingsPage.identifier])
+        // Advanced's settings are found as the page, which searches them itself.
+        let advanced = try result(search, "tmux", key: AdvancedPage.searchIdentifier)
+        XCTAssertEqual(advanced.identifierPath, [AdvancedPage.identifier])
+        XCTAssertNil(advanced.bindingIdentifier)
+        // Top-level places.
+        XCTAssertEqual(try result(search, "actions", key: "actions.editor").identifierPath, [ActionsPage.identifier])
+        XCTAssertEqual(try result(search, "snippets", key: "snippets.editor").identifierPath, [SnippetsPage.identifier])
+        // Something that isn't on a page: the Profiles list's menu item.
+        let bonjour = try result(search, "bonjour", key: kPreferenceKeyAddBonjourHostsToProfiles)
+        XCTAssertEqual(bonjour.bindingIdentifier, SettingsProfileListViewController.bonjourSearchIdentifier)
+        // A classic name that differs from the new one finds the setting.
+        XCTAssertEqual(try result(search, "window width in pixels", key: "Width in Points").identifierPath,
+                       ["profiles", ProfilesWindowPage.identifier])
     }
 
-    /// A place under Profiles is found in the classic window by a setting every profile type it's
-    /// listed for has. Otherwise the classic window switches to another profile to show it.
-    func testProfilePlaceholdersAreFoundForTheirProfileTypes() {
-        SettingsTestPanel.withPanel(profileModel: SettingsTestPanel.makeProfileModel()) { panel in
-            let documents = panel.allSearchDocuments()
-            for place in SettingsNavigation.tree.flatMap(\.allPlaces) {
-                guard place.identifier.hasPrefix("profiles."), case .classic(.setting(let key)) = place.content else {
-                    continue
-                }
-                let browserToo = place.visibleCondition?.evaluate(in: BrowserProfile()) ?? true
-                guard let document = documents.first(where: { $0.identifier == key }) else {
-                    XCTFail("\(place.identifier): no classic setting \(key)")
-                    continue
-                }
-                let needed: ProfileType = browserToo ? .all : .terminal
-                XCTAssertEqual(document.profileTypes.intersection(needed), needed,
-                               "\(place.identifier): \(key) isn't for every profile type the place is listed for")
-            }
+    /// Settings shown only for some types of profile are found only for them.
+    func testOnlyTheProfileTypesSettingsAreFound() throws {
+        var types = ProfileType.terminal
+        let search = PagesSettingsSearch(tree: SettingsNavigation.tree, profileTypes: { types })
+        func found(_ query: String, on page: String) -> Bool {
+            search.results(for: query).contains { $0.identifierPath.last == page }
         }
-    }
-
-    private struct BrowserProfile: SettingsConditionContext {
-        func value(of setting: SettingReference) -> Any? { nil }
-        func storedValue(of setting: SettingReference) -> Any? { nil }
-        func isTrue(_ state: SettingsStateID) -> Bool { false }
-        var profileType: ProfileType? { .browser }
-        var isEditingCurrentSession: Bool { false }
-        var isEditingTmuxSession: Bool { false }
+        XCTAssertFalse(found("page zoom", on: ProfilesWebPage.identifier))
+        XCTAssertTrue(found("cursor blink", on: ProfilesCursorPage.identifier), "\(search.results(for: "cursor blink"))")
+        types = .browser
+        XCTAssertTrue(found("page zoom", on: ProfilesWebPage.identifier))
+        XCTAssertFalse(found("cursor blink", on: ProfilesCursorPage.identifier))
     }
 
     /// Advanced settings are one document each, all with the same name: they're one result.
     func testResultsAreSearchedAndDeduplicated() {
-        let model = SettingsTestPanel.makeProfileModel()
-        SettingsTestPanel.withPanel(profileModel: model) { panel in
-            let search = ClassicSettingsSearch(tree: SettingsNavigation.tree, panel: { panel })
-            let focus = search.results(for: "focus follows mouse")
-            XCTAssertTrue(focus.contains { $0.bindingIdentifier == GlobalKey<Bool>.focusFollowsMouse.name },
-                          "\(focus)")
-            // Many advanced settings mention tmux.
-            let advanced = search.results(for: "tmux").filter { $0.key == "Advanced Preferences" }
-            XCTAssertEqual(advanced.count, 1)
-            XCTAssertEqual(search.results(for: "zzzqqqxxx"), [])
-        }
+        let search = PagesSettingsSearch(tree: SettingsNavigation.tree, profileTypes: { .all })
+        let focus = search.results(for: "focus follows mouse")
+        XCTAssertTrue(focus.contains { $0.bindingIdentifier == GlobalKey<Bool>.focusFollowsMouse.name },
+                      "\(focus)")
+        // Many advanced settings mention tmux.
+        let advanced = search.results(for: "tmux").filter { $0.key == AdvancedPage.searchIdentifier }
+        XCTAssertEqual(advanced.count, 1)
+        XCTAssertEqual(search.results(for: "zzzqqqxxx"), [])
     }
 
-    /// Documents for controls without a key get new identifiers when a panel loads, so a new
-    /// panel's search must use its own documents, not those of the panel that searched first.
-    func testANewPanelSearchesItsOwnDocuments() throws {
-        let query = "profile key bindings"
-        SettingsTestPanel.withPanel(profileModel: SettingsTestPanel.makeProfileModel()) { panel in
-            _ = panel.searchDocuments(matchingQuery: query, allowedProfileTypes: .all)
+    /// Searching doesn't use the classic window: the new window's search code doesn't name it.
+    func testSearchDoesNotUseTheClassicWindow() throws {
+        let window = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("sources/Settings/Window")
+        for name in ["SettingsSearch.swift", "SettingsSearchIndex.swift"] {
+            let text = try String(contentsOf: window.appendingPathComponent(name), encoding: .utf8)
+            XCTAssertFalse(text.contains("PreferencePanel"), name)
         }
-        let found: Bool = SettingsTestPanel.withPanel(profileModel: SettingsTestPanel.makeProfileModel()) { panel in
-            guard let document = panel.searchDocuments(matchingQuery: query, allowedProfileTypes: .all)
-                    .first(where: { $0.displayName == "Profile key bindings" }),
-                  let viewController = panel.viewController(forDocumentOwnerIdentifier: document.ownerIdentifier) as? iTermPreferencesBaseViewController else {
-                return false
-            }
-            return viewController.viewForSearchDocument(withIdentifier: document.identifier) != nil
-        }
-        XCTAssertTrue(found)
-    }
-
-    /// Results are placed by matching tab labels to place titles, so in every language the
-    /// places' titles must be the tabs' labels.
-    func testPlaceTitlesAreTheClassicTabLabelsInEveryLanguage() throws {
-        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-        let xib = try XMLDocument(contentsOf: root.appendingPathComponent("sources/Settings/Base.lproj/PreferencePanel.xib"))
-        let tabItems = try xib.nodes(forXPath: "//tabViewItem").compactMap { $0 as? XMLElement }
-        func catalog(_ path: String) throws -> [String: Any] {
-            let data = try Data(contentsOf: root.appendingPathComponent(path))
-            let json = try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [String: Any])
-            return try XCTUnwrap(json["strings"] as? [String: Any])
-        }
-        func value(_ entry: Any?, _ language: String) -> String? {
-            let localizations = (entry as? [String: Any])?["localizations"] as? [String: Any]
-            let unit = (localizations?[language] as? [String: Any])?["stringUnit"] as? [String: Any]
-            return unit?["value"] as? String
-        }
-        let xibStrings = try catalog("sources/Settings/mul.lproj/PreferencePanel.xcstrings")
-        let strings = try catalog("xcstrings/Localizable.xcstrings")
-        // Tab labels by English label: the label in each language.
-        var labels = [String: [[String: String]]]()
-        for item in tabItems {
-            guard let id = item.attribute(forName: "id")?.stringValue,
-                  let english = item.attribute(forName: "label")?.stringValue,
-                  let entry = xibStrings[id + ".label"] as? [String: Any],
-                  let localizations = entry["localizations"] as? [String: Any] else {
-                continue
-            }
-            var byLanguage = ["en": english]
-            for language in localizations.keys {
-                byLanguage[language] = value(entry, language)
-            }
-            labels[english, default: []].append(byLanguage)
-        }
-        // Places below the top level are matched by title (the top level is placed by pane).
-        // Places split out of the classic Advanced tab have no classic tab of their own.
-        let newPlaces: Set<String> = [ProfilesAutomaticSwitchingPage.identifier, ProfilesTriggersPage.identifier,
-                                      ProfilesSemanticHistoryPage.identifier, ProfilesSmartSelectionPage.identifier,
-                                      ProfilesUIElementsPage.identifier, ProfilesLogsPage.identifier,
-                                      ProfilesModifierKeysPage.identifier, ProfilesKeyReportingPage.identifier,
-                                      ProfilesBackgroundPage.identifier, ProfilesCursorPage.identifier,
-                                      ProfilesWindowPage.identifier, GeneralPerformancePage.identifier,
-                                      GeneralScriptingPage.identifier]
-        var mismatches = [String]()
-        func check(_ places: [SettingsCategory], depth: Int) {
-            for place in places {
-                if depth > 0, !newPlaces.contains(place.identifier) {
-                    let key = String(describing: place.title.key)
-                    let entry = strings[key]
-                    let english = value(entry, "en") ?? String(localized: place.title)
-                    let tabs = labels[english] ?? []
-                    if tabs.isEmpty {
-                        mismatches.append("\(key): no tab labeled \(english)")
-                    }
-                    let languages = ((entry as? [String: Any])?["localizations"] as? [String: Any])?.keys.sorted() ?? []
-                    for language in languages where language != "en" {
-                        guard let title = value(entry, language) else {
-                            continue
-                        }
-                        if !tabs.contains(where: { $0[language] == title }) {
-                            mismatches.append("\(key) [\(language)]: \(title) isn't a tab label")
-                        }
-                    }
-                }
-                if case .categories(let children) = place.content {
-                    check(children, depth: depth + 1)
-                }
-            }
-        }
-        check(SettingsNavigation.tree, depth: 0)
-        XCTAssertEqual(mismatches, [])
     }
 
     // MARK: - The sidebar's results

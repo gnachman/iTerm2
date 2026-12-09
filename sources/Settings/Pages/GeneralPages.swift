@@ -341,7 +341,10 @@ enum TmuxIntegrationSettings {
                 .row(LocalizedStringResource("Settings.General.Tmux.PauseAge",
                                              defaultValue: "Pause a pane if catching up would take longer than (seconds):",
                                              comment: "Label of the number of seconds a tmux pane may fall behind before it's paused"),
-                     .textField(.tmuxPauseModeAgeLimit, range: 0...Int(Int32.max))),
+                     .textField(.tmuxPauseModeAgeLimit, range: 0...Int(Int32.max))
+                         .searchKeywords([
+                             LocalizedStringResource("Settings.Search.Tmux.PauseAge", defaultValue: "Pause a tmux pane if it would take more than this many seconds to catch up.", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
+                         ])),
                 .checkbox(LocalizedStringResource("Settings.General.Tmux.WarnBeforePausing",
                                                   defaultValue: "Warn before pausing",
                                                   comment: "Checkbox: a warning shows before a tmux pane is paused"),
@@ -530,7 +533,10 @@ final class GeneralStartupPage: SettingsPage {
                         context.set(tag == Self.openDefaultArrangement, for: arrangement)
                         context.set(tag == Self.openNoWindows, for: noWindows)
                      })
-                     .reads([arrangement, noWindows])),
+                     .reads([arrangement, noWindows])
+                     .searchKeywords([
+                         LocalizedStringResource("Settings.General.Startup.OpenDefaultArrangement", defaultValue: "Open Default Window Arrangement", comment: "Startup policy: open the default window arrangement"),
+                     ])),
                 .label(LocalizedStringResource("Settings.General.Startup.SystemRestorationDisabled",
                                                defaultValue: "⚠️ System window restoration has been disabled, which prevents iTerm2 from respecting this setting. Disable “System Settings › Desktop & Dock › Close windows when quitting an application” to enable window restoration.",
                                                comment: "Warning shown when macOS window restoration is disabled"))

@@ -177,15 +177,15 @@ behavior: the conversion test flags it and each case is decided explicitly.
   results replace the navigation, each with its page's path. Choosing one shows its page and
   tints the setting's row for a moment; for a page not converted yet, its placeholder's button
   opens the classic window to the setting. Clearing the field returns to the navigation where
-  the page shown is. Find focuses the field. Until every page is converted, results come from
-  the classic window's index (ClassicSettingsSearch loads it, unshown, on the first search),
-  placed in the navigation by owner (pane) and the tab labels around the document's view
-  (iTermPreferencesBaseViewController.viewForSearchDocumentWithIdentifier:), matched to place
-  titles (the same strings). Results use the default profile's type. The classic panel stays
-  loaded (hidden) after a search, so later searches are fast; the router closes it only when
-  it's shown or minimized. Known gap for when more pages are converted: a classic pane's
-  dependents updated by info.onChange (e.g. updateEnabledState) don't rerun when a setting
-  changes in the new window, so they could be stale when the classic window is then shown.
+  the page shown is. Find focuses the field. Results use the default profile's type.
+  - DECIDED 2026-12-08 (user): search doesn't load the classic window. PagesSettingsSearch
+    indexes documents made from the pages (SettingsSearchIndex) with the classic window's
+    engine (iTermPreferencesSearchEngine). A document has the control's title or row label,
+    its tooltip and help, its choices, the page and section titles, and the words the classic
+    window found it by where they differ (searchKeywords, searchDocument; the classic panes'
+    hand-added documents). SettingsSearchIndexTests checks that every classic document's words
+    find the same setting in the new window, with listed exceptions (tooltips the classic XIBs
+    copied from other controls, placeholder items).
 - DECIDED 2026-11-30 (user): the donate message is in the title bar, as in the classic window.
 - DECIDED 2026-12-01 (user): the sidebar is an outline after all, but only the way to the
   selection is expanded (an accordion), so the whole hierarchy is visible without the density

@@ -165,6 +165,10 @@ final class ProfilesUIElementsPage: SettingsPage {
                                                           defaultValue: "Next to Contents",
                                                           comment: "Timestamps style: in a column beside the text"),
                                   tag: Int(iTermTimestampsMode.adjacent.rawValue)),
+                         ])
+                         .searchKeywords([
+                             LocalizedStringResource("Settings.Search.Session.Timestamps", defaultValue: "Timestamps", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
+                             LocalizedStringResource("Settings.Search.Session.TimestampsHover", defaultValue: "Over contents when mouse hovers over scrollbar", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
                          ]))
                     .independent(),
                 ]),
@@ -192,7 +196,10 @@ final class ProfilesUIElementsPage: SettingsPage {
                     .checkbox(LocalizedStringResource("Settings.Profiles.Terminal.OffscreenCommandLineForCurrent",
                                                       defaultValue: "…even for the currently running command",
                                                       comment: "Checkbox under the offscreen command line: also for the command still running"),
-                              .showOffscreenCommandLineForCurrentCommand),
+                              .showOffscreenCommandLineForCurrentCommand)
+                        .searchKeywords([
+                            LocalizedStringResource("Settings.Search.Terminal.OffscreenCommandLineToolTip", defaultValue: "When the command that produced output is partially invisible, this option shows the  last line of the prompt and the command that produced the output at the top of the screen.", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
+                        ]),
                 ]),
             .label(LocalizedStringResource("Settings.Profiles.UIElements.ShellIntegrationRequired",
                                            defaultValue: "Shell Integration required",

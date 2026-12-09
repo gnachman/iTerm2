@@ -28,6 +28,10 @@ final class ProfilesSemanticHistoryPage: SettingsPage {
                         edits: [SettingReference(scope: .profile, name: KEY_SEMANTIC_HISTORY)]) { context in
                     SemanticHistoryEditor(context: context)
                 }
+                .searchKeywords([
+                    LocalizedStringResource("Settings.Search.SemanticHistory.Name", defaultValue: "Semantic history", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
+                ])
+                .searchKeywords(verbatim: ["cmd click", "open file", "open url"])
                 .enabled(when: cmdClickOpens),
                 .label(LocalizedStringResource("Settings.Profiles.SemanticHistory.Disabled",
                                                defaultValue: "Disabled by “⌘-Click Opens Filename/URL” setting in Pointer settings",

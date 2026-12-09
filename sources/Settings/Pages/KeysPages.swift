@@ -193,7 +193,10 @@ final class KeysSystemPage: SettingsPage {
                                                      defaultValue: "Keyboard layout:",
                                                      comment: "Label of the menu of keyboard layouts iTerm2 forces"),
                              .popup(.keyboardLocale, .lazy(rebuildOn: [Self.inputSourcesChanged],
-                                                           build: { _ in Self.keyboardLayouts() }))),
+                                                           build: { _ in Self.keyboardLayouts() }))
+                                 .searchKeywords([
+                                     LocalizedStringResource("Settings.Search.Keys.KeyboardLocale", defaultValue: "Keyboard locale", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
+                                 ])),
                         .checkbox(LocalizedStringResource("Settings.Keys.System.OncePerSession",
                                                           defaultValue: "Only force once per session when it first receives keyboard focus",
                                                           comment: "Checkbox under “Force keyboard”: force the layout only the first time a session is focused"),

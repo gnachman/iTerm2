@@ -118,7 +118,10 @@ final class ProfilesColorsPage: SettingsPage {
             .row(LocalizedStringResource("Settings.Profiles.Colors.Foreground",
                                          defaultValue: "Foreground",
                                          comment: "Label for a foreground (text) color"),
-                 well(.foregroundColor)),
+                 well(.foregroundColor)
+                .searchKeywords([
+                    LocalizedStringResource("Settings.Search.Colors.Defaults", defaultValue: "Defaults", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
+                ])),
             .row(LocalizedStringResource("Settings.Profiles.Colors.Background",
                                          defaultValue: "Background",
                                          comment: "Label for a background color"),
@@ -165,7 +168,10 @@ final class ProfilesColorsPage: SettingsPage {
             .row(LocalizedStringResource("Settings.Profiles.Colors.Background",
                                          defaultValue: "Background",
                                          comment: "Label for a background color"),
-                 well(.cursorColor))
+                 well(.cursorColor)
+                .searchKeywords([
+                    LocalizedStringResource("Settings.Search.Colors.Cursor", defaultValue: "Cursor", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
+                ]))
                 .enabled(when: colorsChosen),
             .checkbox(LocalizedStringResource("Settings.Profiles.Colors.SmartCursorColor",
                                               defaultValue: "Context-aware cursor color (affects box cursor only)",
@@ -297,7 +303,10 @@ final class ProfilesColorsPage: SettingsPage {
             .row(LocalizedStringResource("Settings.Profiles.Colors.Background",
                                          defaultValue: "Background",
                                          comment: "Label for a background color"),
-                 well(.selectionColor)),
+                 well(.selectionColor)
+                .searchKeywords([
+                    LocalizedStringResource("Settings.Search.Colors.Selection", defaultValue: "Selection", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
+                ])),
             .checkbox(LocalizedStringResource("Settings.Profiles.Colors.UseSelectedTextColor",
                                               defaultValue: "Use custom color for selected text",
                                               comment: "Checkbox: whether selected text has a color of its own"),
@@ -371,7 +380,8 @@ final class ProfilesColorsPage: SettingsPage {
                                          comment: "Label for a menu of color presets to apply to a profile"),
                  .custom(id: "colors.presets") { context in
                      ColorPresetsButton(context: context)
-                 }),
+                 }
+                 .searchDocument(LocalizedStringResource("Settings.Search.Colors.ColorPresets", defaultValue: "Color presets", comment: "Name of a setting or control in Settings search results, from what the classic Settings window called it."))),
             .buttons([
                 command(LocalizedStringResource("Settings.Profiles.Colors.ImportPresets",
                                                 defaultValue: "Import…",

@@ -379,6 +379,9 @@ final class AppearanceTabsPage: SettingsPage {
                                                   defaultValue: "Show tab list with preview while cycling",
                                                   comment: "Checkbox: cycling through tabs (as with Control-Tab) shows them in a list with a preview"),
                           .showTabSwitcherWhenCyclingTabs)
+                    .searchKeywords([
+                        LocalizedStringResource("Settings.Search.Appearance.TabSwitcher", defaultValue: "Show a list of tabs with a preview while cycling through tabs", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
+                    ])
                     .toolTip(LocalizedStringResource("Settings.Appearance.Tabs.ShowSwitcherToolTip",
                                                      defaultValue: "When Cycle Tabs Forward or Cycle Tabs Backward is bound to a key with a modifier, such as Control-Tab, holding the modifier shows the window’s tabs, most recently used first, with a preview of the highlighted tab. Release the modifier to switch to it.",
                                                      comment: "Tooltip of the checkbox that shows a list of tabs while cycling")),

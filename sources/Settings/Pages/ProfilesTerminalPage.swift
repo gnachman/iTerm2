@@ -44,7 +44,10 @@ final class ProfilesTerminalPage: SettingsPage {
                 .checkbox(LocalizedStringResource("Settings.Profiles.Terminal.Unlimited",
                                                   defaultValue: "Unlimited",
                                                   comment: "Checkbox beside the number of scrollback lines: keep every line"),
-                          .unlimitedScrollback),
+                          .unlimitedScrollback)
+                    .searchKeywords([
+                        LocalizedStringResource("Settings.Search.Terminal.UnlimitedScrollback", defaultValue: "Unlimited scrollback", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
+                    ]),
             ]),
             .checkbox(LocalizedStringResource("Settings.Profiles.Terminal.ScrollbackWithStatusBar",
                                               defaultValue: "Save lines to scrollback when an app status bar is present",
@@ -167,11 +170,17 @@ final class ProfilesTerminalPage: SettingsPage {
             .checkbox(LocalizedStringResource("Settings.Profiles.Terminal.AllowPrinting",
                                               defaultValue: "Sessions may initiate printing",
                                               comment: "Checkbox: apps may print"),
-                      .disablePrinting, inverted: true),
+                      .disablePrinting, inverted: true)
+                .searchKeywords([
+                    LocalizedStringResource("Settings.Search.Terminal.DisablePrinting", defaultValue: "Disable session-initiated printing", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
+                ]),
             .checkbox(LocalizedStringResource("Settings.Profiles.Terminal.AllowAlternateScreen",
                                               defaultValue: "Sessions may save and restore the alternate screen",
                                               comment: "Checkbox: full-screen apps use a separate screen instead of sharing the screen with the shell"),
-                      .disableSmcupRmcup, inverted: true),
+                      .disableSmcupRmcup, inverted: true)
+                .searchKeywords([
+                    LocalizedStringResource("Settings.Search.Terminal.DisableAlternateScreen", defaultValue: "Disable save/restore alternate screen", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
+                ]),
             .checkbox(LocalizedStringResource("Settings.Profiles.Terminal.AllowWindowResizing",
                                               defaultValue: "A session may cause the window to resize",
                                               comment: "Checkbox: apps may resize the window"),
@@ -206,7 +215,11 @@ final class ProfilesTerminalPage: SettingsPage {
                                          comment: "Label for the sound the bell plays"),
                  .custom(id: "terminal.bellSound", edits: [SettingReference(ProfileKey<String>.bellSound)]) { context in
                      BellSoundPopUp(context: context)
-                 })
+                 }
+                 .searchKeywords([
+                     LocalizedStringResource("Settings.Search.Terminal.SystemAlertSound", defaultValue: "System Alert Sound", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
+                     LocalizedStringResource("Settings.Search.Terminal.OtherSound", defaultValue: "Other…", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
+                 ]))
                 .enabled(when: !.setting(.silenceBell, .isOn)),
             .checkbox(LocalizedStringResource("Settings.Profiles.Terminal.FlashVisualBell",
                                               defaultValue: "Flash visual bell",
@@ -220,6 +233,7 @@ final class ProfilesTerminalPage: SettingsPage {
                                               defaultValue: "Notification Center alerts",
                                               comment: "Checkbox: sessions post alerts to Notification Center"),
                       .bmGrowl)
+                .searchDocument(LocalizedStringResource("Settings.Search.Terminal.FilterAlerts", defaultValue: "Filter alerts", comment: "Name of a setting or control in Settings search results, from what the classic Settings window called it."), identifier: "terminal.filterAlerts", verbatimKeywords: ["bell", "idle", "session ended", "new output"])
                 .inlineRefinement(
                     .popover(LocalizedStringResource("Settings.Profiles.Terminal.FilterAlerts",
                                                      defaultValue: "Filter Alerts…",

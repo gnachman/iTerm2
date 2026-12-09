@@ -27,6 +27,7 @@ final class ProfilesTriggersPage: SettingsPage {
                 .custom(id: "triggers.editor", edits: TriggersEditor.edited) { context in
                     TriggersEditor(context: context)
                 }
+                .searchKeywords(verbatim: ["regular expression", "regex"])
                 // The list takes the height the window has to spare.
                 .fillsHeight(minimum: 0),
             ])

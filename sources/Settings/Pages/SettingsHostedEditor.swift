@@ -110,6 +110,7 @@ final class ActionsPage: SettingsPage {
                         controller.defineControls(inContainer: nil, containerView: container)
                     }
                 }
+                .displayName(Self.title)
                 .fillsHeight(minimum: 300),
             ]),
         ]
@@ -138,6 +139,7 @@ final class SnippetsPage: SettingsPage {
                         controller.defineControls(inContainer: nil, containerView: container)
                     }
                 }
+                .displayName(Self.title)
                 .fillsHeight(minimum: 300),
             ]),
         ]
@@ -214,6 +216,35 @@ final class AdvancedPage: SettingsPage {
     private weak var controller: iTermAdvancedSettingsViewController?
 
     init() {}
+
+    /// One document per advanced setting, all named and identified alike, so search finds this
+    /// page once whichever settings match (iTermAdvancedSettingsViewController's documents). The
+    /// page's own search then shows them.
+    func additionalSearchDocuments(context: SettingsNodeContext) -> [SettingsSearchDocument] {
+        let name = String(localized: "AdvancedSettings.DisplayName",
+                          defaultValue: "Advanced Preferences…",
+                          comment: "Display name of the Advanced Preferences section in settings search")
+        return iTermAdvancedSettingsViewController.sortedAdvancedSettings().compactMap { dict in
+            guard let identifier = dict[kAdvancedSettingIdentifier] as? String,
+                  let description = dict[kAdvancedSettingDescription] as? String,
+                  let category = dict[kAdvancedSettingCategory] as? String else {
+                DLog("Malformed advanced setting \(dict)")
+                return nil
+            }
+            let phrases: [String] = [SettingsPathObjC.searchableDescription(ofAdvancedSetting: identifier, description: description),
+                                     category,
+                                     iTermAdvancedSettingsViewController.localizedCategory(category) ?? category]
+            let document = iTermPreferencesSearchDocument(displayName: name,
+                                                          identifier: Self.searchIdentifier,
+                                                          keywordPhrases: phrases,
+                                                          profileTypes: .all)
+            document.queryIndependentScore = -1
+            return SettingsSearchDocument(document: document, nodeIdentifier: nil)
+        }
+    }
+
+    /// What every advanced setting's search document is identified by.
+    static let searchIdentifier = "Advanced Preferences"
 
     /// Advanced has its own search field: it searches for what Settings searched for and shows
     /// the setting found.

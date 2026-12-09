@@ -236,6 +236,10 @@ static NSDictionary *gIntrospection;
    return sortedAdvancedSettings;
 }
 
++ (NSString *)localizedCategory:(NSString *)englishCategory {
+    return iTermLocalizedAdvancedSettingCategory(englishCategory);
+}
+
 + (NSArray *)groupedSettingsArrayFromSortedArray:(NSArray *)sorted {
     // Insert a category header (a bare NSString row) whenever the category changes. Dedupe on
     // the stable English category from kAdvancedSettingCategory; display the localized name. The

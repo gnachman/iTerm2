@@ -51,6 +51,9 @@ final class ProfilesLogsPage: SettingsPage {
                             // Localization unneeded: format names.
                             .item(verbatim: "HTML", tag: Int(iTermLoggingStyle.HTML.rawValue)),
                             .item(verbatim: "asciinema", tag: Int(iTermLoggingStyle.asciicast.rawValue)),
+                         ])
+                         .searchKeywords([
+                             LocalizedStringResource("Settings.Search.Session.LogPlainText", defaultValue: "Log plain text, ignoring control sequences", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
                          ])),
                     .row(LocalizedStringResource("Settings.Profiles.Session.LogFolder",
                                                  defaultValue: "Folder:",

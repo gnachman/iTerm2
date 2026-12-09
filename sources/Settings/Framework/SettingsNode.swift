@@ -360,6 +360,12 @@ struct SettingsNode {
     /// The name search and the setting picker use, if not the control's title or row label.
     var displayName: SettingsText?
     var unsearchable = false
+    /// More words that find this control's search document, as the classic window's tooltips and
+    /// labels around a control did.
+    var searchKeywords = [SettingsText]()
+    /// Search documents this node adds besides its control's (a button's or custom view's, as
+    /// the classic window's panes added with addViewToSearchIndex:).
+    var searchDocuments = [SettingsSearchDocumentSpec]()
     /// Settings this node edits besides its binding (what a custom view or a button's sheet
     /// changes), so search and bulk copy know about them.
     var additionalEdits = [SettingReference]()
@@ -904,6 +910,35 @@ extension SettingsNode {
 
     /// Not found by searching Settings.
     func unsearchable(_ value: Bool = true) -> Self { with { $0.unsearchable = value } }
+
+    /// More words that find this control in search.
+    func searchKeywords(_ keywords: [LocalizedStringResource]) -> Self {
+        with { $0.searchKeywords += keywords.map { .localized($0) } }
+    }
+
+    /// More words that find this control in search, the same in every language (such as the
+    /// names of URL schemes).
+    func searchKeywords(verbatim keywords: [String]) -> Self {
+        with { $0.searchKeywords += keywords.map { .verbatim($0) } }
+    }
+
+    /// Adds a search document for this node (a button or custom view), found by its name and
+    /// keywords. `identifier` is what search results name it by; it defaults to the node's.
+    /// `verbatimKeywords` are the same in every language (as the classic window's were).
+    func searchDocument(_ displayName: LocalizedStringResource,
+                        identifier: String? = nil,
+                        keywords: [LocalizedStringResource] = [],
+                        verbatimKeywords: [String] = []) -> Self {
+        with {
+            guard let id = identifier ?? $0.identifier ?? $0.binding?.identifier else {
+                it_fatalError("A search document for a node with no identifier needs one")
+            }
+            $0.searchDocuments.append(SettingsSearchDocumentSpec(displayName: .localized(displayName),
+                                                                 identifier: id,
+                                                                 keywordPhrases: keywords.map { .localized($0) } + verbatimKeywords.map { .verbatim($0) },
+                                                                 nodeIdentifier: nil))
+        }
+    }
 
     /// Settings this node edits besides its binding, such as what a button's sheet changes.
     func edits(_ settings: [SettingReference]) -> Self { with { $0.additionalEdits += settings } }

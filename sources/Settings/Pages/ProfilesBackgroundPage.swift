@@ -45,6 +45,10 @@ final class ProfilesBackgroundPage: SettingsPage {
                                               defaultValue: "Keep non-default background colors opaque",
                                               comment: "Checkbox: only the default background color is transparent; text with another background color stays opaque"),
                       .onlyTheDefaultBGColorUsesTransparency)
+                .searchKeywords([
+                    LocalizedStringResource("Settings.Search.Background.KeepOpaque", defaultValue: "Keep background colors opaque", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
+                    LocalizedStringResource("Settings.Search.Background.KeepOpaqueToolTip", defaultValue: "Enable this to make non-default background colors always opaque. This is useful when using Powerline in a translucent window.", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
+                ])
                 .enabled(when: transparent),
             .checkbox(LocalizedStringResource("Settings.Profiles.Window.Blur",
                                               defaultValue: "Blur content behind the window",
@@ -99,7 +103,10 @@ final class ProfilesBackgroundPage: SettingsPage {
                                                   defaultValue: "Folder Rotation",
                                                   comment: "Background image source: the images in a folder, shown in turn"),
                           tag: Int(iTermBackgroundImageSourceMode.folderRotation.rawValue)),
-                 ], style: .segmented)),
+                 ], style: .segmented)
+                 .searchKeywords([
+                     LocalizedStringResource("Settings.Search.Background.SourceMode", defaultValue: "Background image source mode", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
+                 ])),
             .checkbox(LocalizedStringResource("Settings.Profiles.Window.UseBackgroundImage",
                                               defaultValue: "Use background image",
                                               comment: "Checkbox: whether an image is drawn behind the text. Turning it on asks for an image or folder."),
@@ -114,7 +121,10 @@ final class ProfilesBackgroundPage: SettingsPage {
                               BackgroundImageSettings.remove(in: context)
                           }
                       })
-                .edits(BackgroundImageSettings.edited),
+                .edits(BackgroundImageSettings.edited)
+                .searchKeywords([
+                    LocalizedStringResource("Settings.Search.Background.ImageEnabled", defaultValue: "Background image enabled", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
+                ]),
             .custom(id: "window.backgroundImagePreview", edits: BackgroundImageSettings.edited) { context in
                 BackgroundImagePreview(context: context)
             },
@@ -124,7 +134,10 @@ final class ProfilesBackgroundPage: SettingsPage {
                  .textField(.backgroundImageLocation,
                             placeholder: LocalizedStringResource("Settings.Profiles.Window.ImagePathPlaceholder",
                                                                  defaultValue: "Path (Interpolated String)",
-                                                                 comment: "Placeholder of the background image path, which can include variables")))
+                                                                 comment: "Placeholder of the background image path, which can include variables"))
+                     .searchKeywords([
+                         LocalizedStringResource("Settings.Search.Background.Path", defaultValue: "Path to background image", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
+                     ]))
                 .visible(when: !folder),
             .row(LocalizedStringResource("Settings.Profiles.Window.FolderPath",
                                          defaultValue: "Folder:",
@@ -132,12 +145,18 @@ final class ProfilesBackgroundPage: SettingsPage {
                  .textField(.backgroundImageFolderLocation,
                             placeholder: LocalizedStringResource("Settings.Profiles.Window.FolderPathPlaceholder",
                                                                  defaultValue: "Folder path",
-                                                                 comment: "Placeholder of the path of a folder of background images")))
+                                                                 comment: "Placeholder of the path of a folder of background images"))
+                     .searchKeywords([
+                         LocalizedStringResource("Settings.Search.Background.FolderPath", defaultValue: "Path to background image folder", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
+                     ]))
                 .visible(when: folder),
             .row(LocalizedStringResource("Settings.Profiles.Window.RotationInterval",
                                          defaultValue: "Rotation interval (seconds):",
                                          comment: "Label for how many seconds each image in a folder of background images is shown"),
-                 .textField(.backgroundImageFolderInterval, range: minimumInterval...Int(Int32.max)))
+                 .textField(.backgroundImageFolderInterval, range: minimumInterval...Int(Int32.max))
+                     .searchKeywords([
+                         LocalizedStringResource("Settings.Search.Background.FolderInterval", defaultValue: "Background image folder interval", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
+                     ]))
                 .visible(when: folder),
             .row(LocalizedStringResource("Settings.Profiles.Window.ScalingMode",
                                          defaultValue: "Scaling mode:",
@@ -159,12 +178,19 @@ final class ProfilesBackgroundPage: SettingsPage {
                                                   defaultValue: "Scale to Fit",
                                                   comment: "Background image scaling: fits inside the window, letterboxed"),
                           tag: Int(iTermBackgroundImageMode.scaleAspectFit.rawValue)),
+                 ])
+                 .searchKeywords([
+                     LocalizedStringResource("Settings.Search.Background.ScalingMode", defaultValue: "Background image scaling mode", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
                  ]))
                 .enabled(when: hasImage),
             .row(LocalizedStringResource("Settings.Profiles.Window.Blending",
                                          defaultValue: "Blending:",
                                          comment: "Label for a slider from the background color to the background image"),
                  .slider(.blend, range: 0...1)
+                     .searchKeywords([
+                         LocalizedStringResource("Settings.Search.Background.Blending", defaultValue: "Background image blending", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
+                         LocalizedStringResource("Settings.Search.Background.BlendingToolTip", defaultValue: "How much of the background image is visible through the background color.", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
+                     ])
                     .sliderLabels(LocalizedStringResource("Settings.Profiles.Window.SliderBackgroundColor", defaultValue: "Background Color", comment: "Left end of the background image blending slider: only the background color shows"),
                                   LocalizedStringResource("Settings.Profiles.Window.SliderImage", defaultValue: "Image", comment: "Right end of the background image blending slider: only the image shows")))
                 .enabled(when: hasImage)

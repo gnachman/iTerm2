@@ -118,10 +118,10 @@ final class SettingsWindowController: NSWindowController {
         let profileTypes = { conditions.profileType ?? .all }
         switch kind {
         case .settings:
-            sidebar.search = search ?? ClassicSettingsSearch(tree: tree, profileTypes: profileTypes)
+            sidebar.search = search ?? PagesSettingsSearch(tree: tree, profileTypes: profileTypes)
         case .editSession:
             sidebar.search = search ?? EditSessionSettingsSearch(
-                ClassicSettingsSearch(tree: SettingsNavigation.tree, profileTypes: profileTypes))
+                PagesSettingsSearch(tree: SettingsNavigation.tree, profileTypes: profileTypes))
         }
         let height = Self.defaultHeight
         let contentWidth = Self.contentWidth(kind)

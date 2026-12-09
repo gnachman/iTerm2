@@ -207,6 +207,9 @@ final class AIPromptsPage: SettingsPage {
                     self?.editor = editor
                     return editor
                 }
+                .searchKeywords([
+                    LocalizedStringResource("Settings.Search.AI.EngageMenuItem", defaultValue: "Edit > Engage Artificial Intelligence", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
+                ])
                 .enabled(when: .state(AIPluginStatus.aiAllowed))
                 .fillsHeight(minimum: 240),
                 .label(LocalizedStringResource("Settings.AI.Prompts.TokenCost",
@@ -522,7 +525,9 @@ final class AIGeneralPage: SettingsPage {
                                                comment: "Explains why AI needs a plugin")),
                 // Named for the classic window's key, which the warning about a missing plugin
                 // reveals.
-                .custom(id: kPhonyPreferenceKeyInstallAIPlugin) { _ in AIPluginStatusView() },
+                .custom(id: kPhonyPreferenceKeyInstallAIPlugin) { _ in AIPluginStatusView() }
+                    .searchDocument(LocalizedStringResource("Settings.Search.AI.InstallPlugin", defaultValue: "Install AI Plugin", comment: "Name of a setting or control in Settings search results, from what the classic Settings window called it."),
+                        verbatimKeywords: ["AI Plugin"]),
             ]),
             .section(LocalizedStringResource("Settings.AI.General.Consent",
                                              defaultValue: "Consent",
@@ -576,7 +581,11 @@ final class AIGeneralPage: SettingsPage {
                         }
                         AISettingsActions.chooseDefaultModel(identifier: identifier, window: context.window)
                     })
-                    .edits(Self.modelSettings),
+                    .edits(Self.modelSettings)
+                    .searchKeywords([
+                        LocalizedStringResource("Settings.Search.AI.DefaultModel", defaultValue: "Default model for new AI chats", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
+                    ])
+                    .searchKeywords(verbatim: ["AI default provider", "AI manual model default"]),
                     .button(LocalizedStringResource("Settings.AI.General.ManageModels",
                                                     defaultValue: "Manage AI Models…",
                                                     comment: "Button that shows the manually configured AI models"),
@@ -637,6 +646,8 @@ final class AIGeneralPage: SettingsPage {
                             NotificationCenter.default.post(name: AIModelSettings.didChange, object: nil)
                         }
                     }
+                    .searchDocument(LocalizedStringResource("Settings.Search.AI.ManageAPIKeys", defaultValue: "Manage AI API Keys", comment: "Name of a setting or control in Settings search results, from what the classic Settings window called it."),
+                        verbatimKeywords: ["Set API key for AI", "OpenAI Anthropic Gemini DeepSeek API keys"])
                     .enabled(when: allowed),
                 ]),
                 .checkbox(LocalizedStringResource("Settings.AI.General.ZeroDataRetention",
@@ -671,7 +682,10 @@ final class AIGeneralPage: SettingsPage {
                 .row(LocalizedStringResource("Settings.AI.General.Timeout",
                                              defaultValue: "Timeout (seconds):",
                                              comment: "Label of how long to wait for an AI response, in seconds"),
-                     .textField(.aiTimeout, range: 0...Double(Int32.max))),
+                     .textField(.aiTimeout, range: 0...Double(Int32.max))
+                         .searchKeywords([
+                             LocalizedStringResource("Settings.Search.AI.Timeout", defaultValue: "AI timeout", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
+                         ])),
                 .checkbox(LocalizedStringResource("Settings.AI.General.SafetyCheck",
                                                   defaultValue: "Use AI to check safety of commands before running them",
                                                   comment: "Checkbox: the AI checks a command before it's run"),

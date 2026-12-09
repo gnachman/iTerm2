@@ -22,6 +22,12 @@ extern BOOL gIntrospecting;
                                           toDict:(NSDictionary *)rhs
                           localizedCategoryBlock:(NSString *(^)(NSString *englishCategory))localizedCategoryBlock;
 
+// Every advanced setting, in the order the table shows them.
++ (NSArray<NSDictionary *> *)sortedAdvancedSettings;
+
+// An advanced setting's category (kAdvancedSettingCategory, in English) in the user's language.
++ (NSString *)localizedCategory:(NSString *)englishCategory;
+
 // Searches for `query` in the search field and selects the setting with `identifier` if the
 // search shows it, as when the new Settings window's search finds it.
 - (void)revealAdvancedSettingWithIdentifier:(NSString *)identifier query:(NSString *)query;

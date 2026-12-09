@@ -97,6 +97,10 @@ protocol SettingsPage: AnyObject {
     /// own implements this.
     func revealSearchResult(key: String, query: String, context: PageContext)
 
+    /// Search documents besides its nodes' (SettingsSearchIndex), for what isn't a node: rows in
+    /// a table (Advanced) or a menu item outside the page (the Profiles list's).
+    func additionalSearchDocuments(context: SettingsNodeContext) -> [SettingsSearchDocument]
+
     /// Whether the page is better the wider it is (a list with many columns), rather than a form
     /// that looks silly too wide. The Settings window remembers a width for each kind.
     static var prefersWideWindow: Bool { get }
@@ -110,6 +114,7 @@ extension SettingsPage {
     func profileDidChange(context: PageContext) {}
     func settingsDidChange(_ settings: Set<SettingReference>, context: PageContext) {}
     func revealSearchResult(key: String, query: String, context: PageContext) {}
+    func additionalSearchDocuments(context: SettingsNodeContext) -> [SettingsSearchDocument] { [] }
 }
 
 /// Where a page that hasn't been converted yet is in the classic Settings window, so the new

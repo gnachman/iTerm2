@@ -29,6 +29,9 @@ final class ProfilesAutomaticSwitchingPage: SettingsPage {
             .custom(id: "automaticSwitching.rules", edits: [SettingReference(ProfileKey<[Any]>.boundHosts)]) { context in
                 AutomaticSwitchingRulesEditor(context: context)
             }
+            .searchKeywords([
+                LocalizedStringResource("Settings.Search.AutomaticSwitching.Rules", defaultValue: "Automatic profile switching rules", comment: "Words that find a setting in Settings search, from what the classic Settings window said about it. Not shown."),
+            ])
             // A session's own profile isn't one to switch to.
             .enabled(when: !.editingCurrentSession)
             // The list takes the height the window has to spare.
