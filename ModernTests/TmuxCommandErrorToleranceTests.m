@@ -26,6 +26,21 @@
 - (void)enableWrites;
 @end
 
+@interface TmuxController (PasteBufferTesting)
+- (void)handleShowBuffer:(NSString *)content;
+@end
+
+// Records the contents that would be copied to the clipboard instead of changing the real one.
+@interface TmuxPasteBufferRecordingController : TmuxController
+@property(nonatomic, strong) NSMutableArray *shownBuffers;
+@end
+
+@implementation TmuxPasteBufferRecordingController
+- (void)handleShowBuffer:(NSString *)content {
+    [self.shownBuffers addObject:content ?: [NSNull null]];
+}
+@end
+
 @interface TmuxCommandErrorToleranceTests : XCTestCase
 @end
 
@@ -319,6 +334,35 @@
     [_gateway feedLines:[self errorReply:@"can't find pane: %5"]];
     XCTAssertNil(_gateway.abortMessage);
     [self assertGatewayStillWorks];
+}
+
+#pragma mark - Issue 13282
+
+// “tmux set-buffer hi \; paste-buffer -d” deletes the buffer before iTerm2 can ask for its
+// contents. The reply was recorded from tmux 3.8.
+- (void)testMirroringADeletedPasteBufferDoesNotEndTheConnection {
+    TmuxPasteBufferRecordingController *controller =
+        [[TmuxPasteBufferRecordingController alloc] initWithGateway:_gateway
+                                                         clientName:@"paste-buffer-test"
+                                                            profile:@{}
+                                                       profileModel:nil];
+    controller.shownBuffers = [NSMutableArray array];
+    [self addTeardownBlock:^{
+        [[TmuxControllerRegistry sharedInstance] setController:nil forClient:controller.clientName];
+    }];
+
+    [controller copyBufferToLocalPasteboard:@"buffer0"];
+    XCTAssertTrue([[self written] containsString:@"show-buffer -b buffer0"], @"%@", [self written]);
+    [_gateway feedLines:[self errorReply:@"no buffer buffer0"]];
+    XCTAssertNil(_gateway.abortMessage, @"show-buffer failing must not end the connection");
+    // The error text must not be taken for the buffer's contents.
+    XCTAssertEqualObjects(controller.shownBuffers, @[ [NSNull null] ]);
+    [self assertGatewayStillWorks];
+
+    // The next buffer is still mirrored.
+    [controller copyBufferToLocalPasteboard:@"buffer1"];
+    [_gateway feedLines:[self okReply:@"hi"]];
+    XCTAssertEqualObjects(controller.shownBuffers.lastObject, @"hi");
 }
 
 @end

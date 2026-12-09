@@ -590,6 +590,10 @@ Bug Fixes:
   it timed out, instead of failing at once,
   after a detach or when the tmux connection
   ended before tmux replied.
+- With “Mirror tmux paste buffer to local
+  clipboard” on, tmux Integration showed an
+  error and detached if a tmux buffer was
+  deleted right after it was set. Issue 13282.
 - After a web browser session switched to
   another profile, for example with Edit
   Session > Use Selected Profile, it kept the
