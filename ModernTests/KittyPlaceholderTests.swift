@@ -34,11 +34,21 @@ final class KittyPlaceholderTests: XCTestCase {
         }
     }
 
-    private var session = ReportingSession()
+    // One session per screen, kept alive until tearDown because a screen holds its delegate
+    // weakly. A fake session restores the state of a join into the screen in its `screen`
+    // property. If two screens shared a session, a join on the first screen would restore into
+    // the second, reading the second screen's grids on the main thread while the second
+    // screen's mutation queue writes them.
+    private var sessions = [ReportingSession]()
 
-    override func setUp() {
-        super.setUp()
-        session = ReportingSession()
+    override func tearDown() {
+        sessions.removeAll()
+        super.tearDown()
+    }
+
+    // The session that is the delegate of `screen`.
+    private func session(of screen: VT100Screen) -> ReportingSession {
+        return screen.delegate as! ReportingSession
     }
 
     private static let cellSize = NSSize(width: 14, height: 34)
@@ -53,6 +63,8 @@ final class KittyPlaceholderTests: XCTestCase {
         configure(config)
         config.isDirty = true
         let screen = VT100Screen()
+        let session = ReportingSession()
+        sessions.append(session)
         session.screen = screen
         screen.delegate = session
         screen.performBlock(joinedThreads: { _, mutableState, _ in
@@ -426,6 +438,7 @@ final class KittyPlaceholderTests: XCTestCase {
         let screen = makeScreen()
         makeVirtualParent(screen)
         feed(screen, block(6, 10, image: 3401))
+        let session = self.session(of: screen)
         session.reports = []
         feed(screen, goto(20, 50) + kitty("a=p,i=3402,P=3401,H=1,V=1"))
         XCTAssertEqual(session.reports, ["\u{1b}_Gi=3402;OK\u{1b}\\"])
@@ -492,6 +505,7 @@ final class KittyPlaceholderTests: XCTestCase {
         feed(screen, kitty("a=d,d=i,i=3401,q=2"))
         XCTAssertEqual(cells(screen, imageID: 3402), [])
         XCTAssertFalse(hasPlacement(screen, imageID: 3402))
+        let session = self.session(of: screen)
         session.reports = []
         feed(screen, kitty("a=p,i=3402"))
         XCTAssertEqual(session.reports,

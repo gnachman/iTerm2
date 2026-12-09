@@ -19,12 +19,22 @@ final class KittyRestorationTests: XCTestCase {
         }
     }
 
-    private var session = ReportingSession()
+    // One session per screen, kept alive until tearDown because a screen holds its delegate
+    // weakly. A fake session restores the state of a join into the screen in its `screen`
+    // property. If two screens shared a session, a join on the first screen would restore into
+    // the second, reading the second screen's grids on the main thread while the second
+    // screen's mutation queue writes them.
+    private var sessions = [ReportingSession]()
     private var nextRowID = 0
 
-    override func setUp() {
-        super.setUp()
-        session = ReportingSession()
+    override func tearDown() {
+        sessions.removeAll()
+        super.tearDown()
+    }
+
+    // The session that is the delegate of `screen`.
+    private func session(of screen: VT100Screen) -> ReportingSession {
+        return screen.delegate as! ReportingSession
     }
 
     private static let cellSize = NSSize(width: 14, height: 34)
@@ -43,6 +53,8 @@ final class KittyRestorationTests: XCTestCase {
         config.unicodeVersion = 9
         config.isDirty = true
         let screen = VT100Screen()
+        let session = ReportingSession()
+        sessions.append(session)
         session.screen = screen
         screen.delegate = session
         screen.performBlock(joinedThreads: { _, mutableState, _ in
@@ -81,6 +93,7 @@ final class KittyRestorationTests: XCTestCase {
 
     // Sends a put of image `id` and returns the reply, which says whether the image exists.
     private func putReply(_ screen: VT100Screen, _ id: Int) -> String? {
+        let session = self.session(of: screen)
         session.reports = []
         feed(screen, kitty("a=p,i=\(id),C=1"))
         return session.reports.last

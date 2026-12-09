@@ -16,11 +16,24 @@ final class TokenExecutorByteCountTests: XCTestCase {
         private let mutex = Mutex()
         private var _tokensSeen = 0
         private var _reportedLengths = [Int]()
+        private var _onToken: ((Int) -> Void)?
+        private var _onDidExecute: (() -> Void)?
+
         // Called on the executor's queue with the number of tokens seen so far, just before
-        // each token executes.
-        var onToken: ((Int) -> Void)?
-        // Called on the executor's queue after each report of executed bytes.
-        var onDidExecute: (() -> Void)?
+        // each token executes. Tests set it on the main thread, sometimes while the executor
+        // runs, so the mutex guards it.
+        var onToken: ((Int) -> Void)? {
+            get { mutex.sync { _onToken } }
+            set { mutex.sync { _onToken = newValue } }
+        }
+        // Called on the executor's queue after each report of executed bytes. The executor also
+        // reports while it is paused with tokens queued (it executed none of them, so the
+        // length is zero), which can happen while a test sets this on the main thread, so the
+        // mutex guards it.
+        var onDidExecute: (() -> Void)? {
+            get { mutex.sync { _onDidExecute } }
+            set { mutex.sync { _onDidExecute = newValue } }
+        }
 
         var reportedLengths: [Int] {
             return mutex.sync { _reportedLengths }
