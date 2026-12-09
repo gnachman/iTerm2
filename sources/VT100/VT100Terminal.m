@@ -4761,7 +4761,7 @@ static NSString *VT100TerminalCompactFloat(CGFloat value) {
             [self pushUnicodeVersion:value];
         } else if ([value hasPrefix:@"pop"]) {
             [self popUnicodeVersion:value];
-        } else if ([value isNumeric]) {
+        } else if ([value it_isNumeric]) {
             [_delegate terminalSetUnicodeVersion:[value integerValue]];
         }
     } else if ([key isEqualToString:@"SetColors"]) {

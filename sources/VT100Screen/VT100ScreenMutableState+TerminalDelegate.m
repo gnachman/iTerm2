@@ -1820,9 +1820,9 @@ typedef struct {
 
 - (void)terminalPostUserNotification:(NSString *)message {
     NSArray<NSString *> *params = [message componentsSeparatedByString:@";"];
-    if (params.count >= 1 && [params[0] isNumeric]) {
+    if (params.count >= 1 && [params[0] it_isNumeric]) {
         if ([params[0] intValue] == 4) {
-            if (params.count >= 2 && [params[1] isNumeric]) {
+            if (params.count >= 2 && [params[1] it_isNumeric]) {
                 const int st = [params[1] intValue];
                 // A missing pr is not the same as an invalid one: st=4 preserves the current
                 // percentage when pr is absent but ignores an explicit out-of-range value.
@@ -3487,7 +3487,7 @@ static NSCharacterSet *iTermNonASCIIDecimalCharacterSet(void) {
     return set;
 }
 
-// A non-empty string of only ASCII 0-9. Unlike -isNumeric (which uses
+// A non-empty string of only ASCII 0-9. Unlike -it_isNumeric (which uses
 // decimalDigitCharacterSet), this rejects non-ASCII digits that -integerValue
 // would parse as 0.
 static BOOL iTermStringIsASCIIDigits(NSString *string) {
@@ -3552,7 +3552,7 @@ static BOOL iTermStringIsASCIIDecimal(NSString *string) {
             indexString = [rest substringToIndex:at];
             alphaString = [rest substringFromIndex:at + 1];
         }
-        // Require ASCII digits only. -isNumeric uses decimalDigitCharacterSet,
+        // Require ASCII digits only. -it_isNumeric uses decimalDigitCharacterSet,
         // which matches non-ASCII digits (Arabic-Indic, fullwidth, ...) that
         // -integerValue then parses as 0, so "i:٣" would silently bind to index 0.
         if (!iTermStringIsASCIIDigits(indexString)) {

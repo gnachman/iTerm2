@@ -349,7 +349,7 @@ int decode_utf8_char(const unsigned char * restrict datap,
 - (NSString *)surname;
 
 // Contains only digits?
-- (BOOL)isNumeric;
+- (BOOL)it_isNumeric;
 // Accepts strings like .2, 1, 1.2
 - (BOOL)isNonnegativeFractionalNumber;
 

@@ -51,7 +51,7 @@
         }
         is32bit = [self length] <= 10;
     } else {
-        if (![[self stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]] isNumeric]) {
+        if (![[self stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]] it_isNumeric]) {
             return nil;
         }
         decToHex = YES;

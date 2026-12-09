@@ -314,8 +314,10 @@ final class NSStringITermCategoryTests: XCTestCase {
             (NSView.self, "snapshot"),
             // SessionView overrode -insertSubview:atIndex: to call super.
             (SessionView.self, "insertSubview:atIndex:"),
+            // FMCore, which the test host loads.
+            (NSString.self, "isNumeric"),
         ]
-        for (cls, name) in cases {
+        for (cls, name): (AnyClass, String) in cases {
             for image in Self.imagesImplementing(sel_registerName(name), on: cls) {
                 XCTAssertTrue(Self.isSystemImage(image),
                               "-[\(cls) \(name)] is implemented by \(image); give the app's method an it_ prefix")
@@ -338,8 +340,9 @@ final class NSStringITermCategoryTests: XCTestCase {
             (NSView.self, "it_insertSubview:atIndex:"),
             (NSView.self, "it_snapshot"),
             (SessionView.self, "it_insertSubview:atIndex:"),
+            (NSString.self, "it_isNumeric"),
         ]
-        for (cls, name) in cases {
+        for (cls, name): (AnyClass, String) in cases {
             let images = Self.imagesImplementing(sel_registerName(name), on: cls)
             XCTAssertEqual(images.count, 1, "-[\(cls) \(name)]: \(images)")
             for image in images {
@@ -900,5 +903,40 @@ final class NSStringITermCategoryTests: XCTestCase {
         }
         XCTAssertFalse(set.contains(UnicodeScalar("/")))
         XCTAssertFalse(set.contains(UnicodeScalar(" ")))
+    }
+
+    // MARK: - it_isNumeric
+
+    private func isNumeric(_ string: String) -> Bool {
+        return (string as NSString).it_isNumeric()
+    }
+
+    // The empty string has no digits, so it is not numeric. Apple's private FMCore framework
+    // has an NSString method named isNumeric that answers YES here, which is why the app's
+    // method carries the it_ prefix.
+    func testIsNumeric_EmptyStringIsNotNumeric() {
+        XCTAssertFalse(isNumeric(""))
+    }
+
+    func testIsNumeric_ASCIIDigits() {
+        XCTAssertTrue(isNumeric("0"))
+        XCTAssertTrue(isNumeric("0123456789"))
+    }
+
+    // Any character in the Unicode decimal digit category counts, not only ASCII 0 to 9:
+    // Arabic-Indic digits, fullwidth digits, and mathematical digits outside the BMP.
+    func testIsNumeric_NonASCIIDecimalDigits() {
+        XCTAssertTrue(isNumeric("\u{0661}\u{0662}\u{0663}"))
+        XCTAssertTrue(isNumeric("\u{FF11}\u{FF12}"))
+        XCTAssertTrue(isNumeric("\u{1D7CE}"))
+    }
+
+    func testIsNumeric_AnyNonDigitMakesItNotNumeric() {
+        XCTAssertFalse(isNumeric("12a"))
+        XCTAssertFalse(isNumeric("1.5"))
+        XCTAssertFalse(isNumeric("-1"))
+        XCTAssertFalse(isNumeric("+1"))
+        XCTAssertFalse(isNumeric(" 1"))
+        XCTAssertFalse(isNumeric("1\n"))
     }
 }

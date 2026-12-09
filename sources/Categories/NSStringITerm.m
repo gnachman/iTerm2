@@ -2168,7 +2168,7 @@ static NSString *iTermStringByReplacingCharactersInSetWithSpace(NSString *string
     return [[self componentsSeparatedByString:@" "] lastObject];
 }
 
-- (BOOL)isNumeric {
+- (BOOL)it_isNumeric {
     if (self.length == 0) {
         return NO;
     }
@@ -2184,15 +2184,15 @@ static NSString *iTermStringByReplacingCharactersInSetWithSpace(NSString *string
     }
     if (parts.count == 1) {
         // "123"
-        return [parts.firstObject isNumeric];
+        return [parts.firstObject it_isNumeric];
     }
     if (parts.count == 2) {
         if (parts[0].length == 0) {
             // ".1"
-            return [parts[1] isNumeric];
+            return [parts[1] it_isNumeric];
         }
         // "1.2"
-        return [parts[0] isNumeric] && [parts[1] isNumeric];
+        return [parts[0] it_isNumeric] && [parts[1] it_isNumeric];
     }
     return NO;
 }
@@ -2505,7 +2505,7 @@ static NSString *iTermStringByReplacingCharactersInSetWithSpace(NSString *string
 - (NSString *)it_twoPartVersionNumber {
     NSArray<NSString *> *parts = [self componentsSeparatedByString:@"."];
     if (![parts allWithBlock:^BOOL(NSString *anObject) {
-        return anObject.isNumeric;
+        return anObject.it_isNumeric;
     }]) {
         return nil;
     }

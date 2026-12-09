@@ -3918,7 +3918,7 @@ static BOOL iTermCheckSplitTreesIsomorphic(ITMSplitTreeNode *node1, ITMSplitTree
         return;
     }
 
-    if (!request.windowId.isNumeric) {
+    if (!request.windowId.it_isNumeric) {
         response.status = ITMTmuxResponse_Status_InvalidWindowId;
         handler(response);
         return;

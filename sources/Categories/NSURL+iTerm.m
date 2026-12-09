@@ -371,7 +371,7 @@ static BOOL NSStringIsValidURLScheme(NSString *scheme) {
                 components.host = [NSURL IDNEncodedHostname:compositeString];
             } else {
                 NSString *possiblePort = [compositeString substringFromIndex:NSMaxRange(rangeOfLastColon)];
-                if ([possiblePort isNumeric]) {
+                if ([possiblePort it_isNumeric]) {
                     components.port = @(possiblePort.iterm_unsignedIntegerValue);
                     components.host = [NSURL IDNEncodedHostname:[compositeString substringToIndex:rangeOfLastColon.location]];
                 } else {

@@ -4721,7 +4721,7 @@ static NSString *iTermTmuxRelativeFlags(int columns, int rows, NSString *right, 
             if (!sstuple) {
                 return nil;
             }
-            if (!sstuple.firstObject.isNumeric || !sstuple.secondObject.isNumeric) {
+            if (!sstuple.firstObject.it_isNumeric || !sstuple.secondObject.it_isNumeric) {
                 return nil;
             }
             return [iTermTuple tupleWithObject:@([sstuple.firstObject intValue])
@@ -4839,9 +4839,9 @@ static NSString *iTermTmuxRelativeFlags(int columns, int rows, NSString *right, 
                          equalToValue:exemplar];
                 _windowOpenerOptions[widString] = flags;
             }
-            if (widString.isNumeric && [hiddenWindows_ containsObject:@(widString.intValue)]) {
+            if (widString.it_isNumeric && [hiddenWindows_ containsObject:@(widString.intValue)]) {
                 NSString *terminalGUID = [[siblings filteredArrayUsingBlock:^BOOL(NSString *candidate) {
-                    return !candidate.isNumeric && ![candidate hasSuffix:@"_ph"];
+                    return !candidate.it_isNumeric && ![candidate hasSuffix:@"_ph"];
                 }] firstObject];
                 if (terminalGUID) {
                     [self setWindowID:widString.intValue buriedFromTerminalGUID:terminalGUID tabIndex:-1];

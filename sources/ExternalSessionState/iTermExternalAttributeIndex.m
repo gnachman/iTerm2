@@ -50,7 +50,7 @@ NSString *const iTermExternalAttributeBlockIDDelimiter = @"\uf8ff";
             NSInteger column;
             if ([key isKindOfClass:[NSNumber class]]) {
                 column = [key integerValue];
-            } else if ([key isKindOfClass:[NSString class]] && [key isNumeric]) {
+            } else if ([key isKindOfClass:[NSString class]] && [key it_isNumeric]) {
                 column = [key integerValue];
             } else {
                 return;
