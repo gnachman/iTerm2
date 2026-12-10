@@ -76,7 +76,7 @@ final class iTermPromptOnCloseReasonTests: XCTestCase {
         let c = compound()
         c.add(blocked(["vim"]))
         c.add(blocked(["make"]))
-        let footer = "You can change this setting in Settings > Profiles > Session"
+        let footer = "You can change this setting in “\(SettingsPathReference.promptBeforeClosing.path)”."
         XCTAssertEqual(c.message.components(separatedBy: footer).count - 1, 1)
     }
 }
