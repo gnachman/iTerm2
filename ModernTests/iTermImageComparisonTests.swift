@@ -64,10 +64,11 @@ final class iTermImageComparisonTests: XCTestCase {
         for y in 0..<rep.pixelsHigh {
             for x in 0..<rep.pixelsWide {
                 var samples = [Int](repeating: 0, count: 4)
+                // SWIFT-MIGRATION-SHIM: getPixel writes the samples into a C array.
                 rep.getPixel(&samples, atX: x, y: y)
-                pixels.append(Pixel(red: UInt8(samples[0]),
-                                    green: UInt8(samples[1]),
-                                    blue: UInt8(samples[2])))
+                pixels.append(Pixel(red: numericCast(samples[0]),
+                                    green: numericCast(samples[1]),
+                                    blue: numericCast(samples[2])))
             }
         }
         return (rep.pixelsWide, rep.pixelsHigh, pixels)
@@ -122,7 +123,7 @@ final class iTermImageComparisonTests: XCTestCase {
 
     func testStatisticsOfGradientWithoutDiffImage() throws {
         let black = try makeImage(Array(repeating: .gray(0), count: 16), width: 8)
-        let gradient = try makeImage((1...16).map { .gray(UInt8($0 * 4)) }, width: 8)
+        let gradient = try makeImage(stride(from: 4, through: 64, by: 4).map { .gray($0) }, width: 8)
 
         let result = iTermImageComparison.compare(black, with: gradient, diffImagePath: nil)
 
