@@ -8,7 +8,7 @@
 
 #import "iTermAdditionalHotKeyTableCellView.h"
 
-#import "iTermAdditionalHotKeyObjectValue.h"
+#import "iTerm2SharedARC-Swift.h"
 
 @implementation iTermAdditionalHotKeyTableCellView {
     iTermAdditionalHotKeyObjectValue *_objectValue;

@@ -1,6 +1,6 @@
 #import "iTermHotkeyPreferencesWindowController.h"
 
-#import "iTermAdditionalHotKeyObjectValue.h"
+#import "iTerm2SharedARC-Swift.h"
 #import "iTermCarbonHotKeyController.h"
 #import "iTermShortcutInputView.h"
 #import "NSArray+iTerm.h"
