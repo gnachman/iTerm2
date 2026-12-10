@@ -305,8 +305,8 @@ final class EditSessionGeneralPageTests: XCTestCase, iTermObject {
         let token = NotificationCenter.default.addObserver(forName: NSNotification.Name(kProfileSessionHotkeyDidChange),
                                                            object: nil, queue: nil) { changed.append($0.object as? String) }
         defer { NotificationCenter.default.removeObserver(token) }
-        let shortcut = try XCTUnwrap(iTermShortcut(keyCode: 0, hasKeyCode: true, modifiers: [.command, .option],
-                                                   characters: "a", charactersIgnoringModifiers: "a"))
+        let shortcut = iTermShortcut(keyCode: 0, hasKeyCode: true, modifiers: [.command, .option],
+                                     characters: "a", charactersIgnoringModifiers: "a")
         field.input.shortcut = shortcut
         field.shortcutInputView(field.input, didReceiveKeyPress: nil)
         let stored = try XCTUnwrap(context.values[SettingReference(ProfileKey<[String: Any]>.sessionHotkey)] as? [AnyHashable: Any])

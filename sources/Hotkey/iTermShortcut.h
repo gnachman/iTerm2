@@ -22,51 +22,51 @@ extern CGFloat kShortcutPreferredHeight;
 @property(nonatomic, assign) NSUInteger keyCode;
 @property(nonatomic, assign) BOOL hasKeyCode;
 @property(nonatomic, assign) NSEventModifierFlags modifiers;
-@property(nonatomic, copy, null_unspecified) NSString *characters;
-@property(nonatomic, copy, null_unspecified) NSString *charactersIgnoringModifiers;
+@property(nonatomic, copy, nullable) NSString *characters;
+@property(nonatomic, copy, nullable) NSString *charactersIgnoringModifiers;
 @property(nonatomic, readonly) BOOL smellsAccidental;
-@property(nonatomic, readonly, null_unspecified) iTermKeystroke *keystroke;
+@property(nonatomic, readonly, nullable) iTermKeystroke *keystroke;
 
 // Suitable for display.
-@property(nonatomic, readonly, null_unspecified) NSString *stringValue;
+@property(nonatomic, readonly, nullable) NSString *stringValue;
 
 // Uniquely describes the shortcut for testing with equality against other kinds of hotkeys (e.g.,
 // modifier double-presses) and excludes irrelevant info (like characters with modifiers).
-@property(nonatomic, readonly, null_unspecified) iTermHotKeyDescriptor *descriptor;
+@property(nonatomic, readonly, nullable) iTermHotKeyDescriptor *descriptor;
 
 // Is this shortcut assigned? If not, it "empty" and can't be used.
 @property(nonatomic, readonly) BOOL isAssigned;
 
 // A complete serialization.
-@property(nonatomic, readonly, null_unspecified) NSDictionary *dictionaryValue;
+@property(nonatomic, readonly) NSDictionary *dictionaryValue;
 
 // Takes a dictionary like the one produced by -[iTermShortcut dictionaryValue].
-+ (null_unspecified instancetype)shortcutWithDictionary:(null_unspecified NSDictionary *)dictionary;
++ (nullable instancetype)shortcutWithDictionary:(nullable NSDictionary *)dictionary;
 
 // Returns assigned shortcuts for a profile.
-+ (null_unspecified NSArray<iTermShortcut *> *)shortcutsForProfile:(null_unspecified Profile *)profile;
++ (nullable NSArray<iTermShortcut *> *)shortcutsForProfile:(nullable Profile *)profile;
 
 // Returns the shortcut for a keydown event.
-+ (null_unspecified instancetype)shortcutWithEvent:(null_unspecified NSEvent *)event;
++ (instancetype)shortcutWithEvent:(nullable NSEvent *)event;
 
-+ (null_unspecified instancetype)shortcutWithEvent:(null_unspecified NSEvent *)event leaderAllowed:(BOOL)leaderAllowed;
++ (instancetype)shortcutWithEvent:(nullable NSEvent *)event leaderAllowed:(BOOL)leaderAllowed;
 
-+ (null_unspecified NSString *)shortStringForDictionary:(null_unspecified NSDictionary *)dict;
-+ (null_unspecified NSDictionary *)dictionaryForShortString:(null_unspecified NSString *)string;
++ (NSString *)shortStringForDictionary:(nullable NSDictionary *)dict;
++ (nullable NSDictionary *)dictionaryForShortString:(nullable NSString *)string;
 
-- (null_unspecified instancetype)initWithKeyCode:(NSUInteger)code
+- (instancetype)initWithKeyCode:(NSUInteger)code
                      hasKeyCode:(BOOL)hasKeyCode
                       modifiers:(NSEventModifierFlags)modifiers
-                     characters:(null_unspecified NSString *)characters
-    charactersIgnoringModifiers:(null_unspecified NSString *)charactersIgnoringModifiers NS_DESIGNATED_INITIALIZER;
+                     characters:(nullable NSString *)characters
+    charactersIgnoringModifiers:(nullable NSString *)charactersIgnoringModifiers NS_DESIGNATED_INITIALIZER;
 
 // Change in place from a KeyDown event.
-- (void)setFromEvent:(null_unspecified NSEvent *)event;
+- (void)setFromEvent:(nullable NSEvent *)event;
 
 // Does the event match this shortcut?
-- (BOOL)eventIsShortcutPress:(null_unspecified NSEvent *)event;
+- (BOOL)eventIsShortcutPress:(nullable NSEvent *)event;
 
-- (BOOL)isEqualToShortcut:(null_unspecified iTermShortcut *)object;
+- (BOOL)isEqualToShortcut:(nullable iTermShortcut *)object;
 
 @end
 

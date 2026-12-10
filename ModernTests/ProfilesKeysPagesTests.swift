@@ -115,8 +115,8 @@ final class ProfilesKeysPagesTests: XCTestCase {
         XCTAssertEqual(try profile(model)[KEY_HOTKEY_CHARACTERS_IGNORING_MODIFIERS] as? String, "")
         XCTAssertEqual(try profile(model)[KEY_HAS_HOTKEY] as? Bool, true, "Only the checkbox turns it off")
 
-        let alternate = try XCTUnwrap(iTermShortcut(keyCode: 0, hasKeyCode: true, modifiers: [.command],
-                                                    characters: "a", charactersIgnoringModifiers: "a"))
+        let alternate = iTermShortcut(keyCode: 0, hasKeyCode: true, modifiers: [.command],
+                                      characters: "a", charactersIgnoringModifiers: "a")
         let withAlternate = makeModel([KEY_HAS_HOTKEY: true, KEY_HOTKEY_CHARACTERS_IGNORING_MODIFIERS: "t", KEY_HOTKEY_KEY_CODE: 17,
                                        KEY_HOTKEY_ALTERNATE_SHORTCUTS: [alternate.dictionaryValue]])
         let other = show(withAlternate, page: ProfilesHotkeyPage())

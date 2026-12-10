@@ -16,14 +16,11 @@ final class iTermAdditionalHotKeyObjectValueTests: XCTestCase {
     private func makeShortcut(keyCode: UInt = 17,
                               modifiers: NSEvent.ModifierFlags = [.control, .option],
                               characters: String = "t") -> iTermShortcut {
-        guard let shortcut = iTermShortcut(keyCode: keyCode,
-                                           hasKeyCode: true,
-                                           modifiers: modifiers,
-                                           characters: characters,
-                                           charactersIgnoringModifiers: characters) else {
-            it_fatalError("The shortcut's initializer never returns nil")
-        }
-        return shortcut
+        return iTermShortcut(keyCode: keyCode,
+                             hasKeyCode: true,
+                             modifiers: modifiers,
+                             characters: characters,
+                             charactersIgnoringModifiers: characters)
     }
 
     /// The descriptor of a shortcut made for this call, so it can be equal to another shortcut's
