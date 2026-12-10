@@ -318,6 +318,31 @@ final class ProfilesWindowPageTests: XCTestCase {
         XCTAssertEqual(wide.height, BackgroundImagePreview.height, accuracy: 0.5)
     }
 
+    /// In Scale to Fill, the preview's image fills the well, as wide as the window makes it.
+    func testScaleToFillPreviewFillsTheWell() throws {
+        let model = makeModel()
+        let controller = show(model, page: ProfilesBackgroundPage())
+        let preview = try XCTUnwrap(try node(controller, "window.backgroundImagePreview") as? BackgroundImagePreview)
+        let window = inWindow(controller)
+        defer {
+            window.close()
+        }
+        BackgroundImageSettings.use(try makeImage(), in: controller)
+        controller.set(Int(iTermBackgroundImageMode.scaleAspectFill.rawValue),
+                       for: SettingReference(ProfileKey<Int>.backgroundImageMode))
+        controller.form?.refresh(in: controller)
+        window.layoutIfNeeded()
+        let narrow = preview.imageWell.bounds.size
+        XCTAssertGreaterThan(narrow.width, 192)
+        XCTAssertEqual(preview.image?.size, narrow)
+
+        window.setContentSize(NSSize(width: 1200, height: window.contentLayoutRect.height))
+        window.layoutIfNeeded()
+        let wide = preview.imageWell.bounds.size
+        XCTAssertGreaterThan(wide.width, narrow.width + 400)
+        XCTAssertEqual(preview.image?.size, wide)
+    }
+
     private func inWindow(_ controller: SettingsPageViewController) -> NSWindow {
         let window = NSWindow(contentRect: NSRect(x: -10000, y: -10000, width: 700, height: 1600),
                               styleMask: [.titled], backing: .buffered, defer: false)

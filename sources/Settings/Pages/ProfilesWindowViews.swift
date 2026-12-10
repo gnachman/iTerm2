@@ -501,6 +501,10 @@ final class BackgroundImagePreview: NSView, SettingsFormCustomView, SettingsForm
     private weak var context: SettingsNodeContext?
     /// What the image was last loaded for (the image's or folder's path), and how it was fitted.
     private var loaded: (path: String?, folder: Bool, mode: Int)?
+    /// The image as loaded, before it's fitted to the well.
+    private var loadedImage: NSImage?
+    /// The well's size the shown image was cropped to fill, in Scale to Fill.
+    private var filledSize: NSSize?
 
     init(context: SettingsNodeContext) {
         self.context = context
@@ -569,22 +573,42 @@ final class BackgroundImagePreview: NSView, SettingsFormCustomView, SettingsForm
         }
         loaded = (path, folder, mode)
         let file = BackgroundImageSettings.imageFile(in: context)
-        let image = file.flatMap { NSImage(contentsOfFile: ($0 as NSString).expandingTildeInPath) }
-        switch iTermBackgroundImageMode(rawValue: UInt(mode)) {
+        loadedImage = file.flatMap { NSImage(contentsOfFile: ($0 as NSString).expandingTildeInPath) }
+        fit()
+    }
+
+    /// Shows the loaded image as the scaling mode draws it. Scale to Fill crops a copy to the
+    /// well's size (the classic window's way), so it's done again when the well's size changes.
+    private func fit() {
+        let mode = loaded.flatMap { iTermBackgroundImageMode(rawValue: UInt($0.mode)) }
+        filledSize = nil
+        switch mode {
         case .tile:
             well.imageScaling = .scaleNone
-            well.image = image
+            well.image = loadedImage
         case .scaleAspectFit:
             well.imageScaling = .scaleProportionallyDown
-            well.image = image
+            well.image = loadedImage
         case .scaleAspectFill:
             well.imageScaling = .scaleNone
-            well.image = image?.it_imageFillingSize(NSSize(width: 192, height: 120))
+            let size = well.bounds.size
+            filledSize = size
+            // Before layout there's no size to fill; layout fills it.
+            well.image = size.width > 0 && size.height > 0 ? loadedImage?.it_imageFillingSize(size) : loadedImage
         case .stretch, .none:
             well.imageScaling = .scaleAxesIndependently
-            well.image = image
+            well.image = loadedImage
         @unknown default:
-            well.image = image
+            well.image = loadedImage
+        }
+        hint.isHidden = well.image != nil
+    }
+
+    override func layout() {
+        super.layout()
+        if let filledSize, filledSize != well.bounds.size {
+            DLog("Background preview resized from \(filledSize) to \(well.bounds.size); filling again")
+            fit()
         }
     }
 
