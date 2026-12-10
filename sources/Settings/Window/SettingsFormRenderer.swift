@@ -86,6 +86,11 @@ final class SettingsForm {
         }?.control
     }
 
+    /// The bar showing that `control`'s setting isn't at its default, if it's been shown.
+    func nonDefaultIndicator(for control: NSView) -> NSView? {
+        items.first { $0.control === control }?.nonDefaultIndicator
+    }
+
     /// The button whose popover holds `view`, if it's in one.
     func popoverButton(containing view: NSView) -> SettingsFormPopoverButton? {
         items.lazy.compactMap { $0.control as? SettingsFormPopoverButton }.first {
@@ -125,6 +130,8 @@ final class SettingsFormItem {
     fileprivate var secondaryLabels = [NSTextField]()
     /// Owns the subscription that makes the title bold while a modifier key is pressed.
     fileprivate var modifierSubscription: SettingsFormModifierSubscription?
+    /// The bar before the control saying its setting isn't at its default, made when first shown.
+    fileprivate private(set) var nonDefaultIndicator: SettingsFormNonDefaultIndicator?
     private(set) var isVisible = true
     private(set) var isEnabled = true
 
@@ -173,14 +180,58 @@ final class SettingsFormItem {
         for label in secondaryLabels {
             label.textColor = isEnabled ? .secondaryLabelColor : .disabledControlTextColor
         }
-        control.it_showNonDefaultIndicator = iTermPreferences.bool(forKey: kPreferenceKeyIndicateNonDefaultValues)
-            && !hasDefaultValue(in: context)
         isVisible = visit.visibleCondition?.evaluate(in: context) ?? true
         // Hidden views take no clicks or focus. A row that keeps its space hides its contents,
         // not itself, so it stays the same height (SettingsFormRow).
         for view in hideable {
             view.isHidden = !isVisible
         }
+        // As the classic window's indicator, it's hidden while the control is disabled.
+        showNonDefaultIndicator(isVisible && isEnabled
+                                && iTermPreferences.bool(forKey: kPreferenceKeyIndicateNonDefaultValues)
+                                && !hasDefaultValue(in: context))
+    }
+
+    /// Shows or hides the bar before the control, at the same distance from every kind of
+    /// control's edge (its alignment rect's, which leaves out a focus ring or bezel shadow).
+    private func showNonDefaultIndicator(_ shown: Bool) {
+        if shown, nonDefaultIndicator == nil, let superview = control.superview {
+            let bar = SettingsFormNonDefaultIndicator()
+            superview.addSubview(bar)
+            NSLayoutConstraint.activate([
+                bar.widthAnchor.constraint(equalToConstant: SettingsFormNonDefaultIndicator.width),
+                bar.trailingAnchor.constraint(equalTo: control.leadingAnchor,
+                                              constant: -SettingsFormNonDefaultIndicator.gap),
+                bar.topAnchor.constraint(equalTo: control.topAnchor),
+                bar.bottomAnchor.constraint(equalTo: control.bottomAnchor),
+            ])
+            nonDefaultIndicator = bar
+        }
+        nonDefaultIndicator?.isHidden = !shown
+    }
+}
+
+/// The bar before a control whose setting isn't at its default, when “Show indicators for
+/// non-default values” is on. It's placed by constraints to the control alone, so it takes no
+/// space in the layout.
+final class SettingsFormNonDefaultIndicator: NSView {
+    static let width = CGFloat(2)
+    /// The space between the bar and the control.
+    static let gap = CGFloat(6)
+
+    init() {
+        super.init(frame: .zero)
+        translatesAutoresizingMaskIntoConstraints = false
+        setAccessibilityElement(false)
+    }
+
+    required init?(coder: NSCoder) {
+        it_fatalError("init(coder:) has not been implemented")
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        NSColor.controlAccentColor.set()
+        dirtyRect.intersection(bounds).fill()
     }
 }
 
@@ -192,6 +243,10 @@ extension SettingsFormItem {
         if let hasDefaultValue = visit.node.hasDefaultValue {
             return hasDefaultValue(context)
         }
+        if case .synthetic(_, let get, _)? = visit.node.binding {
+            // What it would show with every setting it reads at its default.
+            return Self.isEqual(get(context), get(SettingsDefaultsContext(base: context)))
+        }
         guard case .setting(let setting)? = visit.node.binding,
               let stored = context.storedValue(of: setting) else {
             return true
@@ -200,7 +255,50 @@ extension SettingsFormItem {
         case .global: iTermPreferences.defaultObject(forKey: setting.name)
         case .profile: iTermProfilePreferences.defaultObject(forKey: setting.name)
         }
-        return (stored as? NSObject)?.isEqual(defaultValue) ?? (defaultValue == nil)
+        return Self.isEqual(stored, defaultValue)
+    }
+
+    private static func isEqual(_ lhs: Any?, _ rhs: Any?) -> Bool {
+        (lhs as? NSObject)?.isEqual(rhs) ?? (rhs == nil)
+    }
+}
+
+/// Reads every setting as its default and stores nothing, for what a synthetic control would
+/// show with nothing changed. Everything else is the context's.
+private final class SettingsDefaultsContext: SettingsNodeContext {
+    private let base: SettingsNodeContext
+
+    init(base: SettingsNodeContext) {
+        self.base = base
+    }
+
+    var window: NSWindow? { base.window }
+    var profileType: ProfileType? { base.profileType }
+    var isEditingCurrentSession: Bool { base.isEditingCurrentSession }
+    var isEditingTmuxSession: Bool { base.isEditingTmuxSession }
+
+    func value(of setting: SettingReference) -> Any? {
+        let name = base.storedSetting(setting).name
+        return switch setting.scope {
+        case .global: iTermPreferences.defaultObject(forKey: name)
+        case .profile: iTermProfilePreferences.defaultObject(forKey: name)
+        }
+    }
+
+    func storedValue(of setting: SettingReference) -> Any? {
+        nil
+    }
+
+    func isTrue(_ state: SettingsStateID) -> Bool {
+        base.isTrue(state)
+    }
+
+    func set(_ value: Any?, for setting: SettingReference) {
+        DLog("Ignoring a store of \(setting.name) while finding a synthetic control's default")
+    }
+
+    func storedSetting(_ setting: SettingReference) -> SettingReference {
+        base.storedSetting(setting)
     }
 }
 

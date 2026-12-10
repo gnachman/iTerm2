@@ -59,6 +59,72 @@ final class SettingsFormFieldTests: XCTestCase {
 
     /// The Other Modifiers rows' titles are bold while their keys are pressed, as in the classic
     /// window.
+    /// With indicators on, a changed setting gets a bar the same distance before every kind of
+    /// control: checkbox, slider and segmented control here.
+    func testNonDefaultIndicatorSitsBeforeTheControl() throws {
+        let wasOn = iTermPreferences.bool(forKey: kPreferenceKeyIndicateNonDefaultValues)
+        iTermPreferences.setBool(true, forKey: kPreferenceKeyIndicateNonDefaultValues)
+        defer { iTermPreferences.setBool(wasOn, forKey: kPreferenceKeyIndicateNonDefaultValues) }
+        let blur = SettingReference(ProfileKey<Bool>.blur)
+        let transparency = SettingReference(ProfileKey<Double>.transparency)
+        let sourceMode = SettingReference(ProfileKey<Int>.backgroundImageSourceMode)
+        let context = FakeSettingsConditionContext()
+        context.values[blur] = true
+        context.values[transparency] = 0.5
+        context.values[sourceMode] = 1
+        let (window, form) = render(ProfilesBackgroundPage(), context)
+        defer { window.close() }
+        form.view.layoutSubtreeIfNeeded()
+        for setting in [blur, transparency, sourceMode] {
+            let control = try XCTUnwrap(form.control(for: setting), setting.name)
+            let bar = try XCTUnwrap(form.nonDefaultIndicator(for: control), setting.name)
+            XCTAssertFalse(bar.isHidden, setting.name)
+            let barFrame = form.view.convert(bar.frame, from: bar.superview)
+            let controlFrame = form.view.convert(control.alignmentRect(forFrame: control.frame), from: control.superview)
+            XCTAssertEqual(barFrame.width, 2, setting.name)
+            XCTAssertEqual(controlFrame.minX - barFrame.maxX, 6, accuracy: 0.5, setting.name)
+            XCTAssertEqual(barFrame.minY, controlFrame.minY, accuracy: 0.5, setting.name)
+            XCTAssertEqual(barFrame.height, controlFrame.height, accuracy: 0.5, setting.name)
+        }
+        // Back at its default, the bar goes.
+        context.values[blur] = nil
+        form.refresh(in: context)
+        let checkbox = try XCTUnwrap(form.control(for: blur))
+        XCTAssertEqual(form.nonDefaultIndicator(for: checkbox)?.isHidden, true)
+    }
+
+    /// A synthetic control shows the indicator when it shows something other than it would with
+    /// every setting it reads at its default.
+    func testNonDefaultIndicatorForSyntheticControls() throws {
+        let wasOn = iTermPreferences.bool(forKey: kPreferenceKeyIndicateNonDefaultValues)
+        iTermPreferences.setBool(true, forKey: kPreferenceKeyIndicateNonDefaultValues)
+        defer { iTermPreferences.setBool(wasOn, forKey: kPreferenceKeyIndicateNonDefaultValues) }
+        let context = FakeSettingsConditionContext()
+        let (window, form) = render(ProfilesBackgroundPage(), context)
+        defer { window.close() }
+        let checkbox = try XCTUnwrap(form.control(forNodeIdentifier: "window.useBackgroundImage"))
+        XCTAssertNil(form.nonDefaultIndicator(for: checkbox))
+        context.values[SettingReference(ProfileKey<String>.backgroundImageLocation)] = "/tmp/image.png"
+        form.refresh(in: context)
+        XCTAssertEqual(form.nonDefaultIndicator(for: checkbox)?.isHidden, false)
+    }
+
+    /// The profile icon (a custom view) shows the indicator when it isn't the default kind.
+    func testNonDefaultIndicatorForTheProfileIcon() throws {
+        let wasOn = iTermPreferences.bool(forKey: kPreferenceKeyIndicateNonDefaultValues)
+        iTermPreferences.setBool(true, forKey: kPreferenceKeyIndicateNonDefaultValues)
+        defer { iTermPreferences.setBool(wasOn, forKey: kPreferenceKeyIndicateNonDefaultValues) }
+        let icon = SettingReference(ProfileKey<Int>.icon)
+        let context = FakeSettingsConditionContext()
+        let (window, form) = render(ProfilesGeneralPage(), context)
+        defer { window.close() }
+        let chooser = try XCTUnwrap(form.control(forNodeIdentifier: "general.icon"))
+        XCTAssertNil(form.nonDefaultIndicator(for: chooser))
+        context.values[icon] = Int(iTermProfileIcon.automatic.rawValue)
+        form.refresh(in: context)
+        XCTAssertEqual(form.nonDefaultIndicator(for: chooser)?.isHidden, false)
+    }
+
     func testModifierRowTitlesAreBoldWhileTheirKeysArePressed() throws {
         let (window, form) = render(ProfilesModifierKeysPage(), FakeSettingsConditionContext())
         defer { window.close() }

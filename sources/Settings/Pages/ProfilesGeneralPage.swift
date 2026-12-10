@@ -229,6 +229,12 @@ final class ProfilesGeneralPage: SettingsPage {
                                  SettingReference(ProfileKey<String>.customIconPath)]) { context in
                      ProfileIconChooser(context: context)
                  }
+                 // The icon's kind; a custom icon's path means nothing without it.
+                 .hasDefaultValue { context in
+                     let icon = SettingReference(ProfileKey<Int>.icon)
+                     return (context.value(of: icon) as? NSObject)?
+                         .isEqual(iTermProfilePreferences.defaultObject(forKey: icon.name)) ?? true
+                 }
                  .searchKeywords([
                      LocalizedStringResource("Settings.Search.Profiles.IconBuiltIn", defaultValue: "Built-in Icon for Current App", comment: "One of the choices for “Icon” (Settings › Profiles › General), so that Settings search finds the setting by it. Not shown."),
                      LocalizedStringResource("Settings.Search.Profiles.IconCustom", defaultValue: "Custom", comment: "One of the choices for “Icon” (Settings › Profiles › General), so that Settings search finds the setting by it. Not shown."),

@@ -1362,7 +1362,9 @@ extension SettingsNode {
             if willChange != nil { controlOnly.append("willChange") }
             if onChange != nil, !editsSettings { controlOnly.append("onChange") }
             if onClamp != nil { controlOnly.append("onClamp") }
-            if hasDefaultValue != nil, !editsSettings { controlOnly.append("hasDefaultValue") }
+            // A custom view is a control, though what it edits may not be a setting (the leader).
+            let isCustom = if case .custom = kind { true } else { false }
+            if hasDefaultValue != nil, !editsSettings, !isCustom { controlOnly.append("hasDefaultValue") }
             if excludedFromBulkCopy, !editsSettings { controlOnly.append("excludedFromBulkCopy") }
             if case .row = kind, displayName != nil { controlOnly.append("displayName") }
             if !controlOnly.isEmpty {

@@ -239,6 +239,7 @@ final class KeysKeyBindingsPage: SettingsPage {
                                              defaultValue: "Leader:",
                                              comment: "Label of the leader: a keystroke that acts like a modifier in key bindings"),
                      .custom(id: "keys.leader") { _ in LeaderField() }
+                        .hasDefaultValue { _ in iTermKeyMappings.leader == nil }
                         .help(LocalizedStringResource("Settings.Keys.KeyBindings.LeaderHelp",
                                                       defaultValue: "The leader behaves like a modifier key, such as Command or Option, but is a separate keystroke. It can be used in key bindings. For example, if you set the leader to ⌘b then you could bind an action to the two-keystroke sequence “⌘b x”. ⌘b is the recommended leader and that keystroke will not be used for other purposes in the future.",
                                                       comment: "Help explaining the leader key"))),
