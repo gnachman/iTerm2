@@ -332,13 +332,16 @@ final class ProfilesWindowPageTests: XCTestCase {
                        for: SettingReference(ProfileKey<Int>.backgroundImageMode))
         controller.form?.refresh(in: controller)
         window.layoutIfNeeded()
-        let narrow = preview.imageWell.bounds.size
+        // Inside the bezel, which it mustn't cover.
+        let narrow = BackgroundImagePreview.fillSize(of: preview.imageWell)
+        XCTAssertLessThan(narrow.width, preview.imageWell.bounds.width)
+        XCTAssertLessThan(narrow.height, preview.imageWell.bounds.height)
         XCTAssertGreaterThan(narrow.width, 192)
         XCTAssertEqual(preview.image?.size, narrow)
 
         window.setContentSize(NSSize(width: 1200, height: window.contentLayoutRect.height))
         window.layoutIfNeeded()
-        let wide = preview.imageWell.bounds.size
+        let wide = BackgroundImagePreview.fillSize(of: preview.imageWell)
         XCTAssertGreaterThan(wide.width, narrow.width + 400)
         XCTAssertEqual(preview.image?.size, wide)
     }

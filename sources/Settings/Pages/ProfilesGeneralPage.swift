@@ -132,6 +132,12 @@ final class ProfilesGeneralPage: SettingsPage {
                                          defaultValue: "Tags:",
                                          comment: "Label for a profile's tags"),
                  .tokenField(.tags)
+                     // The default is a placeholder ([NSNull]), so a stored empty list isn't
+                     // equal to it; no tags at all is the default.
+                     .hasDefaultValue { context in
+                         ((context.value(of: SettingReference(ProfileKey<[Any]>.tags)) as? [Any]) ?? [])
+                             .allSatisfy { $0 is NSNull }
+                     }
                      .searchKeywords([
                          LocalizedStringResource("Settings.Search.Profiles.TagsExample", defaultValue: "Example: linux, dark bg, tag/subtag/subsubtag", comment: "An example of a profile’s tags (Settings › Profiles › General) that finds them in Settings search. A slash separates a tag from the one it’s in. Not shown."),
                      ])

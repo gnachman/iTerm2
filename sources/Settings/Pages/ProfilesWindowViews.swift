@@ -591,7 +591,7 @@ final class BackgroundImagePreview: NSView, SettingsFormCustomView, SettingsForm
             well.image = loadedImage
         case .scaleAspectFill:
             well.imageScaling = .scaleNone
-            let size = well.bounds.size
+            let size = Self.fillSize(of: well)
             filledSize = size
             // Before layout there's no size to fill; layout fills it.
             well.image = size.width > 0 && size.height > 0 ? loadedImage?.it_imageFillingSize(size) : loadedImage
@@ -606,10 +606,15 @@ final class BackgroundImagePreview: NSView, SettingsFormCustomView, SettingsForm
 
     override func layout() {
         super.layout()
-        if let filledSize, filledSize != well.bounds.size {
-            DLog("Background preview resized from \(filledSize) to \(well.bounds.size); filling again")
+        if let filledSize, filledSize != Self.fillSize(of: well) {
+            DLog("Background preview resized from \(filledSize) to \(Self.fillSize(of: well)); filling again")
             fit()
         }
+    }
+
+    /// The area inside the well's bezel, which Scale to Fill fills.
+    static func fillSize(of well: NSImageView) -> NSSize {
+        well.cell?.drawingRect(forBounds: well.bounds).size ?? well.bounds.size
     }
 
     func imageWellDidClick(_ imageWell: iTermImageWell) {

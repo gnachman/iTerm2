@@ -125,6 +125,48 @@ final class SettingsFormFieldTests: XCTestCase {
         XCTAssertEqual(form.nonDefaultIndicator(for: chooser)?.isHidden, false)
     }
 
+    /// The leader isn't a setting, so its row says it reads the leader's change notification;
+    /// setting one shows the indicator, and the page refreshes when it changes.
+    func testNonDefaultIndicatorForTheLeader() throws {
+        let wasOn = iTermPreferences.bool(forKey: kPreferenceKeyIndicateNonDefaultValues)
+        iTermPreferences.setBool(true, forKey: kPreferenceKeyIndicateNonDefaultValues)
+        let leader = iTermKeyMappings.leader
+        defer {
+            iTermPreferences.setBool(wasOn, forKey: kPreferenceKeyIndicateNonDefaultValues)
+            iTermKeyMappings.leader = leader
+        }
+        iTermKeyMappings.leader = nil
+        let page = KeysKeyBindingsPage()
+        XCTAssertEqual(page.define().validate(), [])
+        let context = FakeSettingsConditionContext()
+        let (window, form) = render(page, context)
+        defer { window.close() }
+        XCTAssertTrue(form.dependencies.notifications.contains(NSNotification.Name(iTermKeyMappingsLeaderDidChange)))
+        let field = try XCTUnwrap(form.control(forNodeIdentifier: "keys.leader"))
+        XCTAssertNil(form.nonDefaultIndicator(for: field))
+        iTermKeyMappings.leader = iTermKeystroke(virtualKeyCode: 11, hasKeyCode: true, modifierFlags: .control,
+                                                 character: 0x62, modifiedCharacter: 0x02)
+        form.refresh(in: context)
+        XCTAssertEqual(form.nonDefaultIndicator(for: field)?.isHidden, false)
+    }
+
+    /// A profile with no tags, stored as an empty list, has the default (a placeholder).
+    func testNoTagsIsTheDefault() throws {
+        let wasOn = iTermPreferences.bool(forKey: kPreferenceKeyIndicateNonDefaultValues)
+        iTermPreferences.setBool(true, forKey: kPreferenceKeyIndicateNonDefaultValues)
+        defer { iTermPreferences.setBool(wasOn, forKey: kPreferenceKeyIndicateNonDefaultValues) }
+        let tags = SettingReference(ProfileKey<[Any]>.tags)
+        let context = FakeSettingsConditionContext()
+        context.values[tags] = [Any]()
+        let (window, form) = render(ProfilesGeneralPage(), context)
+        defer { window.close() }
+        let field = try XCTUnwrap(form.control(for: tags))
+        XCTAssertNil(form.nonDefaultIndicator(for: field))
+        context.values[tags] = ["linux"]
+        form.refresh(in: context)
+        XCTAssertEqual(form.nonDefaultIndicator(for: field)?.isHidden, false)
+    }
+
     func testModifierRowTitlesAreBoldWhileTheirKeysArePressed() throws {
         let (window, form) = render(ProfilesModifierKeysPage(), FakeSettingsConditionContext())
         defer { window.close() }
