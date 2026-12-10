@@ -299,6 +299,38 @@ final class ProfilesWindowPageTests: XCTestCase {
         XCTAssertEqual(useImage.state, .off)
     }
 
+    /// Choosing a folder with no images warns and removes the folder, as the warning says no
+    /// image will be shown and as the classic window does.
+    func testChoosingAnEmptyFolderRemovesTheFolder() throws {
+        let model = makeModel()
+        let controller = show(model, page: ProfilesBackgroundPage())
+        let warnings = WarningRecorder()
+        let saved = iTermWarning.warningHandler()
+        iTermWarning.setWarningHandler(warnings)
+        defer { iTermWarning.setWarningHandler(saved) }
+        let folder = (try makeImage() as NSString).deletingLastPathComponent
+        BackgroundImageSettings.use(folder, in: controller)
+        XCTAssertEqual(try profile(model)[KEY_BACKGROUND_IMAGE_FOLDER_LOCATION] as? String, folder)
+
+        let empty = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: empty, withIntermediateDirectories: true)
+        addTeardownBlock {
+            try? FileManager.default.removeItem(at: empty)
+        }
+        BackgroundImageSettings.use(empty.path, in: controller)
+        XCTAssertEqual(warnings.identifiers.last, "BackgroundFolderEmpty")
+        XCTAssertNil(try profile(model)[KEY_BACKGROUND_IMAGE_FOLDER_LOCATION])
+    }
+
+    private final class WarningRecorder: NSObject, iTermWarningHandler {
+        var identifiers = [String?]()
+
+        func warningWouldShow(_ alert: NSAlert, identifier: String?) -> NSApplication.ModalResponse {
+            identifiers.append(identifier)
+            return .alertFirstButtonReturn
+        }
+    }
+
     // MARK: - Layout
 
     /// The background image preview fills the width, but doesn't get taller as the window widens.

@@ -413,6 +413,8 @@ enum BackgroundImageSettings {
                                      comment: "Warning that a chosen background image folder has no images. The argument is the folder's name."),
                      identifier: "BackgroundFolderEmpty",
                      window: context.window)
+                // As the warning says, and as the classic window does: no folder, so no image.
+                context.set(nil, for: folderPath)
                 return
             }
             context.setProfileSettings([folderPath: path,
