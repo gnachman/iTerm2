@@ -12,26 +12,26 @@ import XCTest
 @MainActor
 final class CompanionPairingFailureTests: XCTestCase {
     func testAIToggleDoesNotEraseAPairingFailure() {
-        XCTAssertFalse(CompanionPairingWindowController.shouldRebuildReadyToPair(aiAvailabilityChanged: true,
+        XCTAssertFalse(CompanionPairingWindowController.shouldRebuildReadyToPair(aiAdvisoryChanged: true,
                                                                                  isListening: false,
                                                                                  pairingAuthInFlight: false,
                                                                                  showingPairingFailure: true))
     }
 
     func testAIToggleRebuildsTheIdleState() {
-        XCTAssertTrue(CompanionPairingWindowController.shouldRebuildReadyToPair(aiAvailabilityChanged: true,
+        XCTAssertTrue(CompanionPairingWindowController.shouldRebuildReadyToPair(aiAdvisoryChanged: true,
                                                                                 isListening: false,
                                                                                 pairingAuthInFlight: false,
                                                                                 showingPairingFailure: false))
-        XCTAssertFalse(CompanionPairingWindowController.shouldRebuildReadyToPair(aiAvailabilityChanged: false,
+        XCTAssertFalse(CompanionPairingWindowController.shouldRebuildReadyToPair(aiAdvisoryChanged: false,
                                                                                  isListening: false,
                                                                                  pairingAuthInFlight: false,
                                                                                  showingPairingFailure: false))
-        XCTAssertFalse(CompanionPairingWindowController.shouldRebuildReadyToPair(aiAvailabilityChanged: true,
+        XCTAssertFalse(CompanionPairingWindowController.shouldRebuildReadyToPair(aiAdvisoryChanged: true,
                                                                                  isListening: true,
                                                                                  pairingAuthInFlight: false,
                                                                                  showingPairingFailure: false))
-        XCTAssertFalse(CompanionPairingWindowController.shouldRebuildReadyToPair(aiAvailabilityChanged: true,
+        XCTAssertFalse(CompanionPairingWindowController.shouldRebuildReadyToPair(aiAdvisoryChanged: true,
                                                                                  isListening: false,
                                                                                  pairingAuthInFlight: true,
                                                                                  showingPairingFailure: false))

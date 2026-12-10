@@ -17538,7 +17538,9 @@ typedef NS_ENUM(NSUInteger, iTermBroadcastCommand) {
         return _contentView.shouldShowToolbelt;
     } else if ([item action] == @selector(toggleToolbeltVisibility:)) {
         [item setState:_contentView.shouldShowToolbelt ? NSControlStateValueOn : NSControlStateValueOff];
-        return [[iTermToolbeltView availableConfiguredToolsForProfileType:self.currentSession.profile.profileType] count] > 0;
+        // A visible toolbelt can always be hidden, even if it has no tools to show.
+        return (_contentView.shouldShowToolbelt ||
+                [[iTermToolbeltView availableConfiguredToolsForProfileType:self.currentSession.profile.profileType] count] > 0);
     } else if ([item action] == @selector(toggleNotifyOnStatusChange:)) {
         const BOOL armed = [[iTermNotifyOnStatusChangeController instance] isWindowArmedForGuid:self.terminalGuid];
         [item setState:armed ? NSControlStateValueOn : NSControlStateValueOff];
@@ -17637,7 +17639,11 @@ typedef NS_ENUM(NSUInteger, iTermBroadcastCommand) {
     } else if ([item action] == @selector(toggleShowInlineChat:)) {
         PTYSession *session = [self currentSession];
         const BOOL hasInlineChat = (session != nil && session.inlineChatID != nil);
-        [item setState:(hasInlineChat && session.inlineChatVisible) ? NSControlStateValueOn : NSControlStateValueOff];
+        [item setState:session.inlineChatEffectivelyVisible ? NSControlStateValueOn : NSControlStateValueOff];
+        if (![iTermAdvancedSettingsModel generativeAIAllowed]) {
+            // iTermAIMenuItemVisibilityController hides this item.
+            return NO;
+        }
         // Enable when a chat is already bound (just toggle visibility) or
         // when AI is configured (the action will pick a recent chat for
         // this session or create one).

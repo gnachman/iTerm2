@@ -190,7 +190,12 @@ class ClaudeCodeModeController: NSObject {
         // started in a profile without the trigger installed. They
         // already know the workgroup exists; let them enter it the
         // way they've configured (trigger, menu, manual).
-        guard !ClaudeCodeOnboarding.workgroupAlreadyInstalled() else { return nil }
+        // Nor is it offered while AI features are disallowed (issue 13278).
+        guard Self.shouldOffer(aiAllowed: iTermAdvancedSettingsModel.generativeAIAllowed(),
+                               workgroupInstalled: ClaudeCodeOnboarding.workgroupAlreadyInstalled()) else {
+            DLog("AI is disallowed or the workgroup is already installed; not offering to \(guid)")
+            return nil
+        }
         guard let session = iTermController.sharedInstance()?.session(withGUID: guid) else {
             return nil
         }
@@ -203,6 +208,22 @@ class ClaudeCodeModeController: NSObject {
         // be offered, and before the interactivity checks so a hidden upsell doesn't run them.
         guard !upsellIsSuppressed(guid: guid) else { return nil }
         return session
+    }
+
+    // Takes back upsells that are showing or queued. This doesn't count as an answer, so a later
+    // run of claude can offer again.
+    func withdrawOffers() {
+        for guid in shownThisRun {
+            DLog("Withdrawing upsell from \(guid)")
+            iTermController.sharedInstance()?.session(withGUID: guid)?
+                .dismissAnnouncement(withIdentifier: Self.announcementIdentifier)
+        }
+        shownThisRun.removeAll()
+    }
+
+    // Pure so it can be tested without a live session.
+    static func shouldOffer(aiAllowed: Bool, workgroupInstalled: Bool) -> Bool {
+        return aiAllowed && !workgroupInstalled
     }
 
     private func upsellIsSuppressed(guid: String) -> Bool {

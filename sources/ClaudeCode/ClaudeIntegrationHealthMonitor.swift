@@ -65,7 +65,11 @@ final class ClaudeIntegrationHealthMonitor: NSObject {
     // users, and a burst at window restoration. If Claude Code
     // strips the hook *after* we've already checked, we catch it
     // the next launch, which is good enough for a recovery prompt.
-    private var hasEvaluated = false
+    private(set) var hasEvaluated = false
+
+    // Whether AI features are allowed. Nothing is checked or shown while they aren't (issue
+    // 13278). That doesn't use up a check, so allowing them takes effect at the next claude launch.
+    private let aiAllowedProvider: () -> Bool
 
     // Hosts reached through SSH Integration are checked once per connection rather than once per
     // launch: a check is one round trip over that connection, not a disk read, so there is no
@@ -82,7 +86,9 @@ final class ClaudeIntegrationHealthMonitor: NSObject {
     private static let it2WarningIdentifier =
         "NoSyncSuppressClaudeCodeShellIntegrationTooOldPrompt"
 
-    private override init() {
+    // Internal rather than private for tests; the app uses `instance`.
+    init(aiAllowedProvider: @escaping () -> Bool = { iTermAdvancedSettingsModel.generativeAIAllowed() }) {
+        self.aiAllowedProvider = aiAllowedProvider
         super.init()
     }
 
@@ -178,6 +184,10 @@ final class ClaudeIntegrationHealthMonitor: NSObject {
     // there; see ClaudeCodeIt2Reachability.shouldCheck.
     @MainActor
     private func checkIt2Reachability(session: PTYSession) {
+        guard aiAllowedProvider() else {
+            DLog("it2 check: generative AI is disallowed; skipping")
+            return
+        }
         guard let conductor = session.hostConductor, conductor.framing else {
             return
         }
@@ -239,6 +249,10 @@ final class ClaudeIntegrationHealthMonitor: NSObject {
 
     @MainActor
     private func evaluateRemote(host: String, session: PTYSession) {
+        guard aiAllowedProvider() else {
+            DLog("Health: generative AI is disallowed; not checking \(host)")
+            return
+        }
         guard let conductor = session.hostConductor, conductor.framing else {
             DLog("Health: remote session \(session.guid) has no framing connection; skipping")
             return
@@ -312,8 +326,9 @@ final class ClaudeIntegrationHealthMonitor: NSObject {
         case .notInstalled:
             installed = false
         }
-        if iTermWarning.showingWarning() {
-            RLog("Health: another warning came up during the remote check, deferring")
+        // AI may have been disallowed during the check.
+        if !aiAllowedProvider() || iTermWarning.showingWarning() {
+            RLog("Health: another warning came up or AI was disallowed during the remote check, deferring")
             alertInFlight = false
             evaluatedConnections.forget(connection)
             return
@@ -348,8 +363,12 @@ final class ClaudeIntegrationHealthMonitor: NSObject {
     // dispatches back to main. Flip hasEvaluated and alertInFlight
     // *before* dispatching so notifications that arrive while the
     // background read is in flight don't queue a second one.
-    private func evaluateAndPromptIfBroken(sessionGUIDs: Set<String>) {
+    func evaluateAndPromptIfBroken(sessionGUIDs: Set<String>) {
         guard !hasEvaluated else { return }
+        guard aiAllowedProvider() else {
+            DLog("Health: generative AI is disallowed, skipping")
+            return
+        }
         guard !alertInFlight else {
             DLog("Health: alert already in flight, skipping")
             return
@@ -397,8 +416,9 @@ final class ClaudeIntegrationHealthMonitor: NSObject {
         // hasEvaluated (already set in the kickoff path) so the
         // next claude-launch notification retries; the broken
         // state is real and the user should still see the prompt.
-        if iTermWarning.showingWarning() {
-            RLog("Health: another warning came up during disk read, deferring")
+        // Likewise if AI was disallowed in the interim.
+        if !aiAllowedProvider() || iTermWarning.showingWarning() {
+            RLog("Health: another warning came up or AI was disallowed during disk read, deferring")
             alertInFlight = false
             hasEvaluated = false
             return

@@ -211,6 +211,7 @@
 #import "iTermTextViewContextMenuHelper.h"
 #import "iTermThroughputEstimator.h"
 #import "iTermTip.h"
+#import "iTermTipData.h"
 #import "iTermTuple.h"
 #import "iTermURLActionFactory+Testing.h"
 #import "iTermURLStore.h"

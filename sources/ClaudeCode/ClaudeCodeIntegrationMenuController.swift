@@ -315,15 +315,16 @@ final class ClaudeCodeIntegrationMenuController: NSObject {
     // the sticky flag and silence the broken-install prompt
     // permanently if they no longer want the integration.
     @objc func validateInstallMenuItem(_ item: NSMenuItem) -> Bool {
-        item.isHidden = integrationKnownToHaveExisted
+        item.isHidden = integrationKnownToHaveExisted || !iTermAdvancedSettingsModel.generativeAIAllowed()
         return true
     }
 
     @objc func validateReinstallMenuItem(_ item: NSMenuItem) -> Bool {
-        item.isHidden = !integrationKnownToHaveExisted
+        item.isHidden = !integrationKnownToHaveExisted || !iTermAdvancedSettingsModel.generativeAIAllowed()
         return true
     }
 
+    // Available even when AI is disallowed so an existing installation can be removed.
     @objc func validateUninstallMenuItem(_ item: NSMenuItem) -> Bool {
         item.isHidden = !integrationKnownToHaveExisted
         return !preparingUninstall

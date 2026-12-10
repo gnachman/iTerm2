@@ -195,14 +195,23 @@ class iTermRightGutterController: NSObject, iTermRightGutterPanelDelegate, iTerm
         }
         let desiredSet = Set(desired)
         var byID: [String: iTermRightGutterPanel] = [:]
+        var removedFirstResponder = false
         for panel in panels {
             if desiredSet.contains(panel.panelIdentifier) {
                 byID[panel.panelIdentifier] = panel
             } else {
+                if let firstResponder = panel.view.window?.firstResponder as? NSView,
+                   firstResponder.isDescendant(of: panel.view) {
+                    removedFirstResponder = true
+                }
                 panel.panelDelegate = nil
                 panel.view.removeFromSuperview()
                 panel.detach()
             }
+        }
+        if removedFirstResponder {
+            // Don't leave the window without a useful first responder.
+            session.takeFocus()
         }
 
         guard let sessionView = sessionView else {

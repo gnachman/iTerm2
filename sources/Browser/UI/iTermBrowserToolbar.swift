@@ -329,13 +329,14 @@ class iTermBrowserToolbar: NSView {
                 distractionRemovalItem.isEnabled = currentURL != nil
                 menu.addItem(distractionRemovalItem)
 
-                menu.addItem(NSMenuItem.separator())
+                if iTermAdvancedSettingsModel.generativeAIAllowed() {
+                    menu.addItem(NSMenuItem.separator())
 
-                let askAIItem = NSMenuItem(title: String(localized: "BrowserToolbar.AskAI", defaultValue: "Ask AI…", comment: "Menu item to ask AI about the current page"), action: #selector(askAIMenuItemSelected), keyEquivalent: "")
-                askAIItem.target = self
-                askAIItem.image = NSImage(systemSymbolName: SFSymbol.sparkles.rawValue, accessibilityDescription: nil)
-                menu.addItem(askAIItem)
-
+                    let askAIItem = NSMenuItem(title: String(localized: "BrowserToolbar.AskAI", defaultValue: "Ask AI…", comment: "Menu item to ask AI about the current page"), action: #selector(askAIMenuItemSelected), keyEquivalent: "")
+                    askAIItem.target = self
+                    askAIItem.image = NSImage(systemSymbolName: SFSymbol.sparkles.rawValue, accessibilityDescription: nil)
+                    menu.addItem(askAIItem)
+                }
             }
 
             if devNullIndicator.isHidden {

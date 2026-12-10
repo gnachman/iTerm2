@@ -202,6 +202,11 @@ static NSString *const kDynamicToolURL = @"URL";
 
 + (NSArray<NSString *> *)availableConfiguredToolsForProfileType:(ProfileType)profileType {
     return [[self configuredTools] filteredArrayUsingBlock:^BOOL(NSString *name) {
+        // This is filtered here rather than in configuredTools because toggling a tool saves
+        // configuredTools, which would forget that the user had chosen this one.
+        if (![iTermAIMenuItemVisibilityController toolIsAllowed:name]) {
+            return NO;
+        }
         Class<ToolbeltTool> c = gRegisteredTools[name];
         return ([c supportedProfileTypes] & profileType) != 0;
     }];
@@ -246,6 +251,7 @@ static NSString *const kDynamicToolURL = @"URL";
         // identifier so a stored "Select Menu Item" binding still resolves after translation
         // (the same English-anchor pattern MainMenu.xib leaf items use).
         [i setAccessibilityIdentifier:theName];
+        i.hidden = ![iTermAIMenuItemVisibilityController toolIsAllowed:theName];
         [menu addItem:i];
     }
 }
@@ -640,6 +646,9 @@ static NSString *const kDynamicToolURL = @"URL";
     const ProfileType profileType = self.profileType;
 
     NSArray<NSString *> *keysToRemove = [_tools.allKeys filteredArrayUsingBlock:^BOOL(NSString *key) {
+        if (![iTermAIMenuItemVisibilityController toolIsAllowed:key]) {
+            return YES;
+        }
         iTermToolWrapper *wrapper = _tools[key];
         return (([[wrapper.tool class] supportedProfileTypes] & profileType) == 0);
     }];

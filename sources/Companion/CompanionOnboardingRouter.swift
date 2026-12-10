@@ -85,6 +85,7 @@ final class CompanionOnboardingRouter: NSObject {
         // features or terminal viewing/control only (screen 1.0), which routes to
         // the full (1.1, API key required) or companion-only (1.2) install. AI is
         // no longer a prerequisite, so we no longer force the full setup first.
+        // While AI is disallowed the wizard replaces 1.0 with 1.2.
         if !companionConfigured {
             return .wizard(.chooseMode)
         }

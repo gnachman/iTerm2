@@ -589,7 +589,7 @@ enum ClaudeCodeBrowserNavigation {
 
     // MARK: - Offer for existing users
 
-    private static var offeredThisLaunch = false
+    private(set) static var offeredThisLaunch = false
     private static var observer: NSObjectProtocol?
     private static let offerIdentifier = "ClaudeCodeBrowserNavigationOffer"
     /// Where the offer is showing or queued, so it can be withdrawn.
@@ -613,7 +613,13 @@ enum ClaudeCodeBrowserNavigation {
             }
     }
 
-    private static func offerIfNeeded(in session: PTYSession) {
+    // Internal rather than private for tests.
+    static func offerIfNeeded(in session: PTYSession) {
+        // First, so the offer isn't used up and can be made if AI is allowed later. Issue 13278.
+        guard iTermAdvancedSettingsModel.generativeAIAllowed() else {
+            DLog("Generative AI is disallowed; not offering browser navigation")
+            return
+        }
         guard !offeredThisLaunch,
               !iTermUserDefaults.claudeCodeBrowserNavigationOffered else {
             return
@@ -672,6 +678,16 @@ enum ClaudeCodeBrowserNavigation {
         offerSession = nil
         DLog("Withdrawing browser navigation offer")
         session.dismissAnnouncement(withIdentifier: offerIdentifier)
+    }
+
+    /// Takes back an unanswered offer because AI was disallowed, leaving it to be
+    /// made again if AI is allowed later. Issue 13278.
+    static func withdrawOfferUntilAIAllowed() {
+        guard offerSession != nil else {
+            return
+        }
+        withdrawOffer()
+        offeredThisLaunch = false
     }
 }
 

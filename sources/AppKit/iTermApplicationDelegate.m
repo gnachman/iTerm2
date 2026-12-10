@@ -1721,6 +1721,7 @@ void TurnOnDebugLoggingAutomatically(void) {
     // Give the Companion Device Settings menu item its glyph and hide it when
     // the feature is disabled; keep it in sync if the setting changes.
     [self updateCompanionMenuItem];
+    [[iTermAIMenuItemVisibilityController shared] start];
     [[NSNotificationCenter defaultCenter] addObserver:self
                                              selector:@selector(updateCompanionMenuItem)
                                                  name:iTermAdvancedSettingsDidChange

@@ -199,6 +199,7 @@ class PTYSessionSwiftState: NSObject {
     // contributes to the right-extra width budget when this is true and
     // inlineChatID is non-nil.
     var inlineChatVisibilityFlag = true
+    var inlineChatWasSuppressed = false
 }
 
 // MARK: - AI Chat
@@ -3117,8 +3118,25 @@ extension PTYSession {
         get { swiftState.inlineChatVisibilityFlag }
         set {
             swiftState.inlineChatVisibilityFlag = newValue
+            swiftState.inlineChatWasSuppressed = false
             inlineChatDidChange()
         }
+    }
+
+    // Whether the inline chat panel is actually shown. While AI is disallowed no
+    // chat is shown, but inlineChatVisible keeps its value so the panel comes
+    // back if AI is allowed again. iTermRightGutterController observes advanced
+    // settings, so changing the setting takes effect immediately.
+    @objc var inlineChatEffectivelyVisible: Bool {
+        return inlineChatID != nil && inlineChatVisible && iTermAdvancedSettingsModel.generativeAIAllowed()
+    }
+
+    // Set when the panel was left out because AI is disallowed. If it later
+    // appears it's because the setting changed, not because the user asked for
+    // the chat, so it shouldn't take keyboard focus.
+    var inlineChatWasSuppressed: Bool {
+        get { swiftState.inlineChatWasSuppressed }
+        set { swiftState.inlineChatWasSuppressed = newValue }
     }
 
     @objc func inlineChatDidChange() {

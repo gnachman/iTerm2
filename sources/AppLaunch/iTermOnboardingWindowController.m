@@ -27,16 +27,6 @@ static NSString *const iTermOnboardingWindowControllerHasBeenShown = @"NoSyncOnb
 
 static void iTermOpenWhatsNewURL(NSString *path, NSWindow *window) {
     if ([path isEqualToString:@"companion"]) {
-        if (![iTermAdvancedSettingsModel generativeAIAllowed]) {
-            [iTermWarning showWarningWithTitle:NSLocalizedStringWithDefaultValue(@"Onboarding.GenerativeAIDisabled", nil, [NSBundle mainBundle], @"Generative AI features have been disabled. Talk to your enterprise system administrator.", @"Message shown when generative AI features are disabled by an administrator")
-                                       actions:@[ iTermLocalizedOK() ]
-                                     accessory:nil
-                                    identifier:nil
-                                   silenceable:kiTermWarningTypePersistent
-                                       heading:NSLocalizedStringWithDefaultValue(@"Onboarding.FeatureUnavailable", nil, [NSBundle mainBundle], @"Feature Unavailable", @"Heading shown when a feature has been disabled by an administrator")
-                                        window:window];
-            return;
-        }
         if (![iTermAdvancedSettingsModel companionPairingAllowed]) {
             [iTermWarning showWarningWithTitle:NSLocalizedStringWithDefaultValue(@"Onboarding.CompanionPairingDisabled", nil, [NSBundle mainBundle], @"Companion device pairing has been disabled. Talk to your enterprise system administrator.", @"Message shown when companion device pairing is disabled by an administrator")
                                        actions:@[ iTermLocalizedOK() ]
@@ -51,6 +41,16 @@ static void iTermOpenWhatsNewURL(NSString *path, NSWindow *window) {
         return;
     }
     if ([path isEqualToString:@"claudecode"]) {
+        if (![iTermAdvancedSettingsModel generativeAIAllowed]) {
+            [iTermWarning showWarningWithTitle:NSLocalizedStringWithDefaultValue(@"Onboarding.GenerativeAIDisabled", nil, [NSBundle mainBundle], @"Generative AI features have been disabled. Talk to your enterprise system administrator.", @"Message shown when generative AI features are disabled by an administrator")
+                                       actions:@[ iTermLocalizedOK() ]
+                                     accessory:nil
+                                    identifier:nil
+                                   silenceable:kiTermWarningTypePersistent
+                                       heading:NSLocalizedStringWithDefaultValue(@"Onboarding.FeatureUnavailable", nil, [NSBundle mainBundle], @"Feature Unavailable", @"Heading shown when a feature has been disabled by an administrator")
+                                        window:window];
+            return;
+        }
         // show is idempotent: it pre-marks already-completed steps, so the
         // same entry point serves a fresh install and a reinstall/repair of
         // an existing one. (The menu splits Install/Reinstall only for

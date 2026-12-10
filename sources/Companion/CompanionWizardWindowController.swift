@@ -39,7 +39,7 @@ final class CompanionWizardWindowController: NSWindowController, NSWindowDelegat
     private static let contentHeight: CGFloat = 560
 
     private let controller = CompanionPairingController.shared
-    private var currentScreen: Screen = .fullSetup
+    private(set) var currentScreen: Screen = .fullSetup
     private var screenView: NSView?
     // How the full-setup screen handles AI credentials, decided when that
     // screen is built so Install acts on what the user was shown.
@@ -79,6 +79,10 @@ final class CompanionWizardWindowController: NSWindowController, NSWindowDelegat
                              comment: "Title of the companion device setup wizard window")
         super.init(window: panel)
         panel.delegate = self
+        NotificationCenter.default.addObserver(self,
+                                               selector: #selector(advancedSettingsDidChange(_:)),
+                                               name: NSNotification.Name(iTermAdvancedSettingsDidChange),
+                                               object: nil)
     }
 
     @available(*, unavailable)
@@ -94,6 +98,7 @@ final class CompanionWizardWindowController: NSWindowController, NSWindowDelegat
         // progress) would jump the window back to an earlier screen and abandon
         // the live pairing the controller is still running. Just surface it.
         if window?.isVisible == true {
+            leaveAIScreenIfDisallowed()
             window?.makeKeyAndOrderFront(nil)
             NSApp.activate(ignoringOtherApps: true)
             return
@@ -107,7 +112,52 @@ final class CompanionWizardWindowController: NSWindowController, NSWindowDelegat
 
     // MARK: Navigation
 
-    private func goTo(_ screen: Screen) {
+    /// The screen to show in place of `screen`. While AI is disallowed (the
+    /// generativeAIAllowed advanced setting) nothing in the wizard mentions AI:
+    /// there is no choice of mode to make, so go straight to the companion-only
+    /// install.
+    static func screen(for screen: Screen, aiAllowed: Bool) -> Screen {
+        switch screen {
+        case .chooseMode, .fullSetup:
+            return aiAllowed ? screen : .companionOnly
+        case .companionOnly, .phoneApp, .showCode, .sasEntry, .paired:
+            return screen
+        }
+    }
+
+    /// If AI was disallowed while a screen about AI was showing, replace it.
+    /// Returns whether it did.
+    @discardableResult
+    private func leaveAIScreenIfDisallowed() -> Bool {
+        let allowedScreen = Self.screen(for: currentScreen,
+                                        aiAllowed: iTermAdvancedSettingsModel.generativeAIAllowed())
+        guard allowedScreen != currentScreen else {
+            return false
+        }
+        DLog("Companion wizard: AI is disallowed; leaving \(currentScreen)")
+        // Setup with AI may be under way. Stop it; the runner undoes what it did.
+        installTask?.cancel()
+        installTask = nil
+        goTo(allowedScreen)
+        return true
+    }
+
+    // Posted synchronously, on whatever thread changed the user default.
+    @objc nonisolated private func advancedSettingsDidChange(_ notification: Notification) {
+        DispatchQueue.main.async { [weak self] in
+            self?.leaveAIScreenIfShowing()
+        }
+    }
+
+    // Internal rather than private for tests.
+    func leaveAIScreenIfShowing() {
+        guard window?.isVisible == true else { return }
+        leaveAIScreenIfDisallowed()
+    }
+
+    private func goTo(_ requestedScreen: Screen) {
+        let screen = Self.screen(for: requestedScreen,
+                                 aiAllowed: iTermAdvancedSettingsModel.generativeAIAllowed())
         // Always tear down any running relay-status timer first. buildPairedScreen
         // schedules a fresh one, so even a .paired -> .paired transition (a phone
         // reconnect re-firing onPaired) must not orphan the previous timer.
@@ -217,7 +267,7 @@ final class CompanionWizardWindowController: NSWindowController, NSWindowDelegat
     /// a terminal viewer/controller only. Each button routes to the matching
     /// install screen (1.1 requires an API key; 1.2 installs only the companion
     /// plugin). AI is no longer a prerequisite for pairing, so both are valid
-    /// starting points.
+    /// starting points. Not shown while AI is disallowed; see screen(for:aiAllowed:).
     private func buildChooseModeScreen(in view: NSView) {
         addTitle(String(localized: "Companion.ChooseMode.Title",
                         defaultValue: "How Do You Want to Use the Companion?",
@@ -228,38 +278,25 @@ final class CompanionWizardWindowController: NSWindowController, NSWindowDelegat
                             comment: "Explanatory paragraph on the choose-mode screen"),
                      to: view, y: Self.contentHeight - 170, height: 80)
 
-        // An administrator can forbid AI (generativeAIAllowed) while still allowing
-        // companion pairing. In that case the AI path cannot work - fullSetup would
-        // install the plugin and take an API key, yet aiAvailable() stays false - so
-        // disable it and steer the user to terminal-only rather than let them set up
-        // an AI that is silently unavailable.
-        let aiAllowed = iTermAdvancedSettingsModel.generativeAIAllowed()
         let withAIDetail: String
-        if !aiAllowed {
-            withAIDetail = String(localized: "Companion.ChooseMode.WithAIDisabledDetail",
-                                  defaultValue: "Your administrator has disabled AI features, so this option is unavailable.",
-                                  comment: "Detail shown under the disabled with-AI button when an administrator has forbidden AI")
-        } else {
-            switch Self.currentAIMode() {
-            case .keyEntry:
-                withAIDetail = String(localized: "Companion.ChooseMode.WithAIDetail",
-                                      defaultValue: "Chat with the orchestrator and per-session agents. Requires an AI API key.",
-                                      comment: "Detail under the with-AI button on the choose-mode screen")
-            case .alreadyConfigured:
-                withAIDetail = String(localized: "Companion.ChooseMode.WithAIConfiguredDetail",
-                                      defaultValue: "Chat with the orchestrator and per-session agents using the AI model you already set up.",
-                                      comment: "Detail under the with-AI button on the choose-mode screen when the user’s AI model already works")
-            case .manualModelNeedsConfiguration:
-                withAIDetail = String(localized: "Companion.ChooseMode.WithAIManualModelDetailIn",
-                                      defaultValue: "Chat with the orchestrator and per-session agents. Requires the AI model selected in “\(SettingsPathReference.aiModel.path)” to be configured.",
-                                      comment: "Detail under the with-AI button on the choose-mode screen when the user’s manually chosen AI model is not yet usable. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”).")
-            }
+        switch Self.currentAIMode() {
+        case .keyEntry:
+            withAIDetail = String(localized: "Companion.ChooseMode.WithAIDetail",
+                                  defaultValue: "Chat with the orchestrator and per-session agents. Requires an AI API key.",
+                                  comment: "Detail under the with-AI button on the choose-mode screen")
+        case .alreadyConfigured:
+            withAIDetail = String(localized: "Companion.ChooseMode.WithAIConfiguredDetail",
+                                  defaultValue: "Chat with the orchestrator and per-session agents using the AI model you already set up.",
+                                  comment: "Detail under the with-AI button on the choose-mode screen when the user’s AI model already works")
+        case .manualModelNeedsConfiguration:
+            withAIDetail = String(localized: "Companion.ChooseMode.WithAIManualModelDetailIn",
+                                  defaultValue: "Chat with the orchestrator and per-session agents. Requires the AI model selected in “\(SettingsPathReference.aiModel.path)” to be configured.",
+                                  comment: "Detail under the with-AI button on the choose-mode screen when the user’s manually chosen AI model is not yet usable. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”).")
         }
         let withAI = makeButton(String(localized: "Companion.ChooseMode.WithAIButton",
                                        defaultValue: "Set Up with AI Features",
                                        comment: "Button that starts the full AI + companion setup"),
-                                action: #selector(chooseWithAI), isDefault: aiAllowed)
-        withAI.isEnabled = aiAllowed
+                                action: #selector(chooseWithAI), isDefault: true)
         let terminalOnlyDetail = String(localized: "Companion.ChooseMode.TerminalOnlyDetail",
                                         defaultValue: "Browse sessions, watch live output, and type from your iPhone. No AI or API key needed.",
                                         comment: "Detail under the terminal-only button on the choose-mode screen")
@@ -274,7 +311,7 @@ final class CompanionWizardWindowController: NSWindowController, NSWindowDelegat
         let terminalOnly = makeButton(String(localized: "Companion.ChooseMode.TerminalOnlyButton",
                                              defaultValue: "Terminal Viewing & Control Only",
                                              comment: "Button that starts companion-only (no AI) setup"),
-                                      action: #selector(chooseTerminalOnly), isDefault: !aiAllowed)
+                                      action: #selector(chooseTerminalOnly))
         place(terminalOnly, centeredAtY: layout.terminalOnlyButtonY, minWidth: 260)
         view.addSubview(terminalOnly)
         addBodyLabel(terminalOnlyDetail, to: view, y: layout.terminalOnlyDetailY, height: layout.terminalOnlyDetailHeight)
@@ -298,9 +335,6 @@ final class CompanionWizardWindowController: NSWindowController, NSWindowDelegat
     }
 
     @objc private func chooseWithAI(_ sender: Any) {
-        // Defense in depth: the button is disabled when AI is admin-forbidden, but
-        // never start the AI setup that couldn't work anyway.
-        guard iTermAdvancedSettingsModel.generativeAIAllowed() else { return }
         goTo(.fullSetup)
     }
 
@@ -477,6 +511,11 @@ final class CompanionWizardWindowController: NSWindowController, NSWindowDelegat
     }
 
     @objc private func installPressed(_ sender: Any) {
+        // Never install the AI plugin if AI was disallowed after this screen was
+        // built. Show the companion-only screen and let the user click Install.
+        if leaveAIScreenIfDisallowed() {
+            return
+        }
         let full = (currentScreen == .fullSetup)
         // If the AI settings changed since this screen was built, what it shows
         // (key field or not) is stale. Rebuild it rather than act on it.

@@ -485,6 +485,18 @@ final class ChatWindowController: NSWindowController, DictionaryCodable {
         window?.performClose(sender)
     }
 
+    // Closes the window, along with any sheet on it, if it is open. The chats are kept.
+    @nonobjc static func closeWindowBecauseAIIsDisallowed() {
+        guard let window = instanceIfExists?.window, window.isVisible || window.isMiniaturized else {
+            return
+        }
+        DLog("Closing the chat window")
+        if let sheet = window.attachedSheet {
+            window.endSheet(sheet, returnCode: .cancel)
+        }
+        window.close()
+    }
+
     @objc(selectChatWithID:)
     func select(chatID: String) {
         guard model.chat(id: chatID) != nil else {

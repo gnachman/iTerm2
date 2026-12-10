@@ -76,10 +76,10 @@ final class CompanionPairingWindowController: NSWindowController, NSWindowDelega
     private lazy var placeholderQRImage: NSImage = Self.makePlaceholderQRImage()
     private var gateAction: (() -> Void)?
     private var currentGate: CompanionPairingController.Gate?
-    // AI availability last baked into the unpaired ready-to-pair instructions (via
+    // The AI advisory last baked into the unpaired ready-to-pair instructions (from
     // aiAdvisorySuffix). The gate no longer includes AI, so a toggle doesn't change
     // `currentGate`; tracking this lets refreshGateState notice and rebuild that text.
-    private var lastAdvisoryAIAvailable: Bool?
+    private var lastAIAdvisory: String?
     // True while the biometric/password sheet for a fresh pairing is up, so a
     // poll or re-key does not stack a second prompt.
     private var pairingAuthInFlight = false
@@ -151,7 +151,7 @@ final class CompanionPairingWindowController: NSWindowController, NSWindowDelega
         guard window?.isVisible == true else { return }
         updateSettingsSection()
         let gate = CompanionPairingController.gate()
-        let aiAvailable = CompanionPairingController.aiAvailable()
+        let aiAdvisory = aiAdvisorySuffix()
         if gate == currentGate {
             // Gate unchanged, so the top is already the right kind of view. But
             // the paired state's connected/not-connected text tracks the live
@@ -168,9 +168,9 @@ final class CompanionPairingWindowController: NSWindowController, NSWindowDelega
                 }
                 // updatePairedConnectionText re-evaluates the AI advisory each poll.
                 updatePairedConnectionText()
-                lastAdvisoryAIAvailable = aiAvailable
+                lastAIAdvisory = aiAdvisory
             } else if gate == .allowed,
-                      Self.shouldRebuildReadyToPair(aiAvailabilityChanged: aiAvailable != lastAdvisoryAIAvailable,
+                      Self.shouldRebuildReadyToPair(aiAdvisoryChanged: aiAdvisory != lastAIAdvisory,
                                                     isListening: controller.isListening,
                                                     pairingAuthInFlight: pairingAuthInFlight,
                                                     showingPairingFailure: showingPairingFailure) {
@@ -182,17 +182,17 @@ final class CompanionPairingWindowController: NSWindowController, NSWindowDelega
                 // auth sheet is up (pairingAuthInFlight), showReadyToPair would call
                 // stopAdvertising()/hideTopContent() and silently abort the pairing the
                 // user is in the middle of. In that case we intentionally leave
-                // lastAdvisoryAIAvailable unchanged so the advisory is rebuilt once the
+                // lastAIAdvisory unchanged so the advisory is rebuilt once the
                 // pairing ends and the button state returns. Likewise a failed
                 // pairing is no longer listening, but rebuilding would erase the
                 // error the user needs to see.
                 showReadyToPair()
-                lastAdvisoryAIAvailable = aiAvailable
+                lastAIAdvisory = aiAdvisory
             }
             return
         }
         currentGate = gate
-        lastAdvisoryAIAvailable = aiAvailable
+        lastAIAdvisory = aiAdvisory
         RLog("Companion pairing window: gate is now \(gate)")
         switch gate {
         case .companionAdminDisabled:
@@ -406,12 +406,12 @@ final class CompanionPairingWindowController: NSWindowController, NSWindowDelega
     // MARK: Dynamic top
 
     // Whether refreshGateState should rebuild the ready-to-pair state so its AI
-    // advisory reflects a change in AI availability.
-    static func shouldRebuildReadyToPair(aiAvailabilityChanged: Bool,
+    // advisory is current.
+    static func shouldRebuildReadyToPair(aiAdvisoryChanged: Bool,
                                          isListening: Bool,
                                          pairingAuthInFlight: Bool,
                                          showingPairingFailure: Bool) -> Bool {
-        return aiAvailabilityChanged && !isListening && !pairingAuthInFlight && !showingPairingFailure
+        return aiAdvisoryChanged && !isListening && !pairingAuthInFlight && !showingPairingFailure
     }
 
     /// Hide every mutually-exclusive top widget so a caller can show just the
@@ -489,10 +489,16 @@ final class CompanionPairingWindowController: NSWindowController, NSWindowDelega
     /// A short, non-blocking note appended to the pairing instructions when AI is
     /// off: companion pairing and terminal control still work, but chats are
     /// unavailable on the phone until AI is turned on. Empty when AI is available,
-    /// so an AI user sees no change. (AI is no longer required to pair, so this is
-    /// informational only, never a blocker.)
+    /// so an AI user sees no change, and when AI is disallowed, so someone who
+    /// opted out of AI sees no mention of it. (AI is no longer required to pair, so
+    /// this is informational only, never a blocker.)
     private func aiAdvisorySuffix() -> String {
-        guard !CompanionPairingController.aiAvailable() else { return "" }
+        return Self.aiAdvisorySuffix(aiAllowed: iTermAdvancedSettingsModel.generativeAIAllowed(),
+                                     aiAvailable: CompanionPairingController.aiAvailable())
+    }
+
+    static func aiAdvisorySuffix(aiAllowed: Bool, aiAvailable: Bool) -> String {
+        guard aiAllowed, !aiAvailable else { return "" }
         return " " + String(localized: "CompanionPairing.AIOff", defaultValue: "AI is off, so chats aren’t available on your iPhone; terminal viewing and control still work.", comment: "Sentence added after the pairing instructions")
     }
 
