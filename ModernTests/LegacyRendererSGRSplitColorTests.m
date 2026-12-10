@@ -366,7 +366,7 @@ static iTermBoxedBackgroundColorRun *BoxedRun(NSRange range, BOOL selected, BOOL
                                                        BoxedRun(NSMakeRange(5, 2), YES, NO, NO),
                                                        BoxedRun(NSMakeRange(7, 2), NO, YES, NO),
                                                        BoxedRun(NSMakeRange(9, 4), NO, NO, NO) ];
-    NSArray<iTermBoxedBackgroundColorRun *> *bidiRuns = iTermCombineBackgroundRunsForUnprocessedForeground(runs, YES);
+    NSArray<iTermBoxedBackgroundColorRun *> *bidiRuns = iTermCombineBackgroundRunsForUnprocessedForeground(runs, YES, NO);
     XCTAssertEqual(bidiRuns.count, 1u);
     XCTAssertTrue(NSEqualRanges(bidiRuns.firstObject.valuePointer->modelRange, NSMakeRange(0, 13)));
     XCTAssertFalse(bidiRuns.firstObject.valuePointer->selected,
@@ -374,19 +374,33 @@ static iTermBoxedBackgroundColorRun *BoxedRun(NSRange range, BOOL selected, BOOL
     XCTAssertFalse(bidiRuns.firstObject.valuePointer->isMatch);
 
     // Left-to-right lines keep the old splitting.
-    XCTAssertEqual(iTermCombineBackgroundRunsForUnprocessedForeground(runs, NO).count, 4u);
+    XCTAssertEqual(iTermCombineBackgroundRunsForUnprocessedForeground(runs, NO, NO).count, 4u);
 
     // A fully selected combination stays selected.
     NSArray<iTermBoxedBackgroundColorRun *> *selectedRuns = @[ BoxedRun(NSMakeRange(0, 2), YES, NO, NO),
                                                                BoxedRun(NSMakeRange(2, 2), YES, NO, NO) ];
-    NSArray<iTermBoxedBackgroundColorRun *> *combinedSelected = iTermCombineBackgroundRunsForUnprocessedForeground(selectedRuns, YES);
+    NSArray<iTermBoxedBackgroundColorRun *> *combinedSelected = iTermCombineBackgroundRunsForUnprocessedForeground(selectedRuns, YES, NO);
     XCTAssertEqual(combinedSelected.count, 1u);
     XCTAssertTrue(combinedSelected.firstObject.valuePointer->selected);
 
-    // Faint text still splits, even on a bidi line.
+    // Faint text splits unless the caller combines across faint edges too.
     NSArray<iTermBoxedBackgroundColorRun *> *faintRuns = @[ BoxedRun(NSMakeRange(0, 5), NO, NO, NO),
                                                             BoxedRun(NSMakeRange(5, 2), YES, NO, YES) ];
-    XCTAssertEqual(iTermCombineBackgroundRunsForUnprocessedForeground(faintRuns, YES).count, 2u);
+    XCTAssertEqual(iTermCombineBackgroundRunsForUnprocessedForeground(faintRuns, YES, NO).count, 2u);
+    NSArray<iTermBoxedBackgroundColorRun *> *combinedFaint = iTermCombineBackgroundRunsForUnprocessedForeground(faintRuns, YES, YES);
+    XCTAssertEqual(combinedFaint.count, 1u);
+    XCTAssertTrue(combinedFaint.firstObject.valuePointer->beneathFaintText);
+}
+
+// Across a faint edge alone (no selection or match change), runs combine only when asked to.
+- (void)testFaintEdgesCombineOnlyWhenAsked {
+    NSArray<iTermBoxedBackgroundColorRun *> *runs = @[ BoxedRun(NSMakeRange(0, 3), NO, NO, YES),
+                                                       BoxedRun(NSMakeRange(3, 2), NO, NO, NO),
+                                                       BoxedRun(NSMakeRange(5, 2), NO, NO, YES) ];
+    XCTAssertEqual(iTermCombineBackgroundRunsForUnprocessedForeground(runs, NO, NO).count, 3u);
+    NSArray<iTermBoxedBackgroundColorRun *> *combined = iTermCombineBackgroundRunsForUnprocessedForeground(runs, NO, YES);
+    XCTAssertEqual(combined.count, 1u);
+    XCTAssertTrue(NSEqualRanges(combined.firstObject.valuePointer->modelRange, NSMakeRange(0, 7)));
 }
 
 - (NSAttributedString *)wordContainingColumn:(NSUInteger)column
@@ -610,6 +624,49 @@ static const NSUInteger kConjunctFirstCellLength = 2;  // क्
     }
 }
 
+// A change in faintness inside the conjunct must not split the word either: faintness only changes
+// the text color.
+- (void)testFaintnessChangeInsideConjunctKeepsWordInOneString {
+    MutableScreenCharArray *msca = LTRLine(kConjunctLine);
+    msca.mutableLine[kConjunctFirstColumn].faint = 1;
+    NSArray<id<iTermAttributedString>> *strings = [self stringsForLTRLine:msca selectedIndexes:nil];
+    NSAttributedString *word = [self wordContainingColumn:kConjunctFirstColumn in:strings];
+    XCTAssertEqualObjects(word.string, kConjunctWord, @"The faintness change must not break the conjunct into separately shaped strings");
+}
+
+// Faint text is blended with its background. The legacy renderer combines background runs across a
+// faint word on a complex-script line so the word is shaped whole, so the range's color run may not
+// be every cell's background: with highlighting decided per cell, each faint cell is blended with
+// its own.
+- (void)testFaintTextIsBlendedWithItsOwnCellsBackground {
+    MutableScreenCharArray *msca = LTRLine(kConjunctLine);
+    screen_char_t *line = msca.mutableLine;
+    for (int i = kConjunctFirstColumn; i < msca.length; i++) {
+        line[i].faint = 1;
+    }
+    // म and ा, the word's last two cells, are on a blue background.
+    for (int i = 5; i < msca.length; i++) {
+        line[i].backgroundColorMode = ColorModeNormal;
+        line[i].backgroundColor = 4;
+    }
+    // The combined run's colors are those of its first part, on the default background.
+    NSArray<id<iTermAttributedString>> *strings = [self stringsForLTRLine:msca selectedIndexes:[NSIndexSet indexSet]];
+    NSAttributedString *word = [self wordContainingColumn:kConjunctFirstColumn in:strings];
+    XCTAssertEqualObjects(word.string, kConjunctWord);
+    if (![word.string isEqualToString:kConjunctWord]) {
+        return;
+    }
+    NSColor *faint = [self colorForCode:ALTSEM_DEFAULT green:0 blue:0 colorMode:ColorModeAlternate bold:NO faint:YES isBackground:NO];
+    NSColor *overBlack = [_colorMap processedTextColorForTextColor:faint overBackgroundColor:[NSColor colorWithSRGBRed:0 green:0 blue:0 alpha:1] disableMinimumContrast:NO];
+    NSColor *overBlue = [_colorMap processedTextColorForTextColor:faint overBackgroundColor:[NSColor colorWithSRGBRed:0 green:0 blue:1 alpha:1] disableMinimumContrast:NO];
+    XCTAssertFalse(ColorIs(overBlack, overBlue), @"precondition: the backgrounds blend differently");
+    for (NSUInteger i = 0; i < word.length; i++) {
+        // क, ्, and ष are in the first two cells; म and ा are in the blue ones.
+        NSColor *expected = i < 3 ? overBlack : overBlue;
+        XCTAssertTrue(ColorIs(ColorAt(word, i), expected), @"index %@ is %@, expected %@", @(i), ColorAt(word, i), expected);
+    }
+}
+
 // Text in other scripts still starts a new string at a color change, as before.
 - (void)testSGRColorSplitInsideLatinWordStillSplits {
     MutableScreenCharArray *msca = LTRLine(@"abcd क");
@@ -630,7 +687,11 @@ static const NSUInteger kConjunctFirstCellLength = 2;  // क्
 
 - (NSColor *)unprocessedColorForBackgroundRun:(const iTermBackgroundColorRun *)run
                                enableBlending:(BOOL)enableBlending {
-    return [NSColor blackColor];
+    // sRGB, as the app's colors are, so faint text can be blended with them.
+    if (run->bgColorMode == ColorModeNormal && run->bgColor == 4) {
+        return [NSColor colorWithSRGBRed:0 green:0 blue:1 alpha:1];
+    }
+    return [NSColor colorWithSRGBRed:0 green:0 blue:0 alpha:1];
 }
 
 - (NSColor *)colorForCode:(int)theIndex
@@ -642,6 +703,9 @@ static const NSUInteger kConjunctFirstCellLength = 2;  // क्
              isBackground:(BOOL)isBackground {
     if (isBackground) {
         return [NSColor blackColor];
+    }
+    if (isFaint) {
+        return [NSColor colorWithSRGBRed:1 green:1 blue:1 alpha:0.5];
     }
     if (theMode == ColorModeNormal && theIndex == 1) {
         return [NSColor redColor];

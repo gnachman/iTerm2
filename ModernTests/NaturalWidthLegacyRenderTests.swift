@@ -194,6 +194,43 @@ final class NaturalWidthLegacyRenderTests: XCTestCase {
         XCTAssertLessThan(on.upperBound, off.upperBound - 2, "the word ends sooner at its natural width")
     }
 
+    // Which pixels in the top half of the image differ from the background, taken from the top-left
+    // pixel, in row-major order.
+    private func inkMask(_ bitmap: NSBitmapImageRep) -> [Bool] {
+        guard let background = bitmap.colorAt(x: 0, y: 0)?.usingColorSpace(.sRGB) else {
+            return []
+        }
+        var mask = [Bool]()
+        for y in 0..<(bitmap.pixelsHigh / 2) {
+            for x in 0..<bitmap.pixelsWide {
+                guard let c = bitmap.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) else {
+                    mask.append(false)
+                    continue
+                }
+                let difference = abs(c.redComponent - background.redComponent) +
+                    abs(c.greenComponent - background.greenComponent) +
+                    abs(c.blueComponent - background.blueComponent)
+                mask.append(difference > 0.3)
+            }
+        }
+        return mask
+    }
+
+    // क्षमा with faint text starting at ष, the second half of the conjunct क्ष. The legacy renderer
+    // used to split background runs where faintness changes, so it shaped क् and षमा separately,
+    // drawing a half क with its virama instead of the conjunct. Shaped whole, the word covers the
+    // same pixels as when none of it is faint; only their colors differ.
+    func testFaintnessChangeInsideConjunctDrawsTheWordWhole() throws {
+        let plain = inkMask(try render("क्षमा", naturalWidth: true))
+        let partlyFaint = inkMask(try render("क्\u{1b}[2mषमा", naturalWidth: true))
+        XCTAssertEqual(plain.count, partlyFaint.count)
+        let ink = plain.filter { $0 }.count
+        XCTAssertGreaterThan(ink, 0, "no ink")
+        let differing = zip(plain, partlyFaint).filter { $0 != $1 }.count
+        // Allow for antialiasing at the edges of the lighter faint glyphs.
+        XCTAssertLessThan(differing, ink / 20, "the word is shaped whole")
+    }
+
     // MARK: - Marked text
 
     // Draws the first row after `committed` has been received, through a drawing helper set up

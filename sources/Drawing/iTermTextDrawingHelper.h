@@ -153,9 +153,12 @@ CGFloat iTermLeftmostStringPosition(const CGFloat *positions, NSRange range);
 // Arabic word's joining or a Devanagari conjunct at a selection edge; the
 // caller must then decide selection and match colors per cell. The combined
 // run is marked selected (or a match) only if all its parts are. Runs beneath
-// faint text are never combined.
+// faint text are combined only if `shapeAcrossFaintEdges` is YES, for the same
+// reason on the same lines: faint text is blended with its background, so the
+// caller must then find each faint cell's background per cell.
 NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocessedForeground(NSArray<iTermBoxedBackgroundColorRun *> *runs,
-                                                                                            BOOL shapeAcrossHighlightEdges);
+                                                                                            BOOL shapeAcrossHighlightEdges,
+                                                                                            BOOL shapeAcrossFaintEdges);
 NSColor *iTermTextDrawingHelperTextColorForMatch(NSColor *bgColor);
 
 extern const CGFloat iTermOffscreenCommandLineVerticalPadding;

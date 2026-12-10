@@ -2015,7 +2015,8 @@ static iTermColumnGeometry *iTermNaturalWidthGeometryForLine(iTermAttributedStri
 }
 
 NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocessedForeground(NSArray<iTermBoxedBackgroundColorRun *> *runs,
-                                                                                            BOOL shapeAcrossHighlightEdges) {
+                                                                                            BOOL shapeAcrossHighlightEdges,
+                                                                                            BOOL shapeAcrossFaintEdges) {
     NSMutableArray<iTermBoxedBackgroundColorRun *> *combinedRuns = [NSMutableArray array];
     iTermBackgroundColorRun previousRun = { {0} };
     BOOL havePreviousRun = NO;
@@ -2025,8 +2026,8 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
             previousRun = *run.valuePointer;
         } else if ((shapeAcrossHighlightEdges || (run.valuePointer->selected == previousRun.selected &&
                              run.valuePointer->isMatch == previousRun.isMatch)) &&
-                   !run.valuePointer->beneathFaintText &&
-                   !previousRun.beneathFaintText &&
+                   (shapeAcrossFaintEdges || (!run.valuePointer->beneathFaintText &&
+                                              !previousRun.beneathFaintText)) &&
                    NSRangesAdjacent(previousRun.modelRange, run.valuePointer->modelRange)) {
             // Combine with preceding run. On a bidi or complex-script line
             // this may cross a selection or find-match edge so a word is
@@ -2035,6 +2036,7 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
             previousRun.modelRange = NSUnionRange(previousRun.modelRange, run.valuePointer->modelRange);
             previousRun.selected = previousRun.selected && run.valuePointer->selected;
             previousRun.isMatch = previousRun.isMatch && run.valuePointer->isMatch;
+            previousRun.beneathFaintText = previousRun.beneathFaintText || run.valuePointer->beneathFaintText;
         } else {
             // Allow this run to remain.
             [combinedRuns addObject:[iTermBoxedBackgroundColorRun boxedBackgroundColorRunWithValue:previousRun]];
@@ -2053,7 +2055,8 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
                                                     ctx:(CGContextRef)ctx
                                           virtualOffset:(CGFloat)virtualOffset {
     // Combine runs on each line, except those with different values of
-    // `selected` or `match` (outside bidi and complex-script lines), or when faint text is present.
+    // `selected` or `match`, or when faint text is present (both only outside bidi and
+    // complex-script lines).
     // Those properties affect foreground color and must split ligatures up and process foreground
     // color separately.
     NSArray<iTermBackgroundColorRunsInLine *> *fakeRunArrays = [backgroundRunArrays mapWithBlock:^id(iTermBackgroundColorRunsInLine *runs) {
@@ -2072,13 +2075,23 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
         // then decided per cell, on a bidi line, where a split severs Arabic joining, or on a line
         // with characters in a script whose shaping spans cells, where it breaks a Devanagari
         // conjunct. The row's complex range was found when its runs were built.
-        const BOOL shapeAcrossHighlightEdges =
-            (hasHighlightEdge &&
+        // Faint text splits runs too, where faintness or the background behind faint text changes.
+        BOOL hasFaintEdge = NO;
+        for (NSUInteger i = 1; i < runs.array.count; i++) {
+            if (runs.array[i - 1].valuePointer->beneathFaintText || runs.array[i].valuePointer->beneathFaintText) {
+                hasFaintEdge = YES;
+                break;
+            }
+        }
+        const BOOL shapesAcrossCells =
+            ((hasHighlightEdge || hasFaintEdge) &&
              [self canDrawLine:runs.line] &&
              (runs.complexRange.location != NSNotFound ||
               [self metadataOnLine:runs.sourceLine].rtlFound));
         NSArray<iTermBoxedBackgroundColorRun *> *combinedRuns =
-            iTermCombineBackgroundRunsForUnprocessedForeground(runs.array, shapeAcrossHighlightEdges);
+            iTermCombineBackgroundRunsForUnprocessedForeground(runs.array,
+                                                               shapesAcrossCells && hasHighlightEdge,
+                                                               shapesAcrossCells && hasFaintEdge);
 
         iTermBackgroundColorRunsInLine *fakeRuns = [[iTermBackgroundColorRunsInLine alloc] init];
         fakeRuns.line = runs.line;

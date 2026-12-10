@@ -44,6 +44,16 @@ NS_INLINE BOOL iTermBackgroundColorRunsEqual(const iTermBackgroundColorRun *a,
             a->beneathFaintText == b->beneathFaintText);
 }
 
+// Sets `run`'s colors and flags to those of the run that +backgroundRunsInLine:... would make for
+// the cell at logical column `x` alone. Its ranges are left alone.
+void iTermBackgroundColorRunSetFromCell(iTermBackgroundColorRun *run,
+                                        const screen_char_t *line,
+                                        int x,
+                                        NSIndexSet *selectedIndexes,
+                                        NSData *matches,
+                                        id<iTermExternalAttributeIndexReading> eaIndex,
+                                        BOOL darkMode);
+
 // A collection of color runs for a single line, along with info about the line itself.
 @interface iTermBackgroundColorRunsInLine : NSObject
 

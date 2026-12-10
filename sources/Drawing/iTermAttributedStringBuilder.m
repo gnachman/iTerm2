@@ -48,6 +48,17 @@ typedef struct iTermTextColorContext {
     NSColor *previousBackgroundColor;
     CGFloat minimumContrast;
     NSColor *previousForegroundColor;
+    // Faint text is blended with the background behind it. When highlighting is decided per cell,
+    // the range may span background runs with different colors (see
+    // iTermCombineBackgroundRunsForUnprocessedForeground), so each faint cell's background is
+    // found from the cell itself rather than from the range's color run. These describe the line,
+    // and faintBackgroundRun caches the last cell's background.
+    BOOL resolveFaintBackgroundPerCell;
+    const screen_char_t *line;
+    id<iTermExternalAttributeIndexReading> eaIndex;
+    BOOL darkMode;
+    BOOL haveFaintBackgroundRun;
+    iTermBackgroundColorRun faintBackgroundRun;
 } iTermTextColorContext;
 
 typedef NS_ENUM(unsigned char, iTermCharacterAttributesUnderline) {
@@ -231,7 +242,23 @@ static NSColor *iTermTextDrawingHelperGetTextColor(screen_char_t *c,
     NSColor *rawColor = nil;
     BOOL isMatch = NO;
     const BOOL selected = iTermTextColorContextCellIsSelected(context, index);
-    if (c->faint && colorRun && !context->backgroundColor) {
+    if (c->faint && colorRun && context->resolveFaintBackgroundPerCell) {
+        iTermBackgroundColorRun cellRun = *colorRun;
+        iTermBackgroundColorRunSetFromCell(&cellRun,
+                                           context->line,
+                                           index,
+                                           context->selectedIndexes,
+                                           context->findMatches,
+                                           context->eaIndex,
+                                           context->darkMode);
+        if (!context->haveFaintBackgroundRun ||
+            !iTermBackgroundColorRunsEqual(&cellRun, &context->faintBackgroundRun)) {
+            context->faintBackgroundRun = cellRun;
+            context->haveFaintBackgroundRun = YES;
+            context->backgroundColor = [context->delegate unprocessedColorForBackgroundRun:&cellRun
+                                                                   enableBlending:YES];
+        }
+    } else if (c->faint && colorRun && !context->backgroundColor) {
         context->backgroundColor = [context->delegate unprocessedColorForBackgroundRun:colorRun
                                                            enableBlending:YES];
     }
@@ -692,6 +719,12 @@ static void iTermAddUnderlineLength(id<iTermAttributedString> string,
         .backgroundColor = backgroundColor,
         .minimumContrast = _minimumContrast,
         .previousForegroundColor = nil,
+        // A caller that gives the background color has a range on one background.
+        .resolveFaintBackgroundPerCell = (backgroundColor == nil && selectedIndexes != nil),
+        .line = line,
+        .eaIndex = eaIndex,
+        .darkMode = colorMap.backgroundIsDark,
+        .haveFaintBackgroundRun = NO,
     };
     NSDictionary *previousImageAttributes = nil;
     iTermMutableAttributedStringBuilder *builder = [[iTermMutableAttributedStringBuilder alloc] initWithPreferSpeedToFullLigatureSupport:_preferSpeedToFullLigatureSupport
@@ -1212,7 +1245,8 @@ static void iTermAddUnderlineLength(id<iTermAttributedString> string,
                 // script whose shaping spans cells, where a split breaks a
                 // Devanagari conjunct. Underline/strikethrough/URL runs
                 // are excluded because iTermUnderlineLengthAttribute is applied
-                // per built string.
+                // per built string. Faintness counts as a color: it changes only
+                // the text color and, with an underline, the underline's color.
                 const BOOL onlyColorDiffers = (newAttributes->shouldAntiAlias == previousAttributes->shouldAntiAlias &&
                                                newAttributes->boxDrawing == previousAttributes->boxDrawing &&
                                                newAttributes->contrastIneligible == previousAttributes->contrastIneligible &&
@@ -1220,7 +1254,6 @@ static void iTermAddUnderlineLength(id<iTermAttributedString> string,
                                                newAttributes->metalFontID == previousAttributes->metalFontID &&
                                                newAttributes->ligatureLevel == previousAttributes->ligatureLevel &&
                                                newAttributes->bold == previousAttributes->bold &&
-                                               newAttributes->faint == previousAttributes->faint &&
                                                newAttributes->fakeItalic == previousAttributes->fakeItalic &&
                                                newAttributes->underlineType == iTermCharacterAttributesUnderlineNone &&
                                                previousAttributes->underlineType == iTermCharacterAttributesUnderlineNone &&
