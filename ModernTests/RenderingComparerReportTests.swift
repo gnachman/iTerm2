@@ -81,4 +81,33 @@ final class RenderingComparerReportTests: XCTestCase {
         XCTAssertNotEqual(report.exitStatus, 0)
         XCTAssertEqual(report.output.last, "RESULT: ERROR: could not save the images")
     }
+
+    func testReportOfDifferentImages() {
+        let paths = makePaths(in: directory)
+        let report = iTermRenderingComparer.saveAndCompare(legacyImage: solidImage(.black),
+                                                           gpuImage: solidImage(.white),
+                                                           paths: paths)
+        XCTAssertEqual(report.errors, [])
+        XCTAssertEqual(report.exitStatus, 0)
+        XCTAssertEqual(report.output, [
+            "COMPARE_RENDERING: legacy: \(paths.legacy) gpu: \(paths.gpu) diff: \(paths.diff)",
+            "PIXELS_TOTAL: 16",
+            "PIXELS_DIFFERENT: 16",
+            "PERCENT_DIFFERENT: 100.00",
+            "MAX_DIFFERENCE: 1.0000",
+            "To view:\nimgcat \(paths.legacy) \(paths.gpu) \(paths.diff)",
+            "RESULT: FAIL",
+        ])
+    }
+
+    func testUnwritableDiffImageIsAnError() throws {
+        let paths = makePaths(in: directory)
+        // A directory in the way of the diff image makes only that save fail.
+        try FileManager.default.createDirectory(atPath: paths.diff, withIntermediateDirectories: true)
+        let report = iTermRenderingComparer.saveAndCompare(legacyImage: solidImage(.red),
+                                                           gpuImage: solidImage(.red),
+                                                           paths: paths)
+        XCTAssertEqual(report.errors, ["ERROR: Could not save the diff image to \(paths.diff)"])
+        XCTAssertNotEqual(report.exitStatus, 0)
+    }
 }

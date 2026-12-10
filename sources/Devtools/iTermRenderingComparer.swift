@@ -185,7 +185,7 @@ class iTermRenderingComparer: NSObject {
             report.errors.append("ERROR: Could not save the GPU image to \(paths.gpu)")
         }
         let result = iTermImageComparison.compare(legacyImage, with: gpuImage, diffImagePath: paths.diff)
-        if result.diffImageWriteFailed.boolValue {
+        if result.diffImageWriteFailed {
             report.errors.append("ERROR: Could not save the diff image to \(paths.diff)")
         }
 
