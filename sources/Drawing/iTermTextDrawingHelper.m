@@ -62,7 +62,7 @@ extern int CGContextGetFontSmoothingStyle(CGContextRef);
 const int iTermTextDrawingHelperLineStyleMarkRightInsetCells = 15;
 
 typedef struct {
-    CGContextRef maskGraphicsContext;
+    BOOL initialized;
     CGImageRef alphaMask;
 } iTermUnderlineContext;
 
@@ -2392,7 +2392,7 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
                                                                positions:positions
                                                                inContext:ctx
                                                          backgroundColor:backgroundColor
-                                                                   smear:NO
+                                                                 forMask:NO
                                                            virtualOffset:virtualOffset];
     // Underlines belong on the bottom-half line for DECDHL (below the text).
     if (_currentLineAttribute != iTermLineAttributeDoubleHeightTop) {
@@ -2440,7 +2440,7 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
                                                positions:(CGFloat *)positions
                                                inContext:(CGContextRef)ctx
                                          backgroundColor:(NSColor *)backgroundColor
-                                                   smear:(BOOL)smear
+                                                 forMask:(BOOL)forMask
                                            virtualOffset:(CGFloat)virtualOffset {
     if (cheapString.length == 0) {
         return 0;
@@ -2479,14 +2479,14 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
                                                                 positions:positions
                                                           backgroundColor:backgroundColor
                                                           graphicsContext:[NSGraphicsContext currentContext]
-                                                                    smear:NO
+                                                                  forMask:forMask
                                                             virtualOffset:virtualOffset];
         return cheapString.length;
     }
     CGColorRef const color = (__bridge CGColorRef)cheapString.attributes[(__bridge NSString *)kCTForegroundColorAttributeName];
     const BOOL fakeItalic = [cheapString.attributes[iTermFakeItalicAttribute] boolValue];
     const BOOL fakeBold = [cheapString.attributes[iTermFakeBoldAttribute] boolValue];
-    const BOOL antiAlias = !smear && [cheapString.attributes[iTermAntiAliasAttribute] boolValue];
+    const BOOL antiAlias = [cheapString.attributes[iTermAntiAliasAttribute] boolValue];
 
     CGContextSetShouldAntialias(ctx, antiAlias);
 
@@ -2503,10 +2503,14 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
     size_t length = numCodes;
     [self selectFont:font inContext:ctx];
     CGContextSetFillColorSpace(ctx, CGColorGetColorSpace(color));
-    if (CGColorGetAlpha(color) < 1) {
+    const BOOL translucent = !forMask && CGColorGetAlpha(color) < 1;
+    if (translucent) {
         CGContextSetBlendMode(ctx, kCGBlendModeSourceAtop);
     }
     CGContextSetFillColor(ctx, components);
+    if (forMask) {
+        [self setOpaqueTextColor:color inMaskContext:ctx];
+    }
     double y = point.y + _cellSize.height + _baselineOffset - virtualOffset;
     CGFloat vScale = -1.0;
     if (_currentLineAttribute == iTermLineAttributeDoubleHeightTop) {
@@ -2532,54 +2536,40 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
         points[i].y = 0;
     }
 
-    if (smear) {
-        const int radius = 1;
-        CGContextTranslateCTM(ctx, -radius, 0);
-        for (int i = 0; i <= radius * 4; i++) {
-            CGContextShowGlyphsAtPositions(ctx, glyphs, points, length);
-            CGContextTranslateCTM(ctx, 0, 1);
-            CGContextShowGlyphsAtPositions(ctx, glyphs, points, length);
-            CGContextTranslateCTM(ctx, 0, -2);
-            CGContextShowGlyphsAtPositions(ctx, glyphs, points, length);
-            CGContextTranslateCTM(ctx, 0.5, 1);
-        }
-        CGContextTranslateCTM(ctx, -radius - 0.5, 0);
-    } else {
+    CGContextShowGlyphsAtPositions(ctx, glyphs, points, length);
+
+    const CGAffineTransform boldTextMatrix = CGAffineTransformMake(1.0,  0.0,
+                                                                   m21, vScale,
+                                                                   x + (antiAlias ? _antiAliasedShift : 1),
+                                                                   y);
+    if (fakeBold) {
+        // If anti-aliased, drawing twice at the same position makes the strokes thicker.
+        // If not anti-alised, draw one pixel to the right.
+        CGContextSetTextMatrix(ctx, boldTextMatrix);
+
         CGContextShowGlyphsAtPositions(ctx, glyphs, points, length);
-
-        const CGAffineTransform boldTextMatrix = CGAffineTransformMake(1.0,  0.0,
-                                                                       m21, vScale,
-                                                                       x + (antiAlias ? _antiAliasedShift : 1),
-                                                                       y);
-        if (fakeBold) {
-            // If anti-aliased, drawing twice at the same position makes the strokes thicker.
-            // If not anti-alised, draw one pixel to the right.
-            CGContextSetTextMatrix(ctx, boldTextMatrix);
-
-            CGContextShowGlyphsAtPositions(ctx, glyphs, points, length);
-        }
-        if (_hdrTextGain > 1 && !(CTFontGetSymbolicTraits((CTFontRef)font) & kCTFontTraitColorGlyphs)) {
-            const CGAffineTransform textMatrix = CGAffineTransformMake(1.0,  0.0,
-                                                                       m21, vScale,
-                                                                       x, y);
-            const CGGlyph *glyphPointer = glyphs;
-            const CGPoint *pointPointer = points;
-            // Fake bold draws the glyphs twice, overlapping.
-            const CGRect groupBounds = fakeBold ? iTermHDRTextGlyphBounds((__bridge CTFontRef)font,
-                                                                          glyphs,
-                                                                          points,
-                                                                          length,
-                                                                          textMatrix,
-                                                                          boldTextMatrix.tx - textMatrix.tx) : CGRectNull;
-            [self drawHDRTextBoostForColor:color inContext:ctx groupBounds:groupBounds draw:^(CGColorRef boostColor) {
-                CGContextSetTextMatrix(ctx, textMatrix);
+    }
+    if (!forMask && _hdrTextGain > 1 && !(CTFontGetSymbolicTraits((CTFontRef)font) & kCTFontTraitColorGlyphs)) {
+        const CGAffineTransform textMatrix = CGAffineTransformMake(1.0,  0.0,
+                                                                   m21, vScale,
+                                                                   x, y);
+        const CGGlyph *glyphPointer = glyphs;
+        const CGPoint *pointPointer = points;
+        // Fake bold draws the glyphs twice, overlapping.
+        const CGRect groupBounds = fakeBold ? iTermHDRTextGlyphBounds((__bridge CTFontRef)font,
+                                                                      glyphs,
+                                                                      points,
+                                                                      length,
+                                                                      textMatrix,
+                                                                      boldTextMatrix.tx - textMatrix.tx) : CGRectNull;
+        [self drawHDRTextBoostForColor:color inContext:ctx groupBounds:groupBounds draw:^(CGColorRef boostColor) {
+            CGContextSetTextMatrix(ctx, textMatrix);
+            CGContextShowGlyphsAtPositions(ctx, glyphPointer, pointPointer, length);
+            if (fakeBold) {
+                CGContextSetTextMatrix(ctx, boldTextMatrix);
                 CGContextShowGlyphsAtPositions(ctx, glyphPointer, pointPointer, length);
-                if (fakeBold) {
-                    CGContextSetTextMatrix(ctx, boldTextMatrix);
-                    CGContextShowGlyphsAtPositions(ctx, glyphPointer, pointPointer, length);
-                }
-            }];
-        }
+            }
+        }];
     }
 #if 0
     // Indicates which regions were drawn with the fastpath
@@ -2590,7 +2580,7 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
     if (style >= 0) {
         CGContextSetFontSmoothingStyle(ctx, savedFontSmoothingStyle);
     }
-    if (CGColorGetAlpha(color) < 1) {
+    if (translucent) {
         CGContextSetBlendMode(ctx, kCGBlendModeNormal);
     }
 
@@ -2636,7 +2626,7 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
     }
 
     iTermUnderlineContext storage = {
-        .maskGraphicsContext = nil,
+        .initialized = NO,
         .alphaMask = nil,
     };
     iTermUnderlineContext *underlineContext = &storage;
@@ -2662,32 +2652,16 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
         if (cheapString.length == 0) {
             return;
         }
-        if (!wantUnderline) {
-            return;
-        }
-        NSMutableDictionary *attrs = [cheapString.attributes mutableCopy];
-        CGFloat components[4] = { 0, 0, 0, 1 };
-        CGColorSpaceRef colorSpace = CGColorSpaceCreateDeviceRGB();
-        CGColorRef black = CGColorCreate(colorSpace,
-                                         components);
-        attrs[(__bridge NSString *)kCTForegroundColorAttributeName] = (__bridge id)black;
-
-        iTermCheapAttributedString *blackCopy = [cheapString copyWithAttributes:attrs];
-        [self drawFastPathStringWithoutUnderlineOrStrikethrough:blackCopy
+        [self drawFastPathStringWithoutUnderlineOrStrikethrough:cheapString
                                                         atPoint:NSMakePoint(origin.x - xOrigin, 0)
                                                          origin:VT100GridCoordMake(-1, -1)  // only needed by images
                                                       positions:stringPositions
-                                                      inContext:[[NSGraphicsContext currentContext] CGContext]
+                                                      inContext:ctx
                                                 backgroundColor:backgroundColor
-                                                          smear:YES
+                                                        forMask:YES
                                                   virtualOffset:0];
-        CFRelease(colorSpace);
-        CFRelease(black);
     }];
 
-    if (underlineContext->maskGraphicsContext) {
-        CGContextRelease(underlineContext->maskGraphicsContext);
-    }
     if (underlineContext->alphaMask) {
         CGImageRelease(underlineContext->alphaMask);
     }
@@ -2752,7 +2726,7 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
                                                           positions:(CGFloat *)xOriginsForCharacters
                                                     backgroundColor:(NSColor *)backgroundColor
                                                     graphicsContext:(NSGraphicsContext *)ctx
-                                                              smear:(BOOL)smear
+                                                            forMask:(BOOL)forMask
                                                       virtualOffset:(CGFloat)virtualOffset {
     if (attributedString.length == 0) {
         return;
@@ -2763,7 +2737,7 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
     BOOL bold = [attributes[iTermBoldAttribute] boolValue];
     __block BOOL fakeBold = [attributes[iTermFakeBoldAttribute] boolValue];
     BOOL fakeItalic = [attributes[iTermFakeItalicAttribute] boolValue];
-    BOOL antiAlias = !smear && [attributes[iTermAntiAliasAttribute] boolValue];
+    BOOL antiAlias = [attributes[iTermAntiAliasAttribute] boolValue];
 
     [ctx saveGraphicsState];
     [ctx setCompositingOperation:NSCompositingOperationSourceOver];
@@ -2787,6 +2761,9 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
     CGContextSetShouldAntialias(cgContext, antiAlias);
     CGContextSetFillColorWithColor(cgContext, cgColor);
     CGContextSetStrokeColorWithColor(cgContext, cgColor);
+    if (forMask) {
+        [self setOpaqueTextColor:cgColor inMaskContext:cgContext];
+    }
 
     CGFloat c = 0.0;
     if (fakeItalic) {
@@ -2834,7 +2811,8 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
     // from this attributed string, never from the line's run attributes.
     NSRange firstColorRange = NSMakeRange(0, attributedString.length);
     [attributedString attribute:(NSString *)kCTForegroundColorAttributeName atIndex:0 effectiveRange:&firstColorRange];
-    const BOOL multicolor = NSMaxRange(firstColorRange) < attributedString.length;
+    // Colors don't matter in a mask.
+    const BOOL multicolor = !forMask && NSMaxRange(firstColorRange) < attributedString.length;
     iTermCoreTextLineRenderingHelper *renderingHelper = [[iTermCoreTextLineRenderingHelper alloc] initWithLine:lineRef
                                                                                                         string:attributedString.string
                                                                                                drawInCellIndex:drawInCellIndex];
@@ -2847,111 +2825,96 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
                                                                    const CFIndex *glyphIndexToCharacterIndex,
                                                                    size_t length,
                                                                    BOOL *stop) {
-        if (!smear) {
-            // Emoji glyphs ignore the text matrix for scaling (they're
-            // color bitmaps). For DECDHL, move the vertical 2x scale from
-            // the text matrix into the CTM so emoji get scaled too.
-            const BOOL isDoubleHeight = (_currentLineAttribute == iTermLineAttributeDoubleHeightTop ||
-                                         _currentLineAttribute == iTermLineAttributeDoubleHeightBottom);
-            NSString *fontName = isDoubleHeight ? CFBridgingRelease(CTFontCopyFamilyName(runFont)) : nil;
-            const BOOL isEmojiOnDHL = isDoubleHeight &&
-                ([fontName isEqualToString:@"AppleColorEmoji"] ||
-                 [fontName isEqualToString:@"Apple Color Emoji"]);
-            if (isEmojiOnDHL) {
-                // Emoji ignore the text matrix for scaling (they're color
-                // bitmaps). For DECDHL, move the vertical 2x from the text
-                // matrix into the CTM. Halve ty to compensate for the CTM
-                // doubling it. Skip fake bold — emoji don't benefit from
-                // double-striking (matching the GPU renderer).
-                CGContextSaveGState(cgContext);
-                CGAffineTransform tm = CGContextGetTextMatrix(cgContext);
-                tm.d /= 2.0;   // -2 → -1
-                tm.ty /= 2.0;  // compensate for CTM 2x
-                CGContextSetTextMatrix(cgContext, tm);
-                CGContextScaleCTM(cgContext, 1.0, 2.0);
-                CTFontDrawGlyphs(runFont, buffer, (NSPoint *)positions, length, cgContext);
-                CGContextRestoreGState(cgContext);
-                CGAffineTransform restored = CGAffineTransformMake(1.0, 0.0,
-                                                                    c, vScale,
-                                                                    origin.x, ty);
-                CGContextSetTextMatrix(cgContext, restored);
-            } else {
-                if (bold && !fakeBold) {
-                    CTFontSymbolicTraits traits = CTFontGetSymbolicTraits(runFont);
-                    fakeBold = !(traits & kCTFontTraitBold);
-                }
-                const BOOL doubleStrike = fakeBold && _boldAllowed;
-                // Draw in same-color spans. A single-color string is one span;
-                // a merged multi-color string (shaping preserved across a
-                // selection boundary) sets the fill per span, reading the color
-                // from the attributed string by character index.
-                size_t spanStart = 0;
-                while (spanStart < length) {
-                    size_t spanLength = length - spanStart;
-                    if (multicolor) {
-                        NSRange colorRange = NSMakeRange(0, attributedString.length);
-                        CGColorRef spanColor =
-                        (__bridge CGColorRef)[attributedString attribute:(NSString *)kCTForegroundColorAttributeName
-                                                                 atIndex:glyphIndexToCharacterIndex[spanStart]
-                                                          effectiveRange:&colorRange];
-                        size_t spanEnd = spanStart + 1;
-                        while (spanEnd < length &&
-                               NSLocationInRange((NSUInteger)glyphIndexToCharacterIndex[spanEnd], colorRange)) {
-                            spanEnd += 1;
-                        }
-                        spanLength = spanEnd - spanStart;
-                        if (spanColor) {
-                            CGContextSetFillColorWithColor(cgContext, spanColor);
-                            CGContextSetStrokeColorWithColor(cgContext, spanColor);
-                            currentFillColor = spanColor;
-                        }
-                    }
-                    CTFontDrawGlyphs(runFont, buffer + spanStart, (NSPoint *)(positions + spanStart), spanLength, cgContext);
-                    if (doubleStrike) {
-                        CGContextTranslateCTM(cgContext, antiAlias ? _antiAliasedShift : 1, 0);
-                        CTFontDrawGlyphs(runFont, buffer + spanStart, (NSPoint *)(positions + spanStart), spanLength, cgContext);
-                        CGContextTranslateCTM(cgContext, antiAlias ? -_antiAliasedShift : -1, 0);
-                    }
-                    // Color glyphs (emoji) keep their own colors, as in the GPU renderer.
-                    if (_hdrTextGain > 1 && !(CTFontGetSymbolicTraits(runFont) & kCTFontTraitColorGlyphs)) {
-                        const size_t boostStart = spanStart;
-                        const size_t boostLength = spanLength;
-                        // A double strike draws the glyphs twice, overlapping.
-                        const CGRect groupBounds =
-                        doubleStrike ? iTermHDRTextGlyphBounds(runFont,
-                                                               buffer + boostStart,
-                                                               (const CGPoint *)(positions + boostStart),
-                                                               boostLength,
-                                                               CGContextGetTextMatrix(cgContext),
-                                                               antiAlias ? _antiAliasedShift : 1) : CGRectNull;
-                        [self drawHDRTextBoostForColor:currentFillColor
-                                             inContext:cgContext
-                                           groupBounds:groupBounds
-                                                  draw:^(CGColorRef boostColor) {
-                            CTFontDrawGlyphs(runFont, buffer + boostStart, (NSPoint *)(positions + boostStart), boostLength, cgContext);
-                            if (doubleStrike) {
-                                CGContextTranslateCTM(cgContext, antiAlias ? _antiAliasedShift : 1, 0);
-                                CTFontDrawGlyphs(runFont, buffer + boostStart, (NSPoint *)(positions + boostStart), boostLength, cgContext);
-                                CGContextTranslateCTM(cgContext, antiAlias ? -_antiAliasedShift : -1, 0);
-                            }
-                        }];
-                    }
-                    spanStart += spanLength;
-                }
-            }
+        // Emoji glyphs ignore the text matrix for scaling (they're
+        // color bitmaps). For DECDHL, move the vertical 2x scale from
+        // the text matrix into the CTM so emoji get scaled too.
+        const BOOL isDoubleHeight = (_currentLineAttribute == iTermLineAttributeDoubleHeightTop ||
+                                     _currentLineAttribute == iTermLineAttributeDoubleHeightBottom);
+        NSString *fontName = isDoubleHeight ? CFBridgingRelease(CTFontCopyFamilyName(runFont)) : nil;
+        const BOOL isEmojiOnDHL = isDoubleHeight &&
+            ([fontName isEqualToString:@"AppleColorEmoji"] ||
+             [fontName isEqualToString:@"Apple Color Emoji"]);
+        if (isEmojiOnDHL) {
+            // Emoji ignore the text matrix for scaling (they're color
+            // bitmaps). For DECDHL, move the vertical 2x from the text
+            // matrix into the CTM. Halve ty to compensate for the CTM
+            // doubling it. Skip fake bold — emoji don't benefit from
+            // double-striking (matching the GPU renderer).
+            CGContextSaveGState(cgContext);
+            CGAffineTransform tm = CGContextGetTextMatrix(cgContext);
+            tm.d /= 2.0;   // -2 → -1
+            tm.ty /= 2.0;  // compensate for CTM 2x
+            CGContextSetTextMatrix(cgContext, tm);
+            CGContextScaleCTM(cgContext, 1.0, 2.0);
+            CTFontDrawGlyphs(runFont, buffer, (NSPoint *)positions, length, cgContext);
+            CGContextRestoreGState(cgContext);
+            CGAffineTransform restored = CGAffineTransformMake(1.0, 0.0,
+                                                                c, vScale,
+                                                                origin.x, ty);
+            CGContextSetTextMatrix(cgContext, restored);
         } else {
-            const int radius = 1;
-
-            CGContextTranslateCTM(cgContext, -radius, 0);
-            for (int i = 0; i <= radius * 4; i++) {
-                CTFontDrawGlyphs(runFont, buffer, (NSPoint *)positions, length, cgContext);
-                CGContextTranslateCTM(cgContext, 0, 1);
-                CTFontDrawGlyphs(runFont, buffer, (NSPoint *)positions, length, cgContext);
-                CGContextTranslateCTM(cgContext, 0, -2);
-                CTFontDrawGlyphs(runFont, buffer, (NSPoint *)positions, length, cgContext);
-                CGContextTranslateCTM(cgContext, 0.5, 1);
+            if (bold && !fakeBold) {
+                CTFontSymbolicTraits traits = CTFontGetSymbolicTraits(runFont);
+                fakeBold = !(traits & kCTFontTraitBold);
             }
-            CGContextTranslateCTM(cgContext, -radius - 0.5, 0);
+            const BOOL doubleStrike = fakeBold && _boldAllowed;
+            // Draw in same-color spans. A single-color string is one span;
+            // a merged multi-color string (shaping preserved across a
+            // selection boundary) sets the fill per span, reading the color
+            // from the attributed string by character index.
+            size_t spanStart = 0;
+            while (spanStart < length) {
+                size_t spanLength = length - spanStart;
+                if (multicolor) {
+                    NSRange colorRange = NSMakeRange(0, attributedString.length);
+                    CGColorRef spanColor =
+                    (__bridge CGColorRef)[attributedString attribute:(NSString *)kCTForegroundColorAttributeName
+                                                             atIndex:glyphIndexToCharacterIndex[spanStart]
+                                                      effectiveRange:&colorRange];
+                    size_t spanEnd = spanStart + 1;
+                    while (spanEnd < length &&
+                           NSLocationInRange((NSUInteger)glyphIndexToCharacterIndex[spanEnd], colorRange)) {
+                        spanEnd += 1;
+                    }
+                    spanLength = spanEnd - spanStart;
+                    if (spanColor) {
+                        CGContextSetFillColorWithColor(cgContext, spanColor);
+                        CGContextSetStrokeColorWithColor(cgContext, spanColor);
+                        currentFillColor = spanColor;
+                    }
+                }
+                CTFontDrawGlyphs(runFont, buffer + spanStart, (NSPoint *)(positions + spanStart), spanLength, cgContext);
+                if (doubleStrike) {
+                    CGContextTranslateCTM(cgContext, antiAlias ? _antiAliasedShift : 1, 0);
+                    CTFontDrawGlyphs(runFont, buffer + spanStart, (NSPoint *)(positions + spanStart), spanLength, cgContext);
+                    CGContextTranslateCTM(cgContext, antiAlias ? -_antiAliasedShift : -1, 0);
+                }
+                // Color glyphs (emoji) keep their own colors, as in the GPU renderer.
+                if (!forMask && _hdrTextGain > 1 && !(CTFontGetSymbolicTraits(runFont) & kCTFontTraitColorGlyphs)) {
+                    const size_t boostStart = spanStart;
+                    const size_t boostLength = spanLength;
+                    // A double strike draws the glyphs twice, overlapping.
+                    const CGRect groupBounds =
+                    doubleStrike ? iTermHDRTextGlyphBounds(runFont,
+                                                           buffer + boostStart,
+                                                           (const CGPoint *)(positions + boostStart),
+                                                           boostLength,
+                                                           CGContextGetTextMatrix(cgContext),
+                                                           antiAlias ? _antiAliasedShift : 1) : CGRectNull;
+                    [self drawHDRTextBoostForColor:currentFillColor
+                                         inContext:cgContext
+                                       groupBounds:groupBounds
+                                              draw:^(CGColorRef boostColor) {
+                        CTFontDrawGlyphs(runFont, buffer + boostStart, (NSPoint *)(positions + boostStart), boostLength, cgContext);
+                        if (doubleStrike) {
+                            CGContextTranslateCTM(cgContext, antiAlias ? _antiAliasedShift : 1, 0);
+                            CTFontDrawGlyphs(runFont, buffer + boostStart, (NSPoint *)(positions + boostStart), boostLength, cgContext);
+                            CGContextTranslateCTM(cgContext, antiAlias ? -_antiAliasedShift : -1, 0);
+                        }
+                    }];
+                }
+                spanStart += spanLength;
+            }
         }
     }];
 
@@ -2978,18 +2941,20 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
                                                             positions:stringPositions
                                                       backgroundColor:backgroundColor
                                                       graphicsContext:graphicsContext
-                                                                smear:NO
+                                                              forMask:NO
                                                         virtualOffset:virtualOffset];
     if (_currentLineAttribute != iTermLineAttributeDoubleHeightTop) {
         [self drawUnderlineAndStrikethroughForAttributedString:attributedString
                                                        atPoint:origin
                                                      positions:stringPositions
+                                               backgroundColor:backgroundColor
                                                  wantUnderline:YES
                                                  virtualOffset:virtualOffset];
     }
     [self drawUnderlineAndStrikethroughForAttributedString:attributedString
                                                    atPoint:origin
                                                  positions:stringPositions
+                                           backgroundColor:backgroundColor
                                              wantUnderline:NO
                                              virtualOffset:virtualOffset];
     [self drawOverlinesForAttributedString:attributedString
@@ -3063,10 +3028,11 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
 - (void)drawUnderlineAndStrikethroughForAttributedString:(NSAttributedString *)attributedString
                                                  atPoint:(NSPoint)origin
                                                positions:(CGFloat *)stringPositions
+                                         backgroundColor:(NSColor *)backgroundColor
                                            wantUnderline:(BOOL)wantUnderline
                                            virtualOffset:(CGFloat)virtualOffset {
     iTermUnderlineContext storage = {
-        .maskGraphicsContext = nil,
+        .initialized = NO,
         .alphaMask = nil,
     };
     iTermUnderlineContext *underlineContext = &storage;
@@ -3104,23 +3070,16 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
                                              virtualOffset:virtualOffset
                                                      block:
          ^(CGContextRef ctx) {
-            if (!wantUnderline) {
-                // This is a shortcut to prefer simplicity over speed.
-                // Underline and strikethrough are very similar except for
-                // masking. For strikethrough, we draw an empty mask. If this
-                // becomes a performance issue, we can skip drawing the empty
-                // mask.
-                return;
-            }
-            [self drawAttributedStringForMask:attributedString
-                                       origin:NSMakePoint(-minX, 0)
-                              stringPositions:stringPositions];
+            [self drawTextOnlyAttributedStringWithoutUnderlineOrStrikethrough:attributedString
+                                                                      atPoint:NSMakePoint(-minX, 0)
+                                                                    positions:stringPositions
+                                                              backgroundColor:backgroundColor
+                                                              graphicsContext:[NSGraphicsContext currentContext]
+                                                                      forMask:YES
+                                                                virtualOffset:0];
         }];
     }];
 
-    if (underlineContext->maskGraphicsContext) {
-        CGContextRelease(underlineContext->maskGraphicsContext);
-    }
     if (underlineContext->alphaMask) {
         CGImageRelease(underlineContext->alphaMask);
     }
@@ -3137,7 +3096,8 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
                                                block:(void (^)(CGContextRef))block {
     NSGraphicsContext *graphicsContext = [NSGraphicsContext currentContext];
     CGContextRef cgContext = (CGContextRef)[graphicsContext CGContext];
-    if ([iTermAdvancedSettingsModel solidUnderlines]) {
+    // Strikethroughs never have gaps.
+    if (!wantUnderline || [iTermAdvancedSettingsModel solidUnderlines]) {
         [self drawUnderlineOrStrikethroughOfColor:underlineColor
                                     wantUnderline:wantUnderline
                                             style:underlineStyle
@@ -3147,7 +3107,7 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
                                     virtualOffset:virtualOffset];
         return;
     }
-    if (!underlineContext->maskGraphicsContext) {
+    if (!underlineContext->initialized) {
         // Create a mask image.
         [self initializeUnderlineContext:underlineContext
                                   ofSize:rect.size
@@ -3169,60 +3129,32 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
                   }];
 }
 
-- (NSAttributedString *)attributedString:(NSAttributedString *)attributedString
-              bySettingForegroundColorTo:(CGColorRef)color {
-    NSMutableAttributedString *modifiedAttributedString = [attributedString mutableCopy];
-    NSRange fullRange = NSMakeRange(0, modifiedAttributedString.length);
-
-    [modifiedAttributedString removeAttribute:(NSString *)kCTForegroundColorAttributeName range:fullRange];
-
-    NSDictionary *maskingAttributes = @{ (__bridge NSString *)kCTForegroundColorAttributeName:(__bridge id)color };
-    [modifiedAttributedString addAttributes:maskingAttributes range:fullRange];
-
-    return modifiedAttributedString;
+// Masks record coverage, so translucent (for example, faint) text must be drawn opaque. The color is
+// otherwise kept because macOS can vary the weight of text with its color.
+- (void)setOpaqueTextColor:(CGColorRef)color inMaskContext:(CGContextRef)ctx {
+    CGColorRef opaque = CGColorCreateCopyWithAlpha(color, 1);
+    CGContextSetFillColorWithColor(ctx, opaque);
+    CGContextSetStrokeColorWithColor(ctx, opaque);
+    CGColorRelease(opaque);
 }
 
-- (void)drawAttributedStringForMask:(NSAttributedString *)attributedString
-                             origin:(NSPoint)origin
-                    stringPositions:(CGFloat *)stringPositions {
-    CGColorRef black = [[NSColor it_colorInDefaultColorSpaceWithRed:0 green:0 blue:0 alpha:1] CGColor];
-    NSAttributedString *modifiedAttributedString = [self attributedString:attributedString
-                                               bySettingForegroundColorTo:black];
-
-    [self drawTextOnlyAttributedStringWithoutUnderlineOrStrikethrough:modifiedAttributedString
-                                                              atPoint:origin
-                                                            positions:stringPositions
-                                                      backgroundColor:[NSColor it_colorInDefaultColorSpaceWithRed:1 green:1 blue:1 alpha:1]
-                                                      graphicsContext:[NSGraphicsContext currentContext]
-                                                                smear:YES
-                                                        virtualOffset:0];
-}
-
+// Block draws text with an origin of 0,0. The mask leaves gaps in the underline around it.
 - (void)initializeUnderlineContext:(iTermUnderlineContext *)underlineContext
                             ofSize:(NSSize)size
                              block:(void (^)(CGContextRef))block {
-    underlineContext->maskGraphicsContext = [self newGrayscaleContextOfSize:size];
+    underlineContext->initialized = YES;
+    iTermUnderlineMask *mask = [[iTermUnderlineMask alloc] initWithSize:size
+                                                                  scale:self.isRetina ? 2 : 1];
+    if (!mask) {
+        return;
+    }
     [NSGraphicsContext saveGraphicsState];
-
-    [NSGraphicsContext setCurrentContext:[NSGraphicsContext graphicsContextWithCGContext:underlineContext->maskGraphicsContext
+    [NSGraphicsContext setCurrentContext:[NSGraphicsContext graphicsContextWithCGContext:mask.context
                                                                                  flipped:NO]];
-
-    // Draw the background
-    [[NSColor whiteColor] setFill];
-    CGContextRef ctx = [[NSGraphicsContext currentContext] CGContext];
-    CGContextFillRect(ctx,
-                      NSMakeRect(0, 0, size.width, size.height));
-
-
-    // Draw smeared text into the alpha mask context.
-    block(ctx);
-
-
-    // Switch back to the window's context
+    block(mask.context);
     [NSGraphicsContext restoreGraphicsState];
 
-    // Create an image mask from what we've drawn so far
-    underlineContext->alphaMask = CGBitmapContextCreateImage(underlineContext->maskGraphicsContext);
+    underlineContext->alphaMask = CGImageRetain([mask clippingImage]);
 }
 
 - (void)drawInContext:(CGContextRef)cgContext
@@ -3232,30 +3164,16 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
                 block:(void (^)(void))block {
     // Mask it
     CGContextSaveGState(cgContext);
-    CGContextClipToMask(cgContext,
-                        NSRectSubtractingVirtualOffset(rect, virtualOffset),
-                        alphaMask);
-
+    if (alphaMask) {
+        CGContextClipToMask(cgContext,
+                            NSRectSubtractingVirtualOffset(rect, virtualOffset),
+                            alphaMask);
+    }
 
     block();
 
     // Remove mask
     CGContextRestoreGState(cgContext);
-}
-
-- (CGContextRef)newGrayscaleContextOfSize:(NSSize)size {
-    CGFloat scale = self.isRetina ? 2.0 : 1.0;
-    CGColorSpaceRef colorspace = CGColorSpaceCreateDeviceGray();
-    CGContextRef maskContext = CGBitmapContextCreate(NULL,
-                                                     size.width * scale,
-                                                     size.height * scale,
-                                                     8,  // bits per component
-                                                     size.width * scale,
-                                                     colorspace,
-                                                     0);  // bitmap info
-    CGContextScaleCTM(maskContext, scale, scale);
-    CGColorSpaceRelease(colorspace);
-    return maskContext;
 }
 
 NSColor *iTermTextDrawingHelperTextColorForMatch(NSColor *bgColor) {
@@ -3428,7 +3346,10 @@ BOOL iTermKittyPlaceholderScannerAddCell(iTermKittyPlaceholderScanner *scanner,
 }
 
 - (CGFloat)underlineThicknessForFont:(NSFont *)font {
-    return MAX(0.5, [self retinaRound:font.underlineThickness]);
+    // A line thinner than a pixel would be too dim in the GPU renderer and could be in the wrong row
+    // in the legacy renderer.
+    const CGFloat onePixel = 1.0 / (self.isRetina ? 2.0 : 1.0);
+    return MAX(onePixel, [self retinaRound:font.underlineThickness]);
 }
 
 - (CGFloat)strikethroughThicknessForFont:(NSFont *)font {
@@ -3451,17 +3372,8 @@ BOOL iTermKittyPlaceholderScannerAddCell(iTermKittyPlaceholderScanner *scanner,
                                         context:ctx
                                   virtualOffset:virtualOffset];
     // Underlines and strikethroughs get the HDR text boost too, as in the GPU
-    // renderer. Grouped only for curly underlines, whose two dashed strokes
-    // overlap; the other styles never paint a pixel twice. Every style is drawn
-    // within the cell rect's height, give or take a stroke.
-    CGRect groupBounds = CGRectNull;
-    if (underlineStyle == NSUnderlineStyleThick) {
-        const NSRect rect = NSRectSubtractingVirtualOffset(rawRect, virtualOffset);
-        groupBounds = CGRectInset(CGRectMake(rect.origin.x, rect.origin.y, rect.size.width, _cellSize.height),
-                                  -2,
-                                  -_cellSize.height / 2);
-    }
-    [self drawHDRTextBoostForColor:cgColor inContext:ctx groupBounds:groupBounds draw:^(CGColorRef boostColor) {
+    // renderer. No style paints a pixel twice, so they needn't be grouped.
+    [self drawHDRTextBoostForColor:cgColor inContext:ctx groupBounds:CGRectNull draw:^(CGColorRef boostColor) {
         [self drawUnderlineOrStrikethroughOfCGColor:boostColor
                                       wantUnderline:wantUnderline
                                               style:underlineStyle
@@ -3524,7 +3436,10 @@ BOOL iTermKittyPlaceholderScannerAddCell(iTermKittyPlaceholderScanner *scanner,
             break;
         }
         case NSUnderlineStyleDouble: {  // Actual double underline
-            origin.y = rect.origin.y + _cellSize.height - 2;
+            // The upper line is two points above the bottom of the cell. Thick lines are moved up so
+            // the lower one hangs no more than a pixel below the cell, as in the GPU renderer.
+            const CGFloat onePixel = 1.0 / (self.isRetina ? 2.0 : 1.0);
+            origin.y = rect.origin.y + _cellSize.height - MAX(2, lineWidth * 2.5 - onePixel);
             [shapeBuilder moveTo:origin];
             [shapeBuilder lineTo:NSMakePoint(origin.x + rect.size.width, origin.y)];
             [shapeBuilder setLineWidth:lineWidth];
@@ -3540,28 +3455,25 @@ BOOL iTermKittyPlaceholderScannerAddCell(iTermKittyPlaceholderScanner *scanner,
         }
 
         case NSUnderlineStyleThick: {  // We use this for curly. Cocoa doesn't have curly underlines, so we reprupose thick.
-            CGFloat dashPattern[] = { 3, 3 };
+            // Like the GPU renderer, alternate between two rows of dashes that are always one point
+            // thick. Each row starts where the other's dash ends, and the rows meet at the y
+            // coordinate where a straight underline goes.
+            CGFloat curlPattern[] = { 3, 3 };
             const CGFloat height = 1;
-            const CGFloat lowY = origin.y;
-            const CGFloat highY = origin.y + height;
-            {
-                shapeBuilder.enableEndcap = NO;
-                [shapeBuilder moveTo:NSMakePoint(origin.x, highY)];
-                [shapeBuilder lineTo:NSMakePoint(origin.x + rect.size.width, highY)];
-                [shapeBuilder setLineWidth:lineWidth];
-                [shapeBuilder setLineDash:dashPattern count:2 phase:5];
-                [shapeBuilder strokeInContext:ctx color:cgColor];
-            }
+            const CGFloat wavelength = curlPattern[0] + curlPattern[1];
+            [shapeBuilder moveTo:NSMakePoint(origin.x, origin.y + height / 2)];
+            [shapeBuilder lineTo:NSMakePoint(origin.x + rect.size.width, origin.y + height / 2)];
+            [shapeBuilder setLineWidth:height];
+            [shapeBuilder setLineDash:curlPattern count:2 phase:fmod(origin.x, wavelength)];
+            [shapeBuilder strokeInContext:ctx color:cgColor];
 
             shapeBuilder = [[iTermShapeBuilder alloc] init];
-            {
-                shapeBuilder.enableEndcap = NO;
-                [shapeBuilder moveTo:NSMakePoint(origin.x, lowY)];
-                [shapeBuilder lineTo:NSMakePoint(origin.x + rect.size.width, lowY)];
-                [shapeBuilder setLineWidth:lineWidth];
-                [shapeBuilder setLineDash:dashPattern count:2 phase:2];
-                [shapeBuilder strokeInContext:ctx color:cgColor];
-            }
+            shapeBuilder.enableEndcap = NO;
+            [shapeBuilder moveTo:NSMakePoint(origin.x, origin.y - height / 2)];
+            [shapeBuilder lineTo:NSMakePoint(origin.x + rect.size.width, origin.y - height / 2)];
+            [shapeBuilder setLineWidth:height];
+            [shapeBuilder setLineDash:curlPattern count:2 phase:fmod(origin.x + curlPattern[0], wavelength)];
+            [shapeBuilder strokeInContext:ctx color:cgColor];
             break;
         }
 

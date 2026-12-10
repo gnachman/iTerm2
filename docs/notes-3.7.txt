@@ -1275,3 +1275,16 @@ Bug Fixes:
   did nothing while the one showing was filtered
   or in Instant Replay. Now the filter or replay
   ends and the other session is shown.
+- With the GPU renderer off, curly, dotted and
+  dashed underlines were blurry and the gaps in
+  underlines around letters like g and y were too
+  wide. They now look the same as with the GPU
+  renderer.
+- Double underlines could be blurry with the GPU
+  renderer on. With it off, the two lines could
+  touch when using a small font on a non-Retina
+  display. Fixed.
+- On non-Retina displays, curly underlines were
+  blurry with the GPU renderer on, and other
+  underlines and strikethroughs were dim when
+  using a small font. Fixed.

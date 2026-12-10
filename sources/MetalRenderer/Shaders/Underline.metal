@@ -78,7 +78,8 @@ iTermUnderlineFragmentShader(UnderlineVertexOutput in [[stage_in]],
         style == iTermMetalGlyphAttributesUnderlineDouble) {
         lineOffset = max(0.0f, lineOffset - lineThickness);
     } else if (style == iTermMetalGlyphAttributesUnderlineCurly) {
-        lineOffset = max(0.0f, lineOffset - lineThickness / 2.0f);
+        // Without Retina, half the thickness is half a pixel, so round to keep the lines crisp.
+        lineOffset = max(0.0f, round(lineOffset - lineThickness / 2.0f));
     }
 
     float weight = VerticalCoverage(in.clipSpacePosition.y, viewportHeight, cellBottomY, lineOffset, lineThickness);
