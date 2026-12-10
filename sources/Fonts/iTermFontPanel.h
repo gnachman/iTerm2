@@ -8,10 +8,8 @@
 
 #import <AppKit/AppKit.h>
 
-#define kValidModesForFontPanel (NSFontPanelFaceModeMask | NSFontPanelSizeModeMask | NSFontPanelCollectionModeMask)
-
-@interface iTermFontPanel : NSFontPanel
-
-+ (void)makeDefault;
-
-@end
+// The modes that iTermFontPanel offers, and that a responder returns from
+// -validModesForFontPanel: to offer the same ones.
+static const NSFontPanelModeMask kValidModesForFontPanel = (NSFontPanelModeMaskFace |
+                                                            NSFontPanelModeMaskSize |
+                                                            NSFontPanelModeMaskCollection);

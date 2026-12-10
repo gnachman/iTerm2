@@ -75,7 +75,6 @@
 #import "iTermDependencyEditorWindowController.h"
 #import "iTermDisclosableView.h"
 #import "iTermFileDescriptorSocketPath.h"
-#import "iTermFontPanel.h"
 #import "iTermFullScreenWindowManager.h"
 #import "iTermGlobalScopeController.h"
 #import "iTermGlobalSearchWindowController.h"

@@ -3555,7 +3555,7 @@
 		A6C763371B45C52B00E3C992 /* iTermWindowShortcutLabelTitlebarAccessoryViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = A66A1FA71A3A207900F4A3A7 /* iTermWindowShortcutLabelTitlebarAccessoryViewController.m */; };
 		A6C763381B45C52B00E3C992 /* PasteViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 1D085F8B16F0328B00B7FCE9 /* PasteViewController.m */; };
 		A6C763411B45C52B00E3C992 /* iTermFindCursorView.m in Sources */ = {isa = PBXBuildFile; fileRef = A68A30C0186D0DC1007F550F /* iTermFindCursorView.m */; };
-		A6C763421B45C52B00E3C992 /* iTermFontPanel.m in Sources */ = {isa = PBXBuildFile; fileRef = 1D2F3B3C1516BA460044C337 /* iTermFontPanel.m */; };
+		727B088121F8314613BD2CF4 /* iTermFontPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5446858F87B4AE2C4C58E739 /* iTermFontPanel.swift */; };
 		A6C763441B45C52B00E3C992 /* iTermKeyboardNavigatableTableView.m in Sources */ = {isa = PBXBuildFile; fileRef = 1D468BB81B0543E300226083 /* iTermKeyboardNavigatableTableView.m */; };
 		655B589A864CD5E85BACF2AA /* iTermNoColorAccessoryButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC2984F63CF2701467707E15 /* iTermNoColorAccessoryButton.swift */; };
 		A6C763461B45C52B00E3C992 /* iTermProgressIndicator.m in Sources */ = {isa = PBXBuildFile; fileRef = A682DE95190C5E7000BE8758 /* iTermProgressIndicator.m */; };
@@ -5443,7 +5443,7 @@
 		1D2E812F12A18F7500F3D71E /* SessionView.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = SessionView.h; sourceTree = "<group>"; tabWidth = 4; };
 		1D2E813012A18F7500F3D71E /* SessionView.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = SessionView.m; sourceTree = "<group>"; tabWidth = 4; };
 		1D2F3B3B1516BA460044C337 /* iTermFontPanel.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = iTermFontPanel.h; sourceTree = "<group>"; tabWidth = 4; };
-		1D2F3B3C1516BA460044C337 /* iTermFontPanel.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = iTermFontPanel.m; sourceTree = "<group>"; tabWidth = 4; };
+		5446858F87B4AE2C4C58E739 /* iTermFontPanel.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = iTermFontPanel.swift; sourceTree = "<group>"; };
 		1D300BA81BD9A8BB002043F7 /* NSDate+iTerm.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = "NSDate+iTerm.h"; sourceTree = "<group>"; };
 		1D300BA91BD9A8BB002043F7 /* NSDate+iTerm.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = "NSDate+iTerm.m"; sourceTree = "<group>"; };
 		1D31BC63142D33CA001F7ECB /* TriggerController.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = TriggerController.h; sourceTree = "<group>"; tabWidth = 4; };
@@ -14680,7 +14680,7 @@
 				A6257C16217707BB00A8C5BD /* iTermAdjustFontSizeHelper.h */,
 				A6257C17217707BB00A8C5BD /* iTermAdjustFontSizeHelper.m */,
 				1D2F3B3B1516BA460044C337 /* iTermFontPanel.h */,
-				1D2F3B3C1516BA460044C337 /* iTermFontPanel.m */,
+				5446858F87B4AE2C4C58E739 /* iTermFontPanel.swift */,
 				1D70BA331680158700824B72 /* PTYFontInfo.h */,
 				1D70BA341680158700824B72 /* PTYFontInfo.m */,
 				A6BBD7A1D1C4635DD859BBCB /* iTermAdjustFontSizeHelper+Profile.swift */,
@@ -21132,6 +21132,7 @@
 				827E93C54CAFE9C1E5EB596D /* SettingsToggleCatalog.swift in Sources */,
 				F3C2C40C74E78215DBD309FE /* PTYSession+GlobalSearch.swift in Sources */,
 				BAB8E604926AFC857A54E5AC /* PTYTab+PeerStandIn.swift in Sources */,
+				727B088121F8314613BD2CF4 /* iTermFontPanel.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -21381,7 +21382,6 @@
 				A6C762F11B45C52B00E3C992 /* DVRDecoder.m in Sources */,
 				A6059414257DFD0300CACEE6 /* shell_launcher.c in Sources */,
 				A6C763371B45C52B00E3C992 /* iTermWindowShortcutLabelTitlebarAccessoryViewController.m in Sources */,
-				A6C763421B45C52B00E3C992 /* iTermFontPanel.m in Sources */,
 				A6C762D81B45C52B00E3C992 /* PseudoTerminal.m in Sources */,
 				A6CEC1081DCE8146009F4FD2 /* GPBCodedInputStream.m in Sources */,
 				A6C763621B45C52B00E3C992 /* PopupWindow.m in Sources */,
