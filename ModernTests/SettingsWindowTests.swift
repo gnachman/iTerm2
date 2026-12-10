@@ -66,6 +66,23 @@ final class SettingsWindowTests: XCTestCase {
         XCTAssertFalse(window.isVisible)
     }
 
+    /// Adding a profile shows its name on General, ready to be typed over, as the classic window
+    /// does, whatever page was showing.
+    func testAddingAProfileShowsItsName() throws {
+        let model = SettingsTestPanel.makeProfileModel()
+        let controller = SettingsWindowController(tree: SettingsNavigation.tree, persistent: false, profileModel: model)
+        defer { controller.close() }
+        controller.select(identifierPath: ["profiles", ProfilesColorsPage.identifier])
+        let count = model.numberOfBookmarks()
+        controller.content.profileList.press(.add)
+        XCTAssertEqual(model.numberOfBookmarks(), count + 1)
+        XCTAssertEqual(controller.selectedPlace?.identifier, ProfilesGeneralPage.identifier)
+        let page = try XCTUnwrap(controller.content.shown as? SettingsPageViewController)
+        let name = try XCTUnwrap(page.form?.control(for: SettingReference(ProfileKey<String>.name)) as? NSTextField)
+        let responder = controller.window?.firstResponder
+        XCTAssertTrue(responder === name || ((responder as? NSText)?.delegate as AnyObject?) === name)
+    }
+
     /// The title names a nonstandard defaults suite, as the classic window's does, and the
     /// window uses it.
     func testTitleNamesTheSuite() {

@@ -162,6 +162,9 @@ final class SettingsWindowController: NSWindowController {
         window.keyEquivalentHandler = { [weak self] event in
             self?.handleKeyEquivalent(event) ?? false
         }
+        content.profileList.didAdd = { [weak self] in
+            self?.showNameOfAddedProfile()
+        }
 
         let split = NSSplitViewController()
         let sidebarItem = NSSplitViewItem(sidebarWithViewController: sidebar)
@@ -275,6 +278,22 @@ final class SettingsWindowController: NSWindowController {
             return
         }
         DLog("Focus the session's name")
+        window?.makeFirstResponder(field)
+    }
+
+    /// A profile was just added: shows its name, ready to be typed over, as the classic window
+    /// does.
+    func showNameOfAddedProfile() {
+        guard let place = Self.place(forKey: KEY_NAME, in: tree) else {
+            DLog("No place for the profile name")
+            return
+        }
+        DLog("Show the added profile's name")
+        sidebar.select(identifierPath: place.identifierPath)
+        guard let page = content.shown as? SettingsPageViewController,
+              let field = page.form?.control(for: SettingReference(ProfileKey<String>.name)) else {
+            return
+        }
         window?.makeFirstResponder(field)
     }
 

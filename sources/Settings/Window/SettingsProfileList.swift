@@ -37,6 +37,8 @@ final class SettingsProfileListViewController: NSViewController, ProfileListView
     let actionsMenu = NSMenu()
     /// The profile chosen changed (nil when none is, as when the filter hides them all).
     var didSelect: ((String?) -> Void)?
+    /// The add button added a profile, and chose it.
+    var didAdd: (() -> Void)?
 
     init(model: ProfileModel) {
         self.model = model
@@ -380,6 +382,7 @@ final class SettingsProfileListViewController: NSViewController, ProfileListView
         switch segment {
         case .add:
             actions?.addProfile()
+            didAdd?()
         case .remove:
             actions?.removeProfile()
         case .actions:
