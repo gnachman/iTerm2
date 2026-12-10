@@ -92,7 +92,7 @@ final class ColumnGeometry: NSObject {
             // Outside the table every column is one cell wide.
             let base = x < 0 ? 0 : edge(last)
             let offset = x < 0 ? 0 : last
-            return Int32(offset) + Int32((x - base + cellWidth * fraction) / cellWidth)
+            return Self.truncatedColumn(CGFloat(offset) + (x - base + cellWidth * fraction) / cellWidth)
         }
         // The last column whose left edge is at or before x. Zero-width columns are skipped,
         // because the binary search finds the last of several equal edges.
@@ -138,8 +138,18 @@ extension ColumnGeometry {
     @objc(columnForX:geometry:cellWidth:nextNeighborFraction:)
     static func column(forX x: CGFloat, geometry: ColumnGeometry?, cellWidth: CGFloat, nextNeighborFraction fraction: CGFloat) -> Int32 {
         guard let geometry else {
-            return Int32((x + cellWidth * fraction) / cellWidth)
+            return truncatedColumn((x + cellWidth * fraction) / cellWidth)
         }
         return geometry.column(forX: x, nextNeighborFraction: fraction)
+    }
+
+    // Truncates toward zero, as converting to an int in C does, but gives 0 for a value that isn't
+    // finite (as when the cell width is still 0) and clamps one too big for an Int32 rather than
+    // trapping.
+    private static func truncatedColumn(_ value: CGFloat) -> Int32 {
+        guard value.isFinite else {
+            return 0
+        }
+        return Int32(max(CGFloat(Int32.min), min(CGFloat(Int32.max), value.rounded(.towardZero))))
     }
 }

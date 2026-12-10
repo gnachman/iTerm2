@@ -44,6 +44,12 @@ iTermURLActionHelperDelegate>
 - (VT100GridCoord)coordForPoint:(NSPoint)locationInTextView
        allowRightMarginOverflow:(BOOL)allowRightMarginOverflow;
 
+// Like coordForPoint:allowRightMarginOverflow:, but a point in the right `fraction` of a column's
+// width gives the next column. Pass 0 for the column under the point.
+- (VT100GridCoord)coordForPoint:(NSPoint)locationInTextView
+       allowRightMarginOverflow:(BOOL)allowRightMarginOverflow
+           nextNeighborFraction:(CGFloat)fraction;
+
 - (NSPoint)pointForCoord:(VT100GridCoord)coord;
 
 - (VT100GridCoord)coordForPointInWindow:(NSPoint)point;

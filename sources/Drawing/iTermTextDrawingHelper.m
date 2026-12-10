@@ -4401,6 +4401,26 @@ typedef NS_ENUM(NSInteger, iTermCursorPlacement) {
                                             iTermImmutableMetadataGetExternalAttributesIndex(metadata));
 }
 
+- (iTermColumnGeometry *)naturalWidthGeometryForLineNumber:(int)line
+                                                     width:(int)width
+                                             numberOfLines:(int)numberOfLines {
+    if (![iTermAdvancedSettingsModel naturalWidthComplexScripts] || line < 0 || width != _gridSize.width) {
+        return nil;
+    }
+    // Past the last line the data source would give some other row.
+    if (line >= numberOfLines && ![_markedTextLayout lineOnRow:line]) {
+        return nil;
+    }
+    NS_VALID_UNTIL_END_OF_SCOPE ScreenCharArray *paddedOffscreenCommandLine = nil;
+    const screen_char_t *theLine = [self fullWidthLineAtIndex:line storage:&paddedOffscreenCommandLine];
+    if (!theLine) {
+        return nil;
+    }
+    const iTermImmutableMetadata metadata = [self metadataOnLine:line];
+    iTermBidiDisplayInfo *bidiInfo = metadata.rtlFound ? [self bidiInfoForLine:line] : nil;
+    return [self columnGeometryForCursorLine:theLine bidiInfo:bidiInfo metadata:metadata];
+}
+
 // `rect` moved and sized to cover `box`. Its width is scaled like an ordinary cursor's, which is
 // narrower than its cell when there's horizontal spacing. It isn't rounded, so a box cursor's fill
 // and the text redrawn on it, which is clipped to this, line up exactly.

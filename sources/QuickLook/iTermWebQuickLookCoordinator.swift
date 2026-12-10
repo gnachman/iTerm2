@@ -22,6 +22,9 @@ protocol iTermWebQuickLookHost: AnyObject {
     func webQuickLookShowingAlternateScreen() -> Bool
     // Columns in the grid.
     func webQuickLookGridWidth() -> Int32
+    // Where each column of a line is drawn, or nil when every column is one cell wide.
+    @objc(webQuickLookColumnGeometryForLine:)
+    func webQuickLookColumnGeometry(forLine line: Int32) -> ColumnGeometry?
     func webQuickLookCellSize() -> NSSize
     // How far line 0 of the visual grid is from y=0 in the view, the inverse of the correction
     // coordForPoint makes.
@@ -826,9 +829,16 @@ final class iTermWebQuickLookCoordinator: NSObject, NSPopoverDelegate, iTermQuic
             if endX <= startX {
                 continue
             }
-            rects.append(NSRect(x: sideMargins + CGFloat(startX) * cellSize.width,
+            // On a row laid out at natural width, columns aren't all one cell wide.
+            let geometry = host.webQuickLookColumnGeometry(forLine: y)
+            rects.append(NSRect(x: sideMargins + ColumnGeometry.x(forColumn: startX,
+                                                                  geometry: geometry,
+                                                                  cellWidth: cellSize.width),
                                 y: CGFloat(y) * cellSize.height + yOffset,
-                                width: CGFloat(endX - startX) * cellSize.width,
+                                width: ColumnGeometry.width(ofColumns: startX,
+                                                            count: endX - startX,
+                                                            geometry: geometry,
+                                                            cellWidth: cellSize.width),
                                 height: cellSize.height))
         }
         return rects

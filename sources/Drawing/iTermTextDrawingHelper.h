@@ -20,6 +20,7 @@
 @class iTermBoxedBackgroundColorRun;
 @class iTermButtonPillInfo;
 @class iTermColorMap;
+@class iTermColumnGeometry;
 @class iTermExternalAttribute;
 @class iTermExternalAttributeIndex;
 @class iTermFontTable;
@@ -553,6 +554,17 @@ placeholderLinesOfHiddenScreen:(iTermKittyLineSet *)placeholderLinesOfHiddenScre
 + (NSImage *)newImageWithMarkOfColor:(NSColor *)color
                            pixelSize:(CGSize)size
                               folded:(BOOL)folded;
+
+// Where each column of a line is drawn, as of the last time this was configured, for converting
+// between columns and positions in the view. Nil when every column is one cell wide, which is
+// always the case unless complex-script words are laid out at their natural width. `line` is a
+// data source line number, counting scrollback, and `width` the data source's width now. When it
+// isn't the width this was configured with, the row hasn't been drawn at that width (and is a
+// different length), so this gives nil. `numberOfLines` is the data source's number of lines now.
+// A line at or past it gives nil, unless marked text was drawn on it.
+- (iTermColumnGeometry *)naturalWidthGeometryForLineNumber:(int)line
+                                                     width:(int)width
+                                             numberOfLines:(int)numberOfLines;
 
 // Updates self.blinkingFound.
 - (void)drawTextViewContentInRect:(NSRect)rect

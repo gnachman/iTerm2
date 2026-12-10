@@ -141967,259 +141967,259 @@
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Draw words in Devanagari and similar scripts at their natural width?\nEach word starts at its own cell but is drawn as the font lays it out, instead of one letter cluster per cell, so it has no gaps and its letters don’t collide. Work in progress: selection and the mouse don’t follow the new positions yet."
+            "value" : "Draw words in Devanagari and similar scripts at their natural width?\nEach word starts at its own cell but is drawn as the font lays it out, instead of one letter cluster per cell, so it has no gaps and its letters don’t collide. Work in progress: the find indicator, notes, the image of dragged text, screenshot redaction, and iTerm2 Buddy don’t follow the new positions yet."
           }
         },
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dibuixar les paraules en devanagari i escriptures semblants amb la seva amplada natural?\nCada paraula comença a la seva pròpia cel·la, però es dibuixa tal com la disposa el tipus de lletra, en lloc d’un grup de lletres per cel·la, de manera que no té buits i les lletres no se superposen. En desenvolupament: la selecció i el ratolí encara no segueixen les noves posicions."
+            "value" : "Dibuixar les paraules en devanagari i escriptures semblants amb la seva amplada natural?\nCada paraula comença a la seva pròpia cel·la, però es dibuixa tal com la disposa el tipus de lletra, en lloc d’un grup de lletres per cel·la, de manera que no té buits i les lletres no se superposen. En desenvolupament: l’indicador de cerca, les notes, la imatge del text arrossegat, la censura de captures de pantalla i l’iTerm2 Buddy encara no segueixen les noves posicions."
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kreslit slova v dévanágarí a podobných písmech v jejich přirozené šířce?\nKaždé slovo začíná ve vlastní buňce, ale kreslí se tak, jak ho rozvrhne písmo, místo jednoho shluku písmen na buňku, takže nemá mezery a jeho písmena se nepřekrývají. Rozpracováno: výběr a myš zatím nové pozice nesledují."
+            "value" : "Kreslit slova v dévanágarí a podobných písmech v jejich přirozené šířce?\nKaždé slovo začíná ve vlastní buňce, ale kreslí se tak, jak ho rozvrhne písmo, místo jednoho shluku písmen na buňku, takže nemá mezery a jeho písmena se nepřekrývají. Rozpracováno: indikátor hledání, poznámky, obrázek přetahovaného textu, začerňování snímků obrazovky a iTerm2 Buddy zatím nové pozice nesledují."
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tegn ord i devanagari og lignende skrifter i deres naturlige bredde?\nHvert ord starter i sin egen celle, men tegnes, som skrifttypen lægger det ud, i stedet for én bogstavklynge pr. celle, så det ikke har huller, og bogstaverne ikke støder sammen. Under udvikling: markering og musen følger endnu ikke de nye positioner."
+            "value" : "Tegn ord i devanagari og lignende skrifter i deres naturlige bredde?\nHvert ord starter i sin egen celle, men tegnes, som skrifttypen lægger det ud, i stedet for én bogstavklynge pr. celle, så det ikke har huller, og bogstaverne ikke støder sammen. Under udvikling: søgeindikatoren, noter, billedet af trukket tekst, sløring i skærmbilleder og iTerm2 Buddy følger endnu ikke de nye positioner."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wörter in Devanagari und ähnlichen Schriften in ihrer natürlichen Breite zeichnen?\nJedes Wort beginnt in seiner eigenen Zelle, wird aber so gezeichnet, wie die Schrift es setzt, statt einer Buchstabengruppe pro Zelle, sodass es keine Lücken hat und seine Buchstaben nicht kollidieren. In Arbeit: Auswahl und Maus folgen den neuen Positionen noch nicht."
+            "value" : "Wörter in Devanagari und ähnlichen Schriften in ihrer natürlichen Breite zeichnen?\nJedes Wort beginnt in seiner eigenen Zelle, wird aber so gezeichnet, wie die Schrift es setzt, statt einer Buchstabengruppe pro Zelle, sodass es keine Lücken hat und seine Buchstaben nicht kollidieren. In Arbeit: Suchanzeige, Notizen, das Bild von gezogenem Text, das Schwärzen in Bildschirmfotos und iTerm2 Buddy folgen den neuen Positionen noch nicht."
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Σχεδίαση λέξεων σε ντεβαναγκάρι και παρόμοιες γραφές στο φυσικό τους πλάτος;\nΚάθε λέξη ξεκινά στο δικό της κελί, αλλά σχεδιάζεται όπως τη διατάσσει η γραμματοσειρά, αντί για μία ομάδα γραμμάτων ανά κελί, ώστε να μην έχει κενά και τα γράμματά της να μην επικαλύπτονται. Σε εξέλιξη: η επιλογή και το ποντίκι δεν ακολουθούν ακόμη τις νέες θέσεις."
+            "value" : "Σχεδίαση λέξεων σε ντεβαναγκάρι και παρόμοιες γραφές στο φυσικό τους πλάτος;\nΚάθε λέξη ξεκινά στο δικό της κελί, αλλά σχεδιάζεται όπως τη διατάσσει η γραμματοσειρά, αντί για μία ομάδα γραμμάτων ανά κελί, ώστε να μην έχει κενά και τα γράμματά της να μην επικαλύπτονται. Σε εξέλιξη: η ένδειξη αναζήτησης, οι σημειώσεις, η εικόνα του κειμένου που σύρεται, η απόκρυψη σε στιγμιότυπα οθόνης και το iTerm2 Buddy δεν ακολουθούν ακόμη τις νέες θέσεις."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "¿Dibujar las palabras en devanagari y escrituras similares con su ancho natural?\nCada palabra empieza en su propia celda, pero se dibuja como la dispone la fuente, en lugar de un grupo de letras por celda, de modo que no tiene huecos y sus letras no se superponen. En desarrollo: la selección y el ratón aún no siguen las nuevas posiciones."
+            "value" : "¿Dibujar las palabras en devanagari y escrituras similares con su ancho natural?\nCada palabra empieza en su propia celda, pero se dibuja como la dispone la fuente, en lugar de un grupo de letras por celda, de modo que no tiene huecos y sus letras no se superponen. En desarrollo: el indicador de búsqueda, las notas, la imagen del texto arrastrado, la censura de capturas de pantalla e iTerm2 Buddy aún no siguen las nuevas posiciones."
           }
         },
         "es-419" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "¿Dibujar las palabras en devanagari y escrituras similares con su ancho natural?\nCada palabra empieza en su propia celda, pero se dibuja como la dispone la fuente, en lugar de un grupo de letras por celda, de modo que no tiene huecos y sus letras no se superponen. En desarrollo: la selección y el mouse aún no siguen las nuevas posiciones."
+            "value" : "¿Dibujar las palabras en devanagari y escrituras similares con su ancho natural?\nCada palabra empieza en su propia celda, pero se dibuja como la dispone la fuente, en lugar de un grupo de letras por celda, de modo que no tiene huecos y sus letras no se superponen. En desarrollo: el indicador de búsqueda, las notas, la imagen del texto arrastrado, la censura de capturas de pantalla e iTerm2 Buddy aún no siguen las nuevas posiciones."
           }
         },
         "es-US" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "¿Dibujar las palabras en devanagari y escrituras similares con su ancho natural?\nCada palabra empieza en su propia celda, pero se dibuja como la dispone la fuente, en lugar de un grupo de letras por celda, de modo que no tiene huecos y sus letras no se superponen. En desarrollo: la selección y el mouse aún no siguen las nuevas posiciones."
+            "value" : "¿Dibujar las palabras en devanagari y escrituras similares con su ancho natural?\nCada palabra empieza en su propia celda, pero se dibuja como la dispone la fuente, en lugar de un grupo de letras por celda, de modo que no tiene huecos y sus letras no se superponen. En desarrollo: el indicador de búsqueda, las notas, la imagen del texto arrastrado, la censura de capturas de pantalla e iTerm2 Buddy aún no siguen las nuevas posiciones."
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Piirretäänkö devanagari- ja vastaavien kirjoitusjärjestelmien sanat luonnollisella leveydellään?\nJokainen sana alkaa omasta solustaan, mutta se piirretään fontin asettelemana eikä yksi kirjainryhmä solua kohden, joten siinä ei ole aukkoja eivätkä sen kirjaimet törmää toisiinsa. Keskeneräinen: valinta ja hiiri eivät vielä seuraa uusia sijainteja."
+            "value" : "Piirretäänkö devanagari- ja vastaavien kirjoitusjärjestelmien sanat luonnollisella leveydellään?\nJokainen sana alkaa omasta solustaan, mutta se piirretään fontin asettelemana eikä yksi kirjainryhmä solua kohden, joten siinä ei ole aukkoja eivätkä sen kirjaimet törmää toisiinsa. Keskeneräinen: hakuosoitin, muistiinpanot, vedettävän tekstin kuva, kuvakaappausten peittäminen ja iTerm2 Buddy eivät vielä seuraa uusia sijainteja."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dessiner les mots en devanagari et dans les écritures similaires à leur largeur naturelle ?\nChaque mot commence dans sa propre cellule mais est dessiné tel que la police le compose, au lieu d’un groupe de lettres par cellule, afin qu’il n’ait pas de trous et que ses lettres ne se chevauchent pas. En cours de développement : la sélection et la souris ne suivent pas encore les nouvelles positions."
+            "value" : "Dessiner les mots en devanagari et dans les écritures similaires à leur largeur naturelle ?\nChaque mot commence dans sa propre cellule mais est dessiné tel que la police le compose, au lieu d’un groupe de lettres par cellule, afin qu’il n’ait pas de trous et que ses lettres ne se chevauchent pas. En cours de développement : l’indicateur de recherche, les notes, l’image du texte glissé, le masquage dans les captures d’écran et iTerm2 Buddy ne suivent pas encore les nouvelles positions."
           }
         },
         "fr-CA" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dessiner les mots en devanagari et dans les écritures similaires à leur largeur naturelle?\nChaque mot commence dans sa propre cellule mais est dessiné tel que la police le compose, au lieu d’un groupe de lettres par cellule, afin qu’il n’ait pas de trous et que ses lettres ne se chevauchent pas. En cours de développement : la sélection et la souris ne suivent pas encore les nouvelles positions."
+            "value" : "Dessiner les mots en devanagari et dans les écritures similaires à leur largeur naturelle?\nChaque mot commence dans sa propre cellule mais est dessiné tel que la police le compose, au lieu d’un groupe de lettres par cellule, afin qu’il n’ait pas de trous et que ses lettres ne se chevauchent pas. En cours de développement : l’indicateur de recherche, les notes, l’image du texte glissé, le masquage dans les captures d’écran et iTerm2 Buddy ne suivent pas encore les nouvelles positions."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "देवनागरी और इसी तरह की लिपियों के शब्दों को उनकी स्वाभाविक चौड़ाई में दिखाएँ?\nहर शब्द अपने ही सेल से शुरू होता है, लेकिन प्रति सेल एक अक्षर-समूह के बजाय वैसे ही दिखाया जाता है जैसे फ़ॉन्ट उसे सजाता है, ताकि उसमें खाली जगह न रहे और उसके अक्षर आपस में न टकराएँ। काम जारी है: चयन और माउस अभी नई स्थितियों का अनुसरण नहीं करते।"
+            "value" : "देवनागरी और इसी तरह की लिपियों के शब्दों को उनकी स्वाभाविक चौड़ाई में दिखाएँ?\nहर शब्द अपने ही सेल से शुरू होता है, लेकिन प्रति सेल एक अक्षर-समूह के बजाय वैसे ही दिखाया जाता है जैसे फ़ॉन्ट उसे सजाता है, ताकि उसमें खाली जगह न रहे और उसके अक्षर आपस में न टकराएँ। काम जारी है: खोज संकेतक, नोट्स, खींचे जा रहे टेक्स्ट की छवि, स्क्रीनशॉट में छिपाना और iTerm2 Buddy अभी नई स्थितियों का अनुसरण नहीं करते।"
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Crtati riječi u devanagariju i sličnim pismima u njihovoj prirodnoj širini?\nSvaka riječ počinje u vlastitoj ćeliji, ali se crta onako kako je font slaže, umjesto jedne skupine slova po ćeliji, tako da nema praznina i slova se ne preklapaju. U izradi: odabir i miš još ne prate nove položaje."
+            "value" : "Crtati riječi u devanagariju i sličnim pismima u njihovoj prirodnoj širini?\nSvaka riječ počinje u vlastitoj ćeliji, ali se crta onako kako je font slaže, umjesto jedne skupine slova po ćeliji, tako da nema praznina i slova se ne preklapaju. U izradi: pokazivač pretraživanja, bilješke, slika povučenog teksta, skrivanje na snimkama zaslona i iTerm2 Buddy još ne prate nove položaje."
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A dévanágari és hasonló írások szavai a természetes szélességükben jelenjenek meg?\nMinden szó a saját cellájában kezdődik, de úgy jelenik meg, ahogyan a betűtípus elrendezi, cellánként egy betűcsoport helyett, így nincsenek benne hézagok, és a betűi nem ütköznek. Fejlesztés alatt: a kijelölés és az egér még nem követi az új pozíciókat."
+            "value" : "A dévanágari és hasonló írások szavai a természetes szélességükben jelenjenek meg?\nMinden szó a saját cellájában kezdődik, de úgy jelenik meg, ahogyan a betűtípus elrendezi, cellánként egy betűcsoport helyett, így nincsenek benne hézagok, és a betűi nem ütköznek. Fejlesztés alatt: a keresésjelző, a jegyzetek, a húzott szöveg képe, a képernyőképek kitakarása és az iTerm2 Buddy még nem követi az új pozíciókat."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gambar kata dalam Dewanagari dan aksara serupa dengan lebar alaminya?\nSetiap kata dimulai di selnya sendiri, tetapi digambar sebagaimana font menatanya, bukan satu gugus huruf per sel, sehingga tidak ada celah dan hurufnya tidak bertabrakan. Masih dikembangkan: pilihan dan tetikus belum mengikuti posisi baru."
+            "value" : "Gambar kata dalam Dewanagari dan aksara serupa dengan lebar alaminya?\nSetiap kata dimulai di selnya sendiri, tetapi digambar sebagaimana font menatanya, bukan satu gugus huruf per sel, sehingga tidak ada celah dan hurufnya tidak bertabrakan. Masih dikembangkan: indikator pencarian, catatan, gambar teks yang diseret, penyamaran tangkapan layar, dan iTerm2 Buddy belum mengikuti posisi baru."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Disegnare le parole in devanagari e in scritture simili alla loro larghezza naturale?\nOgni parola inizia nella propria cella ma viene disegnata come la dispone il font, invece di un gruppo di lettere per cella, così non ha vuoti e le sue lettere non si sovrappongono. In sviluppo: la selezione e il mouse non seguono ancora le nuove posizioni."
+            "value" : "Disegnare le parole in devanagari e in scritture simili alla loro larghezza naturale?\nOgni parola inizia nella propria cella ma viene disegnata come la dispone il font, invece di un gruppo di lettere per cella, così non ha vuoti e le sue lettere non si sovrappongono. In sviluppo: l’indicatore di ricerca, le note, l’immagine del testo trascinato, l’oscuramento negli screenshot e iTerm2 Buddy non seguono ancora le nuove posizioni."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "デーヴァナーガリーや同様の文字の単語を本来の幅で描画しますか?\n各単語は自分のセルから始まりますが、セルごとに 1 つの文字クラスタを描くのではなく、フォントが組んだとおりに描画されるため、隙間ができず文字どうしが重なりません。開発中: 選択とマウスはまだ新しい位置に追従しません。"
+            "value" : "デーヴァナーガリーや同様の文字の単語を本来の幅で描画しますか?\n各単語は自分のセルから始まりますが、セルごとに 1 つの文字クラスタを描くのではなく、フォントが組んだとおりに描画されるため、隙間ができず文字どうしが重なりません。開発中: 検索インジケータ、メモ、ドラッグ中のテキストの画像、スクリーンショットの墨消し、iTerm2 Buddy はまだ新しい位置に追従しません。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "데바나가리 및 유사한 문자의 단어를 본래 너비로 그릴까요?\n각 단어는 자신의 셀에서 시작하지만, 셀마다 글자 묶음 하나씩 그리는 대신 글꼴이 배치한 대로 그려지므로 틈이 생기지 않고 글자끼리 겹치지 않습니다. 개발 중: 선택과 마우스는 아직 새 위치를 따르지 않습니다."
+            "value" : "데바나가리 및 유사한 문자의 단어를 본래 너비로 그릴까요?\n각 단어는 자신의 셀에서 시작하지만, 셀마다 글자 묶음 하나씩 그리는 대신 글꼴이 배치한 대로 그려지므로 틈이 생기지 않고 글자끼리 겹치지 않습니다. 개발 중: 찾기 표시기, 메모, 드래그하는 텍스트의 이미지, 스크린샷 가리기, iTerm2 Buddy는 아직 새 위치를 따르지 않습니다."
           }
         },
         "ms" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lukis perkataan dalam Dewanagari dan tulisan serupa pada lebar semula jadinya?\nSetiap perkataan bermula di selnya sendiri tetapi dilukis seperti yang disusun oleh fon, bukannya satu gugusan huruf bagi setiap sel, jadi tiada ruang kosong dan hurufnya tidak berlanggar. Dalam pembangunan: pilihan dan tetikus belum mengikut kedudukan baharu."
+            "value" : "Lukis perkataan dalam Dewanagari dan tulisan serupa pada lebar semula jadinya?\nSetiap perkataan bermula di selnya sendiri tetapi dilukis seperti yang disusun oleh fon, bukannya satu gugusan huruf bagi setiap sel, jadi tiada ruang kosong dan hurufnya tidak berlanggar. Dalam pembangunan: penunjuk carian, nota, imej teks yang diseret, penyuntingan tangkapan skrin dan iTerm2 Buddy belum mengikut kedudukan baharu."
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tegne ord i devanagari og lignende skrifter i sin naturlige bredde?\nHvert ord starter i sin egen celle, men tegnes slik skriften legger det ut, i stedet for én bokstavgruppe per celle, slik at det ikke har hull og bokstavene ikke kolliderer. Under arbeid: markering og musen følger ennå ikke de nye posisjonene."
+            "value" : "Tegne ord i devanagari og lignende skrifter i sin naturlige bredde?\nHvert ord starter i sin egen celle, men tegnes slik skriften legger det ut, i stedet for én bokstavgruppe per celle, slik at det ikke har hull og bokstavene ikke kolliderer. Under arbeid: søkeindikatoren, notater, bildet av dratt tekst, sladding i skjermbilder og iTerm2 Buddy følger ennå ikke de nye posisjonene."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Woorden in Devanagari en vergelijkbare schriften op hun natuurlijke breedte tekenen?\nElk woord begint in zijn eigen cel, maar wordt getekend zoals het lettertype het opmaakt, in plaats van één lettergroep per cel, zodat er geen gaten in zitten en de letters niet botsen. In ontwikkeling: selectie en muis volgen de nieuwe posities nog niet."
+            "value" : "Woorden in Devanagari en vergelijkbare schriften op hun natuurlijke breedte tekenen?\nElk woord begint in zijn eigen cel, maar wordt getekend zoals het lettertype het opmaakt, in plaats van één lettergroep per cel, zodat er geen gaten in zitten en de letters niet botsen. In ontwikkeling: de zoekindicator, notities, de afbeelding van gesleepte tekst, het onleesbaar maken in schermafbeeldingen en iTerm2 Buddy volgen de nieuwe posities nog niet."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rysować słowa w dewanagari i podobnych pismach w ich naturalnej szerokości?\nKażde słowo zaczyna się we własnej komórce, ale jest rysowane tak, jak układa je czcionka, zamiast jednej grupy liter na komórkę, dzięki czemu nie ma przerw, a litery nie nachodzą na siebie. W trakcie prac: zaznaczanie i mysz nie podążają jeszcze za nowymi położeniami."
+            "value" : "Rysować słowa w dewanagari i podobnych pismach w ich naturalnej szerokości?\nKażde słowo zaczyna się we własnej komórce, ale jest rysowane tak, jak układa je czcionka, zamiast jednej grupy liter na komórkę, dzięki czemu nie ma przerw, a litery nie nachodzą na siebie. W trakcie prac: wskaźnik wyszukiwania, notatki, obraz przeciąganego tekstu, zaczernianie na zrzutach ekranu i iTerm2 Buddy nie podążają jeszcze za nowymi położeniami."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Desenhar palavras em devanágari e escritas semelhantes em sua largura natural?\nCada palavra começa em sua própria célula, mas é desenhada como a fonte a dispõe, em vez de um grupo de letras por célula, para que não tenha lacunas e suas letras não colidam. Em desenvolvimento: a seleção e o mouse ainda não acompanham as novas posições."
+            "value" : "Desenhar palavras em devanágari e escritas semelhantes em sua largura natural?\nCada palavra começa em sua própria célula, mas é desenhada como a fonte a dispõe, em vez de um grupo de letras por célula, para que não tenha lacunas e suas letras não colidam. Em desenvolvimento: o indicador de busca, as notas, a imagem do texto arrastado, a ocultação em capturas de tela e o iTerm2 Buddy ainda não acompanham as novas posições."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Desenhar palavras em devanágari e escritas semelhantes na sua largura natural?\nCada palavra começa na sua própria célula, mas é desenhada tal como o tipo de letra a dispõe, em vez de um grupo de letras por célula, para que não tenha lacunas e as suas letras não colidam. Em desenvolvimento: a seleção e o rato ainda não acompanham as novas posições."
+            "value" : "Desenhar palavras em devanágari e escritas semelhantes na sua largura natural?\nCada palavra começa na sua própria célula, mas é desenhada tal como o tipo de letra a dispõe, em vez de um grupo de letras por célula, para que não tenha lacunas e as suas letras não colidam. Em desenvolvimento: o indicador de pesquisa, as notas, a imagem do texto arrastado, a ocultação em capturas de ecrã e o iTerm2 Buddy ainda não acompanham as novas posições."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Desenați cuvintele în devanagari și scrieri similare la lățimea lor naturală?\nFiecare cuvânt începe în propria celulă, dar este desenat așa cum îl așază fontul, în loc de un grup de litere pe celulă, astfel încât nu are goluri și literele nu se suprapun. În lucru: selecția și mouse-ul nu urmează încă noile poziții."
+            "value" : "Desenați cuvintele în devanagari și scrieri similare la lățimea lor naturală?\nFiecare cuvânt începe în propria celulă, dar este desenat așa cum îl așază fontul, în loc de un grup de litere pe celulă, astfel încât nu are goluri și literele nu se suprapun. În lucru: indicatorul de căutare, notițele, imaginea textului tras, ascunderea din capturile de ecran și iTerm2 Buddy nu urmează încă noile poziții."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Рисовать слова на деванагари и подобных письменностях с их естественной шириной?\nКаждое слово начинается в своей ячейке, но рисуется так, как его располагает шрифт, а не по одной группе букв на ячейку, поэтому в нём нет пробелов, а буквы не наезжают друг на друга. В разработке: выделение и мышь пока не следуют новым позициям."
+            "value" : "Рисовать слова на деванагари и подобных письменностях с их естественной шириной?\nКаждое слово начинается в своей ячейке, но рисуется так, как его располагает шрифт, а не по одной группе букв на ячейку, поэтому в нём нет пробелов, а буквы не наезжают друг на друга. В разработке: индикатор поиска, заметки, изображение перетаскиваемого текста, скрытие на снимках экрана и iTerm2 Buddy пока не следуют новым позициям."
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kresliť slová v dévanágarí a podobných písmach v ich prirodzenej šírke?\nKaždé slovo začína vo vlastnej bunke, ale kreslí sa tak, ako ho rozloží písmo, namiesto jedného zhluku písmen na bunku, takže nemá medzery a jeho písmená sa neprekrývajú. Rozpracované: výber a myš zatiaľ nové pozície nesledujú."
+            "value" : "Kresliť slová v dévanágarí a podobných písmach v ich prirodzenej šírke?\nKaždé slovo začína vo vlastnej bunke, ale kreslí sa tak, ako ho rozloží písmo, namiesto jedného zhluku písmen na bunku, takže nemá medzery a jeho písmená sa neprekrývajú. Rozpracované: indikátor hľadania, poznámky, obrázok presúvaného textu, začierňovanie snímok obrazovky a iTerm2 Buddy zatiaľ nové pozície nesledujú."
           }
         },
         "sl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Risati besede v devanagariju in podobnih pisavah v njihovi naravni širini?\nVsaka beseda se začne v svoji celici, vendar se nariše tako, kot jo razporedi pisava, namesto ene skupine črk na celico, zato nima vrzeli in se njene črke ne prekrivajo. V razvoju: izbira in miška še ne sledita novim položajem."
+            "value" : "Risati besede v devanagariju in podobnih pisavah v njihovi naravni širini?\nVsaka beseda se začne v svoji celici, vendar se nariše tako, kot jo razporedi pisava, namesto ene skupine črk na celico, zato nima vrzeli in se njene črke ne prekrivajo. V razvoju: kazalnik iskanja, opombe, slika vlečenega besedila, zakrivanje na posnetkih zaslona in iTerm2 Buddy še ne sledijo novim položajem."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rita ord i devanagari och liknande skrifter i sin naturliga bredd?\nVarje ord börjar i sin egen cell men ritas så som typsnittet lägger ut det, i stället för en bokstavsgrupp per cell, så att det inte har några luckor och bokstäverna inte krockar. Under arbete: markering och mus följer ännu inte de nya positionerna."
+            "value" : "Rita ord i devanagari och liknande skrifter i sin naturliga bredd?\nVarje ord börjar i sin egen cell men ritas så som typsnittet lägger ut det, i stället för en bokstavsgrupp per cell, så att det inte har några luckor och bokstäverna inte krockar. Under arbete: sökindikatorn, anteckningar, bilden av dragen text, maskering i skärmbilder och iTerm2 Buddy följer ännu inte de nya positionerna."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "วาดคำในอักษรเทวนาครีและอักษรที่คล้ายกันตามความกว้างตามธรรมชาติหรือไม่\nแต่ละคำเริ่มที่เซลล์ของตัวเอง แต่วาดตามที่ฟอนต์จัดวาง แทนที่จะวาดกลุ่มตัวอักษรหนึ่งกลุ่มต่อเซลล์ จึงไม่มีช่องว่างและตัวอักษรไม่ชนกัน อยู่ระหว่างพัฒนา: การเลือกและเมาส์ยังไม่ตามตำแหน่งใหม่"
+            "value" : "วาดคำในอักษรเทวนาครีและอักษรที่คล้ายกันตามความกว้างตามธรรมชาติหรือไม่\nแต่ละคำเริ่มที่เซลล์ของตัวเอง แต่วาดตามที่ฟอนต์จัดวาง แทนที่จะวาดกลุ่มตัวอักษรหนึ่งกลุ่มต่อเซลล์ จึงไม่มีช่องว่างและตัวอักษรไม่ชนกัน อยู่ระหว่างพัฒนา: ตัวบ่งชี้การค้นหา บันทึก ภาพของข้อความที่ลาก การปิดบังในภาพหน้าจอ และ iTerm2 Buddy ยังไม่ตามตำแหน่งใหม่"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Devanagari ve benzer yazılardaki sözcükler doğal genişliklerinde çizilsin mi?\nHer sözcük kendi hücresinde başlar ancak hücre başına bir harf kümesi yerine yazı tipinin dizdiği gibi çizilir; böylece boşluk kalmaz ve harfleri çakışmaz. Geliştirme aşamasında: seçim ve fare henüz yeni konumları izlemiyor."
+            "value" : "Devanagari ve benzer yazılardaki sözcükler doğal genişliklerinde çizilsin mi?\nHer sözcük kendi hücresinde başlar ancak hücre başına bir harf kümesi yerine yazı tipinin dizdiği gibi çizilir; böylece boşluk kalmaz ve harfleri çakışmaz. Geliştirme aşamasında: arama göstergesi, notlar, sürüklenen metnin görüntüsü, ekran görüntülerinde karartma ve iTerm2 Buddy henüz yeni konumları izlemiyor."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Малювати слова деванагарі та подібними писемностями з їхньою природною шириною?\nКожне слово починається у своїй клітинці, але малюється так, як його розташовує шрифт, а не по одній групі літер на клітинку, тож у ньому немає проміжків, а літери не накладаються. У розробці: виділення й миша поки не стежать за новими позиціями."
+            "value" : "Малювати слова деванагарі та подібними писемностями з їхньою природною шириною?\nКожне слово починається у своїй клітинці, але малюється так, як його розташовує шрифт, а не по одній групі літер на клітинку, тож у ньому немає проміжків, а літери не накладаються. У розробці: індикатор пошуку, нотатки, зображення перетягуваного тексту, приховування на знімках екрана та iTerm2 Buddy поки не стежать за новими позиціями."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vẽ các từ trong chữ Devanagari và các chữ viết tương tự theo độ rộng tự nhiên?\nMỗi từ bắt đầu ở ô riêng của nó nhưng được vẽ theo cách phông chữ bố trí, thay vì mỗi ô một cụm chữ cái, nên không có khoảng trống và các chữ cái không chồng lên nhau. Đang phát triển: vùng chọn và chuột chưa theo các vị trí mới."
+            "value" : "Vẽ các từ trong chữ Devanagari và các chữ viết tương tự theo độ rộng tự nhiên?\nMỗi từ bắt đầu ở ô riêng của nó nhưng được vẽ theo cách phông chữ bố trí, thay vì mỗi ô một cụm chữ cái, nên không có khoảng trống và các chữ cái không chồng lên nhau. Đang phát triển: chỉ báo tìm kiếm, ghi chú, hình ảnh của văn bản đang kéo, che thông tin trong ảnh chụp màn hình và iTerm2 Buddy chưa theo các vị trí mới."
           }
         },
         "yue-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "用天城文同类似文字嘅字词嘅自然宽度嚟画?\n每个字词都由自己嘅格开始,但系按字体排版嘅方式嚟画,而唔系每格画一组字母,所以冇空隙,字母亦唔会撞埋一齐。开发紧:选取同鼠标仲未跟新位置。"
+            "value" : "用天城文同类似文字嘅字词嘅自然宽度嚟画?\n每个字词都由自己嘅格开始,但系按字体排版嘅方式嚟画,而唔系每格画一组字母,所以冇空隙,字母亦唔会撞埋一齐。开发紧:搜寻指示、笔记、拖曳文字嘅图像、截图遮盖同 iTerm2 Buddy 仲未跟新位置。"
           }
         },
         "zh-HK" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "以天城文及類似文字的字詞的自然寬度繪製?\n每個字詞都從自己的儲存格開始,但會按字型的排版方式繪製,而非每格繪製一組字母,因此沒有空隙,字母亦不會互相碰撞。開發中:選取及滑鼠尚未跟隨新位置。"
+            "value" : "以天城文及類似文字的字詞的自然寬度繪製?\n每個字詞都從自己的儲存格開始,但會按字型的排版方式繪製,而非每格繪製一組字母,因此沒有空隙,字母亦不會互相碰撞。開發中:搜尋指示、筆記、拖曳文字的影像、截圖遮蓋及 iTerm2 Buddy 尚未跟隨新位置。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "以天城文及类似文字中单词的自然宽度绘制?\n每个单词都从自己的单元格开始,但按字体的排版方式绘制,而不是每个单元格绘制一个字母簇,因此没有空隙,字母也不会相互重叠。开发中:选择和鼠标尚未跟随新位置。"
+            "value" : "以天城文及类似文字中单词的自然宽度绘制?\n每个单词都从自己的单元格开始,但按字体的排版方式绘制,而不是每个单元格绘制一个字母簇,因此没有空隙,字母也不会相互重叠。开发中:查找指示器、备注、拖移文本的图像、截图遮盖和 iTerm2 Buddy 尚未跟随新位置。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "以天城文及類似文字中單字的自然寬度繪製?\n每個單字都從自己的儲存格開始,但依照字體的排版方式繪製,而不是每個儲存格繪製一個字母群,因此沒有空隙,字母也不會互相重疊。開發中:選取和滑鼠尚未跟隨新位置。"
+            "value" : "以天城文及類似文字中單字的自然寬度繪製?\n每個單字都從自己的儲存格開始,但依照字體的排版方式繪製,而不是每個儲存格繪製一個字母群,因此沒有空隙,字母也不會互相重疊。開發中:尋找指示器、附註、拖移文字的影像、截圖遮蓋和 iTerm2 Buddy 尚未跟隨新位置。"
           }
         },
         "en-AU" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Draw words in Devanagari and similar scripts at their natural width?\nEach word starts at its own cell but is drawn as the font lays it out, instead of one letter cluster per cell, so it has no gaps and its letters don’t collide. Work in progress: selection and the mouse don’t follow the new positions yet."
+            "value" : "Draw words in Devanagari and similar scripts at their natural width?\nEach word starts at its own cell but is drawn as the font lays it out, instead of one letter cluster per cell, so it has no gaps and its letters don’t collide. Work in progress: the find indicator, notes, the image of dragged text, screenshot redaction, and iTerm2 Buddy don’t follow the new positions yet."
           }
         },
         "en-CA" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Draw words in Devanagari and similar scripts at their natural width?\nEach word starts at its own cell but is drawn as the font lays it out, instead of one letter cluster per cell, so it has no gaps and its letters don’t collide. Work in progress: selection and the mouse don’t follow the new positions yet."
+            "value" : "Draw words in Devanagari and similar scripts at their natural width?\nEach word starts at its own cell but is drawn as the font lays it out, instead of one letter cluster per cell, so it has no gaps and its letters don’t collide. Work in progress: the find indicator, notes, the image of dragged text, screenshot redaction, and iTerm2 Buddy don’t follow the new positions yet."
           }
         },
         "en-GB" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Draw words in Devanagari and similar scripts at their natural width?\nEach word starts at its own cell but is drawn as the font lays it out, instead of one letter cluster per cell, so it has no gaps and its letters don’t collide. Work in progress: selection and the mouse don’t follow the new positions yet."
+            "value" : "Draw words in Devanagari and similar scripts at their natural width?\nEach word starts at its own cell but is drawn as the font lays it out, instead of one letter cluster per cell, so it has no gaps and its letters don’t collide. Work in progress: the find indicator, notes, the image of dragged text, screenshot redaction, and iTerm2 Buddy don’t follow the new positions yet."
           }
         },
         "en-IN" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Draw words in Devanagari and similar scripts at their natural width?\nEach word starts at its own cell but is drawn as the font lays it out, instead of one letter cluster per cell, so it has no gaps and its letters don’t collide. Work in progress: selection and the mouse don’t follow the new positions yet."
+            "value" : "Draw words in Devanagari and similar scripts at their natural width?\nEach word starts at its own cell but is drawn as the font lays it out, instead of one letter cluster per cell, so it has no gaps and its letters don’t collide. Work in progress: the find indicator, notes, the image of dragged text, screenshot redaction, and iTerm2 Buddy don’t follow the new positions yet."
           }
         },
         "en-PH" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Draw words in Devanagari and similar scripts at their natural width?\nEach word starts at its own cell but is drawn as the font lays it out, instead of one letter cluster per cell, so it has no gaps and its letters don’t collide. Work in progress: selection and the mouse don’t follow the new positions yet."
+            "value" : "Draw words in Devanagari and similar scripts at their natural width?\nEach word starts at its own cell but is drawn as the font lays it out, instead of one letter cluster per cell, so it has no gaps and its letters don’t collide. Work in progress: the find indicator, notes, the image of dragged text, screenshot redaction, and iTerm2 Buddy don’t follow the new positions yet."
           }
         }
       }

@@ -20,6 +20,7 @@ final class FakeWebQuickLookHost: NSObject, iTermWebQuickLookHost {
     func webQuickLookTotalScrollbackOverflow() -> Int64 { 0 }
     func webQuickLookShowingAlternateScreen() -> Bool { false }
     func webQuickLookGridWidth() -> Int32 { 80 }
+    func webQuickLookColumnGeometry(forLine line: Int32) -> ColumnGeometry? { nil }
     func webQuickLookCellSize() -> NSSize { NSSize(width: 10, height: 16) }
     func webQuickLookVerticalOffset() -> CGFloat { 0 }
     func webQuickLookURLActionHelper() -> iTermURLActionHelper {

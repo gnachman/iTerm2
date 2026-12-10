@@ -24,6 +24,7 @@
 #import "iTermTextPopoverViewController.h"
 
 @protocol iTermCancelable;
+@class iTermColumnGeometry;
 @class iTermContentNavigationShortcut;
 @class iTermIdempotentOperationJoiner;
 @class iTermWebQuickLookCoordinator;
@@ -114,6 +115,11 @@ NSPopoverDelegate> {
 // Creates a new drawing helper configured for offscreen rendering (screenshots, etc.).
 // Interactive features (cursor, selection, marks) are disabled.
 - (iTermTextDrawingHelper *)newDrawingHelperForOffscreenRendering;
+
+// Where each column of a line is drawn, as last drawn, or nil when every
+// column is one cell wide. `line` counts scrollback. Hit testing uses this so
+// it agrees with what's on screen when words are laid out at natural width.
+- (iTermColumnGeometry *)columnGeometryForLine:(int)line;
 
 // Converts a visual grid coordinate to the logical one the selection model
 // uses. A no-op unless the line is bidi-reordered.

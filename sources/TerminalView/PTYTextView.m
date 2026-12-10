@@ -4929,8 +4929,9 @@ placeholderLinesOfHiddenScreen:[self.dataSource kittyPlaceholderLinesOfHiddenScr
     const NSRect liveRect = [self liveRect];
     const CGFloat relativeX = MAX(0, locationInView.x - liveRect.origin.x);
     const CGFloat relativeY = MAX(0, locationInView.y - liveRect.origin.y);
-    VT100GridCoord coord = VT100GridCoordMake((int)(relativeX / _charWidth),
-                                              (int)(relativeY / _lineHeight));
+    // The same conversion as mouse reporting, so it follows a row laid out at natural width.
+    VT100GridCoord coord = [self mouseHandlerCoordForPointInView:NSMakePoint(liveRect.origin.x + relativeX,
+                                                                             liveRect.origin.y + relativeY)];
     // Clamp the cell to the visible grid so a drop in the right/bottom margin does
     // not report an out-of-range cell (x == width is not a valid cell). Use the
     // authoritative integer grid dimensions, not liveRect/_charWidth, which can
@@ -5803,9 +5804,12 @@ placeholderLinesOfHiddenScreen:[self.dataSource kittyPlaceholderLinesOfHiddenScr
     }
     NSPoint localPoint = [self convertPoint:[[self window] convertPointFromScreen:thePoint]
                                    fromView:nil];
-    const int x = (int)((localPoint.x - [iTermPreferences sideMargins]) / _charWidth);
     const int line = (int)(localPoint.y / _lineHeight);
     const int clampedLine = MAX(0, MIN(line, [_dataSource numberOfLines] - 1));
+    const int x = [iTermColumnGeometry columnForX:localPoint.x - [iTermPreferences sideMargins]
+                                         geometry:[self columnGeometryForLine:clampedLine]
+                                        cellWidth:_charWidth
+                             nextNeighborFraction:0];
     const long long absY = _dataSource.totalScrollbackOverflow + clampedLine;
     return (NSUInteger)(MIN(MAX(x, 0), width - 1) + absY * width);
 }
@@ -5829,9 +5833,14 @@ placeholderLinesOfHiddenScreen:[self.dataSource kittyPlaceholderLinesOfHiddenScr
     const int x = absRange.start.x;
 
     const NSUInteger firstLineLength = MIN(theRange.length, (NSUInteger)(width - x));
-    NSRect rect = NSMakeRect(x * _charWidth + [iTermPreferences sideMargins],
-                             (y + [_dataSource numberOfLines] - [_dataSource height] + 1) * _lineHeight,
-                             _charWidth * firstLineLength,
+    const int line = y + [_dataSource numberOfLines] - [_dataSource height];
+    iTermColumnGeometry *geometry = [self columnGeometryForLine:line];
+    NSRect rect = NSMakeRect([iTermColumnGeometry xForColumn:x geometry:geometry cellWidth:_charWidth] + [iTermPreferences sideMargins],
+                             (line + 1) * _lineHeight,
+                             [iTermColumnGeometry widthOfColumns:x
+                                                           count:(int)firstLineLength
+                                                        geometry:geometry
+                                                       cellWidth:_charWidth],
                              _lineHeight);
     rect.origin = [[self window] pointToScreenCoords:[self convertPoint:rect.origin toView:nil]];
     if (actualRange) {
@@ -5967,9 +5976,11 @@ placeholderLinesOfHiddenScreen:[self.dataSource kittyPlaceholderLinesOfHiddenScr
 }
 
 - (NSRect)frameForCoord:(VT100GridCoord)coord {
-    return NSMakeRect(MAX(0, floor(coord.x * _charWidth + [iTermPreferences sideMargins])),
+    iTermColumnGeometry *geometry = [self columnGeometryForLine:coord.y];
+    return NSMakeRect(MAX(0, floor([iTermColumnGeometry xForColumn:coord.x geometry:geometry cellWidth:_charWidth] +
+                                   [iTermPreferences sideMargins])),
                       MAX(0, coord.y * _lineHeight),
-                      _charWidth,
+                      [iTermColumnGeometry widthOfColumns:coord.x count:1 geometry:geometry cellWidth:_charWidth],
                       _lineHeight);
 }
 
@@ -6165,10 +6176,21 @@ extendResultsAcrossSoftBoundaries:(BOOL)extendResultsAcrossSoftBoundaries {
 
 #pragma mark - Find Cursor
 
+- (iTermColumnGeometry *)columnGeometryForLine:(int)line {
+    // Not self.drawingHelper, which configures the helper again: this is called on mouse moves,
+    // and should match what was last drawn anyway.
+    return [_drawingHelper naturalWidthGeometryForLineNumber:line
+                                                       width:[_dataSource width]
+                                               numberOfLines:[_dataSource numberOfLines]];
+}
+
 - (NSRect)rectForCoord:(VT100GridCoord)coord {
-    return NSMakeRect([iTermPreferences sideMargins] + coord.x * _charWidth,
+    iTermColumnGeometry *geometry = [self columnGeometryForLine:coord.y];
+    return NSMakeRect([iTermPreferences sideMargins] + [iTermColumnGeometry xForColumn:coord.x
+                                                                              geometry:geometry
+                                                                             cellWidth:_charWidth],
                       coord.y * _lineHeight,
-                      _charWidth,
+                      [iTermColumnGeometry widthOfColumns:coord.x count:1 geometry:geometry cellWidth:_charWidth],
                       _lineHeight);
 }
 
@@ -7476,8 +7498,11 @@ static NSString *iTermStringFromRange(NSRange range) {
 - (VT100GridCoord)accessibilityHelperCoordForPoint:(NSPoint)accessibilityScreenPosition {
     const NSPoint locationInTextView = [self viewPointFromAccessibilityScreenPoint:accessibilityScreenPosition];
     NSRect visibleRect = [[self enclosingScrollView] documentVisibleRect];
-    const int visualX = (locationInTextView.x - [iTermPreferences sideMargins] - visibleRect.origin.x) / _charWidth;
     const int y = locationInTextView.y / _lineHeight;
+    const int visualX = [iTermColumnGeometry columnForX:locationInTextView.x - [iTermPreferences sideMargins] - visibleRect.origin.x
+                                               geometry:[self columnGeometryForLine:y]
+                                              cellWidth:_charWidth
+                                   nextNeighborFraction:0];
     // The point yields a VISUAL column; the accessibility text model is logical.
     const int x = [PTYTextView accessibilityLogicalXForVisualX:visualX
                                                       bidiInfo:[_dataSource bidiInfoForLine:y]];
@@ -7510,9 +7535,15 @@ static NSString *iTermStringFromRange(NSRange range) {
         startX = visualSpan.location;
         spanWidth = visualSpan.length;
     }
-    NSRect result = NSMakeRect(MAX(0, floor(startX * _charWidth + [iTermPreferences sideMargins])),
+    // A row laid out at natural width has no bidi info, so its columns are already visual.
+    iTermColumnGeometry *geometry = [self columnGeometryForLine:coordRange.start.y];
+    const CGFloat left = [iTermColumnGeometry xForColumn:startX geometry:geometry cellWidth:_charWidth];
+    const CGFloat spanPoints = (coordRange.start.y == coordRange.end.y ?
+                                [iTermColumnGeometry widthOfColumns:startX count:spanWidth geometry:geometry cellWidth:_charWidth] :
+                                spanWidth * _charWidth);
+    NSRect result = NSMakeRect(MAX(0, floor(left + [iTermPreferences sideMargins])),
                                MAX(0, coordRange.start.y * _lineHeight),
-                               MAX(0, spanWidth * _charWidth),
+                               MAX(0, spanPoints),
                                MAX(0, (coordRange.end.y - coordRange.start.y + 1) * _lineHeight));
     result = [self convertRect:result toView:nil];
     result = [self.window convertRectToScreen:result];
@@ -8326,8 +8357,16 @@ static NSString *iTermStringFromRange(NSRange range) {
 
 - (VT100GridCoord)mouseHandlerCoordForPointInView:(NSPoint)point {
     NSRect liveRect = [self liveRect];
-    VT100GridCoord coord = VT100GridCoordMake((point.x - liveRect.origin.x) / _charWidth,
-                                              (point.y - liveRect.origin.y) / _lineHeight);
+    const int y = (point.y - liveRect.origin.y) / _lineHeight;
+    // A point above or below the grid takes its column from the nearest row in it.
+    const int height = [_dataSource height];
+    const int line = [_dataSource numberOfLines] - height + MAX(0, MIN(height - 1, y));
+    iTermColumnGeometry *geometry = [self columnGeometryForLine:line];
+    VT100GridCoord coord = VT100GridCoordMake([iTermColumnGeometry columnForX:point.x - liveRect.origin.x
+                                                                     geometry:geometry
+                                                                    cellWidth:_charWidth
+                                                         nextNeighborFraction:0],
+                                              y);
     coord.x = MAX(0, coord.x);
     coord.y = MAX(0, coord.y);
     return coord;

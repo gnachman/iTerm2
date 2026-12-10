@@ -317,13 +317,16 @@ iTermCommandInfoViewControllerDelegate>
 
 - (VT100GridCoord)coordForPoint:(NSPoint)locationInTextView
        allowRightMarginOverflow:(BOOL)allowRightMarginOverflow {
+    return [self coordForPoint:locationInTextView
+      allowRightMarginOverflow:allowRightMarginOverflow
+          nextNeighborFraction:[iTermAdvancedSettingsModel fractionOfCharacterSelectingNextNeighbor]];
+}
+
+- (VT100GridCoord)coordForPoint:(NSPoint)locationInTextView
+       allowRightMarginOverflow:(BOOL)allowRightMarginOverflow
+           nextNeighborFraction:(CGFloat)fraction {
     int x, y;
     int width = [self.dataSource width];
-
-    x = (locationInTextView.x - [iTermPreferences sideMargins] + self.charWidth * [iTermAdvancedSettingsModel fractionOfCharacterSelectingNextNeighbor]) / self.charWidth;
-    if (x < 0) {
-        x = 0;
-    }
 
     // The rect we draw may be different than the document visible rect. Mouse events should be
     // interpreted relative to what is drawn. We compute the click location relative to the
@@ -345,6 +348,17 @@ iTermCommandInfoViewControllerDelegate>
          NSStringFromPoint(locationInTextView), NSStringFromRect(adjustedVisibleRect),
          NSStringFromRect(scrollviewVisibleRect), @(self.lineHeight), @(relativeY),
          @(correctedY), y, @([self.dataSource numberOfLines]));
+
+    // The row is needed first: on a row with words laid out at their natural width, columns
+    // aren't all one cell wide.
+    const int line = MAX(0, MIN(y, [self.dataSource numberOfLines] - 1));
+    x = [iTermColumnGeometry columnForX:locationInTextView.x - [iTermPreferences sideMargins]
+                               geometry:[self columnGeometryForLine:line]
+                              cellWidth:self.charWidth
+                   nextNeighborFraction:fraction];
+    if (x < 0) {
+        x = 0;
+    }
 
     int limit;
     if (allowRightMarginOverflow) {
@@ -387,7 +401,9 @@ iTermCommandInfoViewControllerDelegate>
 }
 
 - (NSPoint)pointForCoord:(VT100GridCoord)coord {
-    return NSMakePoint([iTermPreferences sideMargins] + coord.x * self.charWidth,
+    return NSMakePoint([iTermPreferences sideMargins] + [iTermColumnGeometry xForColumn:coord.x
+                                                                               geometry:[self columnGeometryForLine:coord.y]
+                                                                              cellWidth:self.charWidth],
                        coord.y * self.lineHeight);
 }
 
@@ -1521,10 +1537,8 @@ iTermCommandInfoViewControllerDelegate>
 }
 
 - (NSPoint)urlActionHelper:(iTermURLActionHelper *)helper pointForCoord:(VT100GridCoord)coord {
-    NSRect windowRect = [self convertRect:NSMakeRect(coord.x * self.charWidth + [iTermPreferences sideMargins],
-                                                     coord.y * self.lineHeight,
-                                                     0,
-                                                     0)
+    const NSPoint pointInView = [self pointForCoord:coord];
+    NSRect windowRect = [self convertRect:NSMakeRect(pointInView.x, pointInView.y, 0, 0)
                                    toView:nil];
     NSPoint point = [[self window] convertRectToScreen:windowRect].origin;
     point.y -= self.lineHeight;
@@ -3135,9 +3149,11 @@ toggleAnimationOfImage:(id<iTermImageInfoReading>)imageInfo {
 - (VT100GridCoord)webQuickLookCoordForPoint:(NSPoint)point allowRightMarginOverflow:(BOOL)allowRightMarginOverflow {
     // coordForPoint: rounds into the next cell over the right part of a cell, which suits
     // selection. Hover compares against cell-exact link rects, so use the cell under the pointer.
-    const NSPoint cellPoint = NSMakePoint(point.x - self.charWidth * [iTermAdvancedSettingsModel fractionOfCharacterSelectingNextNeighbor],
-                                          point.y);
-    return [self coordForPoint:cellPoint allowRightMarginOverflow:allowRightMarginOverflow];
+    return [self coordForPoint:point allowRightMarginOverflow:allowRightMarginOverflow nextNeighborFraction:0];
+}
+
+- (iTermColumnGeometry *)webQuickLookColumnGeometryForLine:(int32_t)line {
+    return [self columnGeometryForLine:line];
 }
 
 - (int64_t)webQuickLookTotalScrollbackOverflow {

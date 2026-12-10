@@ -24404,17 +24404,15 @@ static const int iTermNestedFramerRecoveryMaximumExtensions = 4;
 }
 
 - (NSRect)textViewCursorFrameInScreenCoords {
-    const int cx = [self.screen cursorX] - 1;
-    const int cy = [self.screen cursorY];
-    const CGFloat charWidth = [self.textview charWidth];
-    const CGFloat lineHeight = [self.textview lineHeight];
-    NSPoint p = NSMakePoint([iTermPreferences sideMargins] + cx * charWidth,
-                            ([self.screen numberOfLines] - [self.screen height] + cy) * lineHeight);
+    // The text view's cursor frame follows a row laid out at natural width. Its bottom-left
+    // corner becomes the origin in screen coordinates, which increase upward.
+    const NSRect frame = self.textview.cursorFrame;
+    const NSPoint p = NSMakePoint(NSMinX(frame), NSMaxY(frame));
     const NSPoint origin = [self.textview.window pointToScreenCoords:[self.textview convertPoint:p toView:nil]];
     return NSMakeRect(origin.x,
                       origin.y,
-                      charWidth,
-                      lineHeight);
+                      NSWidth(frame),
+                      NSHeight(frame));
 }
 
 - (void)textViewDidReceiveSingleClick {
