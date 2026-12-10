@@ -176,9 +176,8 @@ class iTermStatusBarStableLayoutAlgorithm: iTermStatusBarBaseLayoutAlgorithm {
     // nearer the middle of views: the right one when the removed view's index
     // is below views.count / 2, and the left one otherwise, including when
     // the index is exactly views.count / 2.
-    @objc(viewToRemoveAdjacentToViewBeingRemoved:fromViews:)
-    private func viewToRemoveAdjacentToViewBeingRemoved(_ viewBeingRemoved: iTermStatusBarContainerView,
-                                                        fromViews views: [iTermStatusBarContainerView]) -> iTermStatusBarContainerView? {
+    override func viewToRemoveAdjacentToViewBeingRemoved(_ viewBeingRemoved: iTermStatusBarContainerView,
+                                                         fromViews views: [iTermStatusBarContainerView]) -> iTermStatusBarContainerView? {
         guard let index = views.firstIndex(where: { $0 === viewBeingRemoved }) else {
             it_fatalError("The view being removed is not among the views")
         }
@@ -213,8 +212,7 @@ class iTermStatusBarStableLayoutAlgorithm: iTermStatusBarBaseLayoutAlgorithm {
         }
     }
 
-    @objc(sumOfSpringConstantsInViews:)
-    private func sumOfSpringConstants(inViews views: [iTermStatusBarContainerView]) -> Double {
+    override func sumOfSpringConstants(inViews views: [iTermStatusBarContainerView]) -> Double {
         return views.reduce(0.0) { partialSum, view in
             partialSum + view.component.statusBarComponentSpringConstant()
         }
@@ -280,8 +278,7 @@ class iTermStatusBarStableLayoutAlgorithm: iTermStatusBarBaseLayoutAlgorithm {
         return preallocation
     }
 
-    @objc(updateDesiredWidthsForViews:)
-    private func updateDesiredWidths(forViews views: [iTermStatusBarContainerView]) {
+    override func updateDesiredWidths(forViews views: [iTermStatusBarContainerView]) {
         updateMargins(views)
         let viewsExFixedSpacers = viewsExcludingFixedSpacers(views)
         let widthOfAllFixedSpacers = widthOfFixedSpacers(among: views)
