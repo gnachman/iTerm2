@@ -111,6 +111,15 @@ enum SettingsAppearanceVariant {
     static var current: Self { NSApp.effectiveAppearance.it_isDark ? .dark : .light }
 }
 
+/// The modifier key whose press makes a row's title bold.
+enum SettingsModifierKey {
+    /// Pressed while the modifier flags contain all of these.
+    case flags(NSEvent.ModifierFlags)
+    /// The fn key. Other keys' events carry the function flag too (arrow keys, and every key
+    /// while fn is held), so this follows only fn's own flags-changed events.
+    case function
+}
+
 /// Help for a setting or section, shown in a popover.
 struct SettingsHelp {
     enum Content {
@@ -327,9 +336,9 @@ struct SettingsNode {
     /// An inverted checkbox's name said the way its setting is stored (“Disable printing” for
     /// “Sessions may initiate printing”), for pickers that set the stored value.
     var uninvertedName: SettingsText?
-    /// The control's row title is bold while this says its modifier key is pressed (it's asked
-    /// as modifier keys go down and up), as the classic window shows which key a row is for.
-    var titleBoldWhilePressed: ((NSEvent.ModifierFlags) -> Bool)?
+    /// The control's row title is bold while this modifier key is pressed, as the classic window
+    /// shows which key a row is for.
+    var titleBoldWhilePressed: SettingsModifierKey?
     var alphaAllowed = false
     var keepsSpaceWhenHidden = false
     var excludedFromBulkCopy = false
@@ -850,10 +859,9 @@ extension SettingsNode {
     /// What VoiceOver and the setting pickers call the control, if not its title.
     func accessibilityName(_ name: LocalizedStringResource) -> Self { with { $0.accessibilityName = .localized(name) } }
 
-    /// Makes the control's row title bold while `isPressed` says its key is pressed, given the
-    /// modifier flags.
-    func titleBold(whilePressed isPressed: @escaping (NSEvent.ModifierFlags) -> Bool) -> Self {
-        with { $0.titleBoldWhilePressed = isPressed }
+    /// Makes the control's row title bold while `key` is pressed.
+    func titleBold(whilePressed key: SettingsModifierKey) -> Self {
+        with { $0.titleBoldWhilePressed = key }
     }
 
     /// An inverted checkbox's name said the way its setting is stored, which the Set Profile

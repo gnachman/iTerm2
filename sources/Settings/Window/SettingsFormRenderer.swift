@@ -20,6 +20,7 @@
 //
 
 import AppKit
+import Carbon
 import ColorPicker
 
 /// The views made for a page, and what keeps them up to date.
@@ -630,8 +631,8 @@ private struct Builder {
             if built.count == 1 {
                 built[0].title = title
                 built[0].hideable = row.view.subviews
-                if let isPressed = built[0].visit.node.titleBoldWhilePressed {
-                    boldTitle(title, of: built[0], whilePressed: isPressed)
+                if let key = built[0].visit.node.titleBoldWhilePressed {
+                    boldTitle(title, of: built[0], whilePressed: key)
                 }
             } else {
                 row.sharedTitle = title
@@ -669,8 +670,8 @@ private struct Builder {
             if built.count == 1 {
                 built[0].title = title
                 built[0].hideable = row.view.subviews
-                if let isPressed = built[0].visit.node.titleBoldWhilePressed {
-                    boldTitle(title, of: built[0], whilePressed: isPressed)
+                if let key = built[0].visit.node.titleBoldWhilePressed {
+                    boldTitle(title, of: built[0], whilePressed: key)
                 }
             } else {
                 row.sharedTitle = title
@@ -1705,28 +1706,44 @@ private struct Builder {
     }
 
     /// Makes a row's title bold while its modifier key is pressed. A key released while
-    /// another app is active isn't seen, so the title is regular while iTerm2 isn't active and
-    /// shows the keys held when it becomes active again.
+    /// another app is active isn't seen, so the title is regular while iTerm2 isn't active. On
+    /// becoming active again it shows the keys held then, except fn's: only fn's own events say
+    /// whether it's pressed, so its title stays regular until the next one.
     private func boldTitle(_ title: NSTextField, of item: SettingsFormItem,
-                           whilePressed isPressed: @escaping (NSEvent.ModifierFlags) -> Bool) {
+                           whilePressed key: SettingsModifierKey) {
         let regular = title.font ?? .systemFont(ofSize: NSFont.systemFontSize)
         let bold = NSFontManager.shared.convert(regular, toHaveTrait: .boldFontMask)
-        let update = { [weak title] (flags: NSEvent.ModifierFlags) in
-            title?.font = isPressed(flags) ? bold : regular
+        let show = { [weak title] (pressed: Bool) in
+            title?.font = pressed ? bold : regular
         }
-        update(NSEvent.modifierFlags)
+        // Shows the current state where the flags tell it.
+        let showCurrent = {
+            if case .flags(let flags) = key {
+                show(NSEvent.modifierFlags.contains(flags))
+            }
+        }
+        showCurrent()
         let subscription = SettingsFormModifierSubscription()
         iTermFlagsChangedNotification.subscribe(subscription) { notification in
-            update(notification.event.modifierFlags)
+            let event = notification.event
+            switch key {
+            case .flags(let flags):
+                show(event.modifierFlags.contains(flags))
+            case .function:
+                // As iTermApplication tracks fn.
+                if event.keyCode == UInt16(kVK_Function) {
+                    show(event.modifierFlags.contains(.function))
+                }
+            }
         }
         subscription.observers = [
             NotificationCenter.default.addObserver(forName: NSApplication.didResignActiveNotification,
                                                    object: nil, queue: .main) { _ in
-                update([])
+                show(false)
             },
             NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification,
                                                    object: nil, queue: .main) { _ in
-                update(NSEvent.modifierFlags)
+                showCurrent()
             },
         ]
         item.modifierSubscription = subscription

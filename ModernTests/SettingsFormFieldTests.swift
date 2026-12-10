@@ -5,6 +5,7 @@
 //  Popups and number fields in the new Settings window.
 //
 
+import Carbon
 import XCTest
 @testable import iTerm2SharedARC
 
@@ -66,10 +67,11 @@ final class SettingsFormFieldTests: XCTestCase {
         func isBold(_ label: NSTextField) -> Bool {
             label.font.map { NSFontManager.shared.traits(of: $0).contains(.boldFontMask) } ?? false
         }
-        func press(_ flags: NSEvent.ModifierFlags) throws {
+        func press(_ flags: NSEvent.ModifierFlags, keyCode: Int = kVK_Control) throws {
             let event = try XCTUnwrap(NSEvent.keyEvent(with: .flagsChanged, location: .zero, modifierFlags: flags,
                                                        timestamp: 0, windowNumber: 0, context: nil, characters: "",
-                                                       charactersIgnoringModifiers: "", isARepeat: false, keyCode: 59))
+                                                       charactersIgnoringModifiers: "", isARepeat: false,
+                                                       keyCode: UInt16(keyCode)))
             iTermFlagsChangedNotification.notification(event: event).post()
         }
         try press([.control, .leftControl])
@@ -82,6 +84,32 @@ final class SettingsFormFieldTests: XCTestCase {
         XCTAssertTrue(isBold(left))
         NotificationCenter.default.post(name: NSApplication.didResignActiveNotification, object: NSApp)
         XCTAssertFalse(isBold(left))
+        try press([])
+
+        // fn follows only fn's own events.
+        let fn = try XCTUnwrap(form.title(for: SettingReference(ProfileKey<Int>.functionKey)))
+        XCTAssertFalse(isBold(fn))
+        try press([.function], keyCode: kVK_Function)
+        XCTAssertTrue(isBold(fn))
+        // Another key's event, with or without the function flag, doesn't say whether fn is pressed.
+        try press([.function, .control, .leftControl])
+        XCTAssertTrue(isBold(fn))
+        try press([])
+        XCTAssertTrue(isBold(fn))
+        try press([], keyCode: kVK_Function)
+        XCTAssertFalse(isBold(fn))
+        // fn released in another app isn't seen: the title is regular after leaving and stays
+        // so on returning, through other keys' events, until fn's next event.
+        try press([.function], keyCode: kVK_Function)
+        XCTAssertTrue(isBold(fn))
+        NotificationCenter.default.post(name: NSApplication.didResignActiveNotification, object: NSApp)
+        XCTAssertFalse(isBold(fn))
+        NotificationCenter.default.post(name: NSApplication.didBecomeActiveNotification, object: NSApp)
+        XCTAssertFalse(isBold(fn))
+        try press([.control, .leftControl])
+        XCTAssertFalse(isBold(fn))
+        try press([], keyCode: kVK_Function)
+        XCTAssertFalse(isBold(fn))
     }
 
     /// A text field's context menu offers to reset it to its default when it holds something

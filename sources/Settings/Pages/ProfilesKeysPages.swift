@@ -107,11 +107,11 @@ final class ProfilesModifierKeysPage: SettingsPage {
                                               comment: "Help for the settings that make control, command or fn act as Hyper, Meta or Super")
         // Each row's title is bold while its key is pressed, so it's clear which key it's for.
         func row(_ title: LocalizedStringResource, _ key: ProfileKey<Int>,
-                 pressed: @escaping (NSEvent.ModifierFlags) -> Bool) -> SettingsNode {
+                 pressed: SettingsModifierKey) -> SettingsNode {
             .row(title, .popup(key, Self.extendedModifiers).titleBold(whilePressed: pressed))
         }
-        func both(_ flags: NSEvent.ModifierFlags) -> (NSEvent.ModifierFlags) -> Bool {
-            { $0.contains(flags) }
+        func both(_ flags: NSEvent.ModifierFlags) -> SettingsModifierKey {
+            .flags(flags)
         }
         return .section(LocalizedStringResource("Settings.Profiles.Keys.OtherModifiers",
                                                 defaultValue: "Other Modifiers",
@@ -130,7 +130,7 @@ final class ProfilesModifierKeysPage: SettingsPage {
                 .rightCommandKey, pressed: both([.command, .rightCommand])),
             row(LocalizedStringResource("Settings.Profiles.Keys.Function", defaultValue: "fn key:",
                                         comment: "Label for what the fn key acts as"),
-                .functionKey, pressed: { _ in (NSApp as? iTermApplication)?.it_functionPressed() ?? false }),
+                .functionKey, pressed: .function),
         ]).help(help)
     }
 
