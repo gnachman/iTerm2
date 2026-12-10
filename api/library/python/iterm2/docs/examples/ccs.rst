@@ -6,7 +6,7 @@ Custom Escape Sequence
 ======================
 
 This demonstrates handling a custom escape sequence to perform an action so that
-you can identify wihch session used the custom control sequence.
+you can identify which session used the custom control sequence.
 
 .. code-block:: python
 
