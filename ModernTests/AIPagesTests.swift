@@ -68,4 +68,32 @@ final class AIPagesTests: XCTestCase {
         form.refresh(in: context)
         XCTAssertTrue(editor.textView.isEditable)
     }
+
+    /// Turning the advanced setting that allows AI on or off while Settings is open updates the
+    /// page: the consent checkbox's state follows it, and the plugin is checked again (it says
+    /// it isn't allowed by an administrator when AI isn't allowed).
+    func testAllowingAIIsFollowedWhileShown() throws {
+        let name = NSNotification.Name(iTermAdvancedSettingsDidChange)
+        let source = try XCTUnwrap(SettingsStateRegistry.shared.source(for: AIGeneralPage.generativeAIAllowed))
+        XCTAssertTrue(source.changes.contains(name))
+
+        var allowed = true
+        var checks = 0
+        let status = AIPluginStatus(validatePlugin: { _ in checks += 1 }, isAllowed: { allowed })
+        status.startWatching()
+        defer { status.stopWatching() }
+        XCTAssertEqual(checks, 1)
+        // Another advanced setting changed: no need to check again.
+        NotificationCenter.default.post(name: name, object: nil)
+        XCTAssertEqual(checks, 1)
+        allowed = false
+        NotificationCenter.default.post(name: name, object: nil)
+        XCTAssertEqual(checks, 2)
+        // Once no page shows it, it doesn't follow the setting.
+        status.stopWatching()
+        allowed = true
+        NotificationCenter.default.post(name: name, object: nil)
+        XCTAssertEqual(checks, 2)
+        status.startWatching()
+    }
 }

@@ -116,10 +116,28 @@ final class AIPluginStatus {
     /// Pages showing the status.
     private var watchers = 0
     private var retry: DispatchWorkItem?
+    private let validatePlugin: (@escaping (String?) -> Void) -> Void
+    private let isAllowed: () -> Bool
+    /// Whether an administrator allowed generative AI when the plugin was last checked: the
+    /// check says the plugin isn't allowed when they haven't.
+    private var checkedWhileAllowed: Bool?
+    private var advancedSettingsObserver: NSObjectProtocol?
+
+    init(validatePlugin: @escaping (@escaping (String?) -> Void) -> Void = iTermAITermGatekeeper.validatePlugin,
+         isAllowed: @escaping () -> Bool = { iTermAdvancedSettingsModel.generativeAIAllowed() }) {
+        self.validatePlugin = validatePlugin
+        self.isAllowed = isAllowed
+    }
 
     func startWatching() {
         watchers += 1
         if watchers == 1 {
+            // The advanced setting can change while a page shows the status. It's posted on
+            // whatever thread changed it.
+            advancedSettingsObserver = NotificationCenter.default.addObserver(
+                forName: NSNotification.Name(iTermAdvancedSettingsDidChange), object: nil, queue: .main) { [weak self] _ in
+                    self?.advancedSettingsDidChange()
+                }
             validate()
         }
     }
@@ -129,7 +147,19 @@ final class AIPluginStatus {
         if watchers == 0 {
             retry?.cancel()
             retry = nil
+            if let advancedSettingsObserver {
+                NotificationCenter.default.removeObserver(advancedSettingsObserver)
+            }
+            advancedSettingsObserver = nil
         }
+    }
+
+    private func advancedSettingsDidChange() {
+        guard isAllowed() != checkedWhileAllowed else {
+            return
+        }
+        DLog("Generative AI is now \(isAllowed() ? "allowed" : "not allowed"); check the plugin again")
+        validate()
     }
 
     /// Checks again now (the ↻ button, or after installing).
@@ -138,8 +168,9 @@ final class AIPluginStatus {
         retry?.cancel()
         retry = nil
         checking = true
+        checkedWhileAllowed = isAllowed()
         NotificationCenter.default.post(name: Self.didChange, object: nil)
-        iTermAITermGatekeeper.validatePlugin { [weak self] problem in
+        validatePlugin { [weak self] problem in
             DispatchQueue.main.async {
                 self?.didValidate(problem: problem)
             }
@@ -439,7 +470,7 @@ final class AIGeneralPage: SettingsPage {
         let id = SettingsStateID("general.ai.generativeAIAllowed")
         SettingsStateRegistry.shared.register(SettingsStateSource(id: id, read: {
             iTermAdvancedSettingsModel.generativeAIAllowed()
-        }, changes: []))
+        }, changes: [NSNotification.Name(iTermAdvancedSettingsDidChange)]))
         return id
     }()
 
