@@ -16,11 +16,14 @@ final class iTermAdditionalHotKeyObjectValueTests: XCTestCase {
     private func makeShortcut(keyCode: UInt = 17,
                               modifiers: NSEvent.ModifierFlags = [.control, .option],
                               characters: String = "t") -> iTermShortcut {
-        return iTermShortcut(keyCode: keyCode,
-                             hasKeyCode: true,
-                             modifiers: modifiers,
-                             characters: characters,
-                             charactersIgnoringModifiers: characters)
+        guard let shortcut = iTermShortcut(keyCode: keyCode,
+                                           hasKeyCode: true,
+                                           modifiers: modifiers,
+                                           characters: characters,
+                                           charactersIgnoringModifiers: characters) else {
+            it_fatalError("The shortcut's initializer never returns nil")
+        }
+        return shortcut
     }
 
     /// The descriptor of a shortcut made for this call, so it can be equal to another shortcut's
@@ -39,7 +42,7 @@ final class iTermAdditionalHotKeyObjectValueTests: XCTestCase {
         descriptors: NSArray?
     ) throws -> iTermAdditionalHotKeyObjectValue {
         let selector = NSSelectorFromString("objectValueWithShortcut:inUseDescriptors:")
-        let result = (receiver as AnyObject).perform(selector, with: shortcut, with: descriptors)
+        let result = (receiver as AnyObject).perform?(selector, with: shortcut, with: descriptors)
         return try XCTUnwrap(result?.takeUnretainedValue() as? iTermAdditionalHotKeyObjectValue)
     }
 
