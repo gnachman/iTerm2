@@ -282,6 +282,20 @@ final class SettingsFormFieldTests: XCTestCase {
         withExtendedLifetime(page) {}
     }
 
+    /// The log filename completes the variables a session has when its log starts, as the
+    /// classic window's does.
+    func testLogFilenameCompletesVariables() throws {
+        let context = FakeSettingsConditionContext()
+        let page = ProfilesLogsPage()
+        let (window, form) = render(page, context)
+        defer { window.close() }
+        let field = try XCTUnwrap(form.control(for: SettingReference(ProfileKey<String>.logFilenameFormat)) as? NSTextField)
+        XCTAssertNotNil(field.delegate as? iTermFunctionCallTextFieldDelegate)
+        XCTAssertTrue(ProfilesLogsPage.logFilenameVariables.contains(iTermVariableKeySessionProfileName))
+        XCTAssertTrue(ProfilesLogsPage.logFilenameVariables.contains("iterm2.pid"))
+        withExtendedLifetime(page) {}
+    }
+
     func testDecimalFieldShowsLargeNumbersWithoutAnExponent() throws {
         let context = FakeSettingsConditionContext()
         context.values[idlePeriod] = 1234567.0

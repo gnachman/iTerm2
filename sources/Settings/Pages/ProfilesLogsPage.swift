@@ -16,7 +16,43 @@ final class ProfilesLogsPage: SettingsPage {
                                                comment: "Title of Profiles › Logs (session logging and archiving) in the Settings sidebar")
     static let scope = SettingReference.Scope.profile
 
+    /// Completion for the log filename. Text fields hold their delegates weakly.
+    private var fieldDelegates = [iTermFunctionCallTextFieldDelegate]()
+
     init() {}
+
+    /// The variables a log's filename can use: those a session has when its log starts, as the
+    /// classic window offers.
+    static let logFilenameVariables: [String] = [
+        iTermVariableKeySessionAutoLogID,
+        iTermVariableKeySessionBadge,
+        iTermVariableKeySessionColumns,
+        iTermVariableKeySessionCreationTimeString,
+        iTermVariableKeySessionID,
+        iTermVariableKeySessionProfileName,
+        iTermVariableKeySessionRows,
+        iTermVariableKeySessionTermID,
+    ] + [
+        iTermVariableKeyApplicationEffectiveTheme,
+        iTermVariableKeyApplicationLocalhostName,
+        iTermVariableKeyApplicationPID,
+        iTermVariableKeyApplicationBundlePath,
+        iTermVariableKeyApplicationWorkingSessionCount,
+        iTermVariableKeyApplicationWaitingSessionCount,
+    ].map { "\(iTermVariableKeyGlobalScopeName).\($0)" }
+
+    private func completeLogFilenameVariables(in view: NSView) {
+        guard let field = view as? NSTextField else {
+            return
+        }
+        let delegate = iTermFunctionCallTextFieldDelegate(pathSource: { prefix in
+                                                              Set(Self.logFilenameVariables.filter { $0.hasPrefix(prefix) })
+                                                          },
+                                                          passthrough: field.delegate,
+                                                          functionsOnly: false)
+        field.delegate = delegate
+        fieldDelegates.append(delegate)
+    }
 
     func define() -> [SettingsNode] {
         [logging, archiving]
@@ -72,7 +108,10 @@ final class ProfilesLogsPage: SettingsPage {
                          .textField(.logFilenameFormat,
                                     placeholder: LocalizedStringResource("Settings.Profiles.Session.LogFilenamePlaceholder",
                                                                          defaultValue: "Interpolated String",
-                                                                         comment: "Placeholder of the log filename, which can include variables"))),
+                                                                         comment: "Placeholder of the log filename, which can include variables"))
+                            .onBuild { [weak self] view, _ in
+                                self?.completeLogFilenameVariables(in: view)
+                            }),
                 ]),
         ])
     }
