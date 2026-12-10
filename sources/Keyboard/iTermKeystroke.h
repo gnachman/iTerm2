@@ -50,7 +50,7 @@ NS_ASSUME_NONNULL_BEGIN
 // (its portableSerialized), regardless of the character. Used to detect that a
 // keystroke would match were language-agnostic (physical key) matching enabled.
 // Returns NO if this keystroke has no virtual key code.
-- (BOOL)hasPhysicalKeyMatchInDictionary:(NSDictionary<NSString *, NSDictionary *> *)dict;
+- (BOOL)hasPhysicalKeyMatchInDictionary:(nullable NSDictionary<NSString *, NSDictionary *> *)dict;
 - (iTermKeystroke *)keystrokeWithoutVirtualKeyCode;
 
 // If `key` uses the three-part serialization written by older versions ("0xchar-0xmods-0xkeycode"),
