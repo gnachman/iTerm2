@@ -234,26 +234,54 @@ class iTermScreenshotRedactionManager: NSObject {
 
     private struct RectComputationContext {
         let overflow: Int64
-        let charWidth: Double
         let lineHeight: Double
         let width: Int32
-        let sideMargins: Double
         let firstLineInRange: Int64
         let lastLineInRange: Int64
         let imageHeight: Double
+        private weak var textView: PTYTextView?
 
         init?(textView: PTYTextView, lineRange: NSRange) {
             guard let dataSource = textView.dataSource else {
                 return nil
             }
             overflow = dataSource.totalScrollbackOverflow()
-            charWidth = textView.charWidth
             lineHeight = textView.lineHeight
             width = dataSource.width()
-            sideMargins = Double(iTermPreferences.sideMargins())
             firstLineInRange = Int64(lineRange.location)
             lastLineInRange = Int64(lineRange.location + lineRange.length - 1)
             imageHeight = Double(lineRange.length) * lineHeight
+            self.textView = textView
+        }
+
+        // Rects covering columns [leftColumn, rightColumn) of lines firstLine...lastLine. Usually
+        // one, but a row laid out at natural width can draw its columns elsewhere.
+        func rects(leftColumn: Int32,
+                   rightColumn: Int32,
+                   firstLine: Int64,
+                   lastLine: Int64,
+                   coordinateSystem: CoordinateSystem) -> [NSRect] {
+            guard let textView else {
+                return []
+            }
+            // An image is a screenshot, drawn offscreen. View coordinates are for the view as drawn.
+            let viewRects = textView.rectsCovering(columnsFrom: leftColumn,
+                                                   to: rightColumn,
+                                                   fromLine: firstLine,
+                                                   throughLine: lastLine,
+                                                   offscreen: coordinateSystem == .image).map { $0.rectValue }
+            switch coordinateSystem {
+            case .view:
+                return viewRects
+            case .image:
+                // The image's origin is at its bottom left, and its top is firstLineInRange.
+                let top = Double(firstLineInRange) * lineHeight
+                return viewRects.map { rect in
+                    var result = rect
+                    result.origin.y = imageHeight - (rect.minY - top) - rect.height
+                    return result
+                }
+            }
         }
     }
 
@@ -270,8 +298,9 @@ class iTermScreenshotRedactionManager: NSObject {
         func flushBoxSubs() {
             guard !boxSubsAccumulator.isEmpty else { return }
 
-            if let rect = computeRectForBoxGroup(boxSubsAccumulator, context: context, coordinateSystem: coordinateSystem) {
-                result.append([NSValue(rect: rect)])
+            let rects = computeRectsForBoxGroup(boxSubsAccumulator, context: context, coordinateSystem: coordinateSystem)
+            if !rects.isEmpty {
+                result.append(rects.map { NSValue(rect: $0) })
             }
             boxSubsAccumulator.removeAll()
         }
@@ -294,17 +323,17 @@ class iTermScreenshotRedactionManager: NSObject {
         return result
     }
 
-    /// Computes a single rect from a group of box-originated sub-selections.
-    private func computeRectForBoxGroup(
+    /// Computes the rects covering a group of box-originated sub-selections.
+    private func computeRectsForBoxGroup(
         _ subs: [iTermSubSelection],
         context: RectComputationContext,
         coordinateSystem: CoordinateSystem
-    ) -> NSRect? {
-        guard !subs.isEmpty else { return nil }
+    ) -> [NSRect] {
+        guard !subs.isEmpty else { return [] }
 
         let boxBounds = subs[0].boxColumnBounds
-        let leftColumn = Int(boxBounds.location)
-        let rightColumn = Int(boxBounds.location + boxBounds.length)
+        let leftColumn = boxBounds.location
+        let rightColumn = boxBounds.location + boxBounds.length
 
         var minY: Int64 = Int64.max
         var maxY: Int64 = Int64.min
@@ -322,25 +351,13 @@ class iTermScreenshotRedactionManager: NSObject {
             maxY = max(maxY, min(subEndY, context.lastLineInRange))
         }
 
-        guard minY <= maxY else { return nil }
+        guard minY <= maxY else { return [] }
 
-        let heightInLines = maxY - minY + 1
-
-        let yCoord: Double
-        switch coordinateSystem {
-        case .image:
-            let lineInImage = minY - context.firstLineInRange
-            yCoord = context.imageHeight - Double(lineInImage + heightInLines) * context.lineHeight
-        case .view:
-            yCoord = Double(minY) * context.lineHeight
-        }
-
-        return NSRect(
-            x: context.sideMargins + Double(leftColumn) * context.charWidth,
-            y: yCoord,
-            width: Double(rightColumn - leftColumn) * context.charWidth,
-            height: Double(heightInLines) * context.lineHeight
-        )
+        return context.rects(leftColumn: leftColumn,
+                                rightColumn: rightColumn,
+                                firstLine: minY,
+                                lastLine: maxY,
+                                coordinateSystem: coordinateSystem)
     }
 
     /// Computes rects for a single non-box sub-selection.
@@ -362,26 +379,11 @@ class iTermScreenshotRedactionManager: NSObject {
         let clampedEndY = min(endY, context.lastLineInRange)
 
         if sub.selectionMode == .kiTermSelectionModeBox {
-            let leftColumn = Int(sub.absRange.columnWindow.location)
-            let rightColumn = Int(VT100GridRangeMax(sub.absRange.columnWindow))
-            let heightInLines = clampedEndY - clampedStartY + 1
-
-            let yCoord: Double
-            switch coordinateSystem {
-            case .image:
-                let lineInImage = clampedStartY - context.firstLineInRange
-                yCoord = context.imageHeight - Double(lineInImage + heightInLines) * context.lineHeight
-            case .view:
-                yCoord = Double(clampedStartY) * context.lineHeight
-            }
-
-            let rect = NSRect(
-                x: context.sideMargins + Double(leftColumn) * context.charWidth,
-                y: yCoord,
-                width: Double(rightColumn - leftColumn) * context.charWidth,
-                height: Double(heightInLines) * context.lineHeight
-            )
-            return [rect]
+            return context.rects(leftColumn: sub.absRange.columnWindow.location,
+                                    rightColumn: VT100GridRangeMax(sub.absRange.columnWindow),
+                                    firstLine: clampedStartY,
+                                    lastLine: clampedEndY,
+                                    coordinateSystem: coordinateSystem)
         } else {
             // Character/line selection
             var rects: [NSRect] = []
@@ -407,22 +409,11 @@ class iTermScreenshotRedactionManager: NSObject {
                     continue
                 }
 
-                let yCoord: Double
-                switch coordinateSystem {
-                case .image:
-                    let lineInImage = line - context.firstLineInRange
-                    yCoord = context.imageHeight - Double(lineInImage + 1) * context.lineHeight
-                case .view:
-                    yCoord = Double(line) * context.lineHeight
-                }
-
-                let rect = NSRect(
-                    x: context.sideMargins + Double(startX) * context.charWidth,
-                    y: yCoord,
-                    width: Double(endX - startX) * context.charWidth,
-                    height: context.lineHeight
-                )
-                rects.append(rect)
+                rects.append(contentsOf: context.rects(leftColumn: startX,
+                                                       rightColumn: endX,
+                                                       firstLine: line,
+                                                       lastLine: line,
+                                                       coordinateSystem: coordinateSystem))
             }
 
             return rects

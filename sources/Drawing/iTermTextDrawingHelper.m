@@ -1618,7 +1618,9 @@ const CGFloat commandRegionOutlineThickness = 2.0;
     return merged;
 }
 
+// `columnGeometry` is where the line's columns are drawn, or nil if each is one cell wide.
 - (void)drawNoteRangesOnLine:(int)line
+              columnGeometry:(iTermColumnGeometry *)columnGeometry
                virtualOffset:(CGFloat)virtualOffset {
     if (![self canDrawLine:line]) {
         return;
@@ -1627,11 +1629,17 @@ const CGFloat commandRegionOutlineThickness = 2.0;
     if (noteRanges.count) {
         for (NSValue *value in noteRanges) {
             VT100GridRange range = [value gridRangeValue];
-            CGFloat x = range.location * _cellSize.width + [iTermPreferences sideMargins];
+            CGFloat x = [iTermColumnGeometry xForColumn:range.location
+                                               geometry:columnGeometry
+                                              cellWidth:_cellSize.width] + [iTermPreferences sideMargins];
             CGFloat y = line * _cellSize.height;
             [[NSColor yellowColor] set];
 
-            CGFloat maxX = MIN(_frame.size.width - [iTermPreferences sideMargins], range.length * _cellSize.width + x);
+            const CGFloat rangeWidth = [iTermColumnGeometry widthOfColumns:range.location
+                                                                     count:range.length
+                                                                  geometry:columnGeometry
+                                                                 cellWidth:_cellSize.width];
+            CGFloat maxX = MIN(_frame.size.width - [iTermPreferences sideMargins], rangeWidth + x);
             CGFloat w = maxX - x;
             iTermRectFill(NSMakeRect(x, y + _cellSize.height - 2, w, 1), virtualOffset);
         }
@@ -2144,6 +2152,7 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
                          virtualOffset:virtualOffset];
     if (sourceLineNumber == displayLineNumber) {
         [self drawNoteRangesOnLine:sourceLineNumber
+                    columnGeometry:columnGeometry
                      virtualOffset:virtualOffset];
     }
 
@@ -4418,6 +4427,26 @@ typedef NS_ENUM(NSInteger, iTermCursorPlacement) {
     }
     const iTermImmutableMetadata metadata = [self metadataOnLine:line];
     iTermBidiDisplayInfo *bidiInfo = metadata.rtlFound ? [self bidiInfoForLine:line] : nil;
+    return [self columnGeometryForCursorLine:theLine bidiInfo:bidiInfo metadata:metadata];
+}
+
+- (iTermColumnGeometry *)naturalWidthGeometryForDataSourceLineNumber:(int)line
+                                                               width:(int)width
+                                                       numberOfLines:(int)numberOfLines {
+    if (![iTermAdvancedSettingsModel naturalWidthComplexScripts] ||
+        line < 0 ||
+        line >= numberOfLines ||
+        width != _gridSize.width) {
+        return nil;
+    }
+    id<iTermTextDrawingHelperDelegate> delegate = self.delegate;
+    // The data source's rows are valid through the continuation cell at [width].
+    const screen_char_t *theLine = [delegate drawingHelperLineAtIndex:line];
+    if (!theLine) {
+        return nil;
+    }
+    const iTermImmutableMetadata metadata = [delegate drawingHelperMetadataOnLine:line];
+    iTermBidiDisplayInfo *bidiInfo = metadata.rtlFound ? [delegate drawingHelperBidiInfoForLine:line] : nil;
     return [self columnGeometryForCursorLine:theLine bidiInfo:bidiInfo metadata:metadata];
 }
 

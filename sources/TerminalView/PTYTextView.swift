@@ -1385,3 +1385,73 @@ extension PTYTextView {
         })
     }
 }
+
+extension PTYTextView {
+    // Rects in view coordinates covering columns [leftColumn, rightColumn) of lines
+    // firstLine...lastLine, which are data source line numbers. Each row can lay its columns out
+    // differently, so consecutive lines whose columns are drawn at the same place share a rect:
+    // ordinarily that's one rect for all of them.
+    @objc(rectsCoveringColumnsFrom:to:fromLine:throughLine:)
+    func rectsCovering(columnsFrom leftColumn: Int32,
+                       to rightColumn: Int32,
+                       fromLine firstLine: Int64,
+                       throughLine lastLine: Int64) -> [NSValue] {
+        return rectsCovering(columnsFrom: leftColumn,
+                             to: rightColumn,
+                             fromLine: firstLine,
+                             throughLine: lastLine,
+                             offscreen: false)
+    }
+
+    // Like rectsCovering(columnsFrom:to:fromLine:throughLine:). When `offscreen` is true, the
+    // columns are where an offscreen render such as a screenshot draws them, which has no sticky
+    // command line or marked text.
+    func rectsCovering(columnsFrom leftColumn: Int32,
+                       to rightColumn: Int32,
+                       fromLine firstLine: Int64,
+                       throughLine lastLine: Int64,
+                       offscreen: Bool) -> [NSValue] {
+        guard firstLine <= lastLine else {
+            return []
+        }
+        let sideMargins = CGFloat(iTermPreferences.sideMargins())
+        let cellWidth = charWidth
+        let lineHeight = self.lineHeight
+        func extent(_ line: Int64) -> (x: CGFloat, width: CGFloat) {
+            let geometry: ColumnGeometry?
+            if line < 0 || line > Int64(Int32.max) {
+                geometry = nil
+            } else if offscreen {
+                geometry = offscreenColumnGeometry(forLine: Int32(line))
+            } else {
+                geometry = columnGeometry(forLine: Int32(line))
+            }
+            return (sideMargins + ColumnGeometry.x(forColumn: leftColumn, geometry: geometry, cellWidth: cellWidth),
+                    ColumnGeometry.width(ofColumns: leftColumn,
+                                         count: rightColumn - leftColumn,
+                                         geometry: geometry,
+                                         cellWidth: cellWidth))
+        }
+        var rects: [NSValue] = []
+        var runStart = firstLine
+        var runExtent = extent(firstLine)
+        func flush(through line: Int64) {
+            rects.append(NSValue(rect: NSRect(x: runExtent.x,
+                                              y: CGFloat(runStart) * lineHeight,
+                                              width: runExtent.width,
+                                              height: CGFloat(line - runStart + 1) * lineHeight)))
+        }
+        var line = firstLine + 1
+        while line <= lastLine {
+            let lineExtent = extent(line)
+            if lineExtent != runExtent {
+                flush(through: line - 1)
+                runStart = line
+                runExtent = lineExtent
+            }
+            line += 1
+        }
+        flush(through: lastLine)
+        return rects
+    }
+}

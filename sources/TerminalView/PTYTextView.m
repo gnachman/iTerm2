@@ -4677,8 +4677,10 @@ placeholderLinesOfHiddenScreen:[self.dataSource kittyPlaceholderLinesOfHiddenScr
     for (PTYNoteViewController *note in _notes) {
         VT100GridCoordRange coordRange = [_dataSource coordRangeOfAnnotation:note.annotation];
         if (coordRange.end.y >= 0) {
-            [note setAnchor:NSMakePoint(coordRange.end.x * _charWidth + [iTermPreferences sideMargins],
-                                        (1 + coordRange.end.y) * _lineHeight)];
+            // The left edge of the column after the note, which follows a row laid out at
+            // natural width.
+            const NSRect endRect = [self rectForCoord:coordRange.end];
+            [note setAnchor:NSMakePoint(NSMinX(endRect), (1 + coordRange.end.y) * _lineHeight)];
         }
     }
 }
@@ -5190,10 +5192,16 @@ placeholderLinesOfHiddenScreen:[self.dataSource kittyPlaceholderLinesOfHiddenScr
     // drag from center of the image
     NSPoint dragPoint = [self convertPoint:[theEvent locationInWindow] fromView:nil];
 
-    VT100GridCoord coord = VT100GridCoordMake((dragPoint.x - [iTermPreferences sideMargins]) / _charWidth,
-                                              dragPoint.y / _lineHeight);
+    // The cell under the pointer. Its column follows a row laid out at natural width.
+    const int dragLine = dragPoint.y / _lineHeight;
+    VT100GridCoord coord = VT100GridCoordMake([iTermColumnGeometry columnForX:dragPoint.x - [iTermPreferences sideMargins]
+                                                                     geometry:[self columnGeometryForLine:dragLine]
+                                                                    cellWidth:_charWidth
+                                                         nextNeighborFraction:0],
+                                              dragLine);
     const screen_char_t* theLine = [_dataSource screenCharArrayForLine:coord.y].line;
     if (theLine &&
+        coord.x >= 0 &&
         coord.x < [_dataSource width] &&
         theLine[coord.x].image &&
         !theLine[coord.x].virtualPlaceholder &&
@@ -5206,8 +5214,7 @@ placeholderLinesOfHiddenScreen:[self.dataSource kittyPlaceholderLinesOfHiddenScr
                                                             coord.y - pos.y);
 
         // Compute the pixel coordinate of the image's top left point
-        NSPoint imageTopLeftPoint = NSMakePoint(imageCellOrigin.x * _charWidth + [iTermPreferences sideMargins],
-                                                imageCellOrigin.y * _lineHeight);
+        NSPoint imageTopLeftPoint = [self pointForCoord:imageCellOrigin];
 
         // Compute the distance from the click location to the image's origin
         NSPoint offset = NSMakePoint(dragPoint.x - imageTopLeftPoint.x,
@@ -6184,6 +6191,12 @@ extendResultsAcrossSoftBoundaries:(BOOL)extendResultsAcrossSoftBoundaries {
                                                numberOfLines:[_dataSource numberOfLines]];
 }
 
+- (iTermColumnGeometry *)offscreenColumnGeometryForLine:(int)line {
+    return [_drawingHelper naturalWidthGeometryForDataSourceLineNumber:line
+                                                                 width:[_dataSource width]
+                                                         numberOfLines:[_dataSource numberOfLines]];
+}
+
 - (NSRect)rectForCoord:(VT100GridCoord)coord {
     iTermColumnGeometry *geometry = [self columnGeometryForLine:coord.y];
     return NSMakeRect([iTermPreferences sideMargins] + [iTermColumnGeometry xForColumn:coord.x
@@ -6220,10 +6233,12 @@ extendResultsAcrossSoftBoundaries:(BOOL)extendResultsAcrossSoftBoundaries {
     NSPoint cursorCenter;
     if ([self hasMarkedText]) {
         cursorCenter = _drawingHelper.imeCursorLastPos;
+        cursorCenter.x += _charWidth / 2;
     } else {
-        cursorCenter = [self cursorFrame].origin;
+        // The cursor's cell can be narrower or wider than usual in a row laid out at natural width.
+        const NSRect frame = [self cursorFrame];
+        cursorCenter = NSMakePoint(NSMidX(frame), NSMinY(frame));
     }
-    cursorCenter.x += _charWidth / 2;
     cursorCenter.y += _lineHeight / 2;
     return cursorCenter;
 }

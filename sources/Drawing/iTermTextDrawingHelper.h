@@ -566,6 +566,13 @@ placeholderLinesOfHiddenScreen:(iTermKittyLineSet *)placeholderLinesOfHiddenScre
                                                      width:(int)width
                                              numberOfLines:(int)numberOfLines;
 
+// Like -naturalWidthGeometryForLineNumber:width:numberOfLines:, but for the data source's own line,
+// as an offscreen render such as a screenshot draws it: without the sticky command line or marked
+// text in place of it.
+- (iTermColumnGeometry *)naturalWidthGeometryForDataSourceLineNumber:(int)line
+                                                               width:(int)width
+                                                       numberOfLines:(int)numberOfLines;
+
 // Updates self.blinkingFound.
 - (void)drawTextViewContentInRect:(NSRect)rect
                          rectsPtr:(const NSRect *)rectArray

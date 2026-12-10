@@ -16962,7 +16962,6 @@ static NSUInteger PTYSessionMinimumTurdLength(PTYSessionTurdType turdType) {
         minX = hasWindow ? windowedRange.columnWindow.location : 0;
         maxX = hasWindow ? (windowedRange.columnWindow.location + windowedRange.columnWindow.length) : _screen.width;
     }
-    const int hmargin = [iTermPreferences sideMargins];
     const int vmargin = [iTermPreferences topBottomMargins];
     const int rows = visibleRange.end.y - visibleRange.start.y + 1;
     const VT100GridSize gridSize = VT100GridSizeMake(maxX - minX, rows);
@@ -16971,24 +16970,48 @@ static NSUInteger PTYSessionMinimumTurdLength(PTYSessionTurdType turdType) {
     const NSSize padding = iTermTextClipDrawing.padding;
     const NSSize imageSize = NSMakeSize(_screen.width * cellWidth + padding.width * 2,
                                         gridSize.height * cellHeight + padding.height * 2);
+    // Where the columns were drawn, including the side margin. A row laid out at natural width
+    // draws them elsewhere than one cell each.
+    __block NSRect extent = NSZeroRect;
     NSImage *image = [NSImage flippedImageOfSize:imageSize drawBlock:^{
         [NSGraphicsContext.currentContext saveGraphicsState];
         NSAffineTransform *transform = [NSAffineTransform transform];
         [transform translateXBy:padding.width yBy:padding.height];
         [transform concat];
-        [iTermTextClipDrawing drawClipWithDrawingHelper:_textview.drawingHelper
-                                        numHistoryLines:_screen.numberOfScrollbackLines
-                                                  range:visibleRange];
+        extent = [iTermTextClipDrawing drawClipWithDrawingHelper:_textview.drawingHelper
+                                                 numHistoryLines:_screen.numberOfScrollbackLines
+                                                           range:visibleRange
+                                                      leftColumn:minX
+                                                     rightColumn:maxX];
         [NSGraphicsContext.currentContext restoreGraphicsState];
     }];
-    const NSRect subrect = NSMakeRect(hmargin + minX * cellWidth,
+    if (NSWidth(extent) <= 0) {
+        extent = NSMakeRect([iTermPreferences sideMargins] + minX * cellWidth, 0, (maxX - minX) * cellWidth, 0);
+    }
+    const CGFloat left = NSMinX(extent);
+    const CGFloat right = NSMaxX(extent);
+    const NSRect subrect = NSMakeRect(left,
                                       0,
-                                      (maxX - minX) * cellWidth + padding.width * 2,
+                                      right - left + padding.width * 2,
                                       rows * cellHeight + padding.height * 2);
     NSImage *cropped = [image it_subimageWithRect:subrect];
+    // Where the view draws the match's first column, so the indicator sits over it. This can
+    // differ from where the clip drew it: the clip's lines are blanked outside the match, so a
+    // match starting partway into a word laid out at natural width is laid out on its own there.
+    CGFloat viewLeft = left;
+    NSArray<NSValue *> *viewRects = [_textview rectsCoveringColumnsFrom:minX
+                                                                     to:maxX
+                                                               fromLine:visibleRange.start.y
+                                                            throughLine:visibleRange.end.y];
+    if (viewRects.count > 0) {
+        viewLeft = CGFLOAT_MAX;
+        for (NSValue *value in viewRects) {
+            viewLeft = MIN(viewLeft, NSMinX(value.rectValue));
+        }
+    }
     // The rect in legacyView that matches `subrect`.
     NSRect sourceRect =
-    NSMakeRect(subrect.origin.x - padding.width,
+    NSMakeRect(viewLeft - padding.width,
                (visibleRange.start.y - visibleLines.location) * _textview.lineHeight + vmargin - padding.height,
                cropped.size.width,
                cropped.size.height);

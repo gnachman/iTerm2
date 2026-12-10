@@ -83,8 +83,8 @@ private class MouseAtVisualCellTextView: PTYTextView {
     @objc(mouseHandlerDidSingleClick:event:)
     func mouseHandlerDidSingleClick(_ handler: AnyObject?, event: NSEvent)
 
-    @objc(drawNoteRangesOnLine:virtualOffset:)
-    func drawNoteRanges(onLine line: Int32, virtualOffset: CGFloat)
+    @objc(drawNoteRangesOnLine:columnGeometry:virtualOffset:)
+    func drawNoteRanges(onLine line: Int32, columnGeometry: ColumnGeometry?, virtualOffset: CGFloat)
 }
 
 // Records what the text view sends to the shell. Only the one selector the
@@ -544,7 +544,7 @@ class BidiVisualCoordinateBugTests: XCTestCase {
 
     // MARK: - 10. Legacy renderer note underline (drawNoteRangesOnLine:)
 
-    // Bug: -[iTermTextDrawingHelper drawNoteRangesOnLine:virtualOffset:] draws
+    // Bug: -[iTermTextDrawingHelper drawNoteRangesOnLine:columnGeometry:virtualOffset:] draws
     // the yellow note underline at range.location * cellWidth, a LOGICAL
     // column, while the text it marks is drawn at its visual columns. A note on
     // «سلام» (logical 0..3, drawn at visual 16..19) should be underlined at
@@ -578,9 +578,9 @@ class BidiVisualCoordinateBugTests: XCTestCase {
                                    bitsPerPixel: 0)!
         NSGraphicsContext.saveGraphicsState()
         NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
-        let responded: Void? = (helper as AnyObject).drawNoteRanges?(onLine: 0, virtualOffset: 0)
+        let responded: Void? = (helper as AnyObject).drawNoteRanges?(onLine: 0, columnGeometry: nil, virtualOffset: 0)
         NSGraphicsContext.restoreGraphicsState()
-        XCTAssertNotNil(responded, "probe: iTermTextDrawingHelper implements drawNoteRangesOnLine:virtualOffset:")
+        XCTAssertNotNil(responded, "probe: iTermTextDrawingHelper implements drawNoteRangesOnLine:columnGeometry:virtualOffset:")
 
         // Collect the cells that hold any drawn (non-transparent) pixel.
         var drawnCells = Set<Int>()

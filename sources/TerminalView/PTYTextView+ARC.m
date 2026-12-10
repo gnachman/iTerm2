@@ -2260,7 +2260,6 @@ toggleAnimationOfImage:(id<iTermImageInfoReading>)imageInfo {
     NSMutableArray<NSValue *> *selectionRects = [NSMutableArray array];
     const long long overflow = [self.dataSource totalScrollbackOverflow];
     const NSRect visibleRect = [self visibleRect];
-    const double sideMargins = [iTermPreferences sideMargins];
 
     // Internal geometry: use raw allSubSelections. During an in-progress bidi
     // character drag the live range holds visual columns, which is what a pixel rect
@@ -2283,21 +2282,23 @@ toggleAnimationOfImage:(id<iTermImageInfoReading>)imageInfo {
 
         // Handle box selection vs character selection differently
         if (sub.selectionMode == kiTermSelectionModeBox) {
-            // Box selection: single rectangle
+            // Box selection: ordinarily a single rectangle, but a row laid out at natural width
+            // can draw its columns elsewhere.
             const int leftColumn = sub.absRange.columnWindow.location;
             const int rightColumn = VT100GridRangeMax(sub.absRange.columnWindow);
 
-            NSRect rect = NSMakeRect(sideMargins + leftColumn * self.charWidth,
-                                     startY * self.lineHeight,
-                                     (rightColumn - leftColumn) * self.charWidth,
-                                     (endY - startY + 1) * self.lineHeight);
-
-            // Intersect with visible rect
-            rect = NSIntersectionRect(rect, visibleRect);
-            if (!NSIsEmptyRect(rect)) {
-                // Convert to window coordinates
-                rect = [self convertRect:rect toView:nil];
-                [selectionRects addObject:[NSValue valueWithRect:rect]];
+            // Only the visible lines: each line's layout is looked up, which can mean shaping it.
+            for (NSValue *value in [self rectsCoveringColumnsFrom:leftColumn
+                                                               to:rightColumn
+                                                         fromLine:MAX(startY, firstVisibleLine)
+                                                      throughLine:MIN(endY, lastVisibleLine)]) {
+                // Intersect with visible rect
+                NSRect rect = NSIntersectionRect(value.rectValue, visibleRect);
+                if (!NSIsEmptyRect(rect)) {
+                    // Convert to window coordinates
+                    rect = [self convertRect:rect toView:nil];
+                    [selectionRects addObject:[NSValue valueWithRect:rect]];
+                }
             }
         } else {
             // Character/line selection: may span multiple lines with different start/end columns
@@ -2324,10 +2325,10 @@ toggleAnimationOfImage:(id<iTermImageInfoReading>)imageInfo {
                     continue;
                 }
 
-                NSRect rect = NSMakeRect(sideMargins + startX * self.charWidth,
-                                         line * self.lineHeight,
-                                         (endX - startX) * self.charWidth,
-                                         self.lineHeight);
+                NSRect rect = [[self rectsCoveringColumnsFrom:startX
+                                                           to:endX
+                                                     fromLine:line
+                                                  throughLine:line] firstObject].rectValue;
 
                 // Intersect with visible rect
                 rect = NSIntersectionRect(rect, visibleRect);
