@@ -182,6 +182,18 @@ final class NaturalWidthLegacyRenderTests: XCTestCase {
         XCTAssertLessThan(on.upperBound, off.upperBound - 2, "the word ends sooner at its natural width")
     }
 
+    // साकिनो's characters are one UTF-16 unit each, so zippy drawing gives it a cheap string, which
+    // takes a different path to Core Text. It's still drawn at its natural width.
+    func testWordInCheapStringIsDrawnNarrowerAtNaturalWidth() throws {
+        let text = "साकिनो"
+        guard let off = inkExtent(try render(text, naturalWidth: false)),
+              let on = inkExtent(try render(text, naturalWidth: true)) else {
+            return XCTFail("no ink")
+        }
+        XCTAssertEqual(on.lowerBound, off.lowerBound, accuracy: 1, "the word starts at its own cell either way")
+        XCTAssertLessThan(on.upperBound, off.upperBound - 2, "the word ends sooner at its natural width")
+    }
+
     // MARK: - Marked text
 
     // Draws the first row after `committed` has been received, through a drawing helper set up

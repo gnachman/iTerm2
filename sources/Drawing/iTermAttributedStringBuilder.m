@@ -14,6 +14,7 @@
 #import "iTermBackgroundColorRun.h"
 #import "iTermBoxDrawingBezierCurveFactory.h"
 #import "iTermCharacterSets.h"
+#import "iTermMalloc.h"
 #import "iTermExternalAttributeIndex.h"
 #import "iTermColorMap.h"
 #import "iTermCoreTextLineRenderingHelper.h"
@@ -567,6 +568,25 @@ preferSpeedToFullLigatureSupport:(BOOL)preferSpeedToFullLigatureSupport
     }];
 }
 
+// Whether a renderer draws this cheap string one glyph per cell without shaping it, which it does
+// when its font has a glyph for each character. The legacy renderer's
+// drawFastPathStringWithoutUnderlineOrStrikethrough and the GPU renderer's
+// iTermGlyphKeyEmitDecomposedFromCheap make the same test.
+static BOOL iTermCheapAttributedStringIsDrawnPerCell(iTermCheapAttributedString *cheapString) {
+    const NSUInteger length = cheapString.length;
+    if (length == 0) {
+        return YES;
+    }
+    NSFont *font = [NSFont castFrom:cheapString.attributes[NSFontAttributeName]];
+    if (!font) {
+        return NO;
+    }
+    CGGlyph *glyphs = iTermMalloc(sizeof(CGGlyph) * length);
+    const BOOL ok = CTFontGetGlyphsForCharacters((CTFontRef)font, cheapString.characters, glyphs, length);
+    free(glyphs);
+    return ok;
+}
+
 - (iTermColumnGeometry *)computeNaturalWidthGeometryForLine:(const screen_char_t *)line
                                                       width:(int)width
                                                complexRange:(NSRange)complexRange
@@ -596,9 +616,15 @@ preferSpeedToFullLigatureSupport:(BOOL)preferSpeedToFullLigatureSupport
     CTVectorDestroy(&positions);
     NSMutableArray<iTermCoreTextLineRenderingHelper *> *helpers = [NSMutableArray array];
     for (id<iTermAttributedString> string in strings) {
-        // Only ASCII gets a cheap string, so one never holds a complex-script word. Skip ASCII
-        // between the range's words without converting it.
-        NSAttributedString *attributedString = [NSAttributedString castFrom:string];
+        // With zippy drawing, a run of characters that are one UTF-16 unit each (साकिनो, say)
+        // gets a cheap string too. Both renderers draw a cheap string one glyph per cell if its
+        // font has all of its glyphs, and otherwise convert it and shape it with Core Text, so
+        // do the same here. Skipping the ones drawn per cell also skips ASCII without converting.
+        iTermCheapAttributedString *cheapString = [iTermCheapAttributedString castFrom:string];
+        if (cheapString && iTermCheapAttributedStringIsDrawnPerCell(cheapString)) {
+            continue;
+        }
+        NSAttributedString *attributedString = iTermAttributedStringAsNSAttributedString(string);
         if (attributedString.length == 0) {
             continue;
         }

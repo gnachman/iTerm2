@@ -143,6 +143,38 @@ static MutableScreenCharArray *Line(NSString *text) {
                                @"the word's spare room is its last column's");
 }
 
+// साकिनो's characters are one UTF-16 unit each, so zippy drawing gives it a cheap string. The
+// font has no Devanagari, so both renderers shape that string with Core Text, and the word must be
+// laid out too: क (column 5) is drawn where the font puts it.
+- (void)testWordInCheapStringIsLaidOut {
+    MutableScreenCharArray *msca = Line(@"ab साकिनो cd");
+    XCTAssertEqual(msca.length, 12, @"a, b, space, स, ा, क, ि, न, ो, space, c, d");
+    iTermColumnGeometry *geometry = [self geometryForLine:msca builder:[self builder]];
+    XCTAssertNotNil(geometry);
+    XCTAssertEqualWithAccuracy([geometry xForColumn:3], 3 * kCellWidth, 0.001);
+    XCTAssertNotEqualWithAccuracy([geometry xForColumn:5], 5 * kCellWidth, 0.01,
+                                  @"क is drawn where the font puts it");
+    XCTAssertEqualWithAccuracy([geometry xForColumn:9], 9 * kCellWidth, 0.001,
+                               @"the word's spare room is its last column's");
+}
+
+// With a font that has every glyph, the renderers draw a cheap string one glyph per cell without
+// shaping it, so its word stays on the grid.
+- (void)testCheapStringDrawnPerCellIsNotLaidOut {
+    NSFont *font = [NSFont fontWithName:@"Devanagari Sangam MN" size:12];
+    if (!font) {
+        XCTSkip(@"No Devanagari font");
+    }
+    MutableScreenCharArray *msca = Line(@"ab साकिनो cd");
+    iTermAttributedStringBuilder *builder = [self builder];
+    PTYFontInfo *fontInfo = [PTYFontInfo fontInfoWithFont:font];
+    [self configureBuilder:builder
+                 fontTable:[[iTermFontTable alloc] initWithAscii:fontInfo nonAscii:nil browserZoom:1]
+              blinkAllowed:NO
+      blinkingItemsVisible:YES];
+    XCTAssertNil([self geometryForLine:msca builder:builder]);
+}
+
 // With a cache, the same row content is laid out once: the second call returns the first result.
 - (void)testCachedGeometryIsReused {
     iTermAttributedStringBuilder *builder = [self builder];
