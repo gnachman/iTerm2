@@ -2683,8 +2683,27 @@ final class SettingsVerticalSeparator: NSView {
 }
 
 /// The Settings window, which handles some key equivalents itself before the main menu sees them.
-final class SettingsWindow: NSWindow {
+/// A panel, as the classic window is: Escape closes it, it leaves the terminal window main
+/// (so the Window menu and the current session stay the terminal's), and the hotkey window's
+/// check for panels keeps it from hiding when Settings becomes key.
+final class SettingsWindow: NSPanel {
     var keyEquivalentHandler: ((NSEvent) -> Bool)?
+
+    override init(contentRect: NSRect, styleMask style: NSWindow.StyleMask,
+                  backing backingStoreType: NSWindow.BackingStoreType, defer flag: Bool) {
+        super.init(contentRect: contentRect, styleMask: style, backing: backingStoreType, defer: flag)
+        // A panel made in code hides when iTerm2 isn't active; the classic one (from a nib's
+        // window) doesn't.
+        hidesOnDeactivate = false
+        // Comes to the Space you're on, rather than taking you to the one it was opened on.
+        collectionBehavior.insert(.moveToActiveSpace)
+    }
+
+    /// The hotkey window stays open while Settings or Edit Session is key, as with the classic
+    /// window (iTermHotKeyController asks).
+    @objc func autoHidesHotKeyWindow() -> Bool {
+        false
+    }
 
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         if keyEquivalentHandler?(event) == true {

@@ -45,6 +45,27 @@ final class SettingsWindowTests: XCTestCase {
         XCTAssertEqual(SettingsFormRenderer.withoutColon("Time: 5"), "Time: 5")
     }
 
+    /// The window behaves as the classic panel does: Escape closes it, it comes to the active
+    /// Space, it doesn't take main from the terminal window, it stays open when iTerm2 isn't
+    /// active, and it keeps the hotkey window open.
+    func testWindowBehavesAsTheClassicPanel() throws {
+        let controller = SettingsWindowController(tree: SettingsNavigation.tree, persistent: false)
+        let window = try XCTUnwrap(controller.window)
+        defer { window.close() }
+        XCTAssertTrue(window is NSPanel)
+        XCTAssertFalse(window.hidesOnDeactivate)
+        XCTAssertFalse(window.canBecomeMain)
+        XCTAssertTrue(window.collectionBehavior.contains(.moveToActiveSpace))
+        // iTermHotKeyController asks by this selector.
+        XCTAssertTrue(window.responds(to: NSSelectorFromString("autoHidesHotKeyWindow")))
+        XCTAssertEqual((window as? SettingsWindow)?.autoHidesHotKeyWindow(), false)
+        window.orderFront(nil)
+        XCTAssertTrue(window.isVisible)
+        // What Escape sends up the responder chain.
+        window.cancelOperation(nil)
+        XCTAssertFalse(window.isVisible)
+    }
+
     /// The title names a nonstandard defaults suite, as the classic window's does, and the
     /// window uses it.
     func testTitleNamesTheSuite() {
