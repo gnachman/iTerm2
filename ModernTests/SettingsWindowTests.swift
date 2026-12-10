@@ -83,6 +83,21 @@ final class SettingsWindowTests: XCTestCase {
         XCTAssertTrue(responder === name || ((responder as? NSText)?.delegate as AnyObject?) === name)
     }
 
+    /// Settings has the classic window's indicator of unsaved changes to settings loaded from a
+    /// custom folder; Edit Session doesn't, as in the classic window.
+    func testSettingsHasTheUnsavedSettingsIndicator() throws {
+        try XCTSkipUnless(SettingsWindowController.allowsTitlebarAccessories && UserDefaultsUnsavedController.allowed)
+        let settings = SettingsWindowController(tree: SettingsNavigation.tree, persistent: false)
+        defer { settings.close() }
+        let accessory = try XCTUnwrap(settings.unsavedSettingsAccessory)
+        XCTAssertTrue(settings.window?.titlebarAccessoryViewControllers.contains(accessory) ?? false)
+        let editSession = SettingsWindowController(tree: SettingsNavigation.editSessionTree, kind: .editSession,
+                                                   persistent: false)
+        defer { editSession.close() }
+        XCTAssertNil(editSession.unsavedSettingsAccessory)
+        XCTAssertFalse(editSession.window?.titlebarAccessoryViewControllers.contains { $0 is UserDefaultsUnsavedController } ?? true)
+    }
+
     /// The title names a nonstandard defaults suite, as the classic window's does, and the
     /// window uses it.
     func testTitleNamesTheSuite() {

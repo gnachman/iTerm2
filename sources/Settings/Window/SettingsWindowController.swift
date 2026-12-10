@@ -201,6 +201,7 @@ final class SettingsWindowController: NSWindowController {
 
         addNavigationToolbar()
         addDonateAccessory()
+        addUnsavedSettingsAccessory()
 
         sidebar.didSelect = { [weak self] place in
             self?.show(place)
@@ -571,6 +572,20 @@ final class SettingsWindowController: NSWindowController {
         let vc = DonateViewController(maxTextWidth: maxTextWidth)
         window.addTitlebarAccessoryViewController(vc)
         donateAccessory = vc
+    }
+
+    /// The indicator that settings loaded from a custom folder or URL have unsaved changes, with
+    /// a menu to save them, as in the classic window. Not in Edit Session, as there.
+    private(set) var unsavedSettingsAccessory: UserDefaultsUnsavedController?
+
+    private func addUnsavedSettingsAccessory() {
+        guard kind == .settings, Self.allowsTitlebarAccessories, UserDefaultsUnsavedController.allowed,
+              let window else {
+            return
+        }
+        let vc = UserDefaultsUnsavedController()
+        window.addTitlebarAccessoryViewController(vc)
+        unsavedSettingsAccessory = vc
     }
 
     /// The widest donate message that leaves the title bar's text untruncated. Unlike the classic
