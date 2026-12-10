@@ -13,6 +13,16 @@ final class GlobalSearchHiddenPeersTests: XCTestCase {
         return PTYSession(synthetic: false)!
     }
 
+    /// Makes a stand-in showing `live`. In the app both sessions of a stand-in pair have a view,
+    /// because the stand-in takes the live session's status bar and find driver from its view.
+    private func makeStandIn(for live: PTYSession) -> PTYSession {
+        live.view = SessionView(frame: .zero)
+        let standIn = PTYSession(synthetic: true)!
+        standIn.view = SessionView(frame: .zero)
+        standIn.live = live
+        return standIn
+    }
+
     private func makePort(leader: PTYSession, peer: PTYSession) -> PTYSessionPeerPort {
         return PTYSessionPeerPort(peers: ["ROOT": iTermPromise(value: leader),
                                           "P1": iTermPromise(value: peer)],
@@ -66,8 +76,7 @@ final class GlobalSearchHiddenPeersTests: XCTestCase {
     func testLiveSessionWithPeersIsSearchedInsteadOfStandIn() {
         let leader = makeSession()
         let hidden = makeSession()
-        let standIn = PTYSession(synthetic: true)!
-        standIn.live = leader
+        let standIn = makeStandIn(for: leader)
         let port = makePort(leader: leader, peer: hidden)
         withExtendedLifetime(port) {
             assertSameSessions(PTYSession.sessionsToSearchGlobally(inTabs: [standIn]),
@@ -78,8 +87,7 @@ final class GlobalSearchHiddenPeersTests: XCTestCase {
 
     func testStandInWithoutPeersIsSearched() {
         let live = makeSession()
-        let standIn = PTYSession(synthetic: true)!
-        standIn.live = live
+        let standIn = makeStandIn(for: live)
         assertSameSessions(PTYSession.sessionsToSearchGlobally(inTabs: [standIn]), [standIn])
         standIn.live = nil
     }

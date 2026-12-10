@@ -51,6 +51,8 @@ static const CGFloat iTermStatusBarViewControllerBottomMargin = 0;
     if (self) {
         _scope = scope;
         _layout = layout;
+        // No component is visible until the first layout pass chooses which ones fit.
+        _visibleContainerViews = @[];
         _autoRainbowController = [[iTermStatusBarAutoRainbowController alloc] initWithStyle:layout.advancedConfiguration.autoRainbowStyle];
         _autoRainbowController.delegate = self;
         [[NSNotificationCenter defaultCenter] addObserver:self

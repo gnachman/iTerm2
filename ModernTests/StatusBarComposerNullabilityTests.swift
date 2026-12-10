@@ -93,3 +93,19 @@ final class StatusBarComponentNullabilityTests: XCTestCase {
         XCTAssertNotNil(shouldFetch as Any)
     }
 }
+
+final class StatusBarViewControllerNullabilityTests: XCTestCase {
+    // Before the status bar's first layout no component is visible, and
+    // -visibleComponents says so with an empty array. Showing a filter asks
+    // for the visible components right after a stand-in takes a status bar
+    // that has not been laid out yet. Swift turns a nil array into an empty
+    // one, so the test reads the property through key-value coding, which
+    // passes nil through.
+    func testVisibleComponentsBeforeLayoutIsEmptyArray() throws {
+        let layout = iTermStatusBarLayout(components: [],
+                                          advancedConfiguration: iTermStatusBarAdvancedConfiguration())
+        let viewController = iTermStatusBarViewController(layout: layout, scope: iTermVariableScope())
+        let components = try XCTUnwrap(viewController.value(forKey: "visibleComponents") as? NSArray)
+        XCTAssertEqual(components.count, 0)
+    }
+}
