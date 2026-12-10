@@ -13467,7 +13467,11 @@ static CGFloat iTermDimmingAmount(PSMTabBarControl *tabView) {
     if (restoreWindowFrame) {
         [self.window setFrame:savedWindowFrame.rectValue display:YES];
     }
-    [[self window] makeFirstResponder:[[theTab activeSession] mainResponder]];
+    if (theTab == self.currentTab) {
+        // Don't take focus from the current tab, and don't make an invisible view the first
+        // responder. See -[PTYTab setActiveSession:updateActivityCounter:].
+        [[self window] makeFirstResponder:[[theTab activeSession] mainResponder]];
+    }
 }
 
 - (void)windowSetFrameTopLeftPoint:(NSPoint)point

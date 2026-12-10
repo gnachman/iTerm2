@@ -275,6 +275,10 @@ Improvements:
   standard system colors in place of lavender.
   In dark mode, the Learn More icon no longer
   has a white background.
+- Global Search now searches every session in a
+  workgroup. Before, where several sessions
+  share one pane, it searched only the one that
+  was showing.
 
 Bug Fixes:
 - If iTerm2 was updated while an older copy kept
@@ -1267,3 +1271,7 @@ Bug Fixes:
   the status bar’s Triggers Menu showed the wrong
   checkmarks for the triggers after it, and
   choosing one changed a different trigger.
+- Switching to another session in a workgroup
+  did nothing while the one showing was filtered
+  or in Instant Replay. Now the filter or replay
+  ends and the other session is shown.

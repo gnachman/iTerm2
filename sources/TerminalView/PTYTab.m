@@ -2773,6 +2773,11 @@ static void SetAgainstGrainDim(BOOL isVertical, NSSize *dest, CGFloat value) {
 
 - (void)showLiveSession:(PTYSession*)liveSession inPlaceOf:(PTYSession*)replaySession {
     PtyLog(@"PTYTab showLiveSession:%p", liveSession);
+    // Removing a screenshot stand-in's view from the window closes its Make Screenshot panel, which
+    // calls -exitScreenshotModeForSession: and so would reenter this method halfway through the
+    // swap. Leave screenshot mode first, and close the panel when the swap is done.
+    const BOOL wasInScreenshotMode = replaySession.inScreenshotMode;
+    replaySession.inScreenshotMode = NO;
     replaySession.active = NO;
     [liveSession willRetireSyntheticSession:replaySession];
     SessionView* oldView = [replaySession view];
@@ -2840,6 +2845,11 @@ static void SetAgainstGrainDim(BOOL isVertical, NSSize *dest, CGFloat value) {
     // -replaceActiveSessionWithSyntheticSession: ends with the same call, for the
     // same reason; entering and leaving a swap are symmetric. Issue 13072.
     [self updateTabTitle];
+
+    if (wasInScreenshotMode) {
+        // The stand-in has no live session now, so -exitScreenshotModeForSession: does nothing.
+        [iTermScreenshotPanel closePanelForSession:replaySession];
+    }
 }
 
 #pragma mark - Content Snapshot
@@ -6860,11 +6870,10 @@ typedef struct {
 // stand-in, which the window makes for its current tab and gives focus. Otherwise it is dropped.
 - (void)restoreFiltersOfAdoptedSessions:(NSArray<PTYSession *> *)adoptedSessions {
     for (PTYSession *session in adoptedSessions) {
-        NSString *filter = session.tmuxFilterToRestore;
+        NSString *filter = [session takeTmuxFilterToRestore];
         if (!filter) {
             continue;
         }
-        session.tmuxFilterToRestore = nil;
         if (session != activeSession_ || [realParentWindow_ currentTab] != self) {
             RLog(@"Not restoring the filter of %@: it is not the active session of the current tab", session);
             continue;
@@ -10254,10 +10263,10 @@ backgroundColor:(NSColor *)backgroundColor {
                     amongPeers:(PTYSessionPeerPort *)peerPort
                    moveToolbar:(BOOL)moveToolbar {
     RLog(@"sessionActivateSession: activate=%p moveToolbar=%d", sessionToActivate, moveToolbar);
+    [self endStandInForPeerInPort:peerPort beforeActivatingSession:sessionToActivate];
     for (PTYSession *visiblePeer in [self sessions]) {
         if (visiblePeer != sessionToActivate && [visiblePeer sessionBelongsToPeers:peerPort]) {
             DLog(@"found visiblePeer=%p to swap", visiblePeer);
-            // TODO: Ensure self.activeSession is buriable (not synthetic) - if it is synthetic we need to replace it with the live session before burial
             if (moveToolbar) {
                 [visiblePeer moveToolbarTo:sessionToActivate];
             }

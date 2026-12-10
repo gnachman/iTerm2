@@ -898,8 +898,9 @@ final class iTermWorkgroupInstance: NSObject {
         // in (visible when that tab is already frontmost); it deliberately does
         // NOT order the window front, activate the app, or change the selected
         // tab, so the auto-request doesn't yank the user's window/tab focus away
-        // from whatever they're doing.
-        session.revealAsPeerWithoutActivatingWindow()
+        // from whatever they're doing. For the same reason it doesn't switch
+        // while a filter, Instant Replay, or a screenshot is showing.
+        session.revealAsPeerAutomatically()
         return true
     }
 

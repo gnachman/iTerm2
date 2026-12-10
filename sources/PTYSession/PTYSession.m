@@ -18538,9 +18538,9 @@ static NSUInteger PTYSessionMinimumTurdLength(PTYSessionTurdType turdType) {
 // front, activate the app, disinter a buried session, or change the selected
 // tab. The swapped-in view becomes visible only if its tab is already the
 // foreground one; otherwise the switch is silent until the user visits that
-// tab. Used by the workgroup auto-request-review / auto-send-clippings paths,
-// which want the switcher to follow the active side within the shared pane
-// without yanking the user's window, tab, or app focus around.
+// tab. It does end a filter or other overlay showing in the pane. Use
+// -revealAsPeerAutomatically for a switch the user didn't ask for, as the
+// auto-request-review / auto-send-clippings paths do.
 - (void)revealAsPeerWithoutActivatingWindow {
     PTYSessionPeerPort *port = self.peerPort;
     NSString *portIdentifier = [port identifierForSession:self];
@@ -18574,6 +18574,7 @@ static NSUInteger PTYSessionMinimumTurdLength(PTYSessionTurdType turdType) {
         // activateIdentifier: restores the group's buried anchor
         // itself if the user buried its only in-tab member, so no
         // pre-call is needed here.
+        [self selectTabOfPeerStandInBeforeReveal];
         activatedViaPort = [port activateIdentifier:portIdentifier];
         if (!activatedViaPort) {
             DLog(@"Port refused to activate %@", portIdentifier);
@@ -26002,6 +26003,8 @@ resolveSymlinksInDirectory:(NSString *)directory
 
 // Called on the synthetic session.
 - (void)stopFiltering {
+    // Check now because ending the filter removes this session from its tab.
+    const BOOL shouldTakeFocus = [self.delegate sessionIsInSelectedTab:self];
     [self setFilterProgress:0];
     [self.liveSession removeContentSubscriber:_asyncFilter];
     [_asyncFilter cancel];
@@ -26011,7 +26014,9 @@ resolveSymlinksInDirectory:(NSString *)directory
         _statusBarViewController.temporaryRightComponent = nil;
     }
     [self.delegate session:self setFilter:nil];
-    [_textview.window makeFirstResponder:self.mainResponder];
+    if (shouldTakeFocus) {
+        [_textview.window makeFirstResponder:self.mainResponder];
+    }
 }
 
 - (void)stopFilteringLiveSessionQuietly {

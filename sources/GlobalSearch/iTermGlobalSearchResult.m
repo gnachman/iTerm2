@@ -21,7 +21,8 @@ static NSString *const stateKey = @"session guids with changed screens";
     NSMutableDictionary<NSString *, NSNumber *> *sessionGuidsWithChangedScreens = state[stateKey];
 
     [sessionGuidsWithChangedScreens enumerateKeysAndObjectsUsingBlock:^(NSString *key, NSNumber *obj, BOOL *stop) {
-        PTYSession *session = [[iTermController sharedInstance] sessionWithGUID:key];
+        // The session may be a workgroup peer that is no longer the selected one, so it isn't in a tab.
+        PTYSession *session = [[iTermController sharedInstance] anySessionWithGUID:key];
         if (session) {
             [session setShowAlternateScreen:obj.boolValue announce:announce];
         }

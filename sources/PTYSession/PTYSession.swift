@@ -117,6 +117,10 @@ class PTYSessionSwiftState: NSObject {
     /// The filter a tmux pane's session showed when a workgroup peer switch parked its pane. See
     /// -[PTYTab buryTmuxSessionShownByStandIn:].
     var tmuxFilterToRestore: String?
+    /// A reveal that should not put tmuxFilterToRestore back is being started.
+    var revealingWithoutTmuxFilter = false
+    /// What to do with tmuxFilterToRestore when the pane returns to a tab.
+    var tmuxFilterDisposition = TmuxFilterDisposition.restore
 
     // A remote review peer's input files are being written; a second Start (auto-request calls it
     // directly) must not launch twice.
