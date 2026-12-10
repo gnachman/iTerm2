@@ -17827,7 +17827,16 @@ static NSUInteger PTYSessionMinimumTurdLength(PTYSessionTurdType turdType) {
     return NO;
 }
 
+typedef struct {
+    NSRect windowFrame;
+    NSRect screenFrame;
+} PTYSessionWindowGeometry;
+
 - (VT100GridSize)windowSizeInCells {
+    return [self windowSizeInCellsUsingGeometry:NULL];
+}
+
+- (VT100GridSize)windowSizeInCellsUsingGeometry:(const PTYSessionWindowGeometry * _Nullable)geometry {
     if ([_delegate respondsToSelector:@selector(sessionMaximumFloatingGridSize:)]) {
         const NSSize floatingMaximum = [_delegate sessionMaximumFloatingGridSize:self];
         if (floatingMaximum.width > 0 && floatingMaximum.height > 0) {
@@ -17836,8 +17845,8 @@ static NSUInteger PTYSessionMinimumTurdLength(PTYSessionTurdType turdType) {
         }
     }
     VT100GridSize result;
-    const NSRect screenFrame = [self screenWindowScreenFrame];
-    const NSRect windowFrame = [self screenWindowFrame];
+    const NSRect screenFrame = geometry ? geometry->screenFrame : [self screenWindowScreenFrame];
+    const NSRect windowFrame = geometry ? geometry->windowFrame : [self screenWindowFrame];
     const NSSize cellSize = [self screenCellSize];
     {
         const CGFloat roomToGrow = screenFrame.size.height - windowFrame.size.height;
@@ -18203,9 +18212,21 @@ static NSUInteger PTYSessionMinimumTurdLength(PTYSessionTurdType turdType) {
     return [[[_delegate parentWindow] windowScreen] visibleFrame];
 }
 
+- (PTYSessionWindowGeometry)currentWindowGeometry {
+    const NSRect windowFrame = [self screenWindowFrame];
+    return (PTYSessionWindowGeometry){
+        .windowFrame = windowFrame,
+        .screenFrame = [self screenWindowScreenFrame],
+    };
+}
+
 - (NSRect)windowFrame {
-    NSRect frame = [self screenWindowFrame];
-    NSRect screenFrame = [self screenWindowScreenFrame];
+    return [self windowFrameUsingGeometry:[self currentWindowGeometry]];
+}
+
+- (NSRect)windowFrameUsingGeometry:(PTYSessionWindowGeometry)geometry {
+    const NSRect frame = geometry.windowFrame;
+    const NSRect screenFrame = geometry.screenFrame;
     NSSize size = frame.size;
     if ([_delegate sessionIsFloating:self]) {
         // CSI 14 t reports a float's own size: the pane is the window.
@@ -18218,14 +18239,18 @@ static NSUInteger PTYSessionMinimumTurdLength(PTYSessionTurdType turdType) {
 }
 
 - (VT100GridSize)theoreticalGridSize {
+    return [self theoreticalGridSizeUsingGeometry:[self currentWindowGeometry]];
+}
+
+- (VT100GridSize)theoreticalGridSizeUsingGeometry:(PTYSessionWindowGeometry)geometry {
     if ([_delegate sessionIsFloating:self]) {
         // CSI 19 t: the largest grid a float can have is the one that fills its tab.
-        return [self windowSizeInCells];
+        return [self windowSizeInCellsUsingGeometry:&geometry];
     }
     //  TODO: WTF do we do with panes here?
     VT100GridSize result;
-    NSRect screenFrame = [self screenWindowScreenFrame];
-    NSRect windowFrame = [self screenWindowFrame];
+    const NSRect screenFrame = geometry.screenFrame;
+    const NSRect windowFrame = geometry.windowFrame;
     NSSize cellSize = [self screenCellSize];
     // A zero or non-finite cell size (a session with no font metrics) makes
     // the growth NaN or infinite, and converting that to int is undefined.
@@ -21131,12 +21156,13 @@ static NSString *PTYSessionDECRQCRANoLabel(void) {
         _config.miniaturized = miniaturized;
         dirty = YES;
     }
-    const NSRect windowFrame = [self windowFrame];
+    const PTYSessionWindowGeometry geometry = [self currentWindowGeometry];
+    const NSRect globalWindowFrame = geometry.windowFrame;
+    const NSRect windowFrame = [self windowFrameUsingGeometry:geometry];
     if (!NSEqualRects(windowFrame, _config.windowFrame)) {
         _config.windowFrame = windowFrame;
         dirty = YES;
     }
-    const NSRect globalWindowFrame = [self screenWindowFrame];
     if (!NSEqualRects(globalWindowFrame, _config.globalWindowFrame)) {
         _config.globalWindowFrame = globalWindowFrame;
         dirty = YES;
@@ -21148,7 +21174,7 @@ static NSString *PTYSessionDECRQCRANoLabel(void) {
         _config.screenFrames = screenFrames;
         dirty = YES;
     }
-    const VT100GridSize theoreticalGridSize = [self theoreticalGridSize];
+    const VT100GridSize theoreticalGridSize = [self theoreticalGridSizeUsingGeometry:geometry];
     if (!VT100GridSizeEquals(theoreticalGridSize, _config.theoreticalGridSize)) {
         _config.theoreticalGridSize = theoreticalGridSize;
         dirty = YES;
