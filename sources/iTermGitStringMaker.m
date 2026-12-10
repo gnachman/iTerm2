@@ -15,7 +15,6 @@
 #import "iTerm2SharedARC-Swift.h"
 #import "iTermGitPoller.h"
 #import "iTermGitState.h"
-#import "iTermGitState+MainApp.h"
 #import "iTermVariableReference.h"
 #import "iTermVariableScope+Session.h"
 #import "iTermVariables.h"

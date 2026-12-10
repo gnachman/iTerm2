@@ -4619,8 +4619,7 @@
 		A6FCAF66250D4D6500B89EB0 /* iTermModifyOtherKeysMapper.m in Sources */ = {isa = PBXBuildFile; fileRef = A6FCAF64250D4D6500B89EB0 /* iTermModifyOtherKeysMapper.m */; };
 		A6FCB60A1C6714230019184E /* iTermFullScreenWindowManager.h in Headers */ = {isa = PBXBuildFile; fileRef = A6FCB6081C6714230019184E /* iTermFullScreenWindowManager.h */; };
 		A6FCB60E1C6714C70019184E /* iTermWeakReference.h in Headers */ = {isa = PBXBuildFile; fileRef = A6FCB60C1C6714C70019184E /* iTermWeakReference.h */; };
-		A6FD5F9325AC2ADC00006234 /* iTermGitState+MainApp.h in Headers */ = {isa = PBXBuildFile; fileRef = A6FD5F9125AC2ADC00006234 /* iTermGitState+MainApp.h */; };
-		A6FD5F9425AC2ADC00006234 /* iTermGitState+MainApp.m in Sources */ = {isa = PBXBuildFile; fileRef = A6FD5F9225AC2ADC00006234 /* iTermGitState+MainApp.m */; };
+		A046B36E373BC3D811A8001D /* iTermGitState+MainApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59616CFEE69ED82CE7D1F453 /* iTermGitState+MainApp.swift */; };
 		A6FD5F9D25AC2B9A00006234 /* iTermGitState.m in Sources */ = {isa = PBXBuildFile; fileRef = 5365207021433ED2003C58FD /* iTermGitState.m */; };
 		A6FD85301B767D6300EB9DCE /* Hamburger.png in Resources */ = {isa = PBXBuildFile; fileRef = A6FD852E1B767D6300EB9DCE /* Hamburger.png */; };
 		A6FD85311B767D6300EB9DCE /* Hamburger@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = A6FD852F1B767D6300EB9DCE /* Hamburger@2x.png */; };
@@ -8966,8 +8965,7 @@
 		A6FCB60C1C6714C70019184E /* iTermWeakReference.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = iTermWeakReference.h; sourceTree = "<group>"; };
 		A6FCB60D1C6714C70019184E /* iTermWeakReference.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = iTermWeakReference.m; sourceTree = "<group>"; };
 		A6FD5F7325AC296400006234 /* libgit2.a */ = {isa = PBXFileReference; lastKnownFileType = archive.ar; name = libgit2.a; path = ThirdParty/libgit2/lib/libgit2.a; sourceTree = "<group>"; };
-		A6FD5F9125AC2ADC00006234 /* iTermGitState+MainApp.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "iTermGitState+MainApp.h"; sourceTree = "<group>"; };
-		A6FD5F9225AC2ADC00006234 /* iTermGitState+MainApp.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = "iTermGitState+MainApp.m"; sourceTree = "<group>"; };
+		59616CFEE69ED82CE7D1F453 /* iTermGitState+MainApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "iTermGitState+MainApp.swift"; sourceTree = "<group>"; };
 		A6FD852E1B767D6300EB9DCE /* Hamburger.png */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; name = Hamburger.png; path = images/Hamburger.png; sourceTree = "<group>"; };
 		A6FD852F1B767D6300EB9DCE /* Hamburger@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; name = "Hamburger@2x.png"; path = "images/Hamburger@2x.png"; sourceTree = "<group>"; };
 		A6FD85321B768B7800EB9DCE /* BigArrow.png */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; name = BigArrow.png; path = images/BigArrow.png; sourceTree = "<group>"; };
@@ -12284,7 +12282,6 @@
 				537BFDCF2101AD9F0098C91F /* iTermCPUUtilization.h */,
 				5365207321433F00003C58FD /* iTermGitPollWorker.h */,
 				5365206F21433ED2003C58FD /* iTermGitState.h */,
-				A6FD5F9125AC2ADC00006234 /* iTermGitState+MainApp.h */,
 				A63935932103FD8B00A16D1C /* iTermMemoryUtilization.h */,
 				A65FF3BE20F18547008BD0AE /* iTermMiniSearchFieldViewController.h */,
 				A66F52A7210458CA00571168 /* iTermNetworkUtilization.h */,
@@ -12319,7 +12316,7 @@
 				537BFDD02101AD9F0098C91F /* iTermCPUUtilization.m */,
 				5365207421433F00003C58FD /* iTermGitPollWorker.m */,
 				5365207021433ED2003C58FD /* iTermGitState.m */,
-				A6FD5F9225AC2ADC00006234 /* iTermGitState+MainApp.m */,
+				59616CFEE69ED82CE7D1F453 /* iTermGitState+MainApp.swift */,
 				A63935942103FD8B00A16D1C /* iTermMemoryUtilization.m */,
 				A65FF3BF20F18547008BD0AE /* iTermMiniSearchFieldViewController.m */,
 				A66F52A8210458CA00571168 /* iTermNetworkUtilization.m */,
@@ -16718,7 +16715,6 @@
 				A62F8FD021D9A603008EA71C /* iTermTermkeyKeyMapper.h in Headers */,
 				759637C82593AFB500E278CC /* iTerm2SandboxedWorkerProtocol.h in Headers */,
 				A667193D1DCE36C3000CE608 /* iTermHotkeyPreferencesModel.h in Headers */,
-				A6FD5F9325AC2ADC00006234 /* iTermGitState+MainApp.h in Headers */,
 				A6E5110D24C1729E00D6552D /* iTermAttributedStringProxy.h in Headers */,
 				A62A78F32F9882BC007CAA0B /* iTermBackgroundColorRLETestHelper.h in Headers */,
 				A62A78F42F9882BC007CAA0B /* iTermMetalDriver.h in Headers */,
@@ -19872,7 +19868,7 @@
 				A6FFAE712CF123D10031FB21 /* CoreTextLineRenderingHelper.swift in Sources */,
 				A6B4140A211A5AEA00D28207 /* iTermStandardWindowButtonsView.m in Sources */,
 				A6CC498C2C08E03A003484B2 /* AttributedStringSaver.swift in Sources */,
-				A6FD5F9425AC2ADC00006234 /* iTermGitState+MainApp.m in Sources */,
+				A046B36E373BC3D811A8001D /* iTermGitState+MainApp.swift in Sources */,
 				A636C3B22288887600A83E2F /* iTermResourceLimitsHelper.c in Sources */,
 				A6D463E7240447AF005D073D /* iTermBackgroundColorView.m in Sources */,
 				A6069F3E2DF88C7E00EE6CC7 /* PerformanceCounter.swift in Sources */,

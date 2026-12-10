@@ -15,7 +15,7 @@
 #import "iTermController.h"
 #import "iTermGitPollWorker.h"
 #import "iTermGitPoller.h"
-#import "iTermGitState+MainApp.h"
+#import "iTermGitState.h"
 #import "iTermGitStringMaker.h"
 #import "iTermSlowOperationGateway.h"
 #import "iTermTextPopoverViewController.h"
