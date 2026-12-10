@@ -15,7 +15,7 @@ What follows is what is left.
 - `sources/Settings/Profiles/ITAddressBookMgr.m` 897 (the text being finished, which can be a command).
 - `sources/Settings/iTermRemotePreferences.m` 265 (the URL settings are loaded from).
 - `sources/Settings/iTermColorPresets.m` 116 (a preset's name and colors); line of 2026-12-08.
-- `sources/Settings/ProfilesGeneralPreferencesViewController.m` 557 (the URL of an icon).
+- `sources/Settings/ProfilesGeneralPreferencesViewController.m` 548 (the URL of an icon); line of 2026-12-10.
 
 **What happens:** `RLog` writes to an in-memory ring even when debug logging is off, and the last 10 MB of the ring is included in any debug log the user later creates and sends.
 
@@ -23,4 +23,4 @@ What follows is what is left.
 
 **Found:** 2026-12-03, by the reviewer of the day's fix that keeps directories, hosts and users out of the retrospective log; swept on 2026-12-04 and 2026-12-05.
 
-**Checked against the tree:** 2026-12-05, by reading every `RLog` call in `sources/`. On 2026-12-08, after the night's closing checks, the two `sources/Settings/` files changed since then were read again: `iTermColorPresets.m` (lines moved, sites unchanged) and `TriggerController.m` (the site is still at 1282). On 2026-12-09, after the new Settings window landed, the named files it changed were read again: the computed login command in `ITAddressBookMgr.m` is now redacted and was removed from the list, the `TriggerController.m` site moved to 1297, and the `iTermRemotePreferences.m` sites are unchanged. The new Settings window's own files were not swept.
+**Checked against the tree:** 2026-12-05, by reading every `RLog` call in `sources/`. On 2026-12-08, after the night's closing checks, the two `sources/Settings/` files changed since then were read again: `iTermColorPresets.m` (lines moved, sites unchanged) and `TriggerController.m` (the site is still at 1282). On 2026-12-09, after the new Settings window landed, the named files it changed were read again: the computed login command in `ITAddressBookMgr.m` is now redacted and was removed from the list, the `TriggerController.m` site moved to 1297, and the `iTermRemotePreferences.m` sites are unchanged. The new Settings window's own files were not swept. On 2026-12-10 the sites in the five files listed above were read again: all are still there, and only the one in `ProfilesGeneralPreferencesViewController.m` had moved.

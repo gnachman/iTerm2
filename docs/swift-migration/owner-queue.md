@@ -209,6 +209,26 @@ Things only the owner can do, noted on 2026-11-20 at his request.
 
 ## Needs a decision
 
+### Q38. Is code run once per refresh or per changed line a hot path? (2026-12-10)
+
+- **What is needed:** a line between hot (deferred until the end) and warm
+  (ported now, with performance measured before and after) for code that
+  runs once per screen refresh, or once per changed line of a refresh.
+- **Why:** three light units wait on it. `iTermMutableOrderedSet` holds the
+  search results; while a search is active, every refresh does one or two
+  binary searches in it for each changed line, and does almost nothing when
+  no search is active. `iTermCopyModeState` has a plain getter that is read
+  once per frame. `iTermRawKeyMapper` has a method returning an empty
+  dictionary that every refresh reads while raw key mode is on (the
+  refresh compares the keyboard settings with the last ones); the other
+  key mappers are read the same way. performance.md section 1 calls code run “per line, per
+  update” warm, and section 2 defers the per-frame parts of `PTYTextView`.
+- **Blocked until answered:** those three units, `iTermFindOnPageHelper`,
+  and the other key mappers (`iTermStandardKeyMapper`,
+  `iTermTermkeyKeyMapper`, the two `iTermModifyOtherKeysMapper` classes).
+- **Meanwhile:** `iTermMutableOrderedSet` is listed in hot-paths.md and was
+  not ported; the migration takes other units.
+
 ### Q37. Questions left by the day's bug fixes (2026-12-05)
 
 - **Added:** 2026-12-05, by the orchestrator's housekeeping after the day

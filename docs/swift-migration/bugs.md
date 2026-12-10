@@ -1397,6 +1397,41 @@ Fixed: `-[iTermTip attributedString]`, whose only caller is the tip window's Sha
   before accepting the light path.
 - **Found:** 2026-11-27, authoring `iTermKeyLabels`.
 
+## The classifier calls a category trivial although it uses its class's instance variable
+
+- **Where:** `tools/swift_migration/qualify_unit.py`, trivial condition T2
+  (no instance variable).
+- **What:** for a category the condition asks only whether the category
+  adds storage. `PTYTask(ProcessInfo)` prints trivial, but two of its
+  methods read and write `_haveBumpedProcessCache`, an instance variable
+  declared in `PTYTask+Private.h`. Swift cannot see an Objective-C
+  instance variable (objc-state.md section 1), so the port first needs a
+  preparation commit that makes it a property, and `PTYTask+Private.h`
+  made visible to Swift: more than the trivial path covers.
+- **Meanwhile:** before a trivial category unit is briefed, its file is
+  searched for instance variables of its class. `PTYTask(ProcessInfo)` was
+  passed over on 2026-12-10 for this reason; it is not parked.
+- **Found:** 2026-12-10, choosing the night's units.
+
+## The classifier checks only the first class of a file with several
+
+- **Where:** `tools/swift_migration/qualify_unit.py`, the conditions that
+  look for a class by its name (seen for light condition 3a, and its 2, 3f
+  and 6 lists).
+- **What:** `--classify` and `qualify_unit.py` given the first class of a
+  file answer for that class alone, although the unit is the whole file.
+  `sources/Popups/DirectoriesPopup.m` holds `DirectoriesPopupEntry` and
+  `DirectoriesPopupWindowController`: the first prints light with 3a PASS,
+  the second prints full, because it is the File's Owner of
+  `DirectoriesPopup.xib` and has outlets there. `tmp/classify.txt` lists
+  the unit as light.
+- **How to see it:** `qualify_unit.py DirectoriesPopupEntry` and
+  `qualify_unit.py DirectoriesPopupWindowController`.
+- **Meanwhile:** before a unit whose classify row names several classes is
+  briefed, `qualify_unit.py` is run for each of them, and the heaviest path
+  is the unit's.
+- **Found:** 2026-12-10, choosing the night's units.
+
 ## `whole_suite.sh` is stopped by the 300-second watchdog while it is still building
 
 - **Where:** `tools/run_tests.expect`'s no-output watchdog, as run by
@@ -1639,6 +1674,11 @@ Fixed: `-[iTermTip attributedString]`, whose only caller is the tip window's Sha
 - **Recurred 2026-12-03:** the same message, in the gate of the night's
   save panel fix (lane 3 last reset at b40b189b0); removing the directory
   and building again passed.
+- **Recurred 2026-12-09 and 2026-12-10:** both times in the first
+  `tools/build.sh` in the full-suite lane after the closing checks'
+  `x86_64` build there, which is probably what changes the module map; the
+  2026-12-02 and 2026-12-03 cases were not checked for that. Remove the
+  directory before building in that lane after an `x86_64` build.
 - **Found:** 2026-12-02, the gate of the night's fix for the kitty chain
   depth limit (that fix was later dropped in favor of master's).
 
@@ -2101,3 +2141,35 @@ Fixed on 2026-12-09 (unit `tsan-races-kitty-restoration-and-byte-count-tests`): 
 ## Thread sanitizer: a race inside `TokenExecutorByteCountTests`, noted 2026-12-09
 
 Fixed on 2026-12-09 (same unit): test code. A paused executor with no permits still runs `execute()` for queued tokens, executes none and reports zero bytes, which read the delegate's `onDidExecute` on the executor's queue while `runCoalescedGroup` set it on the main thread; the delegate's mutex now guards `onToken` and `onDidExecute`.
+
+## `compare_runtime_snapshots.sh` fails on the attribute order of a property moved to a Swift extension, noted 2026-12-10
+
+- **Where:** `ModernTests/RuntimeSnapshotComparison.swift`.
+- **What:** a category property of a class that stays in Objective-C is
+  compared by its raw attribute string. When its category becomes a Swift
+  extension, swiftc writes the same attributes in another order
+  (`TB,N,R` where clang wrote `TB,R,N`), so the comparison fails although
+  every decoded attribute it prints is the same. The different order is
+  already accepted for a class that itself moves to Swift.
+- **How to see it:** port a category with
+  `@property (nonatomic, readonly)` and compare the snapshots of its class.
+- **Meanwhile:** a comparison whose only DIFFERENCES are such lines, with
+  equal decoded attributes, is read by hand as passing. Such a change to
+  the tool needs its own `tool` commit.
+- **Found:** 2026-12-10, by the author of the `iTermRemoteGitStateObserver`
+  port (`age` of `iTermGitState` and `gitDirtyBoolValue` of `NSString`).
+
+## `compare_runtime_snapshots.sh` has no way to accept removed private helpers, noted 2026-12-10
+
+- **Where:** `tools/swift_migration/compare_runtime_snapshots.sh` and
+  [phase0.md](phase0.md) section 9.
+- **What:** [translation-rules.md](translation-rules.md) section 7 lets a
+  private Objective-C method become a `private` Swift method once the census
+  shows that nothing names its selector. The method then leaves the runtime
+  class, and the comparison exits 1. Nothing says how such a result is
+  accepted or recorded, so each port explains it in its commit message.
+- **Seen:** the port of `iTermStatusBarBaseLayoutAlgorithm` (four helpers)
+  and, before it, 8c0cd29ca (13 helpers).
+- **Possible fix:** an option that names the expected removals and fails on
+  any other difference.
+- **Found:** by the reviewer of the night of 2026-12-10.
