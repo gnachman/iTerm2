@@ -45,6 +45,18 @@ final class SettingsWindowTests: XCTestCase {
         XCTAssertEqual(SettingsFormRenderer.withoutColon("Time: 5"), "Time: 5")
     }
 
+    /// The title names a nonstandard defaults suite, as the classic window's does, and the
+    /// window uses it.
+    func testTitleNamesTheSuite() {
+        XCTAssertEqual(SettingsWindowController.settingsTitle(suiteName: nil), "Settings")
+        XCTAssertEqual(SettingsWindowController.settingsTitle(suiteName: ""), "Settings")
+        XCTAssertEqual(SettingsWindowController.settingsTitle(suiteName: "iterm2-alt5"), "Settings: iterm2-alt5")
+        let controller = SettingsWindowController(tree: SettingsNavigation.tree, persistent: false)
+        defer { controller.window?.close() }
+        XCTAssertEqual(controller.window?.title,
+                       SettingsWindowController.settingsTitle(suiteName: iTermUserDefaults.customSuiteName()))
+    }
+
     // MARK: - Renderer
 
     func testPointerPageRendersGroups() throws {

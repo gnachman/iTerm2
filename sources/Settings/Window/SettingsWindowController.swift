@@ -101,6 +101,19 @@ final class SettingsWindowController: NSWindowController {
     /// Session panel is.
     var didClose: (() -> Void)?
 
+    /// The Settings window's title, which names the defaults suite when it isn't the standard
+    /// one (as when run with `-suite`), as the classic window's does.
+    static func settingsTitle(suiteName: String?) -> String {
+        guard let suiteName, !suiteName.isEmpty else {
+            return String(localized: "Settings.Window.Title",
+                          defaultValue: "Settings",
+                          comment: "Title of the new Settings window")
+        }
+        return String(localized: "Settings.Window.TitleWithSuite",
+                      defaultValue: "Settings: \(suiteName)",
+                      comment: "Title of the Settings window when iTerm2 uses a settings suite other than the standard one; the parameter is the suite’s name")
+    }
+
     /// `search` finds settings; by default, in the tree's pages. Edit Session has no
     /// profile list: `edit(profileGuid:selectGeneral:)` says which profile it edits.
     init(tree: [SettingsCategory], kind: Kind = .settings, persistent: Bool = true,
@@ -137,9 +150,7 @@ final class SettingsWindowController: NSWindowController {
         window.autorecalculatesKeyViewLoop = true
         switch kind {
         case .settings:
-            window.title = String(localized: "Settings.Window.Title",
-                                  defaultValue: "Settings",
-                                  comment: "Title of the new Settings window")
+            window.title = Self.settingsTitle(suiteName: iTermUserDefaults.customSuiteName())
         case .editSession:
             // The classic Edit Session panel's title, and its translations.
             window.title = String(localized: "PreferencePanel.EditSessionWindowTitle",
