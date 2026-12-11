@@ -277,6 +277,18 @@ final class WorkgroupPeerSwapStandInTests: XCTestCase {
         XCTAssertFalse(fixture.terminal.inInstantReplay())
     }
 
+    /// The view is nullable. A live session without one has no find driver or status bar view to
+    /// give to its stand-in.
+    func testStandInForSessionWithoutAView() throws {
+        let live = try XCTUnwrap(PTYSession(synthetic: false))
+        let standIn = try XCTUnwrap(PTYSession(synthetic: true))
+        standIn.view = SessionView(frame: NSRect(x: 0, y: 0, width: 400, height: 300))
+        XCTAssertNil(live.view, "precondition")
+        standIn.live = live
+        XCTAssertTrue(standIn.live === live)
+        standIn.live = nil
+    }
+
     // MARK: - Stacked stand-ins
 
     /// Filters the leader, then makes a screenshot of the filtered session.

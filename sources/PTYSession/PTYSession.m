@@ -1658,7 +1658,10 @@ ITERM_WEAKLY_REFERENCEABLE
 }
 
 - (void)takeStatusBarViewControllerFrom:(PTYSession *)donorSession {
-    [_view takeFindDriverFrom:donorSession.view delegate:self];
+    SessionView *donorView = donorSession.view;
+    if (donorView) {
+        [_view takeFindDriverFrom:donorView delegate:self];
+    }
 
     _statusBarViewController.delegate = nil;
     [_statusBarViewController release];
@@ -1666,7 +1669,9 @@ ITERM_WEAKLY_REFERENCEABLE
     _statusBarViewController = donorSession->_statusBarViewController;
     _statusBarViewController.delegate = self;
 
-    [_view takeStatusBarViewFrom:donorSession.view];
+    if (donorView) {
+        [_view takeStatusBarViewFrom:donorView];
+    }
     donorSession->_statusBarViewController = nil;
 }
 
