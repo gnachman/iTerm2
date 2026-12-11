@@ -15,6 +15,7 @@
                 <outlet property="_pageIndicator3" destination="Y7m-qf-MNv" id="6Q0-gt-XMx"/>
                 <outlet property="_pageIndicator4" destination="1qs-yK-5FQ" id="mbh-U3-pmw"/>
                 <outlet property="_pageIndicator5" destination="3ch-CP-Rs5" id="vig-RT-kyk"/>
+                <outlet property="_pageIndicator6" destination="rTb-In-dc6" id="rTb-Ot-lt6"/>
                 <outlet property="_previousPageButton" destination="x6w-fs-8dH" id="mAZ-mO-pvT"/>
                 <outlet property="_textField1" destination="bGK-Us-rSz" id="LtO-se-QXT"/>
                 <outlet property="_textField2" destination="jYX-nH-O5u" id="T09-9Z-qSE"/>
@@ -70,7 +71,7 @@
                         </connections>
                     </button>
                     <button focusRingType="none" verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="LCh-T0-GyK">
-                        <rect key="frame" x="289" y="4" width="16" height="21"/>
+                        <rect key="frame" x="280" y="4" width="16" height="21"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="bevel" title="●" bezelStyle="rounded" alignment="center" refusesFirstResponder="YES" focusRingType="none" imageScaling="proportionallyDown" inset="2" id="IHu-13-I9y">
                             <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/>
@@ -81,7 +82,7 @@
                         </connections>
                     </button>
                     <button focusRingType="none" verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="GnW-FQ-AUA">
-                        <rect key="frame" x="307" y="4" width="16" height="21"/>
+                        <rect key="frame" x="298" y="4" width="16" height="21"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="bevel" title="●" bezelStyle="rounded" alignment="center" refusesFirstResponder="YES" focusRingType="none" imageScaling="proportionallyDown" inset="2" id="fum-rI-3gd">
                             <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/>
@@ -92,7 +93,7 @@
                         </connections>
                     </button>
                     <button focusRingType="none" verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="Y7m-qf-MNv">
-                        <rect key="frame" x="324" y="4" width="16" height="21"/>
+                        <rect key="frame" x="316" y="4" width="16" height="21"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="bevel" title="●" bezelStyle="rounded" alignment="center" refusesFirstResponder="YES" focusRingType="none" imageScaling="proportionallyDown" inset="2" id="N2h-T9-zrt">
                             <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/>
@@ -103,7 +104,7 @@
                         </connections>
                     </button>
                     <button focusRingType="none" verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="1qs-yK-5FQ">
-                        <rect key="frame" x="342" y="4" width="16" height="21"/>
+                        <rect key="frame" x="333" y="4" width="16" height="21"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="bevel" title="●" bezelStyle="rounded" alignment="center" refusesFirstResponder="YES" focusRingType="none" imageScaling="proportionallyDown" inset="2" id="7s1-aT-qfO">
                             <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/>
@@ -114,7 +115,7 @@
                         </connections>
                     </button>
                     <button focusRingType="none" verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="3ch-CP-Rs5">
-                        <rect key="frame" x="360" y="4" width="16" height="21"/>
+                        <rect key="frame" x="351" y="4" width="16" height="21"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="bevel" title="●" bezelStyle="rounded" alignment="center" refusesFirstResponder="YES" focusRingType="none" imageScaling="proportionallyDown" inset="2" id="a3u-gh-khi">
                             <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/>
@@ -122,6 +123,17 @@
                         </buttonCell>
                         <connections>
                             <action selector="pageIndicator:" target="-2" id="n5Y-H0-aqR"/>
+                        </connections>
+                    </button>
+                    <button focusRingType="none" verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="rTb-In-dc6">
+                        <rect key="frame" x="369" y="4" width="16" height="21"/>
+                        <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+                        <buttonCell key="cell" type="bevel" title="●" bezelStyle="rounded" alignment="center" refusesFirstResponder="YES" focusRingType="none" imageScaling="proportionallyDown" inset="2" id="rTb-Ce-ll6">
+                            <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/>
+                            <font key="font" metaFont="system"/>
+                        </buttonCell>
+                        <connections>
+                            <action selector="pageIndicator:" target="-2" id="rTb-Ac-tn6"/>
                         </connections>
                     </button>
                     <textField focusRingType="none" horizontalHuggingPriority="251" verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="57P-Xf-65n">

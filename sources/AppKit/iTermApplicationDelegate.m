@@ -2165,6 +2165,7 @@ static iTermKeyEventReplayer *gReplayer;
     [iTermSpacesRestorationNotice windowsDidFinishRestoring:[self restorableStateWindows]];
     [iTermChatTimerLaunch sessionsDidFinishRestoring];
     [[iTermAgentConversationResumeOffers shared] sessionsDidFinishRestoring];
+    [iTermLaunchExperienceController sessionsDidFinishRestoring];
 }
 
 - (void)dynamicToolsDidChange:(NSNotification *)notification {

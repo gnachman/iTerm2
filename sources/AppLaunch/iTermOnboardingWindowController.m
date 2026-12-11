@@ -144,6 +144,7 @@ static void iTermOpenWhatsNewURL(NSString *path, NSWindow *window) {
     IBOutlet NSButton *_pageIndicator3;
     IBOutlet NSButton *_pageIndicator4;
     IBOutlet NSButton *_pageIndicator5;
+    IBOutlet NSButton *_pageIndicator6;
 
     NSArray<NSView *> *_views;
     NSArray<NSView *> *_pageIndicators;
@@ -194,9 +195,9 @@ static void iTermOpenWhatsNewURL(NSString *path, NSWindow *window) {
     // or to add hyperlinks. None needed in 3.4, but maybe the next version will want them.
     // Also look at the commit history to see how it was done for 3.3.
 
-    _views = @[ [self wrap:_view1], [self wrap:_view2], [self wrap:_view3], [self wrap:_view4], [self wrap:_view5] ];
-    _pageIndicators = @[ _pageIndicator1, _pageIndicator2, _pageIndicator3, _pageIndicator4, _pageIndicator5 ];
-    _pageController.arrangedObjects = @[ @0, @1, @2, @3, @4 ];
+    _views = @[ [self wrap:_view1], [self wrap:_view2], [self wrap:_view3], [self wrap:_view4], [self wrap:_view5], [self wrap:[self richTabsPage]] ];
+    _pageIndicators = @[ _pageIndicator1, _pageIndicator2, _pageIndicator3, _pageIndicator4, _pageIndicator5, _pageIndicator6 ];
+    _pageController.arrangedObjects = @[ @0, @1, @2, @3, @4, @5 ];
     _pageController.transitionStyle = NSPageControllerTransitionStyleStackBook;
     _previousPageButton.alphaValue = 0;
     _nextPageButton.alphaValue = 0;
@@ -213,6 +214,16 @@ static void iTermOpenWhatsNewURL(NSString *path, NSWindow *window) {
 
 - (IBAction)nextPage:(id)sender {
     [_pageController navigateForward:nil];
+}
+
+// This page is made in code because it draws its tabs the way the tab bar does.
+- (NSView *)richTabsPage {
+    __weak __typeof(self) weakSelf = self;
+    return [[iTermRichTabsIntroView alloc] initWithTurnOnHandler:^{
+        [iTermRichTabsIntroWindowController presentOverWindow:weakSelf.window
+                                                  profileGUID:[iTermRichTabsIntroWindowController currentProfileGUID]
+                                                   completion:nil];
+    }];
 }
 
 - (NSView *)wrap:(NSView *)view {
