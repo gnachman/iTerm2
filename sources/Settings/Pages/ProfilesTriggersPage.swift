@@ -272,8 +272,47 @@ final class TriggersEditor: NSView, SettingsFormCustomView, SettingsFormFillingV
     override func viewWillMove(toWindow newWindow: NSWindow?) {
         if newWindow == nil {
             clearUndo(window?.undoManager)
+            (context as? PageContext)?.commitDeferredChanges()
+        }
+        NotificationCenter.default.removeObserver(self, name: NSText.didEndEditingNotification, object: nil)
+        NotificationCenter.default.removeObserver(self, name: NSWindow.didResignKeyNotification, object: nil)
+        if let newWindow {
+            NotificationCenter.default.addObserver(self, selector: #selector(textDidEndEditing(_:)),
+                                                   name: NSText.didEndEditingNotification, object: nil)
+            NotificationCenter.default.addObserver(self, selector: #selector(windowDidResignKey(_:)),
+                                                   name: NSWindow.didResignKeyNotification, object: newWindow)
         }
         super.viewWillMove(toWindow: newWindow)
+    }
+
+    /// Settings went to the background (to try a trigger in a terminal, say) with a field still
+    /// focused: sessions get what was typed now.
+    @objc private func windowDidResignKey(_ notification: Notification) {
+        DLog("Window resigned key; commit trigger edits")
+        (context as? PageContext)?.commitDeferredChanges()
+    }
+
+    /// The type of the event being handled. Replaceable for tests.
+    var currentEventType: () -> NSEvent.EventType? = { NSApp.currentEvent?.type }
+
+    /// Whether a change comes from typing in one of the panel's fields. Buttons and menus don't
+    /// take focus from a field, so the event says whether it was typed.
+    private var isTyping: Bool {
+        guard currentEventType() == .keyDown,
+              let editor = window?.firstResponder as? NSText, editor.isFieldEditor,
+              let client = editor.delegate as? NSView else {
+            return false
+        }
+        return client.isDescendant(of: self)
+    }
+
+    /// Typing in one of the panel's fields ended: sessions get what was typed.
+    @objc private func textDidEndEditing(_ notification: Notification) {
+        guard let editor = notification.object as? NSText,
+              let client = editor.delegate as? NSView, client.isDescendant(of: self) else {
+            return
+        }
+        (context as? PageContext)?.commitDeferredChanges()
     }
 
     override func viewDidMoveToWindow() {
@@ -298,7 +337,13 @@ final class TriggersEditor: NSView, SettingsFormCustomView, SettingsFormFillingV
         if setting == Self.edited[0] {
             lastStored = value as? NSArray
         }
-        context.set(value, for: setting)
+        if isTyping, let page = context as? PageContext {
+            // Saved now, but sessions get it every few seconds and when the edit ends, not on
+            // every keystroke.
+            page.setDeferringSideEffects(value, for: setting)
+        } else {
+            context.set(value, for: setting)
+        }
         guard let undoManager = window?.undoManager else {
             return
         }

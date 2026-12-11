@@ -378,7 +378,14 @@ final class ProfilesGeneralPage: SettingsPage {
                                                                  defaultValue: "Enter initial directory (interpolated string)",
                                                                  comment: "Placeholder in the empty initial directory field"))
                     .onBuild { [weak self] view, _ in
-                        self?.completeInterpolatedStrings(in: view, for: .session)
+                        self?.completeInterpolatedStrings(in: view, pathSource: Self.directoryPathSource)
+                    }
+                    // A new profile starts in the home folder, which counts as the default, as in
+                    // the classic window.
+                    .hasDefaultValue { context in
+                        let stored = context.storedValue(of: SettingReference(ProfileKey<String>.workingDirectory))
+                        return stored == nil || (stored as? String) == NSHomeDirectory() ||
+                            SettingsDefaultValues.isDefault(stored, for: KEY_WORKING_DIRECTORY, scope: .profile)
                     })
                 .visible(when: typeIs("Yes")),
             .button(LocalizedStringResource("Settings.Profiles.General.EditAdvancedDirectory",
@@ -455,11 +462,25 @@ final class ProfilesGeneralPage: SettingsPage {
         }
     }
 
+    /// The directory is evaluated before the session is fully set up, so these aren't known
+    /// yet, nor are user variables. As in the classic window.
+    static let directoryPathSource = iTermVariableHistory.pathSource(
+        for: .session,
+        excluding: [iTermVariableKeySessionTTY, iTermVariableKeySessionUsername,
+                    iTermVariableKeySessionHostname, iTermVariableKeySessionName,
+                    iTermVariableKeySessionJob, iTermVariableKeySessionProcessTitle,
+                    iTermVariableKeySessionPath, iTermVariableKeySessionJobPid],
+        allowUserVars: false)
+
     private func completeInterpolatedStrings(in view: NSView, for suggestions: iTermVariablesSuggestionContext) {
+        completeInterpolatedStrings(in: view, pathSource: iTermVariableHistory.pathSource(for: suggestions))
+    }
+
+    private func completeInterpolatedStrings(in view: NSView, pathSource: @escaping (String) -> Set<String>) {
         guard let field = view as? NSTextField else {
             return
         }
-        let delegate = iTermFunctionCallTextFieldDelegate(pathSource: iTermVariableHistory.pathSource(for: suggestions),
+        let delegate = iTermFunctionCallTextFieldDelegate(pathSource: pathSource,
                                                           passthrough: field.delegate,
                                                           functionsOnly: false)
         field.delegate = delegate

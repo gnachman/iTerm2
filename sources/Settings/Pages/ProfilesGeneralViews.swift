@@ -460,6 +460,9 @@ final class ProfileIconChooser: NSView, SettingsFormCustomView, iTermImageWellDe
         }
     }
 
+    /// What NSImage opens, as the classic window allows: PDF, too, which isn't public.image.
+    static var allowedContentTypes: [UTType] { NSImage.imageTypes.compactMap { UTType($0) } }
+
     private func openFilePicker() {
         guard let window else {
             return
@@ -468,7 +471,7 @@ final class ProfileIconChooser: NSView, SettingsFormCustomView, iTermImageWellDe
         panel.canChooseFiles = true
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = false
-        panel.allowedContentTypes = [.image]
+        panel.allowedContentTypes = Self.allowedContentTypes
         panel.beginSheetModal(for: window) { [weak self] response in
             guard let self, let context = self.context else {
                 return

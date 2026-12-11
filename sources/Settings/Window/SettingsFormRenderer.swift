@@ -251,15 +251,42 @@ extension SettingsFormItem {
               let stored = context.storedValue(of: setting) else {
             return true
         }
-        let defaultValue: Any? = switch setting.scope {
-        case .global: iTermPreferences.defaultObject(forKey: setting.name)
-        case .profile: iTermProfilePreferences.defaultObject(forKey: setting.name)
-        }
-        return Self.isEqual(stored, defaultValue)
+        return SettingsDefaultValues.isDefault(stored, for: setting.name, scope: setting.scope)
     }
 
     private static func isEqual(_ lhs: Any?, _ rhs: Any?) -> Bool {
         (lhs as? NSObject)?.isEqual(rhs) ?? (rhs == nil)
+    }
+}
+
+/// What counts as a setting's default for the non-default indicator, as the classic window
+/// decides it.
+enum SettingsDefaultValues {
+    /// What a new profile starts with (issue 11998): some settings it turns on are off in the
+    /// defaults table, and a new profile shouldn't look changed.
+    private static let newProfile: [String: Any] = {
+        guard let url = Bundle(for: iTermProfilePreferences.self).url(forResource: "DefaultBookmark", withExtension: "plist"),
+              let dictionary = NSDictionary(contentsOf: url) as? [String: Any] else {
+            DLog("No DefaultBookmark.plist")
+            return [:]
+        }
+        return dictionary
+    }()
+
+    static func defaultValue(for key: String, scope: SettingReference.Scope) -> Any? {
+        switch scope {
+        case .global:
+            iTermPreferences.defaultObject(forKey: key)
+        case .profile:
+            newProfile[key] ?? iTermProfilePreferences.defaultObject(forKey: key)
+        }
+    }
+
+    /// Numbers within a small epsilon are equal, or colors that should match wouldn't.
+    static func isDefault(_ value: Any?, for key: String, scope: SettingReference.Scope) -> Bool {
+        NSObject.object(defaultValue(for: key, scope: scope) as? NSObject,
+                        isNullablyEqualTo: value as? NSObject,
+                        epsilon: 0.001)
     }
 }
 
@@ -276,13 +303,10 @@ private final class SettingsDefaultsContext: SettingsNodeContext {
     var profileType: ProfileType? { base.profileType }
     var isEditingCurrentSession: Bool { base.isEditingCurrentSession }
     var isEditingTmuxSession: Bool { base.isEditingTmuxSession }
+    var readsDefaults: Bool { true }
 
     func value(of setting: SettingReference) -> Any? {
-        let name = base.storedSetting(setting).name
-        return switch setting.scope {
-        case .global: iTermPreferences.defaultObject(forKey: name)
-        case .profile: iTermProfilePreferences.defaultObject(forKey: name)
-        }
+        SettingsDefaultValues.defaultValue(for: base.storedSetting(setting).name, scope: setting.scope)
     }
 
     func storedValue(of setting: SettingReference) -> Any? {

@@ -63,6 +63,17 @@ final class ProfilesColorsPageTests: XCTestCase {
         well.onAction?()
     }
 
+    /// The HDR brightness sliders stop only at their tick marks, as the classic window's do:
+    /// whole numbers for the cursor, halves for text.
+    func testHDRBrightnessSlidersSnapToTicks() throws {
+        let controller = show(makeModel())
+        for (key, ticks) in [(ProfileKey<Double>.hdrCursorBrightness, 15), (.hdrTextBrightness, 30)] {
+            let slider = try XCTUnwrap(controller.form?.control(for: SettingReference(key)) as? NSSlider, key.name)
+            XCTAssertEqual(slider.numberOfTickMarks, ticks, key.name)
+            XCTAssertTrue(slider.allowsTickMarkValuesOnly, key.name)
+        }
+    }
+
     func testWellsShowAndStoreColors() throws {
         let model = makeModel([KEY_FOREGROUND_COLOR: red])
         let controller = show(model)

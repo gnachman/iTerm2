@@ -99,6 +99,24 @@ final class ProfilesTextPageTests: XCTestCase {
         XCTAssertFalse(picker.hasOptionsButton)
     }
 
+    /// Choosing a profile whose font has options (a stylistic set, contextual alternates) after
+    /// one without them shows the options, so changing the font doesn't lose them.
+    func testFontOptionsSurviveChoosingAnotherProfile() throws {
+        // A font that comes with macOS and has a stylistic set (19, selector 38), which Core Text
+        // keeps only for a font that has it.
+        let fontWithOptions = "EuphemiaUCAS 12 {\"featureSettings\":[{\"CTFeatureTypeIdentifier\":35,\"CTFeatureSelectorIdentifier\":38}]}"
+        let model = makeModel([KEY_ASCII_LIGATURES: false])
+        model.addBookmark([KEY_GUID: "withOptions", KEY_NAME: "With Options",
+                           KEY_ASCII_LIGATURES: true, KEY_NORMAL_FONT: fontWithOptions])
+        let controller = show(model)
+        let picker = try XCTUnwrap(try node(controller, "text.font") as? ProfileFontPicker)
+        XCTAssertFalse(picker.hasOptionsButton)
+        controller.select(profileGuid: "withOptions")
+        XCTAssertTrue(picker.hasOptionsButton)
+        let settings = picker.font?.fontDescriptor.fontAttributes[.featureSettings] as? [[String: Any]]
+        XCTAssertEqual(settings?.count, 1, "\(String(describing: picker.font?.stringValue))")
+    }
+
     /// Spacing is a slider shown as a percentage and stored as a fraction, from 50% to 200%.
     func testSpacing() throws {
         let model = makeModel([KEY_HORIZONTAL_SPACING: 1.25])

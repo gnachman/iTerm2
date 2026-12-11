@@ -264,6 +264,9 @@ static NSString *const INTERCHANGE_TOUCH_BAR_ITEMS = @"Touch Bar Items";
 
 - (void)presentEditActionSheet:(iTermEditKeyActionWindowController *)editActionWindowController {
     _rowIndex = _tableView.selectedRow;
+    if ([_delegate respondsToSelector:@selector(keyMappingWillBeginEditing:)]) {
+        [_delegate keyMappingWillBeginEditing:self];
+    }
     [self.view.window beginSheet:editActionWindowController.window completionHandler:^(NSModalResponse returnCode) {
         [self editActionWindowCompletionHandler:editActionWindowController];
     }];
@@ -280,6 +283,9 @@ static NSString *const INTERCHANGE_TOUCH_BAR_ITEMS = @"Touch Bar Items";
                                                        escaping:editActionWindowController.escaping
                                                       applyMode:editActionWindowController.applyMode]
                    isAddition:editActionWindowController.isNewMapping];
+    }
+    if ([_delegate respondsToSelector:@selector(keyMappingDidEndEditing:)]) {
+        [_delegate keyMappingDidEndEditing:self];
     }
     [editActionWindowController close];
     [_tableView reloadData];

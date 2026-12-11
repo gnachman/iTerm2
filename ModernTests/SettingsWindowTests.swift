@@ -98,6 +98,79 @@ final class SettingsWindowTests: XCTestCase {
         XCTAssertFalse(editSession.window?.titlebarAccessoryViewControllers.contains { $0 is UserDefaultsUnsavedController } ?? true)
     }
 
+    /// Configuring a status bar component (from a session's status bar) shows the profile's
+    /// status bar settings in the new window and opens the status bar editor at that component,
+    /// as the classic window did; with the status bar off, it only shows the settings.
+    func testConfiguringAStatusBarComponentOpensTheEditor() throws {
+        let model = SettingsTestPanel.makeProfileModel(values: [KEY_SHOW_STATUS_BAR: true])
+        let guid = SettingsTestPanel.profileGuid
+        let controller = SettingsWindowController(tree: SettingsNavigation.tree, persistent: false, profileModel: model)
+        defer {
+            controller.close()
+        }
+        var opened = [(String?, String?)]()
+        controller.beginStatusBarConfiguration = { context, component in
+            opened.append(((context as? PageContext)?.profileIdentifier, component))
+        }
+        controller.configureStatusBar(componentIdentifier: "com.iterm2.git", profileGuid: guid)
+        XCTAssertEqual(controller.selectedPlace?.identifier, ProfilesUIElementsPage.identifier)
+        XCTAssertEqual(opened.map(\.0), [guid])
+        XCTAssertEqual(opened.map(\.1), ["com.iterm2.git"])
+
+        let profile = try XCTUnwrap(model.bookmark(withGuid: guid))
+        iTermProfilePreferences.setObject(false, forKey: KEY_SHOW_STATUS_BAR, inProfile: profile, model: model)
+        controller.configureStatusBar(componentIdentifier: nil, profileGuid: guid)
+        XCTAssertEqual(opened.count, 1, "No editor for a status bar that's off")
+    }
+
+    /// A session whose profile was deleted doesn't open the editor on whichever profile is
+    /// chosen, which it would change.
+    func testConfiguringTheStatusBarOfADeletedProfileOpensNoEditor() throws {
+        let model = SettingsTestPanel.makeProfileModel(values: [KEY_SHOW_STATUS_BAR: true])
+        let controller = SettingsWindowController(tree: SettingsNavigation.tree, persistent: false, profileModel: model)
+        defer {
+            controller.close()
+        }
+        var opened = 0
+        controller.beginStatusBarConfiguration = { _, _ in
+            opened += 1
+        }
+        controller.configureStatusBar(componentIdentifier: nil, profileGuid: SettingsTestPanel.profileGuid)
+        XCTAssertEqual(opened, 1)
+        controller.configureStatusBar(componentIdentifier: "com.iterm2.git", profileGuid: "deleted")
+        XCTAssertEqual(opened, 1)
+    }
+
+    /// A sheet open in Settings is left alone: the page under it doesn't change and no editor
+    /// opens behind it, as in the classic window.
+    func testConfiguringTheStatusBarLeavesAnOpenSheetAlone() throws {
+        let model = SettingsTestPanel.makeProfileModel(values: [KEY_SHOW_STATUS_BAR: true])
+        let controller = SettingsWindowController(tree: SettingsNavigation.tree, persistent: false, profileModel: model)
+        defer {
+            controller.close()
+        }
+        var opened = 0
+        controller.beginStatusBarConfiguration = { _, _ in
+            opened += 1
+        }
+        let window = try XCTUnwrap(controller.window)
+        controller.select(identifierPath: ["profiles", ProfilesGeneralPage.identifier])
+        // A sheet attaches only to a window on screen.
+        window.setFrameOrigin(NSPoint(x: -10000, y: -10000))
+        window.orderBack(nil)
+        let sheet = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 200, height: 100),
+                             styleMask: [.titled], backing: .buffered, defer: false)
+        sheet.isReleasedWhenClosed = false
+        window.beginSheet(sheet)
+        defer {
+            window.endSheet(sheet)
+        }
+        XCTAssertNotNil(window.attachedSheet)
+        controller.configureStatusBar(componentIdentifier: nil, profileGuid: SettingsTestPanel.profileGuid)
+        XCTAssertEqual(opened, 0)
+        XCTAssertEqual(controller.selectedPlace?.identifier, ProfilesGeneralPage.identifier)
+    }
+
     /// The unsaved settings indicator lines up with the traffic lights, though this window's
     /// title bar is taller than the classic window's.
     func testUnsavedSettingsIndicatorIsCenteredOnTheWindowButtons() throws {

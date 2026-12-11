@@ -11,6 +11,15 @@
 import AppKit
 
 final class ProfilesColorsPage: SettingsPage {
+    /// The HDR brightness sliders stop only at multiples of `step`, as the classic window's do.
+    private static func snapToTicks(_ view: NSView, step: Double) {
+        guard let slider = view as? NSSlider else {
+            return
+        }
+        slider.numberOfTickMarks = Int(((slider.maxValue - slider.minValue) / step).rounded()) + 1
+        slider.allowsTickMarkValuesOnly = true
+    }
+
     static let identifier = "profiles.colors"
     static let title = LocalizedStringResource("Settings.Navigation.Profiles.Colors",
                                                defaultValue: "Colors",
@@ -136,6 +145,7 @@ final class ProfilesColorsPage: SettingsPage {
                                                  defaultValue: "Brightness:",
                                                  comment: "Label for a slider choosing how bright HDR text or the HDR cursor is"),
                          .slider(.hdrTextBrightness, range: 1.5...16)
+                            .onBuild { view, _ in Self.snapToTicks(view, step: 0.5) }
                             .sliderLabels(LocalizedStringResource("Settings.Profiles.Colors.SliderDimmer", defaultValue: "Dimmer", comment: "Left end of an HDR brightness slider"),
                                           LocalizedStringResource("Settings.Profiles.Colors.SliderBrighter", defaultValue: "Brighter", comment: "Right end of an HDR brightness slider"))
                             .appearanceVariants()
@@ -195,6 +205,7 @@ final class ProfilesColorsPage: SettingsPage {
                                                  defaultValue: "Brightness:",
                                                  comment: "Label for a slider choosing how bright HDR text or the HDR cursor is"),
                          .slider(.hdrCursorBrightness, range: 2...16)
+                            .onBuild { view, _ in Self.snapToTicks(view, step: 1) }
                             .sliderLabels(LocalizedStringResource("Settings.Profiles.Colors.SliderDimmer", defaultValue: "Dimmer", comment: "Left end of an HDR brightness slider"),
                                           LocalizedStringResource("Settings.Profiles.Colors.SliderBrighter", defaultValue: "Brighter", comment: "Right end of an HDR brightness slider"))
                             .appearanceVariants()

@@ -7,6 +7,7 @@
 
 import Carbon
 import XCTest
+import UniformTypeIdentifiers
 @testable import iTerm2SharedARC
 
 final class SettingsFormFieldTests: XCTestCase {
@@ -91,6 +92,75 @@ final class SettingsFormFieldTests: XCTestCase {
         form.refresh(in: context)
         let checkbox = try XCTUnwrap(form.control(for: blur))
         XCTAssertEqual(form.nonDefaultIndicator(for: checkbox)?.isHidden, true)
+    }
+
+    /// A new profile's settings count as defaults, as in the classic window: a new profile comes
+    /// from DefaultBookmark.plist, which turns on some settings that are off in the defaults
+    /// table (issue 11998). Numbers count as equal within a small epsilon.
+    func testNonDefaultIndicatorUsesTheNewProfileDefaults() throws {
+        let wasOn = iTermPreferences.bool(forKey: kPreferenceKeyIndicateNonDefaultValues)
+        iTermPreferences.setBool(true, forKey: kPreferenceKeyIndicateNonDefaultValues)
+        defer { iTermPreferences.setBool(wasOn, forKey: kPreferenceKeyIndicateNonDefaultValues) }
+        let visualBell = SettingReference(ProfileKey<Bool>.visualBell)
+        let context = FakeSettingsConditionContext()
+        context.values[visualBell] = true
+        let (window, form) = render(ProfilesTerminalPage(), context)
+        defer { window.close() }
+        let checkbox = try XCTUnwrap(form.control(for: visualBell))
+        XCTAssertTrue(form.nonDefaultIndicator(for: checkbox)?.isHidden ?? true, "On, as in a new profile")
+        context.values[visualBell] = false
+        form.refresh(in: context)
+        XCTAssertEqual(form.nonDefaultIndicator(for: checkbox)?.isHidden, false)
+
+        let transparency = SettingReference(ProfileKey<Double>.transparency)
+        let defaultTransparency = try XCTUnwrap(iTermProfilePreferences.defaultObject(forKey: transparency.name) as? Double)
+        context.values[transparency] = defaultTransparency + 0.0001
+        let (backgroundWindow, backgroundForm) = render(ProfilesBackgroundPage(), context)
+        defer { backgroundWindow.close() }
+        let slider = try XCTUnwrap(backgroundForm.control(for: transparency))
+        XCTAssertTrue(backgroundForm.nonDefaultIndicator(for: slider)?.isHidden ?? true)
+    }
+
+    /// A new profile's directory is the home folder, which counts as the default.
+    func testNonDefaultIndicatorTreatsTheHomeFolderAsTheDefaultDirectory() throws {
+        let wasOn = iTermPreferences.bool(forKey: kPreferenceKeyIndicateNonDefaultValues)
+        iTermPreferences.setBool(true, forKey: kPreferenceKeyIndicateNonDefaultValues)
+        defer { iTermPreferences.setBool(wasOn, forKey: kPreferenceKeyIndicateNonDefaultValues) }
+        let directory = SettingReference(ProfileKey<String>.workingDirectory)
+        let context = FakeSettingsConditionContext()
+        context.values[SettingReference(ProfileKey<String>.customDirectory)] = "Yes"
+        context.values[directory] = NSHomeDirectory()
+        let (window, form) = render(ProfilesGeneralPage(), context)
+        defer { window.close() }
+        let field = try XCTUnwrap(form.control(for: directory))
+        XCTAssertTrue(form.nonDefaultIndicator(for: field)?.isHidden ?? true)
+        context.values[directory] = "/tmp"
+        form.refresh(in: context)
+        XCTAssertEqual(form.nonDefaultIndicator(for: field)?.isHidden, false)
+    }
+
+    /// A custom profile icon can be any image NSImage opens, PDFs included, as in the classic
+    /// window. PDF isn't a kind of public.image, so it has to be listed.
+    func testProfileIconAcceptsPDFs() {
+        func allowed(_ type: UTType) -> Bool {
+            ProfileIconChooser.allowedContentTypes.contains { type.conforms(to: $0) }
+        }
+        XCTAssertTrue(allowed(.pdf))
+        XCTAssertTrue(allowed(.png))
+    }
+
+    /// The directory is evaluated before the session is fully set up, so completion leaves out
+    /// variables that aren't known yet, and user variables, as the classic field does.
+    func testDirectoryCompletionLeavesOutVariablesNotYetKnown() {
+        let excluded: Set<String> = [iTermVariableKeySessionTTY, iTermVariableKeySessionUsername,
+                                     iTermVariableKeySessionHostname, iTermVariableKeySessionName,
+                                     iTermVariableKeySessionJob, iTermVariableKeySessionProcessTitle,
+                                     iTermVariableKeySessionPath, iTermVariableKeySessionJobPid]
+        let everything = iTermVariableHistory.pathSource(for: .session)("")
+        XCTAssertFalse(everything.isDisjoint(with: excluded), "Some of these are offered elsewhere")
+        let offered = ProfilesGeneralPage.directoryPathSource("")
+        XCTAssertTrue(offered.isDisjoint(with: excluded), "\(offered.intersection(excluded))")
+        XCTAssertFalse(offered.contains { $0.hasPrefix("user.") })
     }
 
     /// A synthetic control shows the indicator when it shows something other than it would with

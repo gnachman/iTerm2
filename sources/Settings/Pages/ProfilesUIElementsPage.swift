@@ -201,10 +201,7 @@ final class ProfilesUIElementsPage: SettingsPage {
                         // Found by what the checkbox it refines does, as in the classic window.
                         .searchKeywords([Self.offscreenCommandLineToolTip]),
                 ]),
-            .label(LocalizedStringResource("Settings.Profiles.UIElements.ShellIntegrationRequired",
-                                           defaultValue: "Shell Integration required",
-                                           comment: "Note under settings that only work when shell integration is installed"))
-                .attachedToPreviousRow(),
+            ShellIntegrationRequiredNote.node(id: "uiElements.shellIntegrationRequired"),
         ])
     }
 }

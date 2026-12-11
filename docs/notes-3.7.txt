@@ -1,6 +1,12 @@
 Version TBD (unreleased; built off master)
 
 New Features:
+- A new Settings window. A sidebar lists every
+  page, search finds any setting, and the
+  profile being edited is chosen from a list
+  beside its pages. It’s on by default in betas.
+  Turn it on or off with “Use the new Settings
+  window?” in Settings > Advanced.
 - Quick Look on a web link can use the built-in
   browser, so sites you sign in to stay signed
   in. It can also open when you hover over a

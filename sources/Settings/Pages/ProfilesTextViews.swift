@@ -54,18 +54,19 @@ final class ProfileFontPicker: NSView, SettingsFormCustomView, FontPickerComposi
     }
 
     func refresh(in context: SettingsNodeContext, enabled: Bool) {
-        let font = ProfilesTextPage.font(fontSetting, in: context)
-        if let font, font.stringValue != picker.font?.stringValue {
-            picker.font = font
-        }
         // Only the slower drawing that ligatures use can draw alternates, so the button follows
-        // the ligatures checkbox as shown (off for a font that can't have them).
+        // the ligatures checkbox as shown (off for a font that can't have them). It comes first:
+        // without it the picker's font has no options, and the button starts from that font.
         let wantsOptions = (context.value(of: ligatures) as? Bool) == true &&
             ProfilesTextPage.allowsLigatures(fontSetting, in: context)
         if wantsOptions, !picker.hasOptionsButton {
             picker.addOptionsButton()
         } else if !wantsOptions, picker.hasOptionsButton {
             picker.removeOptionsButton()
+        }
+        let font = ProfilesTextPage.font(fontSetting, in: context)
+        if let font, font.stringValue != picker.font?.stringValue {
+            picker.font = font
         }
     }
 

@@ -9,6 +9,21 @@ import XCTest
 @testable import iTerm2SharedARC
 
 final class AIModelSettingsTests: XCTestCase {
+    /// When the default manual model is deleted, the next one that can be a default takes its
+    /// place: an auto-discover entry can't, so it's passed over, and with none left the vendor's
+    /// recommended model is used (nil here).
+    func testReplacementForADeletedDefaultSkipsAutoDiscoverEntries() {
+        let plain: NSDictionary = [kAIManualModelNameKey: "plain"]
+        let other: NSDictionary = [kAIManualModelNameKey: "other"]
+        let discover: NSDictionary = [kAIManualModelNameKey: "discover", kAIManualModelDynamicModelsKey: true]
+        // After deleting row 1 of [plain, deleted, discover, other]: next is discover, then other.
+        XCTAssertEqual(ManualAIModelsCoordinator.replacementDefault(at: 1, in: [plain, discover, other]), other)
+        // Nothing usable after it: the one before.
+        XCTAssertEqual(ManualAIModelsCoordinator.replacementDefault(at: 1, in: [plain, discover]), plain)
+        XCTAssertNil(ManualAIModelsCoordinator.replacementDefault(at: 0, in: [discover]))
+        XCTAssertNil(ManualAIModelsCoordinator.replacementDefault(at: 0, in: []))
+    }
+
     /// Menu identifiers name a built-in vendor or a manual model, and read back as one.
     func testIdentifiersRoundTrip() {
         let provider = AIModelSettings.identifier(forProvider: .anthropic)

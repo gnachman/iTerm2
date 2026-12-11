@@ -74,7 +74,63 @@ final class GeneralPagesTests: XCTestCase {
         form.refresh(in: context)
         XCTAssertEqual(checkbox.state, .on)
         XCTAssertFalse(popup.isEnabled, "Tabs go in the attaching window")
+        XCTAssertEqual(popup.selectedTag(), 0, "The choice that comes back when the checkbox is turned off")
+    }
+
+    /// Turning “tabs in the attaching window” on and off again brings back the menu's choice, as
+    /// in the classic window, rather than always tabs in a new window.
+    func testTmuxCheckboxRestoresTheMenusChoice() throws {
+        let context = FakeSettingsConditionContext()
+        let openIn = SettingReference(GlobalKey<Int>.openTmuxWindowsIn)
+        context.values[openIn] = 0
+        let form = SettingsFormRenderer(context: context).render(GeneralTmuxPage().define())
+        form.refresh(in: context)
+        let checkbox = try XCTUnwrap(form.control(forNodeIdentifier: "general.tmux.tabsInAttachingWindow") as? NSButton)
+        let popup = try XCTUnwrap(form.control(forNodeIdentifier: "general.tmux.unrecognizedWindows") as? NSPopUpButton)
+        checkbox.performClick(nil)
+        XCTAssertEqual(context.values[openIn] as? Int, 2)
+        form.refresh(in: context)
+        XCTAssertEqual(popup.selectedTag(), 0, "The menu keeps showing the choice that comes back")
+        checkbox.performClick(nil)
+        XCTAssertEqual(context.values[openIn] as? Int, 0)
+    }
+
+    /// The menu shows it's changed when its choice isn't the default, Windows.
+    func testTmuxMenuIndicatesAChangedChoice() throws {
+        let wasOn = iTermPreferences.bool(forKey: kPreferenceKeyIndicateNonDefaultValues)
+        iTermPreferences.setBool(true, forKey: kPreferenceKeyIndicateNonDefaultValues)
+        defer { iTermPreferences.setBool(wasOn, forKey: kPreferenceKeyIndicateNonDefaultValues) }
+        let context = FakeSettingsConditionContext()
+        let openIn = SettingReference(GlobalKey<Int>.openTmuxWindowsIn)
+        context.values[openIn] = 1
+        let form = SettingsFormRenderer(context: context).render(GeneralTmuxPage().define())
+        form.refresh(in: context)
+        let popup = try XCTUnwrap(form.control(forNodeIdentifier: "general.tmux.unrecognizedWindows") as? NSPopUpButton)
+        XCTAssertEqual(form.nonDefaultIndicator(for: popup)?.isHidden, false)
+        context.values[openIn] = 0
+        form.refresh(in: context)
+        XCTAssertEqual(form.nonDefaultIndicator(for: popup)?.isHidden ?? true, true)
+    }
+
+    /// The menu's choice comes back after the checkbox is turned on elsewhere (another window, a
+    /// script), though the page also asks the menu what it shows with every setting at its
+    /// default, for the indicator of changed settings.
+    func testTmuxCheckboxRestoresTheChoiceNotTheDefault() throws {
+        let wasOn = iTermPreferences.bool(forKey: kPreferenceKeyIndicateNonDefaultValues)
+        iTermPreferences.setBool(true, forKey: kPreferenceKeyIndicateNonDefaultValues)
+        defer { iTermPreferences.setBool(wasOn, forKey: kPreferenceKeyIndicateNonDefaultValues) }
+        let context = FakeSettingsConditionContext()
+        let openIn = SettingReference(GlobalKey<Int>.openTmuxWindowsIn)
+        context.values[openIn] = 1
+        let form = SettingsFormRenderer(context: context).render(GeneralTmuxPage().define())
+        form.refresh(in: context)
+        let checkbox = try XCTUnwrap(form.control(forNodeIdentifier: "general.tmux.tabsInAttachingWindow") as? NSButton)
+        let popup = try XCTUnwrap(form.control(forNodeIdentifier: "general.tmux.unrecognizedWindows") as? NSPopUpButton)
+        context.values[openIn] = 2
+        form.refresh(in: context)
         XCTAssertEqual(popup.selectedTag(), 1)
+        checkbox.performClick(nil)
+        XCTAssertEqual(context.values[openIn] as? Int, 1)
     }
 
     /// Window placement is a radio group showing the stored choice and storing the one chosen.
@@ -192,6 +248,21 @@ final class GeneralPagesTests: XCTestCase {
         XCTAssertTrue(checkbox.isEnabled)
         let folder = try XCTUnwrap(form.control(forNodeIdentifier: "general.magic.customScriptsFolder") as? SettingsFolderField)
         XCTAssertNotNil(folder.isValidShown, "The folder in use is checked")
+    }
+
+    /// The permission lists can be changed with the Python API off, so a grant can be revoked
+    /// without turning the API on (which would make it usable again), as in the classic window.
+    func testPermissionsAreUsableWithTheAPIOff() throws {
+        let context = FakeSettingsConditionContext()
+        context.values[SettingReference(GlobalKey<Bool>.enableAPIServer)] = false
+        let form = SettingsFormRenderer(context: context).render(GeneralScriptingPage().define())
+        form.refresh(in: context)
+        let permissions = try XCTUnwrap(form.control(forNodeIdentifier: "general.integrations.permissions") as? ScriptingPermissionsView)
+        XCTAssertEqual(permissions.alphaValue, 1)
+        // Laid out without a window, it has no size of its own.
+        permissions.frame = NSRect(x: 0, y: 0, width: 400, height: 300)
+        let middle = NSPoint(x: permissions.frame.midX, y: permissions.frame.midY)
+        XCTAssertNotNil(permissions.hitTest(middle), "It takes clicks")
     }
 
     /// Saving to the custom folder is offered only for a folder that can be saved to, and the

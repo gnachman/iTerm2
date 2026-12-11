@@ -136,8 +136,8 @@ final class ManualAIModelsCoordinator: NSObject, iTermManualAIModelsPanelDelegat
         }
         if deletingDefault {
             // The next model becomes the default, or the vendor's recommended one with none.
-            if nextIndex >= 0, nextIndex < panel.configurations.count {
-                settings.selectAsDefault(configuration: configuration(at: nextIndex, of: panel))
+            if let replacement = Self.replacementDefault(at: row, in: rows(panel)) {
+                settings.selectAsDefault(configuration: replacement)
             } else {
                 settings.selectAsDefault(provider: storedVendor)
             }
@@ -146,6 +146,18 @@ final class ManualAIModelsCoordinator: NSObject, iTermManualAIModelsPanelDelegat
         }
         updateDesignations(of: panel)
         panel.reloadSelecting(nextIndex)
+    }
+
+    /// What becomes the default when the one at `row` is deleted from before `configurations`:
+    /// the next entry that can be a default (an auto-discover entry can't), else the nearest one
+    /// before it, else none, for the vendor's recommended model.
+    static func replacementDefault(at row: Int, in configurations: [NSDictionary]) -> NSDictionary? {
+        func usable(_ configuration: NSDictionary) -> Bool {
+            !AIModelSettings.bool(in: configuration as? [AnyHashable: Any] ?? [:], forKey: kAIManualModelDynamicModelsKey)
+        }
+        let start = max(0, min(row, configurations.count))
+        return configurations[start...].first(where: usable)
+            ?? configurations[..<start].reversed().first(where: usable)
     }
 
     private var storedVendor: iTermAIVendor {

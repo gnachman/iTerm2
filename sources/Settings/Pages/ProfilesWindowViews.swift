@@ -298,7 +298,11 @@ final class ProfileWindowSizeControl: NSView, SettingsFormCustomView, SettingsFo
         }
         let dimension = dimension(of: field)
         let percentage = asPercentage(dimension)
-        if let typed = Int(field.stringValue.trimmingCharacters(in: .whitespaces)) {
+        let shown = String(storedValue(dimension, asPercentage: percentage, in: context))
+        let text = field.stringValue.trimmingCharacters(in: .whitespaces)
+        // Unchanged (or already stored as typed): storing what's shown would cut a fractional
+        // percentage to a whole one.
+        if text != shown, let typed = Int(text) {
             // Out of range is clamped, as other number fields do.
             let clamped = typed.clamped(to: range(asPercentage: percentage))
             if percentage {

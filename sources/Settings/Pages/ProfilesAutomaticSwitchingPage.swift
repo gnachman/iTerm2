@@ -91,6 +91,9 @@ final class AutomaticSwitchingRulesEditor: NSView, SettingsFormCustomView, Setti
                                         defaultValue: "Enter a rule…",
                                         comment: "Placeholder of an empty automatic profile switching rule")
         column.dataCell = cell
+        // A cell draws its text at the top of its row, so the rows are as tall as the text.
+        table.rowSizeStyle = .custom
+        table.rowHeight = ceil(cell.cellSize.height)
         table.addTableColumn(column)
         table.headerView = nil
         table.dataSource = self
@@ -240,8 +243,17 @@ final class AutomaticSwitchingRulesEditor: NSView, SettingsFormCustomView, Setti
         guard row >= 0, row < rules.count else {
             return
         }
-        // End editing first: the edited cell must not outlive its row.
+        // End editing first: the edited cell must not outlive its row. Ending it can remove the
+        // rule itself (cleared, repeated, or taken by another profile), and then it's gone.
+        let rule = rules[row]
+        let count = rules.count
         window?.makeFirstResponder(nil)
+        guard rules.count == count, row < rules.count else {
+            DLog("Ending the edit removed the rule \(rule) already")
+            table.reloadData()
+            updateRemoveEnabled()
+            return
+        }
         rules.remove(at: row)
         store()
         table.reloadData()

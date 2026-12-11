@@ -281,7 +281,8 @@ final class GeneralScriptingPage: SettingsPage {
                         LocalizedStringResource("Settings.Search.General.ScriptingPermissionsSSH", defaultValue: "ssh", comment: "A word that finds “Permissions for scripts and remote hosts” (Settings › General › Scripting) in Settings search: ssh, the name of a program, usually left as is. Not shown."),
                     ],
                     verbatimKeywords: ["Python API browser JavaScript load URL allowed websites", "it2", "always allow", "api access over ssh"])
-                .enabled(when: apiEnabled)
+                // Usable with the API off, as in the classic window, so a grant can be revoked
+                // without turning the API on, which would make it usable again.
                 // The lists take the height the window has to spare.
                 .fillsHeight(minimum: 0),
             ]),

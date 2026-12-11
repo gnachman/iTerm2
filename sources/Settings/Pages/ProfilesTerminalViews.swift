@@ -362,6 +362,18 @@ final class CompanionAlertStatusLabel: NSTextField, SettingsFormCustomView {
 final class ShellIntegrationRequiredNote: NSView, SettingsFormCustomView {
     private let button = NSButton()
 
+    /// The note, under the row above it, until command history has been used (which shows
+    /// shell integration is installed somewhere).
+    static func node(id: String) -> SettingsNode {
+        .custom(id: id) { _ in
+            ShellIntegrationRequiredNote()
+        }
+        .visible(when: .custom(name: "shell integration never used") { _ in
+            !iTermShellHistoryController.sharedInstance().commandHistoryHasEverBeenUsed()
+        })
+        .attachedToPreviousRow()
+    }
+
     init() {
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false

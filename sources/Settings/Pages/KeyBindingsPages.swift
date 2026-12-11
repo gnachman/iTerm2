@@ -123,6 +123,19 @@ final class ProfileKeyMappingDelegate: NSObject, iTermKeyMappingViewControllerDe
         return true
     }
 
+    /// The profile the edit sheet was opened for, while it's up. Its result goes by row to the
+    /// profile shown, so it's dropped if that's another one by then (Edit Session followed
+    /// another session).
+    private var editingGuid: String??
+
+    func keyMappingWillBeginEditing(_ viewController: iTermKeyMappingViewController!) {
+        editingGuid = .some(pageContext?.profileIdentifier)
+    }
+
+    func keyMappingDidEndEditing(_ viewController: iTermKeyMappingViewController!) {
+        editingGuid = nil
+    }
+
     func keyMappingProfileType(_ viewController: iTermKeyMappingViewController!) -> ProfileType {
         (profile as NSDictionary?)?.profileType ?? .terminal
     }
@@ -135,6 +148,10 @@ final class ProfileKeyMappingDelegate: NSObject, iTermKeyMappingViewControllerDe
         // The profile can go (a dynamic profile reloaded) while the edit sheet is open.
         guard let profile else {
             DLog("No profile to change a key binding in")
+            return
+        }
+        if let editingGuid, editingGuid != pageContext?.profileIdentifier {
+            DLog("The profile changed while editing a key binding; not changing \(String(describing: pageContext?.profileIdentifier))")
             return
         }
         var keystroke: iTermKeystroke?

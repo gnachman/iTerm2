@@ -202423,259 +202423,259 @@
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vols fer servir la nova finestra de configuració?\nEncara no està acabada: la majoria de pàgines només són a la finestra de configuració clàssica, que pot obrir per tu."
+            "value" : "Vols fer servir la nova finestra de configuració?\nTé totes les pàgines de la finestra de configuració clàssica, que encara pot obrir per tu."
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Používat nové okno nastavení?\nJe nedokončené: většina stránek je zatím jen v klasickém okně nastavení, které vám může otevřít."
+            "value" : "Používat nové okno nastavení?\nObsahuje všechny stránky klasického okna nastavení, které vám stále může otevřít."
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Brug det nye indstillingsvindue?\nDet er ikke færdigt: de fleste sider findes stadig kun i det klassiske indstillingsvindue, som det kan åbne for dig."
+            "value" : "Brug det nye indstillingsvindue?\nDet har alle siderne fra det klassiske indstillingsvindue, som det stadig kan åbne for dig."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Neues Einstellungsfenster verwenden?\nEs ist unfertig: Die meisten Seiten gibt es bisher nur im klassischen Einstellungsfenster, das es für Sie öffnen kann."
+            "value" : "Neues Einstellungsfenster verwenden?\nEs enthält alle Seiten des klassischen Einstellungsfensters, das es weiterhin für Sie öffnen kann."
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Χρήση του νέου παραθύρου ρυθμίσεων;\nΔεν έχει ολοκληρωθεί: οι περισσότερες σελίδες υπάρχουν ακόμα μόνο στο κλασικό παράθυρο ρυθμίσεων, το οποίο μπορεί να ανοίξει για εσάς."
+            "value" : "Χρήση του νέου παραθύρου ρυθμίσεων;\nΠεριέχει όλες τις σελίδες του κλασικού παραθύρου ρυθμίσεων, το οποίο μπορεί ακόμα να ανοίξει για εσάς."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Use the new Settings window?\nIt’s unfinished: most pages are still only in the classic Settings window, which it can open for you."
+            "value" : "Use the new Settings window?\nIt has every page of the classic Settings window, which it can still open for you."
           }
         },
         "en-AU" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Use the new Settings window?\nIt’s unfinished: most pages are still only in the classic Settings window, which it can open for you."
+            "value" : "Use the new Settings window?\nIt has every page of the classic Settings window, which it can still open for you."
           }
         },
         "en-CA" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Use the new Settings window?\nIt’s unfinished: most pages are still only in the classic Settings window, which it can open for you."
+            "value" : "Use the new Settings window?\nIt has every page of the classic Settings window, which it can still open for you."
           }
         },
         "en-GB" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Use the new Settings window?\nIt’s unfinished: most pages are still only in the classic Settings window, which it can open for you."
+            "value" : "Use the new Settings window?\nIt has every page of the classic Settings window, which it can still open for you."
           }
         },
         "en-IN" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Use the new Settings window?\nIt’s unfinished: most pages are still only in the classic Settings window, which it can open for you."
+            "value" : "Use the new Settings window?\nIt has every page of the classic Settings window, which it can still open for you."
           }
         },
         "en-PH" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Use the new Settings window?\nIt’s unfinished: most pages are still only in the classic Settings window, which it can open for you."
+            "value" : "Use the new Settings window?\nIt has every page of the classic Settings window, which it can still open for you."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "¿Usar la nueva ventana de ajustes?\nEstá sin terminar: la mayoría de las páginas solo están todavía en la ventana de ajustes clásica, que puede abrir por ti."
+            "value" : "¿Usar la nueva ventana de ajustes?\nTiene todas las páginas de la ventana de ajustes clásica, que todavía puede abrir por ti."
           }
         },
         "es-419" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "¿Usar la nueva ventana de configuración?\nEstá sin terminar: la mayoría de las páginas solo están todavía en la ventana de configuración clásica, que puede abrir por ti."
+            "value" : "¿Usar la nueva ventana de configuración?\nTiene todas las páginas de la ventana de configuración clásica, que todavía puede abrir por ti."
           }
         },
         "es-US" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "¿Usar la nueva ventana de configuración?\nEstá sin terminar: la mayoría de las páginas solo están todavía en la ventana de configuración clásica, que puede abrir por ti."
+            "value" : "¿Usar la nueva ventana de configuración?\nTiene todas las páginas de la ventana de configuración clásica, que todavía puede abrir por ti."
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Käytetäänkö uutta asetusikkunaa?\nSe on keskeneräinen: useimmat sivut ovat vielä vain perinteisessä asetusikkunassa, jonka se voi avata puolestasi."
+            "value" : "Käytetäänkö uutta asetusikkunaa?\nSiinä on kaikki perinteisen asetusikkunan sivut, ja se voi yhä avata perinteisen ikkunan puolestasi."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Utiliser la nouvelle fenêtre des réglages ?\nElle est inachevée : la plupart des pages ne sont encore que dans la fenêtre des réglages classique, qu’elle peut ouvrir pour vous."
+            "value" : "Utiliser la nouvelle fenêtre des réglages ?\nElle contient toutes les pages de la fenêtre des réglages classique, qu’elle peut toujours ouvrir pour vous."
           }
         },
         "fr-CA" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Utiliser la nouvelle fenêtre des réglages ?\nElle est inachevée : la plupart des pages ne sont encore que dans la fenêtre des réglages classique, qu’elle peut ouvrir pour vous."
+            "value" : "Utiliser la nouvelle fenêtre des réglages ?\nElle contient toutes les pages de la fenêtre des réglages classique, qu’elle peut toujours ouvrir pour vous."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "नई सेटिंग विंडो इस्तेमाल करें?\nयह अधूरी है: ज़्यादातर पेज अभी केवल क्लासिक सेटिंग विंडो में हैं, जिसे यह आपके लिए खोल सकती है।"
+            "value" : "नई सेटिंग विंडो इस्तेमाल करें?\nइसमें क्लासिक सेटिंग विंडो के सभी पेज हैं, जिसे यह अब भी आपके लिए खोल सकती है।"
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Koristiti novi prozor postavki?\nNije dovršen: većina stranica još je samo u klasičnom prozoru postavki, koji vam može otvoriti."
+            "value" : "Koristiti novi prozor postavki?\nIma sve stranice klasičnog prozora postavki, koji vam i dalje može otvoriti."
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Az új beállításablak használata?\nMég nincs kész: a legtöbb oldal egyelőre csak a klasszikus beállításablakban érhető el, amelyet meg tud nyitni Önnek."
+            "value" : "Az új beállításablak használata?\nTartalmazza a klasszikus beállításablak összes oldalát, és továbbra is meg tudja nyitni Önnek a klasszikus ablakot."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gunakan jendela pengaturan baru?\nJendela ini belum selesai: sebagian besar halaman masih hanya ada di jendela pengaturan klasik, yang dapat dibukanya untuk Anda."
+            "value" : "Gunakan jendela pengaturan baru?\nJendela ini memiliki semua halaman jendela pengaturan klasik, yang masih dapat dibukanya untuk Anda."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usare la nuova finestra delle impostazioni?\nNon è completa: la maggior parte delle pagine si trova ancora solo nella finestra delle impostazioni classica, che può aprire per te."
+            "value" : "Usare la nuova finestra delle impostazioni?\nContiene tutte le pagine della finestra delle impostazioni classica, che può ancora aprire per te."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "新しい設定ウインドウを使用しますか？\n未完成です。ほとんどのページはまだ従来の設定ウインドウにしかありませんが、そのウインドウを開くことができます。"
+            "value" : "新しい設定ウインドウを使用しますか？\n従来の設定ウインドウのすべてのページがあります。従来の設定ウインドウを開くこともできます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "새 설정 윈도우를 사용하겠습니까?\n아직 완성되지 않았습니다. 대부분의 페이지는 아직 기존 설정 윈도우에만 있으며, 새 윈도우에서 기존 설정 윈도우를 열 수 있습니다."
+            "value" : "새 설정 윈도우를 사용하겠습니까?\n기존 설정 윈도우의 모든 페이지가 있으며, 새 윈도우에서 기존 설정 윈도우를 계속 열 수 있습니다."
           }
         },
         "ms" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gunakan tetingkap seting baharu?\nIa belum siap: kebanyakan halaman masih hanya ada dalam tetingkap seting klasik, yang boleh dibukanya untuk anda."
+            "value" : "Gunakan tetingkap seting baharu?\nIa mempunyai semua halaman tetingkap seting klasik, yang masih boleh dibukanya untuk anda."
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vil du bruke det nye innstillingsvinduet?\nDet er ikke ferdig: De fleste sidene finnes fortsatt bare i det klassiske innstillingsvinduet, som det kan åpne for deg."
+            "value" : "Vil du bruke det nye innstillingsvinduet?\nDet har alle sidene fra det klassiske innstillingsvinduet, som det fortsatt kan åpne for deg."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Het nieuwe instellingenvenster gebruiken?\nHet is nog niet af: de meeste pagina’s staan nog alleen in het klassieke instellingenvenster, dat het voor je kan openen."
+            "value" : "Het nieuwe instellingenvenster gebruiken?\nHet bevat alle pagina’s van het klassieke instellingenvenster, dat het nog steeds voor je kan openen."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Używać nowego okna ustawień?\nNie jest ukończone: większość stron jest na razie tylko w klasycznym oknie ustawień, które może ono dla Ciebie otworzyć."
+            "value" : "Używać nowego okna ustawień?\nZawiera wszystkie strony klasycznego okna ustawień, które nadal może dla Ciebie otworzyć."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usar a nova janela de ajustes?\nEla está incompleta: a maioria das páginas ainda está apenas na janela de ajustes clássica, que ela pode abrir para você."
+            "value" : "Usar a nova janela de ajustes?\nEla tem todas as páginas da janela de ajustes clássica, que ela ainda pode abrir para você."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usar a nova janela de definições?\nEstá incompleta: a maioria das páginas ainda só está na janela de definições clássica, que ela pode abrir por si."
+            "value" : "Usar a nova janela de definições?\nTem todas as páginas da janela de definições clássica, que ainda pode abrir por si."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Folosiți noua fereastră de configurări?\nEste neterminată: majoritatea paginilor sunt încă doar în fereastra de configurări clasică, pe care o poate deschide pentru dvs."
+            "value" : "Folosiți noua fereastră de configurări?\nAre toate paginile ferestrei de configurări clasice, pe care o poate deschide în continuare pentru dvs."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Использовать новое окно настроек?\nОно не закончено: большинство страниц пока есть только в классическом окне настроек, которое оно может открыть для вас."
+            "value" : "Использовать новое окно настроек?\nВ нём есть все страницы классического окна настроек, которое оно по-прежнему может открыть для вас."
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Používať nové okno nastavení?\nNie je dokončené: väčšina stránok je zatiaľ len v klasickom okne nastavení, ktoré vám môže otvoriť."
+            "value" : "Používať nové okno nastavení?\nObsahuje všetky stránky klasického okna nastavení, ktoré vám stále môže otvoriť."
           }
         },
         "sl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Želite uporabljati novo okno z nastavitvami?\nŠe ni dokončano: večina strani je zaenkrat samo v klasičnem oknu z nastavitvami, ki ga lahko odpre namesto vas."
+            "value" : "Želite uporabljati novo okno z nastavitvami?\nVsebuje vse strani klasičnega okna z nastavitvami, ki ga lahko še vedno odpre namesto vas."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Använda det nya inställningsfönstret?\nDet är inte färdigt: de flesta sidor finns fortfarande bara i det klassiska inställningsfönstret, som det kan öppna åt dig."
+            "value" : "Använda det nya inställningsfönstret?\nDet har alla sidor från det klassiska inställningsfönstret, som det fortfarande kan öppna åt dig."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ใช้หน้าต่างการตั้งค่าใหม่หรือไม่\nหน้าต่างนี้ยังไม่เสร็จสมบูรณ์ หน้าส่วนใหญ่ยังมีเฉพาะในหน้าต่างการตั้งค่าแบบคลาสสิก ซึ่งหน้าต่างใหม่สามารถเปิดให้คุณได้"
+            "value" : "ใช้หน้าต่างการตั้งค่าใหม่หรือไม่\nหน้าต่างนี้มีทุกหน้าของหน้าต่างการตั้งค่าแบบคลาสสิก ซึ่งหน้าต่างใหม่ยังเปิดให้คุณได้"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Yeni ayarlar penceresi kullanılsın mı?\nHenüz bitmedi: sayfaların çoğu hâlâ yalnızca klasik ayarlar penceresinde ve bu pencere onu sizin için açabilir."
+            "value" : "Yeni ayarlar penceresi kullanılsın mı?\nKlasik ayarlar penceresinin tüm sayfalarına sahiptir ve bu pencereyi sizin için hâlâ açabilir."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Використовувати нове вікно параметрів?\nВоно не завершене: більшість сторінок поки є лише в класичному вікні параметрів, яке воно може відкрити для вас."
+            "value" : "Використовувати нове вікно параметрів?\nУ ньому є всі сторінки класичного вікна параметрів, яке воно досі може відкрити для вас."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dùng cửa sổ cài đặt mới?\nCửa sổ này chưa hoàn thiện: hầu hết các trang vẫn chỉ có trong cửa sổ cài đặt cổ điển, và nó có thể mở cửa sổ đó cho bạn."
+            "value" : "Dùng cửa sổ cài đặt mới?\nCửa sổ này có mọi trang của cửa sổ cài đặt cổ điển, và vẫn có thể mở cửa sổ đó cho bạn."
           }
         },
         "yue-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用新的设置窗口？\n它尚未完成：大多数页面目前仍只在经典设置窗口中，它可以为你打开经典设置窗口。"
+            "value" : "使用新的设置窗口？\n它包含经典设置窗口的所有页面，仍然可以为你打开经典设置窗口。"
           }
         },
         "zh-HK" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用新的設定視窗？\n它尚未完成：大多數頁面目前仍只在經典設定視窗中，它可以為你開啟經典設定視窗。"
+            "value" : "使用新的設定視窗？\n它包含經典設定視窗的所有頁面，仍然可以為你開啟經典設定視窗。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用新的设置窗口？\n它尚未完成：大多数页面目前仍只在经典设置窗口中，它可以为您打开经典设置窗口。"
+            "value" : "使用新的设置窗口？\n它包含经典设置窗口的所有页面，仍然可以为您打开经典设置窗口。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用新的設定視窗？\n它尚未完成：大多數頁面目前仍只在經典設定視窗中，它可以為你打開經典設定視窗。"
+            "value" : "使用新的設定視窗？\n它包含經典設定視窗的所有頁面，仍然可以為你打開經典設定視窗。"
           }
         }
       }
@@ -1431740,7 +1431740,7 @@
     },
     "Settings.Profiles.UIElements.ShellIntegrationRequired" : {
       "comment" : "Note under settings that only work when shell integration is installed",
-      "extractionState" : "extracted_with_value",
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {

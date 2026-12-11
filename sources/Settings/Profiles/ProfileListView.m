@@ -896,11 +896,12 @@ const CGFloat kDefaultTagsHeight = 120;
         return;
     }
 
-    // There was a click on a row
+    // There was a click on a row. The old profile's lock goes first, so the delegate can lock
+    // the new one.
+    dataSource_.lockedGuid = nil;
     if (self.delegate && [self.delegate respondsToSelector:@selector(profileTableSelectionDidChange:)]) {
         [self.delegate profileTableSelectionDidChange:self];
     }
-    dataSource_.lockedGuid = nil;
     [selectedGuids_ release];
     selectedGuids_ = [self selectedGuids];
     [selectedGuids_ retain];

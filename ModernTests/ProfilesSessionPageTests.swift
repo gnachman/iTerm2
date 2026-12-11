@@ -91,6 +91,30 @@ final class ProfilesSessionPageTests: XCTestCase {
         XCTAssertFalse(folder.isEmpty)
     }
 
+    /// A folder chosen in the sheet goes to the profile the sheet was opened for; if another
+    /// profile is shown by then (chosen in the Profiles window), it isn't stored in that one.
+    func testChosenFolderGoesOnlyToTheProfileItWasChosenFor() throws {
+        let model = makeModel([KEY_AUTOLOG: true, KEY_LOGDIR: "/tmp/before"])
+        model.addBookmark([KEY_GUID: "other", KEY_NAME: "Other", KEY_AUTOLOG: true, KEY_LOGDIR: "/tmp/other"])
+        let controller = show(model, page: ProfilesLogsPage())
+        let chooser = try XCTUnwrap(try node(controller, "session.logFolder") as? FolderChooser)
+        chooser.finishChoosing("/tmp/chosen", profileGuid: guid)
+        XCTAssertEqual(try profile(model)[KEY_LOGDIR] as? String, "/tmp/chosen")
+        controller.select(profileGuid: "other")
+        chooser.finishChoosing("/tmp/late", profileGuid: guid)
+        XCTAssertEqual(model.bookmark(withGuid: "other")?[KEY_LOGDIR] as? String, "/tmp/other")
+        XCTAssertEqual(try profile(model)[KEY_LOGDIR] as? String, "/tmp/chosen")
+    }
+
+    /// UI Elements says its settings need shell integration with the same note as Terminal: a
+    /// button that explains, shown only until command history has been used.
+    func testUIElementsShellIntegrationNote() throws {
+        let controller = show(makeModel(), page: ProfilesUIElementsPage())
+        let note = try XCTUnwrap(try node(controller, "uiElements.shellIntegrationRequired") as? ShellIntegrationRequiredNote)
+        XCTAssertEqual(note.isHiddenOrHasHiddenAncestor,
+                       iTermShellHistoryController.sharedInstance().commandHistoryHasEverBeenUsed())
+    }
+
     /// A folder shows whether it can be written to.
     func testFolderWritability() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)

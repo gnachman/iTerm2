@@ -214,6 +214,29 @@ final class SettingsProfileColumnTests: XCTestCase {
         XCTAssertEqual(listView.selectedGuid, "other")
     }
 
+    /// Renaming a profile chosen from a filtered list so that the filter no longer matches it
+    /// keeps it listed and chosen while it's being edited, as in the classic window.
+    func testRenamingAFilteredProfileKeepsItChosen() throws {
+        let model = makeModel()
+        model.addBookmark([KEY_GUID: "zebra1", KEY_NAME: "Zebra One"])
+        model.addBookmark([KEY_GUID: "zebra2", KEY_NAME: "Zebra Two"])
+        let controller = makeController(model)
+        let list = controller.content.profileList
+        let listView = try XCTUnwrap(list.listView)
+        listView.reloadData()
+        let field = try XCTUnwrap(list.searchField)
+        field.stringValue = "Zebra"
+        listView.controlTextDidChange(Notification(name: NSControl.textDidChangeNotification, object: field))
+        XCTAssertEqual(listView.numberOfRows, 2)
+        // Through the table's selection notification, as a click does.
+        listView.selectRow(byGuid: "zebra2")
+        XCTAssertEqual(listView.selectedGuid, "zebra2")
+        let profile = try XCTUnwrap(model.bookmark(withGuid: "zebra2"))
+        iTermProfilePreferences.setObject("Quagga", forKey: KEY_NAME, inProfile: profile, model: model)
+        listView.reloadData()
+        XCTAssertEqual(listView.selectedGuid, "zebra2", "The profile being edited stays chosen")
+    }
+
     /// Choosing another profile of the same type leaves the sidebar alone (rebuilding it would
     /// collapse it and slide it all back in).
     func testChoosingAProfileOfTheSameTypeDoesntRebuildTheSidebar() throws {

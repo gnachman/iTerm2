@@ -44,6 +44,23 @@ protocol PageContext: SettingsNodeContext {
     func showHelp(_ help: SettingsHelp, from view: NSView)
 
     func open(_ url: URL)
+
+    /// Saves a profile setting but tells sessions and other windows only every few seconds, for
+    /// text still being typed (a trigger's regex or command), so they don't reload on every
+    /// keystroke. commitDeferredChanges() tells them now, as choosing another profile and
+    /// leaving the page do.
+    func setDeferringSideEffects(_ value: Any?, for setting: SettingReference)
+
+    /// Tells sessions and other windows of what setDeferringSideEffects stored.
+    func commitDeferredChanges()
+}
+
+extension PageContext {
+    func setDeferringSideEffects(_ value: Any?, for setting: SettingReference) {
+        set(value, for: setting)
+    }
+
+    func commitDeferredChanges() {}
 }
 
 /// A page of Settings. Each host (the Settings window, the Edit Session panel, the classic window

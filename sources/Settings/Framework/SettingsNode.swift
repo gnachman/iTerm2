@@ -89,10 +89,16 @@ protocol SettingsNodeContext: AnyObject, SettingsConditionContext {
     /// Color (Dark)”); otherwise the setting itself. value(of:) and set(_:for:) take the setting
     /// itself and resolve it.
     func storedSetting(_ setting: SettingReference) -> SettingReference
+
+    /// Whether every setting reads as its default, to find what a synthetic control shows with
+    /// nothing changed. A getter mustn't take that for what the user chose.
+    var readsDefaults: Bool { get }
 }
 
 extension SettingsNodeContext {
     func storedSetting(_ setting: SettingReference) -> SettingReference { setting }
+
+    var readsDefaults: Bool { false }
 
     /// For contexts with nowhere to save several settings at once (tests' fakes).
     func setProfileSettings(_ values: [SettingReference: Any?]) {

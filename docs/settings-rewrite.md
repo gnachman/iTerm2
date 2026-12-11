@@ -800,10 +800,12 @@ exist before the first conversion.
     height; sidebar shows one level with “‹ Parent” back rows (going back keeps the page),
     chevrons on categories; content caches built pages; placeholders offer “Open in Classic
     Settings”. Subtitle is the path. Selection saved in NoSyncSettingsWindowSelection.
-  - Advanced setting `useNewSettingsWindow` (Experimental, default off). SettingsRouter:
-    Settings… opens the new window when it's on (closing the classic one if loaded); every
-    other entry point (reveal key, profiles, status bar, Edit Session excepted) closes the new
-    window and opens the classic one. Not yet: profile column, search, Edit Session, help.
+  - Advanced setting `useNewSettingsWindow` (Experimental; off at this phase, now on by
+    default in betas and off in releases). SettingsRouter at this phase: Settings… opens the
+    new window when it's on (closing the classic one if loaded); every other entry point
+    (reveal key, profiles, status bar, Edit Session excepted) closes the new window and opens
+    the classic one. Not yet: profile column, search, Edit Session, help. Every page and entry
+    point has since moved to the new window.
 - Phase 5a (Appearance > Panes, the second conversion; chosen for number fields with steppers):
   - `AppearancePanesPage`: “Per-pane UI” checkboxes (title bars refined by “…even if there is
     only one pane”), side and top/bottom margins as integer fields with steppers.

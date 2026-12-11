@@ -35,11 +35,21 @@ final class SettingsRouterRevealTests: XCTestCase {
         "KEY_DISABLE_UNFOCUSED_WINDOW_RESIZING": KEY_DISABLE_UNFOCUSED_WINDOW_RESIZING,
     ]
 
+    /// Profile settings the app links to only in Settings, whose pages Edit Session leaves out
+    /// (Windows & Tabs is about the window, not the session).
+    private static let linkedSettingsOnlyProfileSettings: [String: String] = [
+        "KEY_SHOW_RICH_TAB_CONTENT": KEY_SHOW_RICH_TAB_CONTENT,
+    ]
+
     /// The settings the app links to have controls in the new window, so those links don't open
     /// the classic window.
     func testLinkedSettingsAreInTheNewWindow() {
         var missing = [String]()
         for (name, key) in Self.linkedGlobalSettings.sorted(by: { $0.key < $1.key })
+        where SettingsWindowController.place(forKey: key, in: SettingsNavigation.tree) == nil {
+            missing.append("Settings: \(name)")
+        }
+        for (name, key) in Self.linkedSettingsOnlyProfileSettings.sorted(by: { $0.key < $1.key })
         where SettingsWindowController.place(forKey: key, in: SettingsNavigation.tree) == nil {
             missing.append("Settings: \(name)")
         }
@@ -64,7 +74,9 @@ final class SettingsRouterRevealTests: XCTestCase {
         // by a constant. That leaves out a method passing its own parameter along and the
         // selectors in @objc(...).
         let regex = try NSRegularExpression(pattern: #"(revealSettingWithKey:|revealProfileSettingWithKey:|revealSetting\(key:)\s*((k[A-Z]|KEY_)\w*)"#)
-        let listed = Set(Self.linkedGlobalSettings.keys).union(Self.linkedProfileSettings.keys)
+        let listed = Set(Self.linkedGlobalSettings.keys)
+            .union(Self.linkedProfileSettings.keys)
+            .union(Self.linkedSettingsOnlyProfileSettings.keys)
         var found = Set<String>()
         var unlisted = [String]()
         let enumerator = try XCTUnwrap(FileManager.default.enumerator(at: sources, includingPropertiesForKeys: nil))
@@ -85,7 +97,7 @@ final class SettingsRouterRevealTests: XCTestCase {
                 }
             }
         }
-        XCTAssertEqual(unlisted.sorted(), [], "Add these to linkedGlobalSettings or linkedProfileSettings")
+        XCTAssertEqual(unlisted.sorted(), [], "Add these to linkedGlobalSettings, linkedProfileSettings or linkedSettingsOnlyProfileSettings")
         // The pattern still finds the links.
         XCTAssertTrue(found.contains("kPhonyPreferenceKeyInstallAIPlugin"))
         XCTAssertTrue(found.contains("KEY_TMUX_NEWLINE"))

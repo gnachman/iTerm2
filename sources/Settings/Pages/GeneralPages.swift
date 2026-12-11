@@ -267,9 +267,28 @@ enum TmuxIntegrationSettings {
     private static let asTabsInNewWindow = 1
     private static let asTabsInAttachingWindow = 2
 
+    /// The menu's choice while the checkbox is on, which comes back when it's turned off, as the
+    /// classic window's menu kept it.
+    private final class MenuChoice {
+        var mode: Int?
+
+        /// The choice the menu shows, remembering a stored one that isn't the checkbox's. With
+        /// every setting at its default, it's what the default shows, and nothing to remember.
+        func shown(stored: Int, in context: SettingsNodeContext) -> Int {
+            if context.readsDefaults {
+                return stored == asTabsInAttachingWindow ? asTabsInNewWindow : stored
+            }
+            if stored != asTabsInAttachingWindow {
+                mode = stored
+            }
+            return mode ?? asTabsInNewWindow
+        }
+    }
+
     static var nodes: [SettingsNode] {
         let inAttachingWindow = SettingsCondition.setting(.openTmuxWindowsIn, .equals(Self.asTabsInAttachingWindow))
         let openIn = SettingReference(GlobalKey<Int>.openTmuxWindowsIn)
+        let menuChoice = MenuChoice()
         return [
             .section(LocalizedStringResource("Settings.General.Tmux.Attaching",
                                              defaultValue: "Attaching",
@@ -283,7 +302,9 @@ enum TmuxIntegrationSettings {
                               context.value(of: openIn) as? Int == Self.asTabsInAttachingWindow
                           },
                           set: { context, on in
-                              context.set(on ? Self.asTabsInAttachingWindow : Self.asTabsInNewWindow, for: openIn)
+                              let choice = menuChoice.shown(stored: context.value(of: openIn) as? Int ?? Self.asWindows,
+                                                            in: context)
+                              context.set(on ? Self.asTabsInAttachingWindow : choice, for: openIn)
                           })
                     .reads([openIn]),
                 .row(LocalizedStringResource("Settings.General.Tmux.UnrecognizedWindows",
@@ -293,8 +314,7 @@ enum TmuxIntegrationSettings {
                         .item(LocalizedStringResource("Settings.General.Tmux.Windows", defaultValue: "Windows", comment: "tmux windows open as windows"), tag: Self.asWindows),
                         .item(LocalizedStringResource("Settings.General.Tmux.TabsInNewWindow", defaultValue: "Tabs in a new window", comment: "tmux windows open as tabs in a new window"), tag: Self.asTabsInNewWindow),
                      ]), get: { context in
-                        let mode = context.value(of: openIn) as? Int ?? Self.asWindows
-                        return mode == Self.asTabsInAttachingWindow ? Self.asTabsInNewWindow : mode
+                        menuChoice.shown(stored: context.value(of: openIn) as? Int ?? Self.asWindows, in: context)
                      }, set: { context, value in
                         context.set(value, for: openIn)
                      })

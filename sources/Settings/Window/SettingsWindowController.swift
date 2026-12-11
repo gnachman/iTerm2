@@ -401,6 +401,39 @@ final class SettingsWindowController: NSWindowController {
         return true
     }
 
+    /// Shows a profile's status bar settings and opens the status bar editor, at a component's
+    /// settings if one is given, as the classic window does. Settings chooses `profileGuid`;
+    /// Edit Session shows the profile it edits. With the status bar off, it only shows them.
+    func configureStatusBar(componentIdentifier: String?, profileGuid: String?) {
+        // As the classic window does: a sheet that's open (the key binding editor, a folder
+        // chooser) is left alone, and the page under it isn't changed.
+        guard window?.attachedSheet == nil else {
+            DLog("A sheet is open; not configuring the status bar")
+            return
+        }
+        guard reveal(settingKey: KEY_SHOW_STATUS_BAR, profileGuid: profileGuid),
+              let page = content.shown as? SettingsPageViewController else {
+            DLog("No status bar settings to show")
+            return
+        }
+        // reveal shows the profile already chosen if `profileGuid` is gone, and the editor
+        // mustn't change that one.
+        if kind == .settings, let profileGuid, page.profileIdentifier != profileGuid {
+            DLog("The profile \(profileGuid) is gone; not opening the status bar editor")
+            return
+        }
+        guard page.value(of: SettingReference(ProfileKey<Bool>.showStatusBar)) as? Bool == true else {
+            DLog("The status bar is off; not opening its editor")
+            return
+        }
+        beginStatusBarConfiguration(page, componentIdentifier)
+    }
+
+    /// Opens the status bar editor. Replaceable for tests.
+    var beginStatusBarConfiguration: (SettingsNodeContext, String?) -> Void = { context, componentIdentifier in
+        StatusBarConfiguration.begin(in: context, componentIdentifier: componentIdentifier)
+    }
+
     /// Settings and Edit Session can both be open, and open in the same place at first: moves
     /// this window down and right of `other` if it would cover it.
     func moveAside(from other: NSWindow?) {
@@ -2320,6 +2353,9 @@ final class SettingsContentViewController: NSViewController {
         _ = view
         guard guid != fixedProfileGuid || session.scope !== editedSession?.scope
                 || session.isTmux != editedSession?.isTmux else {
+            // Opened again for the same session: show its values again, as the classic window
+            // does, since some (the tab and window titles) change without telling it.
+            profileDidChangeElsewhere()
             return
         }
         fixedProfileGuid = guid

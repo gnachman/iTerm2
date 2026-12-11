@@ -302,13 +302,7 @@ final class ProfilesTerminalPage: SettingsPage {
                                               defaultValue: "Click on a path in a shell prompt to open Navigator",
                                               comment: "Checkbox: clicking the directory in a prompt opens a file browser"),
                       .promptPathClickOpensNavigator),
-            .custom(id: "terminal.shellIntegrationRequired") { _ in
-                ShellIntegrationRequiredNote()
-            }
-            .visible(when: .custom(name: "shell integration never used") { _ in
-                !iTermShellHistoryController.sharedInstance().commandHistoryHasEverBeenUsed()
-            })
-            .attachedToPreviousRow(),
+            ShellIntegrationRequiredNote.node(id: "terminal.shellIntegrationRequired"),
         ])
         .help(LocalizedStringResource("Settings.Profiles.Terminal.ShellIntegrationHelp",
                                       defaultValue: "To use shell integration features such as Command History, Recent Directories, Select Output of Last Command, and Automatic Profile Switching, your shell must be properly configured.",

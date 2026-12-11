@@ -2,13 +2,13 @@
 //  SettingsRouter.swift
 //  iTerm2
 //
-//  The one way to show the Settings window to the user. During the rewrite of Settings in code
-//  (docs/settings-rewrite.md), the useNewSettingsWindow advanced setting chooses between the
-//  classic window and the new one, so callers don't need to know which is in use. With the new
-//  window in use, going to a setting or profile opens it there, and the classic window only for a
-//  setting the new window doesn't have yet. Only one of them is open at a time, for the ways of
-//  opening Settings that come through here. Edit Session is the exception: it's a window of its own, which can be
-//  open alongside either.
+//  The one way to show the Settings window to the user. The useNewSettingsWindow advanced setting
+//  chooses between the new window, which has every page (docs/settings-rewrite.md), and the
+//  classic one, so callers don't need to know which is in use. With the new window in use, going
+//  to a setting or profile opens it there, and the classic window only for a setting the new
+//  window doesn't have. Only one of them is open at a time, for the ways of opening Settings that
+//  come through here. Edit Session is the exception: it's a window of its own, which can be open
+//  alongside either.
 //
 //  The Edit Session panel's bookkeeping (following the current session, refreshing it, closing
 //  it) also comes through here, so a new Edit Session window can take its place. Code that uses
@@ -133,7 +133,7 @@ final class SettingsRouter: NSObject {
     }
 
     /// Whether the new window has been shown: the classic window offers to switch to it only
-    /// then, since it's unfinished.
+    /// then, to someone who has chosen the classic window after trying the new one.
     private static let hasUsedNewWindowKey = "NoSyncHasUsedNewSettingsWindow"
 
     @objc static var offersNewWindow: Bool {
@@ -291,6 +291,16 @@ final class SettingsRouter: NSObject {
                                        tmux: Bool,
                                        scope: iTermVariableScope & iTermSessionScope,
                                        editSession: Bool) {
+        if usesNewWindow {
+            if editSession {
+                editSessionProfile(guid: profileGuid, selectGeneralTab: false, tmux: tmux, scope: scope, makeKey: true)
+                newEditSession.configureStatusBar(componentIdentifier: identifier, profileGuid: nil)
+            } else {
+                showNewWindow(makeKey: true)
+                newWindow.configureStatusBar(componentIdentifier: identifier, profileGuid: profileGuid)
+            }
+            return
+        }
         if editSession {
             closeNewEditSession()
         } else {
@@ -344,7 +354,7 @@ final class SettingsRouter: NSObject {
 
     /// Shows Edit Session for a session's own (divorced) profile. With the new window in use,
     /// that's the new Edit Session window, except that a classic Edit Session panel the user is
-    /// looking at (opened from a page the new window doesn't have yet) keeps following the
+    /// looking at (opened for a setting the new window doesn't have) keeps following the
     /// current session.
     @objc(editSessionProfileWithGuid:selectGeneralTab:tmux:scope:makeKey:)
     static func editSessionProfile(guid: String,
@@ -436,7 +446,7 @@ final class SettingsRouter: NSObject {
         newEditSessionIfMade?.close()
     }
 
-    /// Opens the classic Edit Session panel at a page the new one doesn't have yet.
+    /// Opens the classic Edit Session panel at a setting the new one doesn't have.
     private static func openClassicEditSession(at location: SettingsClassicLocation) {
         let panel = editSessionPanel
         defer {
@@ -481,7 +491,7 @@ final class SettingsRouter: NSObject {
 
     /// Whether Edit Session for a session goes to the new window: with it in use, unless this
     /// only follows the current session (not makeKey) and the classic panel is shown, having
-    /// been opened from a page the new window doesn't have yet.
+    /// been opened for a setting the new window doesn't have.
     static func editSessionUsesNewWindow(usesNewWindow: Bool, makeKey: Bool, classicShown: Bool) -> Bool {
         usesNewWindow && (makeKey || !classicShown)
     }

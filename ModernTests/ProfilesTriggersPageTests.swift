@@ -67,6 +67,132 @@ final class ProfilesTriggersPageTests: XCTestCase {
         XCTAssertEqual(model.bookmark(withGuid: guid)?[KEY_TRIGGERS_USE_INTERPOLATED_STRINGS] as? Bool, true)
     }
 
+    /// What's typed is saved at once, so quitting mid-edit keeps it, but sessions get it at
+    /// most every few seconds and when the edit ends, so they don't reload on every keystroke.
+    func testTypingIsSavedAtOnceAndReachesSessionsAtMostEveryFewSeconds() throws {
+        let model = try XCTUnwrap(FlushCountingProfileModel(name: "ProfilesTriggersPageTests"))
+        model.addBookmark([KEY_GUID: guid, KEY_NAME: "Triggers"])
+        model.setDefaultByGuid(guid)
+        model.addBookmark([KEY_GUID: "other", KEY_NAME: "Other"])
+        let (controller, editor) = try show(model)
+        var scheduled = [(delay: TimeInterval, block: () -> Void)]()
+        controller.scheduleDeferredCommit = { delay, block in
+            scheduled.append((delay, block))
+        }
+        editor.currentEventType = { .keyDown }
+        let window = NSWindow(contentRect: NSRect(x: -10000, y: -10000, width: 640, height: 1200),
+                              styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = controller.view
+        window.layoutIfNeeded()
+        defer {
+            window.close()
+        }
+        var reloads = 0
+        let observer = NotificationCenter.default.addObserver(forName: NSNotification.Name(kReloadAllProfiles),
+                                                              object: nil, queue: nil) { _ in reloads += 1 }
+        defer {
+            NotificationCenter.default.removeObserver(observer)
+        }
+        // Stands in for one of the panel's fields (a regex, a parameter) being typed in.
+        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 100, height: 22))
+        editor.addSubview(field)
+        XCTAssertTrue(window.makeFirstResponder(field))
+        let controllerOfPanel = try XCTUnwrap(editor.triggerController)
+        model.flushes = 0
+        editor.triggerChanged(controllerOfPanel, newValue: [["regex": ".", "action": "BellTrigger", "parameter": ""]])
+        editor.triggerChanged(controllerOfPanel, newValue: [["regex": ".*foo", "action": "BellTrigger", "parameter": ""]])
+        XCTAssertEqual(model.flushes, 2, "Each keystroke is saved")
+        XCTAssertEqual(reloads, 0, "Sessions don't reload on every keystroke")
+        XCTAssertEqual(scheduled.count, 1, "One reload is due for both")
+        let delay = try XCTUnwrap(scheduled.first?.delay)
+        XCTAssertGreaterThanOrEqual(delay, 2)
+        XCTAssertLessThanOrEqual(delay, 5)
+        let stored = try XCTUnwrap(model.bookmark(withGuid: guid)?[KEY_TRIGGERS] as? [[String: Any]])
+        XCTAssertEqual(stored.first?["regex"] as? String, ".*foo")
+        scheduled[0].block()
+        XCTAssertEqual(reloads, 1, "Sessions get it a few seconds later, though the field keeps focus")
+
+        // Ending the edit gives sessions what was typed at once.
+        editor.triggerChanged(controllerOfPanel, newValue: [["regex": ".*fooo", "action": "BellTrigger", "parameter": ""]])
+        XCTAssertEqual(scheduled.count, 2)
+        window.makeFirstResponder(nil)
+        XCTAssertEqual(reloads, 2)
+        scheduled[1].block()
+        XCTAssertEqual(reloads, 2, "Nothing is left to give them")
+
+        // Choosing another profile while typing gives sessions the edit too.
+        XCTAssertTrue(window.makeFirstResponder(field))
+        editor.triggerChanged(controllerOfPanel, newValue: [["regex": "bar", "action": "BellTrigger", "parameter": ""]])
+        XCTAssertEqual(reloads, 2)
+        controller.select(profileGuid: "other")
+        XCTAssertEqual(reloads, 3)
+    }
+
+    /// Leaving Settings for a terminal while a trigger field keeps focus gives sessions what was
+    /// typed at once, so it can be tried there.
+    func testWindowResigningKeyGivesSessionsWhatWasTyped() throws {
+        let model = makeModel()
+        let (controller, editor) = try show(model)
+        controller.scheduleDeferredCommit = { _, _ in }
+        editor.currentEventType = { .keyDown }
+        let window = NSWindow(contentRect: NSRect(x: -10000, y: -10000, width: 640, height: 1200),
+                              styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = controller.view
+        window.layoutIfNeeded()
+        defer {
+            window.close()
+        }
+        var reloads = 0
+        let observer = NotificationCenter.default.addObserver(forName: NSNotification.Name(kReloadAllProfiles),
+                                                              object: nil, queue: nil) { _ in reloads += 1 }
+        defer {
+            NotificationCenter.default.removeObserver(observer)
+        }
+        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 100, height: 22))
+        editor.addSubview(field)
+        XCTAssertTrue(window.makeFirstResponder(field))
+        editor.triggerChanged(try XCTUnwrap(editor.triggerController),
+                              newValue: [["regex": "foo", "action": "BellTrigger", "parameter": ""]])
+        XCTAssertEqual(reloads, 0)
+        // Another window's resigning key is no reason.
+        let other = NSWindow(contentRect: .zero, styleMask: [.titled], backing: .buffered, defer: true)
+        other.isReleasedWhenClosed = false
+        NotificationCenter.default.post(name: NSWindow.didResignKeyNotification, object: other)
+        XCTAssertEqual(reloads, 0)
+        NotificationCenter.default.post(name: NSWindow.didResignKeyNotification, object: window)
+        XCTAssertEqual(reloads, 1)
+    }
+
+    /// A change made other than by typing (a checkbox, a menu) goes to sessions right away, even
+    /// while a field keeps focus, since buttons and menus don't take it.
+    func testClickingGoesToSessionsAtOnceWhileAFieldHasFocus() throws {
+        let model = makeModel()
+        let (controller, editor) = try show(model)
+        controller.scheduleDeferredCommit = { _, _ in }
+        editor.currentEventType = { .leftMouseUp }
+        let window = NSWindow(contentRect: NSRect(x: -10000, y: -10000, width: 640, height: 1200),
+                              styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = controller.view
+        window.layoutIfNeeded()
+        defer {
+            window.close()
+        }
+        var reloads = 0
+        let observer = NotificationCenter.default.addObserver(forName: NSNotification.Name(kReloadAllProfiles),
+                                                              object: nil, queue: nil) { _ in reloads += 1 }
+        defer {
+            NotificationCenter.default.removeObserver(observer)
+        }
+        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 100, height: 22))
+        editor.addSubview(field)
+        XCTAssertTrue(window.makeFirstResponder(field))
+        editor.triggerChanged(try XCTUnwrap(editor.triggerController), newValue: [])
+        XCTAssertEqual(reloads, 1)
+    }
+
     /// Undo restores what an edit replaced, and is forgotten when another profile is chosen, so
     /// it can't change a profile that isn't shown.
     func testUndoIsForTheProfileShown() throws {
@@ -176,5 +302,15 @@ final class ProfilesTriggersPageTests: XCTestCase {
         let form = SettingsFormRenderer(context: context).render(ProfilesTriggersPage().define())
         form.refresh(in: context)
         XCTAssertTrue(try XCTUnwrap(form.control(for: SettingReference(ProfileKey<Bool>.enableTriggersInInteractiveApps))).isHiddenOrHasHiddenAncestor)
+    }
+}
+
+/// Counts saves of the profiles.
+private final class FlushCountingProfileModel: ProfileModel {
+    var flushes = 0
+
+    override func flush() {
+        flushes += 1
+        super.flush()
     }
 }

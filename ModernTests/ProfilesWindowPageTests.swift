@@ -163,6 +163,19 @@ final class ProfilesWindowPageTests: XCTestCase {
         XCTAssertEqual(field.stringValue, "1")
     }
 
+    /// Leaving a size field without typing in it leaves the setting alone, so a fractional
+    /// percentage (from JSON or a dynamic profile) isn't cut to the whole number shown.
+    func testLeavingASizeFieldUnchangedStoresNothing() throws {
+        let model = makeModel([KEY_WINDOW_TYPE: Int(iTermWindowType.WINDOW_TYPE_TOP_PERCENTAGE.rawValue),
+                               KEY_WIDTH_PERCENTAGE: 33.3])
+        let controller = show(model)
+        let size = try sizeControl(controller)
+        let field = size.widthTextField
+        XCTAssertEqual(field.stringValue, "33")
+        size.controlTextDidEndEditing(Notification(name: NSControl.textDidEndEditingNotification, object: field))
+        XCTAssertEqual((try profile(model)[KEY_WIDTH_PERCENTAGE] as? NSNumber)?.doubleValue ?? 0, 33.3, accuracy: 0.0001)
+    }
+
     func testStyleRules() {
         let context = FakeSettingsConditionContext()
         context.values[WindowSizeSettings.windowType] = Int(iTermWindowType.WINDOW_TYPE_RIGHT_CELLS.rawValue)

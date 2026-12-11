@@ -52,6 +52,37 @@ final class ProfilesKeyBindingsPageTests: XCTestCase {
         XCTAssertEqual(iTermKeyMappings.keystrokesInKeyMappings(inProfile: profile), [keystroke])
     }
 
+    /// The edit sheet's result goes to the profile it was opened for: if another profile is
+    /// shown when it closes (Edit Session followed another session), nothing is changed.
+    func testEditSheetChangesOnlyTheProfileItWasOpenedFor() throws {
+        let model = makeModel()
+        model.addBookmark([KEY_GUID: "other", KEY_NAME: "Other", KEY_KEYBOARD_MAP: [:]])
+        let (controller, editor, window) = try show(model)
+        defer {
+            window.close()
+            withExtendedLifetime(controller) {}
+        }
+        let delegate = try XCTUnwrap(editor.owner as? ProfileKeyMappingDelegate)
+        let keyMapping = try XCTUnwrap(editor.viewController as? iTermKeyMappingViewController)
+        let keystroke = iTermKeystroke.withCharacter(unichar(UInt8(ascii: "x")), modifierFlags: [.command, .control])
+        let action = try XCTUnwrap(iTermKeyBindingAction.withAction(KEY_ACTION.ACTION_ESCAPE_SEQUENCE, parameter: "hi",
+                                                                     escaping: .common, applyMode: .currentSession))
+        delegate.keyMappingWillBeginEditing(keyMapping)
+        controller.select(profileGuid: "other")
+        delegate.keyMapping(keyMapping, didChangeItem: iTermOr.first(keystroke), at: -1,
+                            to: action, isAddition: true)
+        delegate.keyMappingDidEndEditing(keyMapping)
+        let other = try XCTUnwrap(model.bookmark(withGuid: "other"))
+        XCTAssertEqual(iTermKeyMappings.keystrokesInKeyMappings(inProfile: other), [])
+        // A sheet opened for the profile shown changes it.
+        delegate.keyMappingWillBeginEditing(keyMapping)
+        delegate.keyMapping(keyMapping, didChangeItem: iTermOr.first(keystroke), at: -1,
+                            to: action, isAddition: true)
+        delegate.keyMappingDidEndEditing(keyMapping)
+        let changed = try XCTUnwrap(model.bookmark(withGuid: "other"))
+        XCTAssertEqual(iTermKeyMappings.keystrokesInKeyMappings(inProfile: changed), [keystroke])
+    }
+
     /// A selected binding that's gone from the profile since (a dynamic profile reloaded, or a
     /// script removed it) is skipped, and the rest are removed.
     func testRemovingAStaleBindingRemovesTheRest() throws {

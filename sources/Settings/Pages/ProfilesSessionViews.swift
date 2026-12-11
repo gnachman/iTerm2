@@ -282,15 +282,26 @@ final class FolderChooser: NSView, SettingsFormCustomView, SettingsFormStretchin
         panel.canChooseFiles = false
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = false
+        let guid = (context as? PageContext)?.profileIdentifier
         panel.beginSheetModal(for: window) { [weak self] response in
             guard response == .OK, let self, let path = panel.url?.path else {
                 return
             }
-            DLog("Choose folder \(path) for \(self.setting)")
-            self.field.stringValue = path
-            self.context?.set(path, for: self.setting)
-            self.updateStatus(enabled: self.field.isEnabled)
+            self.finishChoosing(path, profileGuid: guid)
         }
+    }
+
+    /// Stores the folder chosen for the profile `profileGuid`, unless another profile is shown
+    /// by now (chosen in the Profiles window while the sheet was up).
+    func finishChoosing(_ path: String, profileGuid: String?) {
+        guard (context as? PageContext)?.profileIdentifier == profileGuid else {
+            DLog("The profile changed while choosing a folder for \(setting); not storing \(path)")
+            return
+        }
+        DLog("Choose folder \(path) for \(setting)")
+        field.stringValue = path
+        context?.set(path, for: setting)
+        updateStatus(enabled: field.isEnabled)
     }
 }
 
@@ -422,9 +433,12 @@ enum StatusBarConfiguration {
         }
     }
 
-    static func begin(in context: SettingsNodeContext) {
+    /// Opens the editor, and the settings of the component with `componentIdentifier` in it if
+    /// one is given (from a session's status bar), as the classic window does.
+    static func begin(in context: SettingsNodeContext, componentIdentifier: String? = nil) {
         guard current == nil,
               let window = context.window,
+              window.attachedSheet == nil,
               let page = context as? PageContext,
               let guid = page.profileIdentifier,
               let profile = page.profileModel.bookmark(withGuid: guid) else {
@@ -434,15 +448,21 @@ enum StatusBarConfiguration {
         // Edits are written as they're made, so say now if they'll be lost. The sheet opens after
         // the warning is answered.
         ProfileDynamicWarning.showIfNeeded(for: profile, model: page.profileModel, window: window)
-        DispatchQueue.main.async { [weak context] in
-            guard let context, current == nil else {
+        // The warning's sheet can still be detaching now.
+        let warningSheet = window.attachedSheet
+        DispatchQueue.main.async { [weak context, weak warningSheet] in
+            // Another sheet that opened meanwhile would put the editor behind it.
+            guard let context, current == nil,
+                  window.attachedSheet == nil || window.attachedSheet === warningSheet else {
+                DLog("Not opening the status bar editor now")
                 return
             }
-            show(in: context, window: window, page: page, guid: guid)
+            show(in: context, window: window, page: page, guid: guid, componentIdentifier: componentIdentifier)
         }
     }
 
-    private static func show(in context: SettingsNodeContext, window: NSWindow, page: PageContext, guid: String) {
+    private static func show(in context: SettingsNodeContext, window: NSWindow, page: PageContext, guid: String,
+                             componentIdentifier: String?) {
         guard let profile = page.profileModel.bookmark(withGuid: guid) else {
             return
         }
@@ -504,6 +524,9 @@ enum StatusBarConfiguration {
         current = editing
         window.beginSheet(panel) { [weak editing] _ in
             editing?.end(ok: controller.ok)
+        }
+        if let componentIdentifier {
+            controller.configureStatusBarComponent(withIdentifier: componentIdentifier)
         }
     }
 

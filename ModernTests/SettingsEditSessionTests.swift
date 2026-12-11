@@ -165,6 +165,26 @@ final class SettingsEditSessionTests: XCTestCase, iTermObject {
         XCTAssertNotEqual(checkbox.state, before)
     }
 
+    /// Opening Edit Session again for the session it already shows refreshes the page, as the
+    /// classic window does, so values changed since (like a tab title set from the menu) aren't
+    /// shown stale, where typing would replace them.
+    func testEditingTheSameSessionAgainRefreshesThePage() throws {
+        let model = makeModel()
+        let controller = makeController(model)
+        let scope = iTermVariableScope.newSessionScope(with: iTermVariables(context: .session, owner: self))
+        let session = SettingsEditedSession(scope: scope, isTmux: false)
+        controller.edit(profileGuid: browserGuid, session: session, selectGeneral: false)
+        controller.select(identifierPath: [ProfilesWebPage.identifier])
+        let page = try XCTUnwrap(controller.content.shown as? SettingsPageViewController)
+        let checkbox = try XCTUnwrap(page.form?.control(for: SettingReference(ProfileKey<Bool>.instantReplay)) as? NSButton)
+        let before = checkbox.state
+        let changed = model.bookmark(withGuid: browserGuid)!.merging(["Instant Replay": before == .off]) { $1 }
+        model.setBookmark(changed, withGuid: browserGuid)
+        controller.edit(profileGuid: browserGuid, session: session, selectGeneral: false)
+        XCTAssertNotEqual(checkbox.state, before)
+        withExtendedLifetime(scope) {}
+    }
+
     /// A session changes its own profile without a notification; Edit Session is told.
     func testProfileChangedElsewhereShowsOnThePage() throws {
         let model = makeModel()

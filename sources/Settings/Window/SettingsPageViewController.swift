@@ -51,6 +51,16 @@ final class SettingsPageViewController: NSViewController {
         profileObservers.forEach { NotificationCenter.default.removeObserver($0) }
     }
 
+    /// Whether setDeferringSideEffects stored something sessions haven't been told of.
+    private var hasDeferredChanges = false
+    /// Whether commitDeferredChangesSoon() has a commit due.
+    private var isDeferredCommitScheduled = false
+
+    /// Runs a block after a delay. Replaceable for tests.
+    var scheduleDeferredCommit: (TimeInterval, @escaping () -> Void) -> Void = { delay, block in
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: block)
+    }
+
     private var isProfilePage: Bool { type(of: page).scope == .profile }
 
     /// Whether `responder` is in this page: one of its views, or a field editor editing one.
@@ -124,6 +134,7 @@ final class SettingsPageViewController: NSViewController {
         }
         if isViewLoaded {
             page.commitPendingEdits(context: self)
+            commitDeferredChanges()
             // End editing on this page, but leave focus elsewhere (the profile list, its filter
             // field) alone.
             if let window = view.window, isEditingHere(window.firstResponder) {
@@ -305,6 +316,7 @@ final class SettingsPageViewController: NSViewController {
 
     override func viewWillDisappear() {
         page.commitPendingEdits(context: self)
+        commitDeferredChanges()
         page.pageWillDisappear(context: self)
         super.viewWillDisappear()
     }
@@ -420,7 +432,8 @@ extension SettingsPageViewController: PageContext {
                 return
             }
             // Saves the model and posts kReloadAllProfiles, which updates sessions and the
-            // classic window.
+            // classic window, along with anything deferred.
+            hasDeferredChanges = false
             warnIfDynamicSoon()
             if let value {
                 iTermProfilePreferences.setObject(value, forKey: setting.name, inProfile: profile, model: profileModel)
@@ -435,6 +448,47 @@ extension SettingsPageViewController: PageContext {
         NotificationCenter.default.post(name: NSNotification.Name(kPreferenceDidChangeFromOtherPanel),
                                         object: nil,
                                         userInfo: [kPreferenceDidChangeFromOtherPanelKeyUserInfoKey: setting.name])
+    }
+
+    func setDeferringSideEffects(_ value: Any?, for unresolved: SettingReference) {
+        let setting = storedSetting(unresolved)
+        guard setting.scope == .profile, let value, let profile,
+              setting.name != KEY_USE_SEPARATE_COLORS_FOR_LIGHT_AND_DARK_MODE else {
+            set(value, for: unresolved)
+            return
+        }
+        warnIfDynamicSoon()
+        DLog("Store \(setting) and tell sessions soon")
+        iTermProfilePreferences.setObject(value, forKey: setting.name, inProfile: profile, model: profileModel,
+                                          withSideEffects: false)
+        // Saved now, so quitting doesn't lose it.
+        profileModel.flush()
+        hasDeferredChanges = true
+        commitDeferredChangesSoon()
+    }
+
+    /// How often sessions are told of changes made while typing.
+    private static let deferredCommitInterval: TimeInterval = 3
+
+    /// Tells sessions of deferred changes in a few seconds, unless that's already due.
+    private func commitDeferredChangesSoon() {
+        guard !isDeferredCommitScheduled else {
+            return
+        }
+        isDeferredCommitScheduled = true
+        scheduleDeferredCommit(Self.deferredCommitInterval) { [weak self] in
+            self?.isDeferredCommitScheduled = false
+            self?.commitDeferredChanges()
+        }
+    }
+
+    func commitDeferredChanges() {
+        guard hasDeferredChanges else {
+            return
+        }
+        hasDeferredChanges = false
+        DLog("Commit deferred changes")
+        iTermProfilePreferences.commit(profileModel)
     }
 
     func setProfileSettings(_ values: [SettingReference: Any?]) {
