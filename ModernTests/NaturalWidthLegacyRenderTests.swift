@@ -280,6 +280,7 @@ final class NaturalWidthLegacyRenderTests: XCTestCase {
                                     row: Int32 = 0,
                                     extraRows: Int = 0,
                                     dimmingAmount: Double = 0,
+                                    minimumContrast: Double = 0,
                                     naturalWidth: Bool) throws -> (NSBitmapImageRep, NSPoint) {
         let guid = try defaultProfileGUID()
         return try withNaturalWidth(naturalWidth) {
@@ -313,15 +314,19 @@ final class NaturalWidthLegacyRenderTests: XCTestCase {
             }
             var frame = NSRect(origin: .zero, size: frameSize)
             helper.isRetina = true
-            helper.configureForOffscreenRendering(withFrame: frame, visibleRect: frame)
-            if dimmingAmount > 0 {
-                // Dimming makes text colors depend on the background, as in an inactive split pane.
+            // The attributed string builder takes these when the helper is configured.
+            if dimmingAmount > 0 || minimumContrast > 0 {
+                // Dimming (as in an inactive split pane) and minimum contrast make text colors
+                // depend on the background. The color map applies them.
                 guard let colorMap = (textView.colorMap as? NSObject)?.copy() as? iTermColorMap else {
                     throw XCTSkip("No color map")
                 }
                 colorMap.dimmingAmount = dimmingAmount
+                colorMap.minimumContrast = minimumContrast
                 helper.colorMap = colorMap
             }
+            helper.minimumContrast = minimumContrast
+            helper.configureForOffscreenRendering(withFrame: frame, visibleRect: frame)
             if let marked {
                 let length = (marked as NSString).length
                 helper.markedText = NSAttributedString(string: marked)
@@ -445,6 +450,43 @@ final class NaturalWidthLegacyRenderTests: XCTestCase {
             let (_, plainCursor) = try drawWithMarkedText(committed: "", marked: "ab xyz", naturalWidth: false)
             XCTAssertEqual(differences(committed, marked, cursor: cursor), 0)
             XCTAssertEqual(cursor.x, plainCursor.x, "the cursor is right of z")
+        }
+    }
+
+    // Minimum contrast makes text colors depend on the background. On a bidi row a background
+    // run's visual span is only the hull of its cells, so spans can overlap; each run's text must
+    // be drawn only over its own cells. Here white letters on a light gray background, in the
+    // middle of right-to-left text followed by left-to-right text, must be darkened to stay
+    // visible. They used to be repainted white by the last run, whose span covers the whole row and
+    // whose colors were chosen for the default background.
+    func testBidiRunsAreDrawnWithTheirOwnColors() throws {
+        try withBidi {
+            let text = "\u{1b}[37mسلا\u{1b}[47mمدن\u{1b}[49mیار abc"
+            let (bitmap, _) = try drawWithMarkedText(committed: text, marked: nil, minimumContrast: 0.9, naturalWidth: false)
+            func color(_ x: Int, _ y: Int) -> NSColor {
+                return bitmap.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) ?? .clear
+            }
+            func luminance(_ c: NSColor) -> CGFloat {
+                return (c.redComponent + c.greenComponent + c.blueComponent) / 3
+            }
+            // The gray background fills the cells' top pixel row, which no glyph reaches.
+            let grayColumns = (0..<bitmap.pixelsWide).filter {
+                let c = color($0, 1)
+                return c.alphaComponent > 0.9 && luminance(c) > 0.5
+            }
+            guard let first = grayColumns.first, let last = grayColumns.last else {
+                return XCTFail("no gray background")
+            }
+            var dark = 0
+            for y in 0..<(bitmap.pixelsHigh / 2) {
+                for x in first...last {
+                    let c = color(x, y)
+                    if c.alphaComponent > 0.9 && luminance(c) < 0.35 {
+                        dark += 1
+                    }
+                }
+            }
+            XCTAssertGreaterThan(dark, 50, "the letters on the gray background are darkened")
         }
     }
 

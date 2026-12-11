@@ -2309,10 +2309,13 @@ static NSArray<NSValue *> *iTermGroupsOfRunsShapedTogether(NSArray<iTermBoxedBac
 // -textAppearanceDependsOnBackgroundColor), so each background run's text needs that run's colors.
 // Drawing each run's cells by themselves would split a word that is shaped as a unit wherever a run
 // edge crosses it, such as where faint text or a background color starts inside a conjunct. So
-// for each run in a group of runs that may share such a word, this draws the whole group's text
-// with that run's colors, clipped to the columns where that run's background is drawn. Every
-// pixel then gets the colors for the background beneath it, and the word keeps its shape. The
-// group's outer edges are not clipped, so ink that overflows its cells is drawn as it is elsewhere.
+// within a group of runs that may share such a word, this draws the whole group's text once for
+// each distinct appearance among its runs, with that appearance's colors, clipped to the columns
+// of the cells that have it. Every column belongs to exactly one appearance, so every pixel gets
+// the colors for the background beneath it, and the word keeps its shape. A group with one
+// appearance (such as a right-to-left row, whose runs are about one per cell) is drawn once,
+// unclipped. The group's outer edges are not clipped, so ink that overflows its cells is drawn as
+// it is elsewhere.
 - (void)drawShapedWordsWholeForLine:(const screen_char_t *)theLine
                            bidiInfo:(iTermBidiDisplayInfo *)bidiInfo
                  externalAttributes:(id<iTermExternalAttributeIndexReading>)eaIndex
@@ -2331,6 +2334,12 @@ static NSArray<NSValue *> *iTermGroupsOfRunsShapedTogether(NSArray<iTermBoxedBac
     // Glyphs may reach above and below their row, so clip only horizontally.
     const CGFloat clipTop = y - virtualOffset - 2 * _cellSize.height;
     const CGFloat clipHeight = 5 * _cellSize.height;
+    // Backgrounds are filled from these same floored column edges.
+    CGFloat (^xForColumn)(NSUInteger) = ^CGFloat(NSUInteger column) {
+        return floor(sideMargin + [iTermColumnGeometry xForColumn:(int)column
+                                                         geometry:columnGeometry
+                                                        cellWidth:self->_cellSize.width]);
+    };
     NSArray<NSValue *> *groups = iTermGroupsOfRunsShapedTogether(backgroundRuns,
                                                                  complexRange,
                                                                  bidiInfo != nil);
@@ -2338,37 +2347,53 @@ static NSArray<NSValue *> *iTermGroupsOfRunsShapedTogether(NSArray<iTermBoxedBac
     for (NSValue *value in groups) {
         const NSRange group = value.rangeValue;
         NSRange groupModelRange = backgroundRuns[group.location].valuePointer->modelRange;
-        NSUInteger groupVisualStart = NSUIntegerMax;
-        NSUInteger groupVisualEnd = 0;
-        for (NSUInteger i = group.location; i < NSMaxRange(group); i++) {
-            const iTermBackgroundColorRun *run = backgroundRuns[i].valuePointer;
-            groupModelRange = NSUnionRange(groupModelRange, run->modelRange);
-            groupVisualStart = MIN(groupVisualStart, run->visualRange.location);
-            groupVisualEnd = MAX(groupVisualEnd, NSMaxRange(run->visualRange));
-        }
-        const BOOL clips = group.length > 1;
+        // One representative run per distinct appearance, and the visual columns of its cells.
+        // A run's visualRange can't be used: on a bidi row it spans every column between its
+        // cells, so runs' spans overlap.
+        NSMutableArray<iTermBoxedBackgroundColorRun *> *appearances = [NSMutableArray array];
+        NSMutableArray<NSMutableIndexSet *> *appearanceColumns = [NSMutableArray array];
+        NSMutableIndexSet *groupColumns = [NSMutableIndexSet indexSet];
         for (NSUInteger i = group.location; i < NSMaxRange(group); i++) {
             iTermBoxedBackgroundColorRun *box = backgroundRuns[i];
+            const iTermBackgroundColorRun *run = box.valuePointer;
+            groupModelRange = NSUnionRange(groupModelRange, run->modelRange);
+            NSUInteger appearance = [appearances indexOfObjectPassingTest:^BOOL(iTermBoxedBackgroundColorRun *other, NSUInteger idx, BOOL *stop) {
+                return iTermBackgroundColorRunsEqual(other.valuePointer, run);
+            }];
+            if (appearance == NSNotFound) {
+                appearance = appearances.count;
+                [appearances addObject:box];
+                [appearanceColumns addObject:[NSMutableIndexSet indexSet]];
+            }
+            for (NSUInteger logical = run->modelRange.location; logical < NSMaxRange(run->modelRange); logical++) {
+                const NSUInteger visual = bidiInfo ? [bidiInfo visualForLogical:(int)logical] : logical;
+                [appearanceColumns[appearance] addIndex:visual];
+                [groupColumns addIndex:visual];
+            }
+        }
+        const BOOL clips = appearances.count > 1;
+        for (NSUInteger a = 0; a < appearances.count; a++) {
+            iTermBoxedBackgroundColorRun *box = appearances[a];
             iTermBackgroundColorRun *run = box.valuePointer;
             if (clips) {
-                // Backgrounds are filled from these same floored column edges.
-                const BOOL openLeft = run->visualRange.location == groupVisualStart;
-                const BOOL openRight = NSMaxRange(run->visualRange) == groupVisualEnd;
-                const CGFloat left = openLeft ? 0 : floor(sideMargin + [iTermColumnGeometry xForColumn:(int)run->visualRange.location
-                                                                                              geometry:columnGeometry
-                                                                                             cellWidth:_cellSize.width]);
-                const CGFloat right = openRight ? CGFLOAT_MAX : floor(sideMargin + [iTermColumnGeometry xForColumn:(int)NSMaxRange(run->visualRange)
-                                                                                                          geometry:columnGeometry
-                                                                                                         cellWidth:_cellSize.width]);
+                NSMutableData *rectsData = [NSMutableData data];
+                [appearanceColumns[a] enumerateRangesUsingBlock:^(NSRange range, BOOL *stop) {
+                    const BOOL openLeft = range.location == groupColumns.firstIndex;
+                    const BOOL openRight = NSMaxRange(range) == groupColumns.lastIndex + 1;
+                    const CGFloat left = openLeft ? 0 : xForColumn(range.location);
+                    const CGFloat width = openRight ? CGFLOAT_MAX : xForColumn(NSMaxRange(range)) - left;
+                    const CGRect rect = CGRectMake(left, clipTop, width, clipHeight);
+                    [rectsData appendBytes:&rect length:sizeof(rect)];
+                }];
                 CGContextSaveGState(ctx);
-                CGContextClipToRect(ctx, CGRectMake(left, clipTop, openRight ? CGFLOAT_MAX : right - left, clipHeight));
+                CGContextClipToRects(ctx, rectsData.bytes, rectsData.length / sizeof(CGRect));
             }
             [self constructAndDrawRunsForLine:theLine
                                      bidiInfo:bidiInfo
                            externalAttributes:eaIndex
                               sourceLineNumer:sourceLineNumber
                             displayLineNumber:displayLineNumber
-                                      inRange:clips ? groupModelRange : run->modelRange
+                                      inRange:groupModelRange
                               startingAtPoint:NSMakePoint(sideMargin, y)
                                    bgselected:run->selected
                               selectedIndexes:selectedIndexes
