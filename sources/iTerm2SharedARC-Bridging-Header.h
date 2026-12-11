@@ -361,6 +361,8 @@
 #import "iTermMinimalComposerViewController.h"
 #import <CoreParse/CoreParse.h>
 #import "iTermSessionTitleBuiltInFunction.h"
+#import "iTermGCDTimer.h"
+#import "iTermSwipeState+Private.h"
 
 // Headers exposed so the ModernTests Swift ports of the legacy iTerm2XCTests can reach them.
 #import "EquivalenceClassSet.h"

@@ -492,6 +492,12 @@ void iTermRegisterDebugLogStateProvider(NSString *name, NSString *(^provider)(vo
 void SetPinnedDebugLogMessage(NSString *key, NSString *value, ...) NS_FORMAT_FUNCTION(2,3);
 void AppendPinnedDebugLogMessage(NSString *key, NSString *value, ...);
 
+// Pins `message` exactly as it is, without treating it as a format string.
+// SWIFT-MIGRATION-SHIM: Swift cannot call SetPinnedDebugLogMessage, which is variadic.
+NS_INLINE void SetPinnedDebugLogString(NSString *key, NSString *message) {
+    SetPinnedDebugLogMessage(key, @"%@", message);
+}
+
 _Noreturn NS_INLINE void iTermCrashWithMessage(const char *file,
                                                int line,
                                                const char  *function,

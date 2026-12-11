@@ -4431,8 +4431,7 @@
 		A6F3DA8C24540A20001D50C9 /* iTermUntitledWindowStateMachine.m in Sources */ = {isa = PBXBuildFile; fileRef = A6F3DA8A24540A20001D50C9 /* iTermUntitledWindowStateMachine.m */; };
 		A6F3DA9324564598001D50C9 /* iTermScrollWheelStateMachine.h in Headers */ = {isa = PBXBuildFile; fileRef = A6F3DA9124564598001D50C9 /* iTermScrollWheelStateMachine.h */; };
 		A6F3DA9424564598001D50C9 /* iTermScrollWheelStateMachine.m in Sources */ = {isa = PBXBuildFile; fileRef = A6F3DA9224564598001D50C9 /* iTermScrollWheelStateMachine.m */; };
-		A6F3DA97245647E4001D50C9 /* iTermSwipeTracker.h in Headers */ = {isa = PBXBuildFile; fileRef = A6F3DA95245647E4001D50C9 /* iTermSwipeTracker.h */; };
-		A6F3DA98245647E4001D50C9 /* iTermSwipeTracker.m in Sources */ = {isa = PBXBuildFile; fileRef = A6F3DA96245647E4001D50C9 /* iTermSwipeTracker.m */; };
+		923196CBB24FFE33201FC025 /* iTermSwipeTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B1DD93CCA84486FAF8F8103 /* iTermSwipeTracker.swift */; };
 		A6F3E96E1D60E4F0000E97C4 /* iTermInitialDirectory.h in Headers */ = {isa = PBXBuildFile; fileRef = A6F3E96C1D60E4F0000E97C4 /* iTermInitialDirectory.h */; };
 		A6F3EB4F2D32EC5B00612173 /* TailFindController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6F3EB4E2D32EC5500612173 /* TailFindController.swift */; };
 		A6F45AA9303554F300A5A91D /* Onboarding-TabGroups.png in Resources */ = {isa = PBXBuildFile; fileRef = A6F45AA7303554F300A5A91D /* Onboarding-TabGroups.png */; };
@@ -8858,8 +8857,7 @@
 		A6F3DA8A24540A20001D50C9 /* iTermUntitledWindowStateMachine.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermUntitledWindowStateMachine.m; sourceTree = "<group>"; };
 		A6F3DA9124564598001D50C9 /* iTermScrollWheelStateMachine.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermScrollWheelStateMachine.h; sourceTree = "<group>"; };
 		A6F3DA9224564598001D50C9 /* iTermScrollWheelStateMachine.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermScrollWheelStateMachine.m; sourceTree = "<group>"; };
-		A6F3DA95245647E4001D50C9 /* iTermSwipeTracker.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermSwipeTracker.h; sourceTree = "<group>"; };
-		A6F3DA96245647E4001D50C9 /* iTermSwipeTracker.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermSwipeTracker.m; sourceTree = "<group>"; };
+		1B1DD93CCA84486FAF8F8103 /* iTermSwipeTracker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iTermSwipeTracker.swift; sourceTree = "<group>"; };
 		A6F3E96C1D60E4F0000E97C4 /* iTermInitialDirectory.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = iTermInitialDirectory.h; sourceTree = "<group>"; };
 		A6F3E96D1D60E4F0000E97C4 /* iTermInitialDirectory.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = iTermInitialDirectory.m; sourceTree = "<group>"; };
 		A6F3EB4E2D32EC5500612173 /* TailFindController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TailFindController.swift; sourceTree = "<group>"; };
@@ -13677,8 +13675,7 @@
 			children = (
 				A6F3DA9124564598001D50C9 /* iTermScrollWheelStateMachine.h */,
 				A6F3DA9224564598001D50C9 /* iTermScrollWheelStateMachine.m */,
-				A6F3DA95245647E4001D50C9 /* iTermSwipeTracker.h */,
-				A6F3DA96245647E4001D50C9 /* iTermSwipeTracker.m */,
+				1B1DD93CCA84486FAF8F8103 /* iTermSwipeTracker.swift */,
 				A675855E24595D6C00827C25 /* iTermSquash.h */,
 				A675855F24595D6C00827C25 /* iTermSquash.m */,
 				A6758562245AA23400827C25 /* iTermSwipeState.h */,
@@ -16943,7 +16940,6 @@
 				A6EC936F24E787BA00EEADEF /* iTermSnippetsModel.h in Headers */,
 				A629F59723AFF49E00C2F16B /* iTermShellIntegrationRootView.h in Headers */,
 				A6DC0A372F9850AF0071E6A1 /* iTermPasteHelper.h in Headers */,
-				A6F3DA97245647E4001D50C9 /* iTermSwipeTracker.h in Headers */,
 				A6BF035421E179380097DA86 /* iTermVariableHistory.h in Headers */,
 				A653F6A024D00CE30062377E /* iTermGraphDeltaEncoder.h in Headers */,
 				A6D1784521BC5A1500FE499C /* iTermSavePanelFileFormatAccessory.h in Headers */,
@@ -19665,7 +19661,7 @@
 				A678FE7927F10B1700BEF8FA /* DismissableLinkViewController.swift in Sources */,
 				A6A3EDC22E0CA96000D711DA /* print.swift in Sources */,
 				A643B7FA2DAACF4300EF918E /* PathCompletionHelper.swift in Sources */,
-				A6F3DA98245647E4001D50C9 /* iTermSwipeTracker.m in Sources */,
+				923196CBB24FFE33201FC025 /* iTermSwipeTracker.swift in Sources */,
 				A6435117233B195D00828AF6 /* iTermApplescriptPythonCommands.m in Sources */,
 				A6D420792E4FB55C00E8D3EF /* iTermError.swift in Sources */,
 				A61940072DF88E75002ABD3C /* Dictionary+iTerm.swift in Sources */,

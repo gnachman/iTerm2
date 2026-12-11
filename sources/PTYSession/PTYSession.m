@@ -178,7 +178,6 @@
 #import "iTermStatusBarViewController.h"
 #import "iTermSwiftyString.h"
 #import "iTermSwiftyStringGraph.h"
-#import "iTermSwipeTracker.h"
 #import "iTermSystemVersion.h"
 #import "iTermTermkeyKeyMapper.h"
 #import "iTermTextExtractor.h"

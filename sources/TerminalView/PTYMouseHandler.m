@@ -18,7 +18,7 @@
 #import "iTermPreferences.h"
 #import "iTermSelection.h"
 #import "iTermSelectionScrollHelper.h"
-#import "iTermSwipeTracker.h"
+#import "iTermSwipeState.h"
 #import "iTermUserDefaults.h"
 
 // Minimum distance that the mouse must move before a cmd+drag will be
