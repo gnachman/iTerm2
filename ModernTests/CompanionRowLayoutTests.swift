@@ -9,6 +9,7 @@
 //
 
 import XCTest
+import CompanionProtocol
 @testable import iTerm2SharedARC
 
 final class CompanionRowLayoutTests: XCTestCase {
@@ -68,5 +69,22 @@ final class CompanionRowLayoutTests: XCTestCase {
     func testFrameSourceReportsNoLayoutsWithTheSettingOff() throws {
         let (layouts, _, _) = try renderedLayouts(naturalWidth: false)
         XCTAssertEqual(layouts, [])
+    }
+
+    // A history tile for a phone before row layouts carries none, and they are not worked out.
+    // From that revision on it carries what was worked out, even when that is no layouts.
+    func testHistoryTileRowLayoutsDependOnThePhone() {
+        var computed = 0
+        let layout = CompanionRowLayout(absLine: 3, edges: [0, 0.5, 2])
+        XCTAssertNil(CompanionHostBridge.historyTileRowLayouts(
+            peerRevision: CompanionProtocolVersion.rowLayoutRevision - 1) {
+                computed += 1
+                return [layout]
+            })
+        XCTAssertEqual(computed, 0)
+        XCTAssertEqual(CompanionHostBridge.historyTileRowLayouts(
+            peerRevision: CompanionProtocolVersion.rowLayoutRevision) { [layout] }, [layout])
+        XCTAssertEqual(CompanionHostBridge.historyTileRowLayouts(
+            peerRevision: CompanionProtocolVersion.rowLayoutRevision) { [] }, [])
     }
 }

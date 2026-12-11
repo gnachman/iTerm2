@@ -2232,18 +2232,31 @@ final class CompanionHostBridge {
             return
         }
         let pngData = image.dataForFile(of: .png)
-        // Read while the data source is attached, as for the render. An older phone ignores it.
-        let rowLayouts = CompanionTerminalFrameSource.rowLayouts(textview: textview,
-                                                                 firstLine: relativeFirst,
-                                                                 count: covered.count,
-                                                                 overflow: overflow)
-        RLog("Companion historyTile OK covered=[\(covered.absLine),+\(covered.count)) overflow=\(overflow) total=\(total) bytes=\(pngData.count) rowLayouts=\(rowLayouts.count)")
+        // Read while the data source is attached, as for the render.
+        let rowLayouts = Self.historyTileRowLayouts(peerRevision: CompanionPushRegistry.peerRevision) {
+            CompanionTerminalFrameSource.rowLayouts(textview: textview,
+                                                    firstLine: relativeFirst,
+                                                    count: covered.count,
+                                                    overflow: overflow)
+        }
+        RLog("Companion historyTile OK covered=[\(covered.absLine),+\(covered.count)) overflow=\(overflow) total=\(total) bytes=\(pngData.count) rowLayouts=\(rowLayouts.map { String($0.count) } ?? "n/a")")
         send(.historyTile(CompanionHistoryTile(streamID: streamID, generationId: generationId,
                                                firstAbsLine: covered.absLine, lineCount: covered.count,
                                                windowFirstAbsLine: overflow, windowLineCount: total,
                                                pngData: pngData,
                                                rowLayouts: rowLayouts)),
              requestID: requestID)
+    }
+
+    /// The row layouts to attach to a history tile for a phone at `peerRevision`: those from
+    /// `compute`, or nil for a phone that would ignore them, so they are neither worked out nor
+    /// sent. Nil rather than empty, since empty says no line has a layout.
+    nonisolated static func historyTileRowLayouts(peerRevision: Int,
+                                                  compute: () -> [CompanionRowLayout]) -> [CompanionRowLayout]? {
+        guard peerRevision >= CompanionProtocolVersion.rowLayoutRevision else {
+            return nil
+        }
+        return compute()
     }
 
     private func handleFetchWorkgroupInfo(workgroupID: String, requestID: UInt64?) {
