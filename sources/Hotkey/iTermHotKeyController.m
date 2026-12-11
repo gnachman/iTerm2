@@ -313,8 +313,10 @@ NSString *const TERMINAL_ARRANGEMENT_PROFILE_GUID = @"Hotkey Profile GUID";
 }
 
 - (NSArray<iTermHotKeyDescriptor *> *)descriptorsForProfileHotKeysExcept:(Profile *)profile {
+    // A nil profile, or one without a GUID, excludes no profile.
+    NSString *const excludedGUID = profile[KEY_GUID];
     return [self.profileHotKeys flatMapWithBlock:^id(iTermProfileHotKey *profileHotKey) {
-        if (![profileHotKey.profile[KEY_GUID] isEqualToString:profile[KEY_GUID]]) {
+        if (!excludedGUID || ![profileHotKey.profile[KEY_GUID] isEqualToString:excludedGUID]) {
             NSMutableArray *result = [NSMutableArray array];
             if ([iTermProfilePreferences stringForKey:KEY_HAS_HOTKEY inProfile:profileHotKey.profile]) {
                 NSUInteger keyCode = [iTermProfilePreferences unsignedIntegerForKey:KEY_HOTKEY_KEY_CODE

@@ -78,8 +78,15 @@
     for (NSButton *button in buttons) {
         button.enabled = self.model.hotKeyAssigned;
     }
-    _duplicateWarning.hidden = ![self.descriptorsInUseByOtherProfiles containsObject:self.model.primaryShortcut.descriptor];
-    _duplicateWarningForModifierActivation.hidden = ![self.descriptorsInUseByOtherProfiles containsObject:self.modifierActivationDescriptor];
+    // A main hotkey that is not assigned, and a modifier activation that is not
+    // on, have no descriptor, and no descriptor means no duplicate.
+    iTermHotKeyDescriptor *const primaryDescriptor = self.model.primaryShortcut.descriptor;
+    iTermHotKeyDescriptor *const modifierActivationDescriptor = self.modifierActivationDescriptor;
+    _duplicateWarning.hidden =
+        !(primaryDescriptor && [self.descriptorsInUseByOtherProfiles containsObject:primaryDescriptor]);
+    _duplicateWarningForModifierActivation.hidden =
+        !(modifierActivationDescriptor &&
+          [self.descriptorsInUseByOtherProfiles containsObject:modifierActivationDescriptor]);
     _showAutoHiddenWindowOnAppActivation.enabled = (self.model.hotKeyAssigned && _pinned.state == NSControlStateValueOff);
     _modifierActivation.enabled = (_activateWithModifier.state == NSControlStateValueOn);
     _editAdditionalButton.enabled = self.model.primaryShortcut.isAssigned;
