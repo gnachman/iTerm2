@@ -360,7 +360,6 @@
 #import "iTermSessionPreviewPanel.h"
 #import "iTermMinimalComposerViewController.h"
 #import <CoreParse/CoreParse.h>
-#import "iTermTabTitleFrameFingerprint.h"
 #import "iTermSessionTitleBuiltInFunction.h"
 
 // Headers exposed so the ModernTests Swift ports of the legacy iTerm2XCTests can reach them.

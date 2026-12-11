@@ -1269,14 +1269,11 @@ final class AITabTitleFrameFingerprintTests: XCTestCase {
                                                           bgBlue: 0)
     }
 
-    // backgroundHistogramForScreen stores each bucket in a CFDictionary keyed
-    // as (key + 1) in uint32_t arithmetic, so a key of UINT32_MAX would wrap to 0 -
-    // a NULL CFDictionary key, exactly what the +1 scheme exists to avoid. The image
-    // sentinel must therefore never be UINT32_MAX. It must still be distinct from
-    // every real color key (image cells contribute one stable bucket).
+    // Image cells contribute one stable bucket, whose key is less than UInt32.max and distinct from every
+    // real color's key.
     func testImageBucketKeySurvivesPlusOneAndIsDistinct() {
-        XCTAssertNotEqual(imageKey(), UInt32.max, "image sentinel wraps to the NULL key after +1")
-        XCTAssertNotEqual(UInt64(imageKey()) + 1, 1 << 32, "image sentinel +1 must not overflow uint32_t to 0")
+        XCTAssertNotEqual(imageKey(), UInt32.max, "the image sentinel must be less than UInt32.max")
+        XCTAssertNotEqual(UInt64(imageKey()) + 1, 1 << 32, "the image sentinel must be less than UInt32.max")
         // Must not collide with a real color key in any mode.
         XCTAssertNotEqual(imageKey(), key(ColorMode24bit, 255, 255, 255))
         XCTAssertNotEqual(imageKey(), key(ColorModeNormal, 255, 0, 0))
@@ -1305,6 +1302,209 @@ final class AITabTitleFrameFingerprintTests: XCTestCase {
     func testDistinctColorsAndModesDoNotCollide() {
         XCTAssertNotEqual(key(ColorModeNormal, 1, 0, 0), key(ColorModeNormal, 2, 0, 0))
         XCTAssertNotEqual(key(ColorModeNormal, 1, 0, 0), key(ColorModeAlternate, 1, 0, 0))
+    }
+
+    // Each part of the color has a fixed place in the key: the mode, then red (or the color index),
+    // then green, then blue, eight bits each. Two histograms can be compared only if the same color
+    // always has the same key.
+    func testKeyLayout() {
+        XCTAssertEqual(key(ColorModeAlternate, 0, 0, 0), 0)
+        XCTAssertEqual(key(ColorModeNormal, 5, 99, 88), 0x01050000)
+        XCTAssertEqual(key(ColorMode24bit, 10, 20, 30), 0x020a141e)
+        XCTAssertEqual(key(ColorMode24bit, 255, 255, 255), 0x02ffffff)
+        XCTAssertEqual(key(ColorModeExternal, 1, 7, 3), 0x03010000)
+    }
+
+    // Cells hold eight bits per component, but the parameters are wider. A value outside 0...255
+    // spills into the neighboring parts of the key, and whatever does not fit in 32 bits is lost.
+    func testKeyForComponentsOutsideEightBits() {
+        func key(_ mode: Int32, _ bg: Int32, _ green: Int32, _ blue: Int32) -> UInt32 {
+            return iTermTabTitleFrameFingerprint.histogramKey(forImage: false,
+                                                              backgroundColorMode: mode,
+                                                              backgroundColor: bg,
+                                                              bgGreen: green,
+                                                              bgBlue: blue)
+        }
+        XCTAssertEqual(key(2, 0, 0, -1), 0xffffffff)
+        XCTAssertEqual(key(2, 0, -1, 0), 0xffffff00)
+        XCTAssertEqual(key(2, -1, 0, 0), 0xffff0000)
+        XCTAssertEqual(key(-1, 0, 5, 5), 0xff000000)
+        XCTAssertEqual(key(2, 0, 256, 256), 0x02010100)
+        XCTAssertEqual(key(2, 0x12345, 0, 0), 0x23450000)
+        // 258 is not the 24-bit mode, although its low eight bits are.
+        XCTAssertEqual(key(258, 1, 5, 5), 0x02010000)
+        XCTAssertEqual(key(Int32.min, Int32.min, 0, 0), 0)
+    }
+
+    func testImageBucketKey() {
+        XCTAssertEqual(iTermTabTitleFrameFingerprint.imageBucketKey(), UInt32.max - 1)
+        XCTAssertEqual(iTermTabTitleFrameFingerprint.histogramKey(forImage: true,
+                                                                  backgroundColorMode: 2,
+                                                                  backgroundColor: 10,
+                                                                  bgGreen: 20,
+                                                                  bgBlue: 30),
+                       UInt32.max - 1)
+    }
+
+    // MARK: - The histogram of cells chosen by the test
+
+    /// A screen with two lines of scrollback whose visible lines are the ones given, which need not all
+    /// have the same length. Every scrollback cell has a background that no test uses.
+    private final class StubScreen: VT100Screen {
+        private let lines: [ScreenCharArray]
+        private static let scrollback: Int32 = 2
+
+        init(_ cells: [[screen_char_t]]) {
+            var hidden = screen_char_t()
+            hidden.backgroundColorMode = ColorModeNormal.rawValue
+            hidden.backgroundColor = 77
+            let hiddenLines = Array(repeating: [hidden], count: Int(Self.scrollback))
+            lines = (hiddenLines + cells).map {
+                ScreenCharArray(copyOfLine: $0, length: Int32($0.count), continuation: screen_char_t())
+            }
+            super.init()
+        }
+
+        override func numberOfScrollbackLines() -> Int32 { Self.scrollback }
+        override func height() -> Int32 { Int32(lines.count) - Self.scrollback }
+        override func numberOfLines() -> Int32 { Int32(lines.count) }
+        override func screenCharArray(forLine line: Int32) -> ScreenCharArray { lines[Int(line)] }
+    }
+
+    private struct Color {
+        var mode: ColorMode
+        var red: UInt32
+        var green: UInt32 = 0
+        var blue: UInt32 = 0
+    }
+
+    private func cell(fg: Color = Color(mode: ColorModeNormal, red: 100),
+                      bg: Color,
+                      inverse: Bool = false,
+                      image: Bool = false) -> screen_char_t {
+        var c = screen_char_t()
+        c.foregroundColorMode = fg.mode.rawValue
+        c.foregroundColor = fg.red
+        c.fgGreen = fg.green
+        c.fgBlue = fg.blue
+        c.backgroundColorMode = bg.mode.rawValue
+        c.backgroundColor = bg.red
+        c.bgGreen = bg.green
+        c.bgBlue = bg.blue
+        c.inverse = inverse ? 1 : 0
+        c.image = image ? 1 : 0
+        return c
+    }
+
+    private func histogram(_ cells: [[screen_char_t]]) -> [NSNumber: NSNumber] {
+        return iTermTabTitleFrameFingerprint.backgroundHistogram(for: StubScreen(cells))
+    }
+
+    func testHistogramOfNoCellsIsEmpty() {
+        XCTAssertEqual(histogram([]), [:])
+        XCTAssertEqual(histogram([[], []]), [:])
+    }
+
+    // Every cell of every visible line counts once, whatever the line's length, and no scrollback line
+    // counts.
+    func testHistogramCountsEveryVisibleCell() {
+        let a = cell(bg: Color(mode: ColorModeNormal, red: 1))
+        let b = cell(bg: Color(mode: ColorModeNormal, red: 2))
+        let c = cell(bg: Color(mode: ColorModeNormal, red: 3))
+        XCTAssertEqual(histogram([[a, b, a], [], [b, b, b, b, c], [a]]),
+                       [0x01010000: 3, 0x01020000: 5, 0x01030000: 1])
+    }
+
+    // Only 24-bit color uses the green and blue fields.
+    func testHistogramIgnoresGreenAndBlueOutside24BitColor() {
+        func line(_ mode: ColorMode) -> [screen_char_t] {
+            return [cell(bg: Color(mode: mode, red: 9, green: 1, blue: 2)),
+                    cell(bg: Color(mode: mode, red: 9, green: 3, blue: 4))]
+        }
+        XCTAssertEqual(histogram([line(ColorModeAlternate),
+                                  line(ColorModeNormal),
+                                  line(ColorModeExternal),
+                                  line(ColorMode24bit)]),
+                       [0x00090000: 2,
+                        0x01090000: 2,
+                        0x03090000: 2,
+                        0x02090102: 1,
+                        0x02090304: 1])
+    }
+
+    // An inverse cell is counted by its foreground fields, all four of them, and shares a bucket with a
+    // plain cell whose background has the same values.
+    func testHistogramCountsInverseCellsByTheirForeground() {
+        let rgb = Color(mode: ColorMode24bit, red: 10, green: 20, blue: 30)
+        let indexed = Color(mode: ColorModeNormal, red: 4, green: 5, blue: 6)
+        let other = Color(mode: ColorModeAlternate, red: 0)
+        XCTAssertEqual(histogram([[cell(fg: rgb, bg: indexed, inverse: true),
+                                   cell(fg: rgb, bg: other, inverse: true),
+                                   cell(fg: indexed, bg: other, inverse: true),
+                                   cell(fg: other, bg: rgb)]]),
+                       [0x020a141e: 3, 0x01040000: 1])
+    }
+
+    // An image cell's color fields say which part of the image it shows, so all image cells share one
+    // bucket, inverse or not.
+    func testHistogramPutsAllImageCellsInOneBucket() {
+        let cells = (0..<6).map { i in
+            cell(fg: Color(mode: ColorModeNormal, red: UInt32(i)),
+                 bg: Color(mode: ColorMode24bit, red: 1, green: 2, blue: UInt32(i)),
+                 inverse: i % 2 == 0,
+                 image: true)
+        }
+        XCTAssertEqual(histogram([cells, [cell(bg: Color(mode: ColorModeAlternate, red: 0))]]),
+                       [NSNumber(value: iTermTabTitleFrameFingerprint.imageBucketKey()): 6, 0: 1])
+    }
+
+    // MARK: - The histogram of a real screen
+
+    private let session = FakeSession()
+
+    /// An alternate screen of ten columns and four rows, after two colored lines went to the scrollback of
+    /// the main screen.
+    private func makeAlternateScreen() -> VT100Screen {
+        let screen = VT100Screen()
+        session.screen = screen
+        screen.delegate = session
+        screen.performBlock(joinedThreads: { _, mutableState, _ in
+            mutableState.terminalEnabled = true
+            mutableState.terminal?.termType = "xterm"
+            mutableState.terminal?.encoding = String.Encoding.utf8.rawValue
+            screen.destructivelySetScreenWidth(10, height: 4, mutableState: mutableState)
+        })
+        feed(screen, "\u{1b}[45mone\r\ntwo\u{1b}[m\r\n\r\n\r\n\r\n\u{1b}[?1049h\u{1b}[H")
+        XCTAssertEqual(screen.numberOfScrollbackLines(), 2)
+        return screen
+    }
+
+    private func feed(_ screen: VT100Screen, _ string: String) {
+        screen.inject(Data(string.utf8))
+        screen.waitForQueuedTokensForTesting()
+    }
+
+    func testHistogramOfBlankScreen() {
+        let screen = makeAlternateScreen()
+        XCTAssertEqual(iTermTabTitleFrameFingerprint.backgroundHistogram(for: screen), [0: 40])
+    }
+
+    func testHistogramOfColoredScreen() {
+        let screen = makeAlternateScreen()
+        // Indexed colors on the first row, 24-bit color on the last cell of the last row.
+        feed(screen, "\u{1b}[44mabc\u{1b}[48;5;200mde\u{1b}[4;10H\u{1b}[48;2;10;20;30mz")
+        XCTAssertEqual(iTermTabTitleFrameFingerprint.backgroundHistogram(for: screen),
+                       [0: 34, 0x01040000: 3, 0x01c80000: 2, 0x020a141e: 1])
+    }
+
+    // The terminal exchanges the two colors of a cell when it writes the cell in reverse video, so the
+    // foreground fields, which decide the bucket, hold the background color the program asked for. The
+    // default background has a value of its own once it is exchanged: ALTSEM_REVERSED_DEFAULT, which is 3.
+    func testHistogramOfReverseVideo() {
+        let screen = makeAlternateScreen()
+        feed(screen, "\u{1b}[7mab\u{1b}[31;44mcde")
+        XCTAssertEqual(iTermTabTitleFrameFingerprint.backgroundHistogram(for: screen),
+                       [0: 35, 0x00030000: 2, 0x01040000: 3])
     }
 }
 
