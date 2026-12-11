@@ -584,6 +584,8 @@ final class SettingsWindowController: NSWindowController {
             return
         }
         let vc = UserDefaultsUnsavedController()
+        // The toolbar makes the title bar taller than the classic window's.
+        vc.alignsWithWindowButtons = true
         window.addTitlebarAccessoryViewController(vc)
         unsavedSettingsAccessory = vc
     }

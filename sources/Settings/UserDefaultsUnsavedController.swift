@@ -111,6 +111,15 @@ class UserDefaultsUnsavedController: NSTitlebarAccessoryViewController {
 
     private let innerVC = UnsavedUserDefaultsViewController()
 
+    // The indicator, for tests.
+    var indicatorView: NSView? {
+        return isViewLoaded ? innerVC.view : nil
+    }
+
+    // Whether to center the indicator vertically on the close button. The fixed margin above it
+    // suits the classic window's title bar but not a taller one, as with a toolbar.
+    var alignsWithWindowButtons = false
+
     override func loadView() {
         let size = innerVC.size
         view = UserDefaultsUnsavedView()
@@ -148,6 +157,30 @@ class UserDefaultsUnsavedController: NSTitlebarAccessoryViewController {
         innerVC.onClick = { [weak self] in
             self?.handleClick()
         }
+    }
+
+    override func viewDidLayout() {
+        super.viewDidLayout()
+        alignWithWindowButtons()
+    }
+
+    // The title bar stretches the accessory to its own height, so the indicator can move within
+    // it and still take clicks.
+    private func alignWithWindowButtons() {
+        guard alignsWithWindowButtons,
+              let close = view.window?.standardWindowButton(.closeButton),
+              close.window === view.window else {
+            return
+        }
+        let indicator = innerVC.view
+        let size = innerVC.size
+        let target = view.convert(close.bounds, from: close).midY
+        let y = min(max(0, target - size / 2), max(0, view.bounds.height - size))
+        guard indicator.frame.origin.y != y else {
+            return
+        }
+        DLog("Center the unsaved settings indicator at \(target) in \(view.bounds)")
+        indicator.frame = NSRect(x: 0, y: y, width: size, height: size)
     }
 
     private func handleClick() {

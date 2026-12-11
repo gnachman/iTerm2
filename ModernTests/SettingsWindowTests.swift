@@ -98,6 +98,29 @@ final class SettingsWindowTests: XCTestCase {
         XCTAssertFalse(editSession.window?.titlebarAccessoryViewControllers.contains { $0 is UserDefaultsUnsavedController } ?? true)
     }
 
+    /// The unsaved settings indicator lines up with the traffic lights, though this window's
+    /// title bar is taller than the classic window's.
+    func testUnsavedSettingsIndicatorIsCenteredOnTheWindowButtons() throws {
+        try XCTSkipUnless(SettingsWindowController.allowsTitlebarAccessories && UserDefaultsUnsavedController.allowed)
+        let settings = SettingsWindowController(tree: SettingsNavigation.tree, persistent: false)
+        defer { settings.close() }
+        let window = try XCTUnwrap(settings.window)
+        let accessory = try XCTUnwrap(settings.unsavedSettingsAccessory)
+        let close = try XCTUnwrap(window.standardWindowButton(.closeButton))
+        window.layoutIfNeeded()
+        close.superview?.layoutSubtreeIfNeeded()
+        accessory.view.layoutSubtreeIfNeeded()
+        let indicator = try XCTUnwrap(accessory.indicatorView)
+        let indicatorFrame = indicator.convert(indicator.bounds, to: nil)
+        let closeFrame = close.convert(close.bounds, to: nil)
+        XCTAssertEqual(indicatorFrame.midY, closeFrame.midY, accuracy: 1)
+        // It must still take clicks there.
+        // The frame view has no superview, so it takes points in window coordinates.
+        let frameView = try XCTUnwrap(window.contentView?.superview)
+        let hit = frameView.hitTest(NSPoint(x: indicatorFrame.midX, y: indicatorFrame.midY))
+        XCTAssertTrue(hit?.isDescendant(of: indicator) ?? false, "\(String(describing: hit))")
+    }
+
     /// The title names a nonstandard defaults suite, as the classic window's does, and the
     /// window uses it.
     func testTitleNamesTheSuite() {
