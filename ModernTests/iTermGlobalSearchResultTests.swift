@@ -255,6 +255,7 @@ final class iTermGlobalSearchResultTests: XCTestCase {
     }
 
     private func propertyAttributes(_ name: String, of cls: AnyClass) throws -> Set<String> {
+        // SWIFT-MIGRATION-SHIM: class_getProperty takes the property name as a C string.
         let property = try XCTUnwrap(class_getProperty(cls, name))
         let attributes = try XCTUnwrap(property_getAttributes(property))
         return Set(String(cString: attributes).components(separatedBy: ","))

@@ -1273,7 +1273,7 @@ final class AITabTitleFrameFingerprintTests: XCTestCase {
     // real color's key.
     func testImageBucketKeySurvivesPlusOneAndIsDistinct() {
         XCTAssertNotEqual(imageKey(), UInt32.max, "the image sentinel must be less than UInt32.max")
-        XCTAssertNotEqual(UInt64(imageKey()) + 1, 1 << 32, "the image sentinel must be less than UInt32.max")
+        XCTAssertNotEqual((numericCast(imageKey()) as UInt64) + 1, 1 << 32, "the image sentinel must be less than UInt32.max")
         // Must not collide with a real color key in any mode.
         XCTAssertNotEqual(imageKey(), key(ColorMode24bit, 255, 255, 255))
         XCTAssertNotEqual(imageKey(), key(ColorModeNormal, 255, 0, 0))
@@ -1358,17 +1358,18 @@ final class AITabTitleFrameFingerprintTests: XCTestCase {
             var hidden = screen_char_t()
             hidden.backgroundColorMode = ColorModeNormal.rawValue
             hidden.backgroundColor = 77
-            let hiddenLines = Array(repeating: [hidden], count: Int(Self.scrollback))
+            let hiddenLines = Array(repeating: [hidden], count: numericCast(Self.scrollback) as Int)
             lines = (hiddenLines + cells).map {
-                ScreenCharArray(copyOfLine: $0, length: Int32($0.count), continuation: screen_char_t())
+                // SWIFT-MIGRATION-SHIM: ScreenCharArray, still in Objective-C, copies its cells from a C pointer.
+                ScreenCharArray(copyOfLine: $0, length: numericCast($0.count), continuation: screen_char_t())
             }
             super.init()
         }
 
         override func numberOfScrollbackLines() -> Int32 { Self.scrollback }
-        override func height() -> Int32 { Int32(lines.count) - Self.scrollback }
-        override func numberOfLines() -> Int32 { Int32(lines.count) }
-        override func screenCharArray(forLine line: Int32) -> ScreenCharArray { lines[Int(line)] }
+        override func height() -> Int32 { numericCast(lines.count) - Self.scrollback }
+        override func numberOfLines() -> Int32 { numericCast(lines.count) }
+        override func screenCharArray(forLine line: Int32) -> ScreenCharArray { lines[numericCast(line)] }
     }
 
     private struct Color {
@@ -1449,8 +1450,8 @@ final class AITabTitleFrameFingerprintTests: XCTestCase {
     // bucket, inverse or not.
     func testHistogramPutsAllImageCellsInOneBucket() {
         let cells = (0..<6).map { i in
-            cell(fg: Color(mode: ColorModeNormal, red: UInt32(i)),
-                 bg: Color(mode: ColorMode24bit, red: 1, green: 2, blue: UInt32(i)),
+            cell(fg: Color(mode: ColorModeNormal, red: numericCast(i)),
+                 bg: Color(mode: ColorMode24bit, red: 1, green: 2, blue: numericCast(i)),
                  inverse: i % 2 == 0,
                  image: true)
         }

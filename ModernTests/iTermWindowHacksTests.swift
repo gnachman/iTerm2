@@ -110,7 +110,8 @@ final class iTermWindowHacksTests: XCTestCase {
         // The slack allows for rounding when the fire date is converted between clocks.
         XCTAssertGreaterThanOrEqual(timer.fireDate, start.addingTimeInterval(0.9))
         XCTAssertLessThanOrEqual(timer.fireDate, end.addingTimeInterval(1.1))
-        XCTAssertTrue(isScheduled(timer, .defaultMode))
+        let defaultMode = try XCTUnwrap(CFRunLoopMode.defaultMode)
+        XCTAssertTrue(isScheduled(timer, defaultMode))
         XCTAssertFalse(isScheduled(timer, CFRunLoopMode(RunLoop.Mode.eventTracking.rawValue as CFString)))
         XCTAssertFalse(isScheduled(timer, CFRunLoopMode(RunLoop.Mode.modalPanel.rawValue as CFString)))
     }
@@ -146,7 +147,8 @@ final class iTermWindowHacksTests: XCTestCase {
                 XCTAssertTrue(timer.isValid)
                 timer.fire()
                 XCTAssertFalse(timer.isValid)
-                XCTAssertFalse(isScheduled(timer, .defaultMode))
+                let defaultMode = try XCTUnwrap(CFRunLoopMode.defaultMode)
+                XCTAssertFalse(isScheduled(timer, defaultMode))
                 timer.fire()
             }
             XCTAssertEqual(calls, 2)
@@ -185,7 +187,7 @@ final class iTermWindowHacksTests: XCTestCase {
 
     private func askWhetherCharacterPanelIsOpen() throws -> Bool {
         // Key-value coding on the class object calls the class method of that name.
-        let answer = (iTermWindowHacks.self as AnyObject).value(forKey: "isCharacterPanelOpen")
+        let answer = (iTermWindowHacks.self as AnyObject).value?(forKey: "isCharacterPanelOpen")
         return try XCTUnwrap(answer as? NSNumber).boolValue
     }
 

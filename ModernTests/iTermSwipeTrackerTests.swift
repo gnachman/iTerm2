@@ -343,6 +343,7 @@ final class iTermSwipeTrackerTests: XCTestCase {
             }
             let object = NSObject()
             temporary = object
+            // SWIFT-MIGRATION-SHIM: Swift can put an object in the autorelease pool only through Unmanaged.
             _ = Unmanaged.passRetained(object).autorelease()
             state.keepsTracking = state.events.count < 4
         }
@@ -542,12 +543,12 @@ final class iTermSwipeTrackerTests: XCTestCase {
         let cgEvent = try XCTUnwrap(CGEvent(scrollWheelEvent2Source: nil,
                                             units: .pixel,
                                             wheelCount: 2,
-                                            wheel1: Int32(dy),
-                                            wheel2: Int32(dx),
+                                            wheel1: numericCast(dy),
+                                            wheel2: numericCast(dx),
                                             wheel3: 0))
         // CGEventTypes.h does not name the field that holds an event's window number.
         let windowNumberField = try XCTUnwrap(CGEventField(rawValue: 51))
-        cgEvent.setIntegerValueField(windowNumberField, value: Int64(windowNumber ?? window.windowNumber))
+        cgEvent.setIntegerValueField(windowNumberField, value: numericCast(windowNumber ?? window.windowNumber))
         cgEvent.setIntegerValueField(.scrollWheelEventIsContinuous, value: 1)
         cgEvent.setIntegerValueField(.scrollWheelEventScrollPhase, value: try scrollPhase(phase))
         cgEvent.setIntegerValueField(.scrollWheelEventMomentumPhase, value: try momentumPhase(momentum))
@@ -718,14 +719,18 @@ private final class SwipeEnvironment {
     private var restorers: [() -> Void] = []
 
     init() throws {
-        let allowedBySystem: @convention(block) (AnyObject) -> ObjCBool = { [unowned self] _ in
-            ObjCBool(systemAllowsSwipes)
+        // Every replacement block in this class holds this object weakly. The
+        // test's tearDown calls restore(), which puts the original
+        // implementations back, before it releases this object, so no
+        // replacement runs without it.
+        let allowedBySystem: @convention(block) (AnyObject) -> ObjCBool = { [weak self] _ in
+            ObjCBool(self?.systemAllowsSwipes ?? false)
         }
         try replace(class_getClassMethod(NSEvent.self, NSSelectorFromString("isSwipeTrackingFromScrollEventsEnabled")),
                     with: allowedBySystem)
 
-        let allowedByApp: @convention(block) (AnyObject) -> ObjCBool = { [unowned self] _ in
-            ObjCBool(appAllowsSwipes)
+        let allowedByApp: @convention(block) (AnyObject) -> ObjCBool = { [weak self] _ in
+            ObjCBool(self?.appAllowsSwipes ?? false)
         }
         try replace(class_getClassMethod(iTermAdvancedSettingsModel.self,
                                          NSSelectorFromString("allowInteractiveSwipeBetweenTabs")),
@@ -777,9 +782,13 @@ private final class SwipeEnvironment {
         typealias Function = @convention(c) (AnyObject, Selector) -> TimeInterval
         let selector = NSSelectorFromString("it_timeSinceBoot")
         let method = try XCTUnwrap(class_getClassMethod(NSDate.self, selector))
+        // SWIFT-MIGRATION-SHIM: the replaced method's original implementation is called through its IMP.
         let original = unsafeBitCast(method_getImplementation(method), to: Function.self)
-        let replacement: @convention(block) (AnyObject) -> TimeInterval = { [unowned self] receiver in
-            return Thread.isMainThread ? now : original(receiver, selector)
+        let replacement: @convention(block) (AnyObject) -> TimeInterval = { [weak self] receiver in
+            guard let self, Thread.isMainThread else {
+                return original(receiver, selector)
+            }
+            return now
         }
         try replace(method, with: replacement)
     }
@@ -788,7 +797,10 @@ private final class SwipeEnvironment {
         let selector = NSSelectorFromString("nextEventMatchingMask:untilDate:inMode:dequeue:")
         let method = try XCTUnwrap(class_getInstanceMethod(type(of: NSApplication.shared), selector))
         let replacement: @convention(block) (AnyObject, UInt64, NSDate, NSString, ObjCBool) -> NSEvent? = {
-            [unowned self] _, mask, deadline, mode, dequeue in
+            [weak self] _, mask, deadline, mode, dequeue in
+            guard let self else {
+                return nil
+            }
             requests.append(Request(mask: NSEvent.EventTypeMask(rawValue: mask),
                                     deadline: deadline as Date,
                                     mode: RunLoop.Mode(mode as String),
@@ -814,9 +826,10 @@ private final class SwipeEnvironment {
         typealias Function = @convention(c) (AnyObject, Selector) -> Void
         let selector = NSSelectorFromString("schedule")
         let method = try XCTUnwrap(class_getInstanceMethod(iTermGCDTimer.self, selector))
+        // SWIFT-MIGRATION-SHIM: the replaced method's original implementation is called through its IMP.
         let original = unsafeBitCast(method_getImplementation(method), to: Function.self)
-        let replacement: @convention(block) (iTermGCDTimer) -> Void = { [unowned self] timer in
-            guard Thread.isMainThread, timer.value(forKey: "target") is iTermSwipeTracker else {
+        let replacement: @convention(block) (iTermGCDTimer) -> Void = { [weak self] timer in
+            guard let self, Thread.isMainThread, timer.value(forKey: "target") is iTermSwipeTracker else {
                 original(timer, selector)
                 return
             }

@@ -222,8 +222,9 @@ private extension VT100GridCoordRange {
         let startCoord = start?.coord ?? origin
         let endCoord = end?.coord ?? origin
         self.init(start: VT100GridCoord(x: startCoord.x, y: row(startCoord)),
-                  // bounded-by-guard: a column is at most the width of the screen, or the smallest
-                  // Int32 if the coordinate is no longer valid, so adding 1 cannot overflow
+                  // A column is at most the width of the screen, or the smallest Int32 if the
+                  // coordinate is no longer valid.
+                  // bounded-by-guard: such a column plus 1 cannot overflow
                   end: VT100GridCoord(x: endCoord.x + 1, y: row(endCoord)))
     }
 }
