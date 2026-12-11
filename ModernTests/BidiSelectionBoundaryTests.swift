@@ -337,4 +337,45 @@ class BidiSelectionBoundaryTests: XCTestCase {
     func testLogicalBoundaryWithoutBidiInfoIsUnchanged() {
         XCTAssertEqual(BidiDisplayInfoObjc.logicalBoundary(forVisualBoundary: 7, info: nil), 7)
     }
+
+    // A line in scrollback keeps an unpadded info and a live line a padded one. On a left-to-right
+    // paragraph a boundary converts the same way with either, including the one just past text
+    // that ends in a right-to-left word, which used to convert to the start of that word.
+    func testLogicalBoundaryIgnoresPaddingOnLeftToRightParagraph() {
+        iTermUserDefaults.userDefaults().set(false, forKey: "DetectParagraphDirection")
+        iTermAdvancedSettingsModel.loadAdvancedSettingsFromUserDefaults()
+        defer {
+            iTermUserDefaults.userDefaults().set(true, forKey: "DetectParagraphDirection")
+            iTermAdvancedSettingsModel.loadAdvancedSettingsFromUserDefaults()
+        }
+        let sca = screenCharArrayWithDefaultStyle("abc سلام", eol: EOL_HARD)
+        guard let unpadded = BidiDisplayInfoObjc(sca),
+              let padded = BidiDisplayInfoObjc(sca, paddedTo: 20) else {
+            return XCTFail("no bidi info")
+        }
+        XCTAssertFalse(padded.paragraphIsRTL, "probe: the paragraph is left to right")
+        XCTAssertLessThan(unpadded.numberOfCells, padded.numberOfCells, "probe: one is padded")
+        for visual in Int32(0)...20 {
+            XCTAssertEqual(BidiDisplayInfoObjc.logicalBoundary(forVisualBoundary: visual, info: unpadded),
+                           BidiDisplayInfoObjc.logicalBoundary(forVisualBoundary: visual, info: padded),
+                           "visual \(visual)")
+        }
+        XCTAssertEqual(BidiDisplayInfoObjc.logicalBoundary(forVisualBoundary: 8, info: unpadded), 8,
+                       "the boundary just past the text is its end")
+    }
+
+    // Extending continues the last subselection in its mode, which can differ from selectionMode,
+    // so a click that extends must be converted for that mode.
+    func testExtensionContinuesTheLastSubselectionsMode() {
+        let delegate = VisualSelectionDelegate(width: 80, bidi: nil)
+        let selection = iTermSelection()
+        selection.delegate = delegate
+        selection.setSelectedLogicalRange(VT100GridAbsWindowedRangeMake(VT100GridAbsCoordRangeMake(1, 0, 4, 0), 0, 0),
+                                          mode: .kiTermSelectionModeCharacter)
+        selection.selectionMode = .kiTermSelectionModeBox
+        XCTAssertEqual(selection.extensionSelectionMode, .kiTermSelectionModeCharacter)
+        selection.clear()
+        XCTAssertEqual(selection.extensionSelectionMode, .kiTermSelectionModeBox,
+                       "with nothing to continue, a new selection starts in selectionMode")
+    }
 }

@@ -78,6 +78,14 @@ typedef NS_ENUM(NSUInteger, iTermScrollWheelDisposition) {
 
     BOOL _mouseDown;
     BOOL _mouseDragged;
+
+    // A plain click sets the find cursor to the cell clicked, which is where Find Next searches
+    // from. A later shift-click selects from the click instead, as a boundary between cells, which
+    // may be the right edge of the row. That boundary is kept here with the find cursor it goes
+    // with (y absolute), and used only while the find cursor is still there.
+    BOOL _haveShiftClickAnchor;
+    VT100GridAbsCoord _shiftClickAnchorFindCursor;
+    VT100GridAbsCoord _shiftClickAnchorBoundary;
     BOOL _mouseDownOnSelection;
     BOOL _mouseDownOnImage;
     id<iTermImageInfoReading>_imageBeingClickedOn;
@@ -384,11 +392,8 @@ typedef NS_ENUM(NSUInteger, iTermScrollWheelDisposition) {
     const BOOL isExtension = ([self.selection hasSelection] && shiftPressed);
     if (isExtension && [self.selection hasSelection]) {
         if (!self.selection.live) {
-            // A character selection ends at the boundary between cells nearest the click.
             const VT100GridCoord extensionCoord =
-                (self.selection.selectionMode == kiTermSelectionModeCharacter ?
-                 [self.mouseDelegate mouseHandler:self logicalBoundaryForVisualBoundary:visualClickPoint] :
-                 clickPointCoord);
+                [self.mouseDelegate mouseHandler:self logicalCoordForExtendingSelectionAtVisualCoord:visualClickPoint];
             [self.selection beginExtendingSelectionAt:VT100GridAbsCoordMake(extensionCoord.x,
                                                                             extensionCoord.y + overflow)];
             *sideEffects |= iTermClickSideEffectsModifySelection;
@@ -668,6 +673,14 @@ typedef NS_ENUM(NSUInteger, iTermScrollWheelDisposition) {
                                   firstMouse:_mouseDownWasFirstMouse || !_mouseDownWasFirstResponder];
             if (clickCoord.x >= 0 && clickCoord.y >= 0) {
                 [self.mouseDelegate mouseHandlerSetFindOnPageCursorCoord:clickCoord];
+                // The right edge of the row is the start of a right-justified line, so a
+                // shift-click may need it.
+                const long long overflow = [_mouseDelegate mouseHandlerTotalScrollbackOverflow:self];
+                const VT100GridCoord boundary =
+                [self.mouseDelegate mouseHandler:self clickPointWithRightMarginOverflowForEvent:event];
+                _haveShiftClickAnchor = YES;
+                _shiftClickAnchorFindCursor = VT100GridAbsCoordFromCoord(clickCoord, overflow);
+                _shiftClickAnchorBoundary = VT100GridAbsCoordFromCoord(boundary, overflow);
                 result |= iTermClickSideEffectsMoveFindOnPageCursor;
             }
         }
@@ -704,13 +717,24 @@ typedef NS_ENUM(NSUInteger, iTermScrollWheelDisposition) {
             // cursor is too because the reachable path is "plain click (which cleared
             // the selection and stored a VISUAL click coord as the find cursor), then
             // shift-click". Convert both to logical and commit a LOGICAL range, or the
-            // anchor lands on the mirror-image column on a right-to-left line.
+            // anchor lands on the mirror-image column on a right-to-left line. They are
+            // the ends of a character range, so convert them as boundaries between cells.
+            VT100GridCoord visualStartPoint = findOnPageCursor;
+            if (_haveShiftClickAnchor &&
+                VT100GridAbsCoordEquals(VT100GridAbsCoordFromCoord(findOnPageCursor, overflow),
+                                        _shiftClickAnchorFindCursor)) {
+                BOOL ok = NO;
+                const VT100GridCoord boundary = VT100GridCoordFromAbsCoord(_shiftClickAnchorBoundary, overflow, &ok);
+                if (ok) {
+                    visualStartPoint = boundary;
+                }
+            }
             const VT100GridAbsWindowedRange range =
-            [iTermSelection logicalAbsRangeFromVisualStart:findOnPageCursor
+            [iTermSelection logicalAbsRangeFromVisualStart:visualStartPoint
                                                 visualEnd:visualEndPoint
                                                  overflow:overflow
                                                 converter:^VT100GridCoord(VT100GridCoord visualCoord) {
-                return [self.mouseDelegate mouseHandler:self logicalCoordForVisualCoord:visualCoord];
+                return [self.mouseDelegate mouseHandler:self logicalBoundaryForVisualBoundary:visualCoord];
             }];
             [self.selection setSelectedLogicalRange:range mode:kiTermSelectionModeCharacter];
 
@@ -956,13 +980,10 @@ typedef NS_ENUM(NSUInteger, iTermScrollWheelDisposition) {
             [self.selection hasSelection]) {
             if (!self.selection.live) {
                 DLog(@"Begin extending");
-                // x and y are visual. A character selection ends at the boundary between cells
-                // nearest the mouse; other modes expand from the cell under it.
-                const VT100GridCoord visualCoord = VT100GridCoordMake(x, y);
+                // x and y are visual.
                 const VT100GridCoord extensionCoord =
-                    (self.selection.selectionMode == kiTermSelectionModeCharacter ?
-                     [self.mouseDelegate mouseHandler:self logicalBoundaryForVisualBoundary:visualCoord] :
-                     [self.mouseDelegate mouseHandler:self logicalCoordForVisualCoord:visualCoord]);
+                    [self.mouseDelegate mouseHandler:self
+                        logicalCoordForExtendingSelectionAtVisualCoord:VT100GridCoordMake(x, y)];
                 [self.selection beginExtendingSelectionAt:VT100GridAbsCoordMake(extensionCoord.x,
                                                                                 extensionCoord.y + overflow)];
             }

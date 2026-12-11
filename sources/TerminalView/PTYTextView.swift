@@ -1471,4 +1471,38 @@ extension PTYTextView {
         return VT100GridCoord(x: BidiDisplayInfoObjc.logicalBoundary(forVisualBoundary: visual.x, info: bidi),
                               y: visual.y)
     }
+
+    // Converts the visual click that extends the selection: as a boundary between cells when the
+    // extension is in character mode, or as the cell clicked in other modes, which expand from it.
+    @objc(logicalCoordForExtendingSelectionAtVisualCoord:)
+    func logicalCoordForExtendingSelection(atVisualCoord visual: VT100GridCoord) -> VT100GridCoord {
+        if selection.extensionSelectionMode == .kiTermSelectionModeCharacter {
+            return logicalBoundary(forVisualBoundary: visual)
+        }
+        return logicalCell(forVisualCoord: visual)
+    }
+
+    // Converts the visual cell under the mouse for a selection that expands from a cell (word,
+    // line, smart, box). A click that allows right margin overflow can return the right edge of the
+    // row (x == width), which is not a cell. On a row with a right-to-left paragraph the cell beside
+    // it is the start of the line, so that cell is meant; converting the edge itself would give the
+    // other end of the row. Left-to-right rows pass it through unchanged, as before.
+    @objc(logicalCellForVisualCoord:)
+    func logicalCell(forVisualCoord visual: VT100GridCoord) -> VT100GridCoord {
+        guard let dataSource else {
+            return visual
+        }
+        let width = dataSource.width()
+        guard visual.x >= width else {
+            return logicalCoord(forVisualCoord: visual)
+        }
+        guard iTermPreferences.bidiEnabled(),
+              width > 0,
+              visual.y >= 0,
+              visual.y < dataSource.numberOfLines(),
+              dataSource.screenCharArray(forLine: visual.y).bidiInfo?.paragraphIsRTL == true else {
+            return visual
+        }
+        return logicalCoord(forVisualCoord: VT100GridCoord(x: width - 1, y: visual.y))
+    }
 }

@@ -671,6 +671,12 @@ class BidiDisplayInfoObjc: NSObject {
             // The boundary is the cell's left edge.
             return info.rtlIndexes.contains(Int(right)) ? right + 1 : right
         }
+        if !info.paragraphIsRTL && visualX >= info.numberOfCells {
+            // A left-to-right paragraph's info may be unpadded, as for a line in scrollback, so
+            // columns past its cells are blanks laid out left to right. With padding they would
+            // be mapped cells that convert this way, so a line converts the same either way.
+            return visualX
+        }
         if let left = logicalCell(at: visualX - 1) {
             // The boundary is the cell's right edge.
             return info.rtlIndexes.contains(Int(left)) ? left : left + 1

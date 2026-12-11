@@ -4080,14 +4080,17 @@ placeholderLinesOfHiddenScreen:[self.dataSource kittyPlaceholderLinesOfHiddenScr
     // endpoint must be converted like word/line modes, or the anchor (logical) and
     // endpoint (visual) mix and select the mirror cells on a right-to-left line.
     // A character selection's endpoint is a boundary between cells, which converts differently
-    // from a cell on a right-to-left run.
+    // from a cell on a right-to-left run. The right edge of the row (x == width) is a boundary too:
+    // on a right-justified row it is the start of the line.
     if (!completingPreviousLine && y >= 0 && y < numberOfLines &&
         !_selection.liveRangeIsVisual &&
-        x >= 0 && x < width) {
+        x >= 0) {
         if (_selection.selectionMode == kiTermSelectionModeCharacter) {
-            x = [self logicalBoundaryForVisualBoundary:VT100GridCoordMake(x, y)].x;
+            if (x <= width) {
+                x = [self logicalBoundaryForVisualBoundary:VT100GridCoordMake(x, y)].x;
+            }
         } else {
-            x = [self logicalCoordForVisualCoord:VT100GridCoordMake(x, y)].x;
+            x = [self logicalCellForVisualCoord:VT100GridCoordMake(x, y)].x;
         }
     }
     const BOOL hasColumnWindow = (_selection.liveRange.columnWindow.location > 0 ||
@@ -8195,6 +8198,12 @@ static NSString *iTermStringFromRange(NSRange range) {
     return VT100GridCoordMake(temp.x, temp.y);
 }
 
+- (VT100GridCoord)mouseHandler:(PTYMouseHandler *)handler
+    clickPointWithRightMarginOverflowForEvent:(NSEvent *)event {
+    const NSPoint point = [self clickPoint:event allowRightMarginOverflow:YES];
+    return VT100GridCoordMake(point.x, point.y);
+}
+
 - (void)openPathMark:(id<iTermPathMarkReading>)pathMark {
     [_selectCommandTimer release];
     _selectCommandTimer = nil;
@@ -8606,12 +8615,18 @@ allowDragBeforeMouseDown:(BOOL)allowDragBeforeMouseDown
 
 - (VT100GridCoord)mouseHandler:(PTYMouseHandler *)handler
     logicalCoordForVisualCoord:(VT100GridCoord)visualCoord {
-    return [self logicalCoordForVisualCoord:visualCoord];
+    // The mouse handler's click may be the right edge of the row; see -logicalCellForVisualCoord:.
+    return [self logicalCellForVisualCoord:visualCoord];
 }
 
 - (VT100GridCoord)mouseHandler:(PTYMouseHandler *)handler
   logicalBoundaryForVisualBoundary:(VT100GridCoord)visualBoundary {
     return [self logicalBoundaryForVisualBoundary:visualBoundary];
+}
+
+- (VT100GridCoord)mouseHandler:(PTYMouseHandler *)handler
+logicalCoordForExtendingSelectionAtVisualCoord:(VT100GridCoord)visualCoord {
+    return [self logicalCoordForExtendingSelectionAtVisualCoord:visualCoord];
 }
 
 
@@ -8889,12 +8904,9 @@ dragSemanticHistoryWithEvent:(NSEvent *)event
     }
     NSPoint clickPoint = [self clickPoint:event allowRightMarginOverflow:YES];
     const long long overflow = _dataSource.totalScrollbackOverflow;
-    // The selection is logical; the click is visual. A character selection ends at the boundary
-    // between cells nearest the click, while other modes expand from the cell clicked.
-    const VT100GridCoord visualCoord = VT100GridCoordMake(clickPoint.x, clickPoint.y);
-    const VT100GridCoord coord = (_selection.selectionMode == kiTermSelectionModeCharacter ?
-                                  [self logicalBoundaryForVisualBoundary:visualCoord] :
-                                  [self logicalCoordForVisualCoord:visualCoord]);
+    // The selection is logical; the click is visual.
+    const VT100GridCoord coord =
+        [self logicalCoordForExtendingSelectionAtVisualCoord:VT100GridCoordMake(clickPoint.x, clickPoint.y)];
     [_selection beginExtendingSelectionAt:VT100GridAbsCoordMake(coord.x, coord.y + overflow)];
     [_selection endLiveSelection];
     if ([iTermPreferences boolForKey:kPreferenceKeySelectionCopiesText]) {

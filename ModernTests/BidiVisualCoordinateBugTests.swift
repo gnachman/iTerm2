@@ -85,6 +85,9 @@ private class MouseAtVisualCellTextView: PTYTextView {
 
     @objc(drawNoteRangesOnLine:columnGeometry:virtualOffset:)
     func drawNoteRanges(onLine line: Int32, columnGeometry: ColumnGeometry?, virtualOffset: CGFloat)
+
+    @objc(moveSelectionEndpointToX:Y:locationInTextView:)
+    func moveSelectionEndpoint(toX x: Int32, y: Int32, locationInTextView: NSPoint) -> Bool
 }
 
 // Records what the text view sends to the shell. Only the one selector the
@@ -301,6 +304,67 @@ class BidiVisualCoordinateBugTests: XCTestCase {
 
         XCTAssertEqual(textView.selectedText, "سلام",
                        "shift-click on the last letter of the first word extends to that letter")
+    }
+
+    // Dragging a shift-click extension to the right margin of a right-justified row: the right
+    // edge (visual 20) is the start of the line, logical 0. Mouse-down converted it, but a drag
+    // event at the same spot used to leave it unconverted, as logical 20, the other end of the row.
+    func testDraggingAnExtensionToTheRightMarginReachesTheLineStart() {
+        let textView = makePersianTextView()
+        assertReordered(textView, visualX: 19, isLogical: 0)
+        selectLogical(textView, from: 3, to: 5)
+        let start = textView.logicalCoordForExtendingSelection(atVisualCoord: VT100GridCoord(x: width, y: 0))
+        XCTAssertEqual(start.x, 0, "probe: the right edge is the start of the line")
+        textView.selection.beginExtendingSelection(at: VT100GridAbsCoordMake(start.x, 0))
+
+        // y is past the top margin and x past the side margin, so neither is treated specially.
+        let moved = (textView as AnyObject).moveSelectionEndpoint?(toX: width, y: 0,
+                                                                    locationInTextView: NSPoint(x: 100, y: 5))
+        XCTAssertNotNil(moved, "probe: PTYTextView implements moveSelectionEndpointToX:Y:locationInTextView:")
+        textView.selection.endLive()
+
+        XCTAssertEqual(textView.selection.selectedIndexes(onAbsoluteLine: 0).map { $0 }, Array(0..<5),
+                       "the selection runs from the start of the line to the original selection's end")
+    }
+
+    // Selects «دنیا» (logical 5..8) as a word.
+    private func selectSecondWord(_ textView: PTYTextView) {
+        let range = VT100GridAbsWindowedRangeMake(VT100GridAbsCoordRangeMake(5, 0, 9, 0), 0, 0)
+        textView.selection.setSelectedLogicalRange(range, mode: .kiTermSelectionModeWord)
+        XCTAssertEqual(textView.selection.selectedIndexes(onAbsoluteLine: 0).map { $0 }, Array(5..<9),
+                       "probe: the second word is selected")
+    }
+
+    // A word extends from the cell under the mouse. At the right edge of a right-justified row
+    // (visual 20, past the last cell) that is the first letter, logical 0, so the extension takes in
+    // the first word. It used to be converted as logical 20, the other end of the row, selecting
+    // the blanks there instead.
+    func testShiftClickExtendingAWordToTheRightMarginReachesTheLineStart() {
+        let textView = makePersianTextView()
+        assertReordered(textView, visualX: 19, isLogical: 0)
+        selectSecondWord(textView)
+
+        textView.mouseVisualCoord = VT100GridCoord(x: width, y: 0)
+        _ = (textView as AnyObject).extendSelection?(withEvent: mouseEvent(modifiers: .shift))
+
+        XCTAssertEqual(textView.selection.selectedIndexes(onAbsoluteLine: 0).map { $0 }, Array(0..<9),
+                       "the extension takes in the first word")
+    }
+
+    func testDraggingAWordExtensionToTheRightMarginReachesTheLineStart() {
+        let textView = makePersianTextView()
+        assertReordered(textView, visualX: 19, isLogical: 0)
+        selectSecondWord(textView)
+        let start = textView.logicalCoordForExtendingSelection(atVisualCoord: VT100GridCoord(x: width, y: 0))
+        XCTAssertEqual(start.x, 0, "probe: the cell beside the right edge is the first letter")
+        textView.selection.beginExtendingSelection(at: VT100GridAbsCoordMake(start.x, 0))
+
+        _ = (textView as AnyObject).moveSelectionEndpoint?(toX: width, y: 0,
+                                                          locationInTextView: NSPoint(x: 100, y: 5))
+        textView.selection.endLive()
+
+        XCTAssertEqual(textView.selection.selectedIndexes(onAbsoluteLine: 0).map { $0 }, Array(0..<9),
+                       "the extension takes in the first word")
     }
 
     // MARK: - 2. Copy Link Address (copyLinkAddressWithEvent:)
