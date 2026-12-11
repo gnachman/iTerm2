@@ -46,6 +46,8 @@ NS_ASSUME_NONNULL_BEGIN
 
 // Lazy load large data for a specific row. Called during restoration (e.g., unfolding).
 - (NSDictionary<NSString *, id> * _Nullable)loadLargeDataForRowID:(NSNumber *)rowid;
+// Lazy load the pod of a record that was released from memory after a save.
+- (NSDictionary<NSString *, id> * _Nullable)loadDataForRowID:(NSNumber *)rowid;
 
 @end
 
