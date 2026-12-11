@@ -1334,3 +1334,11 @@ Bug Fixes:
   with an input method was drawn apart from the
   text next to it, so Hindi and other Indic
   letters did not join with it.
+- On right-to-left text, several mouse actions
+  used the wrong cell: the context menu for an
+  image or link, Copy Link Address, clicking a
+  note, Option-click to move the cursor, and
+  Shift-click to extend a selection, which
+  stopped one letter short. With GPU rendering
+  off, a note's underline was also drawn under
+  the wrong cells.
