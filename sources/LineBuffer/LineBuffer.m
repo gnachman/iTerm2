@@ -2085,18 +2085,18 @@ NS_INLINE int TotalNumberOfRawLines(LineBuffer *self) {
     const int totalBlocks = _lineBlocks.count;
     const int numDroppedBlocks = totalBlocks - numBlocks;
 
-    // Make a copy of the whole thing (cheap)
-    LineBuffer *theCopy = [self copy];
-    theCopy->_deferSanityCheck++;
-
-    // Remove the blocks we don't need.
-    [theCopy->_lineBlocks removeFirstBlocks:numDroppedBlocks];
-
-    // Update stats and nuke cache.
-    theCopy->num_dropped_blocks += numDroppedBlocks;
-    theCopy->num_wrapped_lines_width = -1;
-    theCopy->droppedChars += [self numCharsInRangeOfBlocks:NSMakeRange(0, numDroppedBlocks)];
-    theCopy->_deferSanityCheck--;
+    // Copy only the blocks we keep. The new buffer has no cached number of wrapped lines.
+    // NOTE: Update this if you add a field to -copyWithZone:.
+    LineBuffer *theCopy = [[LineBuffer alloc] initWithBlockSize:block_size];
+    theCopy->_lineBlocks = [_lineBlocks copyFromIndex:(NSUInteger)numDroppedBlocks];
+    theCopy->_lineBlocks.delegate = theCopy;
+    theCopy->cursor_x = cursor_x;
+    theCopy->cursor_rawline = cursor_rawline;
+    theCopy->max_lines = max_lines;
+    theCopy->num_dropped_blocks = num_dropped_blocks + numDroppedBlocks;
+    theCopy->droppedChars = droppedChars + [self numCharsInRangeOfBlocks:NSMakeRange(0, numDroppedBlocks)];
+    theCopy->_mayHaveDoubleWidthCharacter = _mayHaveDoubleWidthCharacter;
+    theCopy->_maintainBidiInfo = _maintainBidiInfo;
 
     return theCopy;
 }

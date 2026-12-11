@@ -30,7 +30,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (NSString *)dumpWidths:(NSSet<NSNumber *> * _Nullable)widths;
 
-// NOTE: Update -copyWithZone: if you add properties.
+// NOTE: Update -copyWithZone: and -copyFromIndex: if you add properties.
 
 - (LineBlock *)objectAtIndexedSubscript:(NSUInteger)index;
 - (LineBlock *)addBlockOfSize:(int)size
@@ -40,6 +40,8 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)removeFirstBlock;
 - (void)removeFirstBlocks:(NSInteger)count;
 - (void)removeLastBlock;
+// Like -copy followed by -removeFirstBlocks:startIndex, but without copying the removed blocks.
+- (iTermLineBlockArray *)copyFromIndex:(NSUInteger)startIndex;
 - (void)setAllBlocksMayHaveDoubleWidthCharacters;
 - (NSInteger)indexOfBlockContainingLineNumber:(int)lineNumber width:(int)width remainder:(out nonnull int *)remainderPtr;
 - (nullable LineBlock *)blockContainingLineNumber:(int)lineNumber
