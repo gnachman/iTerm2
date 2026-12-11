@@ -132,7 +132,6 @@
 #import "iTermVariableScope+Window.h"
 #import "iTermVariableScope.h"
 #import "iTermWarning.h"
-#import "iTermWindowHacks.h"
 #import "iTermWindowOcclusionChangeMonitor.h"
 #import "iTermWindowShortcutLabelTitlebarAccessoryViewController.h"
 #include "iTermFileDescriptorClient.h"

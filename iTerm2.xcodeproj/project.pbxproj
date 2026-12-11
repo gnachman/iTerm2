@@ -872,8 +872,7 @@
 		530AB8B420B2098000D2AA08 /* iTermVariables.h in Headers */ = {isa = PBXBuildFile; fileRef = 530AB8B220B2098000D2AA08 /* iTermVariables.h */; };
 		530AB8B520B2098000D2AA08 /* iTermVariables.m in Sources */ = {isa = PBXBuildFile; fileRef = 530AB8B320B2098000D2AA08 /* iTermVariables.m */; };
 		C8C88F6A82889D8B261611C3 /* iTermGrammarProcessor.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED8618095ADA60273AC07B99 /* iTermGrammarProcessor.swift */; };
-		530AB8BC20B3D3D000D2AA08 /* iTermWindowHacks.h in Headers */ = {isa = PBXBuildFile; fileRef = 530AB8BA20B3D3D000D2AA08 /* iTermWindowHacks.h */; };
-		530AB8BD20B3D3D000D2AA08 /* iTermWindowHacks.m in Sources */ = {isa = PBXBuildFile; fileRef = 530AB8BB20B3D3D000D2AA08 /* iTermWindowHacks.m */; };
+		B86AAD682508430D49AE3F9B /* iTermWindowHacks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 512C94F8F7DE5A34597AAEEA /* iTermWindowHacks.swift */; };
 		530AB8C020B4E1DE00D2AA08 /* iTermRPCTrigger.h in Headers */ = {isa = PBXBuildFile; fileRef = 530AB8BE20B4E1DD00D2AA08 /* iTermRPCTrigger.h */; };
 		530AB8C120B4E1DE00D2AA08 /* iTermRPCTrigger.m in Sources */ = {isa = PBXBuildFile; fileRef = 530AB8BF20B4E1DE00D2AA08 /* iTermRPCTrigger.m */; };
 		530AB8C420B5284A00D2AA08 /* iTermFocusReportingTextField.h in Headers */ = {isa = PBXBuildFile; fileRef = 530AB8C220B5284A00D2AA08 /* iTermFocusReportingTextField.h */; };
@@ -5987,8 +5986,7 @@
 		530AB8B220B2098000D2AA08 /* iTermVariables.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermVariables.h; sourceTree = "<group>"; };
 		530AB8B320B2098000D2AA08 /* iTermVariables.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermVariables.m; sourceTree = "<group>"; };
 		ED8618095ADA60273AC07B99 /* iTermGrammarProcessor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iTermGrammarProcessor.swift; sourceTree = "<group>"; };
-		530AB8BA20B3D3D000D2AA08 /* iTermWindowHacks.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermWindowHacks.h; sourceTree = "<group>"; };
-		530AB8BB20B3D3D000D2AA08 /* iTermWindowHacks.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermWindowHacks.m; sourceTree = "<group>"; };
+		512C94F8F7DE5A34597AAEEA /* iTermWindowHacks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iTermWindowHacks.swift; sourceTree = "<group>"; };
 		530AB8BE20B4E1DD00D2AA08 /* iTermRPCTrigger.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermRPCTrigger.h; sourceTree = "<group>"; };
 		530AB8BF20B4E1DE00D2AA08 /* iTermRPCTrigger.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermRPCTrigger.m; sourceTree = "<group>"; };
 		530AB8C220B5284A00D2AA08 /* iTermFocusReportingTextField.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermFocusReportingTextField.h; sourceTree = "<group>"; };
@@ -15287,8 +15285,7 @@
 				A6E7352820EBF3270034FCFD /* iTermSetCurrentTerminalHelper.h */,
 				A6E7352920EBF3270034FCFD /* iTermSetCurrentTerminalHelper.m */,
 				A6B6C89F2F392BE3006AB7BE /* iTermWindowCornerRadiusDetector.swift */,
-				530AB8BA20B3D3D000D2AA08 /* iTermWindowHacks.h */,
-				530AB8BB20B3D3D000D2AA08 /* iTermWindowHacks.m */,
+				512C94F8F7DE5A34597AAEEA /* iTermWindowHacks.swift */,
 				A60D02332683D61000E19362 /* Phony.swift */,
 			);
 			path = FixBrokenAppleCrap;
@@ -16882,7 +16879,6 @@
 				A6866B7D23CAA31900ACD94C /* iTermPidInfoClient.h in Headers */,
 				A6A4B2AF2426B8D600184EAC /* iTermTouchbarMappings.h in Headers */,
 				A61ED2A520E99DCD0035BECD /* iTermStatusBarClockComponent.h in Headers */,
-				530AB8BC20B3D3D000D2AA08 /* iTermWindowHacks.h in Headers */,
 				A6D694012E41C094005E9AFE /* SFSymbolEnum.h in Headers */,
 				A620041E248B7CFC007D349C /* iTermTmuxBufferSizeMonitor.h in Headers */,
 				A65660D42372A4A600DC6744 /* iTermCache.h in Headers */,
@@ -20144,7 +20140,7 @@
 				A664EC392EC6A36800F0F596 /* iTermTitlebarAccessoryNanny.swift in Sources */,
 				A6B540FB224838A100D3AD14 /* NSColor+PSM.m in Sources */,
 				A6D10E3D27F7C9FA0026DB56 /* ComposerTextView.swift in Sources */,
-				530AB8BD20B3D3D000D2AA08 /* iTermWindowHacks.m in Sources */,
+				B86AAD682508430D49AE3F9B /* iTermWindowHacks.swift in Sources */,
 				A61220E32E10489600F48E64 /* iTermFocusFollowsMouse.swift in Sources */,
 				A6A1B2C32E50000100F48E64 /* AIMenuBarStatusController.swift in Sources */,
 				E1AD1FA6FD2EDBAD3696844F /* iTermUnreadCountView.swift in Sources */,

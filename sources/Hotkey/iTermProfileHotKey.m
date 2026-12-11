@@ -19,7 +19,6 @@
 #import "iTermSecureKeyboardEntryController.h"
 #import "iTermSessionLauncher.h"
 #import "iTermUserDefaults.h"
-#import "iTermWindowHacks.h"
 #import <QuartzCore/QuartzCore.h>
 
 typedef NS_ENUM(NSUInteger, iTermAnimationDirection) {

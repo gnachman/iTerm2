@@ -43,7 +43,6 @@
 #import "iTermPreferences.h"
 #import "iTermScriptingWindow.h"
 #import "iTermShortcutInputView.h"
-#import "iTermWindowHacks.h"
 #import "NSArray+iTerm.h"
 #import "NSEvent+iTerm.h"
 #import "NSDate+iTerm.h"
