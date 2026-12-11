@@ -463,3 +463,8 @@ Bug Fixes:
   stopped one letter short. With GPU rendering
   off, a note's underline was also drawn under
   the wrong cells.
+- An additional hotkey for a hotkey window was
+  discarded if it used a dead key, such as
+  Option-` on a German keyboard. Fixed. The
+  warning that another profile already uses the
+  same hotkey now also appears for dead keys.

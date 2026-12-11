@@ -170,7 +170,8 @@
             return;
         }
         strongSelf.model.alternateShortcuts = [strongSelf->_mutableShortcuts filteredArrayUsingBlock:^BOOL(iTermShortcut *shortcut) {
-            return shortcut.charactersIgnoringModifiers.length > 0;
+            // A row that was added but never recorded is not assigned.
+            return shortcut.isAssigned;
         }];
         strongSelf->_mutableShortcuts = nil;
         if (completion) {
