@@ -49,6 +49,7 @@ enum SettingsPathReference: Int, CaseIterable {
     case promptPathClickOpensNavigator
     case tabSwitcher
     case tabBarLocation
+    case showRichTabContent
     case configFolder
 
     // Controls
@@ -115,6 +116,7 @@ enum SettingsPathReference: Int, CaseIterable {
         case .promptPathClickOpensNavigator: .setting(KEY_PROMPT_PATH_CLICK_OPENS_NAVIGATOR)
         case .tabSwitcher: .setting(kPreferenceKeyShowTabSwitcherWhenCyclingTabs)
         case .tabBarLocation: .setting(kPreferenceKeyTabPosition)
+        case .showRichTabContent: .setting(KEY_SHOW_RICH_TAB_CONTENT)
         // An advanced setting.
         // Localization unneeded
         case .configFolder: .setting("PreferredBaseDir")

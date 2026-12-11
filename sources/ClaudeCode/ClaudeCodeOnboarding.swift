@@ -48,6 +48,8 @@ class ClaudeCodeOnboarding: NSObject {
         case installRemoteHook = 6
         // Optional: lets Claude show the page it's working on in a browser peer.
         case showPagesInBrowser = 7
+        // Optional: tabs that show each Claude's directory and status.
+        case turnOnRichTabs = 8
 
         var title: String {
             switch self {
@@ -58,6 +60,7 @@ class ClaudeCodeOnboarding: NSObject {
             case .installTriggers: return String(localized: "ClaudeCodeOnboarding.AutoEnterWorkgroupTitle", defaultValue: "Auto-Enter Workgroup", comment: "Title of the auto-enter-workgroup onboarding step")
             case .installRemoteHook: return String(localized: "ClaudeCodeOnboarding.InstallRemoteHookTitle", defaultValue: "Install on Remote Host", comment: "Title of the onboarding step that installs the Claude Code hook on the host the session is connected to through SSH Integration")
             case .showPagesInBrowser: return String(localized: "ClaudeCodeOnboarding.ShowPagesInBrowserTitle", defaultValue: "Show Pages in Browser", comment: "Title of the optional onboarding step that lets Claude show web pages in a browser in the workgroup")
+            case .turnOnRichTabs: return RichTabsIntroView.featureName
             }
         }
 
@@ -70,12 +73,13 @@ class ClaudeCodeOnboarding: NSObject {
             case .installTriggers: return String(localized: "ClaudeCodeOnboarding.Install", defaultValue: "Install", comment: "Button that installs the integration step")
             case .installRemoteHook: return String(localized: "ClaudeCodeOnboarding.Install", defaultValue: "Install", comment: "Button that installs the integration step")
             case .showPagesInBrowser: return String(localized: "ClaudeCodeOnboarding.SetUp", defaultValue: "Set Up…", comment: "Button that opens setup for an optional onboarding step")
+            case .turnOnRichTabs: return String(localized: "ClaudeCodeOnboarding.TakeALook", defaultValue: "Take a Look…", comment: "Button that opens a window that introduces rich tabs and offers to turn them on")
             }
         }
 
         /// Steps the user can skip with Next before doing them.
         var isOptional: Bool {
-            return self == .showToolbelt || self == .showPagesInBrowser
+            return self == .showToolbelt || self == .showPagesInBrowser || self == .turnOnRichTabs
         }
 
         /// The remote step's text names its host, so it comes from remoteHookDescription instead.
@@ -93,6 +97,8 @@ class ClaudeCodeOnboarding: NSObject {
                 return ""
             case .showPagesInBrowser:
                 return String(localized: "ClaudeCodeOnboarding.ShowPagesInBrowserDescriptionIn", defaultValue: "Optional: when Claude starts on an issue or a pull request, it can open the page in a browser in the workgroup, so you can read along without copying links.\n\nSet Up adds the browser, lets Claude open pages in it without asking, and gives you instructions to add to your skills or CLAUDE.md. You can also do this later in “\(SettingsPathReference.workgroups.path)”.", comment: "Description of the optional onboarding step that lets Claude show web pages in a browser in the workgroup. CLAUDE.md is a file name and must not be translated. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”).")
+            case .turnOnRichTabs:
+                return String(localized: "ClaudeCodeOnboarding.RichTabsDescription", defaultValue: "Optional: rich tabs show more than a title, such as the directory and whether Claude is working or waiting for you. When Claude is running in several tabs, you can see at a glance which one needs you.", comment: "Description of the optional onboarding step that introduces rich tabs")
             case .installTriggers:
                 return String(localized: "ClaudeCodeOnboarding.InstallTriggersDescription", defaultValue: "Pick the terminal profiles where you run claude. iTerm2 will add triggers so the Claude Code workgroup is entered automatically when claude starts and exited when it stops.\n\nWithout this, you can still enter the workgroup manually via Shell > Workgroups > Claude Code.", comment: "Description of the install-triggers onboarding step")
             }
@@ -113,6 +119,8 @@ class ClaudeCodeOnboarding: NSObject {
         }
     }
     private var completedSteps = Set<Step>()
+    // The profile the rich tabs step offers first.
+    private var richTabsProfileGUID: String?
 
     private init(activeSteps: [Step]) {
         it_assert(!activeSteps.isEmpty)
@@ -1055,7 +1063,7 @@ class ClaudeCodeOnboarding: NSObject {
         if remoteConductor != nil {
             steps.append(.installRemoteHook)
         }
-        steps.append(contentsOf: [.showToolbelt, .installWorkgroup, .showPagesInBrowser, .installTriggers])
+        steps.append(contentsOf: [.showToolbelt, .installWorkgroup, .showPagesInBrowser, .installTriggers, .turnOnRichTabs])
 
         let onboarding = ClaudeCodeOnboarding(activeSteps: steps)
         if let remoteConductor {
@@ -1092,6 +1100,13 @@ class ClaudeCodeOnboarding: NSObject {
         }
         if triggersAlreadyInstalled() {
             onboarding.completedSteps.insert(.installTriggers)
+        }
+        // The window the install is for, or the current one.
+        let terminal = session?.view?.window?.windowController as? PseudoTerminal
+        onboarding.richTabsProfileGUID = RichTabsIntroWindowController.profileGUID(
+            for: terminal ?? iTermController.sharedInstance()?.currentTerminal)
+        if RichTabsActivation.isOn(guid: onboarding.richTabsProfileGUID) {
+            onboarding.completedSteps.insert(.turnOnRichTabs)
         }
         instance = onboarding
         onboarding.configDirSources = configDirSources(for: session)
@@ -1139,9 +1154,25 @@ class ClaudeCodeOnboarding: NSObject {
 
     // MARK: - Panel Setup
 
+    // Wide enough for every step's title in a row, which depends on the steps
+    // and the language, but no wider than the screen.
+    private var panelWidth: CGFloat {
+        let font = NSFont.boldSystemFont(ofSize: 12)
+        let gap: CGFloat = 12
+        let titles = activeSteps.reduce(0) { total, step in
+            let label = NSTextField(labelWithString: "\u{25B6}\u{FE0F} " + step.title)
+            label.font = font
+            return total + ceil(label.fittingSize.width) + gap
+        }
+        let screenWidth = NSScreen.main?.visibleFrame.width ?? 800
+        return min(max(800, titles + Self.panelMargin * 2), max(800, screenWidth))
+    }
+
+    private static let panelMargin: CGFloat = 20
+
     private func setupPanel() {
         panel = iTermFocusablePanel(
-            contentRect: NSRect(x: 0, y: 0, width: 800, height: 380),
+            contentRect: NSRect(x: 0, y: 0, width: panelWidth, height: 380),
             styleMask: [.titled, .closable],
             backing: .buffered,
             defer: false)
@@ -1154,7 +1185,7 @@ class ClaudeCodeOnboarding: NSObject {
         contentView.autoresizingMask = [.width, .height]
         panel.contentView = contentView
 
-        let margin: CGFloat = 20
+        let margin = Self.panelMargin
 
         // Step indicators at the top
         let stepsContainer = makeStepIndicators()
@@ -1604,6 +1635,10 @@ class ClaudeCodeOnboarding: NSObject {
             finishDoIt(doInstallWorkgroup(), step: step)
         case .installTriggers:
             finishDoIt(doInstallTriggers(), step: step)
+        case .turnOnRichTabs:
+            RichTabsIntroWindowController.present(over: panel, profileGUID: richTabsProfileGUID) { [weak self] turnedOn in
+                self?.finishDoIt(turnedOn, step: step)
+            }
         case .showPagesInBrowser:
             // Needs the workgroup, which its own step installs; cover a user
             // who reached this step without it (e.g. via Back).

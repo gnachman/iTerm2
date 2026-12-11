@@ -15,14 +15,25 @@ final class ProfileDynamicWarning: NSObject {
     /// file, so its edits aren't lost, even though it's still marked dynamic.
     @objc(showIfNeededForProfile:model:window:)
     static func showIfNeeded(for profile: [AnyHashable: Any], model: ProfileModel, window: NSWindow?) {
+        _ = showIfNeeded(for: profile, model: model, window: window, silenceable: true)
+    }
+
+    /// Returns whether it marked the profile as rewritable. That changes only the file. The model
+    /// catches up when dynamic profiles are next reloaded. Pass false for `silenceable` when the
+    /// user asked for a change that can't be made without an answer, so a remembered one doesn't
+    /// make it look like nothing happened.
+    static func showIfNeeded(for profile: [AnyHashable: Any],
+                             model: ProfileModel,
+                             window: NSWindow?,
+                             silenceable: Bool) -> Bool {
         guard model !== ProfileModel.sessionsInstance() else {
-            return
+            return false
         }
         let dictionary = profile as NSDictionary
         guard let guid = profile[KEY_GUID] as? String,
               dictionary.profileIsDynamic,
               !iTermProfilePreferences.bool(forKey: KEY_DYNAMIC_PROFILE_REWRITABLE, inProfile: profile) else {
-            return
+            return false
         }
         let profileName = profile[KEY_NAME] as? String ?? String(localized: "ProfilePreferences.UnknownProfileName",
             defaultValue: "(unknown name)",
@@ -41,7 +52,8 @@ final class ProfileDynamicWarning: NSObject {
                                 revealInFinder,
                                 iTermLocalizedCancel()]
         warning.identifier = "NoSyncDynamicProfileChangeWillBeLost"
-        warning.warningType = .kiTermWarningTypeTemporarilySilenceable
+        let warningType: iTermWarningType = silenceable ? .kiTermWarningTypeTemporarilySilenceable : .kiTermWarningTypePersistent
+        warning.warningType = warningType
         warning.heading = String(localized: "ProfilePreferences.ChangesWillBeLost",
                                             defaultValue: "Changes Will Be Lost",
                                             comment: "Heading for the dynamic profile warning")
@@ -51,11 +63,35 @@ final class ProfileDynamicWarning: NSObject {
         warning.notOfferedRemotelyLabels = [revealInFinder]
         switch warning.runModal() {
         case .kiTermWarningSelection0:
-            iTermDynamicProfileManager.sharedInstance().markProfileRewritable(withGuid: guid)
+            if iTermDynamicProfileManager.sharedInstance().markProfileRewritable(withGuid: guid) {
+                return true
+            }
+            showFailure(profileName: profileName,
+                        file: profile[KEY_DYNAMIC_PROFILE_FILENAME] as? String,
+                        warningType: warningType,
+                        window: window)
+            return false
         case .kiTermWarningSelection1:
             iTermDynamicProfileManager.sharedInstance().revealProfile(withGUID: guid)
+            return false
         default:
-            break
+            return false
         }
+    }
+
+    private static func showFailure(profileName: String, file: String?, warningType: iTermWarningType, window: NSWindow?) {
+        let warning = iTermWarning()
+        warning.heading = String(localized: "ProfilePreferences.CouldNotMarkRewritableHeading",
+                                 defaultValue: "Couldn’t Change Dynamic Profile",
+                                 comment: "Heading of the alert shown when iTerm2 can’t write to the file of a dynamic profile")
+        let explanation = String(localized: "ProfilePreferences.CouldNotMarkRewritableBody",
+                                 defaultValue: "iTerm2 couldn’t mark “\(profileName)” as rewritable. Make sure that you have permission to change its file and that the file still contains the profile.",
+                                 comment: "Body of the alert shown when iTerm2 can’t write to the file of a dynamic profile after the user clicked Mark as Rewritable. %@ is the profile name. The path to the file may follow on its own line.")
+        warning.title = [explanation, file].compactMap { $0 }.joined(separator: "\n\n")
+        warning.actionLabels = [iTermLocalizedOK()]
+        warning.identifier = "NoSyncCouldNotMarkDynamicProfileRewritable"
+        warning.warningType = warningType
+        warning.window = window
+        warning.runModal()
     }
 }

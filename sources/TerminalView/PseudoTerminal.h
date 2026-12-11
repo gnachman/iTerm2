@@ -114,6 +114,9 @@ extern NSString *const iTermTabContentFollowedProfileGUIDKey;
 @property(nonatomic, readonly) iTermSessionFactory *sessionFactory;
 @property(nonatomic, readonly) int number;
 @property(nonatomic, readonly) Profile *initialProfile;
+// The GUID of the profile whose rich tab content settings this window uses, or
+// nil if it has none yet.
+@property(nonatomic, readonly) NSString *richTabContentProfileGUID;
 @property(nonatomic, readonly) iTermVariableScope<iTermWindowScope> *scope;
 @property(nonatomic, readonly) NSWindowCollectionBehavior desiredWindowCollectionBehavior;
 @property(nonatomic, readonly) BOOL isReplacingWindow;

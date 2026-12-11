@@ -19210,6 +19210,10 @@ typedef NS_ENUM(NSUInteger, iTermBroadcastCommand) {
     return guid;
 }
 
+- (NSString *)richTabContentProfileGUID {
+    return _tabContentProfile[iTermTabContentFollowedProfileGUIDKey];
+}
+
 - (iTermTabContentConfiguration *)tabContentConfiguration {
     // Never nil, since Swift callers can't take nil.
     return _tabContentConfiguration ?: iTermTabContentConfiguration.disabled;

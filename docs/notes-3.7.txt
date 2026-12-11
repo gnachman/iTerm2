@@ -37,6 +37,8 @@ New Features:
   Settings > Profiles > Window, then click Rich
   Tab Content… to choose the lines. It applies
   to windows created with that profile.
+  The Claude Code Integration’s setup also has
+  an optional step that turns it on.
 - A new built-in function,
   iterm2.escape_html(string:), makes text safe
   to use in HTML, such as an HTML tab title.
@@ -1271,6 +1273,12 @@ Bug Fixes:
   the status bar’s Triggers Menu showed the wrong
   checkmarks for the triggers after it, and
   choosing one changed a different trigger.
+- Restoring a setting’s default in a rewritable
+  Dynamic Profile didn’t remove it from the file,
+  so the old value came back later.
+- A Dynamic Profile whose parent is also a
+  Dynamic Profile could inherit out-of-date
+  settings from it.
 - Switching to another session in a workgroup
   did nothing while the one showing was filtered
   or in Instant Replay. Now the filter or replay
