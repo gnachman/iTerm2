@@ -472,3 +472,6 @@ Bug Fixes:
   additional hotkey of a hotkey window and then
   chose Cancel, the hotkey looked as though it had
   been removed, although it still worked. Fixed.
+- If two hotkey windows were opened only by
+  double-tapping different modifiers, opening one
+  didn’t hide the other. Fixed.
