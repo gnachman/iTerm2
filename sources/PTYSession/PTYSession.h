@@ -725,6 +725,10 @@ backgroundColor:(nullable NSColor *)backgroundColor;
 @property(nonatomic, readonly) BOOL isIdle;
 // When output last arrived, ignoring output caused by resizing. Seconds since the reference date.
 @property(nonatomic, readonly) NSTimeInterval lastOutputTime;
+// When the session was created. A restored session counts from its restoration.
+@property(nonatomic, readonly) NSDate *creationDate;
+// When the session was first created, carried across restorations.
+@property(nonatomic, readonly) NSDate *originalCreationDate;
 
 // Tries to return the current local working directory without resolving symlinks (possible if
 // shell integration is on). If that can't be done then the current local working directory with

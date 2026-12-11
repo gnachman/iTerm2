@@ -183,6 +183,8 @@ NSString *const TERMINAL_ARRANGEMENT_SELECTED_TAB_INDEX = @"Selected Tab Index";
 NSString *const TERMINAL_ARRANGEMENT_SCREEN_INDEX = @"Screen";
 NSString *const TERMINAL_ARRANGEMENT_HIDE_AFTER_OPENING = @"Hide After Opening";
 NSString *const TERMINAL_ARRANGEMENT_TAB_BAR_ORDER = @"Tab Bar Order";
+NSString *const TERMINAL_ARRANGEMENT_TAB_BAR_SORT = @"Tab Bar Sort";
+NSString *const TERMINAL_ARRANGEMENT_TAB_BAR_SORT_REVERSED = @"Tab Bar Sort Reversed";
 NSString *const TERMINAL_ARRANGEMENT_DESIRED_COLUMNS = @"Desired Columns";
 NSString *const TERMINAL_ARRANGEMENT_DESIRED_ROWS = @"Desired Rows";
 NSString *const TERMINAL_ARRANGEMENT_DESIRED_SCREEN_HEIGHT_PERCENTAGE = @"Desired Screen Height Percentage";
@@ -2009,10 +2011,16 @@ ITERM_WEAKLY_REFERENCEABLE
         };
     }
     if (control.topAccessoryView != _tabBarSearch.accessoryView) {
-        _tabBarSearch.order = [self tabBarOrderController].mode;
+        iTermTabBarOrderController *orderController = [self tabBarOrderController];
+        _tabBarSearch.order = orderController.mode;
+        _tabBarSearch.sort = orderController.sort;
+        _tabBarSearch.reversed = orderController.reversed;
         __weak __typeof(self) weakSelf = self;
         _tabBarSearch.orderDidChange = ^(iTermTabBarOrderMode mode) {
             [weakSelf setTabBarOrderMode:mode];
+        };
+        _tabBarSearch.sortDidChange = ^(iTermTabBarSortMode sort, BOOL reversed) {
+            [weakSelf setTabBarSort:sort reversed:reversed];
         };
         control.topAccessoryBandHeight = iTermTabBarSearchController.bandHeight;
         control.topAccessoryView = _tabBarSearch.accessoryView;
@@ -2074,12 +2082,42 @@ ITERM_WEAKLY_REFERENCEABLE
     [self invalidateRestorableState];
 }
 
+- (void)setTabBarSort:(iTermTabBarSortMode)sort reversed:(BOOL)reversed {
+    iTermTabBarOrderController *controller = [self tabBarOrderController];
+    if (controller.sort == sort && controller.reversed == reversed) {
+        return;
+    }
+    RLog(@"Tab bar sort changes from %@%@ to %@%@",
+         @(controller.sort), controller.reversed ? @" reversed" : @"",
+         @(sort), reversed ? @" reversed" : @"");
+    controller.sort = sort;
+    controller.reversed = reversed;
+    _tabBarSearch.sort = sort;
+    _tabBarSearch.reversed = reversed;
+    [self updateTabGroupsForSearch];
+    [self invalidateRestorableState];
+}
+
 - (void)restoreTabBarOrderFromArrangement:(NSDictionary *)arrangement {
     NSNumber *value = [NSNumber castFrom:arrangement[TERMINAL_ARRANGEMENT_TAB_BAR_ORDER]];
     switch (value.integerValue) {
         case iTermTabBarOrderModeStatus:
         case iTermTabBarOrderModeWorkingDirectory:
             [self setTabBarOrderMode:(iTermTabBarOrderMode)value.integerValue];
+            break;
+        default:
+            break;
+    }
+    NSNumber *sort = [NSNumber castFrom:arrangement[TERMINAL_ARRANGEMENT_TAB_BAR_SORT]];
+    const BOOL reversed = [[NSNumber castFrom:arrangement[TERMINAL_ARRANGEMENT_TAB_BAR_SORT_REVERSED]] boolValue];
+    switch (sort.integerValue) {
+        case iTermTabBarSortModeName:
+        case iTermTabBarSortModeCreated:
+        case iTermTabBarSortModeLastOutput:
+        case iTermTabBarSortModeRecentlyUsed:
+        case iTermTabBarSortModeUnread:
+        case iTermTabBarSortModeScrollback:
+            [self setTabBarSort:(iTermTabBarSortMode)sort.integerValue reversed:reversed];
             break;
         default:
             break;
@@ -2097,12 +2135,35 @@ ITERM_WEAKLY_REFERENCEABLE
         // Moves keep tabs in their groups, which the bar doesn't show but
         // the window keeps together.
         NSString *groupKey = aTab.tabGroupID ? [NSString stringWithFormat:@"%@/%@", aTab.nestedTabGroupParentID ?: @"", aTab.tabGroupID] : nil;
-        return [[[iTermTabBarOrderLiveTab alloc] initWithKey:aTab.uniqueId
-                                                      pinned:aTab.isPinned
-                                              statusPriority:priority
-                                                     snoozed:aTab.isSnoozed
-                                                   directory:byDirectory ? session.knownWorkingDirectory : nil
-                                                       group:groupKey] autorelease];
+        NSString *directory = byDirectory ? session.knownWorkingDirectory : nil;
+        // A tab was created with its first session, last showed output and
+        // was last used when any of its sessions did, and holds all their
+        // lines.
+        NSTimeInterval created = DBL_MAX;
+        NSTimeInterval lastOutput = 0;
+        NSInteger lastUsed = 0;
+        NSInteger lines = 0;
+        for (PTYSession *tabSession in aTab.sessions) {
+            created = MIN(created, tabSession.originalCreationDate.timeIntervalSinceReferenceDate);
+            lastOutput = MAX(lastOutput, tabSession.lastOutputTime);
+            lastUsed = MAX(lastUsed, tabSession.lastActivityOrdinal);
+            lines += tabSession.screen.numberOfLines;
+        }
+        // What colors a background tab's title until it's seen.
+        const BOOL unread = (aTab.state & (kPTYTabBellState | kPTYTabIdleState | kPTYTabNewOutputState)) != 0;
+        iTermTabBarOrderTab *orderTab =
+            [[[iTermTabBarOrderTab alloc] initWithPinned:aTab.isPinned
+                                          statusPriority:priority
+                                                 snoozed:aTab.isSnoozed
+                                               directory:directory
+                                                   group:groupKey
+                                                   title:aTab.title ?: @""
+                                                 created:created
+                                              lastOutput:lastOutput
+                                                lastUsed:lastUsed
+                                                  unread:unread
+                                                   lines:lines] autorelease];
+        return [[[iTermTabBarOrderLiveTab alloc] initWithKey:aTab.uniqueId tab:orderTab] autorelease];
     }];
 }
 
@@ -5572,6 +5633,12 @@ typedef NS_ENUM(NSInteger, iTermCloseSubject) {
                                        isMaximized:[self isMaximized]];
     if (commit && _tabBarOrder.mode != iTermTabBarOrderModeManual) {
         result[TERMINAL_ARRANGEMENT_TAB_BAR_ORDER] = @(_tabBarOrder.mode);
+    }
+    if (commit && _tabBarOrder.sort != iTermTabBarSortModeManual) {
+        result[TERMINAL_ARRANGEMENT_TAB_BAR_SORT] = @(_tabBarOrder.sort);
+        if (_tabBarOrder.reversed) {
+            result[TERMINAL_ARRANGEMENT_TAB_BAR_SORT_REVERSED] = @YES;
+        }
     }
     return commit;
 }
@@ -15547,6 +15614,37 @@ typedef struct {
     [self tabsDidReorder];
 }
 
+// The window's order after moving `tab` one step in a sorted bar, or nil if
+// no shown tab can trade places with it.
+- (NSArray<NSNumber *> *)sortedTabBarMoveOrderForTab:(PTYTab *)tab offset:(NSInteger)offset {
+    NSArray<PTYTab *> *tabs = self.tabs;
+    const NSInteger index = [tabs indexOfObject:tab];
+    if (index == NSNotFound) {
+        return nil;
+    }
+    iTermTabBarSearchResult *search = [self tabBarSearchResultForTabs:tabs];
+    NSArray<NSNumber *> *visible = [search.hidden mapWithBlock:^id(NSNumber *hidden) {
+        return @(!hidden.boolValue);
+    }];
+    return [iTermTabBarOrder moveOrderWithResult:[self tabBarOrderResultForTabs:tabs store:NO]
+                                         visible:visible
+                                   selectedIndex:index
+                                          offset:offset];
+}
+
+// Whether Move Tab Left or Right would move the current tab. In a sorted bar
+// it can't when no shown tab shares its place in the sort.
+- (BOOL)canMoveCurrentTabByOffset:(NSInteger)offset {
+    if ([_contentView.tabView numberOfTabViewItems] < 2) {
+        return NO;
+    }
+    if (![self tabBarIsSorted]) {
+        return YES;
+    }
+    PTYTab *tab = [self currentTab];
+    return tab != nil && [self sortedTabBarMoveOrderForTab:tab offset:offset] != nil;
+}
+
 // While a search hides tabs, a move goes by what the bar shows, one step at a
 // time: past the next shown group (or sub-group) as a whole, or trading places
 // with the nearest shown tab in the same group, wrapping around at the ends. It
@@ -15557,18 +15655,10 @@ typedef struct {
 // shows it move one step (see +[iTermTabBarOrder moveOrderWithResult:...]).
 - (void)moveTab:(PTYTab *)tab inSortedTabBarByOffset:(NSInteger)offset {
     NSArray<PTYTab *> *tabs = self.tabs;
-    const NSInteger index = [tabs indexOfObject:tab];
-    if (index == NSNotFound) {
+    if ([tabs indexOfObject:tab] == NSNotFound) {
         return;
     }
-    iTermTabBarSearchResult *search = [self tabBarSearchResultForTabs:tabs];
-    NSArray<NSNumber *> *visible = [search.hidden mapWithBlock:^id(NSNumber *hidden) {
-        return @(!hidden.boolValue);
-    }];
-    NSArray<NSNumber *> *order = [iTermTabBarOrder moveOrderWithResult:[self tabBarOrderResultForTabs:tabs store:NO]
-                                                                visible:visible
-                                                          selectedIndex:index
-                                                                 offset:offset];
+    NSArray<NSNumber *> *order = [self sortedTabBarMoveOrderForTab:tab offset:offset];
     DLog(@"Move %@ by %@ in a sorted tab bar: new order %@", tab, @(offset), order);
     if (!order) {
         NSBeep();
@@ -17575,9 +17665,9 @@ typedef NS_ENUM(NSUInteger, iTermBroadcastCommand) {
     } else if ([item action] == @selector(editTabTitle:)) {
         return self.numberOfTabs > 0;
     } else if ([item action] == @selector(moveTabLeft:)) {
-        result = [_contentView.tabView numberOfTabViewItems] > 1;
+        result = [self canMoveCurrentTabByOffset:-1];
     } else if ([item action] == @selector(moveTabRight:)) {
-        result = [_contentView.tabView numberOfTabViewItems] > 1;
+        result = [self canMoveCurrentTabByOffset:1];
     } else if ([item action] == @selector(addTabToNewGroupAction:)) {
         result = [self currentTab] != nil;
     } else if ([item action] == @selector(addTabToNewSubgroupAction:)) {
