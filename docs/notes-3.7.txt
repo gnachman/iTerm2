@@ -1296,3 +1296,7 @@ Bug Fixes:
   blurry with the GPU renderer on, and other
   underlines and strikethroughs were dim when
   using a small font. Fixed.
+- The screen could flicker when a program changed
+  the cursor color often, because iTerm2 turned
+  the GPU renderer off for a moment each time.
+  Fixed. Issue 13281.

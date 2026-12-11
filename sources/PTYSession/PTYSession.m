@@ -6542,10 +6542,18 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
     // color map callback already re-rendered it; this covers a badge color change on its own.
     [_textview recomputeBadgeLabel];
 
-    self.useActivePaneBorder = [iTermProfilePreferences boolForKey:iTermAmendedColorKey(KEY_USE_ACTIVE_PANE_BORDER, aDict, dark)
-                                                         inProfile:aDict];
-    self.activePaneBorderColor = [self colorForKey:iTermAmendedColorKey(KEY_ACTIVE_PANE_BORDER_COLOR, aDict, dark) inProfile:aDict];
+    const BOOL useActivePaneBorder = [iTermProfilePreferences boolForKey:iTermAmendedColorKey(KEY_USE_ACTIVE_PANE_BORDER, aDict, dark)
+                                                               inProfile:aDict];
+    NSColor *activePaneBorderColor = [self colorForKey:iTermAmendedColorKey(KEY_ACTIVE_PANE_BORDER_COLOR, aDict, dark) inProfile:aDict];
+    const BOOL activePaneBorderChanged = (useActivePaneBorder != self.useActivePaneBorder ||
+                                          ![NSObject object:activePaneBorderColor isEqualToObject:self.activePaneBorderColor]);
+    self.useActivePaneBorder = useActivePaneBorder;
+    self.activePaneBorderColor = activePaneBorderColor;
     [self updateFloatingPaneOutlineColor];
+    if (activePaneBorderChanged) {
+        // Changing colors doesn't lay out the view, so nothing else would update the border.
+        [_view updateActivePaneBorder];
+    }
 
     [self setSmartCursorColor:[iTermProfilePreferences boolForKey:iTermAmendedColorKey(KEY_SMART_CURSOR_COLOR, aDict, dark)
                                                         inProfile:aDict]];
