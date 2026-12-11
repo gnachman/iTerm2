@@ -40,9 +40,6 @@ NS_ASSUME_NONNULL_BEGIN
                                                                blending:[iTermMetalBlending atop]
                                                          piuElementSize:1
                                                     transientStateClass:[iTermBroadcastStripesRendererTransientState class]];
-        NSImage *image = [[NSBundle bundleForClass:self.class] imageForResource:@"BackgroundStripes"];
-        _imageWrapper = [iTermImageWrapper withImage:image];
-        _size = image.size;
         _verticesPool = [[iTermMetalBufferPool alloc] initWithDevice:device bufferSize:sizeof(iTermVertex) * 6];
     }
     return self;
@@ -61,9 +58,22 @@ NS_ASSUME_NONNULL_BEGIN
         return;
     }
     _colorSpace = colorSpace;
+    _texture = nil;
+}
+
+// Every session makes one of these each time its tab is selected, but few ever draw stripes.
+- (void)loadTextureIfNeeded {
+    if (_texture) {
+        return;
+    }
+    if (!_imageWrapper) {
+        NSImage *image = [[NSBundle bundleForClass:self.class] imageForResource:@"BackgroundStripes"];
+        _imageWrapper = [iTermImageWrapper withImage:image];
+        _size = image.size;
+    }
     _texture = [_metalRenderer textureFromImage:_imageWrapper
                                         context:nil
-                                     colorSpace:colorSpace];
+                                     colorSpace:_colorSpace];
 }
 
 - (void)drawWithFrameData:(iTermMetalFrameData *)frameData
@@ -81,6 +91,10 @@ NS_ASSUME_NONNULL_BEGIN
 - (nullable __kindof iTermMetalRendererTransientState *)createTransientStateForCellConfiguration:(iTermCellRenderConfiguration *)configuration
                                                                                    commandBuffer:(id<MTLCommandBuffer>)commandBuffer {
     if (!_enabled) {
+        return nil;
+    }
+    [self loadTextureIfNeeded];
+    if (!_texture) {
         return nil;
     }
     __kindof iTermMetalRendererTransientState * _Nonnull transientState =
