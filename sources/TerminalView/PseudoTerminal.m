@@ -16940,6 +16940,10 @@ static BOOL iTermApproximatelyEqualRects(NSRect lhs, NSRect rhs, double epsilon)
     }
 }
 
+- (BOOL)sizeLocked {
+    return _sizeLocked;
+}
+
 - (BOOL)layoutLocked {
     return _layoutLocked;
 }
@@ -16953,6 +16957,10 @@ static BOOL iTermApproximatelyEqualRects(NSRect lhs, NSRect rhs, double epsilon)
 }
 
 #pragma mark - Location Lock
+
+- (BOOL)locationLocked {
+    return _locationLockController.isLocked;
+}
 
 - (IBAction)toggleLocationLocked:(id)sender {
     [_locationLockController toggle];

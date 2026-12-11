@@ -591,6 +591,8 @@ static NSModalResponse iTermCompareRenderingRunModal(id self, SEL _cmd) {
     } else if (menuItem.action == @selector(arrangeSplitPanesEvenly:)) {
         PTYTab *tab = [[[iTermController sharedInstance] currentTerminal] currentTab];
         return (tab.tiledSessions.count > 0 && !tab.isMaximized);
+    } else if (menuItem.action == @selector(cascadeWindows:)) {
+        return [[iTermController sharedInstance] canCascadeWindows];
     } else if (menuItem.action == @selector(makeScreenshot:)) {
         PTYTab *tab = [[[iTermController sharedInstance] currentTerminal] currentTab];
         return tab != nil;

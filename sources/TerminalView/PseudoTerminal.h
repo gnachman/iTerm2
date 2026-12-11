@@ -386,6 +386,10 @@ deferringExpansion:(BOOL)deferExpansion;
 // Return the smallest allowable width for this terminal.
 - (float)minWidth;
 
+// Window > Lock Size and Window > Lock Location.
+@property(nonatomic, readonly) BOOL sizeLocked;
+@property(nonatomic, readonly) BOOL locationLocked;
+
 + (BOOL)arrangement:(NSDictionary *)arrangement
          passesTest:(BOOL (^NS_NOESCAPE)(NSDictionary *candidate))closure;
 + (NSDictionary *)modifiedArrangement:(NSDictionary *)arrangement

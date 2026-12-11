@@ -923,6 +923,7 @@ class MainMenu:
             ARRANGE_WINDOWS_HORIZONTALLY = MenuItemIdentifier(
                 "Arrange Windows Horizontally", "Arrange Windows Horizontally"
             )
+            CASCADE_WINDOWS = MenuItemIdentifier("Cascade Windows", "Cascade Windows")
             ARRANGE_SPLIT_PANES_EVENLY = MenuItemIdentifier(
                 "Arrange Split Panes Evenly", "Arrange Split Panes Evenly"
             )

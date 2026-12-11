@@ -2349,6 +2349,13 @@ DQ
                                                 <action selector="arrangeHorizontally:" target="201" id="1179"/>
                                             </connections>
                                         </menuItem>
+                                        <menuItem title="Cascade Windows" identifier="Cascade Windows" id="cAs-cD-Wn1">
+                                            <modifierMask key="keyEquivalentModifierMask"/>
+                                            <accessibility identifier="Cascade Windows"/>
+                                            <connections>
+                                                <action selector="cascadeWindows:" target="201" id="cAs-cD-Ac1"/>
+                                            </connections>
+                                        </menuItem>
                                         <menuItem title="Arrange Split Panes Evenly" identifier="Arrange Split Panes Evenly" id="xtk-nu-uNt">
                                             <modifierMask key="keyEquivalentModifierMask"/>
                                             <accessibility identifier="Arrange Split Panes Evenly"/>

@@ -280,6 +280,7 @@ Window > Lock Location                                                          
 Window > Notify on Status Change                                                        `Notify on Status Change`                                                     
 Window > Arrange Windows > Merge All Windows                                            `Merge All Windows`                                                           
 Window > Arrange Windows > Arrange Windows Horizontally                                 `Arrange Windows Horizontally`                                                
+Window > Arrange Windows > Cascade Windows                                              `Cascade Windows`                                                             
 Window > Arrange Windows > Arrange Split Panes Evenly                                   `Arrange Split Panes Evenly`                                                  
 Window > Resize Window > Decrease Height                                                `Resize Window.Decrease Height`                                               
 Window > Resize Window > Increase Height                                                `Resize Window.Increase Height`                                               

@@ -108,6 +108,14 @@ New Features:
 - Linefeed mode (CSI 20 h) is supported: line
   feeds also return to the start of the line,
   as in kitty and xterm.
+- Window > Arrange Windows > Cascade Windows
+  makes the windows on the current screen the
+  same size and staggers them from its top left
+  corner, so you can reach any of them. Windows
+  that are full screen, have a locked size or
+  location, or whose style sets their position
+  (such as maximized or centered) aren’t moved,
+  but they go behind the cascade.
 
 Improvements:
 - A workgroup’s “Auto-request review when
