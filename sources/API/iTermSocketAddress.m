@@ -8,13 +8,8 @@
 
 #import "iTermSocketAddress.h"
 #import "DebugLogging.h"
-#import "iTermSocketUnixDomainAddress.h"
+#import "iTerm2SharedARC-Swift.h"
 #import <sys/un.h>
-
-@interface iTermSocketUnixDomainAddress()
-- (instancetype)initWithPath:(NSString *)path;
-- (instancetype)initWithSockaddr:(const struct sockaddr_un *)sockaddr length:(socklen_t)length;
-@end
 
 @implementation iTermSocketAddress
 

@@ -289,3 +289,32 @@ Each entry says:
   iTermOpenQuicklyWindow did. Check before starting a unit whether it
   overrides only one accessor of an SDK read-write property.
 - **Found in:** iTermOpenQuicklyWindow (2026-11-27).
+
+### A getter that returns a pointer to a C struct instance variable
+
+- **Pattern:** `- (const struct sockaddr *)sockaddr { return (const struct
+  sockaddr *)&_sockaddr; }`. The pointer stays valid, at one address, for as
+  long as the object lives.
+- **Naive port:** a stored struct property and `withUnsafePointer(to:
+  address) { $0 }`, or `&address`. The pointer is good only during the call:
+  it can point to a temporary copy on the stack, so the caller reads freed
+  stack memory.
+- **Write instead:** for a struct that never changes after `init`, keep its
+  bytes in an immutable `NSData` (`NSData(bytes: &value, length:)`) and
+  return a pointer into `bytes`, which neither moves nor goes away while the
+  object holds the `NSData`. Not a Swift `Data`, whose bytes have no fixed
+  address. Test that two reads give the same pointer and that its contents
+  are still there after other objects are made and released.
+- **Found in:** iTermSocketUnixDomainAddress, the port.
+
+### `-copyWithZone:` that can return nil
+
+- **Pattern:** `-copyWithZone:` makes the copy with a failable initializer,
+  `return [[Foo alloc] initWithPath:self.path];`, and so can return nil.
+- **Naive port:** `copy(with:)` returns `Any`, which cannot be nil. Returning
+  the optional as `Any` hands Objective-C an object (`NSNull`) instead of
+  nil, and force-unwrapping adds a crash.
+- **Write instead:** find whether a value that fails to copy can reach the
+  method. If none can, copy the stored state without the failable
+  initializer and name the difference in the commit message.
+- **Found in:** iTermSocketUnixDomainAddress, the port.
