@@ -148,8 +148,7 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
     }
 
     // MARK: - PSMTabStyle Protocol
-    
-    @objc static var horizontalTabBarHeight = 36.0
+    @objc static var horizontalTabBarHeight = 32.0
     
     var tabBarHeight: CGFloat {
         if orientation == .horizontalOrientation {
@@ -251,9 +250,9 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
             return .zero
         }
         return NSRect(x: tabBar.bounds.width - 36,
-                      y: containerTopInset,
-                      width: 28,
-                      height: 28)
+                      y: containerTopInset + 2,
+                      width: 24,
+                      height: 24)
     }
 
     // MARK: - Control Specific
