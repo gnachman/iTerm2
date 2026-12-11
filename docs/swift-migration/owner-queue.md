@@ -209,6 +209,28 @@ Things only the owner can do, noted on 2026-11-20 at his request.
 
 ## Needs a decision
 
+### Q40. The nights cannot start until `usage_check.py` is fixed (2026-12-11)
+
+- **What is needed:** either fix the script in a day session, or say that
+  an orchestrator may fix it although usage reads as unknown.
+- **Why:** `claude /usage` now prints “· day 6 of 7” before the reset time,
+  which the script does not parse, so it exits 2, and exit 2 stops the
+  work. The entry in bugs.md has the line and the fix.
+- **Blocked until answered:** every night.
+
+### Q39. Should hotkey windows that share any hotkey stay together? (2026-12-11)
+
+- **What is needed:** a decision on behavior. Two hotkey windows are kept
+  on the screen together only if their whole lists of hotkeys are the same.
+  If one has F1 and F5 and the other F2 and F5, pressing F5 opens both, and
+  clicking from one to the other hides the first.
+- **If yes:** the two windows would also stay together when they were
+  opened separately, with F1 and F2. Windows with the same double-tapped
+  modifier already behave that way.
+- **Blocked until answered:** the bug
+  `bugs/2-wrong-behavior-hotkey-windows-that-share-one-of-several-hotkeys-hide-each-other.md`.
+- **Meanwhile:** nothing was changed.
+
 ### Q38. Is code run once per refresh or per changed line a hot path? (2026-12-10)
 
 - **What is needed:** a line between hot (deferred until the end) and warm
@@ -1664,6 +1686,24 @@ patch is.
 
 A rule in the process files that an agent believes is wrong or missing, with
 the evidence. Nothing changes until the owner agrees.
+
+### R9. A name found only in the Python client should be MANUAL, not FAIL (2026-12-11)
+
+- **What is needed:** a change to light condition 3f in `qualify_unit.py`
+  and lifecycle.md §3. Today a text match for a selector fails the
+  condition when no other class in the repository has that selector. The
+  proposal: a match that is only text, in a file that is not code of the
+  app (here `api/library/python/`), is MANUAL, to be settled by reading.
+- **Why:** the file `iTermAlertBuiltInFunction.m` holds four classes. Three
+  print light with no FAIL. The fourth, the private `iTermPolyModalItems`,
+  prints full, because its `-checkboxes` matches the word “checkboxes” six
+  times in `api/library/python/iterm2/iterm2/alert.py`. There it is the
+  name of an argument of `iterm2.get_poly_modal_alert`, never a selector.
+  A FAIL is never overridden, so the unit was not ported.
+- **Blocked until answered:** `iTermAlertBuiltInFunction`, on the light
+  path. The full path is open to it.
+- **Meanwhile:** other units are taken. The two earlier findings about the
+  classifier and files with several classes are in bugs.md.
 
 ### R8. Two additions to the trivial conditions and one to translation-rules.md §4 (2026-12-08)
 

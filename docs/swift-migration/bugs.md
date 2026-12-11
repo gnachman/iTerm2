@@ -15,6 +15,100 @@ entry whose bug was fixed keeps its heading and one line saying so.
 Each remaining entry has where it is, a description, how to reproduce it,
 and what the migration does about it in the meantime.
 
+## A test that fails on the unmodified tree since the rich tabs introduction
+
+- **Where:** `ModernTests/SettingsRouterRevealTests.swift`,
+  `testEveryLinkedSettingIsListed`.
+- **What:** the test scans `sources/` for links to settings and wants each
+  one in its own lists. `RichTabsFollowUpWindowController.swift`, which
+  came with the rich tabs introduction, links to
+  `KEY_SHOW_RICH_TAB_CONTENT`, which is in neither list, so the test fails
+  every time: “Add these to linkedGlobalSettings or linkedProfileSettings”.
+  The test is out of date; it does not show that the link is broken.
+- **How to see it:** `tools/run_tests.expect
+  ModernTests/SettingsRouterRevealTests`. It failed in the baseline whole
+  suite of 2026-12-11, before anything of that night landed, and again
+  when run alone.
+- **Meanwhile:** a whole suite whose only failure is this test is judged as
+  passing for the unit, and the commit message says so. Adding the key to
+  `linkedProfileSettings`, with the page it is on, fixes it. That is left
+  to the Settings rework, whose test it is.
+- **Found:** 2026-12-11.
+
+## The usage check no longer reads the output of `claude /usage`
+
+- **Where:** `tools/swift_migration/usage_check.py`, `RESETS_RE`.
+- **What:** since some time between 06:54 and 07:38 on 2026-12-11 the line
+  reads “Current week (all models): 77% used · day 6 of 7 · resets Dec 12
+  at 12pm (America/Los_Angeles)”. The part “day 6 of 7” is new, and the
+  expression wants the reset right after “used”, so the script says “the
+  "all models" line has no reset time” and exits 2 (unknown).
+- **Effect:** exit 2 stops a session and keeps a night from starting, so
+  no night starts until this is fixed. The night of 2026-12-11 started
+  nothing more from then on and went to its closing checks.
+- **Fix:** let `RESETS_RE` skip a “· day N of 7” part, with a test that
+  has the new line. Not done that night, because a tool change goes
+  through an author and a reviewer, and none may start on exit 2.
+- **Found:** 2026-12-11.
+
+## Stopping a build queue job can leave a mutation run going
+
+- **Where:** `tools/swift_migration/build_queue.py stop`.
+- **What:** a script run by a job that starts each test run in a session
+  of its own, as mutation scripts do, is stopped, but its `expect`,
+  `xcodebuild` and test host are not. On 2026-12-11 one such run went on
+  outside the queue from 05:30 to 06:26, using a whole core and writing a
+  log of over 1 GB, until the author found and killed it.
+- **Meanwhile:** after stopping a job whose script starts sessions, look
+  for processes whose paths are in the lane.
+- **Found:** 2026-12-11, by the author of `iTermSwipeTracker`.
+
+## Nullability reports that failed the closing checks of 2026-12-11
+
+The combined sanitizer run on 6f905c277 found four reports outside the
+baseline. In each, nil goes to a parameter declared nonnull in code that
+was there before that night, and one of that night's new tests is the first
+to reach it. None changes what a user sees. The units named stay *landed,
+closing checks pending*, and the next session fixes these before it starts
+a unit. They were not fixed that night because usage could not be read, so
+no author or reviewer could be started.
+
+| Where | What is nil | Reached by | Unit |
+|---|---|---|---|
+| `-[iTermHotKeyController descriptorsForProfileHotKeysExcept:]`, line 317, `isEqualToString:` | the GUID of `profile`; `KeysPreferencesViewController` passes a nil profile on purpose | `HotKeysInUseByProfilesTests` | fae1e7b55 |
+| `-[iTermHotkeyPreferencesWindowController updateViewsEnabled]`, lines 81 and 82, `containsObject:` | the descriptor of a main hotkey that is not assigned, and of no modifier activation | `AdditionalHotkeyRecordingTests` | 66ac42473 |
+| `-[iTermKeyboardHandler dictionaryValue]`, line 69, `NSStringFromClass` | the class of a key mapper that the session does not have yet | `iTermGlobalSearchResultTests` | d820cfd27 |
+
+- **Fix:** a guard at each place, with the same result as now: a nil GUID
+  excludes no profile, a nil descriptor is in no list, and a missing key
+  mapper gives the empty string. The `profile` parameter of the first is
+  declared nullable.
+- **How to see it:** `tools/swift_migration/sanitizer_tests.sh combined`
+  with the three test classes.
+
+## Lint findings on the ports of 2026-12-11
+
+The lints of phase0.md section 6, run in the closing checks of 2026-12-11,
+found the following. None is a wrong result in the app. They need an author
+and a reviewer, which that night could not start.
+
+| File | `swift_lints.py` | `swift_ast_lints.py` |
+|---|---|---|
+| `sources/GlobalSearch/iTermGlobalSearchResult.swift` | 0 | 1: line 227, `endCoord.x + 1`. The `// bounded-by-guard:` reason is there but takes two lines, so it is not on the line directly above. |
+| `ModernTests/iTermGlobalSearchResultTests.swift` | 5 | 1 |
+| `ModernTests/iTermWindowHacksTests.swift` | 0 | 3 |
+| `ModernTests/AITabTitleGeneratorTests.swift` (ported lines) | 0 | 9 |
+| `ModernTests/iTermSwipeTrackerTests.swift` | 8 | 3 |
+
+- **How to see them:** `swift_lints.py REV` and `swift_ast_lints.py REV` for
+  d820cfd27, 2eeab7333 and 6f905c277. For `iTermWindowHacks` and
+  `iTermGlobalSearchResult` a later fix changed the files, so the second lint
+  refuses the commit; give it `--paths` with absolute paths instead.
+- **Also open, not from that night:** `codedb.py macrolint` wants a row for
+  `SLog` (`DebugLogging.h:130`, added in c7d096c13 on 2026-12-05) in
+  `macro-classification.tsv`, and `codedb.py crosscheck` has three
+  unexplained differences in `iTermWebSocketFrame.m`.
+
 ## Disabled flaky tests
 
 Each test below is flaky by the definition in
@@ -1199,6 +1293,19 @@ tests in `ShellIntegrationOfflineTcshFromZshInstallerTests` and its subclasses.
 - **Found:** 2026-11-24, the nightly orchestrator's gate for
   `pbxproj-move-target`.
 
+## A tab bar search test ran out of its 5 seconds once on an overloaded machine
+
+- **Where:** `TabBarSearchWindowTests.testMovingTheHiddenSelectedTabKeepsTheSearch`,
+  the wait at `TabBarSearchWindowTests.swift:57` (“titles shown”).
+- **What:** it failed in the thread sanitizer whole suite of 2026-12-11.
+  The load average was then 75 to 85 on this Mac, with swap nearly full.
+  Run alone in the same thread build, and in the plain build, all 90 tests
+  of the class passed. It passed in the combined run and in every gate of
+  that night.
+- **Meanwhile:** it stays enabled. If it fails again on a machine that is
+  not overloaded, it is a failure.
+- **Found:** 2026-12-11, closing checks.
+
 ## An image dropped on the mutation thread may live until that thread's pool drains (unconfirmed)
 
 - **Where:** objects autoreleased during a joined block or on the mutation
@@ -1353,6 +1460,10 @@ Fixed: `-[iTermTip attributedString]`, whose only caller is the tip window's Sha
 - **Found:** 2026-11-27. The owner was told of the first two; ports keep
   them. The last three come from the entries above and from reading
   `iTermDirectoryTree`, all checked on 2026-11-27.
+- `-[iTermSocketAddress isEqualToSockAddr:]`, its override in
+  `iTermSocketUnixDomainAddress`, and that class's `-isLoopback` and `-port`
+  have no caller.
+- **Found:** 2026-12-11, porting `iTermSocketUnixDomainAddress`.
 - `iTermQuotedRecognizer`'s own scan (`recogniseTokenInString:currentTokenPosition:`)
   and its three class factories are never reached in the app: the only
   instances are of its subclass `iTermSwiftyStringRecognizer`, made with
