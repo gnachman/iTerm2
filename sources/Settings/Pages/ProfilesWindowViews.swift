@@ -505,8 +505,14 @@ final class BackgroundImagePreview: NSView, SettingsFormCustomView, SettingsForm
     private var loaded: (path: String?, folder: Bool, mode: Int)?
     /// The image as loaded, before it's fitted to the well.
     private var loadedImage: NSImage?
-    /// The well's size the shown image was cropped to fill, in Scale to Fill.
+    /// The loaded image prepared for tiling, made the first time Tile needs it. It's kept with the
+    /// image, as preparing a large image scales it down, which is too slow to repeat at every step
+    /// of a live resize, and it keeps a tile for each screen scale.
+    private(set) var tilingWrapper: iTermImageWrapper?
+    /// The well's size the shown image was made for, in Tile and Scale to Fill.
     private var filledSize: NSSize?
+    /// The screen's scale the tiles were made for, in Tile.
+    private var tiledScale: CGFloat?
 
     init(context: SettingsNodeContext) {
         self.context = context
@@ -576,20 +582,34 @@ final class BackgroundImagePreview: NSView, SettingsFormCustomView, SettingsForm
         loaded = (path, folder, mode)
         let file = BackgroundImageSettings.imageFile(in: context)
         loadedImage = file.flatMap { NSImage(contentsOfFile: ($0 as NSString).expandingTildeInPath) }
+        tilingWrapper = nil
         fit()
     }
 
-    /// Shows the loaded image as the scaling mode draws it. Scale to Fill crops a copy to the
-    /// well's size (the classic window's way), so it's done again when the well's size changes.
+    /// Shows the loaded image as the scaling mode draws it in the terminal. Tile and Scale to
+    /// Fill draw a copy the well's size (Scale to Fill cropping it, the classic window's way), so
+    /// that's done again when the well's size changes.
     private func fit() {
         let mode = loaded.flatMap { iTermBackgroundImageMode(rawValue: UInt($0.mode)) }
         filledSize = nil
+        tiledScale = nil
         switch mode {
         case .tile:
             well.imageScaling = .scaleNone
-            well.image = loadedImage
+            let size = Self.fillSize(of: well)
+            filledSize = size
+            let scale = window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 1
+            tiledScale = scale
+            if size.width > 0 && size.height > 0, let loadedImage {
+                let wrapper = tilingWrapper ?? iTermImageWrapper(image: loadedImage)
+                tilingWrapper = wrapper
+                well.image = Self.tiled(Self.tile(of: wrapper, backingScaleFactor: scale), size: size)
+            } else {
+                // Before layout there's no size to fill; layout fills it.
+                well.image = loadedImage
+            }
         case .scaleAspectFit:
-            well.imageScaling = .scaleProportionallyDown
+            well.imageScaling = .scaleProportionallyUpOrDown
             well.image = loadedImage
         case .scaleAspectFill:
             well.imageScaling = .scaleNone
@@ -614,7 +634,30 @@ final class BackgroundImagePreview: NSView, SettingsFormCustomView, SettingsForm
         }
     }
 
-    /// The area inside the well's bezel, which Scale to Fill fills.
+    override func viewDidChangeBackingProperties() {
+        super.viewDidChangeBackingProperties()
+        if let tiledScale, let window, tiledScale != window.backingScaleFactor {
+            DLog("Background preview moved to a screen with scale \(window.backingScaleFactor); tiling again")
+            fit()
+        }
+    }
+
+    /// One tile: the image at its size in pixels on a screen with this scale, as the terminal
+    /// tiles it.
+    static func tile(of wrapper: iTermImageWrapper, backingScaleFactor: CGFloat) -> NSImage {
+        return wrapper.tilingBackgroundImage(forBackingScaleFactor: backingScaleFactor)
+    }
+
+    /// The image repeated to cover `size`, as the terminal tiles it.
+    private static func tiled(_ image: NSImage, size: NSSize) -> NSImage {
+        let result = NSImage(size: size)
+        result.lockFocus()
+        NSColor(patternImage: image).drawSwatch(in: NSRect(origin: .zero, size: size))
+        result.unlockFocus()
+        return result
+    }
+
+    /// The area inside the well's bezel, which Tile and Scale to Fill fill.
     static func fillSize(of well: NSImageView) -> NSSize {
         well.cell?.drawingRect(forBounds: well.bounds).size ?? well.bounds.size
     }

@@ -378,6 +378,74 @@ final class ProfilesWindowPageTests: XCTestCase {
         XCTAssertEqual(preview.image?.size, wide)
     }
 
+    /// In Tile, the preview repeats the image across the well, as the terminal does, rather than
+    /// showing one copy.
+    func testTilePreviewRepeatsTheImageAcrossTheWell() throws {
+        let model = makeModel()
+        let controller = show(model, page: ProfilesBackgroundPage())
+        let preview = try XCTUnwrap(try node(controller, "window.backgroundImagePreview") as? BackgroundImagePreview)
+        let window = inWindow(controller)
+        defer {
+            window.close()
+        }
+        BackgroundImageSettings.use(try makeImage(), in: controller)
+        controller.set(Int(iTermBackgroundImageMode.tile.rawValue),
+                       for: SettingReference(ProfileKey<Int>.backgroundImageMode))
+        controller.form?.refresh(in: controller)
+        window.layoutIfNeeded()
+        let narrow = BackgroundImagePreview.fillSize(of: preview.imageWell)
+        XCTAssertEqual(preview.image?.size, narrow)
+        XCTAssertEqual(preview.imageWell.imageScaling, .scaleNone)
+        // The tiles are the image's own color all the way to the far corner.
+        let image = try XCTUnwrap(preview.image)
+        var rect = NSRect(origin: .zero, size: image.size)
+        let cgImage = try XCTUnwrap(image.cgImage(forProposedRect: &rect, context: nil, hints: nil))
+        let rep = NSBitmapImageRep(cgImage: cgImage)
+        let corner = try XCTUnwrap(rep.colorAt(x: rep.pixelsWide - 1, y: rep.pixelsHigh - 1)?.usingColorSpace(.sRGB))
+        // Red, give or take converting color spaces, and not the empty well.
+        XCTAssertGreaterThan(corner.redComponent, 0.8)
+        XCTAssertGreaterThan(corner.redComponent - corner.greenComponent, 0.5)
+        XCTAssertEqual(corner.alphaComponent, 1, accuracy: 0.05)
+
+        // Resizing tiles again without loading the image again: preparing a large one to tile
+        // (scaling it down) is slow, and a live resize lays out at every step.
+        let wrapper = try XCTUnwrap(preview.tilingWrapper)
+        window.setContentSize(NSSize(width: 1200, height: window.contentLayoutRect.height))
+        window.layoutIfNeeded()
+        XCTAssertEqual(preview.image?.size, BackgroundImagePreview.fillSize(of: preview.imageWell))
+        XCTAssertTrue(preview.tilingWrapper === wrapper)
+    }
+
+    /// A tile is the image's size in pixels on the screen, as the terminal draws it, so on a 2x
+    /// screen it's half the image's size in pixels when given in points.
+    func testTileIsTheImagesPixelSizeOnTheScreen() throws {
+        let image = try XCTUnwrap(NSImage(contentsOfFile: try makeImage()))
+        let pixels = try XCTUnwrap(image.representations.first)
+        XCTAssertEqual(pixels.pixelsWide, 4)
+        let wrapper = iTermImageWrapper(image: image)
+        XCTAssertEqual(BackgroundImagePreview.tile(of: wrapper, backingScaleFactor: 2).size, NSSize(width: 2, height: 2))
+        XCTAssertEqual(BackgroundImagePreview.tile(of: wrapper, backingScaleFactor: 1).size, NSSize(width: 4, height: 4))
+    }
+
+    /// In Scale to Fit, the preview enlarges a small image to fit the well, as the terminal does.
+    func testScaleToFitPreviewEnlargesASmallImage() throws {
+        let model = makeModel()
+        let controller = show(model, page: ProfilesBackgroundPage())
+        let preview = try XCTUnwrap(try node(controller, "window.backgroundImagePreview") as? BackgroundImagePreview)
+        let window = inWindow(controller)
+        defer {
+            window.close()
+        }
+        BackgroundImageSettings.use(try makeImage(), in: controller)
+        controller.set(Int(iTermBackgroundImageMode.scaleAspectFit.rawValue),
+                       for: SettingReference(ProfileKey<Int>.backgroundImageMode))
+        controller.form?.refresh(in: controller)
+        window.layoutIfNeeded()
+        XCTAssertEqual(preview.imageWell.imageScaling, .scaleProportionallyUpOrDown)
+        // Only Tile prepares the image for tiling, which is slow for a large one.
+        XCTAssertNil(preview.tilingWrapper)
+    }
+
     private func inWindow(_ controller: SettingsPageViewController) -> NSWindow {
         let window = NSWindow(contentRect: NSRect(x: -10000, y: -10000, width: 700, height: 1600),
                               styleMask: [.titled], backing: .buffered, defer: false)
