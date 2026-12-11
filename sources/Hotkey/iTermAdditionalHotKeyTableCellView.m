@@ -28,7 +28,9 @@
 - (void)setObjectValue:(iTermAdditionalHotKeyObjectValue *)objectValue {
     [_objectValue autorelease];
     _objectValue = [objectValue retain];
-    _shortcut.stringValue = objectValue.shortcut.stringValue;
+    // Give the input view the shortcut itself and not only its text, because if the user records a
+    // key and then declines to confirm it, the input view goes back to the shortcut it had before.
+    _shortcut.shortcut = objectValue.shortcut;
     _duplicateWarning.hidden = objectValue ? !objectValue.isDuplicate : YES;
 }
 
