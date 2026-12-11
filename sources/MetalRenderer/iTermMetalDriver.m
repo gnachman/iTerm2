@@ -147,6 +147,18 @@ typedef struct {
     BOOL extendBackgroundColorIntoMargins;
 } iTermMetalDriverMainThreadState;
 
+// Serialize slow command queue releases across tabs without blocking the rendering queue.
+static dispatch_queue_t iTermMetalDriverReleaseQueue(void) {
+    static dispatch_queue_t queue;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        dispatch_queue_attr_t attr =
+            dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_UTILITY, 0);
+        queue = dispatch_queue_create("com.iterm2.metal-driver-release", attr);
+    });
+    return queue;
+}
+
 @interface iTermMetalDriver()
 
 // When less than infinity, we need to trigger our own redraw. This could be because we failed to
@@ -351,6 +363,13 @@ typedef struct {
     CGContextRef context = _mainThreadState.context;
     dispatch_async(dispatch_get_main_queue(), ^{
         CGContextRelease(context);
+    });
+
+    // Destroying a command queue is slow, and deselecting a tab destroys its driver on the main thread.
+    __block id<MTLCommandQueue> commandQueue = _commandQueue;
+    _commandQueue = nil;
+    dispatch_async(iTermMetalDriverReleaseQueue(), ^{
+        commandQueue = nil;
     });
 }
 
