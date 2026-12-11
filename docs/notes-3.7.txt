@@ -226,6 +226,11 @@ Improvements:
   Pick it, type a model name such as
   openai/gpt-4.1-mini, and give the model your
   AI/ML API key.
+- The AI model editor’s presets include
+  Impact Relay, an OpenAI-compatible gateway.
+  Pick it, type a model name such as
+  gpt-6.2-astra, and give the model your
+  Impact Relay key.
 - On macOS 27 the tab bar matches the system’s
   own window tabs, as in Terminal: the selected
   tab is darker than the bar in dark mode and
