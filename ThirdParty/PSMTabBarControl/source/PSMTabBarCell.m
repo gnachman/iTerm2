@@ -367,15 +367,20 @@ static NSRect PSMConvertAccessibilityFrameToScreen(NSView *view, NSRect frame) {
     // building cached title inputs, so the cell's state stays valid across
     // style/height changes (e.g., Compact → Minimal at runtime).
     const NSRange newlineRange = [aString rangeOfString:@"\n"];
+    NSString *title = aString;
+    NSString *subtitle = nil;
     if (newlineRange.location != NSNotFound) {
-        NSString *firstLine = [aString substringToIndex:newlineRange.location];
-        NSString *subtitle = [aString substringFromIndex:NSMaxRange(newlineRange)];
-        [self reallySetStringValue:firstLine];
-        [self setSubtitleString:subtitle];
+        title = [aString substringToIndex:newlineRange.location];
+        subtitle = [aString substringFromIndex:NSMaxRange(newlineRange)];
+    }
+    // The label is bound to the tab's label, which programs that update their title often set
+    // to the same value again. Nothing changes then, so don't schedule a redraw.
+    if ([title isEqualToString:[super stringValue]] &&
+        (subtitle == self.subtitleString || [subtitle isEqualToString:self.subtitleString])) {
         return;
     }
-    [self reallySetStringValue:aString];
-    [self setSubtitleString:nil];
+    [self reallySetStringValue:title];
+    [self setSubtitleString:subtitle];
 }
 
 - (void)reallySetStringValue:(NSString *)aString {

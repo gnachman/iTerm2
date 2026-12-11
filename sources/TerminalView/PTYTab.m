@@ -904,7 +904,10 @@ static void SetAgainstGrainDim(BOOL isVertical, NSSize *dest, CGFloat value) {
         NSString *oldLabel = tabViewItem_.label;
         // -isEqualToString: is NO for a nil argument, so a missing old label counts as a change.
         const BOOL changed = !(oldLabel && [label isEqualToString:oldLabel]);
-        [tabViewItem_ setLabel:label];
+        if (changed) {
+            // The tab bar cell is bound to the label, so an unchanged label is not set again.
+            [tabViewItem_ setLabel:label];
+        }
         [parentWindow_ setWindowTitle];
         if (changed) {
             // A tab bar search may need to show or hide this tab.
