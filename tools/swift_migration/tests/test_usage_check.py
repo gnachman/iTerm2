@@ -5,7 +5,9 @@ Run from the repository root:
 
 fixtures/usage_check/real_2026-11-20.txt is the verbatim output of
 `claude /usage 2>&1` on the build machine on 2026-11-20 (Claude Code
-2.1.329). Every other input is written in the test, in the shapes that
+2.1.329), and fixtures/usage_check/real_2026-12-11.txt is the same on
+2026-12-11, when the "all models" line had gained " · day N of 7" before
+the reset time. Every other input is written in the test, in the shapes that
 Claude Code's own formatter produces: "<title>: <N>% used" followed by
 " · resets <date>" when a reset time is known, where the date is
 "Mon D at H[:MM]am|pm", with ", YYYY" after the day when the reset falls
@@ -64,6 +66,11 @@ def wait_for(predicate, bound=60.0):
 
 def week_line(used, reset):
     return 'Current week (all models): %s%% used · resets %s\n' % (used, reset)
+
+
+def week_line_with_day(used, day, reset):
+    return ('Current week (all models): %s%% used · day %s of 7 · resets %s\n'
+            % (used, day, reset))
 
 
 def run_main(args, stdin_text=None):
@@ -317,6 +324,36 @@ class CheckTextTest(TempFileMixin, unittest.TestCase):
                 + '· resets Nov 21 at 12pm (%s)\n' % LA)
         self.assertVerdict(text, '2026-11-19T01:00', 0, 54, 5)
 
+    # The " · day N of 7" part that Claude Code prints before the reset
+    # time since 2026-12-11. The script counts midnights itself and does
+    # not use N.
+
+    def test_day_of_week_part_is_skipped(self):
+        # The real line of 2026-12-11, read on Thu 11-19 at 1am in the
+        # reference week: Nov 15 to 19, 5/7, as in test_thursday.
+        reset = 'Nov 21 at 12pm (%s)' % LA
+        for day in (1, 6, 7):
+            self.assertVerdict(week_line_with_day(54, day, reset),
+                               '2026-11-19T01:00', 0, 54, 5)
+
+    def test_day_of_week_part_with_spacing_and_escapes(self):
+        text = ('\x1b[1mCurrent week (all models)\x1b[0m: 54%% used  ·  day '
+                '6  of  7  ·  resets Nov 21 at 12pm (%s)  \n' % LA)
+        self.assertVerdict(text, '2026-11-19T01:00', 0, 54, 5)
+
+    def test_unreadable_day_of_week_part(self):
+        reset = 'Nov 21 at 12pm (%s)' % LA
+        for middle in ('day 0 of 7', 'day 8 of 7', 'day 6 of 8',
+                       'day six of 7', 'day 6', 'day 6 of 7 · day 6 of 7',
+                       'week 6 of 7', 'something else entirely'):
+            text = ('Current week (all models): 54%% used · %s · resets %s\n'
+                    % (middle, reset))
+            out = self.assertUnknown(text)
+            self.assertIn('no reset time', out)
+        # The part without its separator before the reset.
+        self.assertUnknown('Current week (all models): 54%% used · day 6 of '
+                           '7 resets %s\n' % reset)
+
     # Shapes that must never be read as permission.
 
     def assertUnknown(self, text, now='2026-11-19T01:00'):
@@ -422,6 +459,23 @@ class RealFixtureTest(unittest.TestCase):
         self.assertEqual(code, 0, out + err)
         self.assertIn('used: 54%', out)
         self.assertIn('ceiling: 85.7%', out)
+        self.assertIn('6 of 7 local midnights', out)
+
+    def test_real_output_of_2026_12_11(self):
+        # 80% used, day 6 of 7, resets Sat Dec 12 at 12pm, so the previous
+        # reset was Sat Dec 5 at 12pm. Read on Fri 12-11 at 1am: Dec 6 to
+        # 11, 6/7 = 85.7%; 80 < 85.7.
+        path = os.path.join(FIXTURES, 'real_2026-12-11.txt')
+        code, out, err = run_main(['--file', path, '--now', '2026-12-11T01:00',
+                                   '--tz', LA])
+        self.assertEqual(code, 0, out + err)
+        self.assertIn('used: 80%', out)
+        self.assertIn('ceiling: 85.7%', out)
+        self.assertIn('6 of 7 local midnights', out)
+        # Read later the same day at 9pm the answer is the same.
+        code, out, err = run_main(['--file', path, '--now', '2026-12-11T21:00',
+                                   '--tz', LA])
+        self.assertEqual(code, 0, out + err)
         self.assertIn('6 of 7 local midnights', out)
 
     def test_fable_line_is_ignored(self):

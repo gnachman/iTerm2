@@ -37,19 +37,7 @@ and what the migration does about it in the meantime.
 
 ## The usage check no longer reads the output of `claude /usage`
 
-- **Where:** `tools/swift_migration/usage_check.py`, `RESETS_RE`.
-- **What:** since some time between 06:54 and 07:38 on 2026-12-11 the line
-  reads “Current week (all models): 77% used · day 6 of 7 · resets Dec 12
-  at 12pm (America/Los_Angeles)”. The part “day 6 of 7” is new, and the
-  expression wants the reset right after “used”, so the script says “the
-  "all models" line has no reset time” and exits 2 (unknown).
-- **Effect:** exit 2 stops a session and keeps a night from starting, so
-  no night starts until this is fixed. The night of 2026-12-11 started
-  nothing more from then on and went to its closing checks.
-- **Fix:** let `RESETS_RE` skip a “· day N of 7” part, with a test that
-  has the new line. Not done that night, because a tool change goes
-  through an author and a reviewer, and none may start on exit 2.
-- **Found:** 2026-12-11.
+Fixed on 2026-12-11: `RESETS_RE` in `tools/swift_migration/usage_check.py` now skips an optional “· day N of 7” part, with the real output of that day as a test fixture.
 
 ## Stopping a build queue job can leave a mutation run going
 
@@ -65,49 +53,54 @@ and what the migration does about it in the meantime.
 
 ## Nullability reports that failed the closing checks of 2026-12-11
 
-The combined sanitizer run on 6f905c277 found four reports outside the
-baseline. In each, nil goes to a parameter declared nonnull in code that
-was there before that night, and one of that night's new tests is the first
-to reach it. None changes what a user sees. The units named stay *landed,
-closing checks pending*, and the next session fixes these before it starts
-a unit. They were not fixed that night because usage could not be read, so
-no author or reviewer could be started.
-
-| Where | What is nil | Reached by | Unit |
-|---|---|---|---|
-| `-[iTermHotKeyController descriptorsForProfileHotKeysExcept:]`, line 317, `isEqualToString:` | the GUID of `profile`; `KeysPreferencesViewController` passes a nil profile on purpose | `HotKeysInUseByProfilesTests` | fae1e7b55 |
-| `-[iTermHotkeyPreferencesWindowController updateViewsEnabled]`, lines 81 and 82, `containsObject:` | the descriptor of a main hotkey that is not assigned, and of no modifier activation | `AdditionalHotkeyRecordingTests` | 66ac42473 |
-| `-[iTermKeyboardHandler dictionaryValue]`, line 69, `NSStringFromClass` | the class of a key mapper that the session does not have yet | `iTermGlobalSearchResultTests` | d820cfd27 |
-
-- **Fix:** a guard at each place, with the same result as now: a nil GUID
-  excludes no profile, a nil descriptor is in no list, and a missing key
-  mapper gives the empty string. The `profile` parameter of the first is
-  declared nullable.
-- **How to see it:** `tools/swift_migration/sanitizer_tests.sh combined`
-  with the three test classes.
+Fixed on 2026-12-11 by “Stop passing nil to three nonnull parameters found by the closing checks” (each of the three places checks for nil and gives the result it gave before); its three test classes pass under the nullability sanitizer, and the next closing checks' combined run gives the verdict over everything.
 
 ## Lint findings on the ports of 2026-12-11
 
-The lints of phase0.md section 6, run in the closing checks of 2026-12-11,
-found the following. None is a wrong result in the app. They need an author
-and a reviewer, which that night could not start.
+Fixed on 2026-12-11 by “Clear the lint findings on the ports of 2026-12-11”, except the five findings that the next entry records as a lint defect.
 
-| File | `swift_lints.py` | `swift_ast_lints.py` |
-|---|---|---|
-| `sources/GlobalSearch/iTermGlobalSearchResult.swift` | 0 | 1: line 227, `endCoord.x + 1`. The `// bounded-by-guard:` reason is there but takes two lines, so it is not on the line directly above. |
-| `ModernTests/iTermGlobalSearchResultTests.swift` | 5 | 1 |
-| `ModernTests/iTermWindowHacksTests.swift` | 0 | 3 |
-| `ModernTests/AITabTitleGeneratorTests.swift` (ported lines) | 0 | 9 |
-| `ModernTests/iTermSwipeTrackerTests.swift` | 8 | 3 |
+## The stage-one concurrency lint reports test code that must use the main actor
 
-- **How to see them:** `swift_lints.py REV` and `swift_ast_lints.py REV` for
-  d820cfd27, 2eeab7333 and 6f905c277. For `iTermWindowHacks` and
-  `iTermGlobalSearchResult` a later fix changed the files, so the second lint
-  refuses the commit; give it `--paths` with absolute paths instead.
-- **Also open, not from that night:** `codedb.py macrolint` wants a row for
-  `SLog` (`DebugLogging.h:130`, added in c7d096c13 on 2026-12-05) in
+- **Where:** `tools/swift_migration/swift_lints.py`, the `stage-one-concurrency`
+  lint, on `ModernTests/iTermGlobalSearchResultTests.swift` (lines 111, 112,
+  785, 798 and 826 on 2026-12-11).
+- **What:** the lint reports every `@MainActor` and
+  `MainActor.assumeIsolated` in a migration file, and a test file a port
+  commit added is one. `iTermGlobalSearchResultTests` drives
+  `iTermGlobalBrowserSearchResult` with an `iTermBrowserFindResult` and an
+  `iTermBrowserViewController` subclass. Both classes are `@MainActor` in
+  code that is no port, and the overridden
+  `reveal(findResult:completion:)` takes a `@MainActor` completion. Without
+  the five uses the test target does not compile: “call to main
+  actor-isolated initializer ... in a synchronous nonisolated context”.
+  The lint has no exemption for test code (the integer lint has one) or for
+  an override's signature (the unsafe pointer lint has one), and no marker.
+- **How to see it:** `swift_lints.py --staged` on any change to that file,
+  or `swift_lints.py` on the port of `iTermGlobalSearchResult`; to see the
+  compiler need them, remove the three `@MainActor` attributes on the
+  browser tests and compile the file (`swift_ast_lints.py --paths` reports
+  it incomplete with those errors).
+- **Meanwhile:** the five findings stay. A proposed rule change, for the
+  owner: the lint does not report test code, or does not report an
+  isolation attribute in an override's signature and in code that calls
+  declarations that are already main-actor isolated.
+- **Found:** 2026-12-11, clearing the lint findings of that night.
+
+## Also open from the closing checks of 2026-12-11, older than that night
+
+- **Where:** `docs/swift-migration/macro-classification.tsv`, for
+  the `SLog` macro (`DebugLogging.h:130`, added on 2026-12-05); and
+  `sources/API/iTermWebSocketFrame.m`, in the code database's cross-check.
+- **What:** `codedb.py macrolint` wants a row for `SLog` in
   `macro-classification.tsv`, and `codedb.py crosscheck` has three
-  unexplained differences in `iTermWebSocketFrame.m`.
+  unexplained differences in `iTermWebSocketFrame.m`. Both predate the
+  night of 2026-12-11; its closing checks found them.
+- **How to see it:** `codedb.py macrolint` and `codedb.py crosscheck` on a
+  current code database.
+- **Meanwhile:** neither affects the app or a unit's tests. The `SLog` row
+  needs a classification; the crosscheck differences need reading against
+  the file.
+- **Found:** 2026-12-11.
 
 ## Disabled flaky tests
 
@@ -2323,3 +2316,52 @@ Fixed on 2026-12-09 (same unit): test code. A paused executor with no permits st
   alive (`job_alive`).
 - **Found:** by the third reviewer of the change that added the queue,
   2026-12-10.
+
+## Ported Swift that keeps C idioms the rule of 2026-12-11 forbids, noted 2026-12-11
+
+- **Where:** `sources/API/iTermSocketUnixDomainAddress.swift` among the
+  ported sources; `ModernTests/RetrospectiveLogPrivacyTests.swift` among
+  the migration's test files. The survey of 2026-12-11 (written to
+  `tmp/safe-swift-survey.md` in the lane that made it, not committed)
+  has the table.
+- **What:** [translation-rules.md §9](translation-rules.md) (the owner,
+  2026-12-11) came after these were written. Of the 191 migration files
+  (95 under `sources/`, 96 under `ModernTests/`), one ported source file
+  breaks it: the socket address class has a
+  `strncmp`, a `%s` given a pointer, a computed property that returns a
+  pointer into its storage for those two, and a `copy(with:)` that passes
+  its own storage back through the pointer initializer. Three of its ten
+  shim markers cover code that no boundary forces, and a fourth (the
+  `NSData` copy) says what its line does instead of naming the boundary.
+  Four more shim reasons in ported sources (`iTermSwiftyStringParser`
+  twice, the escape replacer of the two quoted recognizers) do not name
+  the Objective-C declaration that forces them, although one does. Among
+  the migration's test files, `RetrospectiveLogPrivacyTests` searches with
+  `memmem` and `memchr` through unmarked pointers. Outside the migration's
+  files, `--all-swift` finds 11 C library calls in 6 files and 586
+  unmarked unsafe pointer uses in about 125 files; those are not ported
+  code and the rule does not reach them.
+- **How to see it:** `tools/swift_migration/swift_lints.py` (tree mode)
+  reports the `c-library-call` findings; `--all-swift` gives the counts
+  for the rest.
+- **Meanwhile:** nothing changes in those files. Making the socket
+  address class safe is a commit of its own with tests first (`improve`
+  is the nearest kind, although the class still has Objective-C users),
+  and its
+  `description` needs a decision first, because `%s` decodes in the
+  system's default C string encoding and the obvious Swift replacement
+  decodes UTF-8. `String(bytes:encoding: String.defaultCStringEncoding)`
+  gave the same string as `%s` for every one-byte input and sampled
+  two-byte inputs (a reviewer compared every two-byte pair, 4,335 of
+  them, and a non-Latin UTF-8 path), on one machine whose default C
+  string encoding is Mac OS Roman; that encoding follows the system's
+  settings, which were not varied. The filling of `sun_path` would take
+  the new `SWIFT-MIGRATION-UNSAFE(system)` marker, as would five shim
+  markers in migration test files that cover a system boundary, not
+  unported Objective-C, and so could never be removed:
+  `ModernTests/iTermSwipeTrackerTests.swift` near lines 346 (an
+  `Unmanaged` autorelease), 785 and 829 (calling an IMP),
+  `ModernTests/iTermGlobalSearchResultTests.swift` near line 258
+  (`class_getProperty`) and `ModernTests/iTermImageComparisonTests.swift`
+  near line 67 (`NSBitmapImageRep`'s `getPixel`).
+- **Found:** by the survey that went with the rule, 2026-12-11.

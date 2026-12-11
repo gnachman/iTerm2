@@ -61,6 +61,20 @@ Objective-C's behavior, not its spelling: where an Objective-C API was kept
 Swift gives the same answer for every input the code can see, say so and
 give the idiomatic line (docs/swift-migration/translation-rules.md §4).
 
+Reject C mirrored into Swift (docs/swift-migration/translation-rules.md
+§9; the owner, 2026-12-11). Check every unsafe marker, pointer, C array, C
+library call and `%s` with a pointer in the port: each must be forced by
+what its marker names, an unported Objective-C interface
+(`SWIFT-MIGRATION-SHIM`), a system API with no Swift equivalent
+(`SWIFT-MIGRATION-UNSAFE(system)`) or, in a hot path, a measurement
+(`SWIFT-MIGRATION-UNSAFE(hot)`, which this rule does not change); at a
+boundary it must be converted once to a Swift value, and not stored or
+returned unless an unported caller requires it. One that nothing forces,
+or a marker whose reason only says what the line does, that the
+Objective-C did it, or that names a C library call translation-rules.md §9
+replaces (“strncmp has no Swift equivalent”), is a blocking finding; give
+the safe Swift that replaces it.
+
 Read every comment the change adds or edits as someone who has not seen
 the Objective-C, the review or the commit message. Flag a comment that does
 not make sense by itself: one that leaves out the fact its reasoning depends

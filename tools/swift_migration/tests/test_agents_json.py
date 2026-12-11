@@ -196,6 +196,22 @@ class RealDefinitionsTest(unittest.TestCase):
             self.assertIn(name, prompt)
         self.assertIn('proposed in your report', prompt)
 
+    def test_both_point_at_the_safe_swift_rule(self):
+        # The owner, 2026-12-11: ports use safe Swift, not C mirrored into
+        # Swift; the author follows the rule and the reviewer rejects what
+        # breaks it (translation-rules.md section 9).
+        data = self.load()
+        author = ' '.join(data['migration-author']['prompt'].split())
+        reviewer = ' '.join(data['migration-reviewer']['prompt'].split())
+        self.assertIn('translation-rules.md section 9', author)
+        self.assertIn('translation-rules.md §9', reviewer)
+        self.assertIn('is a blocking finding', reviewer)
+        # A measured hot path stays allowed (translation-rules.md section
+        # 8), and a system API has its own marker.
+        for prompt in (author, reviewer):
+            self.assertIn('SWIFT-MIGRATION-UNSAFE(hot)', prompt)
+            self.assertIn('SWIFT-MIGRATION-UNSAFE(system)', prompt)
+
     def test_no_em_dashes(self):
         for name in os.listdir(AGENTS):
             with open(os.path.join(AGENTS, name), encoding='utf-8') as fh:

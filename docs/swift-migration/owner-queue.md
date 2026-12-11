@@ -209,14 +209,15 @@ Things only the owner can do, noted on 2026-11-20 at his request.
 
 ## Needs a decision
 
-### Q40. The nights cannot start until `usage_check.py` is fixed (2026-12-11)
+### Q41. The nights' sign-in ends between 2026-12-14 and 2026-12-17 (2026-12-11)
 
-- **What is needed:** either fix the script in a day session, or say that
-  an orchestrator may fix it although usage reads as unknown.
-- **Why:** `claude /usage` now prints “· day 6 of 7” before the reset time,
-  which the script does not parse, so it exits 2, and exit 2 stops the
-  work. The entry in bugs.md has the line and the fix.
-- **Blocked until answered:** every night.
+- **What is needed:** run `claude auth login` before then, or set up
+  `claude setup-token` for unattended jobs. Only the owner can.
+- **Why:** `claude /usage` now opens with a warning that this sign-in ends
+  in that window. After it, the usage check will most likely read as
+  unknown again, which stops every night.
+- **Blocked until answered:** every night after the sign-in ends.
+- **Meanwhile:** nothing; the nights run until then.
 
 ### Q39. Should hotkey windows that share any hotkey stay together? (2026-12-11)
 
@@ -1686,6 +1687,19 @@ patch is.
 
 A rule in the process files that an agent believes is wrong or missing, with
 the evidence. Nothing changes until the owner agrees.
+
+### R10. The concurrency lint should not report isolation a test cannot avoid (2026-12-11)
+
+- **What is needed:** a change to the `stage-one-concurrency` rule of
+  `tools/swift_migration/swift_lints.py`: skip test code, or skip
+  `@MainActor` and `MainActor.assumeIsolated` where an override or the
+  callee already has that isolation.
+- **Why:** `ModernTests/iTermGlobalSearchResultTests.swift` calls classes
+  that are `@MainActor` and were not ported, and overrides a method whose
+  completion is `@MainActor`. Without the attributes the file does not
+  compile, so five findings cannot be cleared. bugs.md has the entry.
+- **Blocked until answered:** nothing; the five findings stay.
+- **Meanwhile:** the closing checks report them as known.
 
 ### R9. A name found only in the Python client should be MANUAL, not FAIL (2026-12-11)
 

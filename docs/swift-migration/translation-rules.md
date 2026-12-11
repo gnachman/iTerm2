@@ -419,12 +419,17 @@ In brief:
 
 Goal 1 is to reduce unsafe code. A port of C code can easily turn into
 `UnsafeMutablePointer` arithmetic, which keeps every out-of-bounds hazard of
-the C. So unsafe pointers are used sparingly, and only for one of two
-reasons:
+the C. So unsafe pointers are used sparingly, and only for one of three
+reasons (section 9 says what each allows):
 
 - **A performance need in a hot path**, shown by a measurement.
-- **A temporary need** until more of the port is done, after which the use is
-  removed.
+- **A temporary need** at the boundary of Objective-C that is not yet
+  ported, until that code is ported, after which the use is removed.
+- **A system or C API with no Swift equivalent** (`bind`, `ioctl`, a
+  struct the kernel reads or fills, the Objective-C runtime's C
+  functions, and a method of Apple's own Objective-C frameworks that takes
+  a pointer, such as `NSBitmapImageRep`'s `getPixel(_:atX:y:)` or an
+  enumeration block's `stop`), which no port will remove.
 
 Each use carries a marker comment on the line above it, and the lint in
 [phase0.md §6](phase0.md) rejects any use without one:
@@ -434,10 +439,16 @@ Each use carries a marker comment on the line above it, and the lint in
 - `// SWIFT-MIGRATION-SHIM: <reason>` for a temporary need. This is the
   existing shim marker from [objc-state.md §1](objc-state.md), so these are removed along with the
   other shims and count against the file being finished.
+- `// SWIFT-MIGRATION-UNSAFE(system): <reason>` for a system or C API. The
+  reason names the API and why Swift has no equivalent. These may be
+  permanent and do not count against the file being finished, since the
+  owner's rule of 2026-12-11 accepts such a boundary (section 9).
 
 Calling an existing Objective-C or C API whose imported signature takes a
 pointer, such as an out-parameter, is not a new use of unsafe code. It still
-gets a marker, so that the lint stays simple. The lint cannot detect such a
+gets a marker, so that the lint stays simple: `SWIFT-MIGRATION-SHIM` when
+the API is the app's own Objective-C that is not yet ported, and
+`SWIFT-MIGRATION-UNSAFE(system)` when it is a system framework or a C API. The lint cannot detect such a
 call when it names no unsafe pointer API (`&x` passed to a pointer looks the
 same as `&x` passed to an `inout` parameter), so it does not enforce the
 marker there.
@@ -452,3 +463,149 @@ The pointer-returning ivar accessors in [objc-state.md §2](objc-state.md) fall 
 do `Unmanaged` conversions for C callback contexts.
 
 Swift's own safety checks stay on in release builds ([performance.md §1](performance.md)).
+
+## 9. Safe Swift, not C mirrored into Swift
+
+The owner, 2026-12-11, of a port that mirrored its C line for line: “I'd
+like to get things into safer swift constructs when possible. Sometimes
+you have a C array - that's life with a Unix system - but we want to avoid
+holding on to those or using the C standard library when possible, because
+it is so fraught with peril”. A port keeps the C's behavior, not its
+pointers.
+
+**Pointers and C arrays only where something forces them.** A pointer, or
+a C array (a `char *`, a struct field Swift imports as a tuple, a buffer a
+system call fills), is accepted in one of three cases, each with its
+marker (section 8):
+
+- an Objective-C interface that is not yet ported and passes, takes or
+  returns a pointer (a parameter, a result, a block's parameter, a
+  property): `SWIFT-MIGRATION-SHIM`;
+- a system or C API with no Swift equivalent (`bind`, `read`, `ioctl`,
+  `getsockname`, a struct the kernel reads or fills, the Objective-C
+  runtime's C functions, a method of Apple's Objective-C frameworks that
+  takes a pointer): `SWIFT-MIGRATION-UNSAFE(system)`;
+- a hot path where a measurement justifies the pointer or the C call
+  ([performance.md §2](performance.md)): `SWIFT-MIGRATION-UNSAFE(hot)`.
+  This section does not change that case; the measurement decides it.
+
+In the first two cases the pointer or array is converted, once, at the
+boundary, to a Swift value (`[UInt8]`, `Data`, `String`, a Swift struct, a
+number), and that value is what the class keeps and works with. A pointer
+is not stored and not returned, unless an unported Objective-C caller
+requires exactly that; the storage that backs it then exists only for that
+caller ([traps.md](traps.md), “A getter that returns a pointer to a C
+struct instance variable”), and the class's own logic reads its Swift
+value, not the storage.
+
+**The C standard library is not used where Swift can do the job.** System
+calls are fine. The string, memory and number-parsing functions are not,
+outside a measured hot path; nor is a printf-style `%s` given a pointer,
+nor offset arithmetic on a raw pointer where a typed or bounded buffer
+works. Each row below states what the C does that the Swift must
+reproduce; every row was checked against the C function by a compiled
+Swift program on macOS (2026-12-11). Where a row says there is no drop-in
+equivalent, or the code's inputs reach a case the row does not cover, the
+author stops and reports (below).
+
+| C | What the C does | Swift |
+|---|---|---|
+| `strlen`, `strnlen` over a buffer of known size | Counts the bytes before the first NUL; `strnlen` stops at its bound | At the boundary, a view bounded to the bytes the boundary says are valid (`UnsafeRawBufferPointer(start:count:)`, `.prefix(n)` for the bound) and `prefix(while: { $0 != 0 }).count`; on a Swift value, `count`, or `firstIndex(of: 0) ?? count` |
+| A C string of unknown length (the result of `strerror`, `getenv`, a runtime function) | Ends at its NUL, with no stated size | `String(cString:)`, which repairs bad UTF-8 with U+FFFD, or `String(validatingUTF8:)`, which gives nil for it, as `stringWithUTF8String:` does; choose the one that matches the C, by the decoding note below |
+| `strcmp`, `strncmp`, `memcmp` | Compare bytes as unsigned values; the `str` forms stop at the first NUL, `strncmp` after `n` bytes | Equality: `==` or `elementsEqual` on the bytes, bounded first with `prefix(while: { $0 != 0 })` and `prefix(n)` where the C stopped. Order: `lexicographicallyPrecedes` on `UInt8`, which gives the C's sign |
+| `strcasecmp`, `strncasecmp` | Compare after folding A to Z to a to z, one byte at a time, in the C locale, which the app does not change; bytes above 127 are not folded | `elementsEqual(_:by:)`, or `lexicographicallyPrecedes` on the folded bytes, with a fold of only A to Z. Not `caseInsensitiveCompare` or `lowercased()`, which fold Unicode: `strcasecmp` finds “É” and “é” in UTF-8 different, `caseInsensitiveCompare` finds them equal |
+| `strchr`, `memchr` | `strchr` searches up to the first NUL and finds the NUL itself when asked for 0; `memchr` searches exactly `n` bytes | `firstIndex(of:)`, on the bytes bounded at the NUL for `strchr` (unbounded, it finds bytes past the NUL) and on the `n` bytes for `memchr`. `strchr(s, 0)` is the bounded count |
+| `strstr`, `memmem` | `strstr` searches up to the NUL and finds an empty needle at the start; Darwin's `memmem` finds no empty needle | `firstRange(of:)` on the bytes (bounded at the NUL for `strstr`). It finds no empty needle, as `memmem` does here; for `strstr`, an empty needle is position 0, written out |
+| `strcpy`, `memcpy`, `memmove`, `strdup`, `strcat` | Copy or append bytes | Assignment of a Swift value, `Array(bytes)`, `Data(bytes)`, `append(contentsOf:)`, `replaceSubrange` (which also gives `memmove`'s result for overlapping ranges) |
+| `strncpy` into a zeroed struct field of size `n` | Copies the source up to its first NUL, at most `n` bytes, and fills the rest with zeros; a source of `n` bytes or more leaves no NUL | `withUnsafeMutableBytes(of: &field) { $0.copyBytes(from: source.prefix(while: { $0 != 0 }).prefix(n)) }` under `SWIFT-MIGRATION-UNSAFE(system)` when the struct goes to a system call. A C source has no NUL before its end, but a Swift `String`'s `utf8` can, so the `prefix(while:)` is needed for the same bytes |
+| `strlcpy` into a field of size `n` | The same up to the first NUL, at most `n - 1` bytes, always ending with a NUL; returns the source's length, which C compares with `n` to detect truncation | The same with `.prefix(n - 1)` into a zeroed field; the source's `count` (up to its first NUL) replaces the return value |
+| `memset`, `bzero` to zero | Zero the bytes | A zero-initialized value: `sockaddr_un()`, `[UInt8](repeating: 0, count: n)` |
+| `snprintf`, `sprintf` | Format; `%s` copies the C string's bytes unchanged; `snprintf` keeps at most `n - 1` bytes, which can cut a UTF-8 character in two, and returns the length it would have written; with `n` of 0 it writes nothing | String interpolation gives the same text: for `%d` of an `Int32`, and for `%s` of a C string that holds UTF-8, as that string. `String(format:)` gives it only with `%@` and a Swift `String`, and with `%d` only for an `Int32` (`%d` reads 32 bits, so an `Int` above that range prints wrong; `%ld` reads an `Int`); its `%s` decodes in the default C string encoding (next row), and it must never be given a Swift `String`, which reaches it as an object pointer. Where the C truncated into a buffer of `n` bytes, keep at most the first `n - 1` bytes of the UTF-8 (`utf8.prefix(n - 1)`), cutting a character as the C did, and use `utf8.count` where the C used the return value. For `n` of 0 nothing is written and only `utf8.count` is used |
+| `%s` or `%S` in a format string, given a pointer | Decodes in the system's default C string encoding, not UTF-8 | `String(bytes:encoding: String.defaultCStringEncoding)` gave the same string as `%s` for every one-byte and sampled two-byte input on this machine, where that encoding is Mac OS Roman and decodes every byte. It follows the system's settings, so a port that changes `%s` to it names the difference it could make elsewhere; `String(decoding:as: UTF8.self)` changes the result for any byte above 127 |
+| `atoi`, `atol`, `strtol` and the other `strto` integer parsers | Skip leading white space, take a sign, read digits up to the first other character, give 0 when there are none; `strtol` also takes a base (`0x` with base 0 or 16) and clamps on overflow with `errno`, and `atoi` is undefined on overflow | No drop-in equivalent: stop and report, unless the code's inputs are shown to be plain decimal digits, optionally signed, within range, where `Int32(text)` and the like give the same value. `Int32(" 12")` and `Int32("12abc")` are nil where `atoi` gives 12 |
+| `atof`, `strtod`, `strtof` | Also read exponents, `inf`, `nan` and hexadecimal floats, and a leading prefix | No drop-in equivalent: stop and report |
+| `ptr.advanced(by: offset)` from a struct's start, then a cast | Reads a field at a byte offset | `MemoryLayout<T>.offset(of: \.field)` and a bounded buffer, or the struct's own typed field |
+
+**Behavior is still preserved exactly.** Where the safe construct would
+change behavior, the author stops and reports it instead of either keeping
+the C or changing behavior silently, and the orchestrator decides or asks
+the owner. String decoding is the usual case: `%s` and `-[NSString
+stringWithFormat:]` decode in the system's default C string encoding,
+`String(cString:)` and `String(decoding:as:)` repair bad UTF-8 with U+FFFD,
+and `stringWithUTF8String:` and `String(bytes:encoding: .utf8)` give nil for
+it. The number parsers are the other common case.
+
+**A marker names what forces it.** Every unsafe construct that remains
+keeps its marker (section 8). A `SWIFT-MIGRATION-SHIM` reason names the
+unported Objective-C member and what it passes or expects
+([objc-state.md §1](objc-state.md)); a `SWIFT-MIGRATION-UNSAFE(system)`
+reason names the system API and why Swift has no equivalent; a
+`SWIFT-MIGRATION-UNSAFE(hot)` reason names the measurement. “The
+Objective-C did it this way”, or a restatement of what the line does, is
+not a reason; neither is a reason that names another call this section
+replaces (“strncmp takes the path by pointer”). The reviewer checks every
+marker in a port against this, and one that nothing forces is a blocking
+finding. The dossier, or on the trivial path the unit notes in the
+hand-back, lists each unsafe construct that remains with what forces it.
+
+**The lint.** `swift_lints.py` reports a call of a C library string,
+memory or number-parsing function and a `%s` or `%S` in a literal format
+string (`c-library-call`, [phase0.md §6](phase0.md)). Any of the three
+markers on the line above exempts the call; whether its reason is real is
+the reviewer's question. It reads a format literal with its interpolated
+segments and the literals joined to it with `+`. Its known gaps: a format
+held in a variable is not seen; an interpolation is read as if it were
+absent, so a conversion split by one (`"%\(w)s"`) is reported, and rarely
+a false one too (`"100%\(x)sure"`); a C function reached under another
+name is not seen; and an argument labeled `format:` that is not a printf
+format is reported anyway.
+
+**Example**, from the port of `iTermSocketUnixDomainAddress`. It kept the
+`sockaddr_un` in an immutable `NSData`, which the pointer that
+`iTermSocket`, still in Objective-C, passes to `bind()` requires. It also
+compared and printed the path through that storage:
+
+```swift
+// SWIFT-MIGRATION-SHIM: strncmp and the %s format take the path by pointer.
+private var path: UnsafePointer<CChar> {
+    // SWIFT-MIGRATION-SHIM: strncmp and the %s format take the path by pointer.
+    storage.bytes.advanced(by: Self.pathOffset).assumingMemoryBound(to: CChar.self)
+}
+
+override var description: String {
+    String(format: "%s", path)
+}
+
+override func isEqual(toSockAddr other: UnsafeMutablePointer<sockaddr>) -> Bool {
+    // (the family check)
+    // SWIFT-MIGRATION-SHIM: iTermSocketAddress, which is in Objective-C, declares the parameter as a pointer.
+    let otherPath = UnsafeRawPointer(other).advanced(by: Self.pathOffset).assumingMemoryBound(to: CChar.self)
+    return strncmp(otherPath, path, Self.pathCapacity) == 0
+}
+```
+
+The marker on `path` names no boundary: `strncmp` and `%s` are what this
+section replaces. Converted at the boundary, the class keeps the path as
+bytes, and only the `NSData` behind `sockaddr` stays:
+
+```swift
+// The path's bytes, without the NUL byte that ends them in sun_path.
+private let pathBytes: [UInt8]
+
+override func isEqual(toSockAddr other: UnsafeMutablePointer<sockaddr>) -> Bool {
+    // (the family check)
+    // SWIFT-MIGRATION-SHIM: iTermSocketAddress, which is in Objective-C, declares the parameter as a pointer.
+    let otherPath = UnsafeRawBufferPointer(start: UnsafeRawPointer(other).advanced(by: Self.pathOffset),
+                                           count: Self.pathCapacity)
+    // Nothing past the NUL byte that ends the other path is read.
+    return otherPath.prefix { $0 != 0 }.elementsEqual(pathBytes)
+}
+```
+
+`copy(with:)` then makes the copy from `pathBytes` instead of passing its
+own storage back through the pointer initializer. `description` is the
+case that stops: `String(decoding: pathBytes, as: UTF8.self)` would print a
+path that is not ASCII differently from `%s`. `String(bytes: pathBytes,
+encoding: String.defaultCStringEncoding)` matched `%s` in the check of the
+table's rows, but only on one machine's settings, so the author reports it
+and the orchestrator decides.

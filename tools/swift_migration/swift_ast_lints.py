@@ -17,7 +17,8 @@ THE LINTS
       &x to an Unsafe(Mutable)(Raw)Pointer or AutoreleasingUnsafeMutablePointer
       parameter (inout_to_pointer), an array or &array (array_to_pointer), a
       string (string_to_pointer). It needs "// SWIFT-MIGRATION-UNSAFE(hot):
-      <reason>" or "// SWIFT-MIGRATION-SHIM: <reason>" on the line above, with
+      <reason>", "// SWIFT-MIGRATION-UNSAFE(system): <reason>" or
+      "// SWIFT-MIGRATION-SHIM: <reason>" on the line above, with
       exactly the placement swift_lints.py accepts for unsafe-pointer-unmarked
       (a marker comment, alone or at the end of a line, covers the line below
       it; a marker at the end of the converting line does not cover that
@@ -181,8 +182,9 @@ WRITTEN_AGAINST = _written_against()
 LINTS = OrderedDict([
     ('unsafe-pointer-arg-unmarked',
      'translation-rules.md section 8; owner-queue.md Q20 item 6: an argument converted implicitly to an unsafe '
-     'pointer (&x, an array or &array, a string) needs "// SWIFT-MIGRATION-UNSAFE(hot): <reason>" or '
-     '"// SWIFT-MIGRATION-SHIM: <reason>" on the line above, placed as swift_lints.py requires'),
+     'pointer (&x, an array or &array, a string) needs "// SWIFT-MIGRATION-UNSAFE(hot): <reason>", '
+     '"// SWIFT-MIGRATION-UNSAFE(system): <reason>" or "// SWIFT-MIGRATION-SHIM: <reason>" on the line above, '
+     'placed as swift_lints.py requires'),
     ('iuo-objc-implicit-unwrap',
      'phase0.md section 6; nullability.md section 4: an implicitly unwrapped value from Objective-C or C used '
      'without binding it first (the compiler force-unwraps it)'),
@@ -584,8 +586,9 @@ def lint_document(path, data, facts, demangler, test_code=False):
             marker = markers.get(line - 1)
             if marker is None:
                 add(f, 'unsafe-pointer-arg-unmarked',
-                    '%s converted to %s (%s) without "// SWIFT-MIGRATION-UNSAFE(hot): <reason>" or '
-                    '"// SWIFT-MIGRATION-SHIM: <reason>" on the line above'
+                    '%s converted to %s (%s) without "// SWIFT-MIGRATION-UNSAFE(hot): <reason>", '
+                    '"// SWIFT-MIGRATION-UNSAFE(system): <reason>" or "// SWIFT-MIGRATION-SHIM: <reason>" on the '
+                    'line above'
                     % (what, demangler.name(ptype), conversion))
             elif (line, col, 'P') not in seen_notes:
                 seen_notes.add((line, col, 'P'))

@@ -483,6 +483,7 @@ class MarkerTests(unittest.TestCase):
     def test_valid_markers(self):
         src = '\n'.join(['// SWIFT-MIGRATION-SHIM: raw access to _foo',
                          '// SWIFT-MIGRATION-UNSAFE(hot): 12% of frame time in the perf harness',
+                         '// SWIFT-MIGRATION-UNSAFE(system): bind() takes a sockaddr by pointer',
                          '// SWIFT-MIGRATION-FROZEN-REFERENCE: VT100Terminal VT100Terminal.m:-[VT100Terminal '
                          'reallyExecuteToken:]'])
         self.assertEqual(lint(src), [])
@@ -1701,8 +1702,8 @@ class PortedLinesTests(unittest.TestCase):
                            (2, 5, 'sync-pairing', 'objc_sync_enter not followed on the next line by '
                                                   '"defer { objc_sync_exit(l) }"'),
                            (5, 12, 'unsafe-pointer-unmarked', 'UnsafePointer without "// SWIFT-MIGRATION-UNSAFE(hot): '
-                                                              '<reason>" or "// SWIFT-MIGRATION-SHIM: <reason>" on the '
-                                                              'line above'))]
+                                                              '<reason>", "// SWIFT-MIGRATION-UNSAFE(system): <reason>" '
+                                                              'or "// SWIFT-MIGRATION-SHIM: <reason>" on the line above'))]
         code, rep, err = self.r.json('--staged', '--message', write_message(self.r, PORT_P))
         self.assertEqual((code, rep['ported_lines']), (1, expected), err)
         port = self.r.commit(PORT_P)
@@ -2809,6 +2810,127 @@ class IuoCompilerTests(unittest.TestCase):
             self.assertNotEqual(code, 0, name)
             for line, col in detail:
                 self.assertIn("f.swift:%d:%d: error: using '!' is not allowed here" % (line, col), out, name)
+
+
+
+# ---------------------------------------------------------------------------
+# C library string and memory functions, and %s in a format string (translation-rules.md section 9; the owner,
+# 2026-12-11)
+
+C_LIBRARY_NAMES = ['strlen', 'strnlen', 'strcmp', 'strncmp', 'strcasecmp', 'strncasecmp', 'strcpy', 'strncpy',
+                   'strlcpy', 'strcat', 'strncat', 'strlcat', 'strchr', 'strrchr', 'strstr', 'strdup', 'strndup',
+                   'strcasestr', 'strpbrk', 'strspn', 'strcspn', 'strtok', 'strsep', 'memmem',
+                   'memcpy', 'memmove', 'memcmp', 'memset', 'memchr', 'bzero', 'bcopy', 'bcmp', 'sprintf',
+                   'snprintf', 'vsprintf', 'vsnprintf', 'asprintf', 'atoi', 'atol', 'atoll', 'atof', 'strtol',
+                   'strtoll', 'strtoul', 'strtoull', 'strtod', 'strtof', 'sscanf', 'strtoimax', 'strtoumax',
+                   'stpcpy', 'stpncpy', 'memccpy', 'wcslen']
+
+
+class CLibraryCallTests(unittest.TestCase):
+    def test_every_function(self):
+        src = '\n'.join('let r = %s(a, b)' % n for n in C_LIBRARY_NAMES)
+        self.assertEqual(lint(src), [(i + 1, 9, 'c-library-call') for i in range(len(C_LIBRARY_NAMES))])
+
+    def test_module_qualified(self):
+        self.assertEqual(lint('Darwin.strlen(p)\nFoundation.memcpy(d, s, n)\nGlibc.strcmp(a, b)'),
+                         [(1, 8, 'c-library-call'), (2, 12, 'c-library-call'), (3, 7, 'c-library-call')])
+
+    def test_not_calls_of_the_c_function(self):
+        src = '\n'.join(['func strlen(_ s: String) -> Int { return 0 }',
+                         'x.strlen(p)',
+                         'strlenOf(p)',
+                         'let n = memcpy',
+                         'f(strlen: 3)',
+                         'let a = "strlen(p)"',
+                         '// strlen(p)'])
+        self.assertEqual(lint(src), [])
+
+    def test_system_calls_are_not_reported(self):
+        src = '\n'.join(['bind(fd, address, size)', 'read(fd, buffer, count)', 'ioctl(fd, request, value)',
+                         'getsockname(fd, address, length)', 'close(fd)', 'String(cString: p)'])
+        self.assertEqual(lint(src), [])
+
+    def test_marker_on_the_line_above(self):
+        src = ('// SWIFT-MIGRATION-SHIM: iTermFoo, which is in Objective-C, passes a C string with no length.\n'
+               'let n = strlen(p)\n'
+               'let m = strlen(q)')
+        self.assertEqual(lint(src), [(3, 9, 'c-library-call')])
+        self.assertEqual(marked(src), [
+            {'path': 't.swift', 'line': 2, 'column': 9, 'api': 'strlen', 'marker': 'SWIFT-MIGRATION-SHIM',
+             'reason': 'iTermFoo, which is in Objective-C, passes a C string with no length.'}])
+
+    def test_hot_marker_exempts_too(self):
+        self.assertEqual(lint('// SWIFT-MIGRATION-UNSAFE(hot): 9% of frame time in perf run 3\nmemcpy(d, s, n)'), [])
+
+    def test_format_with_percent_s(self):
+        src = '\n'.join(['let a = String(format: "%s", p)',
+                         'let b = NSString(format: "x %-10s|%5.2d", p, 3)',
+                         's.appendFormat("%S", u)',
+                         'let c = s.appendingFormat("%2$s %1$d", 1, p)',
+                         'NSLog("%s", p)',
+                         'let d = String.localizedStringWithFormat("%.*s", n, p)'])
+        self.assertEqual(lint(src), [(1, 24, 'c-library-call'), (2, 26, 'c-library-call'),
+                                     (3, 16, 'c-library-call'), (4, 27, 'c-library-call'),
+                                     (5, 7, 'c-library-call'), (6, 42, 'c-library-call')])
+
+    def test_format_interpolated_or_concatenated(self):
+        src = '\n'.join(['let a = String(format: "\\(x) %s", p)',
+                         'let b = String(format: "x" + "%s", p)',
+                         'let c = String(format: "\\(x) %d" + "y", n)',
+                         'let d = String(format: "%" + "s", p)',
+                         'let e = String(format: "%\\(w)s", p)'])
+        self.assertEqual(lint(src), [(1, 24, 'c-library-call'), (2, 24, 'c-library-call'),
+                                     (4, 24, 'c-library-call'), (5, 24, 'c-library-call')])
+
+    def test_system_marker_exempts(self):
+        # posix_spawn keeps no copy of argv, but needs each argument as a C string that outlives the
+        # closure that a String would give; strdup makes those, and free releases them after the call.
+        src = ('// SWIFT-MIGRATION-UNSAFE(system): posix_spawn takes argv as C strings that must outlive this call.\n'
+               'let argv = arguments.map { strdup($0) } + [nil]\n'
+               '// SWIFT-MIGRATION-UNSAFE(system): bind() reads the path from sockaddr_un, whose sun_path is a C array.\n'
+               'withUnsafeMutableBytes(of: &address.sun_path) { $0.copyBytes(from: path) }')
+        self.assertEqual(lint(src), [])
+        self.assertEqual([(m['api'], m['marker']) for m in marked(src)],
+                         [('strdup', 'SWIFT-MIGRATION-UNSAFE(system)'),
+                          ('withUnsafeMutableBytes', 'SWIFT-MIGRATION-UNSAFE(system)')])
+
+    def test_format_without_percent_s(self):
+        src = '\n'.join(['let a = String(format: "%%s %d", 1)',
+                         'let b = String(format: "%@ %ld %x %%", s, n, m)',
+                         'let c = "%s"',
+                         'print("%s")',
+                         'f(label: "%s")',
+                         'let d = String(format: fmt, p)'])
+        self.assertEqual(lint(src), [])
+
+    def test_format_marker_on_the_line_above(self):
+        src = ('// SWIFT-MIGRATION-SHIM: iTermFoo, which is in Objective-C, passes the name as a char * that may '
+               'not be UTF-8.\nlet a = String(format: "%s", p)')
+        self.assertEqual(lint(src), [])
+        self.assertEqual([m['api'] for m in marked(src)], ['%s'])
+
+    def test_messages(self):
+        findings, _ = sl.lint_source('t.swift', 'strncmp(a, b, n)\nString(format: "%s", p)')
+        self.assertIn('strncmp', findings[0].message)
+        self.assertIn('translation-rules.md section 9', findings[0].message)
+        for finding in findings:
+            for marker in ('SWIFT-MIGRATION-SHIM', 'SWIFT-MIGRATION-UNSAFE(system)', 'SWIFT-MIGRATION-UNSAFE(hot)'):
+                self.assertIn(marker, finding.message)
+        self.assertIn('%s', findings[1].message)
+        self.assertIn('default C string encoding', findings[1].message)
+
+    def test_legend(self):
+        self.assertIn('translation-rules.md section 9', sl.LINTS['c-library-call'])
+
+    def test_all_swift_counts_it(self):
+        r = GitRepo()
+        self.addCleanup(r.cleanup)
+        r.write('sources/A.swift', 'let n = strlen(p)\n')
+        r.commit('Code')
+        code, rep, err = r.json('--all-swift')
+        self.assertEqual(code, 1, err)
+        self.assertEqual(finding_lines(rep), ['sources/A.swift:1:9: c-library-call'])
+        self.assertEqual(rep['counts']['c-library-call'], 1)
 
 
 if __name__ == '__main__':

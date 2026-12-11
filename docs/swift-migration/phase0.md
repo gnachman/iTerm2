@@ -291,7 +291,8 @@ with the reason. They fail the gate on:
   outside the program, where the helper is still required, is a review
   item. `swift_ast_lints.py` checks this rule; this token lint cannot.
 - Unsafe pointer APIs without a marker comment on the line above
-  ([translation-rules.md §8](translation-rules.md)): `UnsafePointer`, `UnsafeMutablePointer`,
+  (`SWIFT-MIGRATION-SHIM`, `SWIFT-MIGRATION-UNSAFE(system)` or
+  `SWIFT-MIGRATION-UNSAFE(hot)`; [translation-rules.md §8](translation-rules.md)): `UnsafePointer`, `UnsafeMutablePointer`,
   `UnsafeRawPointer`, `UnsafeMutableRawPointer`, `UnsafeBufferPointer` and its
   variants, `withUnsafe...` calls, `assumingMemoryBound`, `bindMemory`,
   `unsafeBitCast`, `Unmanaged`, and `OpaquePointer`. The marker on a call
@@ -304,6 +305,17 @@ with the reason. They fail the gate on:
   `NSFormatter`'s `isPartialStringValid(_:newEditingString:errorDescription:)`.
   A pointer in the body, an accessor or a default argument value still
   needs one.
+- A call of a C library string, memory or number-parsing function
+  (`strlen`, `strncmp`, `memcpy`, `memmem`, `sscanf`, `snprintf`, `atoi`
+  and the others the tool lists), and a `%s` or `%S` in a string literal
+  written as a format string, without one of the three unsafe markers on
+  the line above: `SWIFT-MIGRATION-SHIM` (an unported Objective-C
+  boundary), `SWIFT-MIGRATION-UNSAFE(system)` (a system or C API with no
+  Swift equivalent) or `SWIFT-MIGRATION-UNSAFE(hot)` (a measured hot
+  path) (`c-library-call`; [translation-rules.md §9](translation-rules.md);
+  the owner, 2026-12-11). System calls are not reported. Whether the
+  reason names what really forces the use, and stored or returned
+  pointers that no unported caller requires, are review items.
 - `!` force unwrap, `as!`, `try!`, `unowned`, `unowned(unsafe)`. An
   implicitly unwrapped type in a declaration (`var x: T!`) is not a force
   unwrap: [translation-rules.md §7](translation-rules.md) allows it on a

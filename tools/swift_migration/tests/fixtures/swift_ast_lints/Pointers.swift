@@ -30,5 +30,7 @@ func pointerArguments(_ legacy: FixLegacy) {
     takesConst(a)
     let s = "abc"
     FixTakesCString(s)
+    // SWIFT-MIGRATION-UNSAFE(system): FixTakesCString is a C function that takes a C string.
+    FixTakesCString(s)
     _ = (b, error)
 }

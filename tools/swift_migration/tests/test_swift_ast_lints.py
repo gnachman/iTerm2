@@ -130,8 +130,10 @@ class PointerConversionTests(CompilerTestCase):
     def test_marked_sites_are_listed(self):
         _, notes = self.result.files[fixture('Pointers.swift')]
         marked = [(n['line'], n['marker']) for n in notes if n['kind'] == 'marked-pointer-arg']
+        # Line 34 carries SWIFT-MIGRATION-UNSAFE(system), the marker for a system or C API (translation-rules.md
+        # section 8), which exempts a conversion as the other two do.
         self.assertEqual(marked, [(23, 'SWIFT-MIGRATION-UNSAFE(hot)'), (25, 'SWIFT-MIGRATION-SHIM'),
-                                  (30, 'SWIFT-MIGRATION-SHIM')])
+                                  (30, 'SWIFT-MIGRATION-SHIM'), (34, 'SWIFT-MIGRATION-UNSAFE(system)')])
 
     def test_complete(self):
         self.assertEqual(self.result.incomplete, [])

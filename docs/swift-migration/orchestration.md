@@ -296,8 +296,10 @@ Work out which stage the migration is in, in this order:
    step 4) and launch its author, so that three are in flight until no
    further unit could be committed before the closing checks start. Do
    not wait idle on one author: gate and commit each unit as it comes
-   back, and launch the next. Commits land one at a time, each gated on the tree it
-   lands on; whole suites serialize through their lock. When a later
+   back, and launch the next. Commits land one at a time; reviewed units
+   waiting together, such as those whose reviews ended while a gate ran,
+   are gated together as one batch (section 3, "Gating reviewed units in batches"); whole suites
+   serialize through their lock. When a later
    unit's project-file change no longer applies, run `pbxproj_swap.py`
    again in your checkout ([lifecycle.md §3](lifecycle.md), "The project
    file"). By day the owner's one heavy job at a time (section 3) holds,
@@ -335,6 +337,10 @@ produces a commit goes through this sequence.
    in the full-suite lane ("Build lanes" below), each of its commands
    (the build, the targeted tests, `whole_suite.sh`) in the build queue
    ("Heavy jobs and the machine" below), and with no sanitizer.
+   When more than one reviewed unit is waiting, they are gated together
+   as one batch, a lone unit is gated at once as a batch of one, and a
+   unit whose review ends while a gate runs waits for it ("Gating
+   reviewed units in batches" below).
    If the gate fails, the failure goes back to the author as a finding and
    the loop continues.
    For a change the user can see (a view, a window, drawing, layout,
@@ -370,6 +376,207 @@ produces a commit goes through this sequence.
     last unit, run the closing checks ([lifecycle.md §5](lifecycle.md));
     a unit leaves `claims.md` when they pass over it.
 
+**Gating reviewed units in batches** (the owner, 2026-12-11;
+decisions.md). On the night of 2026-12-11 four authors worked in parallel,
+but their units landed 35 to 50 minutes apart, because each got a gate of
+its own and gates run one command at a time through the build queue. The
+owner asked “Could the four ports have run in parallel?”, was offered
+batch gating, and answered “Yes.” The rule, by day and at night, for units
+of every kind and path, ports and bug fixes alike. The tool is
+`tools/swift_migration/batch_gate.py`; its header is the manual.
+
+- *When.* Whenever you come to gate and more than one reviewed unit is
+  waiting, they form a batch: units whose reviews ended while a gate ran
+  (a unit never joins a gate already running), and units whose reviews
+  ended while you were busy with something else. A batch holds up to four,
+  in landing order: the order in which their reviews ended. Units beyond
+  four wait for the next gate, which runs as soon as this one ends. A unit
+  that is the only one waiting is gated at once, never held back to form
+  a batch.
+- *Why four.* At night at most three authors work at once, and a fourth
+  unit can be launched when one lands, so four covers what can queue
+  behind one gate. A batch whose failure names no unit is gated again one
+  unit at a time (below), so a larger batch would risk losing more time
+  than it saves, and a whole-suite failure over many units is harder to
+  attribute.
+- *Why a tool, and what it guarantees.* Your index holds every staged
+  unit's change at once, so a file two units change (the bridging header,
+  which most ports edit, and the project file) holds both units' hunks
+  there, and `pbxproj_swap.py` chooses its identifiers at random on every
+  run. `batch_gate.py` therefore builds each unit's step from that unit's
+  own saved patch, in a temporary index, makes each project-file swap
+  again on a copy, records a tree per unit, and commits each unit from its
+  tree: each commit holds exactly what its unit's commit would hold alone,
+  and the last commit's tree is the tree gated. It touches your index,
+  your working tree and HEAD only in `land`, `abandon`, `cleanup`,
+  `replace` and `drop`; it refuses, changing nothing, when a precondition
+  fails, and it never overwrites a change in your working tree that your
+  index does not hold (it names the paths; stage or discard them first).
+- *Every unit lands through the tool.* A unit gated alone is a batch of
+  one (`assemble UNIT`, the gate, `passed`, `land`), also when no other
+  unit is staged, so that its record is closed when it lands; a unit is
+  never committed by pathspec. A reviewer's lane, while another unit is
+  staged, starts from `batch_gate.py assemble UNIT --patch-only <file>`
+  and `lane_clone.py acquire --apply-patch <file>`, since `acquire
+  --apply-staged` takes whole files from your index and would carry the
+  other staged units' hunks in a shared file into the review.
+- *Recording a unit.* Every time you collect a unit for the first time,
+  stage it, then record it: `lane_clone.py collect N > <file>`, `collect N
+  --to-index` (or the skill's collect step), then `batch_gate.py save
+  UNIT --path <path> --patch <file> --swap '<arguments>'`, where the
+  arguments are those of the `pbxproj_swap.py` command the author ran
+  and reported (section 4), without `--project`, with `--swap` given once
+  per run in the order the author ran them (a commit porting two units
+  runs it twice); give `--project-hunks` instead for a project-file change
+  not made by the swap. `save` refuses,
+  recording nothing, a unit whose change is not in your index, so a
+  refused `--to-index` leaves no record behind; and it refuses `--swap`
+  arguments that, run on HEAD's project file, do not add and remove the
+  lines the author's patch adds and removes there (identifiers aside), so
+  a wrong guess fails at once instead of reaching the gate. The paths the
+  unit's commit leaves out are computed, never judged: a dossier under
+  `docs/swift-migration/units/` unless the unit is on the full path (the
+  light path's dossier is never committed, [lifecycle.md §3](lifecycle.md)),
+  plus any `--leave-out PATH`. When a unit that is already recorded is
+  collected again (a later round, or the way back below), use
+  `batch_gate.py replace UNIT --patch <file>` instead of `collect
+  --to-index` and `save`: it takes the old change out of your index and
+  puts the new one in, and keeps the patch it replaced as
+  `tmp/units/<name>.patch.old`. Add `--path <path>` when the unit's path
+  changed (a light unit made full keeps its dossier in its commit).
+- *Records never go stale.* Every `batch_gate.py` command that reads the
+  records first compares each unit recorded as staged with HEAD and your
+  index: one whose change HEAD already holds is marked landed (its
+  clean-up still due), and one whose change is in neither (taken out by
+  hand, or by the clean stop) is marked absent, which every command
+  ignores until the unit is staged and saved again. One only part of
+  whose change is in your index (some of its files committed or put back
+  by hand) is marked partial, and `cleanup`, `land`, `abandon`, and
+  `replace` or `drop` of any other unit refuse until it is taken out whole
+  with `batch_gate.py drop UNIT`, or, if nothing of it was committed, put
+  back whole with `batch_gate.py replace UNIT --patch
+  tmp/units/<name>.patch` (which cannot apply once HEAD holds part of
+  it). So take a unit out only
+  with `drop` (to park it, for example), never by hand. The clean stop
+  ([workflow.md §4](workflow.md), "Stopping cleanly") leaves `tmp/units/`
+  and `tmp/batch/` as they are; the patch it saves in `claims.md` is what
+  resumes a unit. At the start of a session, run `batch_gate.py list`: the
+  units the stop took out show as absent, and a resumed unit is collected,
+  staged and recorded again with `save`. An assembly left from an earlier
+  session is replaced by the next `assemble`; one that is partly landed
+  is first ended with `batch_gate.py abandon` (below).
+- *The gate.* `batch_gate.py assemble UNIT...` in landing order. A unit
+  whose patch does not apply after the earlier units', or whose swap is
+  refused, is left out whole and reported; it takes the way back below.
+  Then `lane_clone.py acquire --full-suite --apply-patch
+  tmp/batch/batch.patch`, and in that lane, each command in the build
+  queue and with no sanitizer: one build, with no new warning and none
+  from a file any unit touches; one run of `tools/run_tests.expect`
+  naming every unit's targeted tests, without `-parallel`; and one plain
+  whole suite through `whole_suite.sh` when any unit of the batch would
+  get one alone ([README.md §5](README.md), step 3), so a batch of trivial
+  units runs none. The gate's other steps (`dossier_cap.py`, new files
+  added) apply to each unit as they would alone. When all of it passed,
+  `batch_gate.py passed --lane <the gate lane>` records the verdict for
+  exactly this assembly.
+- *Landing.* `batch_gate.py land --message UNIT FILE [--message UNIT
+  FILE]...`, the flag once per unit, each with its message file and its
+  own trailer (UNIT is the name given to `save`, or that name without its
+  directories). Each unit lands as its own commit, in landing order. The
+  tool refuses, committing nothing, unless the pass was recorded for this
+  assembly and no unit of it was collected again since it was assembled
+  (a `replace` after `passed` means assembling and gating again); and
+  before each commit unless HEAD is exactly the commit the unit was
+  gated to land on. So commit nothing else until the batch's last unit
+  has landed: do the units' closing updates (step 10) after it. While a
+  database refresh runs, nothing is landed (section 6, "The code
+  database"), batch or not.
+- *A landing that stops part way.* The pre-commit hook sees a unit's
+  change for the first time in `land`, since authors never commit, and it
+  refuses content (an added `@synchronized` without `ITNonnilLock`, an
+  untranslated string). When a commit of the batch is refused, the units
+  landed before it stand. If the cause lies outside the unit's change (a
+  hook that could not run, a full disk), remove it and run `land` again:
+  the gated trees have not changed, and it resumes with the refused unit.
+  If the unit's own content was refused, run `batch_gate.py abandon`: it
+  ends the assembly where it stopped, keeps the remaining units staged,
+  and runs the clean-up (when the clean-up would refuse, `abandon`
+  refuses first and leaves the assembly as it is, so fix what it names
+  and run `abandon` again). The refused unit goes back to its author as a
+  blocking finding, comes back through `replace` and a review as step 8
+  says, and is gated again; the units after it are assembled and gated
+  again as the next batch. A commit that something else made between the
+  batch's commits also stops `land`, and is handled the same way with
+  `abandon`. If the tool stopped right after one of its commits, before
+  recording it, `land` run again recognizes that commit as the unit's
+  (its parent is the commit expected and its tree is the unit's) and
+  goes on.
+- *The clean-up.* `land` and `abandon` end by running `batch_gate.py
+  cleanup`, and exit with its status; run it yourself only after it
+  refused (it names any path whose working-tree change it would
+  overwrite) or after a unit was marked landed outside the tool. It sets
+  each landed unit's paths in your index and working tree to HEAD, plus
+  the changes of units still staged that share them; it leaves every
+  path of a staged unit whose patch no longer applies on HEAD exactly as
+  it is, a merge you made there by hand included, and reports that unit:
+  it takes the way back. A landed unit's left-out paths (its light-path
+  dossier) stay staged until its close, when `batch_gate.py drop UNIT`
+  takes them out of the index and keeps them under `tmp/units/`. Its
+  last check, that every staged path belongs to a recorded unit, exits 5
+  and names the paths when it does not hold; then find which unit each
+  belongs to before anything else is committed. `batch_gate.py drop
+  UNIT` also takes a parked unit's change out of your index.
+- *The way back for a unit left out.* Its saved patch will not apply on
+  HEAD once the unit it conflicts with has landed (two ports that remove
+  adjacent lines of the bridging header are enough), so it gets a new
+  patch first. Its author, or a new `migration-author` if its author is
+  gone, works in a lane acquired at the new HEAD: it applies the saved
+  patch (`tmp/units/<name>.patch`) with `git -c rerere.enabled=false
+  apply --index --3way`, resolves each conflict by keeping HEAD's lines
+  and making the unit's own change and nothing else, rebuilds, reruns the
+  unit's targeted tests and hands back. You collect it into a file and
+  run `batch_gate.py same-lines tmp/units/<name>.patch <file>`: exit 0
+  (the two add and remove the same lines, outside the project file and
+  dossiers) means the change is mechanical and needs no new review; exit
+  1 means a fresh reviewer reviews it as a new round. Then `batch_gate.py
+  replace UNIT --patch <file>`, and the unit is gated, alone or in the
+  next batch.
+- *Trees between the commits are not gated.* Of a batch's commits, only
+  the last one's tree was built and tested; the trees of the commits
+  before it were not built or tested as such. This is accepted. Each unit
+  was built and its targeted tests run by its author, in its own lane, on
+  a tree without the other units of the batch; the units' patches applied
+  one after the other without a conflict, and the swaps either compose or
+  are refused; the final tree passed the gate; and the next gate and the
+  session's closing checks run on trees that contain it. What is given up
+  is the certainty that each earlier commit of the batch builds alone,
+  which matters only to someone who bisects or reverts one of them, and a
+  revert is a change that goes through the gate in its own right.
+- *A batch gate that fails* lands nothing from the batch (no `passed`,
+  so `land` refuses). When every failure names one unit unambiguously (a
+  compile error in a file that only that unit changed, or a failing test
+  that is among that unit's targeted tests and no other unit's), each
+  unit so named goes back to its author as a blocking finding, as step 8
+  says, and the rest are assembled and gated again as a batch (or as a
+  batch of one). The finding names the other units of the batch and their
+  changes, since a compile error in one unit's file can come from another
+  unit's change (a renamed method its new Swift calls); an author who
+  finds that is the cause says so, and you then gate the units one at a
+  time. When the only failure is a test outside every unit's targeted
+  tests in the whole suite, first run that test alone on the batch tree,
+  in the same lane, through the build queue: if it fails again, the
+  failure is real; if it passes, it is judged by the definition of a flaky
+  test in [test-speed.md §3](test-speed.md) and handled as section 10
+  says, as it would be for a single unit. Any other failure (a compile
+  error in a file no unit changed, a real failure outside every unit's
+  targeted tests, a stall) means the batch's units are gated one at a
+  time, in landing order, each as a batch of one, each landing if it
+  passes; units whose reviews end meanwhile wait until these single gates
+  are done. A whole-suite failure that the baseline shows was inherited is
+  judged as for a single unit ([lifecycle.md §5](lifecycle.md)).
+- *The record.* The night's report says which units were gated together,
+  and for a batch that failed, what failed and how it was resolved.
+
 **Build lanes.** Agents that change code or run builds each work in their
 own checkout, so that they neither wait on one shared `Build/` nor
 overwrite each other's working tree (decisions.md, 2026-11-20). The tool is
@@ -381,26 +588,33 @@ the manual.
   `lane_clone.py acquire --purpose "<unit> <role>"` and give the agent the
   path it prints (section 4). For a reviewer, or an author in a later
   round, add `--apply-staged <the unit's paths>` so that the lane starts
-  from the change as it stands in your index.
+  from the change as it stands in your index; while another unit is
+  staged, use `--apply-patch` of the file `batch_gate.py assemble UNIT
+  --patch-only <file>` writes instead ("Gating reviewed units in batches"
+  above), since `--apply-staged` takes whole files and would bring the
+  other unit's hunks in a shared file.
 - At most three lanes build at once. The highest-numbered lane is kept for
   the gate's full-suite run and is handed out only to
-  `acquire --full-suite`; you run the gate (section 3, step 8) there, with
-  `--apply-staged` for the unit's paths.
+  `acquire --full-suite`; you run the gate (section 3, step 8) there,
+  always with `--apply-patch tmp/batch/batch.patch` from `batch_gate.py
+  assemble`, as a batch or a batch of one ("Gating reviewed units in
+  batches" above).
 - Take an agent's change with `lane_clone.py collect N` to read it, then
   `collect N --to-index`, which applies it to your index and working tree
   and refuses a patch that does not apply cleanly, one that changes a
   submodule, and one that touches an Xcode project file unless you pass
-  `--allow-project` after reading that part of the diff. Then free the lane
-  with `release N`.
-- Commit by explicit pathspec (`git commit -F <message file> -- <paths>`),
-  never everything staged: other units' changes share the index. Note that
-  `git commit -- <paths>` commits the working-tree version of those paths,
-  not what is staged for them. When two units' changes have been merged into
-  one file, either commit the two units together, or split them with a
-  temporary index: `GIT_INDEX_FILE=<tmp> git read-tree HEAD`, then
-  `GIT_INDEX_FILE=<tmp> git apply --cached <one unit's patch>` (the
-  output of `collect N`, saved under `tmp/` before the lane is released),
-  then `GIT_INDEX_FILE=<tmp> git commit -F <message file>`.
+  `--allow-project` after reading that part of the diff. After it,
+  record the unit with `batch_gate.py save`, which refuses a unit whose
+  change is not in your index; for a unit already recorded use
+  `batch_gate.py replace` instead of `--to-index` ("Gating reviewed units
+  in batches" above). Then free the lane with `release N`.
+- A unit lands only through `batch_gate.py land`, as a batch or a batch
+  of one ("Gating reviewed units in batches" above), never by pathspec.
+  Any other commit (the session's document commit, a `tool` commit) is
+  by explicit pathspec (`git commit -F <message file> -- <paths>`), never
+  everything staged: units' changes share the index. Note that `git
+  commit -- <paths>` commits the working-tree version of those paths, not
+  what is staged for them.
 - At the start of a session, run `lane_clone.py status`: a lane whose holder
   is dead (an earlier session that was killed or ended) shows as `stale`.
   `release --stale` frees every such lane and saves its uncollected work as
@@ -420,10 +634,77 @@ the manual.
   clone's are in `<clone>.lanes/`, which the session is allowed to edit
   ([workflow.md §4](workflow.md)).
 
+**Checking on running agents** (the owner, 2026-12-11: “You should
+always check on running agents once an hour to make sure they are making
+progress.”; decisions.md). By day on 2026-12-10 an author sat stalled for
+hours waiting for a notification that never came while the orchestrator
+waited for its hand-back, and the night before an author lost 25 minutes
+the same way. By day and at night:
+
+- *At least once an hour,* check every author and reviewer that is
+  running for actual progress, not merely for a message from it. When you
+  launch an agent, touch a marker file for its lane,
+  `tmp/agent-check-<lane>`, and touch it again at each check, so that its
+  modification time is the last check's. Since then, progress is any of:
+  a file in its lane changed (`find LANE -newer tmp/agent-check-<lane>
+  -type f -not -path '*/.git/*' | head -1`; build products under `Build/`
+  count, since a build writes them, and so does a reviewer's report under
+  the lane's `tmp/`); a process is running in its lane (`ps -axo
+  pid,etime,command | /usr/bin/grep -F LANE`, ignoring the search
+  itself); or its build queue job started, ended or wrote to its log
+  (`build_queue.py status`, and the job logs under the lanes directory's
+  `build-queue-jobs/`). A job still waiting for the queue behind someone
+  else's is waiting, not stalled.
+- *A nudge.* An agent that shows none of these is sent a message with
+  SendMessage: continue the task in the foreground; if it is waiting for
+  a build or test, run `build_queue.py wait JOB` again instead of waiting
+  for a notification; and reply in one line saying what it is doing. A
+  reviewer that reads and builds nothing changes no file until it writes
+  its report, so for one that has not written it yet the nudge is the
+  check. A reply that says what it is doing, or progress seen at a later
+  check, lets it continue.
+- *Replacement.* An agent that has neither replied nor shown progress at
+  the first check 15 minutes or more after the nudge (by day 15 minutes;
+  at night, where checks come at the returns of waits and the monitor's
+  expiries, 15 to 30 minutes) is replaced: stop its build queue jobs
+  (`build_queue.py stop JOB`), stop the agent with TaskStop, and start a
+  fresh agent of the same role in the same lane, with the original brief.
+  A new author is told that it takes over unfinished work and is given
+  the lane's current diff ([workflow.md §1](workflow.md): the new author
+  works from the dossier and the current diff); a replaced reviewer's
+  review starts over with a fresh reviewer, as every review does. The
+  night's report lists each nudge and each replacement.
+- *Without sleeping, by day:* when the first author or reviewer starts,
+  create a recurring scheduled check at most an hour apart (CronCreate,
+  or the `/loop` command) that does the above, and delete it when none
+  runs.
+- *Without sleeping, at night:* CronCreate and ScheduleWakeup are denied
+  (`nightly_start.sh`), and an idle session gets no turn until something
+  arrives. So check whenever any foreground wait returns
+  (`build_queue.py wait`, `suite_guard.py wait`) and an hour has passed
+  since the last check. And before ending a turn while an author or
+  reviewer runs, make sure one monitor of yours is armed: the Monitor
+  tool, which the night does not deny and which is loaded with ToolSearch
+  (`select:Monitor`) before its first use, with `timeout_ms` 1800000 (its
+  maximum, 30 minutes) on a command that prints nothing, `tail -f
+  /dev/null`. Arm one only when none armed by you is still running: keep
+  the task id Monitor returns, and treat that monitor as running until
+  its expiry notice or its end arrives; TaskStop with that id cancels it,
+  for example when no agent is left running. Its expiry notice is meant
+  to give the session a turn, in which it checks if an hour has passed
+  and arms a new monitor if agents still run. That an expiry notice gives
+  an idle night session a turn has not yet been observed. If it does not,
+  the session gets a turn only when an agent finishes, a message arrives,
+  or the clean stop's line is typed, and the check happens at those
+  turns. The night's report says whether expiry turns arrived.
+
 You may run several units at once when they do not touch the same files.
-Every commit must be built and tested against the tree it lands on: the
-gate runs in the full-suite lane on your current `HEAD` with the unit's
-change applied. The project-file swap is staged before the gate
+Every commit gated alone, and the last commit of every batch, must be
+built and tested against the tree it lands on: the gate runs in the
+full-suite lane on your current `HEAD` with the batch's changes applied
+(a unit gated alone is a batch of one), so that the batch's last commit
+lands on the tree gated ("Gating reviewed units in
+batches" above). The project-file swap is staged before the gate
 ([lifecycle.md §3](lifecycle.md), "The project file").
 
 **Heavy jobs and the machine** (the owner, 2026-11-23: decisions.md). A
@@ -674,9 +955,13 @@ Give it:
   the app, and the closing checks' combined run gives those verdicts.
   After a small edit it reruns only what the edit touches (a test edit:
   the build and that test's class), not every check again.
-- What to return: the change in the working tree, the tests it added, the
-  commands it ran with their results, the proposed commit message with its
-  trailer, and anything it was unsure about.
+- What to return: the change in the working tree, the tests it added, each
+  unsafe construct that remains in a port with what forces it
+  ([translation-rules.md §9](translation-rules.md)), the
+  commands it ran with their results (for a project-file change, the
+  exact `pbxproj_swap.py` command, which you give to `batch_gate.py save
+  --swap`), the proposed commit message with its trailer, and anything it
+  was unsure about.
 The standing instructions are in the agent definition
 (`.claude/agents/migration-author.md`). Send findings back verbatim.
 
@@ -694,9 +979,13 @@ continue or reuse a reviewer. Give it:
 - Its task, in two parts: find anything incorrect, and verify that every
   documented procedure that applies to this commit was followed. For a
   `port`, the first instruction is to find a behavioral difference with an
-  input that shows it ([lifecycle.md §1](lifecycle.md), step 6).
+  input that shows it ([lifecycle.md §1](lifecycle.md), step 6); the
+  second, to treat an unsafe marker, pointer or C library call that
+  nothing forces (no boundary, no measurement) as blocking ([translation-rules.md §9](translation-rules.md)).
 - If it builds or tests, its lane, acquired with `--apply-staged` for the
-  unit's paths, and the lane instructions, as for the author (section 4).
+  unit's paths (or, while another unit is staged, `--apply-patch` of the
+  unit's change assembled alone: section 3, "Build lanes"), and the lane
+  instructions, as for the author (section 4).
 - The format for findings: each one labeled blocking or non-blocking
   ([workflow.md §1](workflow.md)), with the file and line, what is wrong,
   and how to check it.
@@ -710,7 +999,9 @@ rejected" section.
 
 ## 6. Committing
 
-- Commit only what has passed the loop and the gate.
+- Commit only what has passed the loop and the gate. A unit lands only
+  through `batch_gate.py land` (section 3, "Gating reviewed units in
+  batches"), never by pathspec.
 - One commit is exactly one kind ([README.md §5](README.md)), apart from
   the session's document commit.
 - Stage files by name. Never `git add` a submodule. `git add` new files as

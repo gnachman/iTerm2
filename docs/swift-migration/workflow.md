@@ -25,7 +25,11 @@ a single review pass.
    does the missing step.
 4. **Back to step 2, with a new reviewer.** The loop ends when a review
    produces no blocking findings. The orchestrator then runs the gate
-   ([README.md §5](README.md)) and commits.
+   ([README.md §5](README.md)) and commits: at once and alone when it is
+   the only unit waiting, and otherwise in one gate over the units waiting
+   (those whose reviews ended while a gate ran or while the orchestrator
+   was busy), up to four, each then landing as its own commit ([orchestration.md §3](orchestration.md), “Gating reviewed
+   units in batches”; the owner, 2026-12-11).
 
 Rules for the loop:
 
@@ -225,11 +229,17 @@ stop time, the orchestrator:
    job that has not finished (a suite run, a build) is stopped or
    abandoned, and the report says which, and which closing checks did
    not run.
-2. Commits anything that has completed the loop and passed the gate.
+2. Commits anything that has completed the loop and passed the gate
+   (through `batch_gate.py land`; a batch whose landing stopped part way
+   is ended with `batch_gate.py abandon`).
 3. Saves any other uncommitted work as a patch and records it in
    `claims.md`, with the round the loop had reached.
 4. Returns the working tree to the last commit, so that in the morning the
-   tree is clean and builds.
+   tree is clean and builds. The records under `tmp/units/` and
+   `tmp/batch/` are left as they are: the next `batch_gate.py` command
+   marks each unit the return took out as absent, and a resumed unit is
+   collected and recorded again ([orchestration.md §3](orchestration.md),
+   "Records never go stale").
 5. Writes the night's report.
 6. In a nightly session, releases its lanes and, as its last action, runs
    `tools/swift_migration/nightly_done.sh`, also when the work is done
@@ -244,7 +254,14 @@ of ending its turn to wait for the job's notification. A build or test run
 is waited on with `build_queue.py wait JOB`; only the two jobs outside
 the build queue, the starting baseline and the starting database refresh,
 are waited on with `python3 tools/swift_migration/suite_guard.py wait
---pid PID --seconds 540` ([orchestration.md §3](orchestration.md)). An
+--pid PID --seconds 540` ([orchestration.md §3](orchestration.md)). While authors
+or reviewers run, it checks each of them for actual progress at least once
+an hour, nudges one that shows none and replaces one that still does not
+respond, by day through a recurring scheduled check and at night through
+its waits and one armed monitor of the Monitor tool, whose expiry is
+meant to give it a turn, which has not yet been seen at night
+([orchestration.md §3](orchestration.md),
+“Checking on running agents”; the owner, 2026-12-11). An
 interactive session idle at its prompt gets no turn until something
 arrives: on 2026-11-24 the session ended its turn waiting for three suite
 runs that had hung, never got another turn, missed its clean stop at 05:15
@@ -460,7 +477,10 @@ usage cannot spend the week's quota.
 - **The night's report** is for the morning review. It lists, from the
   commit trailers, each unit touched with its commits and kinds; how many
   review rounds each took; findings that were rejected, with the evidence;
-  anything parked; for each change the user can see, whether it was checked
+  anything parked; which units were gated together as a batch, and for
+  a batch gate that failed, what failed and how it was resolved; each
+  agent nudged or replaced for showing no progress, and whether the
+  Monitor tool's expiry notices gave the session turns; for each change the user can see, whether it was checked
   by hand on VM2 and why or why not; each closing check with its result, duration and run
   directory, and the units still *landed, closing checks pending*; new entries in `owner-queue.md`, `bugs.md` and
   `traps.md`; the files added to or deleted from `bugs/`, and the bugs fixed; the usage at the start and end; and why the run stopped. It is

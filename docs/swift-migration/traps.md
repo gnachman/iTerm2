@@ -304,7 +304,10 @@ Each entry says:
   return a pointer into `bytes`, which neither moves nor goes away while the
   object holds the `NSData`. Not a Swift `Data`, whose bytes have no fixed
   address. Test that two reads give the same pointer and that its contents
-  are still there after other objects are made and released.
+  are still there after other objects are made and released. The storage
+  exists only for that getter: the class keeps what it works with (a path,
+  a port) as a Swift value made at the boundary, and does not read it back
+  through the storage ([translation-rules.md §9](translation-rules.md)).
 - **Found in:** iTermSocketUnixDomainAddress, the port.
 
 ### `-copyWithZone:` that can return nil

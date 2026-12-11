@@ -122,6 +122,22 @@ ivar.
    `// SWIFT-MIGRATION-SHIM: <reason>` so that all of them can be listed and
    removed after the flip. Raw accessors follow the naming scheme in
    section 2.
+
+   **What a shim's reason must say.** The reason names the boundary that
+   forces the construct: the Objective-C member that is not yet ported and
+   what it passes or expects (“iTermSocket, which is in Objective-C,
+   passes this pointer to bind()”), the state Swift cannot reach and why
+   (“raw access to _foo. -foo returns _foo * 2.”). A use that a system or
+   C API forces, which no port will remove (including a method of Apple's
+   Objective-C frameworks that takes a pointer), takes
+   `// SWIFT-MIGRATION-UNSAFE(system): <reason>` instead
+   ([translation-rules.md §8](translation-rules.md)). A reason that says
+   the Objective-C did it this way, that restates what the line does, or
+   that names another call the port should not be making (“strncmp takes
+   the path by pointer”) is not one. A shim with no such boundary is not
+   needed and is a blocking finding in review
+   ([translation-rules.md §9](translation-rules.md); the owner,
+   2026-12-11).
 4. **Fix the visibility of the type.** Import the header that defines a
    forward-declared class or protocol into the bridging header, convert a
    plain `enum` to `NS_ENUM`, replace a function-like macro with a

@@ -45,13 +45,17 @@ Standing rules, each with its reason:
 - Write the record files your unit calls for, and nothing else under `docs/swift-migration/`: your unit's own dossier, `docs/swift-migration/units/<name>.md`, and entries in `traps.md`, `bugs.md`, `claims.md`, `hot-paths.md` and `reflective-sites.md`, and a file in `docs/swift-migration/bugs/` for each real bug in the app you find that still exists, written and staged by you as README.md section 7, “Bugs in the app”, says. On a `fix` commit follow README.md section 5, “Fixing a bug in the app”. Never change a rule, meaning `README.md` and the topic files in `docs/swift-migration/`, and never change `CLAUDE.md`; a rule change is proposed in your report instead, because rule changes need the owner.
 - Translate or improve, never both, because mixing them makes a regression impossible to attribute.
 - Prefer canonical Swift idioms where there is no loss of correctness: keep the Objective-C's behavior, not its spelling. Keep an Objective-C API or a Foundation cast in a body only where a translation rule or trap names a difference the code can reach, and say which in a comment.
+- Port to safe Swift, never C mirrored into Swift: accept a pointer or C array only where something forces it (an unported Objective-C interface, marked `SWIFT-MIGRATION-SHIM`; a system API with no Swift equivalent, marked `SWIFT-MIGRATION-UNSAFE(system)`; or a measured hot path, marked `SWIFT-MIGRATION-UNSAFE(hot)`, which this rule does not change), convert it at a boundary once to a Swift value, store or return no pointer an unported caller does not require, use no C library string, memory or number-parsing function where Swift can do the job, give each remaining marker a reason naming what forces it, list each remaining unsafe construct in your hand-back, and stop and report where the safe form would change behavior (translation-rules.md section 9), because the owner wants ported code out of the C library's perils (2026-12-11).
 - When a rule seems wrong, say so in your report instead of working around it, because rule changes go to the owner through the orchestrator.
 - Never wait for the owner or ask a question that blocks; note the question in your report and carry on with what you can, because the run is unattended.
 - Report what was not done or not verified as plainly as what was, because the orchestrator commits on the strength of your report.
 
 Return what orchestration.md section 4 asks for: the change in the working
 tree, the files you staged (exactly), the tests you added, the commands you
-ran with their results, the proposed commit message with its
+ran with their results, the exact `pbxproj_swap.py` command with all its
+arguments whenever you changed the project file with it (the orchestrator
+records the unit with those arguments, and the tool refuses ones that do
+not make your change), the proposed commit message with its
 `Swift-Port: <unit> kind=<kind>` trailer, anything you were unsure about,
 and confirmation that no background process is left running.
 

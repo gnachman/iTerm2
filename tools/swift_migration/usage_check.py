@@ -28,7 +28,9 @@ stops."
 How this script applies it:
 
 - The input is the text of `claude /usage`. Only the line
-  "Current week (all models): NN% used · resets <date>" is read. Lines for
+  "Current week (all models): NN% used · resets <date>" is read, which
+  since 2026-12-11 may carry " · day N of 7" (N from 1 to 7) before the
+  reset; that part is skipped and N is not used. Lines for
   single models (Fable, Sonnet) and the session line are ignored.
 - The printed reset is the next reset. The previous reset is 168 hours
   (one week) earlier, as an absolute instant, so a daylight saving change
@@ -88,8 +90,9 @@ MONTHS = {name: i + 1 for i, name in enumerate(
 
 ANSI_RE = re.compile(r'\x1b\[[0-9;?]*[A-Za-z]')
 
-# "Current week (all models): 54% used · resets Nov 21 at 12pm (Zone)".
-# Claude Code writes the middle dot as U+00B7.
+# "Current week (all models): 54% used · resets Nov 21 at 12pm (Zone)",
+# or, since 2026-12-11, the same with " · day 6 of 7" before "resets"
+# (RESETS_RE reads both). Claude Code writes the middle dot as U+00B7.
 LINE_RE = re.compile(
     r'^\s*Current week \(all models\):\s*(?P<used>\d+)%\s*used'
     r'(?P<rest>.*)$', re.MULTILINE)
@@ -98,7 +101,13 @@ LINE_RE = re.compile(
 ERROR_RE = re.compile(
     r'^\s*(?:error|fatal)\b|\bexit(?:ed)?\s+(?:with\s+)?(?:code|status)\s+'
     r'(?:[1-9]\d*|-\d+)', re.IGNORECASE | re.MULTILINE)
-RESETS_RE = re.compile(r'^\s*·\s*resets\s+(?P<when>.+?)\s*$')
+# What follows "used": " · resets <date>", or since 2026-12-11
+# " · day N of 7 · resets <date>", where N is 1 to 7. The day number is
+# skipped, not used: the ceiling comes from counting local midnights since
+# the reset, which this script does itself.
+RESETS_RE = re.compile(
+    r'^\s*(?:·\s*day\s+[1-7]\s+of\s+7\s*)?'
+    r'·\s*resets\s+(?P<when>.+?)\s*$')
 
 # "Nov 21 at 12pm", "Nov 21 at 12:30pm", "Jan 2, 2027 at 12pm",
 # "Nov 21, 12pm", "Jan 2, 2027, 12pm", each optionally followed by

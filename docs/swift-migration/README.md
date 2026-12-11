@@ -40,7 +40,7 @@ file it appears in.
 | [workflow.md](workflow.md) | How work runs unattended: the author and reviewer loop, parking, the owner queue, the nightly schedule and usage budget, and the morning review | Before orchestrating anything; before acting as an author or a reviewer |
 | [orchestration.md](orchestration.md) | The orchestrator's runbook: what to do from a cold start with no memory, how to choose work, how to brief the author and the reviewer, how to commit and stop, and the Phase 0 checklist | The orchestrator, at the start of every session |
 | [lifecycle.md](lifecycle.md) | The eight steps of the full path, the dossier and its length, runtime verification, crash reports, porting a large file a few methods at a time, the trivial and light paths, and the closing checks run once per session | Before any unit. The orchestrator knows it thoroughly |
-| [translation-rules.md](translation-rules.md) | How each Objective-C construct is written in Swift: integers, nil, things that trap, Foundation types, control flow, the shape of a stage-one class, unsafe pointers | Every `port` commit and every review of one |
+| [translation-rules.md](translation-rules.md) | How each Objective-C construct is written in Swift: integers, nil, things that trap, Foundation types, control flow, the shape of a stage-one class, unsafe pointers, and safe Swift in place of C arrays and the C library | Every `port` commit and every review of one |
 | [assertions.md](assertions.md) | Which assertion to use, what to assert, what not to | Every `port` commit |
 | [nullability.md](nullability.md) | How header annotations are made and proven, and other claims a header makes to Swift | An `annotate` commit, or a port that touches unannotated API |
 | [arc.md](arc.md) | Moving a file from manual reference counting to ARC | An `arc` commit |
@@ -129,7 +129,9 @@ Intermediate measures, also from the inventory script and never stored:
 - A search for `SWIFT-MIGRATION-SHIM` returns nothing ([objc-state.md §1](objc-state.md)).
 - A search for `ivar_` accessors returns nothing ([objc-state.md §2](objc-state.md)).
 - Every remaining `SWIFT-MIGRATION-UNSAFE(hot)` marker names the measurement
-  that justifies it ([translation-rules.md §8](translation-rules.md)).
+  that justifies it, and every remaining `SWIFT-MIGRATION-UNSAFE(system)`
+  marker names the system or C API that forces it
+  ([translation-rules.md §8](translation-rules.md)).
 - No file is compiled without ARC.
 - `claims.md` and `units/` are empty, and `bugs/` and `bugs.md` hold only
   entries the owner has chosen to leave.
@@ -207,9 +209,22 @@ the dated record with reasons; this section states the rules that follow.
   builds ([assertions.md](assertions.md)).
 - A nil lock passed to `@synchronized` locks nothing. Every port asserts that
   it is not happening ([concurrency.md §2](concurrency.md)).
-- Unsafe pointers are used sparingly, for two reasons only: a measured
-  performance need in a hot path, or a temporary need that is removed later
-  ([translation-rules.md §8](translation-rules.md)).
+- Unsafe pointers are used sparingly, for three reasons only: a measured
+  performance need in a hot path, a temporary need at an unported
+  Objective-C boundary that is removed later, or a system or C API with no
+  Swift equivalent ([translation-rules.md §8](translation-rules.md)).
+- A pointer or a C array is accepted only where something forces it: an
+  unported Objective-C interface (a shim marker), a system or C API with
+  no Swift equivalent (`SWIFT-MIGRATION-UNSAFE(system)`), or a measured
+  hot path under the
+  bullet above (`SWIFT-MIGRATION-UNSAFE(hot)`, which this rule does not
+  change). At a boundary it is converted once to a Swift value, and
+  neither stored nor returned unless an unported Objective-C caller
+  requires it. The C library's string, memory and number-parsing
+  functions are not used where Swift can do the job, outside a measured
+  hot path. Each marker's reason names what forces it
+  ([translation-rules.md §9](translation-rules.md); the owner,
+  2026-12-11).
 - Callers hidden from the compiler are hunted down explicitly: selector
   strings (including ones assembled from pieces), `NSStringFromSelector`, the
   Objective-C runtime API, macros, and xib files ([hidden-callers.md](hidden-callers.md)).
@@ -318,7 +333,10 @@ file moves in one commit. A large file moves a few methods at a time, with the
 class living partly in each language until the last piece goes ([lifecycle.md §2](lifecycle.md)).
 
 **Every commit builds, passes its unit's tests (and the whole suite
-where gate step 3 says), and can be reverted alone. A unit is done only
+where gate step 3 says), and can be reverted alone; a commit landed from
+a batch was gated as part of its batch's final tree, not alone
+([orchestration.md §3](orchestration.md), “Gating reviewed units in
+batches”). A unit is done only
 when a session's closing checks have passed over it
 ([lifecycle.md §5](lifecycle.md)); until then it is landed, closing checks
 pending.**
@@ -345,7 +363,10 @@ A commit that ports more than one unit has one trailer line for each.
 | `fix` | Fixes one bug from `bugs/`, test first (below, “Fixing a bug in the app”) | Yes, the fix |
 | `improve` | Stage two change to already-ported Swift | Only as stated in the message |
 
-The gate runs on every commit:
+The gate runs on every commit, alone, or once over a batch of reviewed
+units that were waiting together, whose commits then land one after
+another (the owner, 2026-12-11; [orchestration.md §3](orchestration.md),
+“Gating reviewed units in batches”):
 
 1. `tools/build.sh` succeeds with no new warning, and none from a file the
    commit touches. Warnings are errors.

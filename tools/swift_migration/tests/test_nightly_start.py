@@ -784,6 +784,108 @@ class NightlyStartTest(NightlyBase):
         self.assertIn('nothing is added to a baseline', prompt)
         self.assertNotIn('at most one author builds', prompt)
 
+    def test_prompt_gates_units_waiting_behind_a_running_gate_as_one_batch(self):
+        # The owner, 2026-12-11, asked whether the four ports of the night
+        # could have run in parallel and approved batch gating: "Yes."
+        proc = self.run_script()
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        prompt = self.session_args()[-1]
+        self.assertIn('units that pass review while a gate runs wait for it to end', prompt)
+        self.assertIn('whenever you come to gate and more than one reviewed unit is waiting, gate up to four of '
+                      'them together as one batch, in the order their reviews ended', prompt)
+        # Built from each unit's saved collect patch, so that units that
+        # both edit the bridging header can share a batch.
+        self.assertIn('Stage every collected unit, then record it with batch_gate.py save', prompt)
+        self.assertIn('(or batch_gate.py replace when it is already recorded)', prompt)
+        self.assertIn('build a batch with batch_gate.py assemble, never from your index', prompt)
+        self.assertIn("a unit whose patch does not apply after the earlier units' is left out", prompt)
+        self.assertNotIn('is left out for the next gate', prompt)
+        self.assertNotIn('no two units that change the same file', prompt)
+        self.assertIn('Every unit lands through batch_gate.py, a lone unit as a batch of one, never gated with '
+                      '--apply-staged or committed by pathspec', prompt)
+        self.assertNotIn('While any other unit is staged, a unit gated alone', prompt)
+        self.assertIn('is first rerun alone on the batch tree', prompt)
+
+    def test_prompt_batch_steps_leave_out_the_dossier_and_give_a_left_out_unit_a_way_back(self):
+        # Review round 2 of the batch rule: a unit's step holds only what
+        # its commit holds (never the light path's dossier), a unit left
+        # out for a conflict gets a new patch against HEAD, the clean-up
+        # never throws away a hand merge, and nothing else is committed
+        # between a batch's commits.
+        proc = self.run_script()
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        prompt = self.session_args()[-1]
+        self.assertIn("computes what its commit leaves out, such as the light path's dossier", prompt)
+        self.assertIn('gets a new patch against HEAD before it is gated again', prompt)
+        self.assertIn('its author applies the saved patch with --3way in a lane at the new HEAD', prompt)
+        self.assertIn('the result needs only the gate when batch_gate.py same-lines finds the same added and '
+                      'removed lines, otherwise a fresh reviewer first', prompt)
+        self.assertIn('Commit nothing else, closing updates included, until a batch\'s last unit has landed',
+                      prompt)
+        self.assertIn('the clean-up never throws away a hand merge in your index', prompt)
+        self.assertIn('a lone reviewed unit is gated at once and never held back to form a batch', prompt)
+        # The batch procedure is the tool's, not git commands in the prompt.
+        self.assertIn('record it with batch_gate.py passed', prompt)
+        self.assertIn('with batch_gate.py land, which ends with the clean-up', prompt)
+        self.assertNotIn('then run batch_gate.py cleanup', prompt)
+        self.assertNotIn('GIT_INDEX_FILE', prompt)
+        self.assertIn('one build, one run of all their targeted tests and, if any of them needs it, one whole '
+                      'suite', prompt)
+        self.assertIn('land each unit as its own commit, in that order, with its own message and trailer', prompt)
+        self.assertIn('A batch gate that fails lands nothing', prompt)
+        self.assertIn('a unit the failure names unambiguously goes back to its author, with the other units of '
+                      'the batch named, and the rest are gated again as a batch', prompt)
+        self.assertIn('otherwise gate them one at a time in that order', prompt)
+        self.assertIn('Gating reviewed units in batches', prompt)
+
+    def test_prompt_keeps_batch_records_current_and_ends_a_stopped_landing(self):
+        # Review round 4 of the batch rule: every unit lands through the
+        # tool, so that no record is left staged after its unit landed; a
+        # unit the clean stop or a hand took out is marked absent; a landing
+        # whose commit the pre-commit hook refuses is ended with abandon;
+        # and the swap arguments come from the author's report.
+        proc = self.run_script()
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        prompt = self.session_args()[-1]
+        self.assertIn('giving --swap the arguments of the pbxproj_swap.py command its author reported', prompt)
+        self.assertIn('a unit taken out of your index by hand or by the clean stop is marked absent by the '
+                      "tool's next command", prompt)
+        self.assertIn('park a unit with batch_gate.py drop', prompt)
+        self.assertIn('run batch_gate.py list at the start of the night', prompt)
+        self.assertIn('run batch_gate.py abandon, send that unit back to its author, and gate the rest again',
+                      prompt)
+        self.assertIn('for a cause outside the unit, remove it and run batch_gate.py land again', prompt)
+
+    def test_prompt_checks_running_agents_hourly_without_cron(self):
+        # The owner, 2026-12-11: "You should always check on running agents
+        # once an hour to make sure they are making progress."
+        proc = self.run_script()
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        prompt = self.session_args()[-1]
+        self.assertIn('Check every running author and reviewer at least once an hour for actual progress, not '
+                      'merely for a message', prompt)
+        self.assertIn('files changing in its lane, its processes and its build queue job', prompt)
+        self.assertIn('nudge one that shows none with SendMessage', prompt)
+        self.assertIn('replace one that has neither replied nor shown progress at the first check 15 minutes or '
+                      'more after the nudge (15 to 30 minutes tonight) with a fresh agent of the same role in its '
+                      'lane', prompt)
+        self.assertIn('CronCreate and ScheduleWakeup are denied tonight', prompt)
+        self.assertIn('check whenever any foreground wait returns and an hour has passed since the last check',
+                      prompt)
+        # One monitor at a time: arming one at every turn end would pile
+        # them up, each expiry arming another.
+        self.assertNotIn('without first arming the Monitor tool', prompt)
+        self.assertIn('before ending a turn while an author or reviewer runs, make sure one monitor of yours is '
+                      'armed', prompt)
+        self.assertIn('load the Monitor tool with ToolSearch (select:Monitor)', prompt)
+        self.assertIn('arm it with timeout_ms 1800000 on tail -f /dev/null only when none armed by you is still '
+                      'running', prompt)
+        self.assertIn('TaskStop with that id cancels it', prompt)
+        # The wake-up is unproven; the night must say whether it worked.
+        self.assertIn('That has not yet been seen in a night session', prompt)
+        self.assertIn("the night's report says whether expiry turns arrived", prompt)
+        self.assertIn('Checking on running agents', prompt)
+
     def test_prompt_launches_three_units_and_qualifies_from_a_database_behind_by_ports(self):
         # The owner, 2026-12-09, approving the orchestrator's three changes
         # after a night that ported one unit: launch several units at once
@@ -968,6 +1070,15 @@ class NightlyStartTest(NightlyBase):
         self.assertIn('ceiling', proc.stdout)
         self.assertFalse(self.session_started())
         self.assertFalse(os.path.exists(self.lock_dir()))
+
+    def test_usage_line_with_the_day_of_week_part_is_read(self):
+        # Since 2026-12-11 Claude Code prints " · day N of 7" before the
+        # reset time. Thursday 1am: ceiling 5/7 = 71.4%; 54% may start.
+        self.set_usage('Current week (all models): 54% used · day 6 of 7 · '
+                       'resets Nov 21 at 12pm (America/Los_Angeles)\n')
+        proc = self.run_script()
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        self.assertTrue(self.session_started())
 
     def test_usage_unparseable(self):
         self.set_usage('something else entirely\n')

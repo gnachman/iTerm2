@@ -163,6 +163,35 @@ Objective-C member is exempt too; the pointer is already in that member's
 declaration. An @objc method that witnesses a protocol requirement is not
 exempt, because its conformance may be declared in another file.
 
+The lint c-library-call (translation-rules.md section 9; decisions.md,
+2026-12-11) reports a call of one of the C library's string, memory and
+number-parsing functions in C_LIBRARY_FUNCTIONS (strlen, strncmp, memcpy,
+snprintf, atoi and their relatives), written with the C name and followed by
+"(", unqualified or qualified with Darwin, Glibc or Foundation; a member of
+another type with the same name, and a function being declared, are not
+reported. It also reports a string literal containing a "%s" or "%S"
+conversion ("%%s" is not one) written as a format string: the argument
+labeled format:, or the first argument of appendFormat, appendingFormat,
+localizedStringWithFormat or NSLog. Such a conversion always takes a C
+string pointer. The literal's segments around interpolations, and
+literals joined to it with "+", are read too, without their quotes; an
+interpolation is read as if it were absent, so a conversion split by one is
+reported, and rarely a false one too. A format held in a variable is not
+seen. Any argument labeled format:
+is taken for a printf format, even on an API whose format is something
+else. System calls (bind, read, ioctl) are not reported. Any of the three
+unsafe markers, "// SWIFT-MIGRATION-SHIM: <reason>",
+"// SWIFT-MIGRATION-UNSAFE(system): <reason>" or
+"// SWIFT-MIGRATION-UNSAFE(hot): <reason>", on the line above exempts the
+use, with the placement unsafe-pointer-unmarked accepts, and the use is
+listed under "Marked unsafe uses"; whether the reason names what really
+forces the use is the reviewer's question.
+
+The marker SWIFT-MIGRATION-UNSAFE(system) (translation-rules.md section 8)
+marks a use that a system or C API with no Swift equivalent forces. It
+exempts every lint that SWIFT-MIGRATION-SHIM and
+SWIFT-MIGRATION-UNSAFE(hot) exempt.
+
 The lint file-scope-var (decisions.md, 2026-11-20) reports every var declared
 at file scope, stored or computed: a var keyword outside every bracket (no
 enclosing type body, function, closure, accessor, parenthesis or bracket; a
@@ -276,8 +305,14 @@ DECIDED_NOT_IMPLEMENTED = (
 LINTS = OrderedDict([
     ('unsafe-pointer-unmarked',
      'phase0.md section 6; translation-rules.md section 8: an unsafe pointer API needs '
-     '"// SWIFT-MIGRATION-UNSAFE(hot): <reason>" or "// SWIFT-MIGRATION-SHIM: <reason>" on the line above, '
-     'except a pointer type in the signature of an override'),
+     '"// SWIFT-MIGRATION-UNSAFE(hot): <reason>", "// SWIFT-MIGRATION-UNSAFE(system): <reason>" or '
+     '"// SWIFT-MIGRATION-SHIM: <reason>" on the line above, except a pointer type in the signature of an override'),
+    ('c-library-call',
+     'translation-rules.md section 9; phase0.md section 6; decisions.md 2026-12-11: no C library string, memory or '
+     'number-parsing function (strlen, strncmp, memcpy, snprintf, atoi and the others) and no "%s" or "%S" in a '
+     'format string, unless "// SWIFT-MIGRATION-SHIM: <reason>", "// SWIFT-MIGRATION-UNSAFE(system): <reason>" or '
+     '"// SWIFT-MIGRATION-UNSAFE(hot): <reason>" on the line above names what forces it. System calls are not '
+     'reported'),
     ('force-unwrap', 'phase0.md section 6: no "!" force unwrap'),
     ('forced-cast', 'phase0.md section 6: no "as!"'),
     ('forced-try', 'phase0.md section 6: no "try!"'),
@@ -302,7 +337,7 @@ LINTS = OrderedDict([
                        'computed (a global variable); a static or global variable from Objective-C becomes a static '
                        'property of a type. A file-scope let is not reported'),
     ('marker-format', 'translation-rules.md sections 7 and 8; objc-state.md sections 1 and 2; large-code.md section '
-                      '2.3: a SWIFT-MIGRATION- marker (SHIM, UNSAFE(hot), IUO, FROZEN-REFERENCE) is a line comment in its '
+                      '2.3: a SWIFT-MIGRATION- marker (SHIM, UNSAFE(hot), UNSAFE(system), IUO, FROZEN-REFERENCE) is a line comment in its '
                       'documented form with its explanation; SWIFT-MIGRATION-IUO is "// SWIFT-MIGRATION-IUO: <reason>"'),
     ('frozen-reference-target', 'large-code.md section 2.3: a file containing '
                                 'SWIFT-MIGRATION-FROZEN-REFERENCE is a member of no target other than a '
@@ -393,6 +428,23 @@ NOT_CHECKED = [
     ('A SWIFT-MIGRATION-UNSAFE(hot) marker names the measurement that justifies it',
      'README.md section 2; translation-rules.md section 8',
      'a question of meaning; the lint requires a non-empty reason'),
+    ('A SWIFT-MIGRATION-SHIM or SWIFT-MIGRATION-UNSAFE(system) marker names the boundary that forces the unsafe '
+     'construct below it',
+     'translation-rules.md section 9; objc-state.md section 1; decisions.md 2026-12-11',
+     'a question of meaning; the lint requires a non-empty reason, and the reviewer judges it'),
+    ('A C library function called under another name (a local alias, a function value), or a Swift function that '
+     'shadows one', 'translation-rules.md section 9',
+     'needs resolved names: c-library-call reports a call written with the C name, unqualified or qualified with '
+     'Darwin, Glibc or Foundation, and nothing else'),
+    ('A "%s" or "%S" format string that is not a literal written as the format argument',
+     'translation-rules.md section 9',
+     'needs data flow: c-library-call reads the string literal written as the format: argument, or as the first '
+     'argument of appendFormat, appendingFormat, localizedStringWithFormat or NSLog, with its interpolated '
+     'segments and literals joined to it with "+". A format held in a variable is not seen; an interpolation is '
+     'read as if it were absent, so a conversion split by one is reported, and rarely a false one too. It also '
+     'takes any argument labeled format: for a printf format'),
+    ('A stored or returned pointer that no unported Objective-C caller requires', 'translation-rules.md section 9',
+     'needs the callers; unsafe-pointer-unmarked requires a marker, and the reviewer judges its reason'),
     ('A port of a function over about 150 lines carries an Oversize-Port trailer', 'large-code.md section 2',
      'a commit and review requirement, not a property of a Swift file'),
     ('Methods called off the main thread in AppKit subclasses are nonisolated', 'concurrency.md section 8',
@@ -415,6 +467,29 @@ UNSAFE_PREFIX = 'withUnsafe'
 # Members of the pointer types that have no other common meaning, so that a pointer whose type is inferred
 # (a closure parameter: stop.pointee = true) is still found. Only after a dot.
 UNSAFE_MEMBERS = frozenset(['pointee', 'baseAddress'])
+# The C library's string, memory and number-parsing functions, which Swift replaces (translation-rules.md section 9;
+# the owner, 2026-12-11). System calls (bind, read, ioctl) are not among them.
+C_LIBRARY_FUNCTIONS = frozenset([
+    'strlen', 'strnlen', 'strcmp', 'strncmp', 'strcasecmp', 'strncasecmp', 'strcpy', 'strncpy', 'strlcpy', 'strcat',
+    'strncat', 'strlcat', 'strchr', 'strrchr', 'strstr', 'strcasestr', 'strpbrk', 'strspn', 'strcspn', 'strtok',
+    'strsep', 'strdup', 'strndup', 'memmem', 'memcpy', 'memmove', 'memcmp', 'memset',
+    'memchr', 'bzero', 'bcopy', 'bcmp', 'sprintf', 'snprintf', 'vsprintf', 'vsnprintf', 'asprintf', 'atoi', 'atol',
+    'atoll', 'atof', 'strtol', 'strtoll', 'strtoul', 'strtoull', 'strtod', 'strtof', 'strtoimax', 'strtoumax',
+    'sscanf', 'stpcpy', 'stpncpy', 'memccpy', 'wcslen'])
+# Modules a C library function can be qualified with: Darwin.strlen(p).
+C_LIBRARY_MODULES = frozenset(['Darwin', 'Glibc', 'Foundation'])
+# Functions and methods whose first, unlabeled argument is a format string. Elsewhere a format string is the
+# argument labeled format: (String(format:), NSString(format:)).
+FORMAT_FIRST_ARGUMENT = frozenset(['appendFormat', 'appendingFormat', 'localizedStringWithFormat', 'NSLog'])
+# One conversion specification of a format string, or "%%". Group 1 is the conversion character, absent for "%%".
+# The quotes (and the # of a raw string) that open or close a string literal's token.
+_LITERAL_DELIMITERS_RE = re.compile(r'^#*"+|"+#*$')
+# The three markers and what each names, for the c-library-call messages (translation-rules.md section 8).
+_FORCING_MARKERS = ('"// SWIFT-MIGRATION-SHIM: <reason>" (an unported Objective-C boundary), '
+                    '"// SWIFT-MIGRATION-UNSAFE(system): <reason>" (a system or C API with no Swift equivalent) or '
+                    '"// SWIFT-MIGRATION-UNSAFE(hot): <reason>" (a measured hot path) on the line above')
+_FORMAT_SPEC_RE = re.compile(r"%(?:%|(?:\d+\$)?[-+ #0']*(?:\d+|\*(?:\d+\$)?)?(?:\.(?:\d+|\*(?:\d+\$)?)?)?"
+                             r"(?:hh|h|ll|l|L|q|j|z|t)?([A-Za-z@]))")
 TRAP_CALLS = frozenset(['fatalError', 'assert', 'precondition', 'assertionFailure', 'preconditionFailure'])
 # What each banned call is replaced with (assertions.md section 1; decisions.md 2026-11-20).
 TRAP_REPLACEMENTS = {
@@ -454,11 +529,12 @@ TYPE_NAMING_WORDS = frozenset(['class', 'struct', 'enum', 'protocol', 'typealias
 _MARKER_FORMS = (
     ('SWIFT-MIGRATION-SHIM', re.compile(r'// SWIFT-MIGRATION-SHIM: (\S.*?)\s*')),
     ('SWIFT-MIGRATION-UNSAFE(hot)', re.compile(r'// SWIFT-MIGRATION-UNSAFE\(hot\): (\S.*?)\s*')),
+    ('SWIFT-MIGRATION-UNSAFE(system)', re.compile(r'// SWIFT-MIGRATION-UNSAFE\(system\): (\S.*?)\s*')),
     ('SWIFT-MIGRATION-FROZEN-REFERENCE',
      re.compile(r'// SWIFT-MIGRATION-FROZEN-REFERENCE: (\S+ [^\s:]+:\S.*?)\s*')),
     ('SWIFT-MIGRATION-IUO', re.compile(r'// SWIFT-MIGRATION-IUO: (\S.*?)\s*')),
 )
-_UNSAFE_MARKER_KINDS = ('SWIFT-MIGRATION-SHIM', 'SWIFT-MIGRATION-UNSAFE(hot)')
+_UNSAFE_MARKER_KINDS = ('SWIFT-MIGRATION-SHIM', 'SWIFT-MIGRATION-UNSAFE(hot)', 'SWIFT-MIGRATION-UNSAFE(system)')
 IUO_MARKER = 'SWIFT-MIGRATION-IUO'
 
 
@@ -863,7 +939,8 @@ class _FileLinter(object):
                 self.findings.append(Finding(
                     self.path, line, col, 'marker-format',
                     'marker not in a documented form: "// SWIFT-MIGRATION-SHIM: <reason>", '
-                    '"// SWIFT-MIGRATION-UNSAFE(hot): <reason>", "// SWIFT-MIGRATION-IUO: <reason>" or '
+                    '"// SWIFT-MIGRATION-UNSAFE(hot): <reason>", "// SWIFT-MIGRATION-UNSAFE(system): <reason>", '
+                    '"// SWIFT-MIGRATION-IUO: <reason>" or '
                     '"// SWIFT-MIGRATION-FROZEN-REFERENCE: <unit> <original file>:<function>", as a line comment, '
                     'with its explanation'))
             elif form[0] in _UNSAFE_MARKER_KINDS:
@@ -1007,9 +1084,21 @@ class _FileLinter(object):
                 if t.text == '@MainActor':
                     self.add(t, 'stage-one-concurrency', '@MainActor in a stage-one file')
                 continue
+            if t.kind == 'string':
+                if self.is_format_argument(k) and self.has_c_string_conversion(self.format_literal_text(k)):
+                    self.c_library_use(k, '%s', '"%s" or "%S" in a format string reads a C string through a pointer '
+                                                'and decodes it in the default C string encoding; make a Swift '
+                                                'String at the boundary instead (translation-rules.md section 9), '
+                                                'or name what forces it in ' + _FORCING_MARKERS)
+                continue
             if t.kind != 'ident':
                 continue
             w = t.text
+            if w in C_LIBRARY_FUNCTIONS and self.is_c_library_call(k):
+                self.c_library_use(k, w, '%s is a C library string, memory or number-parsing function; use Swift '
+                                         '(translation-rules.md section 9), or name what forces it in %s'
+                                         % (w, _FORCING_MARKERS))
+                continue
             if w in UNSAFE_NAMES or w.startswith(UNSAFE_PREFIX) or (w in UNSAFE_MEMBERS and self.after_dot(k)):
                 line = self.lines[k]
                 form = self.unsafe_marker_lines.get(line - 1)
@@ -1017,7 +1106,8 @@ class _FileLinter(object):
                     continue
                 if form is None:
                     self.add(t, 'unsafe-pointer-unmarked',
-                             '%s without "// SWIFT-MIGRATION-UNSAFE(hot): <reason>" or '
+                             '%s without "// SWIFT-MIGRATION-UNSAFE(hot): <reason>", '
+                             '"// SWIFT-MIGRATION-UNSAFE(system): <reason>" or '
                              '"// SWIFT-MIGRATION-SHIM: <reason>" on the line above' % w)
                 else:
                     ln, col = self.lx.line_col(t.start)
@@ -1053,6 +1143,52 @@ class _FileLinter(object):
                         self.text(k + 1) not in ('in', 'as', 'is') and \
                         self.text(k - 1) not in DECLARING_WORDS and self.text(k - 1) != 'for':
                     self.add(t, 'stage-one-concurrency', 'actor in a stage-one file')
+
+    def is_c_library_call(self, k):
+        """Whether the C library function name at k is called: followed by "(", and either unqualified (not a
+        member of something else, not a name being declared) or qualified with a module (Darwin.strlen)."""
+        if not self.is_punct(k + 1, '(') or self.text(k - 1) in DECLARING_WORDS:
+            return False
+        if not self.after_dot(k):
+            return True
+        return self.text(k - 2) in C_LIBRARY_MODULES and self.kind(k - 2) == 'ident' and not self.after_dot(k - 2)
+
+    def is_format_argument(self, k):
+        """Whether the string literal at k is written as a format string: the argument labeled format:, or the
+        first argument of one of FORMAT_FIRST_ARGUMENT."""
+        if self.is_punct(k - 1, ':'):
+            return self.is_ident(k - 2, 'format')
+        return self.is_punct(k - 1, '(') and self.kind(k - 2) == 'ident' and self.text(k - 2) in FORMAT_FIRST_ARGUMENT
+
+    def format_literal_text(self, k):
+        """The text of the string literal that starts at k, without its quotes: every segment of an interpolated
+        literal, and of each literal joined to it with "+". The interpolated expressions are left out, so a
+        conversion split by one ("%\\(w)s") is read as whole, and rarely one is seen that is not there
+        ("100%\\(x)sure")."""
+        parts = []
+        j = k
+        while self.kind(j) == 'string':
+            parts.append(_LITERAL_DELIMITERS_RE.sub('', self.text(j)))
+            j += 1
+            if self.kind(j) == 'interp_open':
+                j = self.matching_close(j) + 1
+            elif self.kind(j) == 'op' and self.text(j) == '+' and self.kind(j + 1) == 'string':
+                j += 1
+        return ''.join(parts)
+
+    @staticmethod
+    def has_c_string_conversion(literal):
+        return any(m.group(1) in ('s', 'S') for m in _FORMAT_SPEC_RE.finditer(literal))
+
+    def c_library_use(self, k, api, message):
+        """Reports the C library use at k, or lists it as marked when an unsafe marker is on the line above."""
+        form = self.unsafe_marker_lines.get(self.lines[k] - 1)
+        if form is None:
+            self.add(self.toks[k], 'c-library-call', message)
+            return
+        ln, col = self.lx.line_col(self.toks[k].start)
+        self.marked.append(OrderedDict([('path', self.path), ('line', ln), ('column', col), ('api', api),
+                                        ('marker', form[0]), ('reason', form[1])]))
 
     def await_is_keyword(self, k):
         """Whether the await at k (not after a dot) is the keyword: not a label, a declared name or an operand."""
