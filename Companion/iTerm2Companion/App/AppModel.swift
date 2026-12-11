@@ -605,7 +605,62 @@ final class AppModel {
     // Bounded so a long history browse cannot accumulate tile images without limit;
     // the LRU evicts the least-recently-used tile past the cap and supports the
     // key-range pruning below (unlike NSCache).
-    @ObservationIgnored private let historyTileCache = CompanionLRUCache<Int64, UIImage>(capacity: 256)
+    @ObservationIgnored private let historyTileCache = CompanionLRUCache<Int64, HistoryTileEntry>(capacity: 256)
+
+    /// A cached history tile: its image, and where the columns are on those of its lines whose
+    /// columns are not one cell each (from a revision-17+ mac), so the two are evicted together.
+    /// An invalidated tile loses its image but keeps its layouts, since the canvas goes on
+    /// showing the old image until the new one arrives.
+    private struct HistoryTileEntry {
+        var image: UIImage?
+        var firstAbsLine: Int64
+        var lineCount: Int
+        var rowLayouts: [Int64: [Double]]
+
+        func contains(_ absLine: Int64) -> Bool {
+            return absLine >= firstAbsLine && absLine < firstAbsLine + Int64(lineCount)
+        }
+    }
+
+    /// Row layouts of the live lines from streamRowLayouts updates, by absolute line. Lines that
+    /// scrolled out of the live view stay a while, for use until a history tile covers them.
+    /// Plumbing for mapping touches, handles and the magnifier, not UI state.
+    @ObservationIgnored private var liveRowLayouts: [Int64: [Double]] = [:]
+    /// How far above the live view to keep lines that scrolled out of it.
+    private static let liveRowLayoutRetention: Int64 = 1000
+
+    /// The column edges of `absLine` on the active stream, or nil if its columns are one cell each.
+    /// A live line's come from the live updates. A line above the live view takes its tile's,
+    /// even when the tile says it has none: the mac stops updating a line once it scrolls out,
+    /// so what the updates last said may be out of date.
+    func rowLayoutEdges(forAbsLine absLine: Int64) -> [Double]? {
+        if absLine < activeStreamLiveTop,
+           let tile = historyTileCache.firstValue(where: { $0.contains(absLine) }) {
+            return tile.rowLayouts[absLine]
+        }
+        return liveRowLayouts[absLine]
+    }
+
+    /// Called on the main actor when the active stream's live row layouts change, so the canvas
+    /// can move the selection handles. Owned like onHistoryTileSlotAvailable.
+    @ObservationIgnored var onRowLayoutsChanged: (() -> Void)?
+
+    private func apply(_ update: CompanionRowLayoutUpdate) {
+        if update.reset {
+            liveRowLayouts.removeAll()
+        }
+        for line in update.cleared {
+            liveRowLayouts[line] = nil
+        }
+        for row in update.rows {
+            liveRowLayouts[row.absLine] = row.edges
+        }
+        let oldest = update.firstAbsLine - Self.liveRowLayoutRetention
+        if liveRowLayouts.keys.contains(where: { $0 < oldest }) {
+            liveRowLayouts = liveRowLayouts.filter { $0.key >= oldest }
+        }
+        onRowLayoutsChanged?()
+    }
 
     // History-tile request throttle. A fast fling scroll can walk through dozens of
     // viewports in under a second, and each viewport wants ~17 tiles; issuing them
@@ -4399,6 +4454,7 @@ final class AppModel {
                     let isInitialConfig = activeStreamGeneration == 0
                     activeStreamGeneration = config.generationId
                     historyTileCache.removeAll()
+                    liveRowLayouts.removeAll()
                     // A reflow renumbers absolute lines, so every queued/in-flight tile
                     // request is now stale. Neutralize the throttle (drop the queue,
                     // cancel in-flight fetches, nudge a re-drive) so we do not send up to
@@ -4426,10 +4482,14 @@ final class AppModel {
                     // the canvas until the next frame. Snap the live top to the new
                     // extent and drop every cached tile.
                     activeStreamLiveTop = firstAbsLine + Int64(max(0, totalLines - activeStreamRows))
+                    // The tiles take their row layouts with them. The live lines' layouts stay:
+                    // the mac sends them again under their new numbers as a reset, which may
+                    // arrive before this event or after it.
                     historyTileCache.removeAll()
                 } else {
                     // Trimmed: only lines below the new origin are gone.
                     historyTileCache.removeAll(where: { $0 < firstAbsLine })
+                    liveRowLayouts = liveRowLayouts.filter { $0.key >= firstAbsLine }
                 }
             }
         case .selectionRange(let streamID, let range):
@@ -4450,6 +4510,10 @@ final class AppModel {
                 // The mac reports what is showing right after an answer, whether
                 // it pressed the button or not.
                 answeringLaunchPromptID = nil
+            }
+        case .streamRowLayouts(let streamID, let update):
+            if streamID == activeStreamID {
+                apply(update)
             }
         case .streamEnded(let streamID, let reason):
             if streamID == activeStreamID {
@@ -4552,6 +4616,7 @@ final class AppModel {
         // new config before laying out (streamExtent can arrive first); otherwise it
         // would briefly fetch tiles against stale geometry.
         historyTileCache.removeAll()
+        liveRowLayouts.removeAll()
         activeStreamGeometry = nil
         activeStreamImageSize = .zero
         activeStreamColumns = 0
@@ -4667,6 +4732,7 @@ final class AppModel {
         // content may have changed while offline.
         activeStreamGeneration = 0
         historyTileCache.removeAll()
+        liveRowLayouts.removeAll()
         startLiveStreamIfPossible()
     }
 
@@ -4783,7 +4849,8 @@ final class AppModel {
                                     cellGeometry: geometry,
                                     columns: activeStreamColumns,
                                     rows: activeStreamRows,
-                                    liveTop: activeStreamLiveTop)
+                                    liveTop: activeStreamLiveTop,
+                                    rowEdges: { [weak self] absLine in self?.rowLayoutEdges(forAbsLine: absLine) })
     }
 
     /// View-space points for the selection's start (top-left) and end
@@ -4883,11 +4950,13 @@ final class AppModel {
     }
 
     /// A cached scrollback tile, if already fetched.
-    func cachedHistoryTile(firstAbsLine: Int64) -> UIImage? { historyTileCache[firstAbsLine] }
+    func cachedHistoryTile(firstAbsLine: Int64) -> UIImage? { historyTileCache[firstAbsLine]?.image }
 
     /// Drop a cached tile so it is re-rendered (e.g. a partial tile that has since
     /// grown more lines).
-    func invalidateHistoryTile(firstAbsLine: Int64) { historyTileCache[firstAbsLine] = nil }
+    /// The tile's row layouts stay until the new tile replaces them, since the canvas shows the
+    /// old image meanwhile.
+    func invalidateHistoryTile(firstAbsLine: Int64) { historyTileCache[firstAbsLine]?.image = nil }
 
     /// The result of a scrollback tile fetch. `.throttled` is distinct from `.failed`
     /// so the caller can keep any currently-shown image and re-request, rather than
@@ -4906,7 +4975,7 @@ final class AppModel {
     /// completions); doing it here by absolute line silently dropped re-requests after
     /// an invalidation, leaving tiles stuck loading or showing a stale highlight.
     func requestHistoryTile(firstAbsLine: Int64, lineCount: Int, completion: @escaping (HistoryTileOutcome) -> Void) {
-        if let image = historyTileCache[firstAbsLine] {
+        if let image = historyTileCache[firstAbsLine]?.image {
             completion(.image(image))
             return
         }
@@ -5024,7 +5093,8 @@ final class AppModel {
                     completion(.failed)
                     return
                 }
-                historyTileCache[firstAbsLine] = image
+                cacheHistoryTile(image: image, firstAbsLine: tile.firstAbsLine,
+                                 lineCount: tile.lineCount, rowLayouts: tile.rowLayouts)
                 companionLog("historyTile ok firstAbs=\(firstAbsLine) covered=\(tile.firstAbsLine)+\(tile.lineCount) bytes=\(tile.pngData.count)")
                 completion(.image(image))
             } catch is CancellationError {
@@ -5038,6 +5108,18 @@ final class AppModel {
             }
         }
         historyTileTasks[taskID] = task
+    }
+
+    private func cacheHistoryTile(image: UIImage, firstAbsLine: Int64, lineCount: Int,
+                                  rowLayouts: [CompanionRowLayout]?) {
+        // An older mac sends no row layouts; it never draws a row's columns other than one cell
+        // each.
+        let layouts = Dictionary((rowLayouts ?? []).map { ($0.absLine, $0.edges) },
+                                 uniquingKeysWith: { first, _ in first })
+        historyTileCache[firstAbsLine] = HistoryTileEntry(image: image,
+                                                          firstAbsLine: firstAbsLine,
+                                                          lineCount: lineCount,
+                                                          rowLayouts: layouts)
     }
 
     /// Pull queued tile requests into freed in-flight slots. A queued request from a
@@ -5443,6 +5525,9 @@ extension AppModel {
     func testSetMacRevision(_ revision: Int) { macRevision = revision }
     /// Make `streamID` the stream being watched, as a streamStarted reply would.
     func testSetActiveStreamID(_ streamID: UInt32?) { activeStreamID = streamID }
+    func testCacheHistoryTile(firstAbsLine: Int64, lineCount: Int, rowLayouts: [CompanionRowLayout]) {
+        cacheHistoryTile(image: UIImage(), firstAbsLine: firstAbsLine, lineCount: lineCount, rowLayouts: rowLayouts)
+    }
     func testNoteTyping(isTyping: Bool, chatID: String) {
         noteWatchedTypingStatus(isTyping: isTyping, chatID: chatID)
     }

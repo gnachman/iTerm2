@@ -165,7 +165,18 @@ public enum CompanionProtocolVersion {
     /// backward-compatible: the mac sends `launchPromptChanged` only to a phone
     /// at this revision, and the phone only answers prompts a mac told it about.
     /// minimumPeer stays at 11. Each side self-gates on `launchPromptRevision`.
-    public static let current = 16
+    ///
+    /// Revision 17 tells the phone where a row's columns are when they are not one
+    /// cell each, which is how the mac draws words in scripts like Devanagari when
+    /// its naturalWidthComplexScripts setting is on. History tiles gain an optional
+    /// `rowLayouts`, and the mac sends `streamRowLayouts` when the live lines'
+    /// layouts change. The phone maps touches, handles and the magnifier through
+    /// them. Additive and backward-compatible: an older phone ignores the tile
+    /// field, and the mac sends `streamRowLayouts` only to a phone at this
+    /// revision; an older mac sends neither, and the phone keeps treating every
+    /// column as one cell. minimumPeer stays at 11. The mac self-gates on
+    /// `rowLayoutRevision`.
+    public static let current = 17
 
     /// The oldest peer revision this build accepts. Raised to 11 (lockstep with
     /// `current`) for the sharded resolver: peers older than revision 11 stay on
@@ -184,6 +195,11 @@ public enum CompanionProtocolVersion {
     /// margins, generationId, liveTop). The phone offers touch selection only when
     /// the mac advertises at least this revision.
     public static let selectionGeometryRevision = 4
+
+    /// The first revision whose phone maps columns through row layouts (history
+    /// tiles' rowLayouts and the streamRowLayouts event). The mac sends
+    /// streamRowLayouts only to a phone at least at this revision.
+    public static let rowLayoutRevision = 17
 
     /// The minimum peer revision that understands the contentless wakeup + unified
     /// syncSince (and therefore terminal alerts). Below this, the mac sends the

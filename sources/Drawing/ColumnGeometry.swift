@@ -30,6 +30,12 @@ final class ColumnGeometry: NSObject {
 
     @objc var width: Int32 { Int32(edgeCount - 1) }
 
+    // The edges in cells rather than points, rounded to a thousandth of a cell, for sending a
+    // row's layout to iTerm2 Buddy.
+    var edgesInCells: [Double] {
+        return (0..<edgeCount).map { (Double(edges[$0]) / Double(cellWidth) * 1000).rounded() / 1000 }
+    }
+
     // Returns nil if the edges are not a valid geometry for a row of edges.count - 1 columns
     // of the given cell width: they must start at 0, end at width * cellWidth, and never
     // decrease. A row that would get an invalid geometry is drawn the ordinary way instead.

@@ -154,4 +154,67 @@ final class CompanionTouchMapperTests: XCTestCase {
         XCTAssertEqual(CompanionTouchMapper.imagePixelsPerViewPoint(viewSize: viewSize, imageSize: imageSize), 2.5)
         XCTAssertNil(CompanionTouchMapper.imagePoint(viewPoint: .zero, viewSize: viewSize, imageSize: .zero))
     }
+
+    // MARK: - Rows whose columns are not one cell each
+
+    // Four columns: 0.6, 0.6, 1.8 and 1 cell wide.
+    private let edges: [Double] = [0, 0.6, 1.2, 3, 4]
+
+    func testRowWithoutLayoutIsOneCellPerColumn() {
+        let columns = CompanionRowColumns(edges: nil)
+        XCTAssertEqual(columns.x(ofColumn: 3), 3)
+        XCTAssertEqual(columns.column(at: 2.9), 2)
+        XCTAssertEqual(columns.column(at: -0.5), -1)
+        XCTAssertEqual(columns.nearestBoundary(to: 2.4), 2)
+        XCTAssertEqual(columns.nearestBoundary(to: 2.6), 3)
+    }
+
+    func testRowLayoutPlacesColumnsAtItsEdges() {
+        let columns = CompanionRowColumns(edges: edges)
+        XCTAssertEqual(columns.x(ofColumn: 2), 1.2)
+        XCTAssertEqual(columns.x(ofColumn: 4), 4)
+        XCTAssertEqual(columns.x(ofColumn: 6), 6, "columns past the layout continue one cell each")
+        XCTAssertEqual(columns.x(ofColumn: -1), -1)
+        XCTAssertEqual(columns.column(at: 0.7), 1)
+        XCTAssertEqual(columns.column(at: 2.9), 2, "the wide column holds positions to its right edge")
+        XCTAssertEqual(columns.column(at: 3.5), 3)
+        XCTAssertEqual(columns.column(at: 5.2), 5)
+        XCTAssertEqual(columns.column(at: -0.5), -1)
+        XCTAssertEqual(columns.nearestBoundary(to: 1.0), 2, "1.0 is nearer column 2's left edge, 1.2")
+        XCTAssertEqual(columns.nearestBoundary(to: 0.8), 1)
+        XCTAssertEqual(columns.nearestBoundary(to: 2.4), 3)
+    }
+
+    func testZeroWidthColumnHoldsNoPosition() {
+        let columns = CompanionRowColumns(edges: [0, 1, 1, 2])
+        XCTAssertEqual(columns.column(at: 1.0), 2)
+        XCTAssertEqual(columns.column(at: 0.99), 0)
+    }
+
+    func testUnusableLayoutIsIgnored() {
+        XCTAssertEqual(CompanionRowColumns(edges: [0, 2, 1, 3]).x(ofColumn: 2), 2, "decreasing edges")
+        XCTAssertEqual(CompanionRowColumns(edges: [0]).x(ofColumn: 2), 2, "too few edges")
+        XCTAssertEqual(CompanionRowColumns(edges: [0, .nan, 2]).x(ofColumn: 1), 1, "not finite")
+    }
+
+    // The mapper follows a line's layout for taps, handles and the magnifier, and leaves other
+    // lines one cell per column.
+    func testTouchMapperFollowsRowLayout() {
+        var m = mapper(liveTop: 100)
+        m.rowEdges = { [edges] absLine in absLine == 101 ? edges : nil }
+        let size = CGSize(width: 800, height: 500)
+        // Row 1 (absLine 101), x = 2.9 cells: the wide column 2.
+        XCTAssertEqual(m.selectionPoint(viewPoint: CGPoint(x: 29, y: 25), viewSize: size).column, 2)
+        // x = 1.3 cells is column 2 on row 1, whose column 1 ends at 1.2, but column 1 on row 0,
+        // which has no layout.
+        XCTAssertEqual(m.selectionPoint(viewPoint: CGPoint(x: 13, y: 25), viewSize: size).column, 2)
+        XCTAssertEqual(m.selectionPoint(viewPoint: CGPoint(x: 13, y: 5), viewSize: size).column, 1)
+        XCTAssertEqual(m.viewPoint(column: 2, absLine: 101, rightEdge: true, bottomEdge: false,
+                                   viewSize: size)?.x, 30)
+        XCTAssertEqual(m.viewPoint(column: 2, absLine: 100, rightEdge: true, bottomEdge: false,
+                                   viewSize: size)?.x, 30)
+        XCTAssertEqual(m.viewPoint(column: 1, absLine: 101, rightEdge: true, bottomEdge: false,
+                                   viewSize: size)?.x, 12)
+        XCTAssertEqual(m.cellCenterImagePoint(column: 2, absLine: 101).x, 21, accuracy: 0.001)
+    }
 }

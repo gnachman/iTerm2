@@ -44,6 +44,12 @@ public final class CompanionLRUCache<Key: Hashable, Value> {
         }
     }
 
+    /// The first value that satisfies `predicate`, without counting as a use, so a lookup that
+    /// scans the entries does not change which is evicted next.
+    public func firstValue(where predicate: (Value) -> Bool) -> Value? {
+        return storage.values.first(where: predicate)
+    }
+
     /// Remove everything.
     public func removeAll() {
         storage.removeAll()

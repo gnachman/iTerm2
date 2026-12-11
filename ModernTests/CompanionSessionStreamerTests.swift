@@ -21,8 +21,16 @@ private final class FakeFrameSource: CompanionFrameSource {
     var canResize = true
     var isAlternateScreen = false
     var scrollWheelReporting = false
-    private let pixelWidth: Int
-    private let pixelHeight: Int
+    var layouts: [CompanionRowLayout] = []
+    /// How many times the streamer asked for the row layouts.
+    private(set) var rowLayoutReads = 0
+    var rowLayouts: [CompanionRowLayout] {
+        rowLayoutReads += 1
+        return layouts
+    }
+    var totalLines = 0
+    private var pixelWidth: Int
+    private var pixelHeight: Int
     private var image: CGImage
     /// When false, renderCurrentScreen returns nil, like a web view whose first
     /// snapshot has not arrived yet.
@@ -35,6 +43,13 @@ private final class FakeFrameSource: CompanionFrameSource {
         self.pixelWidth = pixelWidth
         self.pixelHeight = pixelHeight
         self.image = Self.makeImage(width: pixelWidth, height: pixelHeight, fill: 0x60)
+    }
+
+    /// Change the rendered size, as a window resize does.
+    func resize(pixelWidth: Int, pixelHeight: Int) {
+        self.pixelWidth = pixelWidth
+        self.pixelHeight = pixelHeight
+        image = Self.makeImage(width: pixelWidth, height: pixelHeight, fill: 0x33)
     }
 
     /// Change the rendered content so a subsequent frame is not deduped.
@@ -122,6 +137,203 @@ final class CompanionSessionStreamerTests: XCTestCase {
         streamer.tick(nowMilliseconds: 1000)
         streamer.flush()
         XCTAssertEqual(out.medias.count, countAfterFirst)
+    }
+
+    // What the streamer passed on, in the order it did, across threads.
+    private final class EventLog: @unchecked Sendable {
+        enum Event: Equatable {
+            case config(generation: UInt32)
+            case layouts(CompanionRowLayoutUpdate)
+            case media
+        }
+        private let lock = NSLock()
+        private var _events = [Event]()
+        func add(_ event: Event) { lock.lock(); _events.append(event); lock.unlock() }
+        var events: [Event] { lock.lock(); defer { lock.unlock() }; return _events }
+        var layouts: [CompanionRowLayoutUpdate] {
+            events.compactMap { if case .layouts(let update) = $0 { return update } else { return nil } }
+        }
+    }
+
+    // Row layouts go after the frame's config, which can make the phone drop every layout, and
+    // before its media. A config sends them all again as a reset; otherwise only changes go.
+    func testRowLayoutsFollowTheConfigAndSendOnlyChanges() throws {
+        try skipIfNoEncoder()
+        let source = FakeFrameSource(pixelWidth: 320, pixelHeight: 240, columns: 80, rows: 25, scale: 2)
+        source.liveTop = 40
+        let first = CompanionRowLayout(absLine: 42, edges: [0, 0.5, 2])
+        source.layouts = [first]
+        let log = EventLog()
+        let streamer = CompanionSessionStreamer(streamID: 1, source: source, maxFrameRate: 30,
+                                                onConfig: { log.add(.config(generation: $0.generationId)) },
+                                                onMedia: { _ in log.add(.media) },
+                                                onRowLayouts: { log.add(.layouts($0)) })
+        streamer.start()
+        var now: UInt64 = 0
+        var fill: UInt8 = 0x10
+        func frame() {
+            fill &+= 0x10
+            source.setFill(fill)
+            streamer.screenDidChange()
+            streamer.tick(nowMilliseconds: now)
+            streamer.flush()
+            now += 1000
+        }
+        let reset = { (rows: [CompanionRowLayout]) in
+            CompanionRowLayoutUpdate(firstAbsLine: source.liveTop, lineCount: 25, reset: true, rows: rows, cleared: [])
+        }
+
+        frame()
+        XCTAssertEqual(log.events, [.config(generation: 1), .layouts(reset([first])), .media],
+                       "the first frame's layouts come after its config")
+
+        frame()
+        XCTAssertEqual(log.layouts.count, 1, "unchanged layouts are not sent again")
+
+        // Scrolled by two lines with a new line at the bottom: only the new line goes.
+        source.liveTop = 42
+        let second = CompanionRowLayout(absLine: 66, edges: [0, 1.5, 2])
+        source.layouts = [first, second]
+        frame()
+        XCTAssertEqual(log.layouts.last,
+                       CompanionRowLayoutUpdate(firstAbsLine: 42, lineCount: 25, reset: false,
+                                                rows: [second], cleared: []))
+
+        // A line in view loses its layout.
+        source.layouts = [second]
+        frame()
+        XCTAssertEqual(log.layouts.last,
+                       CompanionRowLayoutUpdate(firstAbsLine: 42, lineCount: 25, reset: false,
+                                                rows: [], cleared: [42]))
+
+        // A resize sends a new config, after which every layout goes again.
+        source.resize(pixelWidth: 640, pixelHeight: 480)
+        let before = log.events.count
+        frame()
+        XCTAssertEqual(Array(log.events[before...]), [.config(generation: 2), .layouts(reset([second])), .media])
+
+        // A requested keyframe (the phone may have dropped events) sends them all again too.
+        streamer.requestKeyframe()
+        frame()
+        XCTAssertEqual(log.layouts.last, reset([second]))
+    }
+
+    // Clearing scrollback renumbers the live lines, possibly without changing any pixels, so it
+    // brings a fresh frame whose layouts go as a reset.
+    func testClearingScrollbackResendsRowLayouts() throws {
+        try skipIfNoEncoder()
+        let source = FakeFrameSource(pixelWidth: 320, pixelHeight: 240, columns: 80, rows: 25, scale: 2)
+        source.liveTop = 100
+        source.totalLines = 125
+        source.layouts = [CompanionRowLayout(absLine: 101, edges: [0, 0.5, 2])]
+        let log = EventLog()
+        let streamer = CompanionSessionStreamer(streamID: 1, source: source, maxFrameRate: 30,
+                                                onConfig: { log.add(.config(generation: $0.generationId)) },
+                                                onMedia: { _ in log.add(.media) },
+                                                onRowLayouts: { log.add(.layouts($0)) })
+        streamer.start()
+        streamer.tick(nowMilliseconds: 0)
+        streamer.flush()
+        XCTAssertEqual(log.layouts.count, 1)
+
+        // Same pixels, new numbers.
+        source.liveTop = 0
+        source.totalLines = 25
+        let renumbered = CompanionRowLayout(absLine: 1, edges: [0, 0.5, 2])
+        source.layouts = [renumbered]
+        streamer.tick(nowMilliseconds: 1000)
+        streamer.flush()
+        XCTAssertEqual(log.layouts.last,
+                       CompanionRowLayoutUpdate(firstAbsLine: 0, lineCount: 25, reset: true,
+                                                rows: [renumbered], cleared: []))
+    }
+
+    // With no layouts ever, nothing is sent, even across a config or a clear.
+    func testNoRowLayoutsSendsNothing() throws {
+        try skipIfNoEncoder()
+        let source = FakeFrameSource(pixelWidth: 320, pixelHeight: 240, columns: 80, rows: 25, scale: 2)
+        source.totalLines = 100
+        let log = EventLog()
+        let streamer = CompanionSessionStreamer(streamID: 1, source: source, maxFrameRate: 30,
+                                                onConfig: { log.add(.config(generation: $0.generationId)) },
+                                                onMedia: { _ in log.add(.media) },
+                                                onRowLayouts: { log.add(.layouts($0)) })
+        streamer.start()
+        streamer.tick(nowMilliseconds: 0)
+        streamer.flush()
+        source.totalLines = 25
+        streamer.requestKeyframe()
+        streamer.tick(nowMilliseconds: 1000)
+        streamer.flush()
+        XCTAssertEqual(log.layouts, [])
+    }
+
+    // A frame still in the encoder when scrollback is cleared carries the old line numbers, so it
+    // must not be the one that sends the reset. Its callback runs after the clear is seen here,
+    // while the next frame's render has failed.
+    func testFrameInFlightAtAClearDoesNotSendTheReset() throws {
+        try skipIfNoEncoder()
+        let source = FakeFrameSource(pixelWidth: 320, pixelHeight: 240, columns: 80, rows: 25, scale: 2)
+        source.liveTop = 100
+        source.totalLines = 125
+        source.layouts = [CompanionRowLayout(absLine: 101, edges: [0, 0.5, 2])]
+        let log = EventLog()
+        let streamer = CompanionSessionStreamer(streamID: 1, source: source, maxFrameRate: 30,
+                                                onConfig: { log.add(.config(generation: $0.generationId)) },
+                                                onMedia: { _ in log.add(.media) },
+                                                onRowLayouts: { log.add(.layouts($0)) })
+        streamer.start()
+        streamer.tick(nowMilliseconds: 0)
+        streamer.flush()
+        XCTAssertEqual(log.layouts.count, 1)
+
+        // A frame with the old numbering goes into the encoder.
+        source.setFill(0x20)
+        streamer.screenDidChange()
+        streamer.tick(nowMilliseconds: 1000)
+
+        // Cleared, and the next render fails. Then the old frame finishes encoding.
+        source.liveTop = 0
+        source.totalLines = 25
+        let renumbered = CompanionRowLayout(absLine: 1, edges: [0, 0.5, 2])
+        source.layouts = [renumbered]
+        source.ready = false
+        streamer.tick(nowMilliseconds: 2000)
+        streamer.flush()
+
+        source.ready = true
+        streamer.tick(nowMilliseconds: 3000)
+        streamer.flush()
+        XCTAssertEqual(Array(log.layouts.dropFirst()),
+                       [CompanionRowLayoutUpdate(firstAbsLine: 0, lineCount: 25, reset: true,
+                                                 rows: [renumbered], cleared: [])])
+    }
+
+    // A phone that does not take row layouts gets none: they are not even asked for, and
+    // clearing scrollback does not bring a frame to resend them.
+    func testNoRowLayoutsForAPhoneThatDoesNotTakeThem() throws {
+        try skipIfNoEncoder()
+        let source = FakeFrameSource(pixelWidth: 320, pixelHeight: 240, columns: 80, rows: 25, scale: 2)
+        source.liveTop = 100
+        source.totalLines = 125
+        source.layouts = [CompanionRowLayout(absLine: 101, edges: [0, 0.5, 2])]
+        let log = EventLog()
+        let streamer = CompanionSessionStreamer(streamID: 1, source: source, maxFrameRate: 30,
+                                                onConfig: { log.add(.config(generation: $0.generationId)) },
+                                                onMedia: { _ in log.add(.media) })
+        streamer.start()
+        streamer.tick(nowMilliseconds: 0)
+        streamer.flush()
+        let medias = log.events.filter { $0 == .media }.count
+        XCTAssertEqual(medias, 1)
+
+        // Same pixels, new numbers.
+        source.liveTop = 0
+        source.totalLines = 25
+        streamer.tick(nowMilliseconds: 1000)
+        streamer.flush()
+        XCTAssertEqual(log.events.filter { $0 == .media }.count, medias)
+        XCTAssertEqual(source.rowLayoutReads, 0)
     }
 
     func testLaterChangeProducesNonKeyframeWithoutResendingConfig() throws {
