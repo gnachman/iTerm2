@@ -113,6 +113,10 @@ extension AIMetadata {
                 url: "https://api.aimlapi.com/v1/chat/completions",
                 placeholderModelName: "openai/gpt-4.1-mini"),
             AIProviderPreset(
+                name: "Atlara",
+                url: "https://api.atlara.ai/v1/chat/completions",
+                placeholderModelName: "DeepSeek-V4.1-Flash"),
+            AIProviderPreset(
                 name: "z.ai (GLM)",
                 url: "https://api.z.ai/api/paas/v4/chat/completions",
                 placeholderModelName: "glm-4.6"),

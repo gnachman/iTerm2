@@ -226,6 +226,11 @@ Improvements:
   Pick it, type a model name such as
   openai/gpt-4.1-mini, and give the model your
   AI/ML API key.
+- The AI model editor’s presets include
+  Atlara, a local-first, OpenAI-compatible API.
+  Pick it, type a model name such as
+  DeepSeek-V4.1-Flash, and give the model your
+  Atlara API key.
 - On macOS 27 the tab bar matches the system’s
   own window tabs, as in Terminal: the selected
   tab is darker than the bar in dark mode and
