@@ -55,9 +55,12 @@ ssize_t iTermFileDescriptorServerWrite(int fd, void *buffer, size_t bufferSize);
 // For use on a pipe or other non-socket
 ssize_t iTermFileDescriptorClientWrite(int fd, const void *buffer, size_t bufferSize);
 
-// Takes an array of file descriptors and its length as input. `results` should be an array of
+// Takes an array of distinct file descriptors and its length as input. `results` should be an array of
 // equal length. On return, the readable FDs will have the corresponding value in `results` set to
 // true. Takes care of EINTR. Return value is number of readable FDs.
+// A file descriptor whose other end was closed is readable. One that isn't open counts only if
+// wantErrors is set. Negative ones are never readable, and if there are no others this returns 0 right
+// away.
 int iTermSelect(int *fds, int count, int *results, int wantErrors);
 
 // Like iTermSelect but selects for writing.
