@@ -924,7 +924,7 @@ typedef NS_ENUM(NSUInteger, PTYSessionTurdType) {
 
     __weak id<VT100ScreenMarkReading> _selectedScreenMark;
     NSMutableArray<PTYSessionHostState *> *_hostStack;
-    NSDictionary *_originatingArrangement;
+    NSString *_originatingArrangementGUID;
     NSString *_originatingArrangementName;
     NSInteger _canChangeProfileInArrangementGeneration;
     BOOL _canChangeProfileInArrangement;
@@ -1541,7 +1541,7 @@ ITERM_WEAKLY_REFERENCEABLE
     [_keysHeldForFramerRecovery release];
     [_hostStack release];
     [_defaultPointer release];
-    [_originatingArrangement release];
+    [_originatingArrangementGUID release];
     [_originatingArrangementName release];
     [_userTmuxOptionMonitors release];
     [_runningRemoteCommand release];
@@ -2230,7 +2230,8 @@ ITERM_WEAKLY_REFERENCEABLE
 
     [aSession.nameController setNeedsUpdate];
     [aSession.nameController updateIfNeeded];
-    aSession->_originatingArrangement = [arrangement copy];
+    // Keep only the GUID. The arrangement can include the session's encoded contents.
+    aSession->_originatingArrangementGUID = [arrangement[SESSION_ARRANGEMENT_GUID] retain];
     aSession->_originatingArrangementName = [arrangementName copy];
 }
 
@@ -27217,7 +27218,7 @@ static NSError *PTYSessionBrowserEvalJSError(NSInteger code, NSString *message) 
     if (_originatingArrangementName == nil) {
         return NO;
     }
-    NSString *guid = _originatingArrangement[SESSION_ARRANGEMENT_GUID];
+    NSString *guid = _originatingArrangementGUID;
     if (guid == nil) {
         return NO;
     }
@@ -27248,7 +27249,7 @@ static NSError *PTYSessionBrowserEvalJSError(NSInteger code, NSString *message) 
     }
     __weak __typeof(self) weakSelf = self;
     [self changeProfileInArrangementNamed:_originatingArrangementName
-                                     guid:_originatingArrangement[SESSION_ARRANGEMENT_GUID]
+                                     guid:_originatingArrangementGUID
                                completion:^(NSDictionary *profile) {
         if (profile) {
             [weakSelf setProfile:profile preservingName:YES];
