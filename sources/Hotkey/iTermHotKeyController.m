@@ -313,8 +313,10 @@ NSString *const TERMINAL_ARRANGEMENT_PROFILE_GUID = @"Hotkey Profile GUID";
 }
 
 - (NSArray<iTermHotKeyDescriptor *> *)descriptorsForProfileHotKeysExcept:(Profile *)profile {
+    // A nil profile, or one without a GUID, excludes no profile.
+    NSString *const excludedGUID = profile[KEY_GUID];
     return [self.profileHotKeys flatMapWithBlock:^id(iTermProfileHotKey *profileHotKey) {
-        if (![profileHotKey.profile[KEY_GUID] isEqualToString:profile[KEY_GUID]]) {
+        if (!excludedGUID || ![profileHotKey.profile[KEY_GUID] isEqualToString:excludedGUID]) {
             NSMutableArray *result = [NSMutableArray array];
             // These are the main hotkey and the additional ones. A main hotkey that is not assigned
             // is left out, because its key code of 0 is also the key code of the A key.

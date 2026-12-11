@@ -66,7 +66,13 @@ static iTermKeyboardHandler *sCurrentKeyboardHandler;
 }
 
 - (NSDictionary *)dictionaryValue {
-    return @{ @"mapper": NSStringFromClass(self.keyMapper.class) ?: @"",
+    // The handler has no key mapper until its session gives it one, which
+    // the session does when it creates its text view. The mapper name is
+    // then the empty string, because PTYSession compares this dictionary
+    // with the one it saved last to decide whether the terminal values
+    // changed, and a missing key would count as a change.
+    Class const mapperClass = self.keyMapper.class;
+    return @{ @"mapper": mapperClass ? NSStringFromClass(mapperClass) : @"",
               @"mapperConfig": self.keyMapper.keyMapperDictionaryValue ?: @{} };
 }
 
