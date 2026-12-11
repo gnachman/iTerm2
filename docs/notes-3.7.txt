@@ -482,3 +482,7 @@ Bug Fixes:
   a floating hotkey window could cover the
   Character Viewer (Emoji & Symbols) about a
   second after you opened it. Fixed.
+- Closing the Find Globally window could hide a
+  full-screen program such as vim and show the
+  shell instead, if you had clicked results in
+  both. Fixed.

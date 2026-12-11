@@ -462,13 +462,13 @@ final class iTermGlobalSearchResultTests: XCTestCase {
         XCTAssertEqual(session.switches.count, 1)
         XCTAssertEqual(try recordedScreens(), [guid: false])
 
-        // Switching again records the screen that this switch left.
+        // Switching back to the screen that was showing first leaves nothing to undo.
         result.onMainScreen = true
         reveal(result)
         XCTAssertEqual(session.switches, [.init(toAlternate: true, announce: true),
                                           .init(toAlternate: false, announce: true)])
         XCTAssertFalse(session.screen.showingAlternateScreen())
-        XCTAssertEqual(try recordedScreens(), [guid: true])
+        XCTAssertEqual(try recordedScreens(), [:])
     }
 
     func testRevealInTwoSessionsRecordsBoth() throws {
@@ -545,6 +545,74 @@ final class iTermGlobalSearchResultTests: XCTestCase {
             iTermGlobalSearchResult.restoreAlternateScreens(withAnnouncement: true, state: state)
             XCTAssertFalse(first.screen.showingAlternateScreen())
             XCTAssertEqual(state.count, 0)
+        }
+    }
+
+    private func revealResult(in session: RecordingSession, onMainScreen: Bool) {
+        let result = iTermGlobalSearchResult()
+        result.session = session
+        result.onMainScreen = onMainScreen
+        reveal(result)
+        XCTAssertEqual(session.screen.showingAlternateScreen(), !onMainScreen)
+    }
+
+    private func restore() {
+        iTermGlobalSearchResult.restoreAlternateScreens(withAnnouncement: true, state: state)
+    }
+
+    // A session that is running a full-screen program shows the alternate screen.
+    func testRestoreAfterRevealingResultsOnBothScreensShowsTheOriginalScreen() throws {
+        try withFindableSessions { first, _ in
+            for originallyAlternate in [true, false] {
+                for numberOfReveals in 1...5 {
+                    first.setShowAlternateScreen(originallyAlternate, announce: false)
+                    for i in 0..<numberOfReveals {
+                        // The first result is on the screen that is not showing.
+                        revealResult(in: first, onMainScreen: originallyAlternate == i.isMultiple(of: 2))
+                    }
+                    restore()
+                    XCTAssertEqual(first.screen.showingAlternateScreen(), originallyAlternate,
+                                   "\(numberOfReveals) reveals, originally alternate: \(originallyAlternate)")
+                }
+            }
+        }
+    }
+
+    // Revealing the second result goes back to the original screen, so there is nothing left to
+    // undo. When the full-screen program then exits, the session must stay on the main screen.
+    func testRestoreKeepsTheMainScreenOfAProgramThatExitedAfterItsScreenWasShownAgain() throws {
+        try withFindableSessions { first, _ in
+            first.setShowAlternateScreen(true, announce: false)
+            revealResult(in: first, onMainScreen: true)
+            revealResult(in: first, onMainScreen: false)
+            first.setShowAlternateScreen(false, announce: false)
+            restore()
+            XCTAssertFalse(first.screen.showingAlternateScreen())
+        }
+    }
+
+    // The user can go back to the original screen with the menu instead of by revealing a result.
+    func testRestoreShowsTheOriginalScreenAfterTheUserSwitchedBackToItBetweenReveals() throws {
+        try withFindableSessions { first, _ in
+            first.setShowAlternateScreen(true, announce: false)
+            revealResult(in: first, onMainScreen: true)
+            first.setShowAlternateScreen(true, announce: false)
+            revealResult(in: first, onMainScreen: true)
+            restore()
+            XCTAssertTrue(first.screen.showingAlternateScreen())
+        }
+    }
+
+    func testRevealingResultsOnBothScreensOfOneSessionLeavesTheOtherToBeRestored() throws {
+        try withFindableSessions { first, second in
+            for session in [first, second] {
+                session.setShowAlternateScreen(true, announce: false)
+                revealResult(in: session, onMainScreen: true)
+            }
+            revealResult(in: first, onMainScreen: false)
+            restore()
+            XCTAssertTrue(first.screen.showingAlternateScreen())
+            XCTAssertTrue(second.screen.showingAlternateScreen())
         }
     }
 

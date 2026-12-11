@@ -27,8 +27,9 @@ protocol iTermGlobalSearchResultProtocol: NSObjectProtocol {
 // A match in the text of a terminal session, or in a porthole.
 @objc(iTermGlobalSearchResult)
 class iTermGlobalSearchResult: NSObject, iTermGlobalSearchResultProtocol {
-    // In the state dictionary, this key holds a mutable dictionary that maps the GUID of each
-    // session whose screen was switched to whether it was showing the alternate screen before.
+    // In the state dictionary, this key holds a mutable dictionary with an entry for each session
+    // that is to be switched back. The key is the session's GUID. The value is true if the session
+    // is to go back to the alternate screen and false if it is to go back to the main screen.
     private static let stateKey = "session guids with changed screens"
 
     @objc weak var session: PTYSession?
@@ -90,7 +91,16 @@ class iTermGlobalSearchResult: NSObject, iTermGlobalSearchResultProtocol {
         }
         let sessionGuidsWithChangedScreens = state[Self.stateKey] as? NSMutableDictionary ?? NSMutableDictionary()
         state[Self.stateKey] = sessionGuidsWithChangedScreens
-        sessionGuidsWithChangedScreens[session.guid] = session.screen.showingAlternateScreen()
+        let recordedScreen = sessionGuidsWithChangedScreens[session.guid] as? NSNumber
+        if recordedScreen?.boolValue == shouldShowAlternateScreen {
+            // Revealing this result returns the session to the screen it was showing before the
+            // first result was revealed, so closing the window has nothing to undo. If the record
+            // were kept and a full-screen program then exited, closing the window would wrongly
+            // switch the session to the alternate screen.
+            sessionGuidsWithChangedScreens.removeObject(forKey: session.guid)
+        } else {
+            sessionGuidsWithChangedScreens[session.guid] = session.screen.showingAlternateScreen()
+        }
         session.setShowAlternateScreen(shouldShowAlternateScreen, announce: true)
     }
 }
