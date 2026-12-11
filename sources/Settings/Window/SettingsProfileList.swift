@@ -518,6 +518,11 @@ final class SettingsProfileListViewController: NSViewController, ProfileListView
     func profileTableTagsVisibilityDidChange(_ profileListView: ProfileListView!) {
         updateTagsToggle()
     }
+
+    // Implementing this is what has Return in the filter field choose a lone match. Like the
+    // classic window, choosing it is all that happens; a double click does nothing more.
+    func profileTableRowSelected(_ profileTable: Any!) {
+    }
 }
 
 /// What the sidebar and search need to know about the profile chosen: its type, for places that

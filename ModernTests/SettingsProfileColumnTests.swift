@@ -194,6 +194,26 @@ final class SettingsProfileColumnTests: XCTestCase {
         XCTAssertEqual(area.frame.width, narrow, accuracy: 1)
     }
 
+    /// Return in the filter field chooses the one profile it matches, as in the classic window.
+    func testReturnInTheFilterChoosesALoneMatch() throws {
+        let model = makeModel()
+        model.addBookmark([KEY_GUID: "other", KEY_NAME: "Zanzibar"])
+        let controller = makeController(model)
+        let list = controller.content.profileList
+        let listView = try XCTUnwrap(list.listView)
+        listView.reloadData()
+        let field = try XCTUnwrap(list.searchField)
+        field.stringValue = "Zanzibar"
+        listView.controlTextDidChange(Notification(name: NSControl.textDidChangeNotification, object: field))
+        XCTAssertEqual(listView.numberOfRows, 1)
+        listView.deselectAll()
+        XCTAssertNil(listView.selectedGuid)
+        let handled = listView.control(field, textView: NSTextView(),
+                                       doCommandBy: #selector(NSResponder.insertNewline(_:)))
+        XCTAssertTrue(handled)
+        XCTAssertEqual(listView.selectedGuid, "other")
+    }
+
     /// Choosing another profile of the same type leaves the sidebar alone (rebuilding it would
     /// collapse it and slide it all back in).
     func testChoosingAProfileOfTheSameTypeDoesntRebuildTheSidebar() throws {
