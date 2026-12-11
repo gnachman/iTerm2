@@ -215,7 +215,9 @@ the dated record with reasons; this section states the rules that follow.
   Objective-C runtime API, macros, and xib files ([hidden-callers.md](hidden-callers.md)).
 - Where tests cannot reach the changed code, runtime behavior is verified by
   the lightest check that does: a temporary change to the app, or hands-on QA
-  on a test VM for the most complex cases ([lifecycle.md §1](lifecycle.md)).
+  on VM2 when the orchestrator has a genuine concern that the tests do not
+  cover what the user would see ([lifecycle.md §1](lifecycle.md); the owner,
+  2026-12-10).
 
 **Warnings and builds**
 
@@ -359,15 +361,24 @@ The gate runs on every commit:
    trivial path (the owner, 2026-11-24: “Bring it back for light and
    full”). Whole suites serialize through the lock, so each such commit
    waits its turn.
-4. For `annotate`, `arc` and `port` commits on the light and full paths,
-   the targeted tests also pass under the nullability and integer sanitizers ([phase0.md §4](phase0.md)).
+4. No sanitizer runs per commit, not even over the unit's targeted
+   tests: the nullability and integer verdicts come once, from the
+   closing checks' combined run over all the session's units, and a
+   unit's tests are run in that mode only to attribute a report that run
+   found outside the baseline ([lifecycle.md §5](lifecycle.md); the
+   owner, 2026-12-10, decisions.md). The gate's build, targeted tests and
+   whole suite each run in the build queue, as authors' builds do
+   ([orchestration.md §3](orchestration.md), "Heavy jobs and the
+   machine").
 5. A commit that adds or changes a dossier passes
    `tools/swift_migration/dossier_cap.py` ([lifecycle.md §4](lifecycle.md)).
 6. New files are `git add`ed; renames use `git mv`. A port's project-file
    change is made with `tools/swift_migration/pbxproj_swap.py`
    ([lifecycle.md §3](lifecycle.md)), never `tools/add_file_to_xcodeproj.rb`.
 
-No unit runs a sanitizer suite, the `x86_64` build or the lints. They,
+No unit runs a sanitizer (a suite or its own tests), the `x86_64` build
+or the lints, and authors run only a plain build and the unit's plain
+tests ([orchestration.md §4](orchestration.md)). They,
 with the plain whole suite once more over everything, are the closing
 checks, run once at the end of each session over everything that landed
 ([lifecycle.md §5](lifecycle.md)), and nothing is pushed before they pass

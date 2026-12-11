@@ -305,10 +305,12 @@ object and its class.
 nib-loading test, and a runtime check chosen by the rule in [lifecycle.md §1](lifecycle.md)
 ("Verifying runtime behavior"). Automated tests do not exercise the responder
 chain with real focus, so units with First Responder actions, or with many
-outlets and actions, get hands-on QA on a test VM. For a unit with a few
-outlets and no First Responder actions, a nib-loading test, or a temporary
-change that opens the affected window and exercises its actions, may be
-enough.
+outlets and actions, are where a genuine concern about the tests' coverage
+is most likely; the orchestrator still decides from the test coverage
+whether to check such a unit by hand on VM2 ([orchestration.md §3](orchestration.md),
+step 8). For a unit with a few outlets and no First Responder actions, a
+nib-loading test, or a temporary change that opens the affected window
+and exercises its actions, is usually enough.
 
 ## 5. Handling by mechanism
 

@@ -2173,3 +2173,42 @@ Fixed on 2026-12-09 (same unit): test code. A paused executor with no permits st
 - **Possible fix:** an option that names the expected removals and fails on
   any other difference.
 - **Found:** by the reviewer of the night of 2026-12-10.
+
+## The build queue is not fair, noted 2026-12-10
+
+- **Where:** `tools/swift_migration/build_queue.py` (`acquire`).
+- **What:** two limits, both accepted for now. First, the queue is not
+  first come, first served: a waiting job tries the lock every 15 seconds,
+  while a new caller tries at once, so the gate's next command, started as
+  soon as its last one ends, usually gets the lock ahead of waiting
+  authors, and one waiting job can lose to others again and again. With at
+  most three authors and the gate this is not expected to starve anyone
+  for long, but nothing bounds it. Second, the suite scripts
+  (`whole_suite.sh`, `sanitizer_tests.sh`, `fast_tests.sh` and
+  `coverage_tests.sh`) hold the queue while they wait for the machine-wide
+  whole-suite lock, so while the session's baseline (which runs outside
+  the queue) or another checkout's whole suite holds that lock, every
+  author's build in the checkout waits too. Taking the whole-suite lock
+  before the queue would remove the wait but allows a deadlock (one run
+  holding the whole-suite lock and waiting for the queue, another holding
+  the queue and waiting for the whole-suite lock), so the order stays.
+- **Meanwhile:** nothing changes. The baseline's result is needed before
+  the first light or full commit's whole suite is judged
+  ([orchestration.md §1](orchestration.md), step 4), so the first gate
+  waits for it in any case.
+- **Possible fix:** a ticket counter in a file beside the lock, taken
+  under the same flock, would make the queue first come, first served.
+- **Found:** by the reviewer of the change that added the queue, 2026-12-10.
+
+## Build queue jobs that never recorded a status are kept forever, noted 2026-12-10
+
+- **Where:** `tools/swift_migration/build_queue.py`, `remove_old_jobs`.
+- **What:** a job directory older than two days is removed only when it
+  holds a `status` file. A job whose runner was killed by SIGKILL or by
+  the night's hard-limit sweep has none, so its directory and log (a
+  whole suite's log is several megabytes) stay in `build-queue-jobs/`
+  until someone deletes them.
+- **Possible fix:** also remove an old job whose runner is no longer
+  alive (`job_alive`).
+- **Found:** by the third reviewer of the change that added the queue,
+  2026-12-10.

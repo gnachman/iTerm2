@@ -102,14 +102,21 @@ actually reaches it:
    a debug menu item or launch argument that calls the ported method, or a
    beta assertion forced to run, in a build that is never committed. The
    dossier records what was changed, what was run, and what was observed.
-3. **Hands-on QA on a test VM**, following `docs/vm-qa.md`, for the most
-   complex cases: units with First Responder actions, units with many xib
-   outlets or actions, window and tab lifecycle, drag and drop, and anything
-   where focus, timing, or the interplay of several windows matters. The VM
-   is vm1, which is assigned to the migration and is used without asking
-   which VM to use; it is not left running, so the orchestrator asks the
-   owner to start it ([workflow.md §3](workflow.md)). The dossier records
-   the actions taken, with screenshots.
+3. **Hands-on QA on a test VM**, following `docs/vm-qa.md`, only when the
+   orchestrator has a genuine concern that the tests do not cover what the
+   user would see ([orchestration.md §3](orchestration.md), step 8). Such
+   a concern is most likely for units with First Responder actions, units
+   with many xib outlets or actions, window and tab lifecycle, drag and
+   drop, and anything where focus, timing, or the interplay of several
+   windows matters, but those cases do not require it: the orchestrator
+   decides from the test coverage. The VM is VM2, which is permanently
+   assigned to the migration (the owner, 2026-12-10; it was vm1 before)
+   and is used without asking which VM to use; by day, if it is not
+   running, the orchestrator asks the owner to start it
+   ([workflow.md §3](workflow.md)); a night reaches it through
+   `tools/vm/qa.sh` with VM2's own key, and when VM2 is not running does
+   as orchestration.md §3, step 8 says. The dossier records the actions
+   taken, with screenshots.
 
 Agents do not drive the owner's computer. The plan for this check is part of
 the dossier and is reviewed with it.
@@ -229,7 +236,8 @@ Tried first on the second pilot unit, `iTermColorSuggester` ("(pilot 2)"
 below). **Further units may start** (the owner, 2026-11-22: decisions.md);
 nights work under the ordinary usage rule ([workflow.md §4](workflow.md)).
 The trivial path's 50-line limit and what always forces the full path,
-the dossier caps (§4), the closing reserve of 75 minutes (§5), batches
+the dossier caps (§4), the closing reserve (§5; 75 minutes then, 120
+since 2026-12-10), batches
 smallest first with no limit but the clock, and the Apple event
 comparison by day for sdef-named units were chosen by the migration and
 confirmed by the owner on 2026-11-24 (“keep them as is”).
@@ -436,10 +444,10 @@ qualified on a stale database can cost a session.
   (for example `NSString *` to `String?`), with any difference declared in
   the commit message (traps.md).
 - One fresh reviewer, for the tests and the port together.
-- A build with no new warning, the plain whole suite on the unit's commit
-  ([README.md §5](README.md), step 3), and the unit's targeted tests also
-  pass under the nullability and integer sanitizers ([phase0.md §4](phase0.md);
-  [README.md §5](README.md), step 4).
+- A build with no new warning and the plain whole suite on the unit's
+  commit ([README.md §5](README.md), step 3). No sanitizer runs for the
+  unit: its nullability and integer verdicts come from the closing
+  checks' combined run (§5; [README.md §5](README.md), step 4).
 
 **What it drops or defers.**
 
@@ -507,8 +515,9 @@ over everything that landed, and that light and full units' commits also
 pass the plain whole suite ([README.md §5](README.md), step 3; “Bring it
 back for light and full”); it runs here once more over everything,
 covering the trivial units. The orchestrator runs them in the full-suite lane on `HEAD`, in this order, one at a time, each
-under the whole-suite lock with its stall watchdog, waiting on each only
-with `suite_guard.py wait` ([orchestration.md §3](orchestration.md),
+in the build queue and under the whole-suite lock with its stall
+watchdog, each started with `build_queue.py start` and waited on only
+with `build_queue.py wait` in the foreground ([orchestration.md §3](orchestration.md),
 "Heavy jobs and the machine"). Measured durations are in brackets.
 
 Until 2026-11-26 the plain whole suite, the nullability suite and the
@@ -529,7 +538,21 @@ run, and said “Yes, please do”.
    failing on a nullability report outside the nullability baseline
    ([nullability.md §7](nullability.md); owner-queue.md Q26); and integer,
    collected and informational ([integer-findings.md](integer-findings.md)).
-   The script's header gives the exit statuses. A test that fails in it is
+   The script's header gives the exit statuses. These are the session's
+   only nullability and integer verdicts, since no unit runs a sanitizer
+   (the owner, 2026-12-10). When the nullability verdict names a report
+   outside the baseline, it is attributed to a unit by a targeted run in
+   the same mode, `sanitizer_tests.sh combined TEST ...`, of the tests of
+   each of the session's units whose files appear in the report's stack
+   or whose tests it names, one unit at a time; the targeted run reuses
+   the build the combined run just made, where a single sanitizer's build
+   would be out of date. An integer report that matters is attributed the
+   same way. It is then fixed or reverted as “A failure” below says. When
+   no unit's tests reproduce it (a report from the host's launch or from
+   another thread names no test, [nullability.md §7](nullability.md)),
+   the session's units stay *landed, closing checks pending*, the report
+   and [owner-queue.md](owner-queue.md) say so with the report, and
+   nothing is added to a baseline. A test that fails in it is
    run again alone in the plain suite (`tools/run_tests.expect CLASS`) and
    under each single sanitizer (`sanitizer_tests.sh nullability CLASS`,
    `integer CLASS`), since instrumentation changes code generation (on
@@ -541,7 +564,10 @@ run, and said “Yes, please do”.
    integer reports at 13 locations].
 2. `sanitizer_tests.sh thread`, serially, never `--parallel`
    ([thread-baseline.md](thread-baseline.md)) [17 min on 2026-11-24, plus
-   its build].
+   its build]. A report outside the thread baseline is attributed as in
+   item 1, with `sanitizer_tests.sh thread TEST ...`, which reuses the
+   thread build just made, and the same rule holds when nothing
+   reproduces it.
 3. The `x86_64` build, with no warnings ([README.md §5](README.md)) [1 to
    8 min].
 4. The code database and the lints: `tools/swift_migration/codedb/refresh.sh`
@@ -563,10 +589,13 @@ to date as [README.md §7](README.md), “Bugs in the app”, says (each file
 whose named source changed since its “Checked against the tree” date is
 read against the code again, then updated or deleted).
 
-In all, about 50 to 60 minutes: the combined run 9 to 13, the thread run
-about 20 plus its build, the `x86_64` build 1 to 8, the lints and the
-database about 10 to 15. The reserve the nightly script keeps for them is
-unchanged (`nightly_start.sh`, `CLOSING_RESERVE`).
+In all, about 80 to 90 minutes before any fix: on the night of
+2026-12-09, under load, the combined run took 19, the thread run 34, the
+`x86_64` build 2 and the database refresh 22, 77 in all before the lints.
+The nightly script keeps 120 minutes for them (`nightly_start.sh`,
+`CLOSING_RESERVE`; 75 until 2026-12-10, decisions.md): the checks, the
+lints, one sanitizer run to attribute a report, and the time to read the
+results and write the report.
 
 A fix commit after a failed check re-runs that check and every check after
 it in this order. If the closing checks' start time has already passed when
@@ -579,7 +608,12 @@ subject, the warning's or the finding's file, against the files of the
 session's commits (`git log --grep 'Swift-Port:'`). It is fixed by a new
 commit of that unit through the loop and the gate, or the unit's commits
 are undone with `git revert`; never a reset or a rewrite of history. A
-failure that the session's baseline run also showed (orchestration.md §1,
+sanitizer report attributed to a unit is such a failure, fixed by a new
+author and a fresh reviewer. A failure that cannot be fixed or reverted
+and checked again before the clean stop leaves the unit *landed, closing
+checks pending*, with the failed check named in `claims.md` and the
+report, and the next session fixes or reverts it before it starts any
+unit. A failure that the session's baseline run also showed (orchestration.md §1,
 step 4) is not the session's: it goes to `bugs.md`.
 
 **Until they pass, the units are pending.** Between a port's commit and the
@@ -589,7 +623,11 @@ session is *landed, closing checks pending* in `claims.md` and in the report unt
 does not end, and the owner is not told a unit is done, before the closing
 checks ran. A session that cannot run them all (the clean stop, usage)
 leaves its units pending, says which checks did not run, and the next
-session runs the closing checks before it starts any unit.
+session runs the closing checks before it starts any unit. A day session
+that lands a unit runs at least the combined run over its units before it
+ends, unless the owner says otherwise, so that the day's nullability
+and integer verdicts are known the same day; a check it could not run is
+named in its report, and its units stay pending.
 
 **The report** records each check with its result, duration and run
 directory, the units it covered, each failure with its fix or revert, and

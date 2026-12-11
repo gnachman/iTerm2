@@ -559,6 +559,13 @@ class NightlyStartTest(NightlyBase):
                      'Bash(sudo *)', 'Bash(open *)', 'Bash(it2 *)',
                      'Bash(*/it2 *)', 'Bash(tmux *)', 'Bash(*/tmux *)',
                      'Bash(*gitlab-issue-*)',
+                     # ssh and scp stay denied as commands; VM2 is reached
+                     # only through tools/vm/qa.sh and its own key.
+                     'Bash(ssh *)', 'Bash(scp *)',
+                     # ssh and scp by an absolute path, any command naming
+                     # VM2's key, and reading ~/.ssh with the Read tool.
+                     'Bash(*/ssh *)', 'Bash(*/scp *)',
+                     'Bash(*iterm2_vm2_qa*)', 'Read(~/.ssh/**)',
                      # A remote with an explicit pushurl, and send-pack or
                      # receive-pack by any route.
                      'Bash(git remote *)', 'Bash(git * remote *)',
@@ -696,27 +703,45 @@ class NightlyStartTest(NightlyBase):
     def test_scheduled_midnight_start_times(self):
         # The launchd agent starts the night at 00:00. The eight hour limit
         # comes first: hard limit 08:00, stop sequence 07:53:29, clean stop
-        # 07:15, closing checks 06:00 (75 minutes before the clean stop).
+        # 07:15, closing checks 05:15 (120 minutes before the clean stop,
+        # since 2026-12-10).
         proc = self.run_script(now='2026-11-19T00:00')
         self.assertEqual(proc.returncode, 0, proc.stdout)
         self.assertIn('clean stop by 2026-11-19 07:15:00 PST; the stop '
                       'sequence starts at 2026-11-19 07:53:29 PST; hard limit '
                       '2026-11-19 08:00:00 PST', proc.stdout)
-        self.assertIn('closing checks by 2026-11-19 06:00:00 PST', proc.stdout)
+        self.assertIn('closing checks by 2026-11-19 05:15:00 PST', proc.stdout)
 
     def test_closing_checks_start_time_is_in_the_prompt(self):
-        # The closing checks (lifecycle.md section 5) need about an hour;
-        # the reserve is 75 minutes before the clean stop at 08:15, so 07:00.
+        # The closing checks (lifecycle.md section 5) took 77 minutes before
+        # the lints on 2026-12-09; the reserve is 120 minutes before the
+        # clean stop at 08:15, so 06:15.
         proc = self.run_script()
         self.assertEqual(proc.returncode, 0, proc.stdout)
         prompt = self.session_args()[-1]
         self.assertIn('Start the closing checks (docs/swift-migration/lifecycle.md section 5) by 2026-11-19 '
-                      '07:00:00 PST', prompt)
+                      '06:15:00 PST', prompt)
         self.assertIn('start no new unit after that', prompt)
         self.assertIn('trivial', prompt)
-        self.assertIn('closing checks by 2026-11-19 07:00:00 PST', proc.stdout)
+        self.assertIn('closing checks by 2026-11-19 06:15:00 PST', proc.stdout)
         self.assertIn('osascript stays denied tonight', prompt)
         self.assertIn('"AppleScript comparison owed"', prompt)
+
+    def test_prompt_allows_vm2_only_through_qa_sh_and_never_the_key_directly(self):
+        # The owner, 2026-12-10: VM2 at night through qa.sh and its own key
+        # only, on genuine concern, and no other host. The key is never
+        # read, printed, copied, moved or passed to a command by the
+        # session, and a qa.sh that cannot reach VM2 goes in the report.
+        proc = self.run_script()
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        prompt = self.session_args()[-1]
+        self.assertIn('VM2 may be reached only through tools/vm/qa.sh --host vm2, which uses VM2\'s own key, '
+                      'and only on genuine concern', prompt)
+        self.assertIn('never reach any other host', prompt)
+        self.assertIn('Never read, print, copy or move ~/.ssh/iterm2_vm2_qa and never pass it to a '
+                      'command yourself: only qa.sh and tools/run_tests_vm.sh use it; if qa.sh cannot '
+                      'reach VM2, record that in the night\'s report instead of looking for another '
+                      'route.', prompt)
 
     def test_prompt_states_the_per_commit_whole_suite_and_parallel_authoring(self):
         # The owner, 2026-11-24: the per-commit whole suite, "Bring it back
@@ -730,6 +755,34 @@ class NightlyStartTest(NightlyBase):
         self.assertIn('the trivial path runs none', prompt)
         self.assertIn('whole suites serialize through the whole-suite lock', prompt)
         self.assertIn('at most three at once', prompt)
+
+    def test_prompt_states_the_build_queue_and_no_sanitizer_per_unit(self):
+        # The owner, 2026-12-10: authors run only a plain build and the
+        # unit's plain tests; the gate runs no sanitizer, whose verdicts
+        # come from the closing checks; builds and test runs go through a
+        # one-at-a-time queue, waited for in the foreground.
+        proc = self.run_script()
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        prompt = self.session_args()[-1]
+        self.assertIn('runs in the build queue, tools/swift_migration/build_queue.py, one at a time', prompt)
+        self.assertIn("the gate's build, targeted tests and whole suite each take it", prompt)
+        self.assertIn('tools/swift_migration/build_queue.py start -- COMMAND, which returns at once', prompt)
+        self.assertIn('tools/swift_migration/build_queue.py wait JOB with a Bash timeout of 600000 ms', prompt)
+        self.assertIn("returns the command's own exit status", prompt)
+        self.assertIn('exits 86 saying the job is still running after 540 seconds', prompt)
+        self.assertIn('runtime_snapshot.sh take the queue themselves', prompt)
+        self.assertNotIn('420', prompt)
+        self.assertIn('run only a plain build (tools/build.sh) and the unit\'s plain tests', prompt)
+        self.assertIn('never -nullability or another sanitizer', prompt)
+        self.assertIn('never ending its turn to wait for a notification', prompt)
+        self.assertIn('rerunning only what the edit touches', prompt)
+        self.assertIn('No unit runs a sanitizer, neither a suite nor its own targeted tests', prompt)
+        self.assertIn("They give the night's only sanitizer verdicts", prompt)
+        self.assertIn('the unit stays landed, closing checks pending, with the failed check named', prompt)
+        self.assertIn('a targeted run of the suspected units\' tests in the same mode', prompt)
+        self.assertIn('a report that no unit\'s tests reproduce leaves the night\'s units landed', prompt)
+        self.assertIn('nothing is added to a baseline', prompt)
+        self.assertNotIn('at most one author builds', prompt)
 
     def test_prompt_launches_three_units_and_qualifies_from_a_database_behind_by_ports(self):
         # The owner, 2026-12-09, approving the orchestrator's three changes
@@ -800,7 +853,8 @@ class NightlyStartTest(NightlyBase):
         self.assertIn('change no file the build or the classification reads in that checkout', prompt)
         self.assertIn('the x86_64 build, then tools/swift_migration/codedb/refresh.sh', prompt)
         self.assertNotIn('classify after the database update', prompt)
-        self.assertIn('at most one author builds', prompt)
+        self.assertIn("every author's build runs in it, one at a time", prompt)
+        self.assertIn('the baseline (whole_suite.sh --no-build-queue) run outside the build queue', prompt)
         self.assertIn('a unit for which it prints reserved (docs/swift-migration/reserved.md) is not ported at all', prompt)
 
     def test_prompt_puts_bugs_first_and_keeps_the_bug_folder_current(self):
@@ -832,7 +886,14 @@ class NightlyStartTest(NightlyBase):
         self.assertIn('Never wait on a background job without a bound.', prompt)
         self.assertIn('python3 tools/swift_migration/suite_guard.py wait --pid PID --seconds 540', prompt)
         self.assertIn('Bash timeout of 600000 ms', prompt)
-        self.assertIn('do not end your turn to wait', prompt)
+        self.assertIn('Do not end your turn to wait', prompt)
+        # The pid wait is only for the two jobs outside the build queue;
+        # every other build and test run is waited on with build_queue.py.
+        self.assertIn('Start each of these scripts, like every build and test run, with build_queue.py start',
+                      prompt)
+        self.assertIn('Only the two jobs that run outside the build queue, the starting baseline '
+                      '(whole_suite.sh --no-build-queue) and the starting database refresh', prompt)
+        self.assertNotIn('when you run it in the background, wait for it only with', prompt)
         self.assertIn('whole_suite.sh', prompt)
         self.assertIn('Never run sanitizer_tests.sh thread with --parallel', prompt)
         self.assertIn('whole_suite.sh cannot pass the allowance', prompt)

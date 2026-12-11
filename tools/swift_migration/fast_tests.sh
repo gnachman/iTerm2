@@ -76,7 +76,8 @@
 #               (default: the larger allowance plus 300, so 360; 300 with
 #               the allowance off; 0 turns the watchdog off). See below.
 #   --no-wait   When another whole-suite run holds the whole-suite lock,
-#               fail at once (status 75), naming it, instead of waiting.
+#               fail at once (status 75), naming it, instead of waiting
+#               (after taking the build queue, which it waits for).
 #   -h, --help  Print this text.
 #
 # The whole-suite lock: every run of the fast tier is a whole-suite run (the
@@ -103,7 +104,8 @@
 #
 # The script prints its pid first, so that a caller that runs it in the
 # background can wait for it with a bound (suite_guard.py wait --pid PID
-# --seconds N).
+# --seconds N). An agent starts it with build_queue.py start and waits with
+# build_queue.py wait instead (orchestration.md section 3).
 #
 # The budget: at the end the script prints the whole command's wall time,
 # build included and time spent waiting for the whole-suite lock left out
@@ -129,6 +131,10 @@
 # usage error.
 
 set -uo pipefail
+
+# Hold the checkout's build queue for the whole run (build_queue_take.sh).
+source "$(cd "$(dirname "$0")" && pwd)/build_queue_take.sh"
+build_queue_take "$0" "$@"
 
 COMMAND_START=$(date +%s)
 HERE="$(cd "$(dirname "$0")" && pwd)"

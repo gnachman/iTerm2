@@ -145,9 +145,10 @@ Do these every time a session begins, before anything else.
    database and the run-time method list. Units landed, closing checks
    pending, get their closing checks first.
 
-   Reviewers of trivial units read the author's lane meanwhile. With
-   items 1 and 5 running, at most one author builds until one of them
-   ends (three builds at once). Everything named here lives inside the
+   Reviewers of trivial units read the author's lane meanwhile. Items 1
+   and 5 do not go through the build queue (section 3, "Heavy jobs and
+   the machine"), and authors' builds do, one at a time, so at most three
+   builds run at once while they run. Everything named here lives inside the
    clone and is ignored by git: the code database and its inputs in
    `<clone>/tmp/codedb/` (the compile command fragments in
    `cdb-fragments/`, `compile_commands.jsonl`, the database
@@ -209,9 +210,10 @@ Do these every time a session begins, before anything else.
       from the tree; nothing is stored.
    5. **The whole-suite baseline**, if the new commits touched `sources/`
       or `ModernTests/` (`git diff --stat <base>..<new> -- sources
-      ModernTests`): run `tools/swift_migration/whole_suite.sh` (which
-      runs `tools/run_tests.expect -parallel` under the whole-suite lock,
-      section 3) in the full-suite lane (`lane_clone.py acquire --full-suite`) on the new
+      ModernTests`): run `tools/swift_migration/whole_suite.sh
+      --no-build-queue` (which runs `tools/run_tests.expect -parallel`
+      under the whole-suite lock, section 3, outside the build queue) in
+      the full-suite lane (`lane_clone.py acquire --full-suite`) on the new
       `HEAD`, so that a failure that arrived with the new code is recorded
       as such and not blamed on the night's first unit. It runs in the
       background; its result is needed only before the session's first
@@ -330,9 +332,37 @@ produces a commit goes through this sequence.
    ([workflow.md §2](workflow.md)) and return to section 2.
 8. **When a review has no blocking findings**, run the gate
    ([README.md §5](README.md)). You run it, not a subagent,
-   in the full-suite lane ("Build lanes" below).
+   in the full-suite lane ("Build lanes" below), each of its commands
+   (the build, the targeted tests, `whole_suite.sh`) in the build queue
+   ("Heavy jobs and the machine" below), and with no sanitizer.
    If the gate fails, the failure goes back to the author as a finding and
    the loop continues.
+   For a change the user can see (a view, a window, drawing, layout,
+   keyboard or mouse handling), decide before the commit whether the tests
+   cover what the user would see. Usually they do, and no more is needed.
+   Only when there is genuine concern that they do not (behavior that only
+   a real window shows and no test drives, and a plausible way for the
+   change to break it), check it by hand on VM2, which the owner has
+   permanently assigned to the migration (2026-12-10), following
+   `docs/vm-qa.md` but without asking which VM. Hands-on QA is slow and
+   costs many tokens, so it is the exception. Use no other VM without
+   asking, and never the owner's Mac. A failure found there goes back to
+   the author as a finding. One unit at a time uses the VM. A night
+   session has no ssh agent and may not run `ssh` or `scp` itself; it
+   reaches VM2 only through `tools/vm/qa.sh --host vm2`, which uses VM2's
+   own key, `~/.ssh/iterm2_vm2_qa` (no passphrase; authorized on VM2
+   only, so it opens no other host; `tools/vm/vm2_key.sh`; the owner,
+   2026-12-10). Never read, print, copy or move that key and never pass
+   it to a command yourself: only `qa.sh` and `tools/run_tests_vm.sh`
+   use it, and the night's deny rules refuse any command that names it.
+   If `qa.sh` cannot reach VM2, treat it like a VM that is not running
+   (by day ask the owner, at night record it in the night's report), and
+   never work around it by another route. When VM2 is not running or
+   does not answer, the night cannot ask the owner to start it: it
+   records in the night's report that the change wanted a hands-on check
+   and why, and goes on with the unit; it parks the unit
+   ([workflow.md §2](workflow.md)) only when the concern is serious
+   enough that landing it unchecked would be wrong.
 9. **Commit** (section 6).
 10. **At the close of a unit**, do the closing updates in
     [lifecycle.md §1](lifecycle.md), step 8, and mark the unit *landed,
@@ -407,8 +437,8 @@ heavy job is a whole-suite run, any suite run under a sanitizer, a full or
 - *One whole suite at a time, by day and by night* (the orchestrator's
   decision of 2026-11-24, recorded in decisions.md and open to the
   owner). At most one whole-suite run, plain or under a sanitizer or coverage, at
-  a time across you and every agent you started. Builds and targeted test
-  classes may overlap at night, but not by day. The tools enforce the
+  a time across you and every agent you started. Builds and targeted
+  test runs go through the build queue, below, by day and by night. The tools enforce the
   whole-suite part: `sanitizer_tests.sh`, `fast_tests.sh`,
   `coverage_tests.sh` and `test_load_profile.py run` with no test names,
   and `tools/swift_migration/whole_suite.sh` (the plain whole suite,
@@ -436,12 +466,51 @@ heavy job is a whole-suite run, any suite run under a sanitizer, a full or
   the cause (the hangs were per host, and memory pressure was normal);
   one suite at a time bounds the memory in use and makes a failure
   attributable to one run.
+- *The build queue: one build or test run at a time per checkout, by day
+  and by night* (the owner, 2026-12-10; decisions.md). Every build and
+  test run that an author, a reviewer or you start in your checkout or its
+  lanes goes through `tools/swift_migration/build_queue.py` (its header is
+  the manual): one lock in your checkout's lanes directory, so the nightly
+  clone's queue and the owner's checkout's do not block each other. On the
+  night of 2026-12-09 three authors' builds and the gate ran together,
+  with load averages of 88 to 177. A build or test is always run as two
+  foreground commands: `build_queue.py start -- COMMAND`, which returns at
+  once with a job id, then `build_queue.py wait JOB` with a Bash timeout
+  of 600000 ms, which returns the command's own exit status with the
+  last 40 lines of its log when it has ended, or exit 86 and a line saying
+  it is still running (and whether it still waits for the queue) after
+  540 seconds; then the same wait is run again. `build_queue.py stop JOB`
+  ends a job, queued or running, and its whole process group, after
+  giving the command 120 seconds to clean up. No turn ends to wait for a
+  notification, since the Bash tool moves a command still running after
+  600 seconds to the background and a waiting agent may never see its
+  notification. `whole_suite.sh`, `sanitizer_tests.sh`, `fast_tests.sh`,
+  `coverage_tests.sh` and `runtime_snapshot.sh` take the queue
+  themselves for their whole run, so they hold it however they are
+  started; `tools/build.sh`, `tools/run_tests.expect`, the `x86_64`
+  build and the closing checks' `refresh.sh` do not, and are started
+  through `build_queue.py start`. The gate's commands take the queue one
+  at a time, so an author's build can run between the gate's build and
+  its whole suite but never beside either. The closing checks take it as
+  well. The queue is always taken before the machine-wide whole-suite
+  lock, never while holding it. The starting database refresh and the
+  baseline of section 1, step 4 run outside the queue (the baseline as
+  `whole_suite.sh --no-build-queue`), since they would hold every author
+  back for their whole run. The queue is not fair, and a whole suite that
+  holds it while waiting for the whole-suite lock (behind the baseline,
+  or another checkout's suite) holds the authors back meanwhile (bugs.md,
+  “The build queue is not fair”).
 - *Every suite run has a bound.* Each test gets XCTest's time allowance,
   and each suite script has a stall watchdog behind it, described below.
   `whole_suite.sh` is the exception for the allowance: it has
   `run_tests.expect`'s own watchdog (300 seconds with no output), which
   it reports as exit 124 when the stall report `tmp/test-stall-<time>.txt`
-  appears. Never wait on a background job without a bound: the scripts print
+  appears. Never wait on a background job without a bound. Every build and
+  test run, the suite scripts included, is started with `build_queue.py
+  start` and waited on with `build_queue.py wait` (the build queue,
+  above). Only the two jobs that run outside the queue, the starting
+  baseline (`whole_suite.sh --no-build-queue`) and the starting database
+  refresh, are started in the background directly: the scripts print
   their pid first, and `python3 tools/swift_migration/suite_guard.py wait
   --pid PID --seconds 540`, run in the foreground with a Bash timeout
   above that, returns when the job ends (0) or the bound passes (3).
@@ -592,6 +661,19 @@ Give it:
   printed, and the lane instructions from the header of
   `tools/swift_migration/lane_clone.py`, pasted with `LANE` replaced by
   that path (section 3, "Build lanes").
+- What it runs (the owner, 2026-12-10; decisions.md): only a plain build
+  (`tools/build.sh`) and the unit's plain tests (`tools/run_tests.expect
+  <tests>`, without `-nullability`), plus the mutation runs and snapshots
+  its path calls for, each started with `build_queue.py start --` and
+  waited for with `build_queue.py wait JOB` in the foreground, repeated
+  while it exits 86, never by ending its turn to wait for a notification
+  (section 3, "Heavy jobs and the machine"); a job it must end, a
+  mutation run at its timeout or anything still running when it is about
+  to hand back, it ends with `build_queue.py stop JOB`. It runs
+  no nullability, integer or thread sanitizer: each is a separate build of
+  the app, and the closing checks' combined run gives those verdicts.
+  After a small edit it reruns only what the edit touches (a test edit:
+  the build and that test's class), not every check again.
 - What to return: the change in the working tree, the tests it added, the
   commands it ran with their results, the proposed commit message with its
   trailer, and anything it was unsure about.

@@ -298,7 +298,8 @@
 #                   600 with the allowance off. 0 turns it off.
 #     --no-wait     A whole-suite run whose lock (below) another run holds
 #                   fails at once with status 75, naming the holder, instead
-#                   of waiting for it.
+#                   of waiting for it (after taking the build queue, which
+#                   it waits for).
 #     -h, --help    Print this text.
 #
 #   Environment:
@@ -446,7 +447,8 @@
 #
 # The script prints its pid first, so that a caller that runs it in the
 # background can wait for it with a bound: suite_guard.py wait --pid PID
-# --seconds N.
+# --seconds N. An agent starts it with build_queue.py start and waits with
+# build_queue.py wait instead (orchestration.md section 3).
 #
 # Exit status: 124 when the stall watchdog stopped the run; 75 when
 # --no-wait found the whole-suite lock held; otherwise xcodebuild's, except 1 when xcodebuild succeeded but the run
@@ -467,6 +469,10 @@
 set -uo pipefail
 
 source "$(cd "$(dirname "$0")" && pwd)/sanitizer_common.sh"
+
+# Hold the checkout's build queue for the whole run (build_queue_take.sh).
+source "$(cd "$(dirname "$0")" && pwd)/build_queue_take.sh"
+build_queue_take "$0" "$@"
 
 usage() {
     sed -n '2,/^$/s/^# \{0,1\}//p' "$0"

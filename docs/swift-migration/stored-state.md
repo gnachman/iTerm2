@@ -23,7 +23,7 @@ because people downgrade.
   current version, run the app with `-suite <name>` and drive it with
   AppleScript or the Python API to create the data; do not use
   accessibility APIs on the owner's Mac (`CLAUDE.md`). For older releases,
-  use vm1, the VM assigned to the migration, following `docs/vm-qa.md`;
+  use VM2, the VM assigned to the migration, following `docs/vm-qa.md`;
   downloading old release builds there is allowed. Old releases cannot be
   isolated on the owner's Mac, because `-suite` is a recent addition.
 - **Round-trip tests.** For every type in a unit's stored-state list: decode

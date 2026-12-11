@@ -14,6 +14,16 @@ Ask the developer which VM to use, every time. There are only a few and they dec
 which. Don't pick one yourself, don't fall back to a default, and don't assume a VM from an
 earlier session is still yours. Every `qa.sh` command takes `--host VM` as its first argument.
 
+The Swift migration is the one exception: the developer has assigned it VM2 permanently
+(`docs/swift-migration/orchestration.md` section 3, step 8, and `docs/swift-migration/decisions.md`,
+2026-12-10), and it uses VM2 without asking. Every other VM, and every other task, still needs
+asking.
+
+For `--host vm2`, `qa.sh` (and `tools/run_tests_vm.sh`) use VM2's own key,
+`~/.ssh/iterm2_vm2_qa`, whenever it exists, so they work without an ssh agent; the key opens only
+VM2, and while it exists your agent's keys are not tried for VM2. Other hosts use your usual ssh
+setup.
+
 The VM must already be provisioned for tests (`tools/vm/provision_test_vm.sh`, which only the
 developer runs), and the developer's GUI session must be logged in.
 

@@ -40,6 +40,7 @@ Standing rules, each with its reason:
 - Never write an em dash anywhere, because the owner forbids them.
 - Never run the app, and if a brief explicitly tells you to, never without `-suite`, because an unsuited instance fights the owner's running iTerm2.
 - Run `xcodebuild`, `tools/build.sh` or `tools/run_tests.expect` only if your brief says you hold the build lane, because concurrent builds in one checkout corrupt each other.
+- When you build or test, start it with `cd LANE && tools/swift_migration/build_queue.py start -- COMMAND` and wait for it with `cd LANE && tools/swift_migration/build_queue.py wait JOB` in the foreground (Bash timeout 600000 ms; exit 86 means still running, so run the same wait again), with no sanitizer run, because builds in a checkout's lanes go one at a time and the closing checks give the sanitizer verdicts.
 - Never refresh a code database (no capture, no whole `codedb.py update`, no `qualify_unit.py --classify`), because only the orchestrator's `tools/swift_migration/codedb/refresh.sh` does that. Before you run `qualify_unit.py` or a database query against a checkout's database, run `tools/swift_migration/codedb/refresh.sh --root <that checkout> --status` and wait while it says `running` (exit 75), because answers read during a database refresh describe no tree.
 - Run one heavy process at a time, because parallel heavy jobs exhaust the machine shared with other agents.
 - Stream large data and keep only what you need, never loading a large file or dump whole, because that exhausts memory.

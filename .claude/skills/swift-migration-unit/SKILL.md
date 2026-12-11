@@ -73,7 +73,15 @@ You are the orchestrator. This skill is the order of work; the rules are in
 ## 2. Trivial path (`lifecycle.md` §3, "The trivial path")
 
 Check the budget before each subagent and each gate run, on every path
-(`orchestration.md` §3 step 1; `workflow.md` §4).
+(`orchestration.md` §3 step 1; `workflow.md` §4). On every path, authors
+run only a plain build and the unit's plain tests (no sanitizer, no
+`-nullability`), and after a small edit rerun only what it touches. Every
+build and test, theirs and your gate's (with no sanitizer), is run as
+`tools/swift_migration/build_queue.py start -- COMMAND`, then
+`build_queue.py wait JOB` in the foreground, repeated while it exits 86
+(still running); the wait returns the command's own status
+(`orchestration.md` §3, "Heavy jobs and the machine", and §4; the owner,
+2026-12-10).
 
 1. **Lane.** `lane_clone.py acquire --purpose "<unit> author"`.
 2. **Author** (agent `migration-author`), kind `port`. Give it: `README.md`
@@ -105,8 +113,9 @@ Check the budget before each subagent and each gate run, on every path
    `refresh.sh --status` first). Collect nothing that touches a file the
    build or the classification reads while it says `running`
    (`orchestration.md` §6, "The code database").
-5. **Gate**: `README.md` §5 (the build and the targeted tests; no whole
-   suite on the trivial path). If the project-file change no longer
+5. **Gate**: `README.md` §5 (the build and the targeted tests, each
+   in the build queue; no whole suite and no sanitizer on the
+   trivial path). If the project-file change no longer
    applies because another unit landed, run `pbxproj_swap.py` in your
    checkout (step 3 of the light path).
 6. **Commit** one `port` commit by pathspec, trailer
@@ -153,10 +162,11 @@ Check the budget before each subagent and each gate run, on every path
    `workflow.md` §1 and §2. A finding showing the unit fails a qualifying
    condition moves it to the full path.
 6. **Gate.** You run it on the staged tree, in the full-suite lane
-   (`acquire --full-suite` with `--apply-staged`): `README.md` §5,
-   including the plain whole suite through `whole_suite.sh` before the
-   commit (under the whole-suite lock, which serializes whole
-   suites; a stall is exit 124).
+   (`acquire --full-suite` with `--apply-staged`): `README.md` §5, the
+   build, the targeted tests and the plain whole suite through
+   `whole_suite.sh` before the commit, each in the build queue
+   (the whole suite also under the whole-suite lock, which serializes
+   whole suites; a stall is exit 124), and no sanitizer.
 7. **Commit** by pathspec (`orchestration.md` §3 "Build lanes", and §6):
    one commit holding the tests and the port: every unit path, including
    the project file; no bridging-header line (the port removed the one the
@@ -190,7 +200,7 @@ pathspec, release. Give every author and reviewer `README.md` in full,
 | `fix` | `README.md` §4 and §5 (“Fixing a bug in the app”); the bug's file in `bugs/` |
 
 Reviewers also get the tool outputs the kind requires (`orchestration.md`
-§5). VM checks need the owner to start vm1: queue that and work elsewhere.
+§5). VM checks, only on genuine concern, use VM2 (`orchestration.md` §3 step 8); by day, if it is not running, queue that and work elsewhere; a night reaches it only through `tools/vm/qa.sh --host vm2`, which uses VM2's own key, and if VM2 is not running says in the report that the change wanted a hands-on check and why, and goes on, parking only for a serious concern.
 Dossier commits pass `dossier_cap.py` (`lifecycle.md` §4). **Close** as
 `lifecycle.md` §1 step 8 and `orchestration.md` §3 step 10 say (the commit
 deleting the dossier; the claim becomes *landed, closing checks pending*).
@@ -216,14 +226,23 @@ one at a time, each under the lock with its stall watchdog:
 `sanitizer_tests.sh combined --parallel` (the plain whole suite, with the
 nullability and integer checks compiled in: three verdicts, tests,
 nullability and integer), then `sanitizer_tests.sh thread` (never
-`--parallel`); the `x86_64` build; `tools/swift_migration/codedb/refresh.sh`
+`--parallel`); they give the session's only sanitizer verdicts, and a
+report outside a baseline is attributed by a targeted run of the
+suspected units' tests in the same mode (`combined TEST ...` or `thread
+TEST ...`, reusing the build just made); a report no unit's tests
+reproduce leaves the session's units pending, said in the report and
+`owner-queue.md`, with nothing added to a baseline (`lifecycle.md` §5);
+the `x86_64` build; `tools/swift_migration/codedb/refresh.sh`
 (the capture, the update and the classification in one command, whose
 exit status you read before anything else: nonzero is a failed check),
 then the lints; after them, bring the files in `bugs/` up to date
-(`README.md` §7, “Bugs in the app”). Wait for one in the
-background only with `suite_guard.py wait --pid PID --seconds 540` in the
-foreground, never by ending the turn. Fix a failure by a new commit of the
-unit or `git revert`, never a reset. Units the checks passed over leave
+(`README.md` §7, “Bugs in the app”). Start each with `build_queue.py
+start --` and wait with `build_queue.py wait JOB` in the foreground,
+never by ending the turn. Fix a failure by a new commit of the
+unit or `git revert`, never a reset; one that cannot be fixed before the
+clean stop leaves the unit pending with the failed check named. By day,
+run at least the combined run before the session ends unless the owner
+says otherwise. Units the checks passed over leave
 `claims.md`; the rest stay *landed, closing checks pending*, and the report
 says which checks did not run. Put changes that belong to no unit into the session's one document commit,
 with no trailer, amended while unpushed (`README.md` §5, "Where commits
@@ -243,4 +262,5 @@ process of yours running.
 - Never touch a submodule, another checkout, `CLAUDE.md`, a settings file
   or `tools/add_file_to_xcodeproj.rb`. Subagents never commit.
 - One author lane per unit at a time; at most three unit authors at once,
-  and only at night.
+  and only at night, their builds and test runs one at a time through
+  `build_queue.py`.

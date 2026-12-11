@@ -6,7 +6,11 @@
 # closing checks).
 #
 # Usage:
-#   tools/swift_migration/whole_suite.sh [--serial] [--no-wait]
+#   tools/swift_migration/whole_suite.sh [--serial] [--no-wait] [--no-build-queue]
+#
+# It first takes the checkout's build queue (build_queue.py, through
+# build_queue_take.sh) and holds it for the whole run, so that no build or
+# test run of an author in the same checkout or its lanes runs beside it.
 #
 # It runs, from the checkout it is in,
 #   tools/run_tests.expect -parallel
@@ -51,12 +55,20 @@
 #
 #   --serial    Run the test classes one at a time (no -parallel): readable
 #               failures, about 20 minutes.
-#   --no-wait   Fail at once when another whole-suite run holds the lock.
+#   --no-wait   Fail at once when another whole-suite run holds the lock
+#               (after taking the build queue, which it waits for).
+#   --no-build-queue
+#               Do not take the build queue: only for the session's starting
+#               baseline (orchestration.md section 1, step 4), which runs
+#               beside the authors' queued builds.
 #   -h, --help  Print this text.
 #
 # The script prints its pid first, so that a caller that runs it in the
 # background can wait for it with a bound:
 #   python3 tools/swift_migration/suite_guard.py wait --pid PID --seconds 540
+# An agent starts it with build_queue.py start and waits with
+# build_queue.py wait instead (orchestration.md section 3), except for the
+# session's starting baseline, run with --no-build-queue.
 # On INT, TERM or HUP, run_tests.expect gets SIGTERM, so that its own trap
 # runs (it kills xcodebuild's tree), for up to 30 seconds; then whatever is
 # left below it is killed, then this checkout's test hosts (an executable
@@ -77,6 +89,22 @@ set -u
 HERE="$(cd "$(dirname "$0")" && pwd)" || exit 2
 ROOT="$(cd "$HERE/../.." && pwd)" || exit 2
 
+# A wrong argument fails at once, before the wait for the build queue,
+# which can last a whole suite. The loop reads the arguments without
+# consuming them; the parsing below acts on them.
+for arg in "$@"; do
+    case "$arg" in
+        -h|--help|--serial|--no-wait|--no-build-queue) ;;
+        *) echo "error: whole_suite.sh runs the whole suite and takes no test names or other arguments: $arg" >&2
+           echo "(for a targeted run, use tools/run_tests.expect <tests> directly)" >&2
+           exit 2 ;;
+    esac
+done
+
+# Hold the checkout's build queue for the whole run (build_queue_take.sh).
+source "$(cd "$(dirname "$0")" && pwd)/build_queue_take.sh"
+build_queue_take "$0" "$@"
+
 usage() {
     sed -n '2,/^$/s/^# \{0,1\}//p' "$0"
 }
@@ -88,6 +116,7 @@ while [ $# -gt 0 ]; do
         -h|--help) usage; exit 0 ;;
         --serial) PARALLEL=(ModernTests) ;;
         --no-wait) GUARD+=(--no-wait) ;;
+        --no-build-queue) ;;
         *) echo "error: whole_suite.sh runs the whole suite and takes no test names or other arguments: $1" >&2
            echo "(for a targeted run, use tools/run_tests.expect <tests> directly)" >&2
            exit 2 ;;

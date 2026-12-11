@@ -5,6 +5,9 @@
 # Usage: tools/vm/qa.sh --host H COMMAND [ARG]...
 #
 # The developer hands out the VMs. Ask them which one to use; don't pick one yourself.
+# The one exception is the Swift migration, to which the developer has assigned VM2
+# permanently (docs/swift-migration/orchestration.md section 3, step 8); it uses VM2
+# without asking. Everyone else, and the migration for any other VM, still asks.
 #
 # Setup and builds
 #   setup                 Build vmctl here, install it and guirun.sh on the VM, check permissions.
@@ -61,7 +64,7 @@ if [[ "${1:-}" == --host ]]; then
     shift 2
 fi
 if [[ -z "$host" ]]; then
-    echo "Pass --host with the VM the developer gave you. Ask them which one to use." >&2
+    echo "Pass --host with the VM the developer gave you. Ask them which one to use (the Swift migration uses vm2)." >&2
     exit 2
 fi
 [[ $# -gt 0 ]] || usage
@@ -72,6 +75,18 @@ mkdir -p "$LOCAL_DIR"
 # Reuse one ssh connection; most commands are many quick round trips.
 SSH_OPTS=(-o BatchMode=yes -o ConnectTimeout=10 -o ControlMaster=auto
           -o "ControlPath=/tmp/vmqa-%C" -o ControlPersist=600)
+SCP_OPTS=(-q -o "ControlPath=/tmp/vmqa-%C")
+# For vm2, use VM2's own key (vm2_key.sh) whenever it is readable, by day
+# or by night, so that a session with no ssh agent, such as the migration's
+# night session, can connect. IdentitiesOnly=yes means that the agent's keys
+# are not tried for vm2 while the key file exists. An open master connection
+# to the same host is reused no matter which key opened it, so the key
+# matters only when this script opens a new connection.
+source "$SCRIPT_DIR/vm2_key.sh"
+if uses_vm2_qa_key "$host"; then
+    SSH_OPTS+=(-i "$VM2_QA_KEY" -o IdentitiesOnly=yes)
+    SCP_OPTS+=(-i "$VM2_QA_KEY" -o IdentitiesOnly=yes)
+fi
 
 remote() {
     ssh "${SSH_OPTS[@]}" "$host" "$@"
@@ -116,12 +131,12 @@ setup)
         echo "WARNING: no Apple Development identity; vmctl is ad hoc signed, so its Screen Recording grant won't survive a rebuild." >&2
     fi
     remote "mkdir -p $REMOTE_DIR" || exit 1
-    scp -q -o "ControlPath=/tmp/vmqa-%C" "$SCRIPT_DIR/qa/guirun.sh" \
+    scp "${SCP_OPTS[@]}" "$SCRIPT_DIR/qa/guirun.sh" \
         "$SCRIPT_DIR/qa/profiles.py" "$host:$REMOTE_DIR/" || exit 1
     # Copy vmctl under another name and rename it into place. Writing over a signed binary
     # that has already run keeps its inode, and macOS then kills the new one on every launch
     # because the signature it remembers for that inode no longer matches.
-    scp -q -o "ControlPath=/tmp/vmqa-%C" "$LOCAL_DIR/vmctl" "$host:$REMOTE_DIR/vmctl.new" || exit 1
+    scp "${SCP_OPTS[@]}" "$LOCAL_DIR/vmctl" "$host:$REMOTE_DIR/vmctl.new" || exit 1
     remote "mv -f $REMOTE_DIR/vmctl.new $REMOTE_DIR/vmctl" || exit 1
     echo "Installed in ~/$REMOTE_DIR on $host."
     echo "From ssh (input and accessibility): $(remote "$REMOTE_DIR/vmctl trusted")"
@@ -159,7 +174,7 @@ build-baseline)
     # Use this tree's VM runner, which REF may predate.
     mkdir -p "$BASELINE_WORKTREE/tools/vm"
     cp "$PROJECT_DIR/tools/run_tests_vm.sh" "$BASELINE_WORKTREE/tools/"
-    cp "$PROJECT_DIR/tools/vm/remote_run.sh" "$BASELINE_WORKTREE/tools/vm/"
+    cp "$PROJECT_DIR/tools/vm/remote_run.sh" "$PROJECT_DIR/tools/vm/vm2_key.sh" "$BASELINE_WORKTREE/tools/vm/"
     # Start from a clone of the candidate checkout so the copy is a small delta.
     remote "test -d ~/$BASELINE_CHECKOUT || cp -Rc ~/iterm2-vm-test/checkout ~/$BASELINE_CHECKOUT 2>/dev/null; rm -rf ~/$BASELINE_CHECKOUT/Build"
     echo "Building $ref ($sha) on $host. The first baseline build is a full build."
@@ -279,7 +294,7 @@ shot)
         echo "Screenshot failed: the VM produced no image." >&2
         exit 1
     }
-    scp -q -o "ControlPath=/tmp/vmqa-%C" "$host:/tmp/vmqa-shot.png" "$out" || exit 1
+    scp "${SCP_OPTS[@]}" "$host:/tmp/vmqa-shot.png" "$out" || exit 1
     remote "rm -f /tmp/vmqa-shot.png"
     screen_width="$(remote "$REMOTE_DIR/vmctl screen" | cut -dx -f1)"
     pixel_width="$(sips -g pixelWidth "$out" | awk '/pixelWidth/ {print $2}')"
@@ -334,7 +349,7 @@ video)
                 done"
             mkdir -p "$LOCAL_DIR"
             out="$LOCAL_DIR/video.mov"
-            scp -q -o "ControlPath=/tmp/vmqa-%C" "$host:/tmp/vmqa-video.mov" "$out" || {
+            scp "${SCP_OPTS[@]}" "$host:/tmp/vmqa-video.mov" "$out" || {
                 echo "No recording on $host. Is Screen Recording granted to vmctl? Run setup to check." >&2
                 exit 1
             }

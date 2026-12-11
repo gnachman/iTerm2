@@ -133,10 +133,14 @@ Things that require the owner before they happen:
   than being flaky ([test-speed.md §3](test-speed.md)).
 - **Reverting a port that has dependents.**
 - **Pushing.** Agents never push (section 5).
-- **Starting vm1.** vm1 is assigned to the migration and may be used for
-  hands-on QA without asking which VM to use. It is not left running, so
-  when VM work is ready the orchestrator asks the owner to start it. A unit
-  that needs VM QA is taken up to that step and queued until vm1 is running.
+- **Starting VM2.** VM2 is permanently assigned to the migration (the
+  owner, 2026-12-10; it was vm1 before) and may be used for hands-on QA
+  without asking which VM to use. By day, when VM work is ready and VM2
+  is not running, the orchestrator asks the owner to start it, and a unit
+  that needs VM QA is taken up to that step and queued until VM2 is
+  running. A night reaches VM2 through `tools/vm/qa.sh` with VM2's own
+  key, and when VM2 is not running it does not hold the unit for it
+  (orchestration.md §3, step 8).
 
 Things that do not require the owner: choosing the next unit, moving from one
 class to the next, starting or continuing the extractions from a giant class,
@@ -206,8 +210,11 @@ by seven. If the reset time changes, the table follows it.
 **Closing checks before the stop.** The whole suites (the combined run,
 which is also the plain whole suite again after those in the gates of light
 and full commits, and the thread run), the `x86_64` build and the
-lints run once at the end of the session over everything that landed ([lifecycle.md §5](lifecycle.md)); the durations are there. The nightly prompt names the time they must start, 75
-minutes before the clean stop (`nightly_start.sh`, `CLOSING_RESERVE`); no
+lints run once at the end of the session over everything that landed ([lifecycle.md §5](lifecycle.md)); the durations are there. They give the session's only
+sanitizer verdicts, since no unit runs a sanitizer (the owner,
+2026-12-10). The nightly prompt names the time they must start, 120
+minutes before the clean stop (`nightly_start.sh`, `CLOSING_RESERVE`;
+75 until 2026-12-10, decisions.md); no
 unit starts that cannot be committed by then. A unit committed before the
 closing checks pass is *landed, closing checks pending*.
 
@@ -232,9 +239,12 @@ stop time, the orchestrator:
    at 01:40 sat at its prompt until 05:54).
 
 The orchestrator never waits on a background job without a bound: it
-waits with `python3 tools/swift_migration/suite_guard.py wait --pid PID
---seconds 540` in the foreground and looks at the clock after each return,
-instead of ending its turn to wait for the job's notification. An
+waits in the foreground and looks at the clock after each return, instead
+of ending its turn to wait for the job's notification. A build or test run
+is waited on with `build_queue.py wait JOB`; only the two jobs outside
+the build queue, the starting baseline and the starting database refresh,
+are waited on with `python3 tools/swift_migration/suite_guard.py wait
+--pid PID --seconds 540` ([orchestration.md §3](orchestration.md)). An
 interactive session idle at its prompt gets no turn until something
 arrives: on 2026-11-24 the session ended its turn waiting for three suite
 runs that had hung, never got another turn, missed its clean stop at 05:15
@@ -340,10 +350,11 @@ nights have run, treat the mechanism as unproven.
   AskUserQuestion; any other dialog open at the clean stop would still
   take it. For the scheduled
   midnight start the eight-hour limit comes first: closing checks by
-  06:00, clean stop 07:15, hard limit 08:00. The 09:00 limit applies only
-  to a later start (then 07:00, 08:15 and 09:00). Both limits moved two
+  05:15, clean stop 07:15, hard limit 08:00. The 09:00 limit applies only
+  to a later start (then 06:15, 08:15 and 09:00). Both limits moved two
   hours later on 2026-12-09 (the owner: “Hard limit should be 2 hours
-  later”; decisions.md). After the session the script compares the refs of the
+  later”; decisions.md); the closing checks moved 45 minutes earlier on
+  2026-12-10 (decisions.md). After the session the script compares the refs of the
   owner's repositories with a record taken before it and lists any that
   moved in the morning log; this is a report, not a stop, since his other
   agents and worktrees share the repository. The headers of the three scripts say what each checks, how
@@ -449,7 +460,8 @@ usage cannot spend the week's quota.
 - **The night's report** is for the morning review. It lists, from the
   commit trailers, each unit touched with its commits and kinds; how many
   review rounds each took; findings that were rejected, with the evidence;
-  anything parked; each closing check with its result, duration and run
+  anything parked; for each change the user can see, whether it was checked
+  by hand on VM2 and why or why not; each closing check with its result, duration and run
   directory, and the units still *landed, closing checks pending*; new entries in `owner-queue.md`, `bugs.md` and
   `traps.md`; the files added to or deleted from `bugs/`, and the bugs fixed; the usage at the start and end; and why the run stopped. It is
   written to `tmp/` and is not committed, since everything in it that

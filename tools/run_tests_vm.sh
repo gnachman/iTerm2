@@ -60,6 +60,16 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
 SSH_OPTS=(-T -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=30 -o ServerAliveCountMax=6)
+source "$SCRIPT_DIR/vm/vm2_key.sh"
+
+# Sets HOST_SSH_OPTS to SSH_OPTS plus, for vm2, VM2's own key (vm2_key.sh),
+# which a session with no ssh agent needs. Other hosts get SSH_OPTS alone.
+host_ssh_opts() {
+    HOST_SSH_OPTS=("${SSH_OPTS[@]}")
+    if uses_vm2_qa_key "$1"; then
+        HOST_SSH_OPTS+=(-i "$VM2_QA_KEY" -o IdentitiesOnly=yes)
+    fi
+}
 
 usage() {
     sed -n '2,/^$/p' "$0" | sed 's/^# \{0,1\}//'
@@ -173,7 +183,8 @@ try_lock() {
     lock_fifo="$tmp_dir/lock-$job.fifo"
     rm -f "$lock_fifo" "$lock_fifo.out"
     mkfifo "$lock_fifo"
-    ssh "${SSH_OPTS[@]}" "$h" "OWNER=$(printf %q "$owner") /bin/sh -c $(printf %q "$LOCK_SCRIPT")" \
+    host_ssh_opts "$h"
+    ssh "${HOST_SSH_OPTS[@]}" "$h" "OWNER=$(printf %q "$owner") /bin/sh -c $(printf %q "$LOCK_SCRIPT")" \
         < "$lock_fifo" > "$lock_fifo.out" 2>&1 &
     lock_pid=$!
     exec 9> "$lock_fifo"
@@ -201,7 +212,8 @@ try_lock() {
 # and, unless allowed, on anything that is not a VM.
 check_host() {
     local h="$1" info uuid vmm
-    info="$(ssh "${SSH_OPTS[@]}" "$h" 'ioreg -rd1 -c IOPlatformExpertDevice | awk -F\" "/IOPlatformUUID/{print \$4}"; sysctl -n kern.hv_vmm_present' 2>&1)" || {
+    host_ssh_opts "$h"
+    info="$(ssh "${HOST_SSH_OPTS[@]}" "$h" 'ioreg -rd1 -c IOPlatformExpertDevice | awk -F\" "/IOPlatformUUID/{print \$4}"; sysctl -n kern.hv_vmm_present' 2>&1)" || {
         echo "Cannot reach $h: $info" >&2
         return 1
     }
@@ -257,11 +269,12 @@ done
 
 log="$tmp_dir/$stamp-$host.log"
 echo "Using $host. Log: $log"
+host_ssh_opts "$host"
 
 # Pick the VM's Xcode whose version matches this machine's, since the build refuses to run
 # against prebuilt dependencies from a different Xcode (see last-xcode-version).
 find_xcode='for x in /Applications/Xcode*.app; do d="$x/Contents/Developer"; [ -d "$d" ] || continue; [ "$(DEVELOPER_DIR="$d" xcodebuild -version 2>/dev/null)" = "$WANT" ] && { echo "$d"; break; }; done'
-developer_dir="$(ssh "${SSH_OPTS[@]}" "$host" "WANT=$(printf %q "$local_xcode") /bin/sh -c $(printf %q "$find_xcode")")"
+developer_dir="$(ssh "${HOST_SSH_OPTS[@]}" "$host" "WANT=$(printf %q "$local_xcode") /bin/sh -c $(printf %q "$find_xcode")")"
 if [[ -z "$developer_dir" ]]; then
     echo "$host has no Xcode matching this machine's:" >&2
     echo "$local_xcode" >&2
@@ -272,7 +285,7 @@ fi
 if [[ $sync == 1 ]]; then
     start=$(date +%s)
     echo "Syncing working tree to $host:$checkout ..."
-    ssh "${SSH_OPTS[@]}" "$host" "mkdir -p $(printf %q "$checkout")" || exit 125
+    ssh "${HOST_SSH_OPTS[@]}" "$host" "mkdir -p $(printf %q "$checkout")" || exit 125
     # Excluded paths are build products, caches, VCS metadata and local junk. Excluded paths
     # are also protected from --delete, so the VM's own build products survive.
     # One retry: a dropped connection mid-copy is not worth failing a run over.
@@ -286,7 +299,7 @@ if [[ $sync == 1 ]]; then
         --exclude='__pycache__/' --exclude='/tmp/' --exclude='/.claude/' \
         --exclude='/[0-9]*/' --exclude='/debuglog*.txt' --exclude='/.iterm2-ai-live.json' \
         --exclude='/WebExtensionsFramework/build/' --exclude='/api/library/python/iterm2/build/' \
-        -e "ssh ${SSH_OPTS[*]}" \
+        -e "ssh ${HOST_SSH_OPTS[*]}" \
         "$PROJECT_DIR/" "$host:$checkout/"; then
         break
     fi
@@ -302,7 +315,7 @@ fi
 cancel_remote() {
     echo "" >&2
     echo "*** Interrupted, cancelling the run on $host ***" >&2
-    ssh "${SSH_OPTS[@]}" "$host" "cd $(printf %q "$checkout") && tools/vm/remote_run.sh cancel --job $job" >&2
+    ssh "${HOST_SSH_OPTS[@]}" "$host" "cd $(printf %q "$checkout") && tools/vm/remote_run.sh cancel --job $job" >&2
     exit 130
 }
 trap cancel_remote INT TERM
@@ -318,7 +331,7 @@ done
 
 echo "Running on $host: ${command[*]}"
 start=$(date +%s)
-ssh "${SSH_OPTS[@]}" "$host" "$remote_cmd" 2>&1 | tee "$log"
+ssh "${HOST_SSH_OPTS[@]}" "$host" "$remote_cmd" 2>&1 | tee "$log"
 rc=${PIPESTATUS[0]}
 elapsed=$(( $(date +%s) - start ))
 trap - INT TERM
