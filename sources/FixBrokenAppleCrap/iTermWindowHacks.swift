@@ -5,8 +5,7 @@
 //  Created by George Nachman on 5/21/18.
 //
 
-import CoreGraphics
-import Foundation
+import AppKit
 
 @objc(iTermWindowHacks)
 class iTermWindowHacks: NSObject {
@@ -34,11 +33,27 @@ class iTermWindowHacks: NSObject {
         return isCharacterPanelOpen(in: windows)
     }
 
-    /// `windows` has the form that `CGWindowListCopyWindowInfo` returns. If the Character Viewer owns more
-    /// than one window, the last one decides.
-    class func isCharacterPanelOpen(in windows: [[CFString: Any]]) -> Bool {
-        let window = windows.last { $0[kCGWindowOwnerName] as? String == "Emoji & Symbols" }
+    /// `windows` has the form that `CGWindowListCopyWindowInfo` returns, and `viewerProcessIdentifiers` holds
+    /// the process identifiers of the running Character Viewer. If the Character Viewer owns more than one
+    /// window, the last one decides.
+    class func isCharacterPanelOpen(
+        in windows: [[CFString: Any]],
+        viewerProcessIdentifiers: Set<pid_t> = iTermWindowHacks.characterViewerProcessIdentifiers()
+    ) -> Bool {
+        let window = windows.last { window in
+            if let owner = window[kCGWindowOwnerPID] as? pid_t, viewerProcessIdentifiers.contains(owner) {
+                return true
+            }
+            // The owner's name is translated, so it finds the viewer only when macOS is in English. It is
+            // checked as well in case the viewer has another bundle identifier in some version of macOS.
+            return window[kCGWindowOwnerName] as? String == "Emoji & Symbols"
+        }
         // The panel is on window layer 20 while it is open.
         return (window?[kCGWindowLayer] as? NSNumber)?.intValue == 20
+    }
+
+    class func characterViewerProcessIdentifiers() -> Set<pid_t> {
+        let viewers = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.CharacterPaletteIM")
+        return Set(viewers.map(\.processIdentifier))
     }
 }

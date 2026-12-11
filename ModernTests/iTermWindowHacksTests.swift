@@ -47,6 +47,41 @@ final class iTermWindowHacksTests: XCTestCase {
         XCTAssertTrue(try isOpen([window(characterViewer, 0), window(characterViewer, 20)]))
     }
 
+    /// The name of the window's owner is translated, so in German it is “Emoji & Symbole”. The process of
+    /// this test plays the viewer, so that the test does not depend on whether the viewer is running.
+    func testCharacterViewerWithATranslatedName() throws {
+        let open = try withRunningApplications(["com.apple.CharacterPaletteIM": [.current]]) {
+            try isOpen([window("Dock", 20, pid: getpid() + 1),
+                        window("Emoji & Symbole", 20, pid: getpid()),
+                        window("Finder", 0, pid: getpid() + 2)])
+        }
+        XCTAssertTrue(open)
+    }
+
+    func testViewerProcessIsRecognizedWhateverItsName() throws {
+        XCTAssertTrue(isOpen([window("Emoji et symboles", 20, pid: 7)], viewers: [7]))
+        XCTAssertTrue(isOpen([window(nil, 20, pid: 7)], viewers: [6, 7]))
+        XCTAssertFalse(isOpen([window("Emoji et symboles", 0, pid: 7)], viewers: [7]))
+        XCTAssertFalse(isOpen([window("Emoji et symboles", nil, pid: 7)], viewers: [7]))
+    }
+
+    func testLastWindowOfTheViewerProcessDecides() throws {
+        let panel = window("Emoji & Symbole", 20, pid: 7)
+        let other = window("Emoji & Symbole", 0, pid: 7)
+        XCTAssertFalse(isOpen([panel, other], viewers: [7]))
+        XCTAssertTrue(isOpen([other, panel], viewers: [7]))
+    }
+
+    func testOtherProcessesAreIgnored() throws {
+        XCTAssertFalse(isOpen([window("Dock", 20, pid: 8), window("Finder", 20)], viewers: [7]))
+        XCTAssertFalse(isOpen([window("Dock", 20, pid: 8)], viewers: []))
+    }
+
+    func testEnglishNameIsRecognizedWhateverTheProcess() throws {
+        XCTAssertTrue(isOpen([window(characterViewer, 20, pid: 8)], viewers: []))
+        XCTAssertTrue(isOpen([window(characterViewer, 20, pid: 8)], viewers: [7]))
+    }
+
     /// Reads the real window list. The answer is compared with the decision over a list copied just
     /// before and one copied just after, so the test does not depend on whether the Character Viewer
     /// is open, nor on whether it opens or closes during the test.
@@ -120,15 +155,20 @@ final class iTermWindowHacksTests: XCTestCase {
 
     // MARK: - Helpers
 
-    private func window(_ owner: String?, _ layer: Int?) -> [CFString: Any] {
+    private func window(_ owner: String?, _ layer: Int?, pid: pid_t? = nil) -> [CFString: Any] {
         var result: [CFString: Any] = [kCGWindowNumber: 1]
         result[kCGWindowOwnerName] = owner
+        result[kCGWindowOwnerPID] = pid
         result[kCGWindowLayer] = layer
         return result
     }
 
     private func isOpen(_ windows: [[CFString: Any]]) throws -> Bool {
         return iTermWindowHacks.isCharacterPanelOpen(in: windows)
+    }
+
+    private func isOpen(_ windows: [[CFString: Any]], viewers: Set<pid_t>) -> Bool {
+        return iTermWindowHacks.isCharacterPanelOpen(in: windows, viewerProcessIdentifiers: viewers)
     }
 
     private func windowsOnScreen() throws -> [[CFString: Any]] {
@@ -147,6 +187,20 @@ final class iTermWindowHacksTests: XCTestCase {
         // Key-value coding on the class object calls the class method of that name.
         let answer = (iTermWindowHacks.self as AnyObject).value(forKey: "isCharacterPanelOpen")
         return try XCTUnwrap(answer as? NSNumber).boolValue
+    }
+
+    /// Runs `body` while the system's list of running applications is `applications`, which is keyed by
+    /// bundle identifier.
+    private func withRunningApplications<T>(_ applications: [String: [NSRunningApplication]],
+                                            _ body: () throws -> T) throws -> T {
+        let method = try XCTUnwrap(class_getClassMethod(
+            NSRunningApplication.self, #selector(NSRunningApplication.runningApplications(withBundleIdentifier:))))
+        let replacement: @convention(block) (AnyObject, NSString) -> NSArray = { _, identifier in
+            return (applications[identifier as String] ?? []) as NSArray
+        }
+        let original = method_setImplementation(method, imp_implementationWithBlock(replacement))
+        defer { method_setImplementation(method, original) }
+        return try body()
     }
 
     /// Runs `body` while +isCharacterPanelOpen answers with `isOpen`.

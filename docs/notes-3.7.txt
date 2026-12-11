@@ -478,3 +478,7 @@ Bug Fixes:
 - Settings didn’t warn you when the hotkey you
   chose for a hotkey window was already an
   additional hotkey of another profile. Fixed.
+- When macOS was in a language other than English,
+  a floating hotkey window could cover the
+  Character Viewer (Emoji & Symbols) about a
+  second after you opened it. Fixed.
