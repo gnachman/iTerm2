@@ -2223,6 +2223,30 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
         CGContextAddRect(ctx, NSRectSubtractingVirtualOffset(_leftOutCursorCellRect, virtualOffset));
         CGContextEOClip(ctx);
     }
+    const BOOL drawsShapedWordsWhole = (backgroundRuns.count > 1 &&
+                                        [self textAppearanceDependsOnBackgroundColor] &&
+                                        !iTermLineAttributeIsDoubleWidth(metadata.lineAttribute) &&
+                                        (rtlFound || complexRange.location != NSNotFound));
+    if (drawsShapedWordsWhole) {
+        [self drawShapedWordsWholeForLine:theLine
+                                 bidiInfo:bidiInfo
+                       externalAttributes:eaIndex
+                         sourceLineNumber:sourceLine
+                        displayLineNumber:displayLine
+                                      atY:y
+                           backgroundRuns:backgroundRuns
+                             complexRange:complexRange
+                          selectedIndexes:selectedIndexes
+                                  matches:matches
+                                  context:ctx
+                            virtualOffset:virtualOffset
+                            lineAttribute:metadata.lineAttribute
+                           columnGeometry:columnGeometry];
+        if (leaveOutCursorCell) {
+            CGContextRestoreGState(ctx);
+        }
+        return;
+    }
     for (iTermBoxedBackgroundColorRun *box in backgroundRuns) {
         iTermBackgroundColorRun *run = box.valuePointer;
         NSPoint textOrigin = NSMakePoint([iTermPreferences sideMargins],
@@ -2248,6 +2272,119 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
     }
     if (leaveOutCursorCell) {
         CGContextRestoreGState(ctx);
+    }
+}
+
+// Splits a row's background runs into groups of consecutive runs, returned as ranges of indexes
+// into `runs`. An edge between two runs in a group may fall inside text that is shaped as a unit:
+// anywhere on a bidi row, where a split severs Arabic joining, and otherwise strictly inside the
+// row's complex range, where a split may break a Devanagari conjunct.
+static NSArray<NSValue *> *iTermGroupsOfRunsShapedTogether(NSArray<iTermBoxedBackgroundColorRun *> *runs,
+                                                           NSRange complexRange,
+                                                           BOOL bidi) {
+    NSMutableArray<NSValue *> *groups = [NSMutableArray array];
+    NSUInteger start = 0;
+    for (NSUInteger i = 1; i <= runs.count; i++) {
+        BOOL joinsPrevious = NO;
+        if (i < runs.count) {
+            const NSRange lhs = runs[i - 1].valuePointer->modelRange;
+            const NSRange rhs = runs[i].valuePointer->modelRange;
+            if (NSRangesAdjacent(lhs, rhs)) {
+                const NSUInteger edge = MAX(lhs.location, rhs.location);
+                joinsPrevious = (bidi ||
+                                 (complexRange.location != NSNotFound &&
+                                  edge > complexRange.location &&
+                                  edge < NSMaxRange(complexRange)));
+            }
+        }
+        if (!joinsPrevious) {
+            [groups addObject:[NSValue valueWithRange:NSMakeRange(start, i - start)]];
+            start = i;
+        }
+    }
+    return groups;
+}
+
+// Draws a row's text when text colors depend on the background (see
+// -textAppearanceDependsOnBackgroundColor), so each background run's text needs that run's colors.
+// Drawing each run's cells by themselves would split a word that is shaped as a unit wherever a run
+// edge crosses it, such as where faint text or a background color starts inside a conjunct. So
+// for each run in a group of runs that may share such a word, this draws the whole group's text
+// with that run's colors, clipped to the columns where that run's background is drawn. Every
+// pixel then gets the colors for the background beneath it, and the word keeps its shape. The
+// group's outer edges are not clipped, so ink that overflows its cells is drawn as it is elsewhere.
+- (void)drawShapedWordsWholeForLine:(const screen_char_t *)theLine
+                           bidiInfo:(iTermBidiDisplayInfo *)bidiInfo
+                 externalAttributes:(id<iTermExternalAttributeIndexReading>)eaIndex
+                   sourceLineNumber:(int)sourceLineNumber
+                  displayLineNumber:(int)displayLineNumber
+                                atY:(CGFloat)y
+                     backgroundRuns:(NSArray<iTermBoxedBackgroundColorRun *> *)backgroundRuns
+                       complexRange:(NSRange)complexRange
+                    selectedIndexes:(NSIndexSet *)selectedIndexes
+                            matches:(NSData *)matches
+                            context:(CGContextRef)ctx
+                      virtualOffset:(CGFloat)virtualOffset
+                      lineAttribute:(iTermLineAttribute)lineAttribute
+                     columnGeometry:(iTermColumnGeometry *)columnGeometry {
+    const CGFloat sideMargin = [iTermPreferences sideMargins];
+    // Glyphs may reach above and below their row, so clip only horizontally.
+    const CGFloat clipTop = y - virtualOffset - 2 * _cellSize.height;
+    const CGFloat clipHeight = 5 * _cellSize.height;
+    NSArray<NSValue *> *groups = iTermGroupsOfRunsShapedTogether(backgroundRuns,
+                                                                 complexRange,
+                                                                 bidiInfo != nil);
+    DLog(@"Row %d: %@ runs in %@ groups", displayLineNumber, @(backgroundRuns.count), @(groups.count));
+    for (NSValue *value in groups) {
+        const NSRange group = value.rangeValue;
+        NSRange groupModelRange = backgroundRuns[group.location].valuePointer->modelRange;
+        NSUInteger groupVisualStart = NSUIntegerMax;
+        NSUInteger groupVisualEnd = 0;
+        for (NSUInteger i = group.location; i < NSMaxRange(group); i++) {
+            const iTermBackgroundColorRun *run = backgroundRuns[i].valuePointer;
+            groupModelRange = NSUnionRange(groupModelRange, run->modelRange);
+            groupVisualStart = MIN(groupVisualStart, run->visualRange.location);
+            groupVisualEnd = MAX(groupVisualEnd, NSMaxRange(run->visualRange));
+        }
+        const BOOL clips = group.length > 1;
+        for (NSUInteger i = group.location; i < NSMaxRange(group); i++) {
+            iTermBoxedBackgroundColorRun *box = backgroundRuns[i];
+            iTermBackgroundColorRun *run = box.valuePointer;
+            if (clips) {
+                // Backgrounds are filled from these same floored column edges.
+                const BOOL openLeft = run->visualRange.location == groupVisualStart;
+                const BOOL openRight = NSMaxRange(run->visualRange) == groupVisualEnd;
+                const CGFloat left = openLeft ? 0 : floor(sideMargin + [iTermColumnGeometry xForColumn:(int)run->visualRange.location
+                                                                                              geometry:columnGeometry
+                                                                                             cellWidth:_cellSize.width]);
+                const CGFloat right = openRight ? CGFLOAT_MAX : floor(sideMargin + [iTermColumnGeometry xForColumn:(int)NSMaxRange(run->visualRange)
+                                                                                                          geometry:columnGeometry
+                                                                                                         cellWidth:_cellSize.width]);
+                CGContextSaveGState(ctx);
+                CGContextClipToRect(ctx, CGRectMake(left, clipTop, openRight ? CGFLOAT_MAX : right - left, clipHeight));
+            }
+            [self constructAndDrawRunsForLine:theLine
+                                     bidiInfo:bidiInfo
+                           externalAttributes:eaIndex
+                              sourceLineNumer:sourceLineNumber
+                            displayLineNumber:displayLineNumber
+                                      inRange:clips ? groupModelRange : run->modelRange
+                              startingAtPoint:NSMakePoint(sideMargin, y)
+                                   bgselected:run->selected
+                              selectedIndexes:selectedIndexes
+                                      bgColor:box.unprocessedBackgroundColor
+                     processedBackgroundColor:box.backgroundColor
+                                     colorRun:run
+                                      matches:matches
+                               forceTextColor:nil
+                                      context:ctx
+                                virtualOffset:virtualOffset
+                                lineAttribute:lineAttribute
+                               columnGeometry:columnGeometry];
+            if (clips) {
+                CGContextRestoreGState(ctx);
+            }
+        }
     }
 }
 

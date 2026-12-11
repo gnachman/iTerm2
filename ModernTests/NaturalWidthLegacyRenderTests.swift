@@ -194,10 +194,10 @@ final class NaturalWidthLegacyRenderTests: XCTestCase {
         XCTAssertLessThan(on.upperBound, off.upperBound - 2, "the word ends sooner at its natural width")
     }
 
-    // Which pixels in the top half of the image differ from the background, taken from the top-left
-    // pixel, in row-major order.
-    private func inkMask(_ bitmap: NSBitmapImageRep) -> [Bool] {
-        guard let background = bitmap.colorAt(x: 0, y: 0)?.usingColorSpace(.sRGB) else {
+    // Which pixels in the top half of the image differ from the background, in row-major order. The
+    // background is the same pixel in `reference`, if given, or else the top-left pixel.
+    private func inkMask(_ bitmap: NSBitmapImageRep, reference: NSBitmapImageRep? = nil) -> [Bool] {
+        guard let topLeft = bitmap.colorAt(x: 0, y: 0)?.usingColorSpace(.sRGB) else {
             return []
         }
         var mask = [Bool]()
@@ -207,6 +207,7 @@ final class NaturalWidthLegacyRenderTests: XCTestCase {
                     mask.append(false)
                     continue
                 }
+                let background = reference?.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) ?? topLeft
                 let difference = abs(c.redComponent - background.redComponent) +
                     abs(c.greenComponent - background.greenComponent) +
                     abs(c.blueComponent - background.blueComponent)
@@ -231,6 +232,40 @@ final class NaturalWidthLegacyRenderTests: XCTestCase {
         XCTAssertLessThan(differing, ink / 20, "the word is shaped whole")
     }
 
+    // Like the test above, in a dimmed pane. Dimming makes text colors depend on the background, so
+    // the legacy renderer draws each background run's text with its own colors. It used to draw only
+    // that run's cells, so it shaped क् and षमा separately.
+    func testFaintnessChangeInsideConjunctDrawsTheWordWholeWhenDimmed() throws {
+        let plain = inkMask(try drawWithMarkedText(committed: "क्षमा", marked: nil, dimmingAmount: 0.4, naturalWidth: true).0)
+        let partlyFaint = inkMask(try drawWithMarkedText(committed: "क्\u{1b}[2mषमा", marked: nil, dimmingAmount: 0.4, naturalWidth: true).0)
+        XCTAssertEqual(plain.count, partlyFaint.count)
+        let ink = plain.filter { $0 }.count
+        XCTAssertGreaterThan(ink, 0, "no ink")
+        let differing = zip(plain, partlyFaint).filter { $0 != $1 }.count
+        // Allow for antialiasing at the edges of the lighter faint glyphs.
+        XCTAssertLessThan(differing, ink / 20, "the word is shaped whole")
+    }
+
+    // A background color that starts at ष, in a dimmed pane, keeps the conjunct क्ष too. Each pixel
+    // is compared with the same pixel of a row of spaces with the same backgrounds, so only the
+    // glyphs count as ink. The word takes four cells: क्, ष, म, and ा.
+    func testBackgroundChangeInsideConjunctDrawsTheWordWholeWhenDimmed() throws {
+        func ink(_ text: String, background: String) throws -> [Bool] {
+            let drawn = try drawWithMarkedText(committed: text, marked: nil, dimmingAmount: 0.4, naturalWidth: false).0
+            let blank = try drawWithMarkedText(committed: background, marked: nil, dimmingAmount: 0.4, naturalWidth: false).0
+            return inkMask(drawn, reference: blank)
+        }
+        let plain = try ink("क्षमा", background: "    ")
+        let split = try ink("क्\u{1b}[41mषमा", background: " \u{1b}[41m   ")
+        XCTAssertEqual(plain.count, split.count)
+        let inkCount = plain.filter { $0 }.count
+        XCTAssertGreaterThan(inkCount, 0, "no ink")
+        let differing = zip(plain, split).filter { $0 != $1 }.count
+        // Antialiased edges cross the threshold differently over red than over the default
+        // background, so allow more than above. A split word differs by most of its ink.
+        XCTAssertLessThan(differing, inkCount / 4, "the word is shaped whole")
+    }
+
     // MARK: - Marked text
 
     // Draws the first row after `committed` has been received, through a drawing helper set up
@@ -244,6 +279,7 @@ final class NaturalWidthLegacyRenderTests: XCTestCase {
                                     column: Int32 = 0,
                                     row: Int32 = 0,
                                     extraRows: Int = 0,
+                                    dimmingAmount: Double = 0,
                                     naturalWidth: Bool) throws -> (NSBitmapImageRep, NSPoint) {
         let guid = try defaultProfileGUID()
         return try withNaturalWidth(naturalWidth) {
@@ -278,6 +314,14 @@ final class NaturalWidthLegacyRenderTests: XCTestCase {
             var frame = NSRect(origin: .zero, size: frameSize)
             helper.isRetina = true
             helper.configureForOffscreenRendering(withFrame: frame, visibleRect: frame)
+            if dimmingAmount > 0 {
+                // Dimming makes text colors depend on the background, as in an inactive split pane.
+                guard let colorMap = (textView.colorMap as? NSObject)?.copy() as? iTermColorMap else {
+                    throw XCTSkip("No color map")
+                }
+                colorMap.dimmingAmount = dimmingAmount
+                helper.colorMap = colorMap
+            }
             if let marked {
                 let length = (marked as NSString).length
                 helper.markedText = NSAttributedString(string: marked)
