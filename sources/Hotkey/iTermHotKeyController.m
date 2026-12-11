@@ -316,13 +316,10 @@ NSString *const TERMINAL_ARRANGEMENT_PROFILE_GUID = @"Hotkey Profile GUID";
     return [self.profileHotKeys flatMapWithBlock:^id(iTermProfileHotKey *profileHotKey) {
         if (![profileHotKey.profile[KEY_GUID] isEqualToString:profile[KEY_GUID]]) {
             NSMutableArray *result = [NSMutableArray array];
-            if ([iTermProfilePreferences stringForKey:KEY_HAS_HOTKEY inProfile:profileHotKey.profile]) {
-                NSUInteger keyCode = [iTermProfilePreferences unsignedIntegerForKey:KEY_HOTKEY_KEY_CODE
-                                                                          inProfile:profileHotKey.profile];
-                NSEventModifierFlags modifiers = [iTermProfilePreferences unsignedIntegerForKey:KEY_HOTKEY_MODIFIER_FLAGS
-                                                                                      inProfile:profileHotKey.profile];
-                [result addObject:[iTermHotKeyDescriptor descriptorWithKeyCode:keyCode
-                                                                     modifiers:modifiers]];
+            // These are the main hotkey and the additional ones. A main hotkey that is not assigned
+            // is left out, because its key code of 0 is also the key code of the A key.
+            for (iTermShortcut *shortcut in [iTermShortcut shortcutsForProfile:profileHotKey.profile]) {
+                [result addObject:shortcut.descriptor];
             }
 
             if ([iTermProfilePreferences boolForKey:KEY_HOTKEY_ACTIVATE_WITH_MODIFIER inProfile:profileHotKey.profile]) {
