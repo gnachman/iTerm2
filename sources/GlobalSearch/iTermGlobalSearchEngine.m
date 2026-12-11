@@ -16,7 +16,6 @@
 #import "VT100Screen+Search.h"
 #import "iTerm2SharedARC-Swift.h"
 #import "iTermGlobalSearchEngineCursor.h"
-#import "iTermGlobalSearchResult.h"
 #import "iTermTextExtractor.h"
 
 @implementation iTermGlobalSearchEngine {

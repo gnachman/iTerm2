@@ -318,3 +318,23 @@ Each entry says:
   method. If none can, copy the stored state without the failable
   initializer and name the difference in the commit message.
 - **Found in:** iTermSocketUnixDomainAddress, the port.
+
+### Subtracting from a coordinate that is no longer valid overflows
+
+- **Pattern:** `MAX(0, (int)(end.y - overflow))`, where `end` is the `coord`
+  of an `iTermResilientCoordinate` and `overflow` is
+  `totalScrollbackOverflow`. A coordinate that is no longer valid gives
+  `VT100GridAbsCoordInvalid`, whose `y` is `LLONG_MIN`. In C the subtraction
+  wraps, the cast keeps the low 32 bits, which are `-overflow`, and the
+  result is row 0.
+- **Naive port:** `max(0, Int32(end.y - overflow))` always traps for such a
+  coordinate: on the subtraction once the session has lost a line from
+  scrollback, and on the conversion to `Int32` before that. `it_subtract` and
+  `it_narrow` give the C result but are beta assertions, for a state the app
+  can reach.
+- **Write instead:** `max(0, Int32(truncatingIfNeeded: end.y &- overflow))`
+  with a comment that names the invalid coordinate. Test it with a
+  coordinate past the end of the session, in a session that has lost lines.
+  `coord` of a nil coordinate is (0, 0) instead, and its `status` is 0, which
+  is `StatusValid`.
+- **Found in:** iTermGlobalSearchResult, the port (2026-12-11).
