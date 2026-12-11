@@ -1618,6 +1618,25 @@ const CGFloat commandRegionOutlineThickness = 2.0;
     return merged;
 }
 
+// The visual column ranges where the logical ranges in `logicalRanges` (NSValues of VT100GridRange)
+// are drawn on a line laid out by `bidiInfo`, in left-to-right order.
+static NSArray<NSValue *> *iTermVisualRangesForLogicalRanges(NSArray<NSValue *> *logicalRanges,
+                                                             iTermBidiDisplayInfo *bidiInfo,
+                                                             int width) {
+    NSMutableIndexSet *visualColumns = [NSMutableIndexSet indexSet];
+    for (NSValue *value in logicalRanges) {
+        const VT100GridRange range = [value gridRangeValue];
+        for (int logical = MAX(0, range.location); logical < MIN(width, range.location + range.length); logical++) {
+            [visualColumns addIndex:[bidiInfo visualForLogical:logical]];
+        }
+    }
+    NSMutableArray<NSValue *> *visualRanges = [NSMutableArray array];
+    [visualColumns enumerateRangesUsingBlock:^(NSRange range, BOOL *stop) {
+        [visualRanges addObject:[NSValue valueWithGridRange:VT100GridRangeMake((int)range.location, (int)range.length)]];
+    }];
+    return visualRanges;
+}
+
 // `columnGeometry` is where the line's columns are drawn, or nil if each is one cell wide.
 - (void)drawNoteRangesOnLine:(int)line
               columnGeometry:(iTermColumnGeometry *)columnGeometry
@@ -1627,6 +1646,12 @@ const CGFloat commandRegionOutlineThickness = 2.0;
     }
     NSArray *noteRanges = [self.delegate drawingHelperCharactersWithNotesOnLine:line];
     if (noteRanges.count) {
+        // Notes cover logical cells. On a bidi line they are drawn at other visual columns, and a
+        // range of them may be drawn in several pieces, so underline the visual pieces.
+        iTermBidiDisplayInfo *bidiInfo = [self metadataOnLine:line].rtlFound ? [self bidiInfoForLine:line] : nil;
+        if (bidiInfo) {
+            noteRanges = iTermVisualRangesForLogicalRanges(noteRanges, bidiInfo, _gridSize.width);
+        }
         for (NSValue *value in noteRanges) {
             VT100GridRange range = [value gridRangeValue];
             CGFloat x = [iTermColumnGeometry xForColumn:range.location

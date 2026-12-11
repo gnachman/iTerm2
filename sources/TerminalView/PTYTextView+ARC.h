@@ -193,7 +193,8 @@ typedef NS_ENUM(NSUInteger, iTermContentNavigationAction) {
 #pragma mark - Marks
 
 - (VT100GridCoordRange)coordRangeForMark:(id<VT100ScreenMarkReading>)mark;
-- (BOOL)revealAnnotationsAt:(VT100GridCoord)coord toggle:(BOOL)toggle;
+// `visualCoord` is the cell clicked, as the mouse sees it.
+- (BOOL)revealAnnotationsAt:(VT100GridCoord)visualCoord toggle:(BOOL)toggle;
 - (void)hideAllAnnotations;
 
 #pragma mark - Selection Replacement

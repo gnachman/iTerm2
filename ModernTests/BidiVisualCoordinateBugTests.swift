@@ -5,8 +5,8 @@
 //  On a bidi line the view works in VISUAL columns (x / cellWidth) and must
 //  convert to LOGICAL cells through the line's BidiDisplayInfo before asking
 //  the model anything (see -[PTYTextView logicalCoordForVisualCoord:]). Each
-//  test here pins a site that skips that conversion. They FAIL on purpose:
-//  each one documents a bug and will pass once the site converts.
+//  test here pins a site that used to skip that conversion. The "Bug:"
+//  comments describe what each site did before it converted.
 //
 //  The fixture is «سلام دنیا» (nine cells) on a 20-column screen. With paragraph
 //  direction detection on it is right-justified, so logical 0 is drawn at

@@ -4079,10 +4079,16 @@ placeholderLinesOfHiddenScreen:[self.dataSource kittyPlaceholderLinesOfHiddenScr
     // committed LOGICAL subselection (liveRangeIsVisual == NO), so its moving
     // endpoint must be converted like word/line modes, or the anchor (logical) and
     // endpoint (visual) mix and select the mirror cells on a right-to-left line.
+    // A character selection's endpoint is a boundary between cells, which converts differently
+    // from a cell on a right-to-left run.
     if (!completingPreviousLine && y >= 0 && y < numberOfLines &&
         !_selection.liveRangeIsVisual &&
         x >= 0 && x < width) {
-        x = [self logicalCoordForVisualCoord:VT100GridCoordMake(x, y)].x;
+        if (_selection.selectionMode == kiTermSelectionModeCharacter) {
+            x = [self logicalBoundaryForVisualBoundary:VT100GridCoordMake(x, y)].x;
+        } else {
+            x = [self logicalCoordForVisualCoord:VT100GridCoordMake(x, y)].x;
+        }
     }
     const BOOL hasColumnWindow = (_selection.liveRange.columnWindow.location > 0 ||
                                   _selection.liveRange.columnWindow.length < width);
@@ -4769,7 +4775,8 @@ placeholderLinesOfHiddenScreen:[self.dataSource kittyPlaceholderLinesOfHiddenScr
     DLog(@"PTYTextView placeCursorOnCurrentLineWithEvent BEGIN %@", event);
 
     NSPoint clickPoint = [self clickPoint:event allowRightMarginOverflow:NO];
-    VT100GridCoord target = VT100GridCoordMake(clickPoint.x, clickPoint.y);
+    // The cursor walks through logical cells, so aim at the logical cell drawn under the mouse.
+    VT100GridCoord target = [self logicalCoordForVisualCoord:VT100GridCoordMake(clickPoint.x, clickPoint.y)];
     VT100Output *terminalOutput = [_dataSource terminalOutput];
 
     VT100GridCoord cursor = VT100GridCoordMake([_dataSource cursorX] - 1,
@@ -8206,7 +8213,9 @@ static NSString *iTermStringFromRange(NSRange range) {
     _selectCommandTimer = nil;
 }
 
-- (void)mouseHandler:(PTYMouseHandler *)sender handleCommandShiftClickAtCoord:(VT100GridCoord)coord {
+// `visualCoord` is the cell under the mouse. Everything below looks cells up by logical coordinate.
+- (void)mouseHandler:(PTYMouseHandler *)sender handleCommandShiftClickAtCoord:(VT100GridCoord)visualCoord {
+    const VT100GridCoord coord = [self logicalCoordForVisualCoord:visualCoord];
     if ([iTermPreferences boolForKey:kPreferenceKeyCmdClickOpensURLs] &&
         [self isInUnderlinedRangeAtCoord:coord]) {
         const long long offset = self.dataSource.totalScrollbackOverflow;
@@ -8283,9 +8292,13 @@ static NSString *iTermStringFromRange(NSRange range) {
 
 - (BOOL)mouseHandlerInUnderlinedRangeForEvent:(NSEvent *)event {
     const VT100GridCoord coord = [self coordForEvent:event];
-    return [self isInUnderlinedRangeAtCoord:coord];
+    if (VT100GridCoordEquals(coord, VT100GridCoordInvalid)) {
+        return NO;
+    }
+    return [self isInUnderlinedRangeAtCoord:[self logicalCoordForVisualCoord:coord]];
 }
 
+// `coord` is logical, as is the underlined range.
 - (BOOL)isInUnderlinedRangeAtCoord:(VT100GridCoord)coord {
     DLog(@"coord=%@", VT100GridCoordDescription(coord));
     if (VT100GridCoordEquals(coord, VT100GridCoordInvalid)) {
@@ -8307,7 +8320,8 @@ static NSString *iTermStringFromRange(NSRange range) {
 }
 
 - (void)mouseHandlerDidSingleClick:(PTYMouseHandler *)handler event:(NSEvent *)event {
-    const VT100GridCoord coord = [self coordForEvent:event];
+    // Annotations are stored by logical cell; the event gives the visual one under the mouse.
+    const VT100GridCoord coord = [self logicalCoordForVisualCoord:[self coordForEvent:event]];
     const VT100GridCoordRange coordRange =
         VT100GridCoordRangeMake(coord.x,
                                 coord.y,
@@ -8595,6 +8609,11 @@ allowDragBeforeMouseDown:(BOOL)allowDragBeforeMouseDown
     return [self logicalCoordForVisualCoord:visualCoord];
 }
 
+- (VT100GridCoord)mouseHandler:(PTYMouseHandler *)handler
+  logicalBoundaryForVisualBoundary:(VT100GridCoord)visualBoundary {
+    return [self logicalBoundaryForVisualBoundary:visualBoundary];
+}
+
 
 - (NSString *)mouseHandler:(PTYMouseHandler *)mouseHandler
         stringForUpOrRight:(BOOL)upOrRight  // if NO, then down/left
@@ -8870,7 +8889,13 @@ dragSemanticHistoryWithEvent:(NSEvent *)event
     }
     NSPoint clickPoint = [self clickPoint:event allowRightMarginOverflow:YES];
     const long long overflow = _dataSource.totalScrollbackOverflow;
-    [_selection beginExtendingSelectionAt:VT100GridAbsCoordMake(clickPoint.x, clickPoint.y + overflow)];
+    // The selection is logical; the click is visual. A character selection ends at the boundary
+    // between cells nearest the click, while other modes expand from the cell clicked.
+    const VT100GridCoord visualCoord = VT100GridCoordMake(clickPoint.x, clickPoint.y);
+    const VT100GridCoord coord = (_selection.selectionMode == kiTermSelectionModeCharacter ?
+                                  [self logicalBoundaryForVisualBoundary:visualCoord] :
+                                  [self logicalCoordForVisualCoord:visualCoord]);
+    [_selection beginExtendingSelectionAt:VT100GridAbsCoordMake(coord.x, coord.y + overflow)];
     [_selection endLiveSelection];
     if ([iTermPreferences boolForKey:kPreferenceKeySelectionCopiesText]) {
         [self copySelectionAccordingToUserPreferences];
@@ -8883,11 +8908,11 @@ dragSemanticHistoryWithEvent:(NSEvent *)event
 
 - (void)copyLinkAddressWithEvent:(NSEvent *)event {
     NSPoint clickPoint = [self clickPoint:event allowRightMarginOverflow:NO];
-    VT100GridCoord coord = VT100GridCoordMake(clickPoint.x, clickPoint.y);
-
-    if (coord.x < 0 || coord.y < 0) {
+    if (clickPoint.x < 0 || clickPoint.y < 0) {
         return;
     }
+    // Links are found by logical cell; the click is on a visual cell.
+    const VT100GridCoord coord = [self logicalCoordForVisualCoord:VT100GridCoordMake(clickPoint.x, clickPoint.y)];
 
     iTermTextExtractor *extractor = [iTermTextExtractor textExtractorWithDataSource:_dataSource];
     NSURL *url = [extractor urlOfHypertextLinkAt:coord urlId:nil target:nil];

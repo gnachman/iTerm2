@@ -65,6 +65,11 @@ allowRightMarginOverflow:(BOOL)allowRightMarginOverflow;
 - (nullable id<iTermImageInfoReading>)contextMenu:(iTermTextViewContextMenuHelper *)contextMenu
                                  imageInfoAtCoord:(VT100GridCoord)coord;
 
+// Click points are visual: the column the mouse is over. On a bidi-reordered line the model's
+// cells are logical, so convert before looking anything up in the model.
+- (VT100GridCoord)contextMenu:(iTermTextViewContextMenuHelper *)contextMenu
+   logicalCoordForVisualCoord:(VT100GridCoord)visualCoord;
+
 - (long long)contextMenuTotalScrollbackOverflow:(iTermTextViewContextMenuHelper *)contextMenu;
 
 - (iTermSelection *)contextMenuSelection:(iTermTextViewContextMenuHelper *)contextMenu;

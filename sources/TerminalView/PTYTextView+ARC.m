@@ -810,7 +810,9 @@ iTermCommandInfoViewControllerDelegate>
 
 - (BOOL)mouseIsOverImageInEvent:(NSEvent *)event {
     NSPoint point = [self clickPoint:event allowRightMarginOverflow:NO];
-    return [self imageInfoAtCoord:VT100GridCoordMake(point.x, point.y)] != nil;
+    // The point is the visual cell under the mouse; images are found by logical cell.
+    const VT100GridCoord coord = [self logicalCoordForVisualCoord:VT100GridCoordMake(point.x, point.y)];
+    return [self imageInfoAtCoord:coord] != nil;
 }
 
 - (BOOL)mouseIsOverFoldAffordanceInEvent:(NSEvent *)event {
@@ -1748,6 +1750,11 @@ allowRightMarginOverflow:(BOOL)allowRightMarginOverflow {
     return [self imageInfoAtCoord:coord];
 }
 
+- (VT100GridCoord)contextMenu:(iTermTextViewContextMenuHelper *)contextMenu
+   logicalCoordForVisualCoord:(VT100GridCoord)visualCoord {
+    return [self logicalCoordForVisualCoord:visualCoord];
+}
+
 - (long long)contextMenuTotalScrollbackOverflow:(iTermTextViewContextMenuHelper *)contextMenu {
     return [self.dataSource totalScrollbackOverflow];
 }
@@ -1839,7 +1846,9 @@ hasOpenAnnotationInRange:(VT100GridCoordRange)coordRange {
     [self revealAnnotationsAt:coord toggle:NO];
 }
 
-- (BOOL)revealAnnotationsAt:(VT100GridCoord)coord toggle:(BOOL)toggle {
+// `visualCoord` is the cell clicked, as the mouse sees it.
+- (BOOL)revealAnnotationsAt:(VT100GridCoord)visualCoord toggle:(BOOL)toggle {
+    const VT100GridCoord coord = [self logicalCoordForVisualCoord:visualCoord];
     const VT100GridCoordRange coordRange =
         VT100GridCoordRangeMake(coord.x,
                                 coord.y,

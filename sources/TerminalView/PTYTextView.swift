@@ -1455,3 +1455,20 @@ extension PTYTextView {
         return rects
     }
 }
+
+extension PTYTextView {
+    // Like -logicalCoordForVisualCoord:, but for a boundary between cells, such as the end of a
+    // character selection, rather than a cell. See BidiDisplayInfoObjc.logicalBoundary.
+    @objc(logicalBoundaryForVisualBoundary:)
+    func logicalBoundary(forVisualBoundary visual: VT100GridCoord) -> VT100GridCoord {
+        guard iTermPreferences.bidiEnabled(),
+              let dataSource,
+              visual.y >= 0,
+              visual.y < dataSource.numberOfLines() else {
+            return visual
+        }
+        let bidi = dataSource.screenCharArray(forLine: visual.y).bidiInfo
+        return VT100GridCoord(x: BidiDisplayInfoObjc.logicalBoundary(forVisualBoundary: visual.x, info: bidi),
+                              y: visual.y)
+    }
+}

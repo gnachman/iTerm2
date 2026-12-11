@@ -60,6 +60,10 @@ NS_ASSUME_NONNULL_BEGIN
 // bidi-reordered, so left-to-right text is unaffected.
 - (VT100GridCoord)mouseHandler:(PTYMouseHandler *)handler
         logicalCoordForVisualCoord:(VT100GridCoord)visualCoord;
+// Like mouseHandler:logicalCoordForVisualCoord:, but for a boundary between cells, such as the end
+// of a character selection. On a right-to-left run the left edge of a cell is its logical end.
+- (VT100GridCoord)mouseHandler:(PTYMouseHandler *)handler
+  logicalBoundaryForVisualBoundary:(VT100GridCoord)visualBoundary;
 // Converts the live-screen coordinate the mouse is over to the one to send in a
 // mouse report. A no-op unless the line is bidi-reordered.
 - (VT100GridCoord)mouseHandler:(PTYMouseHandler *)handler

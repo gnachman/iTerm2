@@ -309,4 +309,32 @@ class BidiSelectionBoundaryTests: XCTestCase {
         }
     }
 
+    // MARK: - Boundaries between cells
+
+    // A shift-click ends a character selection at a boundary between cells. The left edge of a
+    // cell in a right-to-left run is its logical end, unlike a left-to-right cell's.
+    func testLogicalBoundaryOnRightToLeftRun() {
+        guard let bidi = paddedInfo() else { return XCTFail("no bidi info") }
+        XCTAssertEqual(bidi.visualForLogical(0), 79, "probe: logical 0 is drawn at the right edge")
+        XCTAssertEqual(BidiDisplayInfoObjc.logicalBoundary(forVisualBoundary: 79, info: bidi), 1,
+                       "the left edge of the first letter is the end of that letter")
+        XCTAssertEqual(BidiDisplayInfoObjc.logicalBoundary(forVisualBoundary: 80, info: bidi), 0,
+                       "the right edge of the first letter is its start")
+        let v3 = bidi.visualForLogical(3)
+        XCTAssertEqual(BidiDisplayInfoObjc.logicalBoundary(forVisualBoundary: v3, info: bidi), 4)
+    }
+
+    func testLogicalBoundaryOnLeftToRightIsland() {
+        let s = "کد پستی 12345 است."
+        guard let bidi = paddedInfo(s) else { return XCTFail("no bidi info") }
+        let digitsStart = Int32((s as NSString).range(of: "12345").location)
+        let v1 = bidi.visualForLogical(digitsStart)
+        XCTAssertEqual(BidiDisplayInfoObjc.logicalBoundary(forVisualBoundary: v1, info: bidi), digitsStart,
+                       "the left edge of a left-to-right digit is its start")
+        XCTAssertEqual(BidiDisplayInfoObjc.logicalBoundary(forVisualBoundary: v1 + 1, info: bidi), digitsStart + 1)
+    }
+
+    func testLogicalBoundaryWithoutBidiInfoIsUnchanged() {
+        XCTAssertEqual(BidiDisplayInfoObjc.logicalBoundary(forVisualBoundary: 7, info: nil), 7)
+    }
 }

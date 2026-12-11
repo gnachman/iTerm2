@@ -384,7 +384,13 @@ typedef NS_ENUM(NSUInteger, iTermScrollWheelDisposition) {
     const BOOL isExtension = ([self.selection hasSelection] && shiftPressed);
     if (isExtension && [self.selection hasSelection]) {
         if (!self.selection.live) {
-            [self.selection beginExtendingSelectionAt:VT100GridAbsCoordMake(x, y + overflow)];
+            // A character selection ends at the boundary between cells nearest the click.
+            const VT100GridCoord extensionCoord =
+                (self.selection.selectionMode == kiTermSelectionModeCharacter ?
+                 [self.mouseDelegate mouseHandler:self logicalBoundaryForVisualBoundary:visualClickPoint] :
+                 clickPointCoord);
+            [self.selection beginExtendingSelectionAt:VT100GridAbsCoordMake(extensionCoord.x,
+                                                                            extensionCoord.y + overflow)];
             *sideEffects |= iTermClickSideEffectsModifySelection;
         }
     } else if (clickCount < 2) {
@@ -950,7 +956,15 @@ typedef NS_ENUM(NSUInteger, iTermScrollWheelDisposition) {
             [self.selection hasSelection]) {
             if (!self.selection.live) {
                 DLog(@"Begin extending");
-                [self.selection beginExtendingSelectionAt:VT100GridAbsCoordMake(x, y + overflow)];
+                // x and y are visual. A character selection ends at the boundary between cells
+                // nearest the mouse; other modes expand from the cell under it.
+                const VT100GridCoord visualCoord = VT100GridCoordMake(x, y);
+                const VT100GridCoord extensionCoord =
+                    (self.selection.selectionMode == kiTermSelectionModeCharacter ?
+                     [self.mouseDelegate mouseHandler:self logicalBoundaryForVisualBoundary:visualCoord] :
+                     [self.mouseDelegate mouseHandler:self logicalCoordForVisualCoord:visualCoord]);
+                [self.selection beginExtendingSelectionAt:VT100GridAbsCoordMake(extensionCoord.x,
+                                                                                extensionCoord.y + overflow)];
             }
         } else {
             iTermSelectionMode mode;

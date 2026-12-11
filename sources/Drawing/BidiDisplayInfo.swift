@@ -646,6 +646,38 @@ class BidiDisplayInfoObjc: NSObject {
         return info.logicalForVisual(visualX)
     }
 
+    // Converts a boundary between cells, such as where a click lands in a character selection,
+    // rather than a cell. Visual boundary `visualX` is the left edge of visual column `visualX`.
+    // The left edge of a cell in a right-to-left run is its logical end, so converting the column
+    // would land one cell short there. Identity when there is no bidi info. Cells in left-to-right
+    // runs convert as their columns do.
+    @objc(logicalBoundaryForVisualBoundary:info:)
+    static func logicalBoundary(forVisualBoundary visualX: Int32, info: BidiDisplayInfoObjc?) -> Int32 {
+        guard let info else {
+            return visualX
+        }
+        // The logical cell drawn at visual column `v`, if any.
+        func logicalCell(at v: Int32) -> Int32? {
+            guard v >= 0 else {
+                return nil
+            }
+            let logical = info.logicalForVisual(v)
+            guard logical >= 0, logical < info.numberOfCells, info.visualForLogical(logical) == v else {
+                return nil
+            }
+            return logical
+        }
+        if let right = logicalCell(at: visualX) {
+            // The boundary is the cell's left edge.
+            return info.rtlIndexes.contains(Int(right)) ? right + 1 : right
+        }
+        if let left = logicalCell(at: visualX - 1) {
+            // The boundary is the cell's right edge.
+            return info.rtlIndexes.contains(Int(left)) ? left : left + 1
+        }
+        return logicalColumn(forVisualColumn: visualX, info: info)
+    }
+
     @objc(visualColumnForLogicalColumn:info:)
     static func visualColumn(forLogicalColumn logicalX: Int32, info: BidiDisplayInfoObjc?) -> Int32 {
         guard let info, logicalX >= 0, logicalX < info.numberOfCells else { return logicalX }

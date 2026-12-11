@@ -180,11 +180,12 @@ const int kMaxSelectedTextLengthForCustomActions = 400;
     const int y = clickPoint.y;
 
     const VT100GridCoord coord = VT100GridCoordMake(x, y);
-    id<iTermImageInfoReading> imageInfo = [self.delegate contextMenu:self imageInfoAtCoord:coord];
+    const VT100GridCoord logicalCoord = [self.delegate contextMenu:self logicalCoordForVisualCoord:coord];
+    id<iTermImageInfoReading> imageInfo = [self.delegate contextMenu:self imageInfoAtCoord:logicalCoord];
 
     const long long overflow = [self.delegate contextMenuTotalScrollbackOverflow:self];
     iTermSelection *selection = [self.delegate contextMenuSelection:self];
-    const BOOL clickedInExistingSelection = [selection containsAbsCoord:VT100GridAbsCoordMake(x, y + overflow)];
+    const BOOL clickedInExistingSelection = [selection containsAbsCoord:VT100GridAbsCoordMake(logicalCoord.x, y + overflow)];
     if (!imageInfo &&
         !clickedInExistingSelection) {
         // Didn't click on selection.
@@ -375,10 +376,12 @@ const int kMaxSelectedTextLengthForCustomActions = 400;
         if (self.validationClickPoint.x < 0) {
             return NO;
         }
-        const VT100GridCoordRange range = VT100GridCoordRangeMake(_validationClickPoint.x,
-                                                                  _validationClickPoint.y,
-                                                                  _validationClickPoint.x + 1,
-                                                                  _validationClickPoint.y);
+        const VT100GridCoord logicalClickPoint = [self.delegate contextMenu:self
+                                                 logicalCoordForVisualCoord:_validationClickPoint];
+        const VT100GridCoordRange range = VT100GridCoordRangeMake(logicalClickPoint.x,
+                                                                  logicalClickPoint.y,
+                                                                  logicalClickPoint.x + 1,
+                                                                  logicalClickPoint.y);
         return [self.delegate contextMenu:self hasOpenAnnotationInRange:range];
     }
     if (item.action == @selector(foldCommandMark:) || item.action == @selector(unfoldMark:)) {
@@ -397,12 +400,14 @@ const int kMaxSelectedTextLengthForCustomActions = 400;
 #pragma mark - Private
 
 
+// `coord` is the visual cell clicked, or (-1, -1) when there was no click.
 - (NSMenu *)menuAtCoord:(VT100GridCoord)coord {
     NSMenu *theMenu;
+    const VT100GridCoord logicalCoord = [self.delegate contextMenu:self logicalCoordForVisualCoord:coord];
 
     // Allocate a menu
     theMenu = [[NSMenu alloc] initWithTitle:@"Contextual Menu"];
-    id<iTermImageInfoReading> imageInfo = [self.delegate contextMenu:self imageInfoAtCoord:coord];
+    id<iTermImageInfoReading> imageInfo = [self.delegate contextMenu:self imageInfoAtCoord:logicalCoord];
     if (imageInfo) {
         // Show context menu for an image.
         NSArray *entryDicts;
@@ -652,7 +657,7 @@ const int kMaxSelectedTextLengthForCustomActions = 400;
     if (coord.x >= 0 && coord.y >= 0) {
         iTermTextExtractor *extractor = [self.delegate contextMenuTextExtractor:self];
         NSString *urlID;
-        NSURL *url = [extractor urlOfHypertextLinkAt:coord urlId:&urlID target:nil];
+        NSURL *url = [extractor urlOfHypertextLinkAt:logicalCoord urlId:&urlID target:nil];
         if (url) {
             NSMenuItem *item = [theMenu addItemWithTitle:NSLocalizedStringWithDefaultValue(@"ContextMenu.CopyLinkAddress", nil, [NSBundle mainBundle], @"Copy Link Address", @"Context menu item to copy a hyperlink address") action:@selector(copyLinkAddress:) keyEquivalent:@""];
             item.target = self;
