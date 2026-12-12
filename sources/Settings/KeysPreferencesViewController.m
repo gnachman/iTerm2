@@ -20,7 +20,6 @@
 #import "iTermNotificationController.h"
 #import "iTermPresetKeyMappings.h"
 #import "iTermTextPopoverViewController.h"
-#import "iTermTouchbarMappings.h"
 #import "iTermTuple.h"
 #import "iTermUserDefaults.h"
 #import "iTermWarning.h"

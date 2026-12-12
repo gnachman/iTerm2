@@ -20,7 +20,6 @@
 #import "iTermPresetKeyMappings.h"
 #import "iTermSizeRememberingView.h"
 #import "iTermShortcutInputView.h"
-#import "iTermTouchbarMappings.h"
 #import "iTermTuple.h"
 #import "iTermWarning.h"
 #import "NSAppearance+iTerm.h"

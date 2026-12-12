@@ -388,7 +388,6 @@
 #import "iTermActionsEditingViewController.h"
 #import "iTermSnippetsEditingViewController.h"
 #import "iTermKeyMappingViewController.h"
-#import "iTermTouchbarMappings.h"
 #import "iTermAdvancedSettingsViewController.h"
 #import "iTermTip.h"
 #import "iTermTipData.h"
