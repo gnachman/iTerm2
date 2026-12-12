@@ -116,7 +116,6 @@
 #import "iTermScriptsMenuController.h"
 #import "iTermSecureKeyboardEntryController.h"
 #import "SFSymbolEnum/SFSymbolEnum.h"
-#import "iTermServiceProvider.h"
 #import "iTermSessionFactory.h"
 #import "iTermSessionLauncher.h"
 #import "iTermSubpixelModelBuilder.h"
