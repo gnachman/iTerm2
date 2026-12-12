@@ -22,9 +22,14 @@ final class iTermNotificationControllerClickTests: XCTestCase {
     override func setUp() {
         super.setUp()
         // Capture notifications about sessions instead of posting them.
-        iTermNotificationController.sessionNotificationInterceptorForTesting = { [weak self] content in
-            self?.posted.append(content)
+        iTermNotificationController.sessionNotificationInterceptorForTesting = { [weak self] request in
+            self?.posted.append(request.content)
         }
+        // Notifications are removed when their session gains focus or
+        // closes. Capture those removals so that the test never touches
+        // Notification Center, which a development build shares with the
+        // installed app.
+        iTermNotificationController.notificationRemoverForTesting = { _ in }
         // Record the session a click would reveal instead of revealing it,
         // because revealing a session activates the app.
         iTermNotificationController.sessionRevealerForTesting = { [weak self] session in
@@ -35,8 +40,11 @@ final class iTermNotificationControllerClickTests: XCTestCase {
     override func tearDown() {
         iTermNotificationController.sessionNotificationInterceptorForTesting = nil
         iTermNotificationController.sessionRevealerForTesting = nil
+        // Closing the fixture removes its sessions' notifications, so the
+        // remover is cleared only afterward.
         fixture?.close()
         fixture = nil
+        iTermNotificationController.notificationRemoverForTesting = nil
         super.tearDown()
     }
 

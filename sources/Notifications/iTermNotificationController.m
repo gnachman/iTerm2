@@ -210,14 +210,24 @@
     if (![iTermAdvancedSettingsModel silentUserNotifications]) {
         content.sound = [UNNotificationSound defaultSound];
     }
+    NSString *identifier = [iTermNotificationController makeNotificationIdentifier];
+    // Recorded now, so that if the session gains focus or closes while
+    // permission is checked, the notification is withdrawn rather than posted.
+    [self recordNotificationWithIdentifier:identifier userInfo:content.userInfo];
 
-    void (^interceptor)(UNNotificationContent *) = iTermNotificationController.sessionNotificationInterceptorForTesting;
+    void (^interceptor)(UNNotificationRequest *) = iTermNotificationController.sessionNotificationInterceptorForTesting;
     if (interceptor) {
-        interceptor(content);
+        // Nothing can withdraw it before this, but it must stop waiting.
+        (void)[self notificationWithIdentifierWasWithdrawn:identifier];
+        interceptor([UNNotificationRequest requestWithIdentifier:identifier content:content trigger:nil]);
         return;
     }
 
     [self ensureNotificationPermissionsWithCompletion:^(BOOL granted) {
+        if ([self notificationWithIdentifierWasWithdrawn:identifier]) {
+            DLog(@"Notification %@ was withdrawn before it was posted", identifier);
+            return;
+        }
         if (!granted) {
             DLog(@"Notification permission not granted");
             return;
@@ -248,7 +258,6 @@
             }
         }
         
-        NSString *identifier = [NSString stringWithFormat:@"iterm-notification-%f", [NSDate timeIntervalSinceReferenceDate]];
         UNNotificationRequest *request = [UNNotificationRequest requestWithIdentifier:identifier
                                                                               content:content
                                                                               trigger:nil];
@@ -279,7 +288,7 @@
             content.sound = [UNNotificationSound defaultSound];
         }
         
-        NSString *identifier = [NSString stringWithFormat:@"iterm-notification-%f", [NSDate timeIntervalSinceReferenceDate]];
+        NSString *identifier = [iTermNotificationController makeNotificationIdentifier];
         UNNotificationRequest *request = [UNNotificationRequest requestWithIdentifier:identifier
                                                                               content:content
                                                                               trigger:nil];
@@ -334,7 +343,7 @@
             content.categoryIdentifier = @"actionable";
         }
         
-        NSString *identifier = [NSString stringWithFormat:@"iterm-notification-%f", [NSDate timeIntervalSinceReferenceDate]];
+        NSString *identifier = [iTermNotificationController makeNotificationIdentifier];
         UNNotificationRequest *request = [UNNotificationRequest requestWithIdentifier:identifier
                                                                               content:content
                                                                               trigger:nil];

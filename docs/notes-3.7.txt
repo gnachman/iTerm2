@@ -295,6 +295,11 @@ Improvements:
   workgroup. Before, where several sessions
   share one pane, it searched only the one that
   was showing.
+- Notifications from a session, such as a bell,
+  an idle alert, or one a program posts, now
+  leave Notification Center when you switch to
+  that session or close it. You no longer have
+  to click or clear each one by hand.
 
 Bug Fixes:
 - If iTerm2 was updated while an older copy kept

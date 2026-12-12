@@ -467,6 +467,7 @@ extern NSString *const iTermAdvancedSettingsDidChange;
 + (BOOL)rememberTmuxWindowSizes;
 + (BOOL)tmuxWindowsOpenInBackground;
 + (BOOL)removeAddTabButton;
++ (BOOL)removeSessionNotificationsOnFocus;
 + (BOOL)reportOnFirstMouse;
 + (BOOL)restrictSemanticHistoryPrefixAndSuffixToLogicalWindow;
 + (BOOL)requireCmdForDraggingText;

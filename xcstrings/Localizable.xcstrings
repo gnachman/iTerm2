@@ -165984,6 +165984,270 @@
         }
       }
     },
+    "AdvancedSetting.removeSessionNotificationsOnFocus" : {
+      "comment" : "Advanced setting: removeSessionNotificationsOnFocus",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimina les notificacions d’una sessió quan la sessió rep el focus o es tanca."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odstranit oznámení relace, když relace získá fokus nebo se zavře."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fjern en sessions notifikationer, når sessionen får fokus eller lukkes."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Benachrichtigungen einer Sitzung entfernen, wenn die Sitzung den Fokus erhält oder geschlossen wird."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Αφαίρεση των γνωστοποιήσεων μιας συνεδρίας όταν η συνεδρία αποκτά εστίαση ή κλείνει."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Remove a session’s notifications when the session gains focus or closes."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove a session’s notifications when the session gains focus or closes."
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove a session’s notifications when the session gains focus or closes."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove a session’s notifications when the session gains focus or closes."
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove a session’s notifications when the session gains focus or closes."
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove a session’s notifications when the session gains focus or closes."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimina las notificaciones de una sesión cuando la sesión recibe el foco o se cierra."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimina las notificaciones de una sesión cuando la sesión recibe el foco o se cierra."
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimina las notificaciones de una sesión cuando la sesión recibe el foco o se cierra."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poista istunnon ilmoitukset, kun istunto saa kohdistuksen tai suljetaan."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer les notifications d’une session lorsque la session reçoit le focus ou se ferme."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer les notifications d’une session lorsque la session reçoit le focus ou se ferme."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "जब सत्र को फ़ोकस मिले या वह बंद हो, तब उस सत्र की सूचनाएँ हटाएँ।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ukloni obavijesti sesije kada sesija dobije fokus ili se zatvori."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A munkamenet értesítéseinek eltávolítása, amikor a munkamenet fókuszba kerül vagy bezárul."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hapus notifikasi sesi saat sesi mendapat fokus atau ditutup."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuovi le notifiche di una sessione quando la sessione riceve il focus o viene chiusa."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "セッションがフォーカスを得たとき、または閉じたときに、そのセッションの通知を削除する。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "세션이 포커스를 받거나 닫힐 때 해당 세션의 알림 제거."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alih keluar pemberitahuan sesi apabila sesi mendapat fokus atau ditutup."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fjern varslene til en økt når økten får fokus eller lukkes."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verwijder de meldingen van een sessie wanneer de sessie focus krijgt of wordt gesloten."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usuwaj powiadomienia sesji, gdy sesja uzyska fokus lub zostanie zamknięta."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remover as notificações de uma sessão quando a sessão recebe o foco ou é fechada."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remover as notificações de uma sessão quando a sessão recebe o foco ou é fechada."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminați notificările unei sesiuni când sesiunea primește focalizarea sau se închide."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалять уведомления сеанса, когда сеанс получает фокус или закрывается."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odstrániť hlásenia relácie, keď relácia získa fokus alebo sa zatvorí."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odstrani obvestila seje, ko seja dobi fokus ali se zapre."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta bort en sessions notiser när sessionen får fokus eller stängs."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ลบการแจ้งเตือนของเซสชั่นเมื่อเซสชั่นได้รับโฟกัสหรือถูกปิด"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oturum odak kazandığında veya kapandığında oturumun bildirimlerini kaldır."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Видаляти сповіщення сеансу, коли сеанс отримує фокус або закривається."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xóa thông báo của phiên khi phiên nhận tiêu điểm hoặc bị đóng."
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当会话获得焦点或关闭时，移除该会话的通知。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "當工作階段取得焦點或關閉時，移除該工作階段的通知。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当会话获得焦点或关闭时，移除该会话的通知。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "當工作階段取得焦點或關閉時，移除該工作階段的通知。"
+          }
+        }
+      }
+    },
     "AdvancedSetting.reportOnFirstMouse" : {
       "comment" : "Advanced setting: reportOnFirstMouse",
       "extractionState" : "extracted_with_value",

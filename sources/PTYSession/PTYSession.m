@@ -4368,6 +4368,7 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
 - (void)terminate {
     RLog(@"terminate called from %@", [NSThread callStackSymbols]);
     [self cancelRemoteCommandBecauseSessionEnded];
+    [[iTermNotificationController sharedInstance] sessionWillClose:self];
     // tmuxMode is cleared below, before observers are notified.
     const BOOL wasTmuxClient = (self.tmuxMode == TMUX_CLIENT);
     [self forgetAITitleState];
@@ -4486,6 +4487,7 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
     [_pasteHelper abort];
 
     [[_delegate realParentWindow] sessionDidTerminate:self];
+    [[iTermNotificationController sharedInstance] sessionDidClose:self];
 
     _delegate = nil;
 }
@@ -5999,9 +6001,7 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
 
 - (BOOL)notificationsSuppressed {
     return ([iTermProfilePreferences boolForKey:KEY_SUPPRESS_ALERTS_IN_ACTIVE_SESSION inProfile:self.profile] &&
-            [_delegate sessionIsActiveInTab:self] &&
-            [_delegate sessionBelongsToVisibleTab] &&
-            self.view.window.isKeyWindow);
+            self.isVisibleToUser);
 }
 
 - (BOOL)shouldPostUserNotification {
@@ -10992,6 +10992,11 @@ extendResultsAcrossSoftBoundaries:(BOOL)extendResultsAcrossSoftBoundaries {
 
 - (void)setFocused:(BOOL)focused {
     DLog(@"setFocused:%@ self=%@", @(focused), self);
+    if (focused) {
+        // Before the checks below, because focus that arrives again without
+        // changing still matters: the window may have become key since.
+        [[iTermNotificationController sharedInstance] sessionDidReceiveFocus:self];
+    }
     if (_disableFocusReporting) {
         DLog(@"Focus reporting disabled");
         return;
