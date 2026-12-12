@@ -6,9 +6,9 @@ NS_ASSUME_NONNULL_BEGIN
 
 @interface iTermAppHotKeyProvider : NSObject
 
-@property(nonatomic, readonly, null_unspecified) iTermAppHotKey *appHotKey;
+@property(nonatomic, readonly, nullable) iTermAppHotKey *appHotKey;
 
-+ (null_unspecified instancetype)sharedInstance;
++ (instancetype)sharedInstance;
 
 - (null_unspecified instancetype)init NS_UNAVAILABLE;
 
