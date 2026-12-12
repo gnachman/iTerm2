@@ -617,6 +617,91 @@ final class iTermGlobalSearchResultTests: XCTestCase {
         }
     }
 
+    /// Sends `string` to the session as if its program had written it, and waits until the
+    /// terminal has acted on it.
+    private func write(_ string: String, to session: PTYSession) throws {
+        session.screen.inject(try XCTUnwrap(string.data(using: .utf8)))
+        session.screen.waitForQueuedTokensForTesting()
+    }
+
+    private static func enterAlternateScreen(mode: Int = 1049) -> String {
+        return "\u{1b}[?\(mode)h"
+    }
+
+    private static func leaveAlternateScreen(mode: Int = 1049) -> String {
+        return "\u{1b}[?\(mode)l"
+    }
+
+    // A full-screen program such as vim is running, a result on the main screen is revealed, and
+    // then the program exits. Closing the window must not show the alternate screen, which no
+    // program uses any more. Programs leave the alternate screen with any of three modes.
+    func testRestoreKeepsTheMainScreenWhenTheProgramLeftTheAlternateScreenWhileItWasHidden() throws {
+        try withFindableSessions { first, _ in
+            for mode in [47, 1047, 1049] {
+                try write(Self.enterAlternateScreen(mode: mode), to: first)
+                XCTAssertTrue(first.screen.showingAlternateScreen())
+                revealResult(in: first, onMainScreen: true)
+                try write(Self.leaveAlternateScreen(mode: mode), to: first)
+                XCTAssertFalse(first.screen.showingAlternateScreen())
+                restore()
+                XCTAssertFalse(first.screen.showingAlternateScreen(), "mode \(mode)")
+            }
+        }
+    }
+
+    // As above, but a reset of the terminal ends the full-screen program instead of the program
+    // leaving the alternate screen itself.
+    func testRestoreKeepsTheMainScreenWhenTheTerminalWasResetWhileTheAlternateScreenWasHidden() throws {
+        try withFindableSessions { first, _ in
+            try write(Self.enterAlternateScreen(), to: first)
+            revealResult(in: first, onMainScreen: true)
+            try write("\u{1b}c", to: first)
+            XCTAssertFalse(first.screen.showingAlternateScreen())
+            restore()
+            XCTAssertFalse(first.screen.showingAlternateScreen())
+        }
+    }
+
+    // After the program has exited, its old result is still listed. Revealing it shows the
+    // alternate screen, and closing the window must go back to the main screen, where the shell is.
+    func testRestoreShowsTheMainScreenAfterRevealingTheResultOfAProgramThatExited() throws {
+        try withFindableSessions { first, _ in
+            try write(Self.enterAlternateScreen(), to: first)
+            revealResult(in: first, onMainScreen: true)
+            try write(Self.leaveAlternateScreen(), to: first)
+            revealResult(in: first, onMainScreen: false)
+            restore()
+            XCTAssertFalse(first.screen.showingAlternateScreen())
+        }
+    }
+
+    // While the program is still running, closing the window shows its alternate screen again,
+    // however many results were revealed on the main screen.
+    func testRestoreShowsTheAlternateScreenOfAProgramThatIsStillRunning() throws {
+        try withFindableSessions { first, _ in
+            for numberOfReveals in 1...2 {
+                try write(Self.enterAlternateScreen(), to: first)
+                for _ in 0..<numberOfReveals {
+                    revealResult(in: first, onMainScreen: true)
+                }
+                restore()
+                XCTAssertTrue(first.screen.showingAlternateScreen(), "\(numberOfReveals) reveals")
+                try write(Self.leaveAlternateScreen(), to: first)
+            }
+        }
+    }
+
+    // The shell is running and an old result on the alternate screen is revealed. If a full-screen
+    // program then starts, closing the window must leave its screen showing.
+    func testRestoreKeepsTheAlternateScreenOfAProgramThatStartedWhileItWasShown() throws {
+        try withFindableSessions { first, _ in
+            revealResult(in: first, onMainScreen: false)
+            try write(Self.enterAlternateScreen(), to: first)
+            restore()
+            XCTAssertTrue(first.screen.showingAlternateScreen())
+        }
+    }
+
     func testRestoreWithNoRecordedScreensEmptiesTheState() {
         state["something else"] = "value"
         iTermGlobalSearchResult.restoreAlternateScreens(withAnnouncement: true, state: state)

@@ -16557,6 +16557,7 @@ static NSUInteger PTYSessionMinimumTurdLength(PTYSessionTurdType turdType) {
                                              VT100ScreenMutableState *mutableState,
                                              id<VT100ScreenDelegate> delegate) {
         [terminal toggleAlternateScreen];
+        mutableState.screenChosenSinceSessionSwitched = NO;
     }];
 }
 

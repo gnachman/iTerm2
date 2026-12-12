@@ -45,8 +45,13 @@ class iTermGlobalSearchResult: NSObject, iTermGlobalSearchResultProtocol {
         if let sessionGuidsWithChangedScreens = state[stateKey] as? NSMutableDictionary {
             for case let (guid as String, showedAlternateScreen as NSNumber) in sessionGuidsWithChangedScreens {
                 // The session may be a workgroup peer that is no longer the selected one, so it isn't in a tab.
-                let session = iTermController.sharedInstance()?.anySession(withGUID: guid)
-                session?.setShowAlternateScreen(showedAlternateScreen.boolValue, announce: announce)
+                guard let session = iTermController.sharedInstance()?.anySession(withGUID: guid),
+                      !session.screenChosenSinceLastSwitch else {
+                    // If the session has closed, or its program has since chosen the screen that
+                    // is showing, there is nothing to restore.
+                    continue
+                }
+                session.setShowAlternateScreen(showedAlternateScreen.boolValue, announce: announce)
             }
         }
         state.removeAllObjects()
@@ -91,6 +96,13 @@ class iTermGlobalSearchResult: NSObject, iTermGlobalSearchResultProtocol {
         }
         let sessionGuidsWithChangedScreens = state[Self.stateKey] as? NSMutableDictionary ?? NSMutableDictionary()
         state[Self.stateKey] = sessionGuidsWithChangedScreens
+        if session.screenChosenSinceLastSwitch {
+            // A program, a reset or the menu chose a screen after the session last switched
+            // screens for a result, for example when a full-screen program exited while the main
+            // screen was showing. The recorded screen is then out of date, because the screen
+            // showing now is the one that was asked for.
+            sessionGuidsWithChangedScreens.removeObject(forKey: session.guid)
+        }
         let recordedScreen = sessionGuidsWithChangedScreens[session.guid] as? NSNumber
         if recordedScreen?.boolValue == shouldShowAlternateScreen {
             // Revealing this result returns the session to the screen it was showing before the
@@ -201,6 +213,17 @@ class iTermGlobalBrowserSearchResult: NSObject, iTermGlobalSearchResultProtocol 
 }
 
 private extension PTYSession {
+    // True if the terminal was told to show the main or alternate screen, by a program, a reset or
+    // the menu, since setShowAlternateScreen(_:announce:) last switched screens. The screen showing
+    // is then the one the program asked for, and a screen recorded before that is out of date.
+    var screenChosenSinceLastSwitch: Bool {
+        var chosen = false
+        screen.performBlock(joinedThreads: { _, mutableState, _ in
+            chosen = mutableState.screenChosenSinceSessionSwitched
+        })
+        return chosen
+    }
+
     // Does nothing if this is not a browser session.
     func revealInBrowser(_ findResult: iTermBrowserFindResult, completion: @escaping (NSRect) -> Void) {
         view?.browserViewController?.reveal(findResult: findResult, completion: completion)

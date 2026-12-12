@@ -486,3 +486,7 @@ Bug Fixes:
   full-screen program such as vim and show the
   shell instead, if you had clicked results in
   both. Fixed.
+- Closing the Find Globally window could show a
+  full-screen program’s old screen after the
+  program had exited, if you had clicked a
+  result while it was running. Fixed.

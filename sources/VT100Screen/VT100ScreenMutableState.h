@@ -206,6 +206,13 @@ NS_ASSUME_NONNULL_BEGIN
 
 #pragma mark Alternate Screen
 
+// Set whenever the terminal is told to show the main or alternate screen: by a program's escape
+// sequence, by a reset, or by the menu item that toggles the alternate screen. The flag is set
+// even when the screen asked for was already showing. -[PTYSession setShowAlternateScreen:announce:]
+// clears this after it switches screens, so that Find Globally can tell whether the screen it
+// switched away from is still the one the program wants.
+@property (nonatomic) BOOL screenChosenSinceSessionSwitched;
+
 - (void)showAltBuffer;
 - (void)showPrimaryBuffer;
 - (void)softAlternateScreenModeDidChange;
