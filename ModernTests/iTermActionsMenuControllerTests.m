@@ -9,14 +9,9 @@
 //  (sent up the responder chain), no target, no key equivalent, the
 //  action's title, and the iTermAction as its represented object.
 //
-//  An item made by an insertion or a move gets the title and the
-//  represented object but no action, so AppKit shows it disabled until
-//  the next full reload. That is a bug, filed as
-//  docs/swift-migration/bugs/2-wrong-behavior-new-or-moved-actions-are-disabled-in-the-edit-menu.md.
-//  These tests pin it as the code behaves today. When it is fixed, the
-//  index sets passed to -assertMenu:mirrorsModelWithoutActionAt: become
-//  empty and the assertions that an item's action is NULL expect
-//  -applyAction: instead.
+//  Items made by an insertion or a move are built the same way, so an
+//  action that is added or dragged to a new position can be chosen from
+//  the menu at once.
 //
 //  The class is found by its runtime name and driven through -awakeFromNib,
 //  key-value coding and the model's notifications, so the tests run
@@ -33,6 +28,17 @@
 #import "iTermUserDefaults.h"
 
 @interface iTermActionsMenuControllerTests : XCTestCase
+@end
+
+// An object that handles -applyAction:, standing in for the terminal view
+// that handles it in the app.
+@interface iTermActionsMenuControllerTestsResponder : NSObject
+- (void)applyAction:(id)sender;
+@end
+
+@implementation iTermActionsMenuControllerTestsResponder
+- (void)applyAction:(id)sender {
+}
 @end
 
 @implementation iTermActionsMenuControllerTests {
@@ -116,12 +122,10 @@
     return submenu;
 }
 
-// The submenu shows exactly the model's actions, in order. The items at
-// the indexes in `withoutAction` were made by an insertion or a move and
-// have no action (the filed bug described at the top of this file); every
-// other item has -applyAction:.
-- (void)assertMenu:(NSMenu *)submenu
-      mirrorsModelWithoutActionAt:(NSIndexSet *)withoutAction {
+// The submenu shows exactly the model's actions, in order, and every item
+// is built the same way: the action -applyAction:, no target, no key
+// equivalent and no submenu.
+- (void)assertMenuMirrorsModel:(NSMenu *)submenu {
     NSArray<iTermAction *> *actions = self.model.actions;
     XCTAssertEqual(submenu.numberOfItems, (NSInteger)actions.count);
     const NSInteger count = MIN(submenu.numberOfItems, (NSInteger)actions.count);
@@ -130,19 +134,11 @@
         iTermAction *action = actions[i];
         XCTAssertEqualObjects(item.title, action.title, @"title at %@", @(i));
         XCTAssertTrue(item.representedObject == action, @"represented object at %@", @(i));
-        if ([withoutAction containsIndex:i]) {
-            XCTAssertTrue(item.action == NULL, @"action at %@", @(i));
-        } else {
-            XCTAssertTrue(item.action == [self applyActionSelector], @"action at %@", @(i));
-        }
+        XCTAssertTrue(item.action == [self applyActionSelector], @"action at %@", @(i));
         XCTAssertNil(item.target, @"target at %@", @(i));
         XCTAssertEqualObjects(item.keyEquivalent, @"", @"key equivalent at %@", @(i));
         XCTAssertNil(item.submenu, @"submenu at %@", @(i));
     }
-}
-
-- (void)assertMenuMirrorsModel:(NSMenu *)submenu {
-    [self assertMenu:submenu mirrorsModelWithoutActionAt:[NSIndexSet indexSet]];
 }
 
 - (NSMenuItem *)itemWithIdentifier:(NSString *)identifier inMenu:(NSMenu *)menu {
@@ -228,7 +224,7 @@
     [self assertMenuMirrorsModel:submenu];
 
     [self.model addAction:[self actionWithTitle:@"MainMenuThree"]];
-    [self assertMenu:submenu mirrorsModelWithoutActionAt:[NSIndexSet indexSetWithIndex:2]];
+    [self assertMenuMirrorsModel:submenu];
 }
 
 #pragma mark - Following the model
@@ -261,13 +257,13 @@
     [self assertMenuMirrorsModel:submenu];
 }
 
-// The new item has the title and the represented object but no action.
-- (void)testInsertionAddsAnItemWithoutAnAction {
+// The new item has the title, the represented object and the action.
+- (void)testInsertionAddsAnItemWithAnAction {
     [self.model setActions:[self actionsWithTitles:@[ @"A" ]]];
     NSMenu *submenu = [self makeControllerWithSubmenu];
     [self.model addAction:[self actionWithTitle:@"B"]];
     XCTAssertEqualObjects([self titlesInMenu:submenu], (@[ @"A", @"B" ]));
-    [self assertMenu:submenu mirrorsModelWithoutActionAt:[NSIndexSet indexSetWithIndex:1]];
+    [self assertMenuMirrorsModel:submenu];
 }
 
 // The model can only append, so an insertion in the middle is made by
@@ -283,7 +279,7 @@
                                                                 index:1] post];
     XCTAssertEqualObjects([self titlesInMenu:submenu], (@[ @"A", @"B", @"C" ]));
     XCTAssertTrue(submenu.itemArray[1].representedObject == inserted);
-    XCTAssertTrue(submenu.itemArray[1].action == NULL);
+    XCTAssertTrue(submenu.itemArray[1].action == [self applyActionSelector]);
     XCTAssertTrue(submenu.itemArray[2].representedObject == before[1]);
     XCTAssertTrue(submenu.itemArray[2].action == [self applyActionSelector]);
 }
@@ -310,8 +306,8 @@
     [self assertMenuMirrorsModel:submenu];
 }
 
-// A move removes the moved items and inserts new ones, without an action,
-// at the destination.
+// A move removes the moved items and inserts new ones, each with its
+// action, at the destination.
 - (void)testMoveTowardTheEnd {
     [self.model setActions:[self actionsWithTitles:@[ @"A", @"B", @"C", @"D" ]]];
     NSMenu *submenu = [self makeControllerWithSubmenu];
@@ -319,7 +315,7 @@
                                           @(self.model.actions[1].identifier) ];
     [self.model moveActionsWithIdentifiers:identifiers toIndex:4];
     XCTAssertEqualObjects([self titlesInMenu:submenu], (@[ @"C", @"D", @"A", @"B" ]));
-    [self assertMenu:submenu mirrorsModelWithoutActionAt:[NSIndexSet indexSetWithIndexesInRange:NSMakeRange(2, 2)]];
+    [self assertMenuMirrorsModel:submenu];
 }
 
 - (void)testMoveTowardTheStart {
@@ -329,7 +325,31 @@
                                           @(self.model.actions[3].identifier) ];
     [self.model moveActionsWithIdentifiers:identifiers toIndex:1];
     XCTAssertEqualObjects([self titlesInMenu:submenu], (@[ @"A", @"C", @"D", @"B" ]));
-    [self assertMenu:submenu mirrorsModelWithoutActionAt:[NSIndexSet indexSetWithIndexesInRange:NSMakeRange(1, 2)]];
+    [self assertMenuMirrorsModel:submenu];
+}
+
+// AppKit enables an item of a menu that enables its items automatically
+// only when the item has an action that its target handles. The items
+// have no target and are sent up the responder chain in the app, which a
+// test cannot set up, so each item is given a target that handles
+// -applyAction: before the menu is validated. Items made by an insertion
+// and by a move are then enabled like the others.
+- (void)testInsertedAndMovedItemsAreEnabledWhenSomethingHandlesTheirAction {
+    [self.model setActions:[self actionsWithTitles:@[ @"A", @"B", @"C" ]]];
+    NSMenu *submenu = [self makeControllerWithSubmenu];
+    XCTAssertTrue(submenu.autoenablesItems);
+    [self.model addAction:[self actionWithTitle:@"D"]];
+    [self.model moveActionsWithIdentifiers:@[ @(self.model.actions[0].identifier) ] toIndex:2];
+    XCTAssertEqualObjects([self titlesInMenu:submenu], (@[ @"B", @"A", @"C", @"D" ]));
+
+    iTermActionsMenuControllerTestsResponder *responder = [[iTermActionsMenuControllerTestsResponder alloc] init];
+    for (NSMenuItem *item in submenu.itemArray) {
+        item.target = responder;
+    }
+    [submenu update];
+    for (NSMenuItem *item in submenu.itemArray) {
+        XCTAssertTrue(item.isEnabled, @"%@ is enabled", item.title);
+    }
 }
 
 // A full replacement rebuilds every item, with its action.
@@ -367,7 +387,7 @@
     [[iTermActionsDidChangeNotification moveNotificationWithRemovals:[NSIndexSet indexSetWithIndex:0]
                                                     destinationIndex:1] post];
     XCTAssertEqualObjects([self titlesInMenu:submenu], (@[ @"B", @"A", @"C" ]));
-    [self assertMenu:submenu mirrorsModelWithoutActionAt:[NSIndexSet indexSetWithIndex:1]];
+    [self assertMenuMirrorsModel:submenu];
 }
 
 #pragma mark - No menu

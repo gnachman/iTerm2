@@ -490,3 +490,9 @@ Bug Fixes:
   full-screen program’s old screen after the
   program had exited, if you had clicked a
   result while it was running. Fixed.
+- An action you added in Settings > Actions or
+  in the toolbelt, or one you dragged to a new
+  position in either list, was disabled in the
+  Edit > Actions menu until you relaunched, and
+  a key binding that selected it from the menu
+  didn’t work. Fixed.
