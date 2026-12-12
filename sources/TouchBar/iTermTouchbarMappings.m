@@ -12,6 +12,7 @@
 #import "iTermKeyBindingAction.h"
 #import "iTermKeystroke.h"
 #import "iTermUserDefaults.h"
+#import "iTermStrictWarnings.h"
 
 static NSDictionary<NSString *, NSDictionary *> *gTouchBarMappings;
 
@@ -20,8 +21,9 @@ static NSDictionary<NSString *, NSDictionary *> *gTouchBarMappings;
 + (NSArray<iTermTouchbarItem *> *)sortedTouchbarItemsInDictionary:(NSDictionary<NSString *, NSDictionary *> *)dict {
     NSArray<NSString *> *keys = dict.allKeys;
     keys = [keys sortedArrayUsingComparator:^NSComparisonResult(NSString *_Nonnull key1, NSString *_Nonnull key2) {
-        NSString *desc1 = [[iTermKeyBindingAction withDictionary:dict[key1]] label];
-        NSString *desc2 = [[iTermKeyBindingAction withDictionary:dict[key2]] label];
+        // The keys come from the dictionary's own -allKeys, so each value exists.
+        NSString *desc1 = [[iTermKeyBindingAction withDictionary:(NSDictionary * _Nonnull)dict[key1]] label];
+        NSString *desc2 = [[iTermKeyBindingAction withDictionary:(NSDictionary * _Nonnull)dict[key2]] label];
         return [desc1 compare:desc2];
     }];
     return [keys mapWithBlock:^id(NSString *anObject) {
