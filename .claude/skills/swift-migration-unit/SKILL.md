@@ -27,8 +27,10 @@ You are the orchestrator. This skill is the order of work; the rules are in
    folder is empty or every remaining bug is waiting on the owner. By day
    do what the owner asks, and fix bugs when he says so
    (`orchestration.md` §2, step 4). A bug whose fix would change a file
-   under a reserved prefix (`reserved.md`) waits on the owner, except the
-   one file `reserved.md` names.
+   under a reserved prefix (`reserved.md`) waits on the owner; none has
+   been reserved since 2026-12-12. A fix that changes behavior in
+   settings is made in both the classic and the new settings windows
+   (`reserved.md`).
 1. Unit given: use it, unless it prints reserved (`reserved.md`): then
    it is not ported, unless the owner himself named it after the
    reservation, in which case ask him. None given: resume an unparked entry in `claims.md`,

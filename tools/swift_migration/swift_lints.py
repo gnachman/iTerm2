@@ -256,6 +256,15 @@ MARKER_EXCLUDED_PREFIXES = ('docs/swift-migration/', 'tools/swift_migration/')
 LIST_IUO_EXCLUDED_PREFIXES = ('submodules/',) + MARKER_EXCLUDED_PREFIXES
 FROZEN_MARKER = 'SWIFT-MIGRATION-FROZEN-REFERENCE'
 MARKER_PREFIX = 'SWIFT-MIGRATION-'
+# A directory with one of these names, or one whose name ends in "Tests", holds test code: ModernTests,
+# ColorPicker/ColorPickerTests, it2cli/Tests. AILiveHarness holds the live AI tests. qualify_unit.py's condition
+# 3f uses a narrower definition on purpose (see is_not_app_text there).
+TEST_DIRECTORY_NAMES = frozenset(['AILiveHarness'])
+# Lints not reported in test code. stage-one-concurrency is here only for now (the owner, 2026-12-12, "I expect
+# we will eventually fix these things to be properly annotated. You can skip the tests for now"): tests call
+# classes that are @MainActor and override methods whose completion handlers are @MainActor, so they cannot
+# compile without the attributes until the app's own code is annotated. Remove it from this list then.
+LINTS_SKIPPED_IN_TEST_CODE = frozenset(['stage-one-concurrency'])
 TEST_PRODUCT_TYPES = ('com.apple.product-type.bundle.unit-test',
                       'com.apple.product-type.bundle.ui-testing')
 
@@ -858,9 +867,17 @@ def marker_form(comment_token):
     return None
 
 
+def is_test_path(path):
+    """Whether path, relative to the repository, is test code: a file in a directory named in
+    TEST_DIRECTORY_NAMES or whose name ends in "Tests"."""
+    directories = path.split('/')[:-1]
+    return any(d.endswith('Tests') or d in TEST_DIRECTORY_NAMES for d in directories)
+
+
 class _FileLinter(object):
     def __init__(self, path, lexed):
         self.path = path
+        self.skipped = LINTS_SKIPPED_IN_TEST_CODE if is_test_path(path) else frozenset()
         self.lx = lexed
         self.toks = [t for t in lexed.tokens if t.kind not in ('line_comment', 'block_comment')]
         self.findings = []
@@ -873,6 +890,8 @@ class _FileLinter(object):
         self.iuo_unused = []
 
     def add(self, tok, lint, message):
+        if lint in self.skipped:
+            return
         line, col = self.lx.line_col(tok.start)
         self.findings.append(Finding(self.path, line, col, lint, message))
 

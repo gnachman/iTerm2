@@ -15,6 +15,43 @@ entry whose bug was fixed keeps its heading and one line saying so.
 Each remaining entry has where it is, a description, how to reproduce it,
 and what the migration does about it in the meantime.
 
+## Six attributed string builder tests fail in a serial whole-suite run
+
+Fixed 2026-12-12 (“Make the attributed string builder tests independent of test order”): the tests expected metal font ID 0 for Menlo 11, but -[NSFont it_metalFontID] numbers fonts in first-use order across the test host, so they now compare the attribute with the ID of the string's own font.
+
+## A data race on `iTermSlowOperationGateway`'s `ready`
+
+Fixed on 2026-12-12 by “Make iTermSlowOperationGateway's ready flag atomic”: the property is atomic, so its accessors are atomic loads and stores, which the thread sanitizer does not report as a race; `SlowOperationGatewayReadyRaceTests` makes the race report on every thread-sanitized run if the accessors become nonatomic again.
+
+## `batch_gate.py` cannot read a patch made with mnemonic prefixes
+
+- **Where:** `tools/swift_migration/batch_gate.py`, the check of the
+  `--swap` arguments in `save` and `replace`.
+- **What:** with `diff.mnemonicPrefix` set, `git diff` writes `c/` and `i/`
+  in place of `a/` and `b/`. The check then finds no project-file line in
+  the patch and refuses with “the --swap arguments do not make the
+  project-file change in the patch”, which names the wrong cause.
+- **How to see it:** `git -c diff.mnemonicPrefix=true diff --cached >
+  p.patch` for a port, then `batch_gate.py save UNIT --patch p.patch
+  --swap ...`.
+- **Meanwhile:** make every patch with `git -c diff.mnemonicPrefix=false
+  diff`.
+- **Found:** 2026-12-12.
+
+## `batch_gate.py save` records a unit whose file is unmerged in the index
+
+- **Where:** `tools/swift_migration/batch_gate.py save`.
+- **What:** after `git apply --index --3way` left a file unmerged, `save`
+  still recorded the unit as staged. `assemble` later left it out, so
+  nothing wrong landed, but the record was misleading. The project file
+  conflicts this way whenever two staged units change adjacent lines.
+- **How to see it:** stage two ports whose project-file hunks touch
+  neighboring lines, then `save` the second.
+- **Meanwhile:** before `save`, check `git diff --name-only
+  --diff-filter=U`; for the project file, check out HEAD's copy and run
+  each unit's `pbxproj_swap.py` command again, in order.
+- **Found:** 2026-12-12.
+
 ## A test that fails on the unmodified tree since the rich tabs introduction
 
 - **Where:** `ModernTests/SettingsRouterRevealTests.swift`,
@@ -31,13 +68,35 @@ and what the migration does about it in the meantime.
   when run alone.
 - **Meanwhile:** a whole suite whose only failure is this test is judged as
   passing for the unit, and the commit message says so. Adding the key to
-  `linkedProfileSettings`, with the page it is on, fixes it. That is left
-  to the Settings rework, whose test it is.
+  `linkedProfileSettings`, with the page it is on, fixes it. It was left
+  to the Settings rework, whose test it is; that rework has landed and
+  `sources/Settings/` is no longer reserved (the owner, 2026-12-12), so
+  the fix no longer waits on it.
 - **Found:** 2026-12-11.
 
 ## The usage check no longer reads the output of `claude /usage`
 
 Fixed on 2026-12-11: `RESETS_RE` in `tools/swift_migration/usage_check.py` now skips an optional “· day N of 7” part, with the real output of that day as a test fixture.
+
+## Six attributed string builder tests fail only in the parallel combined run
+
+Fixed 2026-12-12 (“Make the attributed string builder tests independent of test order”): the tests expected metal font ID 0 for Menlo 11, but -[NSFont it_metalFontID] numbers fonts in first-use order across the test host, so they now compare the attribute with the ID of the string's own font.
+
+## The usage check's 120-second default is too short under a clean build
+
+- **Where:** `tools/swift_migration/usage_check.py --run`, its `--timeout`
+  default of 120 seconds for `claude /usage`.
+- **What:** on 2026-12-12 at 00:07, while the closing checks' combined run
+  made a clean build in a lane (load average 239), `claude /usage` did not
+  answer within 120 seconds, twice in a row, and the check said usage was
+  unknown (exit 2), which by the rules stops the night. The same check with
+  `--timeout 400` answered in 98 seconds at 00:11 (89% used).
+- **How to see it:** `python3 tools/swift_migration/usage_check.py --run`
+  during a clean build of the app.
+- **Meanwhile:** the night of 2026-12-12 ran the check with `--timeout 400`.
+  Raising the default, or retrying once before giving up, would keep a busy
+  machine from stopping a night.
+- **Found:** 2026-12-12, by the orchestrator.
 
 ## Stopping a build queue job can leave a mutation run going
 
@@ -57,34 +116,11 @@ Fixed on 2026-12-11 by “Stop passing nil to three nonnull parameters found by 
 
 ## Lint findings on the ports of 2026-12-11
 
-Fixed on 2026-12-11 by “Clear the lint findings on the ports of 2026-12-11”, except the five findings that the next entry records as a lint defect.
+Fixed on 2026-12-11 by “Clear the lint findings on the ports of 2026-12-11”, except the five findings that the next entry records as a lint defect (cleared on 2026-12-12).
 
 ## The stage-one concurrency lint reports test code that must use the main actor
 
-- **Where:** `tools/swift_migration/swift_lints.py`, the `stage-one-concurrency`
-  lint, on `ModernTests/iTermGlobalSearchResultTests.swift` (lines 111, 112,
-  785, 798 and 826 on 2026-12-11).
-- **What:** the lint reports every `@MainActor` and
-  `MainActor.assumeIsolated` in a migration file, and a test file a port
-  commit added is one. `iTermGlobalSearchResultTests` drives
-  `iTermGlobalBrowserSearchResult` with an `iTermBrowserFindResult` and an
-  `iTermBrowserViewController` subclass. Both classes are `@MainActor` in
-  code that is no port, and the overridden
-  `reveal(findResult:completion:)` takes a `@MainActor` completion. Without
-  the five uses the test target does not compile: “call to main
-  actor-isolated initializer ... in a synchronous nonisolated context”.
-  The lint has no exemption for test code (the integer lint has one) or for
-  an override's signature (the unsafe pointer lint has one), and no marker.
-- **How to see it:** `swift_lints.py --staged` on any change to that file,
-  or `swift_lints.py` on the port of `iTermGlobalSearchResult`; to see the
-  compiler need them, remove the three `@MainActor` attributes on the
-  browser tests and compile the file (`swift_ast_lints.py --paths` reports
-  it incomplete with those errors).
-- **Meanwhile:** the five findings stay. A proposed rule change, for the
-  owner: the lint does not report test code, or does not report an
-  isolation attribute in an override's signature and in code that calls
-  declarations that are already main-actor isolated.
-- **Found:** 2026-12-11, clearing the lint findings of that night.
+Fixed on 2026-12-12, in the same commit as this record, by the owner's decision on R10 (decisions.md, 2026-12-12): the `stage-one-concurrency` lint no longer reports test code (a directory whose name ends in `Tests`, or `AILiveHarness`), for now. The five findings in `ModernTests/iTermGlobalSearchResultTests.swift` are gone, and so are 227 more in two other test files.
 
 ## Also open from the closing checks of 2026-12-11, older than that night
 
@@ -2365,3 +2401,43 @@ Fixed on 2026-12-09 (same unit): test code. A paused executor with no permits st
   (`class_getProperty`) and `ModernTests/iTermImageComparisonTests.swift`
   near line 67 (`NSBitmapImageRep`'s `getPixel`).
 - **Found:** by the survey that went with the rule, 2026-12-11.
+
+## `warning_survey.py` has no `--root`, so a lane's copy finds no units, noted 2026-12-12
+
+- **Where:** `tools/swift_migration/warning_survey.py`. `ROOT` is computed
+  from the script's own location (near line 120), and `load_units` (near
+  lines 242 to 284) keeps only fragments whose file is under `ROOT`.
+- **What:** a dossier brief asks the author to run the strict-set survey
+  from a lane, which has no capture of its own. Given the main checkout's
+  fragments, the lane's copy counts every file as outside the repository,
+  prints “warning_survey: no units to check” and exits 2.
+  `qualify_unit.py` and `entry_points.py` take `--root`; this tool does
+  not.
+- **How to reproduce:** from a lane, `python3
+  tools/swift_migration/warning_survey.py --out <scratch> run --only
+  sources/Services/iTermServiceProvider.m --fragments
+  /Users/gnachman/git/iterm2-alt/tmp/codedb/cdb-fragments`.
+- **Meanwhile:** run the main checkout's copy of the script with `--out`
+  in the lane, then its `file` subcommand with the same `--out`; it writes
+  nothing outside `--out`.
+- **Possible fix:** a `--root` option, as the other two tools have.
+- **Found:** by the author of the `iTermServiceProvider` dossier, confirmed
+  by its reviewer, 2026-12-12.
+
+## `swift_interface.py check` in a lane reads the main checkout's headers, noted 2026-12-12
+
+- **Where:** `tools/swift_migration/swift_interface.py`, `check`.
+- **What:** run in a lane with `--fragments` from the main checkout, the
+  captured command finds project headers through the main checkout's
+  header maps, on both the work-tree side and the `--rev` side. A header
+  change staged only in the lane therefore shows as 0 changes. The same
+  limitation is recorded above for `swift_ast_lints.py` (headers found
+  through the build's header maps still come from the main checkout).
+- **Seen:** the `annotate` commit of `iTermServiceProvider`, which made a
+  block parameter in `iTermSessionLauncher.h` nullable. The lane's
+  work-tree snapshot still showed `@escaping (PTYSession) -> Void`, the
+  main checkout's unchanged declaration, and `check --sections import
+  --rev HEAD` reported 0 added, 0 removed and 0 changed.
+- **Meanwhile:** run the check in the main checkout with the change
+  applied, or treat a lane's result for a header change as no evidence.
+- **Found:** by the reviewer of the `iTermServiceProvider` port, 2026-12-12.

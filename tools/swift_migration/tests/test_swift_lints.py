@@ -399,6 +399,28 @@ class ConcurrencyTests(unittest.TestCase):
                                      (7, 1, 'stage-one-concurrency'), (8, 11, 'stage-one-concurrency')])
 
 
+    BANNED_IN_TESTS = '\n'.join(['@MainActor final class FooTests: XCTestCase { }',
+                                 'func g() { MainActor.assumeIsolated { } }', 'func f() async { }', 'Task { }'])
+
+    def findings_in(self, path, src):
+        findings, _ = sl.lint_source(path, src)
+        return [(f.line, f.lint) for f in findings]
+
+    def test_reported_in_app_code(self):
+        self.assertEqual(self.findings_in('sources/Foo/Foo.swift', self.BANNED_IN_TESTS),
+                         [(1, 'stage-one-concurrency'), (2, 'stage-one-concurrency'),
+                          (3, 'stage-one-concurrency'), (4, 'stage-one-concurrency')])
+
+    def test_not_reported_in_test_code(self):
+        for path in ('ModernTests/iTermGlobalSearchResultTests.swift', 'ColorPicker/ColorPickerTests/T.swift',
+                     'it2cli/Tests/T.swift', 'AILiveHarness/T.swift'):
+            self.assertEqual(self.findings_in(path, self.BANNED_IN_TESTS), [], path)
+
+    def test_other_lints_still_reported_in_test_code(self):
+        self.assertEqual(self.findings_in('ModernTests/T.swift', '@MainActor func f() { let x = y! }'),
+                         [(1, 'force-unwrap')])
+
+
 class SyncTests(unittest.TestCase):
     def test_standard_form(self):
         src = 'do {\n    let lock: AnyObject = self\n    objc_sync_enter(lock)\n    defer { objc_sync_exit(lock) }\n}'

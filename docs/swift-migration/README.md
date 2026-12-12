@@ -215,7 +215,9 @@ the dated record with reasons; this section states the rules that follow.
   Swift equivalent ([translation-rules.md §8](translation-rules.md)).
 - A pointer or a C array is accepted only where something forces it: an
   unported Objective-C interface (a shim marker), a system or C API with
-  no Swift equivalent (`SWIFT-MIGRATION-UNSAFE(system)`), or a measured
+  no Swift equivalent, or the app's own C that a decision keeps in C
+  (`SWIFT-MIGRATION-UNSAFE(system)`; the owner, 2026-12-12), or a
+  measured
   hot path under the
   bullet above (`SWIFT-MIGRATION-UNSAFE(hot)`, which this rule does not
   change). At a boundary it is converted once to a Swift value, and
@@ -456,8 +458,8 @@ steps, the migration's existing rules add only this:
   a session does what the owner asks and fixes bugs when he says so (the
   owner, 2026-11-27, asked whether the order applies by day: “Night
   only”). A bug whose fix would change a file under a reserved prefix
-  ([reserved.md](reserved.md), which records the one exception the owner
-  made), or that was parked
+  ([reserved.md](reserved.md); none has been reserved since 2026-12-12), or
+  that was parked
   ([workflow.md §2](workflow.md)), gets a `**Waiting on the owner:**`
   line saying why, and the next bug is taken.
 - **One commit per bug**, kind `fix`, with the trailer
@@ -470,6 +472,12 @@ steps, the migration's existing rules add only this:
   `CLAUDE.md` requires release notes after a bug fix and reading the
   guidelines first; the Companion app's notes go in
   `Companion/docs/notes.txt`.
+- **Settings.** A fix that changes what a setting does or how it is
+  edited is made in both the classic settings and the new Settings
+  window, which share little code, and its message says how each was
+  covered (the owner, 2026-12-12: “if you change behavior it must now be
+  done in both the classic settings and new settings, which share little
+  code.”; [reserved.md](reserved.md) says which code belongs to which).
 - **Steps 1 and 3.** The test is written first and seen failing, for the
   bug's own reason, against the unfixed code, then seen passing after the
   fix, unchanged. It follows the project's rules for tests: deterministic,
@@ -701,3 +709,18 @@ items listed in [workflow.md §3](workflow.md). The owner also helps with
 units that are parked after too many review rounds. All of these go through
 [owner-queue.md](owner-queue.md). The orchestrator parks and continues; it
 never blocks on the owner.
+
+**Rules are read for their purpose.** The owner, 2026-12-12: “Read the
+rules with common sense and wisdom not as a textual literalist.” Every
+rule in these files is read for its evident purpose and its stated
+reason, not word by word. Where a literal reading defeats the rule's
+purpose or leads somewhere no one intended (a rule about framework
+ancestors read as forbidding every deletion, because every class
+descends from `NSObject`), the orchestrator takes the sensible reading,
+acts on it and records it in `decisions.md`; it does not park a unit or
+queue a question over it. A reviewer does not block on a literal reading
+that the rule's reason does not support, and an author who meets one
+says which reading it took in its hand-back. A question still goes to
+the owner when the sensible reading is genuinely uncertain, or when its
+consequence would be hard to undo (a default, a saved format, behavior
+that users may rely on).

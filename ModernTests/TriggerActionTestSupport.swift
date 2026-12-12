@@ -342,7 +342,7 @@ enum TriggerTestSupport {
     static func doubleWidthStringLine(file: StaticString = #filePath, line: UInt = #line) throws -> iTermStringLine {
         var cells = [screen_char_t](repeating: screen_char_t(), count: 4)
         cells[0].code = 0x3042
-        // SWIFT-MIGRATION-SHIM: ScreenCharSetDWC_RIGHT, an inline function in ScreenChar.h, takes the cell by pointer.
+        // SWIFT-MIGRATION-UNSAFE(system): ScreenCharSetDWC_RIGHT, an inline C function in ScreenChar.h, takes the cell by pointer, and screen_char_t and its helpers stay in C for the drawing and parsing hot paths (performance.md section 2 for the type; decisions.md, 2026-12-12, for its helpers).
         ScreenCharSetDWC_RIGHT(&cells[1])
         cells[2].code = 0x62
         cells[3].code = 0x63

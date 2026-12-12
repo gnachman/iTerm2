@@ -54,8 +54,13 @@ saying so, and how that was established. It lists:
 - Each unsafe construct the port keeps (a pointer, a C array, a C library
   call), with what forces it (a boundary or a measurement)
   ([translation-rules.md §9](translation-rules.md)).
-- Hot-path status: is any method called per character, per cell, per frame, or
-  per token? If yes, stop and move the unit to the hot-path list.
+- Hot-path status: is any method called per character, per cell, per token,
+  or once per visible line of a refresh? If yes, stop and move the unit to
+  the hot-path list. A method called once per refresh (per frame) is not
+  hot by itself; the dossier then shows that the port's added cost per
+  refresh is at most about 10 microseconds, by reasoning from the code
+  for trivial work or by a measurement when in doubt
+  ([hot-paths.md](hot-paths.md), “What counts as a hot path”).
 - Dependencies that are not yet annotated (the on-demand list for [nullability.md](nullability.md)).
 - How runtime behavior will be verified where tests cannot reach it (see
   "Verifying runtime behavior" below).
@@ -323,7 +328,13 @@ The light conditions:
   count.
 - No class in it is named in a xib, a storyboard, the sdef, an archive, the
   reflective-site registry or a key-value coding or observing site (the
-  entry-point census finds nothing but ordinary sends).
+  entry-point census finds nothing but ordinary sends). A text match in a
+  file that is not the app's code does not count: a Python file anywhere,
+  or a file under the test folders or `tools/` that
+  `DB_BASE_NOT_APP_DIRS` in qualify_unit.py lists. The owner, 2026-12-12:
+  “Yes, of course. Python code is not compiled into the app.” A Python
+  script reaches the app only through the scripting API, which never
+  resolves a selector from a name, so such a match is not a caller.
 - It has no C++, no `+load` or `+initialize`, no `-dealloc` that does more
   than release, no atomic property, no associated object, no swizzling.
 - No instance variable of it is accessed from outside the unit (an

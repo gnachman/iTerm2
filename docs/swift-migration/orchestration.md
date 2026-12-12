@@ -261,8 +261,8 @@ Work out which stage the migration is in, in this order:
    owner (the owner, 2026-11-27: “Do bugs first, then ports”). By day a
    session does what the owner asks and fixes bugs when he says so (the
    owner, 2026-11-27: “Night only”). A bug whose fix would change a file
-   under a reserved prefix waits on the owner, except the one file
-   [reserved.md](reserved.md) names. Then
+   under a prefix in [reserved.md](reserved.md) waits on the owner (none
+   has been reserved since 2026-12-12). Then
    resume anything in `claims.md` that is in progress and not parked. Otherwise take the next eligible unit. When
    `tmp/classify.txt` lists eligible trivial units, prefer a
    batch of them (the owner, 2026-11-24: “Batch trivial units”), smallest

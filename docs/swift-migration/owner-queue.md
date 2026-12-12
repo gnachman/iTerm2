@@ -219,39 +219,6 @@ Things only the owner can do, noted on 2026-11-20 at his request.
 - **Blocked until answered:** every night after the sign-in ends.
 - **Meanwhile:** nothing; the nights run until then.
 
-### Q39. Should hotkey windows that share any hotkey stay together? (2026-12-11)
-
-- **What is needed:** a decision on behavior. Two hotkey windows are kept
-  on the screen together only if their whole lists of hotkeys are the same.
-  If one has F1 and F5 and the other F2 and F5, pressing F5 opens both, and
-  clicking from one to the other hides the first.
-- **If yes:** the two windows would also stay together when they were
-  opened separately, with F1 and F2. Windows with the same double-tapped
-  modifier already behave that way.
-- **Blocked until answered:** the bug
-  `bugs/2-wrong-behavior-hotkey-windows-that-share-one-of-several-hotkeys-hide-each-other.md`.
-- **Meanwhile:** nothing was changed.
-
-### Q38. Is code run once per refresh or per changed line a hot path? (2026-12-10)
-
-- **What is needed:** a line between hot (deferred until the end) and warm
-  (ported now, with performance measured before and after) for code that
-  runs once per screen refresh, or once per changed line of a refresh.
-- **Why:** three light units wait on it. `iTermMutableOrderedSet` holds the
-  search results; while a search is active, every refresh does one or two
-  binary searches in it for each changed line, and does almost nothing when
-  no search is active. `iTermCopyModeState` has a plain getter that is read
-  once per frame. `iTermRawKeyMapper` has a method returning an empty
-  dictionary that every refresh reads while raw key mode is on (the
-  refresh compares the keyboard settings with the last ones); the other
-  key mappers are read the same way. performance.md section 1 calls code run “per line, per
-  update” warm, and section 2 defers the per-frame parts of `PTYTextView`.
-- **Blocked until answered:** those three units, `iTermFindOnPageHelper`,
-  and the other key mappers (`iTermStandardKeyMapper`,
-  `iTermTermkeyKeyMapper`, the two `iTermModifyOtherKeysMapper` classes).
-- **Meanwhile:** `iTermMutableOrderedSet` is listed in hot-paths.md and was
-  not ported; the migration takes other units.
-
 ### Q37. Questions left by the day's bug fixes (2026-12-05)
 
 - **Added:** 2026-12-05, by the orchestrator's housekeeping after the day
@@ -286,7 +253,8 @@ Things only the owner can do, noted on 2026-11-20 at his request.
      which includes the account name, in `ITAddressBookMgr.m`, logged on
      ordinary session launches. Answered 2026-12-06: the session doing
      the Settings rework was asked to redact that one line; the rest wait
-     for the rework.
+     for the rework. That rework has landed and you ended the reservation
+     on 2026-12-12, so they no longer wait.
   8. **The 1Password `op signin` error output (the orchestrator's
      decision, which you may override).** What `op signin` writes to its
      standard error is redacted in the always-on log, although errors
@@ -490,7 +458,11 @@ Things only the owner can do, noted on 2026-11-20 at his request.
   and for 1 and 2 under Q35.
 - **Answer:** item 4 was answered on 2026-12-04 in Q36 item 13: the
   prefix is still reserved, and the two fixes are to be coordinated with
-  the session reworking `sources/Settings/`.
+  the session reworking `sources/Settings/`. On 2026-12-12 you ended the
+  reservation (decisions.md), so neither fix waits on that session any
+  more; a fix is made in both settings windows (reserved.md). Neither bug
+  has a file in `bugs/`, and whether either still exists was not checked
+  on 2026-12-12.
 
 ### Q32. Choices the migration made in the lighter process (2026-11-24)
 
@@ -533,31 +505,6 @@ Things only the owner can do, noted on 2026-11-20 at his request.
 - **Also open:** may trivial units be written in parallel lanes, with
   commits landing one at a time, as the light path already allows?
 - **Meanwhile:** all of the above is in force as written.
-
-### Q31. An old race in the fast preference accessors (2026-11-24)
-
-- **ANSWERED 2026-11-24:** “fix it”. Unit `fast-accessor-atomic` makes the
-  read and the write atomic.
-
-- **Added:** 2026-11-24, by the orchestrator, from the serial thread
-  sanitizer suite that closed `iTermApplication+Scripting`.
-- **What:** the thread sanitizer reported a race on `bidiEnabled`'s cache in
-  `+[iTermPreferences(FastAccessors) boolWithCache:]`. A background thread
-  reads the cached value with no lock while the main thread updates it under
-  one. The int and double accessors are written the same way. The code's own
-  comment says this is deliberate (“a scalar load is atomic enough”), and in
-  practice it can only mean one stale read of a setting. It is still
-  undefined behavior by the language's rules, and it fails the serial thread
-  suite whenever the sanitizer happens to see it. It is not from a port.
-  bugs.md has the details.
-- **Needed:** choose one. (1) A small app fix that makes the read and the
-  write atomic: the same machine instructions, no behavior change, no cost.
-  (2) Accept it in the thread baseline as benign, which thread-baseline.md
-  already allows for a race that exists unchanged in the Objective-C.
-- **Recommended:** (1), because it removes the report for good, where (2)
-  hides it and any real race that later looks like it.
-- **Meanwhile:** neither is done. A thread suite that fails only on this
-  report is read as passing for the unit being closed, and says so.
 
 ### Q30. Test hosts run with window animations off (2026-11-24)
 
@@ -1687,37 +1634,6 @@ patch is.
 
 A rule in the process files that an agent believes is wrong or missing, with
 the evidence. Nothing changes until the owner agrees.
-
-### R10. The concurrency lint should not report isolation a test cannot avoid (2026-12-11)
-
-- **What is needed:** a change to the `stage-one-concurrency` rule of
-  `tools/swift_migration/swift_lints.py`: skip test code, or skip
-  `@MainActor` and `MainActor.assumeIsolated` where an override or the
-  callee already has that isolation.
-- **Why:** `ModernTests/iTermGlobalSearchResultTests.swift` calls classes
-  that are `@MainActor` and were not ported, and overrides a method whose
-  completion is `@MainActor`. Without the attributes the file does not
-  compile, so five findings cannot be cleared. bugs.md has the entry.
-- **Blocked until answered:** nothing; the five findings stay.
-- **Meanwhile:** the closing checks report them as known.
-
-### R9. A name found only in the Python client should be MANUAL, not FAIL (2026-12-11)
-
-- **What is needed:** a change to light condition 3f in `qualify_unit.py`
-  and lifecycle.md §3. Today a text match for a selector fails the
-  condition when no other class in the repository has that selector. The
-  proposal: a match that is only text, in a file that is not code of the
-  app (here `api/library/python/`), is MANUAL, to be settled by reading.
-- **Why:** the file `iTermAlertBuiltInFunction.m` holds four classes. Three
-  print light with no FAIL. The fourth, the private `iTermPolyModalItems`,
-  prints full, because its `-checkboxes` matches the word “checkboxes” six
-  times in `api/library/python/iterm2/iterm2/alert.py`. There it is the
-  name of an argument of `iterm2.get_poly_modal_alert`, never a selector.
-  A FAIL is never overridden, so the unit was not ported.
-- **Blocked until answered:** `iTermAlertBuiltInFunction`, on the light
-  path. The full path is open to it.
-- **Meanwhile:** other units are taken. The two earlier findings about the
-  classifier and files with several classes are in bugs.md.
 
 ### R8. Two additions to the trivial conditions and one to translation-rules.md §4 (2026-12-08)
 

@@ -103,8 +103,10 @@ costs about ten instructions where the C had one. A hot path is code
 [performance.md §2](performance.md) defines as one: the directories it names
 (which the inventory's `HOT_PATH_DIRS` extends with `sources/CharacterSets`
 and `sources/ScreenChar`), and any code a dossier finds running per
-character, per cell, per token or per frame, which
-[hot-paths.md](hot-paths.md) then lists. A port of such code
+character, per cell, per token or once per visible line of a refresh,
+which [hot-paths.md](hot-paths.md) then lists (code run once per refresh
+is not hot by itself; [hot-paths.md](hot-paths.md), “What counts as a
+hot path”). A port of such code
 flags each float-to-integer conversion in the unit's dossier, and a cheaper
 and less safe form is used only with the owner's sign-off, decided when that
 code is ported. The cheaper form is `it_floatToIntegerUnchecked`, which gives
@@ -331,6 +333,17 @@ Switching to the Swift type is a stage-two change with its own tests.
 - **`copy` properties** copy on assignment. A Swift `String` or `Array`
   property has value semantics already; an `NSMutableString` passed in from
   Objective-C must still be copied.
+- **A strong array property becomes a plain Swift array** (exported to
+  Objective-C as `copy`), unless something is meant to write to the array
+  from outside: a caller that keeps the array it set, or the one it got,
+  and mutates it to change the object's state. Only then does the port
+  keep `strong`, with one `@objc` member typed `NSArray` or
+  `NSMutableArray` as the Objective-C was. The owner, 2026-12-12: “A
+  strong array (i.e., not copy) is usually a bug, unless it's meant to be
+  written to externally.” The census of callers says which. A port does
+  not add an `NSArray` member beside the Swift one to keep `strong`, and a
+  characterization test that pinned `strong` is changed to expect `copy`
+  (decisions.md, 2026-12-12).
 - **Bridging cost.** See [performance.md §1](performance.md).
 
 ## 5. Control flow and declarations
@@ -378,8 +391,13 @@ In brief:
 - Queue and thread affinity is preserved exactly. No `async`/`await`, actors,
   or new `@MainActor` in stage one.
 - A `dispatch_once` with a function-level `static` token becomes a
-  `static let`. A token stored in an ivar or a struct has no Swift
-  equivalent; see [concurrency.md §5](concurrency.md).
+  `static let`, also when its block makes the shared instance with
+  `[[self alloc] init]` or `[self new]` in a class that has no subclass,
+  where `self` can only be that class. Only a class that really has
+  subclasses keeps the receiver-dependent form of
+  [traps.md](traps.md), “A shared instance made with `[[self alloc]
+  init]`” (the owner, 2026-12-12). A token stored in an ivar or a struct
+  has no Swift equivalent; see [concurrency.md §5](concurrency.md).
 - A Swift closure captures variables, where an Objective-C block copied
   values; see [concurrency.md §6](concurrency.md).
 
@@ -429,7 +447,14 @@ reasons (section 9 says what each allows):
   struct the kernel reads or fills, the Objective-C runtime's C
   functions, and a method of Apple's own Objective-C frameworks that takes
   a pointer, such as `NSBitmapImageRep`'s `getPixel(_:atX:y:)` or an
-  enumeration block's `stop`), which no port will remove.
+  enumeration block's `stop`), which no port will remove. The app's own C
+  that stays in C by decision counts as such an API: a function or type
+  that [performance.md §2](performance.md) names as staying in C, or
+  that the owner decided stays in C (`decisions.md`), such as the `screen_char_t` helpers in
+  `sources/ScreenChar/ScreenChar.h` (`ScreenCharSetDWC_RIGHT` takes a
+  cell by pointer). The app's C or Objective-C that nothing so names is
+  not yet ported, and a pointer it forces is a temporary need (previous
+  bullet).
 
 Each use carries a marker comment on the line above it, and the lint in
 [phase0.md §6](phase0.md) rejects any use without one:
@@ -439,16 +464,21 @@ Each use carries a marker comment on the line above it, and the lint in
 - `// SWIFT-MIGRATION-SHIM: <reason>` for a temporary need. This is the
   existing shim marker from [objc-state.md §1](objc-state.md), so these are removed along with the
   other shims and count against the file being finished.
-- `// SWIFT-MIGRATION-UNSAFE(system): <reason>` for a system or C API. The
-  reason names the API and why Swift has no equivalent. These may be
+- `// SWIFT-MIGRATION-UNSAFE(system): <reason>` for a system or C API,
+  including the app's own C that stays in C by decision. The reason
+  names the API and why Swift has no equivalent, or, for the app's own
+  C, the function and the decision that keeps it in C. These may be
   permanent and do not count against the file being finished, since the
-  owner's rule of 2026-12-11 accepts such a boundary (section 9).
+  owner's rule of 2026-12-11 accepts such a boundary (section 9), and
+  his answer of 2026-12-12 makes a pointer passed to the app's C that
+  stays permanent too (“For Q46, Treat it as permanent.”; decisions.md).
 
 Calling an existing Objective-C or C API whose imported signature takes a
 pointer, such as an out-parameter, is not a new use of unsafe code. It still
 gets a marker, so that the lint stays simple: `SWIFT-MIGRATION-SHIM` when
-the API is the app's own Objective-C that is not yet ported, and
-`SWIFT-MIGRATION-UNSAFE(system)` when it is a system framework or a C API. The lint cannot detect such a
+the API is the app's own Objective-C or C that is not yet ported, and
+`SWIFT-MIGRATION-UNSAFE(system)` when it is a system framework, a C API,
+or the app's own C that stays in C by decision (above). The lint cannot detect such a
 call when it names no unsafe pointer API (`&x` passed to a pointer looks the
 same as `&x` passed to an `inout` parameter), so it does not enforce the
 marker there.
@@ -484,7 +514,8 @@ marker (section 8):
 - a system or C API with no Swift equivalent (`bind`, `read`, `ioctl`,
   `getsockname`, a struct the kernel reads or fills, the Objective-C
   runtime's C functions, a method of Apple's Objective-C frameworks that
-  takes a pointer): `SWIFT-MIGRATION-UNSAFE(system)`;
+  takes a pointer, the app's own C that stays in C by decision, as
+  section 8 says): `SWIFT-MIGRATION-UNSAFE(system)`;
 - a hot path where a measurement justifies the pointer or the C call
   ([performance.md §2](performance.md)): `SWIFT-MIGRATION-UNSAFE(hot)`.
   This section does not change that case; the measurement decides it.
@@ -539,7 +570,8 @@ it. The number parsers are the other common case.
 keeps its marker (section 8). A `SWIFT-MIGRATION-SHIM` reason names the
 unported Objective-C member and what it passes or expects
 ([objc-state.md §1](objc-state.md)); a `SWIFT-MIGRATION-UNSAFE(system)`
-reason names the system API and why Swift has no equivalent; a
+reason names the system API and why Swift has no equivalent, or the
+app's own C function and the decision that keeps it in C; a
 `SWIFT-MIGRATION-UNSAFE(hot)` reason names the measurement. “The
 Objective-C did it this way”, or a restatement of what the line does, is
 not a reason; neither is a reason that names another call this section

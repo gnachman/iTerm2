@@ -828,8 +828,9 @@ before sizing, as `FindIndicatorClipTests` and
 `SessionArchivePropertyListTests` do. The three `iTermProfilePreferences`
 bodies would accept nil (they only pass the profile on to methods declared
 `nullable` and subscript it), so if a real nil path is ever found, the
-remedy is to make the three parameters `nullable`; `sources/Settings/` is
-reserved ([reserved.md](reserved.md)), and nothing there was changed.
+remedy is to make the three parameters `nullable`; `sources/Settings/` was
+reserved then ([reserved.md](reserved.md); not reserved since 2026-12-12),
+and nothing there was changed.
 
 **Verification.** `sanitizer_tests.sh nullability --recover` over
 `iTermHTTPConnectionCloseTests` and

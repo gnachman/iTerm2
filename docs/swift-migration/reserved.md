@@ -13,17 +13,35 @@ file either.
 
 | Path prefix | Date | Reason | Ends |
 |---|---|---|---|
-| `sources/Settings/` | 2026-11-27 | Being reworked by another agent outside the migration. The owner said: “the settingspreferences UI code is being reworked by another agent. Don't port those files because the effort would be duplicated.” | When the owner says the rework is done. |
 
-The scope of the row, the whole directory (65 units on 2026-11-27), is the
-orchestrator's reading of the owner's words. A preferences view controller
-outside these prefixes is queued in owner-queue.md and not ported until
-the owner answers. One exception was made by the owner on 2026-11-27
-(“Fix it now”): `sources/Settings/iTermProfilePreferenceObserver.swift`
-was changed to fix the crash when its profile is missing (bugs.md,
-“`iTermProfilePreferenceObserver.value(_:)` traps when its profile is
-missing”). That fix has landed, so no exception is open now, and the row
-and the classifier still reserve the file from porting.
+No prefix is reserved now. The table above is kept, empty, because the
+tool reads it (an empty table reserves nothing).
+
+**`sources/Settings/`, reserved from 2026-11-27 to 2026-12-12.** It was
+reserved while another agent reworked the preferences UI (the owner,
+2026-11-27: “the settingspreferences UI code is being reworked by another
+agent. Don't port those files because the effort would be duplicated.”).
+The owner ended the reservation on 2026-12-12: “All settings changes have
+landed. You are welcome to modify them, but if you change behavior it must
+now be done in both the classic settings and new settings, which share
+little code.” Its files are now ported, fixed and changed like any other.
+
+**A behavior change in settings is made in both settings windows.** The
+app has two settings windows, the classic one (`PreferencePanel.xib` and
+the preference view controllers in `sources/Settings/`) and the new
+Settings window (`sources/Settings/Pages/`, `Framework/` and `Window/`);
+they share little code. A page that has been converted to the new
+framework drives both windows from one `define()`, through the adapter in
+`sources/Settings/Legacy/` (docs/settings-rewrite.md, “No duplication:
+one define() drives both windows”); everything else is written twice. A
+`fix` or other change that changes what a setting does or how it is
+edited makes that change in both windows, once in the shared page where
+the page is converted and in each window's own code where it is not,
+with a test for each where one can be written, and its message says how
+each window was covered. A bug file in
+`bugs/` about one of them says whether the other has the same fault (the
+migration's reading of his rule). A
+port changes no behavior, so this rule does not apply to one.
 
 A commit of the migration does not port, restructure or fix a file under
 a reserved prefix; a bug in `bugs/` whose fix would change one waits on

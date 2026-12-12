@@ -94,6 +94,8 @@ The conditions (ids in brackets):
        the class has selector references, calls by name, key-value coding,
        registry names, Interface Builder, scripting or resource text; a hit
        on a selector another class of the repository also has is MANUAL;
+       a text match in a Python file or under the tests or tools/ is not
+       evidence (is_not_app_text);
   [4a] no C++; [4b] no +load or +initialize; [4c] no -dealloc that does more
        than release; [4d] no atomic property; [4e] no associated object;
   [4f] no swizzling (method_exchangeImplementations and the like, in the
@@ -470,6 +472,40 @@ TEST_LIKE_DIRS = ep.TEST_DIRS + ('AILiveHarness/',)
 # for uses of the unit.
 DB_BASE_NOT_APP_DIRS = TEST_LIKE_DIRS + ('tools/',)
 STALE_EVIDENCE_MAX = 10
+# Text the census's search finds in a file that is not code of the app is
+# not a caller, so it does not count toward 3f. Such a file is Python, or
+# lies under one of DB_BASE_NOT_APP_DIRS (the tests and the tools). The app
+# compiles no Python and runs none in its own process: a Python script talks
+# to the app only through the scripting API, whose requests name menu items
+# by identifier, properties and built-in functions by entries in tables of
+# their own, and never a selector, so a selector's name in Python text
+# cannot reach the method.
+#
+# Test code here is the folders TEST_LIKE_DIRS names, at the top of the
+# repository. swift_lints.py's is_test_path is wider (any directory whose
+# name ends in "Tests"). This narrower definition is the cautious one for
+# 3f: a match it does not set apart still counts, so it can only add a
+# MANUAL or a FAIL, never hide a caller.
+NOT_APP_TEXT_EXTENSIONS = ('.py',)
+NOT_APP_TEXT_REASONS = (
+    ('Python, which reaches the app only through the scripting API, and that API never resolves a selector from '
+     'a name', lambda path: path.endswith(NOT_APP_TEXT_EXTENSIONS)),
+    ('under tools/, which is not part of the app', lambda path: path.startswith('tools/')),
+    ('test code, which is not part of the app', lambda path: path.startswith(TEST_LIKE_DIRS)),
+)
+
+
+def not_app_text_reason(path):
+    """Why a text match in path is outside the app's code, or None when it is
+    not."""
+    return next((reason for reason, applies in NOT_APP_TEXT_REASONS if applies(path)), None)
+
+
+def is_not_app_text(path):
+    """Whether a text match in path is outside the app's code."""
+    return not_app_text_reason(path) is not None
+
+
 # Profile and arrangement keys. Key macros are derived from the database:
 # the string-literal macros of every header that defines at least
 # KEY_HEADER_MIN of them (today ITAddressBookMgr.h: KEY_, COLORS_,
@@ -1280,9 +1316,27 @@ class Checker:
         fail, manual, ignored = [], [], []
         hit_methods = [m for m in table if any(m[k] for k in CENSUS_COLUMNS)]
         sdk = self.c.sdk_declarations(m['method'][1:] for m in hit_methods)
+        # The census counts text matches outside the test folders; those in
+        # files that are not the app's code are set apart here.
+        text_hits = self.c.resources.text_search(m['method'][1:] for m in hit_methods if m['text'])
         for m in hit_methods:
-            hits = [(k, m[k]) for k in CENSUS_COLUMNS if m[k]]
             sel = m['method'][1:]
+            counts = dict((k, m[k]) for k in CENSUS_COLUMNS)
+            outside = [h.file for h in text_hits.get(sel, ())
+                       if not h.file.startswith(ep.TEST_DIRS) and is_not_app_text(h.file)]
+            if outside:
+                counts['text'] = max(0, counts['text'] - len(outside))
+                by_reason = collections.OrderedDict((reason, []) for reason, _ in NOT_APP_TEXT_REASONS)
+                for f in sorted(set(outside)):
+                    by_reason[not_app_text_reason(f)].append(f)
+                ignored.append('not evidence: %s: text %d in files that are not the app\'s code (%s)' % (
+                    m['method'], len(outside), '; '.join(
+                        '%s: %s%s' % (reason, ', '.join(files[:5]),
+                                      ' and %d more' % (len(files) - 5) if len(files) > 5 else '')
+                        for reason, files in by_reason.items() if files)))
+            hits = [(k, counts[k]) for k in CENSUS_COLUMNS if counts[k]]
+            if not hits:
+                continue
             others = sorted(self.f.selector_classes.get(sel, set()) - {self.cls})
             text = '%s: %s' % (m['method'], ', '.join('%s %d' % kv for kv in hits))
             if any(d.container == 'NSObject' and d.kind in ('class', 'protocol')
@@ -1304,8 +1358,9 @@ class Checker:
                                                                    '(%d methods)' % len(table)],
                          'entry_points.py method_table for %s (the census\'s per-method counts: %s); a selector '
                          'shared with another class (objc_method, swift_objc_decl) makes a hit MANUAL; a hit on a '
-                         'selector the SDK\'s NSObject class or protocol declares is not evidence (sdk_method)' % (
-                             self.cls, ', '.join(CENSUS_COLUMNS)))
+                         'selector the SDK\'s NSObject class or protocol declares is not evidence (sdk_method); a '
+                         'text match in a Python file or under %s is not evidence' % (
+                             self.cls, ', '.join(CENSUS_COLUMNS), ', '.join(DB_BASE_NOT_APP_DIRS)))
 
     def check_4a(self):
         fail = ['%s is Objective-C++' % f for f in self.impl if f.endswith('.mm')]

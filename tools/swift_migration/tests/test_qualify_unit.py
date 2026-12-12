@@ -97,6 +97,30 @@ QUALIFY_FILES = {
                       '    return [super init];\n}\n'
                       '@end\n',
     'OtherResources/init.json': '{"call": "init"}\n',
+    # Methods only one class has, whose names the text search finds outside
+    # the app's code: as an argument name in the Python client library and
+    # in another Python file, and in a file under tools/. None of these is a
+    # caller.
+    'sources/PyArg.h': '#import <Foundation/Foundation.h>\n@interface iTermQPyArg : NSObject\n'
+                       '- (int)qpyArgUnique;\n@end\n',
+    'sources/PyArg.m': '#import "PyArg.h"\n@implementation iTermQPyArg\n- (int)qpyArgUnique {\n'
+                       '    return 6;\n}\n@end\n',
+    'api/library/python/iterm2/iterm2/qalert.py': 'def get_alert(qpyArgUnique=None):\n'
+                                                  '    return qpyArgUnique\n',
+    'Companion/PushRelay/qrelay.py': 'qpyArgUnique = 1\n',
+    'sources/ToolText.h': '#import <Foundation/Foundation.h>\n@interface iTermQToolText : NSObject\n'
+                          '- (int)qtoolTextUnique;\n@end\n',
+    'sources/ToolText.m': '#import "ToolText.h"\n@implementation iTermQToolText\n- (int)qtoolTextUnique {\n'
+                          '    return 7;\n}\n@end\n',
+    'tools/qtool.json': '{"name": "qtoolTextUnique"}\n',
+    'AILiveHarness/qharness.json': '{"name": "qtoolTextUnique"}\n',
+    # The same, named also in a resource of the app, which is a caller.
+    'sources/AppText.h': '#import <Foundation/Foundation.h>\n@interface iTermQAppText : NSObject\n'
+                         '- (int)qappTextUnique;\n@end\n',
+    'sources/AppText.m': '#import "AppText.h"\n@implementation iTermQAppText\n- (int)qappTextUnique {\n'
+                         '    return 8;\n}\n@end\n',
+    'sources/Resources/qapp.json': '{"selector": "qappTextUnique"}\n',
+    'api/library/python/iterm2/iterm2/qapp.py': 'qappTextUnique = 2\n',
     # The hot-path list, naming one fixture class.
     'docs/swift-migration/hot-paths.md': '# Hot paths\n\n| Unit | Reason | Added |\n|---|---|---|\n'
                                          '| `iTermQListedHot` | per frame | 2026-11-22 |\n',
@@ -678,6 +702,42 @@ class QualifyTest(unittest.TestCase):
         self.assertEqual(c['status'], 'PASS', c)
         self.assertIn('-init', '\n'.join(c['evidence']))
         self.assertIn('NSObject', '\n'.join(c['evidence']))
+
+    def test_a_text_match_in_python_is_not_evidence(self):
+        # Python runs outside the app and reaches it only through the
+        # scripting API, which never resolves a selector from a name, so a
+        # word in a Python file is not a caller, wherever the file is.
+        status, d = self.run_json('iTermQPyArg')
+        c = self.condition(d, '3f')
+        self.assertEqual(c['status'], 'PASS', c)
+        text = '\n'.join(c['evidence'])
+        self.assertIn('not evidence: -qpyArgUnique', text)
+        self.assertIn('api/library/python/iterm2/iterm2/qalert.py', text)
+        self.assertIn('Companion/PushRelay/qrelay.py', text)
+        self.assertIn('Python, which reaches the app only through the scripting API', text)
+        self.assertNotIn('tools/', text)
+        self.assertNotIn('FAIL', [x['status'] for x in d['conditions']])
+
+    def test_a_text_match_under_tools_or_in_tests_is_not_evidence(self):
+        # Each file is given the reason that fits its kind, and the Python
+        # reason is not given for files that are not Python.
+        status, d = self.run_json('iTermQToolText')
+        c = self.condition(d, '3f')
+        self.assertEqual(c['status'], 'PASS', c)
+        text = '\n'.join(c['evidence'])
+        self.assertIn('not evidence: -qtoolTextUnique: text 2', text)
+        self.assertIn('under tools/, which is not part of the app: tools/qtool.json', text)
+        self.assertIn('test code, which is not part of the app: AILiveHarness/qharness.json', text)
+        self.assertNotIn('Python', text)
+
+    def test_a_text_match_in_an_app_resource_still_fails(self):
+        status, d = self.run_json('iTermQAppText')
+        c = self.condition(d, '3f')
+        self.assertEqual(c['status'], 'FAIL', c)
+        text = '\n'.join(c['evidence'])
+        # Only the app's resource is counted; the Python file is set apart.
+        self.assertIn('-qappTextUnique: text 1 (no other class', text)
+        self.assertIn('api/library/python/iterm2/iterm2/qapp.py', text)
 
     # Each condition the tool can FAIL, with a fixture that FAILs it and
     # nothing else (5c is never FAIL: it is MANUAL or RECORDED).

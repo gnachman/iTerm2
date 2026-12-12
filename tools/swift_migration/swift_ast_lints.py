@@ -296,9 +296,6 @@ SIXTY_FOUR_BIT_TYPES = frozenset(['Int', 'UInt', 'Int64', 'UInt64'])
 UNSIGNED_TYPES = frozenset(['UInt', 'UInt8', 'UInt16', 'UInt32', 'UInt64', 'UInt128'])
 ADDITIVE_OPERATORS = frozenset(['+', '+=', '-', '-='])
 SUBTRACTION_OPERATORS = frozenset(['-', '-='])
-# A directory with one of these names, or one whose name ends in "Tests", holds test code: ModernTests,
-# ColorPicker/ColorPickerTests, it2cli/Tests. AILiveHarness holds the live AI tests.
-TEST_DIRECTORY_NAMES = frozenset(['AILiveHarness'])
 CONVERSION_WORDS = {'inout_to_pointer': '&x', 'string_to_pointer': 'string'}
 _BOUNDED_RX = re.compile(r'// bounded-by-(?:type|guard): (\S.*?)\s*')
 
@@ -537,11 +534,8 @@ def is_stdlib_usr(usr):
     return usr.startswith('s:s') or bool(re.match(r's:S[A-Za-z]', usr))
 
 
-def is_test_path(path):
-    """Whether path, relative to the repository, is test code: a file in a directory named in
-    TEST_DIRECTORY_NAMES or whose name ends in "Tests"."""
-    directories = path.split('/')[:-1]
-    return any(d.endswith('Tests') or d in TEST_DIRECTORY_NAMES for d in directories)
+# Test code is defined once, in swift_lints.py, for both sets of lints.
+is_test_path = sl.is_test_path
 
 
 def arithmetic_is_reported(op_name, type_name):

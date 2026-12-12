@@ -129,7 +129,9 @@ ivar.
    passes this pointer to bind()”), the state Swift cannot reach and why
    (“raw access to _foo. -foo returns _foo * 2.”). A use that a system or
    C API forces, which no port will remove (including a method of Apple's
-   Objective-C frameworks that takes a pointer), takes
+   Objective-C frameworks that takes a pointer), or the app's own C
+   that stays in C by decision
+   ([translation-rules.md §8](translation-rules.md)), takes
    `// SWIFT-MIGRATION-UNSAFE(system): <reason>` instead
    ([translation-rules.md §8](translation-rules.md)). A reason that says
    the Objective-C did it this way, that restates what the line does, or

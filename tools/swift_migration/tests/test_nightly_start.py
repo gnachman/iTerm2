@@ -1946,6 +1946,108 @@ class NightlyStartTest(NightlyBase):
         self.assertEqual(self.session_args()[-1], 'a test prompt')
         self.assertIn('one-unit night applies', proc.stdout)
 
+    # The number of authors at once (NIGHTLY_MAX_AUTHORS, 1 to 8, default
+    # 3). The owner, 2026-12-11, with most of the weekly quota left: “Start
+    # now and go until quota is exhausted.” A number other than three adds a
+    # sentence saying that tonight's number overrides the three in the
+    # documents.
+
+    OVERRIDE_MARK = "comes from the owner's instruction for this night"
+
+    def assert_authors_in_prompt(self, prompt, word):
+        self.assertIn('pick up to %s eligible trivial or light units with no dependency on each other and '
+                      'launch their authors together, at most %s at once' % (word, word), prompt)
+
+    def test_default_prompt_says_three_authors_and_no_override(self):
+        proc = self.run_script()
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        prompt = self.session_args()[-1]
+        self.assert_authors_in_prompt(prompt, 'three')
+        self.assertIn("three is the migration's number", prompt)
+        self.assertNotIn(self.OVERRIDE_MARK, prompt)
+        self.assertIn('authors at once: 3 (default; NIGHTLY_MAX_AUTHORS unset)', proc.stdout)
+
+    def test_empty_max_authors_is_unset(self):
+        proc = self.run_script(NIGHTLY_MAX_AUTHORS='')
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        prompt = self.session_args()[-1]
+        self.assert_authors_in_prompt(prompt, 'three')
+        self.assertNotIn(self.OVERRIDE_MARK, prompt)
+        self.assertIn('authors at once: 3 (default; NIGHTLY_MAX_AUTHORS unset)', proc.stdout)
+
+    def test_explicit_three_authors_is_the_default_prompt(self):
+        proc = self.run_script(NIGHTLY_MAX_AUTHORS='3')
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        prompt = self.session_args()[-1]
+        self.assert_authors_in_prompt(prompt, 'three')
+        self.assertIn("three is the migration's number", prompt)
+        self.assertNotIn(self.OVERRIDE_MARK, prompt)
+
+    def test_six_authors_are_in_the_prompt_with_the_override(self):
+        proc = self.run_script(NIGHTLY_MAX_AUTHORS='6')
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        self.assertIn('authors at once: 6 (NIGHTLY_MAX_AUTHORS)', proc.stdout)
+        prompt = self.session_args()[-1]
+        self.assert_authors_in_prompt(prompt, 'six')
+        self.assertNotIn('up to three', prompt)
+        self.assertNotIn('at most three', prompt)
+        self.assertNotIn("three is the migration's number", prompt)
+        self.assertIn("Tonight's number of authors at once, six, " + self.OVERRIDE_MARK +
+                      ' (NIGHTLY_MAX_AUTHORS) and overrides the three stated in orchestration.md, lifecycle.md and the'
+                      ' swift-migration-unit skill', prompt)
+        self.assertIn('builds and tests still run one at a time through the build queue', prompt)
+        self.assertIn('lanes are acquired as needed (before launching the first author, run '
+                      'tools/swift_migration/lane_clone.py create --count 7 once: it makes only the lanes '
+                      'that do not exist, leaves held lanes alone, and makes the highest-numbered lane the '
+                      "gate's full-suite lane; after that, when acquire finds no free lane, wait for one)", prompt)
+        self.assertIn('a batch at the gate still holds at most four units', prompt)
+        # The override is one sentence.
+        start = prompt.index("Tonight's number of authors at once")
+        sentence = prompt[start:prompt.index('four units.', start)]
+        self.assertNotIn('. ', sentence)
+
+    def test_one_and_eight_authors_are_accepted(self):
+        for value, word, lanes in (('1', 'one', '2'), ('8', 'eight', '9')):
+            with self.subTest(value=value):
+                proc = self.run_script(NIGHTLY_MAX_AUTHORS=value)
+                self.assertEqual(proc.returncode, 0, proc.stdout)
+                prompt = self.session_args()[-1]
+                self.assert_authors_in_prompt(prompt, word)
+                self.assertIn(self.OVERRIDE_MARK, prompt)
+                self.assertIn('lane_clone.py create --count %s' % lanes, prompt)
+
+    def test_bad_max_authors_is_refused(self):
+        for value in ('0', '9', 'x', '-1', '06', ' 6', '6 ', '3.0', '10'):
+            with self.subTest(value=value):
+                proc = self.run_script(NIGHTLY_MAX_AUTHORS=value)
+                self.assertEqual(proc.returncode, 64, proc.stdout)
+                self.assertIn('bad option: NIGHTLY_MAX_AUTHORS=', proc.stdout)
+                self.assertIn('is not a whole number from 1 to 8', proc.stdout)
+                self.assertFalse(self.session_started())
+                self.assertFalse(os.path.exists(self.stub_file('usage_calls')))
+                self.assertFalse(os.path.exists(self.lock_dir()))
+
+    def test_bad_max_authors_is_refused_in_a_dry_run(self):
+        proc = self.run_script(['--dry-run'], NIGHTLY_MAX_AUTHORS='9')
+        self.assertEqual(proc.returncode, 64, proc.stdout)
+        self.assertIn('bad option: NIGHTLY_MAX_AUTHORS=9', proc.stdout)
+
+    def test_dry_run_logs_the_number_of_authors(self):
+        proc = self.run_script(['--dry-run'], NIGHTLY_MAX_AUTHORS='6')
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        self.assertFalse(self.session_started())
+        self.assertIn('authors at once: 6 (NIGHTLY_MAX_AUTHORS)', proc.stdout)
+        prompt = self.prompt_of(proc)
+        self.assert_authors_in_prompt(prompt, 'six')
+        self.assertIn(self.OVERRIDE_MARK, prompt)
+
+    def test_nightly_prompt_replaces_the_number_of_authors(self):
+        proc = self.run_script(NIGHTLY_MAX_AUTHORS='6', NIGHTLY_PROMPT='a test prompt')
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        self.assertEqual(self.session_args()[-1], 'a test prompt')
+        self.assertIn('NIGHTLY_PROMPT replaces the prompt, so it does not carry the number of authors',
+                      proc.stdout)
+
 
 class LanesTest(NightlyBase):
     """The nightly orchestrator's build lanes live in <clone>.lanes/,

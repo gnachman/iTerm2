@@ -183,6 +183,101 @@ Each entry says:
   practice these are the same but the original code was robust to
   subclassing while this one is not.”).
 
+### A shared instance made with `[[self alloc] init]` belongs to the receiver only in a class with subclasses
+
+- **Pattern:** a class method that makes a shared instance under
+  `dispatch_once` with `[[self alloc] init]` or `[self new]` and returns
+  `instancetype`. In a class that has subclasses, the first class to ask,
+  possibly a subclass, decides the object's class, and every later
+  receiver gets that object. In a class with no subclass, `self` can only
+  be the class itself, so `[self alloc]` is the same as naming the class
+  (the owner, 2026-12-12: “Usually [self alloc] is just a synonym for
+  [MyClass alloc] if there are no subclasses.”).
+- **Naive port:** in a class with no subclass there is no trap: `static
+  let shared = Foo()` is right. In a class that has subclasses, that
+  `static let` always makes the base class, because a `static let`
+  cannot depend on the receiver, and returning `Self` with `as! Self`
+  traps when a subclass asks after the base class made the object. The
+  opposite mistake, in a class with no subclass, is to reproduce the
+  receiver dependence with a lock and a `required` initializer that
+  nothing needs.
+- **Write instead:** first check for subclasses in the whole tree (the
+  code database's class hierarchy; a search for the class as a superclass
+  in Objective-C, Swift, tests, other targets, nibs and strings naming the
+  class; and the runtime snapshot). With none, a `static let` (private if
+  the class method stays for Objective-C), returned by that method. Only
+  with real subclasses, an optional static instance under a lock, made
+  with `self.init()` from a `required` initializer, returning the class's
+  own type rather than `Self`, so a later subclass receiver gets the
+  existing object without a cast. A test can pin a subclass asking
+  second; a subclass asking first is checked by reading, because it would
+  change the process-wide instance for every later test.
+- **Found in:** iTermCachingFileManager (its dossier review, 2026-12-11),
+  which has no subclass and was simplified to a `static let` on
+  2026-12-12 (“Make iTermCachingFileManager's shared instance a static
+  let”); iTermAppHotKeyProvider kept a `static let` for the same
+  reason.
+
+### `-[NSString compare:]` is not Swift's `String.compare(_:)` or `<`
+
+- **Pattern:** Objective-C that orders strings with `[a compare:b]` and
+  no options, typically in a sort comparator.
+- **Naive port:** `a < b`, or `a.compare(b)` on the Swift `String` that
+  the Objective-C `NSString` imports as. Both order by Unicode scalar
+  values; `-compare:` compares canonical decompositions. "Éditer"
+  (U+00C9) sorts before "Fermer" under `-compare:` and after it under
+  both Swift forms, also for an `NSString` bridged to `String` and for
+  the decomposed "E\u{0301}diter" (measured 2026-12-11):
+
+      let a = "\u{00C9}diter", b = "Fermer"
+      a.compare(b).rawValue               // 1
+      (a as NSString).compare(b).rawValue // -1
+      a < b                               // false
+
+- **Write instead:** `(a as NSString).compare(b)` when the order must
+  stay the Objective-C's (it is stored, matched against another
+  `-compare:` order, or documented), with a comment saying that Swift's
+  `<` and `String.compare(_:)` order accented text differently. Keep the
+  cast even though it looks over-literal; a port changes no behavior,
+  and a change of comparison is its own commit. Where the strings are
+  shown to the user in a list, ask through the orchestrator whether the
+  literal order was intended: for Touch Bar labels the owner asked for
+  Swift best practice, which the migration read as
+  `localizedStandardCompare(_:)` (decisions.md, 2026-12-12), which
+  ignores case except as a tie breaker, compares runs of digits by
+  value and follows the current language's rules. A test with an
+  accented label (“Éditer” against “Fermer”) tells `-compare:` from the
+  Swift forms; plain ASCII labels do not.
+- **Found in:** iTermTouchbarMappings (its test review, 2026-12-11).
+  That class now uses `localizedStandardCompare(_:)` (decisions.md,
+  2026-12-12).
+
+### A bridged Swift dictionary does not keep `NSDictionary`'s key order
+
+- **Pattern:** Objective-C whose result depends on the order of an
+  `NSDictionary`'s keys: a stable sort over `-allKeys` that leaves equal
+  items in key order, or a list built by enumerating the dictionary. For
+  a dictionary made by Foundation that order comes from `NSString`'s
+  hash, so it is the same on every launch.
+- **Naive port:** parameters, results and stored state typed as Swift
+  dictionaries. Bridging an `NSDictionary` to `[String: Any]` or
+  `[AnyHashable: Any]` converts it to a native dictionary, whose key
+  order comes from a hash seeded per process, and bridging it back keeps
+  that order. Equal items then change places from one launch to the
+  next; a helper that removes a key through a Swift dictionary does the
+  same to everything stored after it.
+- **Write instead:** where the order is visible, keep the state an
+  `NSDictionary` and give the `@objc` entry points `NSDictionary`
+  parameters and results, with their own Swift names; give Swift callers
+  `@nonobjc` overloads taking Swift dictionaries (a Swift dictionary
+  does not convert to `NSDictionary` implicitly, so the calls stay
+  unambiguous, but two getters differing only in result type are
+  ambiguous). Read stored values with `object(forKey:) as? NSDictionary`,
+  not `dictionary(forKey:)`, and keep the object as it is. A test sends
+  the selector an `NSDictionary` whose `-allKeys` order is checked not to
+  be sorted order, and expects that order back.
+- **Found in:** iTermTouchbarMappings (its dossier reviews, 2026-12-11).
+
 ### `NSRectFill` replaces pixels; `NSRect.fill()` blends
 
 - **Pattern:** `[color set]; NSRectFill(rect);`. `NSRectFill` uses the copy
@@ -371,3 +466,62 @@ Each entry says:
   `coord` of a nil coordinate is (0, 0) instead, and its `status` is 0, which
   is `StatusValid`.
 - **Found in:** iTermGlobalSearchResult, the port (2026-12-11).
+
+### Bridging a header can break `id` sends in files that import the generated header
+
+- **Pattern:** a header the port needs declares a method whose selector
+  other classes also declare with another type, such as
+  `@property (readonly) NSInteger identifier;` in iTermActionsModel.h,
+  while `NSUserInterfaceItemIdentification` and parser tokens have an
+  object `identifier`. Files that send that selector to a bare `id`
+  (`[syntaxTree.children[0] identifier]`) compile today because they never
+  see the second declaration.
+- **Naive port:** add the header to the bridging header so the Swift can
+  use it. Files that import `iTerm2SharedARC-Swift.h` then see every
+  bridged declaration. Each such send in a file compiled with ARC fails
+  with “multiple methods named 'identifier' found with mismatched result,
+  parameter type or attributes”; in a file compiled without ARC it is the
+  warning `-Wobjc-multiple-method-names`, which the gate treats as an
+  error. The build stops at the first such file. See also “A header put
+  in the bridging header is also compiled without ARC”, the same
+  mechanism with another failure.
+- **Write instead:** before the commit that bridges the header, give
+  those sends typed receivers in Objective-C (a preparation commit),
+  rebuilding until no file fails; then bridge the header. A sender in a
+  reserved path ([reserved.md](reserved.md)) needs the owner first.
+- **Found in:** iTermActionsMenuController, the characterization tests
+  (2026-12-12; senders in iTermFunctionCallSuggester.m, PTYTab.m,
+  PseudoTerminal.m and ProfilesColorsPreferencesViewController.m, then
+  reserved, whose typed receiver the owner allowed on 2026-12-12; the
+  tests were written in Objective-C instead).
+
+### Metal font IDs depend on the order in which tests run
+
+- **Pattern:** a test that checks an attributed string or a cell's font
+  through its metal font ID.
+- **Naive port:** expecting a literal ID, such as 0 for Menlo 11.
+  `-[NSFont it_metalFontID]` numbers fonts in the order the process first
+  sees them and never forgets one, so any earlier test that creates a
+  `PTYFontInfo` or `FontTable` (directly or through a profile helper)
+  changes the IDs later tests see, and the test passes alone and fails
+  in a whole suite.
+- **Write instead:** compare the value with `it_metalFontID` of the font
+  it belongs to.
+- **Found in:** six attributed string builder tests (fixed 2026-12-12,
+  “Make the attributed string builder tests independent of test order”).
+
+### A hotkey's modifier flags are masked before a test can see them
+
+- **Pattern:** a test that pins how a hotkey's modifier flags were read
+  (for example, that all 64 bits of `NSEventModifierFlags` survive).
+- **Naive port:** storing a modifier bit outside the ones hotkeys use and
+  asserting that it comes back. `iTermShortcut` masks its modifiers with
+  `kHotKeyModifierMask` (Shift, Control, Option, Command, the numeric
+  keypad flag and the leader flag), and hotkey descriptors mask theirs
+  with `iTermHotkeyModifierMask` in `NSDictionary+iTerm.m` (the first
+  four only), so any other bit is dropped whatever the reading code did,
+  and the test cannot fail for the reason it was written.
+- **Write instead:** pin the read through a value that is stored
+  unmasked, such as the key code.
+- **Found in:** the fix that reads the app hotkey's settings at the width
+  of their types (2026-12-12).

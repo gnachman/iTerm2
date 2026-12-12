@@ -311,7 +311,7 @@ with the reason. They fail the gate on:
   written as a format string, without one of the three unsafe markers on
   the line above: `SWIFT-MIGRATION-SHIM` (an unported Objective-C
   boundary), `SWIFT-MIGRATION-UNSAFE(system)` (a system or C API with no
-  Swift equivalent) or `SWIFT-MIGRATION-UNSAFE(hot)` (a measured hot
+  Swift equivalent, or the app's own C that stays in C by decision) or `SWIFT-MIGRATION-UNSAFE(hot)` (a measured hot
   path) (`c-library-call`; [translation-rules.md §9](translation-rules.md);
   the owner, 2026-12-11). System calls are not reported. Whether the
   reason names what really forces the use, and stored or returned
@@ -348,6 +348,12 @@ with the reason. They fail the gate on:
   2026-11-20).
 - `async`, `await`, `Task`, `actor`, and new `@MainActor` or
   `MainActor.assumeIsolated` in a stage-one file ([concurrency.md §8](concurrency.md)).
+  Test code (a file in a directory whose name ends in `Tests`, or in
+  `AILiveHarness`) is not reported, for now, because tests call classes
+  of the app that are `@MainActor` and cannot compile without the
+  attributes until the app is annotated. The owner, 2026-12-12: “I expect
+  we will eventually fix these things to be properly annotated. You can
+  skip the tests for now”.
 - An `objc_sync_enter` that is not followed by a `defer` with the matching
   `objc_sync_exit` on the same constant ([concurrency.md §2](concurrency.md)).
   The lint requires `defer { objc_sync_exit(x) }` on the next line.
