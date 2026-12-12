@@ -58,7 +58,7 @@
         // This setting is an interpolated string but the path should be taken literally.
         profile = [profile dictionaryBySettingObject:[iTermExpressionParser directoryForLiteralPath:path] forKey:KEY_WORKING_DIRECTORY];
         if (allowTabs && !windowController) {
-            pseudoTerminal = [[term retain] autorelease];
+            pseudoTerminal = term;
         }
         [term asyncCreateTabWithProfile:profile
                             withCommand:nil
