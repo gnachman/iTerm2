@@ -218,6 +218,19 @@ final class iTermAppHotKeyProviderTests: XCTestCase {
         XCTAssertNil(released)
     }
 
+    // The key code is read at the full 64-bit width of the shortcut's key code.
+    // The app only stores 16-bit key codes, but the setting is a 64-bit number,
+    // and a stored value with a bit above the low 32 set keeps that bit in the
+    // shortcut instead of losing it.
+    func testKeyCodeBitAboveTheLow32BitsIsKept() throws {
+        enableHotKey(keyCode: testKeyCode, character: 0x61)
+        let storedCode: UInt = (1 << 32) | UInt(bitPattern: testKeyCode)
+        iTermPreferences.setObject(NSNumber(value: storedCode), forKey: kPreferenceKeyHotKeyCode)
+        iTermAppHotKeyProvider.sharedInstance().invalidate()
+
+        XCTAssertEqual(try onlyShortcut().keyCode, storedCode)
+    }
+
     // A character beyond ASCII becomes the same character in the shortcut.
     func testNonASCIICharacter() throws {
         enableHotKey(keyCode: testKeyCode, character: 0xE9)

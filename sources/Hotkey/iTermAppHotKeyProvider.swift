@@ -43,14 +43,14 @@ class iTermAppHotKeyProvider: NSObject {
             appHotKey = nil
             return
         }
-        // The app writes these settings as a key code, modifier flags and one
-        // UTF-16 code unit, but anything can write user defaults. A value that
-        // does not fit is reported in beta builds and then keeps its low bits; a
-        // negative modifier or key code becomes a large unsigned value.
-        let modifiers = NSEvent.ModifierFlags(rawValue: it_narrow(iTermPreferences.int(forKey: kPreferenceKeyHotkeyModifiers),
-                                                                  to: UInt.self))
-        let code = it_narrow(iTermPreferences.int(forKey: kPreferenceKeyHotKeyCode), to: UInt.self)
-        let character = it_narrow(iTermPreferences.int(forKey: kPreferenceKeyHotkeyCharacter), to: UInt16.self)
+        // The modifier flags and the key code are read at the full width of the
+        // unsigned types they become. The character is one UTF-16 code unit.
+        // Anything can write user defaults, so a stored character that does not
+        // fit in 16 bits is reported in beta builds and then keeps its low 16
+        // bits.
+        let modifiers = NSEvent.ModifierFlags(rawValue: iTermPreferences.unsignedInteger(forKey: kPreferenceKeyHotkeyModifiers))
+        let code = iTermPreferences.unsignedInteger(forKey: kPreferenceKeyHotKeyCode)
+        let character = it_narrow(iTermPreferences.unsignedInteger(forKey: kPreferenceKeyHotkeyCharacter), to: UInt16.self)
         // String(format:) returns a String backed by the NSString that Foundation
         // formats, which keeps a lone UTF-16 surrogate as one code unit. A String
         // built natively from the character would replace it with U+FFFD.
