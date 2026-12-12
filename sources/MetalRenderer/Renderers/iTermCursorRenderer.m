@@ -222,7 +222,7 @@ static CGFloat iTermFrameCursorLineWidth(iTermCellRenderConfiguration *cellConfi
 // double-width character and is narrower or shorter than the cell when the cell spacing is
 // above 100%.
 - (CGSize)frameSize {
-    return iTermBlockCursorFrame(self.cellConfiguration, self.coord, self.doubleWidth, self.pixelOffset).size;
+    return iTermBlockCursorFrame(self.cellConfiguration, self.coord, self.effectiveWidthInCells, self.pixelOffset).size;
 }
 
 - (iTermImageWrapper *)newImageOfSize:(CGSize)size {
@@ -478,7 +478,7 @@ static CGFloat iTermFrameCursorLineWidth(iTermCellRenderConfiguration *cellConfi
 
 // The size of the quad this renderer draws. A box cursor fills its cell.
 - (CGSize)quadSizeWithTransientState:(iTermCursorRendererTransientState *)tState {
-    return iTermBlockCursorFrame(tState.cellConfiguration, tState.coord, tState.doubleWidth, tState.pixelOffset).size;
+    return iTermBlockCursorFrame(tState.cellConfiguration, tState.coord, tState.effectiveWidthInCells, tState.pixelOffset).size;
 }
 
 - (CGRect)viewportFrameWithTransientState:(iTermCursorRendererTransientState *)tState {
@@ -542,8 +542,7 @@ static CGFloat iTermFrameCursorLineWidth(iTermCellRenderConfiguration *cellConfi
 }
 
 - (CGSize)quadSizeWithTransientState:(iTermCursorRendererTransientState *)tState {
-    const int d = tState.doubleWidth ? 2 : 1;
-    return CGSizeMake(tState.cellConfiguration.cellSize.width * d,
+    return CGSizeMake(tState.cellConfiguration.cellSize.width * tState.effectiveWidthInCells,
                       [self underlineCursorHeight] * tState.cellConfiguration.scale);
 }
 

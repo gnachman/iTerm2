@@ -159,7 +159,7 @@ final class MetalHDRTextUnderFadingCursorTests: MetalCursorDrawingTestCase {
         let coord = Self.cursorCoord
         let vector: (RGB) -> vector_float4 = { simd_make_float4(Float($0.r), Float($0.g), Float($0.b), 1) }
         let boxTextColor = LegacyCursorDrawingTestCase.mix(Self.text, Self.cursorText, fadeAlpha)
-        let cursorFrame = iTermBlockCursorFrame(configuration, coord, false, .zero)
+        let cursorFrame = iTermBlockCursorFrame(configuration, coord, 1, .zero)
         var cursorInfo = iTermTextCursorInfo()
         cursorInfo.rect = simd_make_float4(Float(cursorFrame.minX), Float(cursorFrame.minY),
                                            Float(cursorFrame.maxX), Float(cursorFrame.maxY))
@@ -221,6 +221,7 @@ final class MetalHDRTextUnderFadingCursorTests: MetalCursorDrawingTestCase {
                                    row: coord.y,
                                    backgroundColorRLEData: try XCTUnwrap(iTermBackgroundColorRLEsData(ofLength: 0)),
                                    markedRangeOnLine: NSRange(location: NSNotFound, length: 0),
+                                   columnEdges: iTermColumnEdgesNone(),
                                    context: textState.poolContext) { _, isEmoji in
             isEmoji.pointee = ObjCBool(emoji)
             return [NSNumber(value: iTermTextureMapMiddleCharacterPart): bitmap]

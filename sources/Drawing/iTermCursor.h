@@ -68,10 +68,6 @@ extern const CGFloat iTermHDRCursorMaximumBrightness;
 // white with additive passes so it renders as HDR on an EDR display. Defaults to 1.
 @property (nonatomic) CGFloat hdrComponentValue;
 
-// When YES, a filled box cursor redraws the text under it even if its own cell
-// is empty, because it covers some of a neighboring letter. Defaults to NO.
-@property (nonatomic) BOOL redrawsTextOnEmptyCell;
-
 + (iTermCursor *)cursorOfType:(ITermCursorType)theType;
 + (instancetype)itermCopyModeCursorInSelectionState:(BOOL)selecting;
 

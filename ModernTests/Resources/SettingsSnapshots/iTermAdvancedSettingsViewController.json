@@ -1242,6 +1242,16 @@
       "displayName" : "Advanced Preferences…",
       "identifier" : "Advanced Preferences",
       "keywordPhrases" : [
+        "Draw words in Devanagari and similar scripts at their natural width?\nEach word starts at its own cell but is drawn as the font lays it out, instead of one letter cluster per cell, so it has no gaps and its letters don’t collide.",
+        "Experimental Features",
+        "Experimental Features"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Advanced Preferences…",
+      "identifier" : "Advanced Preferences",
+      "keywordPhrases" : [
         "Dry-run “Erase All Settings and Data”.\nWhen enabled, the Erase All Settings and Data button logs what it would delete (via NSLog) instead of actually deleting anything, and does not quit. Intended for testing the feature.",
         "General",
         "General"

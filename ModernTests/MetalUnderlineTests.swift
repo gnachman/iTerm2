@@ -28,9 +28,13 @@ class MetalUnderlineTests: MetalCursorDrawingTestCase {
         state.asciiUnderlineDescriptor = descriptor
         state.nonAsciiUnderlineDescriptor = descriptor
         let row = 1
+        // Columns 0 through 3, one cell each.
+        let spanCellWidth = Float(frame.configuration.cellSize.width)
         state.underlineSpans = [.init(row: Int32(row),
                                       startColumn: 0,
                                       endColumn: 3,
+                                      left: 0,
+                                      right: 4 * spanCellWidth,
                                       style: Int32(style.rawValue),
                                       isStrikethrough: false,
                                       isOverline: false,

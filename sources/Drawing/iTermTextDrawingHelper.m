@@ -4575,8 +4575,6 @@ typedef struct {
     NSRect rect;
     BOOL isDoubleWidth;
     screen_char_t screenChar;
-    // The cursor covers part of a letter outside its own columns.
-    BOOL coversNeighboringText;
 } iTermCursorInfo;
 
 // Where a cursor goes on a row with a natural-width geometry.
@@ -4717,7 +4715,6 @@ typedef NS_ENUM(NSInteger, iTermCursorPlacement) {
     iTermColumnGeometry *columnGeometry = naturalWidth ? [self columnGeometryForCursorLine:theLine
                                                                                   bidiInfo:bidiInfo
                                                                                   metadata:metadata] : nil;
-    BOOL coversNeighboringText = NO;
     if (!columnGeometry) {
         rect.size.width *= count;
     } else if (placement == iTermCursorPlacementColumn) {
@@ -4734,13 +4731,11 @@ typedef NS_ENUM(NSInteger, iTermCursorPlacement) {
         if (placement == iTermCursorPlacementUnderline) {
             rect.origin.x = floor(rect.origin.x);
         }
-        coversNeighboringText = box.extendsLeftOfColumn;
     }
     return (iTermCursorInfo){
         .rect = rect,
         .isDoubleWidth = isDoubleWidth,
-        .screenChar = screenChar,
-        .coversNeighboringText = coversNeighboringText
+        .screenChar = screenChar
     };
 }
 
@@ -5038,7 +5033,6 @@ typedef NS_ENUM(NSInteger, iTermCursorPlacement) {
         cursorTextColor = [NSColor it_colorInDefaultColorSpaceWithRed:0 green:0 blue:0 alpha:1];
     }
     cursor.hdrComponentValue = hdrComponentValue;
-    cursor.redrawsTextOnEmptyCell = cursorInfo.coversNeighboringText;
     // The character is bold only while the cursor, as drawn at its Smooth Blink alpha, is
     // brighter than white. The GPU renderer asks the same question with the same inputs.
     _drawBoldCursorCharacter = (hdrCursor &&
@@ -5058,7 +5052,6 @@ typedef NS_ENUM(NSInteger, iTermCursorPlacement) {
                    coord:cursorCoord
                  outline:outline
            virtualOffset:virtualOffset];
-    cursor.redrawsTextOnEmptyCell = NO;
     _drawBoldCursorCharacter = NO;
     return cursorInfo.rect;
 }
