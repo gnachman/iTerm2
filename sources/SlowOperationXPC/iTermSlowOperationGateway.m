@@ -43,7 +43,7 @@ typedef void (^iTermRecentBranchFetchCallback)(NSArray<NSString *> *);
 @end
 
 @interface iTermSlowOperationGateway()
-@property (nonatomic, readwrite) BOOL ready;
+@property (atomic, readwrite) BOOL ready;
 @end
 
 @implementation iTermSlowOperationGateway {
