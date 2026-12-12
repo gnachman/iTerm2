@@ -44,12 +44,20 @@
     }];
 }
 
-- (void)add:(iTermAction *)action {
+// Every item in the submenu is made here, so that an item for an action
+// added or moved later works like one made by a full reload. The item's
+// action, applyAction:, has no target and goes up the responder chain,
+// and AppKit disables a menu item that has no action.
+- (NSMenuItem *)itemForAction:(iTermAction *)action {
     NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:action.title
                                                   action:@selector(applyAction:)
                                            keyEquivalent:@""];
     item.representedObject = action;
-    [_menu.submenu addItem:item];
+    return item;
+}
+
+- (void)add:(iTermAction *)action {
+    [_menu.submenu addItem:[self itemForAction:action]];
 }
 
 - (void)reloadIndex:(NSInteger)index {
@@ -66,8 +74,8 @@
 }
 
 - (void)insertAtIndex:(NSInteger)index {
-    [_menu.submenu insertItem:[[NSMenuItem alloc] init] atIndex:index];
-    [self reloadIndex:index];
+    iTermAction *action = [[[iTermActionsModel sharedInstance] actions] objectAtIndex:index];
+    [_menu.submenu insertItem:[self itemForAction:action] atIndex:index];
 }
 
 - (void)moveIndexes:(NSIndexSet *)sourceIndexes to:(NSInteger)destinationIndex {
