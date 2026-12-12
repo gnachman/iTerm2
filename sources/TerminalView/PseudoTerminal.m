@@ -62,6 +62,7 @@
 #import "VT100ScreenMutableState.h"
 #import "VT100ScreenMutableState+Resizing.h"
 #import "VT100Terminal.h"
+#import "iTermExpressionParser.h"
 #import "iTerm.h"
 #import "iTermAPIHelper.h"
 #import "iTermAboutWindow.h"
@@ -3613,7 +3614,7 @@ typedef NS_ENUM(NSInteger, iTermCloseSubject) {
             // SSH command type
             if (sequence[0].initialDirectory) {
                 profile[KEY_CUSTOM_DIRECTORY] = @"Yes";
-                profile[KEY_WORKING_DIRECTORY] = sequence[0].initialDirectory;
+                profile[KEY_WORKING_DIRECTORY] = [iTermExpressionParser directoryForLiteralPath:sequence[0].initialDirectory];
             }
         } else {
             // Local session in which the user ran it2ssh. Change to ssh profile to first host.
@@ -3622,7 +3623,7 @@ typedef NS_ENUM(NSInteger, iTermCloseSubject) {
             profile[KEY_COMMAND_LINE] = sequence[0].sshargs;
             if (sequence[0].initialDirectory) {
                 profile[KEY_CUSTOM_DIRECTORY] = @"Yes";
-                profile[KEY_WORKING_DIRECTORY] = sequence[0].initialDirectory;
+                profile[KEY_WORKING_DIRECTORY] = [iTermExpressionParser directoryForLiteralPath:sequence[0].initialDirectory];
             }
         }
         pendingJumps = sequence;
@@ -3631,7 +3632,8 @@ typedef NS_ENUM(NSInteger, iTermCloseSubject) {
         NSString *pwd = session.variablesScope.path;
         if (pwd) {
             profile[KEY_CUSTOM_DIRECTORY] = kProfilePreferenceInitialDirectoryCustomValue;
-            profile[KEY_WORKING_DIRECTORY] = pwd;
+            // This setting is an interpolated string but the path should be taken literally.
+            profile[KEY_WORKING_DIRECTORY] = [iTermExpressionParser directoryForLiteralPath:pwd];
         }
     } else if (session.currentLocalWorkingDirectory) {
         // Start the duplicate in the source session's current directory, but do it as a one-shot

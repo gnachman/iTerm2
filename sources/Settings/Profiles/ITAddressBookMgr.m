@@ -504,6 +504,12 @@ iTermPercentage iTermPercentageFromProfile(Profile *profile, iTermWindowType win
     [aNetService resolveWithTimeout:5];
 }
 
+// The name for the profile of a host that advertises `serviceName`. Any host on the network can choose
+// the name, and a profile's name is also used as an interpolated string.
+- (NSString *)profileNameForBonjourServiceName:(NSString *)serviceName {
+    return [serviceName stringByBreakingUpInterpolatedExpressions];
+}
+
 - (void)netServiceBrowser:(NSNetServiceBrowser *)aNetServiceBrowser
          didRemoveService:(NSNetService *)aNetService
                moreComing:(BOOL)moreComing {
@@ -517,14 +523,15 @@ iTermPercentage iTermPercentageFromProfile(Profile *profile, iTermWindowType win
 
     // remove host entry from this group
     NSMutableArray *toRemove = [[NSMutableArray alloc] init];
+    NSString *profileName = [self profileNameForBonjourServiceName:[aNetService name]];
 #ifdef SUPPORT_SFTP
-    NSString* sftpName = [NSString stringWithFormat:@"%@-sftp", [aNetService name]];
+    NSString* sftpName = [NSString stringWithFormat:@"%@-sftp", profileName];
 #endif
     for (NSNumber* n in [[ProfileModel sharedInstance] bookmarkIndicesMatchingFilter:@"tag:^bonjour$"]) {
         int i = [n intValue];
         Profile* bookmark = [[ProfileModel sharedInstance] profileAtIndex:i];
         NSString* bookmarkName = [bookmark objectForKey:KEY_NAME];
-        if ([bookmarkName isEqualToString:[aNetService name]]
+        if ([bookmarkName isEqualToString:profileName]
 #ifdef SUPPORT_SFTP
             || [bookmarkName isEqualToString:sftpName]
 #endif
@@ -592,7 +599,8 @@ iTermPercentage iTermPercentageFromProfile(Profile *profile, iTermWindowType win
     }
 
 
-    [newBookmark setObject:serviceName forKey:KEY_NAME];
+    NSString *profileName = [self profileNameForBonjourServiceName:serviceName];
+    [newBookmark setObject:profileName forKey:KEY_NAME];
     [newBookmark setObject:serviceName forKey:KEY_DESCRIPTION];
     NSString *optionalPortArg = @"";
     if ([serviceType isEqualToString:@"ssh"] && port != 22) {
@@ -637,7 +645,7 @@ iTermPercentage iTermPercentageFromProfile(Profile *profile, iTermWindowType win
 #ifdef SUPPORT_SFTP
     // No bonjour service for sftp. Rides over ssh, so try to detect that
     if ([serviceType isEqualToString:@"ssh"]) {
-        [newBookmark setObject:[NSString stringWithFormat:@"%@-sftp", serviceName] forKey:KEY_NAME];
+        [newBookmark setObject:[NSString stringWithFormat:@"%@-sftp", profileName] forKey:KEY_NAME];
         [newBookmark setObject:[NSArray arrayWithObjects:@"bonjour", @"sftp", nil] forKey:KEY_TAGS];
         [newBookmark setObject:[ProfileModel freshGuid] forKey:KEY_GUID];
         [newBookmark setObject:[NSString stringWithFormat:@"sftp %@", ipAddressString] forKey:KEY_COMMAND_LINE];

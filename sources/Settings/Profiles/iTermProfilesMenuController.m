@@ -250,7 +250,7 @@ static id gAltOpenAllRepresentedObject;
     }
 
     // Add to tag submenus
-    for (NSString *tag in [NSSet setWithArray:tags]) {
+    for (NSString *tag in [NSSet setWithArray:tags ?: @[]]) {
         NSMenu *tagSubMenu = [self.class findOrCreateTagSubmenuInMenu:menu
                                                        startingAtItem:skip
                                                              withName:tag

@@ -11,6 +11,7 @@
 #import "iTermSessionLauncher.h"
 #import "NSArray+iTerm.h"
 #import "NSDictionary+iTerm.h"
+#import "iTermExpressionParser.h"
 #import "PseudoTerminal.h"
 
 @implementation iTermServiceProvider
@@ -54,7 +55,8 @@
                                  command:nil
                              makeSession:^(Profile *profile, PseudoTerminal *term, void (^makeSessionCompletion)(PTYSession *)) {
         profile = [profile dictionaryBySettingObject:@"Yes" forKey:KEY_CUSTOM_DIRECTORY];
-        profile = [profile dictionaryBySettingObject:path forKey:KEY_WORKING_DIRECTORY];
+        // This setting is an interpolated string but the path should be taken literally.
+        profile = [profile dictionaryBySettingObject:[iTermExpressionParser directoryForLiteralPath:path] forKey:KEY_WORKING_DIRECTORY];
         if (allowTabs && !windowController) {
             pseudoTerminal = [[term retain] autorelease];
         }

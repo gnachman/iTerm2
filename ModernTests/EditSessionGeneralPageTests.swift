@@ -366,6 +366,58 @@ final class EditSessionGeneralPageTests: XCTestCase, iTermObject {
         XCTAssertEqual(field.stringValue, "other")
     }
 
+    /// The tmux server chooses a window's name, but the field's text is saved as an interpolated
+    /// string. Editing the name must not let its expressions call functions.
+    func testTmuxWindowNameInTabTitleFieldCannotCallFunctions() throws {
+        func fieldText(windowName: String, overrideFormat: String?) throws -> String {
+            let scope = iTermVariableScope()
+            let tabVariables = iTermVariables(context: .tab, owner: self)
+            scope.add(iTermVariables(context: .session, owner: self), toScopeNamed: nil)
+            scope.setValue(tabVariables, forVariableNamed: iTermVariableKeySessionTab, weak: true)
+            let tab = try XCTUnwrap(scope.tab) as iTermVariableScope
+            tab.setValue("tab-1", forVariableNamed: iTermVariableKeyTabID)
+            tab.setValue(windowName, forVariableNamed: iTermVariableKeyTabTmuxWindowName)
+            tab.setValue(overrideFormat, forVariableNamed: iTermVariableKeyTabTitleOverrideFormat)
+            let context = context()
+            context.editedSession = SettingsEditedSession(scope: scope, isTmux: true)
+            let (page, form) = render(context)
+            defer { withExtendedLifetime((page, form, scope, tabVariables)) {} }
+            return try XCTUnwrap(form.control(forNodeIdentifier: "session.tabTitle") as? SettingsFormTextField).stringValue
+        }
+        XCTAssertEqual(try fieldText(windowName: "plain", overrideFormat: nil), "plain")
+        XCTAssertEqual(try fieldText(windowName: #"\(f())"#, overrideFormat: nil), #"\!\(f())"#)
+        XCTAssertEqual(try fieldText(windowName: #"\(f())"#, overrideFormat: #"\(g())"#), #"\!\(f())"#)
+        XCTAssertEqual(try fieldText(windowName: #"\(f())"#, overrideFormat: #"\!\(f())"#), #"\!\(f())"#)
+        // The user gave the tab this title, which also became the window's name.
+        XCTAssertEqual(try fieldText(windowName: #"\(f())"#, overrideFormat: #"\(f())"#), #"\(f())"#)
+    }
+
+    /// A tmux pane's title comes from the server, or a program in the pane, but the field's text is
+    /// saved as an interpolated string.
+    func testTmuxPaneTitleInNameFieldCannotCallFunctions() throws {
+        let context = context()
+        context.values[nameSetting] = "Profile"
+        context.values[tmuxPaneTitle] = #"\(f())"#
+        let (page, form) = render(context)
+        defer { withExtendedLifetime((page, form)) {} }
+        let field = try XCTUnwrap(form.control(forNodeIdentifier: "session.name") as? SettingsFormTextField)
+        XCTAssertEqual(field.stringValue, #"\!\(f())"#)
+        type(field.stringValue + "x", in: field)
+        endEditing(field)
+        XCTAssertEqual(context.values[nameSetting] as? String, #"\!\(f())x"#)
+        XCTAssertEqual(context.values[tmuxPaneTitle] as? String, #"\(f())x"#, "The pane's title is literal")
+        form.refresh(in: context)
+        XCTAssertEqual(field.stringValue, #"\!\(f())x"#)
+
+        // A call that the user typed is allowed.
+        type(#"\(g())"#, in: field)
+        endEditing(field)
+        XCTAssertEqual(context.values[nameSetting] as? String, #"\(g())"#)
+        XCTAssertEqual(context.values[tmuxPaneTitle] as? String, #"\(g())"#)
+        form.refresh(in: context)
+        XCTAssertEqual(field.stringValue, #"\(g())"#)
+    }
+
     /// Tabbing through a tmux session's name without typing leaves the pane's title alone (it
     /// would otherwise become the profile's name).
     func testEndingEditingWithoutTypingChangesNothing() throws {

@@ -987,7 +987,7 @@ static BOOL iTermProfileArrayFieldDiffers(Profile *a, Profile *b, NSString *key)
 
     NSMutableDictionary *dict = [[bookmark mutableCopy] autorelease];
     if (preserveName) {
-        dict[KEY_NAME] = [[origProfile[KEY_NAME] copy] autorelease];
+        [dict it_mergeFrom:[iTermSubstitutedProfileName nameValuesInProfile:origProfile]];
     }
     dict[KEY_GUID] = [[origGuid copy] autorelease];
 

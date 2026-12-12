@@ -696,8 +696,8 @@ final class iTermWorkgroupInstance: NSObject {
         guard session.delegate?.realParentWindow() is PseudoTerminal else { return }
         var values: [AnyHashable: Any] = [:]
         if let profile = session.profile {
-            if let currentName = profile[KEY_NAME] {
-                values[KEY_NAME] = currentName
+            for (key, value) in SubstitutedProfileName.nameValues(in: profile) {
+                values[key] = value
             }
             if let currentComponents = profile[KEY_TITLE_COMPONENTS] {
                 values[KEY_TITLE_COMPONENTS] = currentComponents

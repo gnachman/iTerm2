@@ -71,8 +71,10 @@ final class EditSessionProfileActions: NSObject {
         if preventAPS {
             own[KEY_PREVENT_APS] = true
         }
-        if preserveName, let name = current[KEY_NAME] {
-            own[KEY_NAME] = name
+        if preserveName {
+            for (key, value) in SubstitutedProfileName.nameValues(in: current) {
+                own[key] = value
+            }
         }
         if !own.isEmpty {
             session.setSessionSpecificProfileValues(own)
@@ -149,6 +151,7 @@ final class EditSessionProfileActions: NSObject {
             result[key] = destination[key]
         }
         result[KEY_ORIGINAL_GUID] = nil
+        result[SubstitutedProfileName.profileKey] = nil
         result[KEY_SESSION_HOTKEY] = nil
         if let triggers = result[KEY_TRIGGERS] as? [[AnyHashable: Any]] {
             // Performance stats are only meaningful for this session.

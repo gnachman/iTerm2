@@ -12,6 +12,7 @@
 #import "AdvancedWorkingDirectoryWindowController.h"
 #import "DebugLogging.h"
 #import "iTerm2SharedARC-Swift.h"
+#import "iTermExpressionParser.h"
 #import "ITAddressBookMgr.h"
 #import "iTermAPIHelper.h"
 #import "iTermAdvancedSettingsModel.h"
@@ -500,13 +501,17 @@ static NSString *const iTermProfilePreferencesUpdateSessionName = @"iTermProfile
         // Don't allow it to change to a server-set value during editing.
         return YES;
     }
-    _profileNameFieldForEditCurrentSession.stringValue = tmuxPaneTitle;
+    _profileNameFieldForEditCurrentSession.stringValue =
+        [iTermTmuxTitleFormat editableFormatForServerTitle:tmuxPaneTitle
+                                             currentFormat:[self stringForKey:KEY_NAME]];
     return YES;
 }
 
 - (void)sessionNameDidEndEditing {
     if ([self stringForKey:KEY_TMUX_PANE_TITLE]) {
-        [self setString:_profileNameFieldForEditCurrentSession.stringValue forKey:KEY_TMUX_PANE_TITLE];
+        // The pane's title is literal, so leave out the marker that keeps it from calling functions.
+        NSString *title = [iTermExpressionParser interpolatedStringByRemovingNoFunctionCallsMarker:_profileNameFieldForEditCurrentSession.stringValue];
+        [self setString:title forKey:KEY_TMUX_PANE_TITLE];
     } else {
         [self setString:_profileNameFieldForEditCurrentSession.stringValue forKey:KEY_NAME];
     }
@@ -715,7 +720,8 @@ static NSString *const iTermProfilePreferencesUpdateSessionName = @"iTermProfile
     iTermVariableScope *scope = (iTermVariableScope *)self.scope.tab;
     NSString *tmuxTabTitle = [scope valueForVariableName:iTermVariableKeyTabTmuxWindowName];
     if (tmuxTabTitle) {
-        _tabTitle.stringValue = tmuxTabTitle;
+        _tabTitle.stringValue = [iTermTmuxTitleFormat editableFormatForServerTitle:tmuxTabTitle
+                                                                      currentFormat:self.scope.tab.tabTitleOverrideFormat];
     }
 }
 

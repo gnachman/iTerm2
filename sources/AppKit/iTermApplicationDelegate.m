@@ -25,6 +25,7 @@
  **  Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  */
 
+#import "iTermExpressionParser.h"
 #import "iTermApplicationDelegate.h"
 
 #import "AppearancePreferencesViewController.h"
@@ -888,7 +889,8 @@ static NSModalResponse iTermCompareRenderingRunModal(id self, SEL _cmd) {
         NSMutableDictionary *bookmark = [[[controller defaultBookmark] mutableCopy] autorelease];
 
         if (isDir) {
-            bookmark[KEY_WORKING_DIRECTORY] = filename;
+            // This setting is an interpolated string but the path should be taken literally.
+            bookmark[KEY_WORKING_DIRECTORY] = [iTermExpressionParser directoryForLiteralPath:filename];
             bookmark[KEY_CUSTOM_DIRECTORY] = kProfilePreferenceInitialDirectoryCustomValue;
         } else {
             // escape filename

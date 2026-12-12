@@ -212,7 +212,11 @@ final class EditSessionGeneralPage: SettingsPage {
 
     /// A tmux session's name is its pane's title, which the server keeps.
     private static func sessionName(_ context: SettingsNodeContext) -> String {
-        (context.value(of: tmuxPaneTitle) as? String) ?? (context.value(of: name) as? String) ?? ""
+        let name = context.value(of: name) as? String
+        if let paneTitle = context.value(of: tmuxPaneTitle) as? String {
+            return TmuxTitleFormat.editableFormat(serverTitle: paneTitle, currentFormat: name)
+        }
+        return name ?? ""
     }
 
     /// With a name typed and not yet saved, that name, so a refresh in the meantime agrees with
@@ -258,7 +262,10 @@ final class EditSessionGeneralPage: SettingsPage {
 
     private static func sessionNameDidEndEditing(_ value: String, context: SettingsNodeContext) {
         if context.value(of: tmuxPaneTitle) is String {
-            context.set(value, for: tmuxPaneTitle)
+            // The pane's title is literal, so leave out the marker that keeps it from calling
+            // functions.
+            let title: String = iTermExpressionParser.interpolatedString(byRemovingNoFunctionCallsMarker: value)
+            context.set(title, for: tmuxPaneTitle)
         } else {
             context.set(value, for: name)
         }
@@ -280,7 +287,11 @@ final class EditSessionGeneralPage: SettingsPage {
             return typed.typed
         }
         typedTmuxTabTitle = nil
-        return tab.tmuxWindowName ?? tab.tabTitleOverrideFormat ?? ""
+        if let windowName = tab.tmuxWindowName {
+            return TmuxTitleFormat.editableFormat(serverTitle: windowName,
+                                                  currentFormat: tab.tabTitleOverrideFormat)
+        }
+        return tab.tabTitleOverrideFormat ?? ""
     }
 
     private func setTabTitle(_ context: SettingsNodeContext, _ value: String) {

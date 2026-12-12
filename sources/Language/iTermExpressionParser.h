@@ -9,6 +9,9 @@
 #import <CoreParse/CoreParse.h>
 #import "iTermParsedExpression.h"
 
+// See +interpolatedStringByDisablingFunctionCalls:.
+extern NSString *const iTermInterpolatedStringNoFunctionCallsMarker;
+
 @interface iTermExpressionParser : NSObject <CPParserDelegate, CPTokeniserDelegate>
 
 // Use this to get an instance. Only on the main thread.
@@ -42,6 +45,33 @@
                                                             scope:(iTermVariableScope *)scope
                                                            strict:(BOOL)strict
                                        annotateUndefinedVariables:(BOOL)annotateUndefinedVariables;
+
+// An interpolated string that begins with \! may not call functions. The marker is not part of the
+// string's value. Anywhere a function call occurs in the remainder, including in nested interpolated
+// strings, there is an error instead. This is enforced each time the string is parsed, so it does
+// not matter which variables are defined at any particular time.
+//
+// Returns a string that evaluates as `swifty` does but that cannot call functions. Use this for
+// interpolated strings that come from an untrusted source, such as a control sequence. Doing this to
+// the result again does not change it. Text that begins with \! keeps it unless it is a string this
+// returned.
++ (NSString *)interpolatedStringByDisablingFunctionCalls:(NSString *)swifty;
+
+// Like interpolatedStringByDisablingFunctionCalls:, but for a directory setting. With tmux, such a
+// setting may have tmux formats, and those can run commands without calling a function. This always
+// marks a string that could have one, and tmux integration does not let tmux expand formats in a
+// marked directory.
++ (NSString *)untrustedDirectory:(NSString *)swifty;
+
+// Returns a value for a directory setting that evaluates to exactly `path`, including with tmux.
++ (NSString *)directoryForLiteralPath:(NSString *)path;
+
+// Does it begin with the marker? Use this instead of -hasPrefix:, which can fail to find the marker
+// when a combining mark follows it.
++ (BOOL)functionCallsAreDisabledInInterpolatedString:(NSString *)swifty;
+
+// Removes the marker, if there is one.
++ (NSString *)interpolatedStringByRemovingNoFunctionCallsMarker:(NSString *)swifty;
 
 // Given an invocation like foo(x: "bar", y: [1, 2]) returns the signature like foo(x,y)
 + (NSString *)signatureForFunctionCallInvocation:(NSString *)invocation

@@ -157,4 +157,57 @@ final class EditSessionUseSelectedProfileTests: XCTestCase {
         try editShared(new, lines: 3000, session: session)
         XCTAssertEqual(lines(session), 3000, "Still following the chosen profile")
     }
+
+    /// Gives a session a name with a value from a URL in it, as opening an ssh: URL does.
+    private func makeSessionWithSubstitutedName(profileGuid: String) throws -> (session: PTYSession, name: String, format: String) {
+        let session = try makeSession(profileGuid: profileGuid)
+        let values = SubstitutedProfileName.profileValues(name: "ssh $$USER$$",
+                                                          profile: session.profile,
+                                                          substitutions: ["$$USER$$": #"\(f())"#])
+        session.setSessionSpecificProfileValues(values)
+        remember(session)
+        return (session, #"ssh \(f())"#, #"ssh \\(f())"#)
+    }
+
+    private func autoNameFormat(_ session: PTYSession) -> String? {
+        session.genericScope.value(forVariableName: "autoNameFormat") as? String
+    }
+
+    /// The kept name must not become an interpolated string that calls functions.
+    func testSubstitutedNameStaysEscaped() throws {
+        let old = addSharedProfile(name: "A", lines: 1000)
+        let new = addSharedProfile(name: "B", lines: 2000)
+        let (session, name, format) = try makeSessionWithSubstitutedName(profileGuid: old)
+        XCTAssertEqual(autoNameFormat(session), format)
+        useSelectedProfile(session, guid: new)
+        XCTAssertEqual(session.profile?[KEY_NAME] as? String, name)
+        XCTAssertEqual(autoNameFormat(session), format)
+        try editShared(new, lines: 3000, session: session)
+        XCTAssertEqual(autoNameFormat(session), format)
+    }
+
+    /// As a program changing the session's profile with a control sequence does.
+    func testSubstitutedNameStaysEscapedWhenSwitchPreservesName() throws {
+        let old = addSharedProfile(name: "A", lines: 1000)
+        let new = addSharedProfile(name: "B", lines: 2000)
+        let (session, name, format) = try makeSessionWithSubstitutedName(profileGuid: old)
+        XCTAssertTrue(session.setProfile(try shared(new), preservingName: true))
+        remember(session)
+        XCTAssertEqual(session.profile?[KEY_NAME] as? String, name)
+        session.reloadProfile()
+        XCTAssertNotEqual(autoNameFormat(session), name)
+        XCTAssertTrue([format, try shared(new)[KEY_NAME] as? String].contains(autoNameFormat(session)))
+    }
+
+    /// The path for a session that has closed.
+    func testSubstitutedNameStaysEscapedInSessionProfile() throws {
+        let old = addSharedProfile(name: "A", lines: 1000)
+        let new = addSharedProfile(name: "B", lines: 2000)
+        let (session, name, format) = try makeSessionWithSubstitutedName(profileGuid: old)
+        let guid = try XCTUnwrap(session.profile?[KEY_GUID] as? String)
+        ProfileModel.sessionsInstance().setProfilePreservingGuidWithGuid(guid, fromProfile: try shared(new), overrides: [:])
+        let profile = try XCTUnwrap(ProfileModel.sessionsInstance().bookmark(withGuid: guid))
+        XCTAssertEqual(profile[KEY_NAME] as? String, name)
+        XCTAssertEqual(SubstitutedProfileName.format(forName: name, profile: profile), format)
+    }
 }

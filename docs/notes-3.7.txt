@@ -297,6 +297,50 @@ Improvements:
   was showing.
 
 Bug Fixes:
+- Fixed a security issue where crafted text
+  displayed in the terminal could set a badge
+  that calls functions, which is not allowed.
+  When using tmux integration this could run
+  arbitrary commands. Thanks to Claude and Ada
+  Logics for the report.
+- Fixed a security issue where a malicious tmux
+  server could set a custom tab title that calls
+  functions when using tmux integration. Thanks
+  to Claude and Ada Logics for the report.
+- When you edit a tmux tab’s title or a session’s
+  name in Edit Session, function calls in text
+  that came from the tmux server no longer run.
+- Text from the terminal can no longer cause
+  function calls by way of a Set Title trigger, a
+  background image set by an app, or a title,
+  badge, or directory in a profile property set
+  by an app. The same goes for parts of a URL
+  used in a profile’s name or directory, the name
+  of the current directory when duplicating an
+  SSH session, and the name of a Bonjour host.
+- The title in a Set Title trigger can still have
+  variables but can no longer call functions.
+- When an app changes the status bar’s layout,
+  components that call script functions and
+  custom action buttons are now removed. Apps can
+  no longer change a profile’s variable bindings.
+- Fixed a security issue in tmux integration
+  where a specially crafted window, pane, or
+  session name or initial directory could run
+  commands.
+- A custom tab title that calls functions no
+  longer does so after you detach from tmux and
+  attach again, because the title is stored on
+  the host running tmux. To let it call functions
+  again, remove \! from the start of the title.
+- An interpolated string that begins with \!
+  can’t call functions.
+- In tmux integration, the value of a variable in
+  a custom initial directory is now literal. tmux
+  formats still work when they are in the setting
+  itself.
+- Formats passed to iterm2.tmux_format may now
+  contain single quotes and backslashes.
 - If iTerm2 was updated while an older copy kept
   running, the hotkey could stop working after
   you switched to iTerm2, and iTerm2 asked for
