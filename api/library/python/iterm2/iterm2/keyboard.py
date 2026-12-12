@@ -86,7 +86,7 @@ class Modifier(Enum):
 
 
 class Keycode(Enum):
-    """Enumerated list of virtual keycodes. These repesent physical keys on a
+    """Enumerated list of virtual keycodes. These represent physical keys on a
     keyboard regardless of its actual layout."""
 
     ANSI_A = 0x00
