@@ -2,14 +2,18 @@
 
 @class iTermAppHotKey;
 
+NS_ASSUME_NONNULL_BEGIN
+
 @interface iTermAppHotKeyProvider : NSObject
 
-@property(nonatomic, readonly) iTermAppHotKey *appHotKey;
+@property(nonatomic, readonly, null_unspecified) iTermAppHotKey *appHotKey;
 
-+ (instancetype)sharedInstance;
++ (null_unspecified instancetype)sharedInstance;
 
-- (instancetype)init NS_UNAVAILABLE;
+- (null_unspecified instancetype)init NS_UNAVAILABLE;
 
 - (void)invalidate;
 
 @end
+
+NS_ASSUME_NONNULL_END
