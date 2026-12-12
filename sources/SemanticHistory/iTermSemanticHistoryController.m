@@ -27,7 +27,6 @@
 #import "DebugLogging.h"
 #import "iTerm2SharedARC-Swift.h"
 #import "iTermAdvancedSettingsModel.h"
-#import "iTermCachingFileManager.h"
 #import "iTermCommandRunner.h"
 #import "iTermController.h"
 #import "iTermExpressionEvaluator.h"
