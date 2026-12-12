@@ -68,7 +68,6 @@
 #import "iTermAboutWindowController.h"
 #import "iTermAdvancedSettingsModel.h"
 #import "iTermAdvancedSettingsModel.h"
-#import "iTermAppHotKeyProvider.h"
 #import "iTermBuiltInFunctions.h"
 #import "iTermBuriedSessions.h"
 #import "iTermColorPresets.h"

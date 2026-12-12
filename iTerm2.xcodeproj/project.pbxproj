@@ -2554,7 +2554,6 @@
 		A66719111DCE36C3000CE608 /* iTermCommandHistoryCommandUseMO.h in Headers */ = {isa = PBXBuildFile; fileRef = A62C3B1D1BCC24AB00B5629D /* iTermCommandHistoryCommandUseMO.h */; };
 		A66719131DCE36C3000CE608 /* iTermPreviousState.h in Headers */ = {isa = PBXBuildFile; fileRef = A6FEA2661CF2C83700376F28 /* iTermPreviousState.h */; };
 		A66719141DCE36C3000CE608 /* iTermAutoMasterParser.h in Headers */ = {isa = PBXBuildFile; fileRef = A66DB8401CA24E8800233E88 /* iTermAutoMasterParser.h */; };
-		A66719151DCE36C3000CE608 /* iTermAppHotKeyProvider.h in Headers */ = {isa = PBXBuildFile; fileRef = A6FEA2761CF2CBCC00376F28 /* iTermAppHotKeyProvider.h */; };
 		A66719161DCE36C3000CE608 /* NSURL+iTerm.h in Headers */ = {isa = PBXBuildFile; fileRef = A60251661CCD3E5E009BABF1 /* NSURL+iTerm.h */; };
 		A66719171DCE36C3000CE608 /* NSDate+iTerm.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D300BA81BD9A8BB002043F7 /* NSDate+iTerm.h */; };
 		A66719181DCE36C3000CE608 /* iTermBaseHotKey.h in Headers */ = {isa = PBXBuildFile; fileRef = A6FEA26A1CF2C86800376F28 /* iTermBaseHotKey.h */; };
@@ -4669,8 +4668,7 @@
 		A6FEA2711CF2C8EE00376F28 /* iTermProfileHotKey.m in Sources */ = {isa = PBXBuildFile; fileRef = A6FEA26F1CF2C8EE00376F28 /* iTermProfileHotKey.m */; };
 		A6FEA2741CF2C9D400376F28 /* iTermAppHotKey.h in Headers */ = {isa = PBXBuildFile; fileRef = A6FEA2721CF2C9D400376F28 /* iTermAppHotKey.h */; };
 		A6FEA2751CF2C9D400376F28 /* iTermAppHotKey.m in Sources */ = {isa = PBXBuildFile; fileRef = A6FEA2731CF2C9D400376F28 /* iTermAppHotKey.m */; };
-		A6FEA2781CF2CBCC00376F28 /* iTermAppHotKeyProvider.h in Headers */ = {isa = PBXBuildFile; fileRef = A6FEA2761CF2CBCC00376F28 /* iTermAppHotKeyProvider.h */; };
-		A6FEA2791CF2CBCC00376F28 /* iTermAppHotKeyProvider.m in Sources */ = {isa = PBXBuildFile; fileRef = A6FEA2771CF2CBCC00376F28 /* iTermAppHotKeyProvider.m */; };
+		404B3AA1F77C736F97067BEB /* iTermAppHotKeyProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = F79674ECC2095365405F171E /* iTermAppHotKeyProvider.swift */; };
 		A6FEA2881CF4B9AB00376F28 /* iTermHotkeyPreferencesWindowController.h in Headers */ = {isa = PBXBuildFile; fileRef = A6FEA2851CF4B9AB00376F28 /* iTermHotkeyPreferencesWindowController.h */; };
 		A6FEA28A1CF4DD2700376F28 /* iTermHotkeyPreferencesWindowController.xib in Resources */ = {isa = PBXBuildFile; fileRef = 2346AE6F3B0A47A6BEFA6C8A /* iTermHotkeyPreferencesWindowController.xib */; };
 		A6FEA28B1CF4DD2900376F28 /* iTermHotkeyPreferencesWindowController.xib in Resources */ = {isa = PBXBuildFile; fileRef = 2346AE6F3B0A47A6BEFA6C8A /* iTermHotkeyPreferencesWindowController.xib */; };
@@ -9010,8 +9008,7 @@
 		A6FEA26F1CF2C8EE00376F28 /* iTermProfileHotKey.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = iTermProfileHotKey.m; sourceTree = "<group>"; };
 		A6FEA2721CF2C9D400376F28 /* iTermAppHotKey.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = iTermAppHotKey.h; sourceTree = "<group>"; };
 		A6FEA2731CF2C9D400376F28 /* iTermAppHotKey.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = iTermAppHotKey.m; sourceTree = "<group>"; };
-		A6FEA2761CF2CBCC00376F28 /* iTermAppHotKeyProvider.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = iTermAppHotKeyProvider.h; sourceTree = "<group>"; };
-		A6FEA2771CF2CBCC00376F28 /* iTermAppHotKeyProvider.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = iTermAppHotKeyProvider.m; sourceTree = "<group>"; };
+		F79674ECC2095365405F171E /* iTermAppHotKeyProvider.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = iTermAppHotKeyProvider.swift; sourceTree = "<group>"; };
 		A6FEA2851CF4B9AB00376F28 /* iTermHotkeyPreferencesWindowController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = iTermHotkeyPreferencesWindowController.h; sourceTree = "<group>"; };
 		A6FEA2861CF4B9AB00376F28 /* iTermHotkeyPreferencesWindowController.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = iTermHotkeyPreferencesWindowController.m; sourceTree = "<group>"; };
 		A6FEFC7A2B1FA23400D98EB9 /* ToolCodecierge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolCodecierge.swift; sourceTree = "<group>"; };
@@ -11431,8 +11428,7 @@
 				A6936B541D2F5CE600521B04 /* iTermAdditionalHotKeyTableCellView.m */,
 				A6FEA2721CF2C9D400376F28 /* iTermAppHotKey.h */,
 				A6FEA2731CF2C9D400376F28 /* iTermAppHotKey.m */,
-				A6FEA2761CF2CBCC00376F28 /* iTermAppHotKeyProvider.h */,
-				A6FEA2771CF2CBCC00376F28 /* iTermAppHotKeyProvider.m */,
+				F79674ECC2095365405F171E /* iTermAppHotKeyProvider.swift */,
 				A6FEA26A1CF2C86800376F28 /* iTermBaseHotKey.h */,
 				A6FEA26B1CF2C86800376F28 /* iTermBaseHotKey.m */,
 				A6CC16521CF012E300E8C148 /* iTermCarbonHotKeyController.h */,
@@ -16496,7 +16492,6 @@
 				A66719141DCE36C3000CE608 /* iTermAutoMasterParser.h in Headers */,
 				A603E9FE283EE9BD0028B648 /* ObjCExceptions.h in Headers */,
 				A62C8FC2248033C000E22E95 /* iTermTmuxJobManager.h in Headers */,
-				A66719151DCE36C3000CE608 /* iTermAppHotKeyProvider.h in Headers */,
 				A66F52B12105ABCA00571168 /* iTermStatusBarAttributedTextComponent.h in Headers */,
 				A69CCB18211BC296008ADA71 /* NSData+GZIP.h in Headers */,
 				5337A315203E065300024BEA /* iTermPowerManager.h in Headers */,
@@ -16981,7 +16976,6 @@
 				A6CEBFBB1DCE7E09009F4FD2 /* Api.pbobjc.h in Headers */,
 				A6CEC1151DCE8146009F4FD2 /* GPBArray_PackagePrivate.h in Headers */,
 				A6CEC0781DCE80C9009F4FD2 /* FieldMask.pbobjc.h in Headers */,
-				A6FEA2781CF2CBCC00376F28 /* iTermAppHotKeyProvider.h in Headers */,
 				A60251681CCD3E5E009BABF1 /* NSURL+iTerm.h in Headers */,
 				1D300BAA1BD9A8BB002043F7 /* NSDate+iTerm.h in Headers */,
 				A685D9FD1E5B6EFC0091C3A7 /* PseudoTerminal+Private.h in Headers */,
@@ -21169,7 +21163,7 @@
 				C8F56413155CED34AFF86A36 /* TmuxTitleFormat.swift in Sources */,
 				08DF8FC56FB7E489EEA5D87A /* StatusBarComponentClass.swift in Sources */,
 				400C7B97BF931ECD1C03CD3A /* iTermServiceProvider.swift in Sources */,
-				A6FEA2791CF2CBCC00376F28 /* iTermAppHotKeyProvider.m in Sources */,
+				404B3AA1F77C736F97067BEB /* iTermAppHotKeyProvider.swift in Sources */,
 				A6936B5A1D2F5D1A00521B04 /* iTermHotkeyPreferencesModel.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
