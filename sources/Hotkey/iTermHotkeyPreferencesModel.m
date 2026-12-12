@@ -20,12 +20,6 @@
     return self;
 }
 
-- (void)dealloc {
-    [_primaryShortcut release];
-    [_alternateShortcuts release];
-    [super dealloc];
-}
-
 - (NSDictionary<NSString *, id> *)dictionaryValue {
     return @{ KEY_HAS_HOTKEY: @(self.hotKeyAssigned),
               KEY_HOTKEY_ACTIVATE_WITH_MODIFIER: @(self.hasModifierActivation),
