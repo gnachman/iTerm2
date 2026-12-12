@@ -83,7 +83,7 @@ final class ScriptTriggerTests: XCTestCase {
                                                  strings: ["error: disk", "disk"],
                                                  ranges: [NSRange(location: 0, length: 11),
                                                           NSRange(location: 7, length: 4)],
-                                                 stringLine: iTermStringLine(string: "error: disk"),
+                                                 stringLine: try XCTUnwrap(iTermStringLine(string: "error: disk")),
                                                  session: session)
         XCTAssertTrue(outcome.result)
         XCTAssertFalse(outcome.stop)
@@ -104,7 +104,7 @@ final class ScriptTriggerTests: XCTestCase {
             _ = TriggerTestSupport.perform(trigger,
                                            strings: ["error: x", "x"],
                                            ranges: [NSRange(location: 0, length: 8), NSRange(location: 7, length: 1)],
-                                           stringLine: iTermStringLine(string: "error: x"),
+                                           stringLine: try XCTUnwrap(iTermStringLine(string: "error: x")),
                                            session: session)
         }
         session.scopeProvider.runPendingCallbacks()
@@ -123,7 +123,7 @@ final class ScriptTriggerTests: XCTestCase {
             _ = TriggerTestSupport.perform(try trigger(regex: "go", parameter: parameter),
                                            strings: ["go"],
                                            ranges: [NSRange(location: 0, length: 2)],
-                                           stringLine: iTermStringLine(string: "go"),
+                                           stringLine: try XCTUnwrap(iTermStringLine(string: "go")),
                                            session: session)
             session.scopeProvider.runPendingCallbacks()
             XCTAssertEqual(session.calls, ["variableScopeProvider", call])
@@ -137,7 +137,7 @@ final class ScriptTriggerTests: XCTestCase {
         _ = TriggerTestSupport.perform(try trigger(parameter: #"say \(matches[1]) at \(line)"#),
                                        strings: ["error: disk", "disk"],
                                        ranges: [NSRange(location: 0, length: 11), NSRange(location: 7, length: 4)],
-                                       stringLine: iTermStringLine(string: "error: disk"),
+                                       stringLine: try XCTUnwrap(iTermStringLine(string: "error: disk")),
                                        session: session,
                                        absoluteLine: 7,
                                        useInterpolation: true)
@@ -154,7 +154,7 @@ final class ScriptTriggerTests: XCTestCase {
         let outcome = TriggerTestSupport.perform(try trigger(parameter: #"say \(path)"#),
                                                  strings: ["error: disk", "disk"],
                                                  ranges: [NSRange(location: 0, length: 11), NSRange(location: 7, length: 4)],
-                                                 stringLine: iTermStringLine(string: "error: disk"),
+                                                 stringLine: try XCTUnwrap(iTermStringLine(string: "error: disk")),
                                                  session: session,
                                                  useInterpolation: true)
         XCTAssertTrue(outcome.result)
@@ -178,7 +178,7 @@ final class ScriptTriggerTests: XCTestCase {
                                        strings: ["error: \(capture)", capture],
                                        ranges: [NSRange(location: 0, length: 7 + capture.utf16.count),
                                                 NSRange(location: 7, length: capture.utf16.count)],
-                                       stringLine: iTermStringLine(string: "error: \(capture)"),
+                                       stringLine: try XCTUnwrap(iTermStringLine(string: "error: \(capture)")),
                                        session: session)
         session.scopeProvider.runPendingCallbacks()
         XCTAssertEqual(session.calls, ["variableScopeProvider", "runCommand:\(command)"])
@@ -194,7 +194,7 @@ final class ScriptTriggerTests: XCTestCase {
     // The captured text goes into the command as it is, with no quoting or escaping.
     func testCaptureIsInsertedVerbatim() throws {
         let session = TriggerTestSession()
-        _ = try trigger(regex: "error: (.+)").tryString(iTermStringLine(string: "error: it's \"$HOME\""),
+        _ = try trigger(regex: "error: (.+)").tryString(try XCTUnwrap(iTermStringLine(string: "error: it's \"$HOME\"")),
                                                         in: session,
                                                         partialLine: false,
                                                         lineNumber: 3,
@@ -208,7 +208,7 @@ final class ScriptTriggerTests: XCTestCase {
     func testEveryMatchOnALineRunsTheCommand() throws {
         let trigger = try trigger()
         let session = TriggerTestSession()
-        let stop = trigger.tryString(iTermStringLine(string: "error: one error: two"),
+        let stop = trigger.tryString(try XCTUnwrap(iTermStringLine(string: "error: one error: two")),
                                      in: session,
                                      partialLine: false,
                                      lineNumber: 2,
@@ -220,7 +220,7 @@ final class ScriptTriggerTests: XCTestCase {
 
     func testNoMatchRunsNothing() throws {
         let session = TriggerTestSession()
-        _ = try trigger().tryString(iTermStringLine(string: "all good"),
+        _ = try trigger().tryString(try XCTUnwrap(iTermStringLine(string: "all good")),
                                     in: session,
                                     partialLine: false,
                                     lineNumber: 1,

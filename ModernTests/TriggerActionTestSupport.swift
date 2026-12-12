@@ -278,11 +278,13 @@ enum TriggerTestSupport {
                         useInterpolation: Bool = false) -> (result: Bool, stop: Bool) {
         var stop: ObjCBool = false
         let result = trigger.performAction(withCapturedStrings: strings,
+                                           // SWIFT-MIGRATION-SHIM: Trigger, still in Objective-C, takes the captured ranges as a C array.
                                            capturedRanges: ranges,
                                            in: session,
                                            onString: stringLine,
                                            atAbsoluteLineNumber: absoluteLine,
                                            useInterpolation: useInterpolation,
+                                           // SWIFT-MIGRATION-SHIM: Trigger, still in Objective-C, reports a stop through a pointer to a BOOL.
                                            stop: &stop)
         return (result, stop.boolValue)
     }
@@ -340,9 +342,11 @@ enum TriggerTestSupport {
     static func doubleWidthStringLine(file: StaticString = #filePath, line: UInt = #line) throws -> iTermStringLine {
         var cells = [screen_char_t](repeating: screen_char_t(), count: 4)
         cells[0].code = 0x3042
+        // SWIFT-MIGRATION-SHIM: ScreenCharSetDWC_RIGHT, an inline function in ScreenChar.h, takes the cell by pointer.
         ScreenCharSetDWC_RIGHT(&cells[1])
         cells[2].code = 0x62
         cells[3].code = 0x63
+        // SWIFT-MIGRATION-SHIM: iTermStringLine, still in Objective-C, reads its cells from a C pointer.
         let stringLine = try XCTUnwrap(iTermStringLine(screenChars: cells, length: cells.count), file: file, line: line)
         XCTAssertEqual(stringLine.stringValue, "\u{3042}bc", file: file, line: line)
         return stringLine
