@@ -4,6 +4,7 @@
 #import "iTermHotKeyController.h"
 #import "iTermPreferences.h"
 #import "iTermShortcut.h"
+#import "iTermStrictWarnings.h"
 
 @interface iTermAppHotKeyProvider()
 @property(nonatomic, strong) iTermAppHotKey *appHotKey;
@@ -35,9 +36,9 @@
 
     // TODO: Migrate deprecated prefs and use new ones here.
     if ([iTermPreferences boolForKey:kPreferenceKeyHotkeyEnabled]) {
-        NSEventModifierFlags modifiers = [iTermPreferences intForKey:kPreferenceKeyHotkeyModifiers];
-        NSUInteger code = [iTermPreferences intForKey:kPreferenceKeyHotKeyCode];
-        unichar character = [iTermPreferences intForKey:kPreferenceKeyHotkeyCharacter];
+        NSEventModifierFlags modifiers = (NSEventModifierFlags)[iTermPreferences intForKey:kPreferenceKeyHotkeyModifiers];
+        NSUInteger code = (NSUInteger)[iTermPreferences intForKey:kPreferenceKeyHotKeyCode];
+        unichar character = (unichar)[iTermPreferences intForKey:kPreferenceKeyHotkeyCharacter];
         NSString *characters = [NSString stringWithFormat:@"%C", character];
 
         iTermShortcut *shortcut = [[iTermShortcut alloc] initWithKeyCode:code
