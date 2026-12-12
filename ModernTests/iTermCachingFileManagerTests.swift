@@ -121,8 +121,6 @@ final class iTermCachingFileManagerTests: XCTestCase {
     // The shared instance is made once for the whole class hierarchy: a
     // subclass asked after the class itself gets the same object. The
     // subclass is made at run time, because the class cannot be named here.
-    // Which receiver asks first decides the shared instance's class for the
-    // rest of the process, so no test asks through a subclass first.
     func testSubclassGetsTheExistingSharedInstance() throws {
         let cls: AnyClass = try unitClass()
         let shared = try XCTUnwrap((cls as AnyObject).cachingFileManagerTest_cachingFileManager?())

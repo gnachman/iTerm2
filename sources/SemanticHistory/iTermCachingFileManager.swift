@@ -33,12 +33,7 @@ class iTermCachingFileManager: FileManager {
         }
     }
 
-    // The shared instance is made by whichever class receives
-    // +cachingFileManager first, which may be a subclass, and every later
-    // receiver gets that same instance. A static let cannot depend on the
-    // receiver, so the instance is made under a lock instead.
-    private static let sharedInstanceLock = NSLock()
-    private static var sharedInstance: iTermCachingFileManager?
+    private static let sharedInstance = iTermCachingFileManager()
 
     // NSCache is safe to use from several threads without a lock. Once it
     // holds more than 1000 answers it drops some of them; NSCache decides
@@ -51,18 +46,7 @@ class iTermCachingFileManager: FileManager {
 
     @objc(cachingFileManager)
     class func cachingFileManager() -> iTermCachingFileManager {
-        sharedInstanceLock.withLock {
-            if let sharedInstance {
-                return sharedInstance
-            }
-            let instance = self.init()
-            sharedInstance = instance
-            return instance
-        }
-    }
-
-    required override init() {
-        super.init()
+        sharedInstance
     }
 
     // An Objective-C caller may pass nil, which arrives here as the empty
