@@ -112,8 +112,7 @@
 }
 
 - (NSString *)escapedFormat {
-    return [[_format stringByReplacingOccurrencesOfString:@"\\" withString:@"\\\\"]
-            stringByReplacingOccurrencesOfString:@"'" withString:@"\\'"];
+    return [_format stringByEscapingForTmuxSingleQuotes];
 }
 
 - (void)update:(NSTimer *)timer {

@@ -125,7 +125,7 @@ embedded in arrangements under Bookmark / Initial Profile)
   Folder Location, AWDS Window/Tab/Pane Directory, Log Directory, Log
   Filename Format, Archive Directory, Browser Extensions Root, Dynamic
   Profile Filename, Custom Locale, Bound Hosts, Jobs to Ignore, Snippets
-  Filter, tmux Pane Title
+  Filter, tmux Pane Title, Substituted Name (only in a session's profile)
   Nested: Triggers, Smart Selection Rules, Keyboard Map, Touch Bar Map,
           SSH, Semantic History, Status Bar Layout, Bindings, Tab Content Lines
   Kept (NOT sensitive): Custom Command / Custom Directory / AWDS *Option
@@ -231,6 +231,7 @@ CONTENT_KEYS = {
     "value": REDACT_V,
     "Initial Text": REDACT_V,
     "Answerback String": REDACT_V,
+    "Substituted Name": REDACT_V, # session's name with values from a URL
     "expression": REDACT_V,       # status bar Swifty-string component
     "AlternateMouseScrollStringForUp": REDACT_V,
     "AlternateMouseScrollStringForDown": REDACT_V,

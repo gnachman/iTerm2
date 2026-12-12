@@ -5,6 +5,7 @@
 //  Created by George Nachman on 7/1/18.
 //
 
+#import "iTermExpressionParser.h"
 #import "iTermStatusBarVariableBaseComponent.h"
 
 #import "iTerm2SharedARC-Swift.h"
@@ -467,7 +468,8 @@ static NSString *const iTermStatusBarHostnameComponentAbbreviateLocalhost = @"ab
     if (!profile) {
         return;
     }
-    profile[KEY_WORKING_DIRECTORY] = path;
+    // This setting is an interpolated string but the path should be taken literally.
+    profile[KEY_WORKING_DIRECTORY] = [iTermExpressionParser directoryForLiteralPath:path];
     profile[KEY_CUSTOM_DIRECTORY] = kProfilePreferenceInitialDirectoryCustomValue;
     [iTermSessionLauncher launchBookmark:profile
                               inTerminal:terminal

@@ -342,6 +342,26 @@ int decode_utf8_char(const unsigned char * restrict datap,
 // Escape tmux special characters.
 - (NSString *)stringByEscapingForTmux;
 
+// Makes the string safe to put inside single quotes in a tmux command. Newlines become spaces
+// because they end a command even when quoted.
+- (NSString *)stringByEscapingForTmuxSingleQuotes;
+
+// tmux expands formats in many arguments, and the format #(command) runs a command. Quoting does
+// not prevent that. This gives a format that expands to the original string. (Before tmux 3.2,
+// two or more #s followed by [ expand to fewer #s.)
+- (NSString *)stringByEscapingTmuxFormats;
+
+// Returns an interpolated string that evaluates to the receiver, without evaluating any part of it.
+- (NSString *)stringByEscapingForInterpolatedString;
+
+// Puts a zero-width space between each \ and ( so that, as an interpolated string, the result has no
+// expressions.
+- (NSString *)stringByBreakingUpInterpolatedExpressions;
+
+// Like stringByPerformingSubstitutions:, but for when the receiver is an interpolated string. The
+// replacement values are escaped so they are not evaluated.
+- (NSString *)interpolatedStringByPerformingSubstitutions:(nullable NSDictionary<NSString *, NSString *> *)substitutions;
+
 // Returns an array of numbers giving code points for each character in the string. Surrogate pairs
 // get combined. Combining marks do not.
 - (NSArray<NSNumber *> *)codePoints;

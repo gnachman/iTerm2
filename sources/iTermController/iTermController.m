@@ -25,6 +25,7 @@
  **  Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  */
 
+#import "iTermExpressionParser.h"
 #import "iTermController.h"
 
 #import "DebugLogging.h"
@@ -1835,7 +1836,8 @@ static const NSUInteger iTermUndoCloseStateMaximumCount = 20;
     MutableProfile *profile = [[[ProfileModel sharedInstance] defaultProfile] mutableCopy];
     if (directory) {
         profile[KEY_CUSTOM_DIRECTORY] = kProfilePreferenceInitialDirectoryCustomValue;
-        profile[KEY_WORKING_DIRECTORY] = directory;
+        // This setting is an interpolated string but the path should be taken literally.
+        profile[KEY_WORKING_DIRECTORY] = [iTermExpressionParser directoryForLiteralPath:directory];
     } else {
         profile[KEY_CUSTOM_DIRECTORY] = kProfilePreferenceInitialDirectoryHomeValue;
     }
@@ -2228,7 +2230,8 @@ static const NSUInteger iTermUndoCloseStateMaximumCount = 20;
         windowProfile[KEY_WINDOW_TYPE] = @(iTermWindowDefaultType());
     }
     if (initialPWD) {
-        windowProfile[KEY_WORKING_DIRECTORY] = initialPWD;
+        // This setting is an interpolated string but the path should be taken literally.
+        windowProfile[KEY_WORKING_DIRECTORY] = [iTermExpressionParser directoryForLiteralPath:initialPWD];
         windowProfile[KEY_CUSTOM_DIRECTORY] = @"Yes";
     }
     const BOOL bury = !!(options & iTermSingleUseWindowOptionsInitiallyBuried);

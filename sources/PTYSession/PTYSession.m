@@ -3565,14 +3565,15 @@ ITERM_WEAKLY_REFERENCEABLE
 }
 
 - (void)profileNameDidChangeTo:(NSString *)name {
-    NSString *autoNameFormat = [self.variablesScope valueForVariableName:iTermVariableKeySessionAutoNameFormat] ?: name;
+    NSString *nameFormat = [iTermSubstitutedProfileName formatForName:name profile:_profile];
+    NSString *autoNameFormat = [self.variablesScope valueForVariableName:iTermVariableKeySessionAutoNameFormat] ?: nameFormat;
     const BOOL isChangeToLocalName = (self.isDivorced &&
                                       [_overriddenFields containsObject:KEY_NAME]);
     const BOOL haveAutoNameFormatOverride = ([self.variablesScope valueForVariableName:iTermVariableKeySessionIconName] != nil ||
                                              [self.variablesScope valueForVariableName:iTermVariableKeySessionTriggerName] != nil);
     if (isChangeToLocalName || !haveAutoNameFormatOverride) {
         // Profile name changed, local name not overridden, and no icon/trigger name to take precedence.
-        autoNameFormat = name;
+        autoNameFormat = nameFormat;
     }
 
     NSString *profileName = nil;
@@ -3756,7 +3757,9 @@ ITERM_WEAKLY_REFERENCEABLE
         env[@"TERMINFO_DIRS"] = [@[self.customTerminfoDir, @"/usr/share/terminfo"] componentsJoinedByString:@":"];
     }
     if (_profile[KEY_NAME]) {
-        env[@"ITERM_PROFILE"] = [_profile[KEY_NAME] stringByPerformingSubstitutions:substitutions];
+        // This is a literal use of the name, so leave out the marker that a name set by an app has.
+        NSString *literalName = [iTermExpressionParser interpolatedStringByRemovingNoFunctionCallsMarker:_profile[KEY_NAME]];
+        env[@"ITERM_PROFILE"] = [literalName stringByPerformingSubstitutions:substitutions];
     }
     return env;
 }
@@ -6447,7 +6450,7 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
     if (notification.object != _backgroundImageRotator) {
         return;
     }
-    [self setBackgroundImagePath:_backgroundImageRotator.currentImage];
+    [self setBackgroundImagePath:[_backgroundImageRotator.currentImage stringByEscapingForInterpolatedString]];
 }
 
 
@@ -6948,7 +6951,7 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
                 iTermBackgroundImageRotationManager *rotator =
                     [iTermBackgroundImageRotationManager sharedRotatorForFolder:folder interval:interval];
                 [self setBackgroundImageRotator:rotator];
-                [self setBackgroundImagePath:rotator.currentImage];
+                [self setBackgroundImagePath:[rotator.currentImage stringByEscapingForInterpolatedString]];
             } else {
                 [self setBackgroundImageRotator:nil];
                 [self setBackgroundImagePath:nil];
@@ -9108,14 +9111,16 @@ static NSString *const PTYSessionComposerPrefixUserDataKeyDetectedByTrigger = @"
         [self isTmuxClient] &&
         [theGuid isEqualToString:_profile[KEY_GUID]]) {
         Profile *profile = [[ProfileModel sessionsInstance] bookmarkWithGuid:theGuid];
+        // This is a literal use of the name, so leave out the marker that a name set by an app has.
+        NSString *literalName = [iTermExpressionParser interpolatedStringByRemovingNoFunctionCallsMarker:profile[KEY_NAME]];
         if (_tmuxController.canRenamePane) {
-            [_tmuxController renamePane:self.tmuxPane toTitle:profile[KEY_NAME]];
+            [_tmuxController renamePane:self.tmuxPane toTitle:literalName];
             [_tmuxTitleMonitor updateOnce];
         } else {
             // Legacy code path for pre tmux 2.6
             [_tmuxController renameWindowWithId:_delegate.tmuxWindow
                                 inSessionNumber:nil
-                                         toName:profile[KEY_NAME]];
+                                         toName:literalName];
         }
         _tmuxTitleOutOfSync = NO;
     }
@@ -17978,7 +17983,7 @@ static NSUInteger PTYSessionMinimumTurdLength(PTYSessionTurdType turdType) {
 - (void)screenSetWindowTitle:(NSString *)title {
     // The window name doesn't normally serve as an interpolated string, but just to be extra safe
     // break up \(.
-    title = [title stringByReplacingOccurrencesOfString:@"\\(" withString:@"\\\u200B("];
+    title = [title stringByBreakingUpInterpolatedExpressions];
     [self setWindowTitle:title];
     [self.delegate sessionDidSetWindowTitle:title];
 }
@@ -17994,7 +17999,7 @@ static NSUInteger PTYSessionMinimumTurdLength(PTYSessionTurdType turdType) {
 - (void)setUntrustedIconName:(NSString *)theName {
     DLog(@"screenSetIconName:%@", theName);
     // Put a zero-width space in between \ and ( to avoid interpolated strings coming from the server.
-    theName = [theName stringByReplacingOccurrencesOfString:@"\\(" withString:@"\\\u200B("];
+    theName = [theName stringByBreakingUpInterpolatedExpressions];
     [self setIconName:theName];
     __weak __typeof(self) weakSelf = self;
     // Avoid changing the profile in a side-effect.
@@ -18045,7 +18050,7 @@ static NSUInteger PTYSessionMinimumTurdLength(PTYSessionTurdType turdType) {
 - (void)screenSetSubtitle:(NSString *)subtitle {
     DLog(@"screenSetSubtitle:%@", subtitle);
     // Put a zero-width space in between \ and ( to avoid interpolated strings coming from the server.
-    NSString *safeSubtitle = [subtitle stringByReplacingOccurrencesOfString:@"\\(" withString:@"\\\u200B("];
+    NSString *safeSubtitle = [subtitle stringByBreakingUpInterpolatedExpressions];
     __weak __typeof(self) weakSelf = self;
     dispatch_async(dispatch_get_main_queue(), ^{
         DLog(@"Really set subtitle of %@ to %@", weakSelf, safeSubtitle);
@@ -18941,10 +18946,9 @@ static NSUInteger PTYSessionMinimumTurdLength(PTYSessionTurdType turdType) {
     // when switching to a profile that does have triggers. See issue 7832.
     [self syncCheckingTriggers:VT100ScreenTriggerCheckTypeFullLines];
 
-    NSString *theName = [[self profile] objectForKey:KEY_NAME];
     NSMutableDictionary *dict = [NSMutableDictionary dictionaryWithDictionary:newProfile];
     if (preserveName) {
-        [dict setObject:theName forKey:KEY_NAME];
+        [dict it_mergeFrom:[iTermSubstitutedProfileName nameValuesInProfile:self.profile]];
     }
 
     [self forgetPreEscapeSequenceColors];
@@ -19324,7 +19328,13 @@ static NSString *PTYSessionDECRQCRANoLabel(void) {
     if (!ok) {
         return;
     }
-    [self.naggingController offerToSetProfileProperties:dict];
+    // Don't ask about properties that would be ignored.
+    NSDictionary *safeDict = [iTermUntrustedProfileProperties safePropertiesFromProperties:dict];
+    if (safeDict.count == 0) {
+        DLog(@"No allowed properties");
+        return;
+    }
+    [self.naggingController offerToSetProfileProperties:safeDict];
 }
 
 - (void)screenSetBadgeFormat:(NSString *)base64Format {
@@ -19337,7 +19347,11 @@ static NSString *PTYSessionDECRQCRANoLabel(void) {
         return;
     }
     if (theFormat) {
-        [self setSessionSpecificProfileValues:@{ KEY_BADGE_FORMAT: theFormat }];
+        // The check above only looks at how the format parses with the variables defined right now,
+        // so it can miss a function call (for example, if an argument is an undefined variable).
+        // Its purpose is to show a useful warning. This is what prevents function calls.
+        NSString *safeFormat = [iTermExpressionParser interpolatedStringByDisablingFunctionCalls:theFormat];
+        [self setSessionSpecificProfileValues:@{ KEY_BADGE_FORMAT: safeFormat }];
         _textview.badgeLabel = [self badgeLabel];
     } else {
         RLog(@"Badge is not properly base64 encoded: %@", base64Format);
@@ -26746,7 +26760,9 @@ static NSError *PTYSessionBrowserEvalJSError(NSInteger code, NSString *message) 
 }
 
 - (void)naggingControllerSetProfileProperties:(NSDictionary *)dict {
-    [self setSessionSpecificProfileValues:dict];
+    // These values came from a control sequence.
+    NSDictionary *safeDict = [iTermUntrustedProfileProperties safePropertiesFromProperties:dict];
+    [self setSessionSpecificProfileValues:safeDict];
 }
 
 - (BOOL)naggingControllerAnnouncementWouldObscureCursorForText:(NSString *)text {
@@ -26815,7 +26831,8 @@ static NSError *PTYSessionBrowserEvalJSError(NSInteger code, NSString *message) 
 }
 
 - (void)naggingControllerSetBackgroundImageToFileWithName:(NSString *)filename {
-    [self setSessionSpecificProfileValues:@{ KEY_BACKGROUND_IMAGE_LOCATION: filename.length ? filename : [NSNull null] }];
+    // The filename came from a control sequence and the setting is an interpolated string.
+    [self setSessionSpecificProfileValues:@{ KEY_BACKGROUND_IMAGE_LOCATION: filename.length ? [filename stringByEscapingForInterpolatedString] : [NSNull null] }];
 }
 
 - (void)naggingControllerDisableMouseReportingPermanently:(BOOL)permanently {
@@ -28215,8 +28232,10 @@ getOptionKeyBehaviorLeft:(iTermOptionKeyBehavior *)left
 
 - (void)triggerSideEffectSetTitle:(NSString * _Nonnull)newName {
     [iTermGCD assertMainQueueSafe];
+    // The name can contain text captured from the terminal, so it must not be able to call functions.
+    NSString *format = [iTermExpressionParser interpolatedStringByDisablingFunctionCalls:newName];
     [self.variablesScope setValuesFromDictionary:@{ iTermVariableKeySessionTriggerName: newName,
-                                                    iTermVariableKeySessionAutoNameFormat: newName }];
+                                                    iTermVariableKeySessionAutoNameFormat: format }];
     if (newName.length > 0) {
         [self enableSessionNameTitleComponentIfPossible];
     }

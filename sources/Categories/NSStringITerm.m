@@ -818,8 +818,18 @@ static int fromhex(unichar c) {
 // foo\bar -> foo\\bar
 // foo\"bar -> foo\\\"bar
 - (NSString *)stringByEscapingQuotes {
-    return [[self stringByReplacingOccurrencesOfString:@"\\" withString:@"\\\\"]
-            stringByReplacingOccurrencesOfString:@"\"" withString:@"\\\""];
+    return [[self stringByReplacingLiteralOccurrencesOfString:@"\\" withString:@"\\\\"]
+            stringByReplacingLiteralOccurrencesOfString:@"\"" withString:@"\\\""];
+}
+
+// -stringByReplacingOccurrencesOfString:withString: does not find a character that is followed by a
+// combining mark. Code that parses the result one code unit at a time does, so escaping has to also.
+- (NSString *)stringByReplacingLiteralOccurrencesOfString:(NSString *)target
+                                               withString:(NSString *)replacement {
+    return [self stringByReplacingOccurrencesOfString:target
+                                           withString:replacement
+                                              options:NSLiteralSearch
+                                                range:NSMakeRange(0, self.length)];
 }
 
 // Returns the number of valid bytes in a sequence from a row in table 3-7 of the Unicode 6.2 spec.
@@ -2115,6 +2125,52 @@ static NSString *iTermStringByReplacingCharactersInSetWithSpace(NSString *string
     } else {
         return [self stringByAppendingString:punctuation];
     }
+}
+
+- (NSString *)stringByEscapingForTmuxSingleQuotes {
+    // In single quotes tmux treats every character but ' literally, including backslash. To include
+    // a ', end the quoted part, add a double-quoted ', and start a new one.
+    NSString *singleLine = [[self componentsSeparatedByCharactersInSet:[NSCharacterSet newlineCharacterSet]] componentsJoinedByString:@" "];
+    return [singleLine stringByReplacingLiteralOccurrencesOfString:@"'" withString:@"'\"'\"'"];
+}
+
+- (NSString *)stringByEscapingTmuxFormats {
+    // tmux 3.2 and later copy #s followed by [ unchanged because they belong to a style, so doubling
+    // them would change the string. They can be left alone because they do not begin a command. The
+    // possessive ++ keeps the match from ending partway through such a run.
+    return [self stringByReplacingOccurrencesOfString:@"#++(?!\\[)"
+                                           withString:@"$0$0"
+                                              options:NSRegularExpressionSearch
+                                                range:NSMakeRange(0, self.length)];
+}
+
+- (NSString *)stringByEscapingForInterpolatedString {
+    return [self stringByReplacingLiteralOccurrencesOfString:@"\\" withString:@"\\\\"];
+}
+
+- (NSString *)stringByBreakingUpInterpolatedExpressions {
+    return [self stringByReplacingLiteralOccurrencesOfString:@"\\(" withString:@"\\\u200B("];
+}
+
+- (NSString *)interpolatedStringByPerformingSubstitutions:(nullable NSDictionary<NSString *, NSString *> *)substitutions {
+    if (substitutions.count == 0) {
+        return self;
+    }
+    // An unpaired backslash just before a variable, as in DOMAIN\$$USER$$, would combine with the
+    // beginning of its value, so pair it.
+    NSString *names = [[substitutions.allKeys mapWithBlock:^id(NSString *name) {
+        return [NSRegularExpression escapedPatternForString:name];
+    }] componentsJoinedByString:@"|"];
+    NSString *pattern = [NSString stringWithFormat:@"(?<!\\\\)(?:\\\\\\\\)*+\\\\(?=%@)", names];
+    NSString *safeFormat = [self stringByReplacingOccurrencesOfString:pattern
+                                                           withString:@"$0\\\\"
+                                                              options:NSRegularExpressionSearch
+                                                                range:NSMakeRange(0, self.length)];
+    // Escape quotes as well as backslashes because the variable might be in a string literal in an
+    // expression.
+    return [safeFormat stringByPerformingSubstitutions:[substitutions mapValuesWithBlock:^id(NSString *key, NSString *value) {
+        return [value stringByEscapingQuotes];
+    }]];
 }
 
 - (NSString *)stringByEscapingForTmux {

@@ -1,5 +1,6 @@
 #import "PTYTab.h"
 #import "ITAddressBookMgr.h"
+#import "iTermExpressionParser.h"
 #import "iTerm2SharedARC-Swift.h"
 #import "iTermAPIHelper.h"
 #import "iTermAdvancedSettingsModel.h"
@@ -8237,7 +8238,9 @@ typedef struct {
     }
     // key=value&key=value&...
     // Semicolon is reserved. Don't use it.
-    return [NSString stringWithFormat:@"%@=%@", @"t", [format base64EncodedWithEncoding:NSUTF8StringEncoding]];
+    // Leave out the marker because older versions would show it. -setPerTabSettings: puts it back.
+    NSString *unmarkedFormat = [iTermExpressionParser interpolatedStringByRemovingNoFunctionCallsMarker:format];
+    return [NSString stringWithFormat:@"%@=%@", @"t", [unmarkedFormat base64EncodedWithEncoding:NSUTF8StringEncoding]];
 }
 
 - (void)setPerTabSettings:(NSString *)setting {
@@ -8250,9 +8253,15 @@ typedef struct {
         }
         if ([kvp.firstObject isEqualToString:@"t"]) {
             // t=[base64-encoded title override format]
-            NSString *titleOverride = [kvp.secondObject stringByBase64DecodingStringWithEncoding:NSUTF8StringEncoding];
+            //
+            // The host running tmux controls this, so it must not be able to call functions. If it
+            // is the same as the current format, keep the current one. Then a title that the user
+            // gave this tab can still call functions after it makes a round trip through tmux.
+            NSString *untrustedTitle = [kvp.secondObject stringByBase64DecodingStringWithEncoding:NSUTF8StringEncoding];
+            NSString *titleOverride = [iTermExpressionParser interpolatedStringByDisablingFunctionCalls:untrustedTitle];
             if (titleOverride.length > 0) {
-                if (![NSObject object:titleOverride isEqualToObject:self.variablesScope.tabTitleOverrideFormat]) {
+                NSString *currentTitle = [iTermExpressionParser interpolatedStringByDisablingFunctionCalls:self.variablesScope.tabTitleOverrideFormat];
+                if (![NSObject object:titleOverride isEqualToObject:currentTitle]) {
                     RLog(@"%@: tmux per-tab settings change tab title override format from %@ to %@",
                          self, self.variablesScope.tabTitleOverrideFormat, titleOverride);
                     self.variablesScope.tabTitleOverrideFormat = titleOverride;
@@ -8365,7 +8374,9 @@ typedef struct {
     self.variablesScope.tabTitleOverrideFormat = sanitized;
     if (self.tmuxTab) {
         if (titleOverride) {
-            [self.tmuxController setWindowTitleOverride:titleOverride
+            // The window's name is literal, so leave out the marker. The format is saved separately.
+            NSString *windowName = [iTermExpressionParser interpolatedStringByRemovingNoFunctionCallsMarker:titleOverride];
+            [self.tmuxController setWindowTitleOverride:windowName
                                                  window:self.tmuxWindow];
         }
     }
@@ -8391,7 +8402,13 @@ typedef struct {
         NSString *evaluated = [NSString castFrom:evaluator.value];
         if (evaluated.length > 0) {
             RLog(@"%@: applying profile custom tab title to new tmux window", self);
-            [self setTitleOverride:evaluated];
+            // This is the final value, so do not evaluate it again. It could contain text that came
+            // from the terminal.
+            self.variablesScope.tabTitleOverrideFormat = [evaluated stringByEscapingForInterpolatedString];
+            if (self.tmuxTab) {
+                [self.tmuxController setWindowTitleOverride:evaluated
+                                                     window:self.tmuxWindow];
+            }
         }
     }];
 }

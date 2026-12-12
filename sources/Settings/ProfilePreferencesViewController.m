@@ -797,6 +797,7 @@ andEditComponentWithIdentifier:(NSString *)identifier
     [copyOfSource setObject:profileGuid forKey:KEY_GUID];
     [copyOfSource removeObjectForKey:KEY_ORIGINAL_GUID];
     [copyOfSource removeObjectForKey:KEY_SESSION_HOTKEY];
+    [copyOfSource removeObjectForKey:iTermSubstitutedProfileName.profileKey];
     NSArray<NSDictionary *> *triggers = copyOfSource[KEY_TRIGGERS];
     if (triggers) {
         // Remove performance stats since those are only meaningful for this session.

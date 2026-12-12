@@ -33,5 +33,12 @@ typedef NS_ENUM(NSUInteger, iTermInitialDirectoryMode) {
              substitutions:(NSDictionary<NSString *, NSString *> *)substitutions
                 completion:(void (^)(NSString *))completion;
 
+// Evaluates a swifty string for a custom directory. escapingFunction is applied to the value of
+// each expression in it but not to the literal parts.
++ (void)evaluateCustomDirectoryFormat:(NSString *)format
+                                scope:(iTermVariableScope *)scope
+                     escapingFunction:(NSString *(^)(NSString *))escapingFunction
+                           completion:(void (^)(NSString *))completion;
+
 @end
 
