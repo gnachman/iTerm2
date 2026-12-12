@@ -21169,6 +21169,7 @@
 				C8F56413155CED34AFF86A36 /* TmuxTitleFormat.swift in Sources */,
 				08DF8FC56FB7E489EEA5D87A /* StatusBarComponentClass.swift in Sources */,
 				400C7B97BF931ECD1C03CD3A /* iTermServiceProvider.swift in Sources */,
+				A6FEA2791CF2CBCC00376F28 /* iTermAppHotKeyProvider.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -21248,7 +21249,6 @@
 				A6C762C71B45C52B00E3C992 /* iTermHotKeyController.m in Sources */,
 				A6C300582471162A002BC672 /* iTermFileDescriptorServerShared.c in Sources */,
 				A6C762E71B45C52B00E3C992 /* VT100GridTypes.m in Sources */,
-				A6FEA2791CF2CBCC00376F28 /* iTermAppHotKeyProvider.m in Sources */,
 				1D0EA5A21CA5DAA2005FCF8B /* PSMLightHighContrastTabStyle.m in Sources */,
 				A6374A291DEE941F000A136F /* iTermPromptOnCloseReason.m in Sources */,
 				A6C7639E1B45C52B00E3C992 /* TmuxStateParser.m in Sources */,
