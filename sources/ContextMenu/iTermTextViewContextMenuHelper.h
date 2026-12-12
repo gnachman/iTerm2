@@ -51,8 +51,8 @@ allowRightMarginOverflow:(BOOL)allowRightMarginOverflow;
 - (NSString *)contextMenuUnstrippedSelectedText:(iTermTextViewContextMenuHelper *)contextMenu
                                          capped:(int)maxBytes;
 
-- (id<VT100ScreenMarkReading>)contextMenu:(iTermTextViewContextMenuHelper *)contextMenu
-                               markOnLine:(int)line;
+- (nullable id<VT100ScreenMarkReading>)contextMenu:(iTermTextViewContextMenuHelper *)contextMenu
+                                        markOnLine:(int)line;
 - (id<VT100ScreenMarkReading>)contextMenu:(iTermTextViewContextMenuHelper *)contextMenu
                               markAtCoord:(VT100GridCoord)coord;
 
@@ -92,7 +92,7 @@ withRelativeCoordRange:(VT100GridAbsCoordRange)range
                    scpPathForFile:(NSString *)file
                            onLine:(int)line;
 
-- (NSArray<NSDictionary *> *)contextMenuSmartSelectionRules:(iTermTextViewContextMenuHelper *)contextMenu;
+- (nullable NSArray<NSDictionary *> *)contextMenuSmartSelectionRules:(iTermTextViewContextMenuHelper *)contextMenu;
 - (void)contextMenuSplitVertically:(iTermTextViewContextMenuHelper *)contextMenu;
 - (void)contextMenuSplitHorizontally:(iTermTextViewContextMenuHelper *)contextMenu;
 - (void)contextMenuMovePane:(iTermTextViewContextMenuHelper *)contextMenu;
@@ -179,7 +179,7 @@ runCommandInBackground:(NSString *)command;
 - (BOOL)contextMenuSmartSelectionActionsShouldUseInterpolatedStrings:(iTermTextViewContextMenuHelper *)contextMenu;
 - (void)contextMenu:(iTermTextViewContextMenuHelper *)contextMenu showCommandInfoForMark:(id<VT100ScreenMarkReading>)mark;
 - (BOOL)contextMenu:(iTermTextViewContextMenuHelper *)contextMenu
-    canQuickLookURL:(NSURL *)url;
+    canQuickLookURL:(nullable NSURL *)url;
 - (void)contextMenuHandleQuickLook:(iTermTextViewContextMenuHelper *)contextMenu
                                url:(NSURL *)url
                   windowCoordinate:(NSPoint)windowCoordinate;
@@ -189,8 +189,8 @@ runCommandInBackground:(NSString *)command;
 
 - (void)contextMenuFoldMark:(id<VT100ScreenMarkReading>)mark;
 - (void)contextMenuUnfoldMark:(id<iTermFoldMarkReading>)mark;
-- (id<iTermFoldMarkReading>)contextMenuFoldAtLine:(int)line;
-- (id<VT100ScreenMarkReading>)contextMenuCommandWithOutputAtLine:(int)line;
+- (nullable id<iTermFoldMarkReading>)contextMenuFoldAtLine:(int)line;
+- (nullable id<VT100ScreenMarkReading>)contextMenuCommandWithOutputAtLine:(int)line;
 - (BOOL)contextMenuIsMouseEventReportable:(iTermTextViewContextMenuHelper *)contextMenu
                                  forEvent:(NSEvent *)event;
 - (BOOL)contextMenu:(iTermTextViewContextMenuHelper *)contextMenu markShouldBeFoldable:(id<VT100ScreenMarkReading>)mark;

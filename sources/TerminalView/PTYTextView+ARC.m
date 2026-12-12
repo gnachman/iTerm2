@@ -925,7 +925,7 @@ iTermCommandInfoViewControllerDelegate>
                 break;
             }
             NSURL *url = [NSURL URLWithUserSuppliedString:urlAction.string];
-            if (![[self allowedQuickLookURLSchemes] containsObject:url.scheme]) {
+            if (![self urlHasQuickLookableScheme:url]) {
                 return nil;
             }
             return url;
@@ -2747,9 +2747,16 @@ toggleAnimationOfImage:(id<iTermImageInfoReading>)imageInfo {
     return @[ @"http", @"https" ];
 }
 
+// The URL may be nil, because user-supplied text does not always parse as a
+// URL. A nil URL, or a URL without a scheme, cannot be quick-looked.
+- (BOOL)urlHasQuickLookableScheme:(NSURL *)url {
+    NSString *scheme = url.scheme;
+    return scheme != nil && [[self allowedQuickLookURLSchemes] containsObject:scheme];
+}
+
 - (BOOL)contextMenu:(iTermTextViewContextMenuHelper *)contextMenu
     canQuickLookURL:(NSURL *)url {
-    return [[self allowedQuickLookURLSchemes] containsObject:url.scheme];
+    return [self urlHasQuickLookableScheme:url];
 }
 
 - (void)contextMenuHandleQuickLook:(iTermTextViewContextMenuHelper *)contextMenu
