@@ -48,6 +48,7 @@ final class TmuxHistoryParserTests: XCTestCase {
             ambiguousIsDoubleWidth: ambiguousIsDoubleWidth,
             unicodeVersion: unicodeVersion,
             alternateScreen: alternateScreen,
+            // SWIFT-MIGRATION-SHIM: The parser reports the right-to-left flag through a BOOL pointer because -[TmuxWindowOpener dumpHistoryResponse:paneAndAlternate:], in Objective-C, receives it that way.
             rtlFound: &rtl)
         guard let result else {
             return Parsed(lines: nil, rtlFound: rtl.boolValue)
@@ -71,9 +72,11 @@ final class TmuxHistoryParserTests: XCTestCase {
     private func assertDefaultColors(_ cell: screen_char_t,
                                      file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertEqual(cell.foregroundColorMode, ColorModeAlternate.rawValue, file: file, line: line)
-        XCTAssertEqual(cell.foregroundColor, UInt32(ALTSEM_DEFAULT), file: file, line: line)
+        // ALTSEM_DEFAULT is a C macro, 0, that Swift imports as an Int32; init(bitPattern:) converts
+        // it to the unsigned type of the color fields.
+        XCTAssertEqual(cell.foregroundColor, UInt32(bitPattern: ALTSEM_DEFAULT), file: file, line: line)
         XCTAssertEqual(cell.backgroundColorMode, ColorModeAlternate.rawValue, file: file, line: line)
-        XCTAssertEqual(cell.backgroundColor, UInt32(ALTSEM_DEFAULT), file: file, line: line)
+        XCTAssertEqual(cell.backgroundColor, UInt32(bitPattern: ALTSEM_DEFAULT), file: file, line: line)
     }
 
     private func ascii(_ s: String) -> [UInt16] {
@@ -238,7 +241,7 @@ final class TmuxHistoryParserTests: XCTestCase {
         }
         XCTAssertEqual(line[0].code, 0x4E2D)
         XCTAssertTrue(ScreenCharIsDWC_RIGHT(line[1]))
-        XCTAssertEqual(line[2].code, UInt16(UInt8(ascii: "a")))
+        XCTAssertEqual(line[2].code, 0x61)
     }
 
     func testAmbiguousWidthCharacterIsNarrowByDefault() {
@@ -322,7 +325,14 @@ final class TmuxHistoryParserTests: XCTestCase {
         // A lone surrogate has no UTF-8 form, so the line it is on yields no bytes for the
         // parser and no cells. The other lines are unaffected.
         let units: [unichar] = [0x61, 0x0A, 0x62, 0xD800, 0x63, 0x0A, 0x64]
-        let response = NSString(characters: units, length: units.count) as String
+        // Decoding the units as little-endian UTF-16 through NSString keeps the lone surrogate,
+        // where a native Swift String would replace it with U+FFFD.
+        let bytes = units.flatMap { [UInt8(truncatingIfNeeded: $0), UInt8(truncatingIfNeeded: $0 >> 8)] }
+        guard let response = NSString(data: Data(bytes),
+                                      encoding: String.Encoding.utf16LittleEndian.rawValue) as String? else {
+            XCTFail("UTF-16LE decoding failed")
+            return
+        }
         let parsed = parse(response)
         XCTAssertEqual(parsed.lines?.map { codes($0) }, [ascii("a"), [], ascii("d")])
     }
