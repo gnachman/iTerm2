@@ -56,6 +56,8 @@ final class TriggerTestSession: NSObject, iTermTriggerSession {
     private(set) var triggers: [Trigger] = []
     private(set) var capturedOutputs: [CapturedOutput] = []
     private(set) var annotationsSet: [PTYAnnotationReading] = []
+    /// The runner pool given with each request to run a command, in order.
+    private(set) var runnerPools: [iTermBackgroundCommandRunnerPool] = []
     /// The disable block of each alert a trigger asked to show, in order. Calling one does what
     /// the alert's Disable This Alert button does.
     private(set) var alertDisableBlocks: [() -> Void] = []
@@ -122,6 +124,7 @@ final class TriggerTestSession: NSObject, iTermTriggerSession {
     }
 
     func triggerSession(_ trigger: Trigger, runCommand command: String, with pool: iTermBackgroundCommandRunnerPool) {
+        runnerPools.append(pool)
         record(trigger, "runCommand:\(command)")
     }
 
