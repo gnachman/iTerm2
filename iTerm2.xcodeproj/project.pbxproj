@@ -408,7 +408,6 @@
 		1D6ED92319AEA20D005A7799 /* TSVParser.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D3D21931483144600FAC8E7 /* TSVParser.h */; };
 		1D6ED92419AEA20D005A7799 /* TmuxLayoutParser.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D3D21AD14839AAB00FAC8E7 /* TmuxLayoutParser.h */; };
 		1D6ED92519AEA20D005A7799 /* TmuxWindowOpener.h in Headers */ = {isa = PBXBuildFile; fileRef = 1DB67CEB14850D53005849A1 /* TmuxWindowOpener.h */; };
-		1D6ED92719AEA20D005A7799 /* TmuxHistoryParser.h in Headers */ = {isa = PBXBuildFile; fileRef = 1DB67CEF1485C578005849A1 /* TmuxHistoryParser.h */; };
 		1D6ED92819AEA20D005A7799 /* TmuxStateParser.h in Headers */ = {isa = PBXBuildFile; fileRef = 1DB67CF31486BD3D005849A1 /* TmuxStateParser.h */; };
 		1D6ED92919AEA20D005A7799 /* SolidColorView.h in Headers */ = {isa = PBXBuildFile; fileRef = 1DC38816148E840600B89F7C /* SolidColorView.h */; };
 		1D6ED92B19AEA20D005A7799 /* iTermSizeRememberingView.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D8CDF501958F31700FE1BEE /* iTermSizeRememberingView.h */; };
@@ -613,7 +612,6 @@
 		1DB40AB51B27B577005B83C7 /* PTYTabDelegate.h in Headers */ = {isa = PBXBuildFile; fileRef = 1DB40AB41B27B577005B83C7 /* PTYTabDelegate.h */; };
 		1DB40AB61B27B577005B83C7 /* PTYTabDelegate.h in Headers */ = {isa = PBXBuildFile; fileRef = 1DB40AB41B27B577005B83C7 /* PTYTabDelegate.h */; };
 		1DB67CED14850D53005849A1 /* TmuxWindowOpener.h in Headers */ = {isa = PBXBuildFile; fileRef = 1DB67CEB14850D53005849A1 /* TmuxWindowOpener.h */; };
-		1DB67CF11485C578005849A1 /* TmuxHistoryParser.h in Headers */ = {isa = PBXBuildFile; fileRef = 1DB67CEF1485C578005849A1 /* TmuxHistoryParser.h */; };
 		1DB67CF51486BD3D005849A1 /* TmuxStateParser.h in Headers */ = {isa = PBXBuildFile; fileRef = 1DB67CF31486BD3D005849A1 /* TmuxStateParser.h */; };
 		1DB83957192E9A610037E548 /* ToolCapturedOutputView.h in Headers */ = {isa = PBXBuildFile; fileRef = 1DB83955192E9A610037E548 /* ToolCapturedOutputView.h */; };
 		1DB8FBD019468A40006BAF5C /* TabClose_Front_Rollover.png in Resources */ = {isa = PBXBuildFile; fileRef = 1DB8FBC319468A40006BAF5C /* TabClose_Front_Rollover.png */; };
@@ -3590,7 +3588,7 @@
 		A6C763931B45C52B00E3C992 /* iTermFileDescriptorServer.c in Sources */ = {isa = PBXBuildFile; fileRef = A67F57C41B0930CA00B4F135 /* iTermFileDescriptorServer.c */; };
 		A6C763941B45C52B00E3C992 /* iTermFileDescriptorSocketPath.c in Sources */ = {isa = PBXBuildFile; fileRef = A65B72681B23559A00F947A7 /* iTermFileDescriptorSocketPath.c */; };
 		A6C763981B45C52B00E3C992 /* TmuxControllerRegistry.m in Sources */ = {isa = PBXBuildFile; fileRef = 1D0B613714A7BC1200C57C33 /* TmuxControllerRegistry.m */; };
-		A6C7639B1B45C52B00E3C992 /* TmuxHistoryParser.m in Sources */ = {isa = PBXBuildFile; fileRef = 1DB67CF01485C578005849A1 /* TmuxHistoryParser.m */; };
+		D40E5B9F4D42D307DADFD918 /* TmuxHistoryParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66C1FD8A84944C21C6D7CF6E /* TmuxHistoryParser.swift */; };
 		A6C7639C1B45C52B00E3C992 /* TmuxLayoutParser.m in Sources */ = {isa = PBXBuildFile; fileRef = 1D3D21AE14839AAB00FAC8E7 /* TmuxLayoutParser.m */; };
 		A6C7639D1B45C52B00E3C992 /* TmuxSessionsTable.m in Sources */ = {isa = PBXBuildFile; fileRef = 1DA9AEE914A51CA000BEB37B /* TmuxSessionsTable.m */; };
 		A6C7639E1B45C52B00E3C992 /* TmuxStateParser.m in Sources */ = {isa = PBXBuildFile; fileRef = 1DB67CF41486BD3D005849A1 /* TmuxStateParser.m */; };
@@ -5637,8 +5635,7 @@
 		1DB40AB41B27B577005B83C7 /* PTYTabDelegate.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = PTYTabDelegate.h; sourceTree = "<group>"; };
 		1DB67CEB14850D53005849A1 /* TmuxWindowOpener.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = TmuxWindowOpener.h; sourceTree = "<group>"; tabWidth = 4; };
 		1DB67CEC14850D53005849A1 /* TmuxWindowOpener.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = TmuxWindowOpener.m; sourceTree = "<group>"; tabWidth = 4; };
-		1DB67CEF1485C578005849A1 /* TmuxHistoryParser.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = TmuxHistoryParser.h; sourceTree = "<group>"; tabWidth = 4; };
-		1DB67CF01485C578005849A1 /* TmuxHistoryParser.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = TmuxHistoryParser.m; sourceTree = "<group>"; tabWidth = 4; };
+		66C1FD8A84944C21C6D7CF6E /* TmuxHistoryParser.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = TmuxHistoryParser.swift; sourceTree = "<group>"; };
 		1DB67CF31486BD3D005849A1 /* TmuxStateParser.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = TmuxStateParser.h; sourceTree = "<group>"; tabWidth = 4; };
 		1DB67CF41486BD3D005849A1 /* TmuxStateParser.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = TmuxStateParser.m; sourceTree = "<group>"; tabWidth = 4; };
 		980540943554FE8FCB154142 /* CaptureTrigger.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CaptureTrigger.swift; sourceTree = "<group>"; };
@@ -12482,7 +12479,6 @@
 				1D0B613614A7BC1200C57C33 /* TmuxControllerRegistry.h */,
 				1DD4CE7E14A51C0D00ED182E /* TmuxDashboardController.h */,
 				1D3D21851482E0E500FAC8E7 /* TmuxGateway.h */,
-				1DB67CEF1485C578005849A1 /* TmuxHistoryParser.h */,
 				1D3D21AD14839AAB00FAC8E7 /* TmuxLayoutParser.h */,
 				1DA9AEE814A51CA000BEB37B /* TmuxSessionsTable.h */,
 				1DB67CF31486BD3D005849A1 /* TmuxStateParser.h */,
@@ -12503,7 +12499,7 @@
 				1D0B613714A7BC1200C57C33 /* TmuxControllerRegistry.m */,
 				1DD4CE7F14A51C0D00ED182E /* TmuxDashboardController.m */,
 				1D3D21861482E0E500FAC8E7 /* TmuxGateway.m */,
-				1DB67CF01485C578005849A1 /* TmuxHistoryParser.m */,
+				66C1FD8A84944C21C6D7CF6E /* TmuxHistoryParser.swift */,
 				1D3D21AE14839AAB00FAC8E7 /* TmuxLayoutParser.m */,
 				1DA9AEE914A51CA000BEB37B /* TmuxSessionsTable.m */,
 				1DB67CF41486BD3D005849A1 /* TmuxStateParser.m */,
@@ -16010,7 +16006,6 @@
 				1D6ED92319AEA20D005A7799 /* TSVParser.h in Headers */,
 				1D6ED92419AEA20D005A7799 /* TmuxLayoutParser.h in Headers */,
 				1D6ED92519AEA20D005A7799 /* TmuxWindowOpener.h in Headers */,
-				1D6ED92719AEA20D005A7799 /* TmuxHistoryParser.h in Headers */,
 				1D6ED92819AEA20D005A7799 /* TmuxStateParser.h in Headers */,
 				1D6ED92919AEA20D005A7799 /* SolidColorView.h in Headers */,
 				1D6ED92B19AEA20D005A7799 /* iTermSizeRememberingView.h in Headers */,
@@ -16335,7 +16330,6 @@
 				1D3D21AF14839AAB00FAC8E7 /* TmuxLayoutParser.h in Headers */,
 				1DB67CED14850D53005849A1 /* TmuxWindowOpener.h in Headers */,
 				1DB40AB51B27B577005B83C7 /* PTYTabDelegate.h in Headers */,
-				1DB67CF11485C578005849A1 /* TmuxHistoryParser.h in Headers */,
 				1DB67CF51486BD3D005849A1 /* TmuxStateParser.h in Headers */,
 				1DC38818148E840700B89F7C /* SolidColorView.h in Headers */,
 				1D8CDF521958F31700FE1BEE /* iTermSizeRememberingView.h in Headers */,
@@ -21159,6 +21153,7 @@
 				400C7B97BF931ECD1C03CD3A /* iTermServiceProvider.swift in Sources */,
 				404B3AA1F77C736F97067BEB /* iTermAppHotKeyProvider.swift in Sources */,
 				F9AA0D54B7F062CD4DB1A20F /* iTermHotkeyPreferencesModel.swift in Sources */,
+				D40E5B9F4D42D307DADFD918 /* TmuxHistoryParser.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -21248,7 +21243,6 @@
 				A6C7638B1B45C52B00E3C992 /* ProfileTableRow.m in Sources */,
 				A6FF4AF7246D113C00410BA2 /* iTermClientServerProtocol.c in Sources */,
 				A6C763171B45C52B00E3C992 /* iTermMouseCursor.m in Sources */,
-				A6C7639B1B45C52B00E3C992 /* TmuxHistoryParser.m in Sources */,
 				A6C762BD1B45C52B00E3C992 /* NSPasteboard+iTerm.m in Sources */,
 				539325F31DD66EFA00CABCEF /* iTermPreciseTimer.m in Sources */,
 				A6C763EA1B45C71900E3C992 /* UKNibOwner.m in Sources */,
