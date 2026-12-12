@@ -13,14 +13,28 @@ import Foundation
 class iTermSocketUnixDomainAddress: iTermSocketAddress {
     private static let family: sa_family_t = numericCast(AF_UNIX)
     private static let pathCapacity = MemoryLayout.size(ofValue: sockaddr_un().sun_path)
-    // The path is the last field of sockaddr_un and no padding follows it.
-    private static let pathOffset = MemoryLayout<sockaddr_un>.size - pathCapacity
+    private static let familyOffset = offset(of: \sockaddr_un.sun_family)
+    private static let pathOffset = offset(of: \sockaddr_un.sun_path)
 
-    // Holds one sockaddr_un. Callers get a pointer to it from the sockaddr
-    // property and pass that pointer to bind(), so the bytes must stay at one
-    // address for as long as this object lives. The bytes of an immutable
-    // NSData never move while the NSData exists. A struct in a stored property
-    // has no fixed address, so it cannot be used here.
+    private static func offset(of field: PartialKeyPath<sockaddr_un>) -> Int {
+        guard let offset = MemoryLayout<sockaddr_un>.offset(of: field) else {
+            it_fatalError("A field of sockaddr_un has no fixed offset")
+        }
+        return offset
+    }
+
+    // The bytes of the path, without a NUL byte at the end. None of them is
+    // NUL, and there are at most pathCapacity - 1 of them, so a NUL byte
+    // always fits after them in sun_path. Comparing, describing and copying
+    // all work from this value.
+    private let pathBytes: [UInt8]
+
+    // Holds one sockaddr_un made from pathBytes. Callers get a pointer to it
+    // from the sockaddr property and pass that pointer to bind(), so the
+    // bytes must stay at one address for as long as this object lives. The
+    // bytes of an immutable NSData never move while the NSData exists. A
+    // struct or a Data in a stored property has no fixed address, so neither
+    // can be used here.
     private let storage: NSData
 
     // Returns nil if the path is too long. The path ends at its first NUL
@@ -30,18 +44,21 @@ class iTermSocketUnixDomainAddress: iTermSocketAddress {
         guard let path else {
             it_fatalError("initWithPath: was given a nil path")
         }
-        let bytes = path.utf8.prefix { $0 != 0 }
+        let bytes = Array(path.utf8.prefix { $0 != 0 })
         guard bytes.count + 1 < Self.pathCapacity else {
             return nil
         }
+        pathBytes = bytes
         storage = Self.makeStorage(path: bytes)
         super.init()
     }
 
-    // The kernel need not end the path with a NUL byte, and only the first `length` bytes at
-    // `sockaddr` are valid, so the path is read up to the first NUL byte or the end of those bytes,
-    // whichever comes first. A path too long to store with a NUL byte after it is cut short.
-    // Fewer bytes than a whole sockaddr_un may be valid, so `sockaddr.pointee` must not be read.
+    // The kernel need not end the path with a NUL byte, and only the first
+    // `length` bytes at `sockaddr` are valid, so the path is read up to the
+    // first NUL byte or the end of those bytes, whichever comes first. A path
+    // too long to store with a NUL byte after it is cut short. Fewer bytes
+    // than a whole sockaddr_un may be valid, so `sockaddr.pointee` must not
+    // be read.
     @objc(initWithSockaddr:length:)
     // SWIFT-MIGRATION-SHIM: iTermSocketAddress, which is in Objective-C, passes the kernel's address by pointer.
     init(sockaddr: UnsafePointer<sockaddr_un>, length: socklen_t) {
@@ -50,32 +67,35 @@ class iTermSocketUnixDomainAddress: iTermSocketAddress {
         // SWIFT-MIGRATION-SHIM: iTermSocketAddress, which is in Objective-C, passes the kernel's address by pointer.
         let validPath = UnsafeRawBufferPointer(start: UnsafeRawPointer(sockaddr).advanced(by: Self.pathOffset),
                                                count: validPathLength)
-        storage = Self.makeStorage(path: validPath.prefix { $0 != 0 }.prefix(Self.pathCapacity - 1))
+        let bytes = Array(validPath.prefix { $0 != 0 }.prefix(Self.pathCapacity - 1))
+        pathBytes = bytes
+        storage = Self.makeStorage(path: bytes)
         super.init()
     }
 
-    // The path must be shorter than sun_path, so that a NUL byte follows it.
-    private static func makeStorage(path: some Collection<UInt8>) -> NSData {
-        // Every byte starts out zero.
-        var address = sockaddr_un()
-        address.sun_family = family
-        // SWIFT-MIGRATION-SHIM: Swift imports sun_path as a tuple, which can be filled only through a pointer.
-        withUnsafeMutableBytes(of: &address.sun_path) { $0.copyBytes(from: path) }
-        // SWIFT-MIGRATION-SHIM: NSData copies the bytes it is given by pointer.
-        return NSData(bytes: &address, length: MemoryLayout<sockaddr_un>.size)
+    // Makes an address from path bytes that already hold no NUL byte and
+    // number fewer than pathCapacity, as pathBytes requires. copy(with:)
+    // uses it.
+    private init(checkedPathBytes bytes: [UInt8]) {
+        pathBytes = bytes
+        storage = Self.makeStorage(path: bytes)
+        super.init()
     }
 
-    // The stored path, which a NUL byte ends. Valid while this object lives.
-    // SWIFT-MIGRATION-SHIM: strncmp and the %s format take the path by pointer.
-    private var path: UnsafePointer<CChar> {
-        // SWIFT-MIGRATION-SHIM: strncmp and the %s format take the path by pointer.
-        storage.bytes.advanced(by: Self.pathOffset).assumingMemoryBound(to: CChar.self)
+    // Lays out a sockaddr_un: every byte zero, then the family and the path
+    // written at their offsets. The zero bytes after the path end it. The
+    // length field stays zero, because bind() does not read it.
+    private static func makeStorage(path: [UInt8]) -> NSData {
+        var bytes = [UInt8](repeating: 0, count: MemoryLayout<sockaddr_un>.size)
+        bytes[familyOffset] = family
+        bytes.replaceSubrange(pathOffset..<(pathOffset + path.count), with: path)
+        return NSData(data: Data(bytes))
     }
 
-    // %s decodes the path in the system's default C string encoding, which is
-    // usually not UTF-8, so a path that is not ASCII does not read as written.
+    // The path is decoded as UTF-8. A path the kernel reported need not be
+    // valid UTF-8, so each byte that cannot be decoded is shown as U+FFFD.
     override var description: String {
-        String(format: "%s", path)
+        String(decoding: pathBytes, as: UTF8.self)
     }
 
     override var sockaddr: UnsafePointer<sockaddr> {
@@ -92,9 +112,7 @@ class iTermSocketUnixDomainAddress: iTermSocketAddress {
     }
 
     override func copy(with zone: NSZone? = nil) -> Any {
-        // SWIFT-MIGRATION-SHIM: the initializer takes a pointer because iTermSocketAddress passes one.
-        iTermSocketUnixDomainAddress(sockaddr: storage.bytes.assumingMemoryBound(to: sockaddr_un.self),
-                                     length: sockaddrSize)
+        iTermSocketUnixDomainAddress(checkedPathBytes: pathBytes)
     }
 
     @objc
@@ -107,15 +125,29 @@ class iTermSocketUnixDomainAddress: iTermSocketAddress {
         0
     }
 
-    // `other` may be shorter than a sockaddr_un if a NUL byte ends its path,
-    // so nothing past that byte may be read. strncmp stops there.
+    // `other` has no length, and it may be shorter than a sockaddr_un when
+    // a NUL byte ends its path, so its bytes are read one at a time, from the
+    // start of its path, and reading stops at the first byte that differs
+    // from this path. None of this path's bytes is NUL, so the other path's
+    // NUL byte, if it comes early, is such a byte. Only when every byte of
+    // this path matched is one more byte read, which must be the other path's
+    // NUL for the paths to be equal. At most pathBytes.count + 1 bytes of the
+    // other path are read, which is never more than pathCapacity, and none of
+    // them comes after the other path's first NUL byte.
     override func isEqual(toSockAddr other: UnsafeMutablePointer<sockaddr>) -> Bool {
-        // SWIFT-MIGRATION-SHIM: iTermSocketAddress, which is in Objective-C, declares the parameter as a pointer.
-        guard other.pointee.sa_family == Self.family else {
+        // SWIFT-MIGRATION-SHIM: iTermSocketAddress, which is in Objective-C, declares the parameter as a pointer with no length.
+        let otherBytes = UnsafeRawPointer(other)
+        func otherByte(at offset: Int) -> UInt8 {
+            otherBytes.load(fromByteOffset: offset, as: UInt8.self)
+        }
+        guard otherByte(at: Self.familyOffset) == Self.family else {
             return false
         }
-        // SWIFT-MIGRATION-SHIM: iTermSocketAddress, which is in Objective-C, declares the parameter as a pointer.
-        let otherPath = UnsafeRawPointer(other).advanced(by: Self.pathOffset).assumingMemoryBound(to: CChar.self)
-        return strncmp(otherPath, path, Self.pathCapacity) == 0
+        for (index, byte) in pathBytes.enumerated() {
+            guard otherByte(at: Self.pathOffset + index) == byte else {
+                return false
+            }
+        }
+        return otherByte(at: Self.pathOffset + pathBytes.count) == 0
     }
 }

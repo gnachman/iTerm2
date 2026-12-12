@@ -162,6 +162,149 @@ final class iTermSocketAddressTests: XCTestCase {
         return try body(raw.assumingMemoryBound(to: sockaddr.self))
     }
 
+    private struct GuardPageUnavailable: Error {}
+
+    // Runs `body` with `bytes` placed so that they end exactly where a page that cannot be read
+    // begins. Reading even one byte past them crashes the test, with or without the address
+    // sanitizer, so a test that uses this proves that nothing past the bytes is read.
+    private func withBytesEndingAtAGuardPage<T>(_ bytes: [UInt8],
+                                                // SWIFT-MIGRATION-SHIM: iTermSocketAddress takes and returns addresses by pointer.
+                                                _ body: (UnsafeMutablePointer<sockaddr>) throws -> T) throws -> T {
+        let pageSize: Int = numericCast(getpagesize())
+        guard bytes.count <= pageSize else {
+            XCTFail("\(bytes.count) bytes do not fit in one page of \(pageSize) bytes")
+            throw GuardPageUnavailable()
+        }
+        guard let region = mmap(nil, 2 * pageSize, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON, -1, 0),
+              // SWIFT-MIGRATION-SHIM: mmap reports failure with the pointer MAP_FAILED, which is -1.
+              region != UnsafeMutableRawPointer(bitPattern: -1) else {
+            XCTFail("mmap failed: \(String(cString: strerror(errno)))")
+            throw GuardPageUnavailable()
+        }
+        defer {
+            munmap(region, 2 * pageSize)
+        }
+        guard mprotect(region + pageSize, pageSize, PROT_NONE) == 0 else {
+            XCTFail("mprotect failed: \(String(cString: strerror(errno)))")
+            throw GuardPageUnavailable()
+        }
+        let start = region + (pageSize - bytes.count)
+        // SWIFT-MIGRATION-SHIM: iTermSocketAddress takes and returns addresses by pointer.
+        start.copyMemory(from: bytes, byteCount: bytes.count)
+        // SWIFT-MIGRATION-SHIM: iTermSocketAddress takes and returns addresses by pointer.
+        return try body(start.assumingMemoryBound(to: sockaddr.self))
+    }
+
+    private func guardedAddress(_ bytes: [UInt8], length: Int? = nil) throws -> iTermSocketAddress? {
+        try withBytesEndingAtAGuardPage(bytes) {
+            iTermSocketAddress(sockaddr: $0, length: numericCast(length ?? bytes.count))
+        }
+    }
+
+    // An address the kernel reports may be shorter than a sockaddr_un, with or without a NUL byte
+    // after its path. Nothing past the reported bytes is read.
+    func testShortAddressesAreReadOnlyUpToTheirEnd() throws {
+        let path = Array("/tmp/abc".utf8)
+        let withNul = try XCTUnwrap(guardedAddress([0, unixFamily] + path + [0]))
+        XCTAssertEqual(storedBytes(of: withNul), expectedBytes(path: path))
+        let withoutNul = try XCTUnwrap(guardedAddress([0, unixFamily] + path))
+        XCTAssertEqual(storedBytes(of: withoutNul), expectedBytes(path: path))
+        let familyOnly = try XCTUnwrap(guardedAddress([0, unixFamily]))
+        XCTAssertEqual(storedBytes(of: familyOnly), expectedBytes(path: []))
+        // A length that does not reach the path reads no path bytes at all.
+        let nothing = try withBytesEndingAtAGuardPage([]) {
+            // SWIFT-MIGRATION-SHIM: iTermSocketAddress takes and returns addresses by pointer.
+            iTermSocketUnixDomainAddress(sockaddr: UnsafeRawPointer($0).assumingMemoryBound(to: sockaddr_un.self),
+                                         length: 0)
+        }
+        XCTAssertEqual(storedBytes(of: nothing), expectedBytes(path: []))
+    }
+
+    // A path in a sockaddr may take up all but one byte of sun_path, whether a NUL byte follows it
+    // in the reported bytes or the reported bytes end with it.
+    func testLongestPathInASockaddrIsStoredWhole() throws {
+        let longest = [UInt8](repeating: 0x78, count: sunPathCapacity - 1)
+        let withNul = try XCTUnwrap(guardedAddress([0, unixFamily] + longest + [0]))
+        XCTAssertEqual(storedBytes(of: withNul), expectedBytes(path: longest))
+        let withoutNul = try XCTUnwrap(guardedAddress([0, unixFamily] + longest))
+        XCTAssertEqual(storedBytes(of: withoutNul), expectedBytes(path: longest))
+        let oneLonger = try XCTUnwrap(guardedAddress([0, unixFamily] + longest + [0x79]))
+        XCTAssertEqual(storedBytes(of: oneLonger), expectedBytes(path: longest))
+    }
+
+    // MARK: - Comparing without reading too far
+
+    private func address(_ address: iTermSocketAddress, isEqualToGuardedBytes bytes: [UInt8]) throws -> Bool {
+        try withBytesEndingAtAGuardPage(bytes) { address.isEqual(toSockAddr: $0) }
+    }
+
+    // The other address may end right after its path's NUL byte, or right after the first byte
+    // that differs from this address's path. Reading stops there.
+    func testEqualityReadsNothingPastTheOtherPathsNulOrFirstDifference() throws {
+        let address = try XCTUnwrap(iTermSocketAddress(path: "/tmp/s"))
+        let path = Array("/tmp/s".utf8)
+        XCTAssertTrue(try self.address(address, isEqualToGuardedBytes: [0, unixFamily] + path + [0]))
+        XCTAssertFalse(try self.address(address, isEqualToGuardedBytes: [0, unixFamily] + path + [0x74]))
+        XCTAssertFalse(try self.address(address, isEqualToGuardedBytes: [0, unixFamily] + path.dropLast() + [0]))
+        XCTAssertFalse(try self.address(address, isEqualToGuardedBytes: [0, unixFamily] + Array("/tmp/S".utf8)))
+        XCTAssertFalse(try self.address(address, isEqualToGuardedBytes: [0, unixFamily] + Array("/x".utf8)))
+        XCTAssertFalse(try self.address(address, isEqualToGuardedBytes: [0, unixFamily, 0]))
+    }
+
+    // Only the family is read from an address of another family.
+    func testEqualityReadsOnlyTheFamilyOfAnAddressOfAnotherFamily() throws {
+        let address = try XCTUnwrap(iTermSocketAddress(path: "/tmp/s"))
+        XCTAssertFalse(try self.address(address, isEqualToGuardedBytes: [0, internetFamily]))
+    }
+
+    func testEqualityOfAnEmptyPath() throws {
+        let address = try XCTUnwrap(iTermSocketAddress(path: ""))
+        XCTAssertTrue(try self.address(address, isEqualToGuardedBytes: [0, unixFamily, 0]))
+        XCTAssertFalse(try self.address(address, isEqualToGuardedBytes: [0, unixFamily, 0x61]))
+    }
+
+    // An address's path may fill sun_path but for its last byte. The other address is read up to
+    // the end of sun_path and no further.
+    func testEqualityOfTheLongestPaths() throws {
+        let longestFromPath = String(repeating: "x", count: sunPathCapacity - 2)
+        let fromPath = try XCTUnwrap(iTermSocketAddress(path: longestFromPath))
+        XCTAssertTrue(try address(fromPath, isEqualToGuardedBytes: [0, unixFamily] + Array(longestFromPath.utf8) + [0]))
+        XCTAssertFalse(try address(fromPath, isEqualToGuardedBytes: [0, unixFamily] + Array(longestFromPath.utf8) + [0x78]))
+
+        let longest = [UInt8](repeating: 0x78, count: sunPathCapacity - 1)
+        let fromSockaddr = try XCTUnwrap(guardedAddress([0, unixFamily] + longest))
+        XCTAssertTrue(try address(fromSockaddr, isEqualToGuardedBytes: [0, unixFamily] + longest + [0]))
+        XCTAssertFalse(try address(fromSockaddr, isEqualToGuardedBytes: [0, unixFamily] + longest + [0x78]))
+    }
+
+    // A path given with a NUL byte in it is compared up to that byte.
+    func testEqualityOfAPathWithAnEmbeddedNul() throws {
+        let address = try XCTUnwrap(iTermSocketAddress(path: "/tmp/a\0b"))
+        XCTAssertTrue(try self.address(address, isEqualToGuardedBytes: [0, unixFamily] + Array("/tmp/a".utf8) + [0]))
+        XCTAssertFalse(try self.address(address, isEqualToGuardedBytes: [0, unixFamily] + Array("/tmp/a".utf8) + [0x62]))
+    }
+
+    // MARK: - Copies compare equal
+
+    func testCopyHasTheSameBytesAndComparesEqual() throws {
+        let originals: [iTermSocketAddress] = [
+            try XCTUnwrap(iTermSocketAddress(path: "/tmp/s")),
+            try XCTUnwrap(iTermSocketAddress(path: "")),
+            try XCTUnwrap(iTermSocketAddress(path: "/tmp/a\0b")),
+            try XCTUnwrap(iTermSocketAddress(path: String(repeating: "x", count: sunPathCapacity - 2))),
+            try XCTUnwrap(guardedAddress([0, unixFamily, 0x2f, 0xff, 0x80, 0x61])),
+            try XCTUnwrap(guardedAddress([0, unixFamily] + [UInt8](repeating: 0x78, count: sunPathCapacity))),
+        ]
+        for original in originals {
+            let copy = try XCTUnwrap(original.copy() as? iTermSocketAddress)
+            let bytes = storedBytes(of: original)
+            XCTAssertEqual(storedBytes(of: copy), bytes)
+            XCTAssertEqual(copy.description, original.description)
+            XCTAssertTrue(try address(copy, isEqualToGuardedBytes: bytes))
+            XCTAssertTrue(try address(original, isEqualToGuardedBytes: storedBytes(of: copy)))
+        }
+    }
+
     func testOnlyTheReportedBytesAreRead() throws {
         let path = Array("/tmp/abc".utf8)
         for count in 0...path.count {
@@ -204,12 +347,19 @@ final class iTermSocketAddressTests: XCTestCase {
         XCTAssertEqual(address.value(forKey: "isLoopback") as? NSNumber, false)
     }
 
-    // The description decodes the path in the system's default C string encoding, not as UTF-8.
-    func testDescriptionDecodesThePathInTheDefaultCStringEncoding() throws {
-        let path = "/tmp/\u{e9}"
+    // The description, which only logs and debuggers show, reads the path as UTF-8.
+    func testDescriptionDecodesThePathAsUTF8() throws {
+        let path = "/tmp/\u{e9}/\u{1F600}"
         let address = try XCTUnwrap(iTermSocketAddress(path: path))
-        let expected = path.withCString { NSString(format: "%s", $0) as String }
-        XCTAssertEqual(address.description, expected)
+        XCTAssertEqual(address.description, path)
+        XCTAssertEqual("\(address)", path)
+    }
+
+    // A path from the kernel need not be valid UTF-8. Each byte that cannot be decoded is shown as
+    // U+FFFD, and the bytes after it are still shown.
+    func testDescriptionRepairsBytesThatAreNotUTF8() throws {
+        let address = try XCTUnwrap(guardedAddress([0, unixFamily, 0x2f, 0xff, 0x61, 0xc3, 0xa9]))
+        XCTAssertEqual(address.description, "/\u{FFFD}a\u{e9}")
     }
 
     // MARK: - The lifetime of the pointer

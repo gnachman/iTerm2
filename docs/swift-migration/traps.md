@@ -300,15 +300,45 @@ Each entry says:
   it can point to a temporary copy on the stack, so the caller reads freed
   stack memory.
 - **Write instead:** for a struct that never changes after `init`, keep its
-  bytes in an immutable `NSData` (`NSData(bytes: &value, length:)`) and
-  return a pointer into `bytes`, which neither moves nor goes away while the
-  object holds the `NSData`. Not a Swift `Data`, whose bytes have no fixed
-  address. Test that two reads give the same pointer and that its contents
-  are still there after other objects are made and released. The storage
-  exists only for that getter: the class keeps what it works with (a path,
-  a port) as a Swift value made at the boundary, and does not read it back
-  through the storage ([translation-rules.md §9](translation-rules.md)).
-- **Found in:** iTermSocketUnixDomainAddress, the port.
+  bytes in an immutable `NSData` and return a pointer into `bytes`, which
+  neither moves nor goes away while the object holds the `NSData`. Not a
+  Swift `Data` in a stored property, whose bytes have no fixed address.
+  Build the bytes as a `[UInt8]` written at the fields' offsets
+  (`MemoryLayout<T>.offset(of:)`) and wrap them with
+  `NSData(data: Data(bytes))`, which needs no pointer. Keep the values the
+  class works with (a path, a port) as Swift values beside it, so that only
+  the getter touches the pointer
+  ([translation-rules.md §9](translation-rules.md)). Test that two reads
+  give the same pointer and that its contents are still there after other
+  objects are made and released.
+- **Found in:** iTermSocketUnixDomainAddress, the port; the byte array
+  from its later improvement.
+
+### A C string in a fixed array, compared with `strncmp` and printed with `%s`
+
+- **Pattern:** `char buf[N]` in a struct (imported as a tuple), filled with
+  `snprintf`, compared with `strncmp(other->buf, buf, N)` against a pointer
+  that may be shorter than the struct, and described with
+  `[NSString stringWithFormat:@"%s", buf]`.
+- **Naive port:** a pointer property into the tuple, passed to `strncmp`
+  and to `String(format: "%s", ...)`. It keeps every hazard of the C. Note
+  that `%s` decodes in the system's default C string encoding (MacRoman on
+  an English system), not UTF-8, and a port must keep that.
+- **Write instead:** keep the string's bytes as a `[UInt8]` without the
+  NUL, read from any incoming pointer once. Compare against a bare pointer
+  one byte at a time, stopping at the first byte that differs (the other
+  string's NUL is such a byte, since the stored bytes hold none), then read
+  one more byte and require NUL: that reads exactly what `strncmp` would.
+  Decode with `String(bytes: bytes, encoding: String.defaultCStringEncoding)`,
+  which needs no pointer and gave the same result as `%s` for every byte
+  value; that was checked on one system encoding only (MacRoman), and under
+  another it may return nil where `%s` gives a string. Decoding as UTF-8
+  instead is a behavior change: it belongs in an `improve` commit, with the
+  owner's agreement, stated in its message. Test the reads with
+  the bytes placed right before an unreadable page (`mmap` and
+  `mprotect`), so an overread crashes even without the address sanitizer.
+- **Found in:** iTermSocketUnixDomainAddress, its improvement, where the
+  owner chose UTF-8 for the description (2026-12-11).
 
 ### `-copyWithZone:` that can return nil
 
