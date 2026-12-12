@@ -13,9 +13,11 @@ import AppKit
 // dictionaryValue are stored state.
 @objc(iTermHotkeyPreferencesModel)
 class iTermHotkeyPreferencesModel: NSObject {
-    // The primary shortcut, the array of alternate shortcuts and the shortcuts
-    // in it are kept, not copied, because the additional hotkeys table edits
-    // those same shortcut objects in place.
+    // The primary shortcut and the shortcut objects in alternateShortcuts are
+    // kept, not copied, because the additional hotkeys table edits those same
+    // shortcut objects in place. The array that holds the alternate shortcuts
+    // is copied when it is set, which is safe because no caller changes an
+    // array after assigning it to this property.
     @objc var primaryShortcut: iTermShortcut?
 
     @objc var hasModifierActivation = false
@@ -26,55 +28,17 @@ class iTermHotkeyPreferencesModel: NSObject {
     @objc var animate = true
     @objc var floats = false
 
-    // Objective-C sees the alternate shortcuts as this NSArray, held strongly
-    // so that the array a caller sets is the array it reads back. Swift code
-    // uses alternateShortcuts, which views the same storage as a Swift array.
-    @objc(alternateShortcuts) var objcAlternateShortcuts: NSArray?
-
-    @nonobjc var alternateShortcuts: [iTermShortcut]? {
-        get {
-            guard let array = objcAlternateShortcuts else {
-                return nil
-            }
-            // Only shortcuts are ever stored. Anything else would already have
-            // failed in the code that reads the array, so stop here instead.
-            guard let shortcuts = array as? [iTermShortcut] else {
-                it_fatalError("alternateShortcuts holds an object that is not an iTermShortcut")
-            }
-            return shortcuts
-        }
-        set {
-            objcAlternateShortcuts = newValue.map { $0 as NSArray }
-        }
-    }
+    // The alternate shortcuts, which open the same hotkey window as the
+    // primary shortcut.
+    @objc var alternateShortcuts: [iTermShortcut]?
 
     // Chosen with the panel's radio buttons.
     @objc var dockPreference: iTermHotKeyDockPreference = .doNotShow
 
-    // Objective-C sees the alternate shortcuts' stored form as an NSArray of
-    // dictionaries. Swift code uses alternateShortcutDictionaries.
-    @objc(alternateShortcutDictionaries) var objcAlternateShortcutDictionaries: NSArray? {
-        get {
-            return alternateShortcutDictionaries.map { $0 as NSArray }
-        }
-        set {
-            guard let array = newValue else {
-                alternateShortcutDictionaries = nil
-                return
-            }
-            // A value that is not a dictionary cannot make a shortcut, and
-            // +[iTermShortcut shortcutWithDictionary:] raises when given one.
-            guard let dictionaries = array as? [[AnyHashable: Any]] else {
-                it_fatalError("alternateShortcutDictionaries was given an object that is not a dictionary")
-            }
-            alternateShortcutDictionaries = dictionaries
-        }
-    }
-
     // The alternate shortcuts in their stored form. Setting it makes a
     // shortcut from each dictionary and drops those that make none, such as an
     // empty dictionary.
-    @nonobjc var alternateShortcutDictionaries: [[AnyHashable: Any]]? {
+    @objc var alternateShortcutDictionaries: [[AnyHashable: Any]]? {
         get {
             return alternateShortcuts?.map { $0.dictionaryValue }
         }

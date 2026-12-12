@@ -81,15 +81,21 @@ final class iTermHotkeyPreferencesModelTests: XCTestCase {
     }
 
     // The property list as the runtime reports it: the declared types, the
-    // stored object properties held strongly (not copied), the two computed
-    // ones read-only, and every property nonatomic.
+    // primary shortcut held strongly, the two array properties copied, the
+    // two computed ones read-only, and every property nonatomic.
     func testPropertyAttributes() throws {
         XCTAssertEqual(try attributes("primaryShortcut").first, "T@\"iTermShortcut\"")
         XCTAssertTrue(try attributes("primaryShortcut").contains("&"))
         XCTAssertEqual(try attributes("alternateShortcuts").first, "T@\"NSArray\"")
-        XCTAssertTrue(try attributes("alternateShortcuts").contains("&"))
+        // A Swift array property is exposed to Objective-C as copy, so an
+        // array a caller sets is copied, and changing that array later does
+        // not change the model. The shortcut objects inside it are still
+        // shared, as testShortcutsAreKeptNotCopied checks.
+        XCTAssertTrue(try attributes("alternateShortcuts").contains("C"))
+        XCTAssertFalse(try attributes("alternateShortcuts").contains("&"))
         XCTAssertEqual(try attributes("alternateShortcutDictionaries").first, "T@\"NSArray\"")
         XCTAssertFalse(try attributes("alternateShortcutDictionaries").contains("R"))
+        XCTAssertTrue(try attributes("alternateShortcutDictionaries").contains("C"))
         XCTAssertTrue(try attributes("hotKeyAssigned").contains("R"))
         XCTAssertEqual(try attributes("dictionaryValue").first, "T@\"NSDictionary\"")
         XCTAssertTrue(try attributes("dictionaryValue").contains("R"))
