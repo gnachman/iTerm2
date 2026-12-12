@@ -72,7 +72,7 @@ class iTermBrowserContextMenuHelper: NSObject {
         if let unstrippedSelectedText = delegate?.contextMenuCurrentSelection(), !unstrippedSelectedText.isEmpty {
             let selectedText = unstrippedSelectedText.trimmingCharacters(in: .whitespacesAndNewlines)
             if selectedText.count < 200 {
-                for synonym in selectedText.helpfulSynonyms {
+                for synonym in selectedText.helpfulSynonyms ?? [] {
                     let item = NSMenuItem()
                     item.title = synonym.firstObject! as String
                     item.representedObject = synonym.secondObject
