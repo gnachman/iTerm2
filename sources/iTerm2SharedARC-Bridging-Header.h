@@ -316,7 +316,6 @@
 #import "iTermTheme.h"
 #import "iTermDisclosableView.h"
 #import "iTermHotKeyController.h"
-#import "iTermHotkeyPreferencesModel.h"
 #import "iTermHotkeyPreferencesWindowController.h"
 #import "iTermPresetKeyMappings.h"
 #import "FutureMethods.h"
