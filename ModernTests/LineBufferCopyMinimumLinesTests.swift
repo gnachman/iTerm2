@@ -179,6 +179,10 @@ final class LineBufferCopyMinimumLinesTests: XCTestCase {
             },
             Scenario("partial last line") { $0.partialLastLine = true },
             Scenario("saved cursor") { $0.cursorX = 7 },
+            Scenario("saved cursor on a partial last line") {
+                $0.cursorX = 7
+                $0.partialLastLine = true
+            },
             Scenario("bidi info") { $0.bidi = true },
             Scenario("resizing with two cached widths") {
                 $0.resizing = true
@@ -221,8 +225,23 @@ final class LineBufferCopyMinimumLinesTests: XCTestCase {
             XCTAssertTrue(kept.delegate === trimmed, s.name)
             let state = encodedState(trimmed)
             let originalState = encodedState(lb)
-            for key in ["Block Size", "Cursor X", "Cursor Rawline"] {
+            for key in ["Block Size", "Cursor X"] {
                 XCTAssertEqual(state[key] as? NSNumber, originalState[key] as? NSNumber, "\(key): \(s.name)")
+            }
+            // The cursor's raw line counts from the first kept block.
+            let droppedRawLines = (0..<dropped).reduce(Int32(0)) { $0 + blocks[UInt($1)].numRawLines() }
+            XCTAssertEqual((state["Cursor Rawline"] as? NSNumber)?.int32Value,
+                           (originalState["Cursor Rawline"] as? NSNumber).map { $0.int32Value - droppedRawLines },
+                           "Cursor Rawline: \(s.name)")
+            if s.cursorX != nil {
+                var expectedX = Int32(-1)
+                var actualX = Int32(-1)
+                let expectedFound = lb.getCursorInLastLine(withWidth: s.width, atX: &expectedX)
+                let actualFound = trimmed.getCursorInLastLine(withWidth: s.width, atX: &actualX)
+                XCTAssertEqual(actualFound, expectedFound, s.name)
+                XCTAssertEqual(actualX, expectedX, s.name)
+                // A saved cursor is on the last line only when that line has no newline yet.
+                XCTAssertEqual(actualFound, s.partialLastLine, s.name)
             }
 
             // The kept lines are the last lines of the original.
