@@ -77,7 +77,8 @@ NSString *const kRebuildColorPresetsMenuNotification = @"kRebuildColorPresetsMen
 }
 
 + (void)deletePresetWithName:(NSString *)name {
-    NSDictionary* customPresets = [iTermColorPresets customColorPresets];
+    // The user defaults hold no custom presets until the first one is added, so the value read here can be nil, and the copy below needs a dictionary.
+    NSDictionary* customPresets = [iTermColorPresets customColorPresets] ?: @{};
     NSMutableDictionary* newCustom = [NSMutableDictionary dictionaryWithDictionary:customPresets];
     [newCustom removeObjectForKey:name];
     [[iTermUserDefaults userDefaults] setObject:newCustom
@@ -117,11 +118,9 @@ NSString *const kRebuildColorPresetsMenuNotification = @"kRebuildColorPresetsMen
     RLog(@"Add color preset with name %@ and dictionary %@",
          RLogRedact(presetName, @"[name]"),
          RLogRedact(theDict, [NSString stringWithFormat:@"[%@ colors]", @(theDict.count)]));
-    NSDictionary *presets = [[iTermUserDefaults userDefaults] objectForKey:kCustomColorPresetsKey];
+    // The user defaults hold no custom presets until the first one is added, so the value read here can be nil, and the copy below needs a dictionary.
+    NSDictionary *presets = [[iTermUserDefaults userDefaults] objectForKey:kCustomColorPresetsKey] ?: @{};
     NSMutableDictionary* customPresets = [NSMutableDictionary dictionaryWithDictionary:presets];
-    if (!customPresets) {
-        customPresets = [NSMutableDictionary dictionaryWithCapacity:1];
-    }
     int i = 1;
     NSString* temp = presetName;
     while ([customPresets objectForKey:temp]) {

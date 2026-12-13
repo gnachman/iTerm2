@@ -566,4 +566,41 @@ final class ColorPresetResetSeparateColorsTests: XCTestCase {
                             "The edit is still shown once the profile's setting is back")
         }
     }
+
+    // MARK: - Custom presets when none exist yet
+
+    // Runs the body with no custom presets in the user defaults, as for a
+    // user who has never imported one, and puts the user's presets back
+    // afterward.
+    private func withNoCustomPresets(_ body: () -> Void) {
+        let defaults = iTermUserDefaults.userDefaults()
+        let saved = defaults.object(forKey: kCustomColorPresetsKey)
+        defer { defaults.set(saved, forKey: kCustomColorPresetsKey) }
+        defaults.removeObject(forKey: kCustomColorPresetsKey)
+        body()
+    }
+
+    // Adding the first custom preset stores exactly that preset, under the
+    // name it was given.
+    func testAddingTheFirstCustomPresetStoresOnlyThatPreset() {
+        withNoCustomPresets {
+            let colors: [String: Any] = [KEY_FOREGROUND_COLOR: ["Red Component": 0.25,
+                                                                "Green Component": 0.5,
+                                                                "Blue Component": 0.75,
+                                                                "Color Space": "sRGB"]]
+            iTermColorPresets.addColorPreset("First Preset", withColors: colors)
+            let stored = iTermUserDefaults.userDefaults().dictionary(forKey: kCustomColorPresetsKey)
+            XCTAssertEqual(stored as NSDictionary?, ["First Preset": colors] as NSDictionary)
+        }
+    }
+
+    // Deleting a preset when there are no custom presets stores an empty
+    // set of custom presets.
+    func testDeletingAPresetWithNoCustomPresetsStoresAnEmptySet() {
+        withNoCustomPresets {
+            iTermColorPresets.deletePreset(withName: "Missing Preset")
+            let stored = iTermUserDefaults.userDefaults().dictionary(forKey: kCustomColorPresetsKey)
+            XCTAssertEqual(stored as NSDictionary?, [:] as NSDictionary)
+        }
+    }
 }
