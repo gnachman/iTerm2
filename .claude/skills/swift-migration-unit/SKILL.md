@@ -1,6 +1,6 @@
 ---
 name: swift-migration-unit
-description: Run one unit of the iTerm2 Objective-C to Swift migration as its orchestrator, on the trivial, light or full path, from claim to commit, and the session's closing checks. Give a unit name (an Objective-C class, Class(Category), or file), or none to pick the next eligible unit.
+description: Run one unit of the iTerm2 Objective-C to Swift migration as its orchestrator, on the trivial, light or full path, from claim to commit, and read or run the closing checks. Give a unit name (an Objective-C class, Class(Category), or file), or none to pick the next eligible unit.
 argument-hint: "[unit]"
 ---
 
@@ -21,7 +21,15 @@ uncertain or its consequence is hard to undo.
 
 1. Do the cold start in `orchestration.md` §1 (read `README.md`,
    `workflow.md` and `lifecycle.md` in full; usage; `git status`; lanes;
-   `owner-queue.md`; `claims.md`).
+   `owner-queue.md`; `claims.md`). Then read the closing checks' state
+   (`lifecycle.md` §5, “At the start of every session”): run `python3 -B
+   tools/swift_migration/closing_ledger.py status` (exit 0 every check
+   passed for `HEAD`'s code, 1 a check failed, 3 checks are owed) and read
+   the newest `tmp/closing-checks/latest-result.txt` (by day, the nightly
+   clone's too). Passed: clear the *landed, closing checks pending*
+   states it covers in `claims.md`. Failed or stalled: fix or revert it
+   first, in parallel with work that does not touch the same code. Owed:
+   nothing to do now; the next run covers it.
 2. Check that units may start (`lifecycle.md` §3; `owner-queue.md`,
    `decisions.md`) and how many this session may do. If they may not,
    stop here and say why.
@@ -29,9 +37,16 @@ uncertain or its consequence is hard to undo.
 ## 1. Pick and assign the path
 
 0. At night, bugs first: the scheduled night session fixes the bugs in
-   `docs/swift-migration/bugs/`, one at a time in file-name order, by
-   `README.md` §5, “Fixing a bug in the app”, before any unit, unless the
-   folder is empty or every remaining bug is waiting on the owner. By day
+   `docs/swift-migration/bugs/` by `README.md` §5, “Fixing a bug in the
+   app”, in parallel (the owner, 2026-12-13): chosen in file-name order,
+   up to three at once (the orchestrator's reading, as for units), each
+   in its own lane, on bugs whose fixes will not
+   touch the same code, each its own commit, review and gate, reviewed
+   fixes waiting together gated as one batch. Every bug that can be
+   started gets its author before any unit does; a unit takes only an
+   author slot no bug can use (every remaining bug has its author, waits
+   for a fix in flight on the same code, or waits on the owner), so ports
+   may start while fixes are in review or at the gate. By day
    do what the owner asks, and fix bugs when he says so
    (`orchestration.md` §2, step 4). A bug whose fix would change a file
    under a reserved prefix (`reserved.md`) waits on the owner; none has
@@ -55,9 +70,12 @@ uncertain or its consequence is hard to undo.
    qualify again, and if it is still refused, handle it as no answer;
    never refresh before that, and start no database refresh while a unit
    is staged. `--db-base` assumes that the only uncommitted code is
-   collected units. On a night with bugs to fix, start the database refresh
-   after the last fix lands, since a `fix` commit makes `--db-base`
-   refuse.
+   what you collected. After a commit that is not a port, `--db-base`
+   either answers for a unit (possibly with more conditions MANUAL) or
+   refuses it; a refusal that is not temporary waits for the database
+   refresh. Start the night's first database refresh at once when a
+   candidate needs it, on every night, with fixes or without, and
+   qualify each unit with `--db-base` again just before collecting it.
    At night launch up to three trivial or light units with no dependency
    on each other together, each in its own lane, commits landing one at
    a time, and whenever one lands or is parked, qualify the next and
@@ -66,7 +84,7 @@ uncertain or its consequence is hard to undo.
    (`orchestration.md` §2, step 4). Reviewed units waiting together (for
    example behind a running gate) are gated together as one batch, by
    day and at night (below, "Batch gate"). Start no unit that cannot be
-   committed before the closing checks must start.
+   committed by the clean stop.
 2. Assign the path that
    `tools/swift_migration/qualify_unit.py UNIT --callers-thread "<answer>"`
    prints (`lifecycle.md` §3; UNIT is a class or `Class(Category)`; answer
@@ -129,8 +147,8 @@ build and test, theirs and your gate's (with no sanitizer), is run as
    (`orchestration.md` §6, "The code database").
 5. **Gate**: `README.md` §5 (the build and the targeted tests, each
    in the build queue; no whole suite and no sanitizer on the
-   trivial path), in a batch when another reviewed unit is waiting too,
-   otherwise at once as a batch of one (below, "Batch gate").
+   trivial path), in a batch when another reviewed unit is waiting too or
+   is close (below, "Batch gate"), otherwise at once as a batch of one.
 6. **Commit** one `port` commit with `batch_gate.py land`, as a batch or a
    batch of one, never by pathspec (below, "Batch gate"); trailer
    `Swift-Port: <unit> kind=port`, the unit notes in the message. Mark the
@@ -242,8 +260,12 @@ ports and fixes alike; the tool is `tools/swift_migration/batch_gate.py`
 (its header is the manual). Whenever you come to gate and more than one
 reviewed unit is waiting (behind a running gate, which no unit joins, or
 while you were busy elsewhere), gate up to four together, in the order
-their reviews ended; a unit that is the only one waiting is gated at
-once, never held back to form a batch. Every unit is gated and landed
+their reviews ended. A unit that is the only one waiting is held back
+only while another unit's review is running or its author has handed
+back and you are collecting it: wait for that review to end, for at most
+20 minutes from the end of the first unit's review, then gate what is
+ready together; when no other unit is that close, gate it at once as a
+batch of one (the owner, 2026-12-13). Every unit is gated and landed
 through the tool, a lone unit as a batch of one, never with
 `--apply-staged` and never committed by pathspec, so that its record is
 closed when it lands. Every command first brings the records in line
@@ -308,37 +330,43 @@ names each batch and what happened to any that failed.
 - Usage at the night's cap, usage unknown, or the owner at the checkout:
   stop cleanly (`workflow.md` §4).
 
-## 6. End of session: the closing checks
+## 6. End of session
 
-Once, after the last unit and by the time the prompt names, run the
-closing checks of `lifecycle.md` §5 over everything that landed, in order,
-one at a time, each under the lock with its stall watchdog:
-`sanitizer_tests.sh combined --parallel` (the plain whole suite, with the
-nullability and integer checks compiled in: three verdicts, tests,
-nullability and integer), then `sanitizer_tests.sh thread` (never
-`--parallel`); they give the session's only sanitizer verdicts, and a
-report outside a baseline is attributed by a targeted run of the
-suspected units' tests in the same mode (`combined TEST ...` or `thread
-TEST ...`, reusing the build just made); a report no unit's tests
-reproduce leaves the session's units pending, said in the report and
-`owner-queue.md`, with nothing added to a baseline (`lifecycle.md` §5);
-the `x86_64` build; `tools/swift_migration/codedb/refresh.sh`
-(the capture, the update and the classification in one command, whose
-exit status you read before anything else: nonzero is a failed check),
-then the lints; after them, bring the files in `bugs/` up to date
-(`README.md` §7, “Bugs in the app”). Start each with `build_queue.py
-start --` and wait with `build_queue.py wait JOB` in the foreground,
-never by ending the turn. Fix a failure by a new commit of the
-unit or `git revert`, never a reset; one that cannot be fixed before the
-clean stop leaves the unit pending with the failed check named. By day,
-run at least the combined run before the session ends unless the owner
-says otherwise. Units the checks passed over leave
-`claims.md`; the rest stay *landed, closing checks pending*, and the report
-says which checks did not run. Put changes that belong to no unit into the session's one document commit,
-with no trailer, amended while unpushed (`README.md` §5, "Where commits
-go"); a new tool or a Phase 0 item is its own `tool` commit. Write the night's report
-(`orchestration.md` §8). Leave the tree clean, every lane released and no
-process of yours running.
+A night session runs no closing check: after it ends, the supervisor
+runs `tools/swift_migration/closing_checks.py` in the clone
+(`lifecycle.md` §5), which runs the combined run, the thread run, the
+`x86_64` build, `codedb/refresh.sh` and the lints, one at a time through
+the build queue, skips every check the ledger shows passed on the same
+code, records every result in the ledger and writes
+`tmp/closing-checks/latest-result.txt`. It runs only on a clean tree, so
+leave nothing staged or changed. By day, run `python3 -B
+tools/swift_migration/closing_checks.py --root <checkout>` yourself when
+the verdicts are wanted sooner (`--dry-run` first shows what it would
+run and skip; `--only combined` at least when the session landed a unit,
+unless the owner says otherwise), in a clean checkout or the full-suite
+lane, as the one heavy job; never run the checks step by step, and never
+record a tree-wide check by hand. It takes 25 minutes or more, so run it
+as a background job, never in a foreground call, which the Bash tool
+ends after ten minutes: `nohup python3 -B
+tools/swift_migration/closing_checks.py --root <checkout> [--only CHECK]
+--deadline HH:MM > tmp/closing-checks-day.log 2>&1 & echo $!` prints its
+pid; then run `python3 tools/swift_migration/suite_guard.py wait --pid
+PID --seconds 540` in the foreground with a Bash timeout of 600000 ms,
+again while it exits 3 (still running), and when it exits 0 read
+`tmp/closing-checks/latest-result.txt`. A lint finding shown to be a
+tool defect is recorded in `bugs.md` and waived in the ledger
+(`lifecycle.md` §5). A
+failure is fixed by a new commit of the unit or `git revert`, never a
+reset, by the session that reads it, first. Before the report, bring the
+files in `bugs/` up to date (`README.md` §7, “Bugs in the app”). Units
+committed this session stay *landed, closing checks pending*; a later
+session clears them when it reads that the checks passed. Put changes
+that belong to no unit into the session's one document commit, with no
+trailer, amended while unpushed (`README.md` §5, "Where commits go"); a
+new tool or a Phase 0 item is its own `tool` commit. Write the report
+(`orchestration.md` §8), saying that the checks run after the session
+and where their result will be. Leave the tree clean, every lane
+released and no process of yours running.
 
 ## Standing limits
 

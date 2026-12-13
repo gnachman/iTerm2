@@ -497,5 +497,19 @@ class EndToEndTests(unittest.TestCase):
         self.assertRegex(out, r"FAILED .*broken.c \[iTerm2SharedARC\] exit 1: .*broken.c:2:22: error: "
                               r"use of undeclared identifier 'undeclared'")
 
+
+class SelectUnitsTests(unittest.TestCase):
+    UNITS = [{'file': 'sources/Foo.m'}, {'file': 'sources/Foo.mm'}, {'file': 'sources/Bar.m'}]
+
+    def test_only_matches_a_substring(self):
+        self.assertEqual([u['file'] for u in ws.select_units(self.UNITS, only='sources/Foo.m')],
+                         ['sources/Foo.m', 'sources/Foo.mm'])
+
+    def test_file_matches_one_path_exactly(self):
+        self.assertEqual([u['file'] for u in ws.select_units(self.UNITS, files=['sources/Foo.m'])],
+                         ['sources/Foo.m'])
+        self.assertEqual(ws.select_units(self.UNITS, files=['Foo.m']), [])
+
+
 if __name__ == '__main__':
     unittest.main()

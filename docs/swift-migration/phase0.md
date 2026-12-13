@@ -369,15 +369,22 @@ with the reason. They fail the gate on:
   ([translation-rules.md §4](translation-rules.md)). This one may need to be a review checklist item instead of a
   lint.
 
-**Where they run.** Once per session, among the closing checks
-([lifecycle.md §5](lifecycle.md)), over the session's port commits: the
+**Where they run.** Among the closing checks
+([lifecycle.md §5](lifecycle.md)), over every port commit that still owes
+them (`closing_ledger.py`'s header, “Which commits owe lints”: each port
+commit on `HEAD`'s line authored on or after 2026-12-13 needs its own
+passing or waived result, and pushing forgives nothing): the
 type-aware lints (`swift_ast_lints.py`), `warning_survey.py` and
 `swift_interface.py` need a compile-command capture, which a lane does not
 have, so the orchestrator runs, in its own checkout,
 `codedb/refresh.sh` (the capture, a clean build and so a heavy job, then
 `codedb.py update --accept-removals` and the classification; its exit
 status is read first), then, when it succeeded, the three tools and
-`swift_lints.py REV` on each port commit. A finding goes back to the
+`swift_lints.py REV` on each port commit (`swift_interface.py check
+--sections import --rev A`, A the range's excluded start, and
+`warning_survey.py run --mode baseline --file PATH` for each Objective-C
+or C file of the app that a port commit added or changed and that still
+exists; `tools/swift_migration/closing_checks.py` runs them all). A finding goes back to the
 author, and its fix is a new commit of the unit. In a lane the author may
 run `swift_lints.py --staged` early, as a check of its own; it counts every
 Swift file staged with a `kind=port` message as part of the port, so a

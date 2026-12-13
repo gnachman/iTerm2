@@ -170,7 +170,34 @@
 #      status is the session's and nothing blocks the next night. It also
 #      lists loudly any change to the rule files of step 8 that the night
 #      made;
-#  12. logs the state of the clone (HEAD, local branches, origin/master,
+#  12. then runs the closing checks (docs/swift-migration/lifecycle.md
+#      section 5), which the session no longer runs (the owner, 2026-12-13,
+#      approving the proposal to move them out of the night session: “Do all
+#      six.”): the clone's tools/swift_migration/closing_checks.py --root
+#      <clone> --deadline <seconds to NIGHTLY_CLOSING_DEADLINE>, in the
+#      foreground under deadline_run.py (bounded at 15 minutes past that
+#      deadline), with the session's git and gh guards and without its
+#      credentials, with its output in closing_checks.log, still holding the
+#      lock and keeping the Mac awake. They are not run when the session never
+#      started working (exit 11, 14 or the session could not start), when a
+#      signal asked this script to stop, when the layout check above failed,
+#      when a git operation is in progress or HEAD left the branch, when a
+#      tracked file is changed or staged (a unit or batch left behind), or
+#      when the deadline has passed; each case is logged with how to run them
+#      later. The runner's exit status and one line per check from its
+#      result file (<clone>/tmp/closing-checks/latest-result.txt) are logged.
+#      Whatever they find, the exit status stays the session's (below): a
+#      failed check is read from the result and the ledger by the next
+#      session, and nothing about it stops the next night. To stop them,
+#      signal this script as for a night in progress (below); it passes
+#      the signal to the runner's pid only, never its process group, and
+#      the runner stops its build queue job within about 150 seconds and
+#      writes its result. The owner-refs comparison and the
+#      checks of step 11 come first, so that they describe the session alone
+#      and not the hours of checks after it, and so that a configuration the
+#      night wrote into the clone is found before the runner's git commands
+#      could run it;
+#  13. logs the state of the clone (HEAD, local branches, origin/master,
 #      the number of `git status --porcelain` lines) before and after, and
 #      a loud line if HEAD is no longer on the branch it started on. Every
 #      git command it runs in the clone goes through nightly_clone.sh's
@@ -188,6 +215,9 @@
 #   session.done        written by nightly_done.sh, the session's last
 #                       action when its work is done (see "The end")
 #   session.root        claude's pid and start time (deadline_run.py --spawn-root)
+#   closing_checks.log  the closing checks' runner and deadline_run.py, after the
+#                       session (step 12); the result is in the clone, in
+#                       tmp/closing-checks/latest-result.txt
 # The conversation transcript is where Claude Code keeps it for the clone
 # (code.claude.com/docs/en/claude-directory, "Application data"):
 #   ~/.claude/projects/<clone path, every non-alphanumeric as ->/<session id>.jsonl
@@ -366,11 +396,12 @@
 # sweep and slack, 400 seconds with the defaults); and the clean stop, 45
 # minutes before the hard limit. For the scheduled midnight start the eight
 # hour limit comes first: hard limit 08:00:00, stop sequence 07:53:20,
-# clean stop 07:15:00, closing checks 05:15:00; the 09:00 wall-clock limit
-# applies only to a start after 01:00 (then 09:00:00, 08:53:20, 08:15:00,
-# closing checks 06:15:00). Both limits moved two hours later on 2026-12-09
-# (the owner: "Hard limit should be 2 hours later"; decisions.md); the
-# closing reserve grew from 75 to 120 minutes on 2026-12-10. The prompt names the
+# clean stop 07:15:00; the 09:00 wall-clock limit applies only to a start
+# after 01:00 (then 09:00:00, 08:53:20, 08:15:00). Both limits moved two
+# hours later on 2026-12-09 (the owner: "Hard limit should be 2 hours
+# later"; decisions.md). Until 2026-12-13 the session also had to start the
+# closing checks 120 minutes before its clean stop; they now run after the
+# session (step 12), until NIGHTLY_CLOSING_DEADLINE. The prompt names the
 # clean stop as
 # the time by which the orchestrator must have stopped cleanly (workflow.md
 # section 4, "Stopping cleanly"). At that time deadline_run.py types the
@@ -433,7 +464,8 @@
 #   tools/swift_migration/nightly_start.sh [--dry-run]
 #   --dry-run  Run the checks and report them (programs, window, clone,
 #              preflight, lock, socket, lanes directory and lane status,
-#              usage, what the refresh would do),
+#              usage, what the refresh would do, and the closing checks'
+#              runner's own --dry-run on the clone as it is now),
 #              write the session files, print the exact commands, and start
 #              and change nothing. The lock is not taken. If the clone does
 #              not exist, say so and print the command that makes it.
@@ -442,6 +474,9 @@
 #   0  the session ran and exited 0, or reported done with nightly_done.sh
 #      and was stopped at once (logged "session reported done"), or
 #      --dry-run finished
+#   The closing checks after the session (step 12) never change the exit
+#   status: a night whose checks failed, did not finish or did not run exits
+#   with its session's status, and the log and the result file say why.
 #   1  usage is at or over tonight's ceiling; nothing started (never on an
 #      at-least-one-unit night, NIGHTLY_ONE_UNIT_DATE, which starts anyway)
 #   2  usage could not be determined, or a signal arrived before the
@@ -466,7 +501,8 @@
 #      stopped
 #   64 bad option, or NIGHTLY_ONE_UNIT_DATE is not empty and not a date
 #      YYYY-MM-DD, or NIGHTLY_MAX_AUTHORS is not empty and not a whole number
-#      from 1 to 8; nothing started
+#      from 1 to 8, or NIGHTLY_CLOSING_DEADLINE is not empty and not HH:MM;
+#      nothing started
 #
 # Environment (all optional):
 #   NIGHTLY_CLONE               the clone (default <parent of this checkout>/iterm2-migration-nightly)
@@ -485,8 +521,10 @@
 #   NIGHTLY_STALL_SECONDS       a failed start after this long with no change (default 300)
 #   NIGHTLY_CLEAN_STOP_MARGIN   the clean stop, this many seconds before the hard limit (default
 #                               2700); also when the nudge is typed (see "Stopping")
-#   NIGHTLY_CLOSING_RESERVE     the closing checks start this many seconds before the clean
-#                               stop (default 7200, 120 minutes; see CLOSING_RESERVE below)
+#   NIGHTLY_CLOSING_DEADLINE    HH:MM: the closing checks after the session stop at the next
+#                               such local time after this script started (default 11:00);
+#                               anything but two-digit HH:MM: exit 64
+#   NIGHTLY_CLOSING_TOOL        replaces the clone's closing_checks.py, for tests only
 #   NIGHTLY_REFRESH_SECONDS     time bound on the refresh, killed after it (default 1200)
 #   NIGHTLY_CLONE_TOOL          replaces nightly_clone.sh, for tests only
 #   NIGHTLY_MODEL               the session's model (default opus)
@@ -532,6 +570,13 @@
 #   rm ~/Library/LaunchAgents/com.googlecode.iterm2.swift-migration-nightly.plist
 # Stopping a night in progress: attach and type /exit, or
 #   launchctl kill SIGTERM gui/$(id -u)/com.googlecode.iterm2.swift-migration-nightly
+# The same command stops the closing checks after the session (step 12):
+# the runner stops its build queue job, writes its result marked
+# "interrupted" and exits, within about 150 seconds. If the runner itself was
+# killed with SIGKILL, its closing_checks.log names each build queue job
+# ("closing_checks: build queue job <ID>: <check>"), and
+#   python3 -B <clone>/tools/swift_migration/build_queue.py stop <ID>
+# ends it.
 # Taking the night's work in the morning (does nothing unless the owner's
 # checkout has master checked out, so another branch is never moved):
 #   [ "$(git -C <repo> symbolic-ref -q --short HEAD)" = master ] &&
@@ -610,24 +655,20 @@ INTERRUPT_WAIT=${NIGHTLY_INTERRUPT_WAIT:-10}
 GRACE_SECONDS=${NIGHTLY_GRACE_SECONDS:-300}
 STALL_SECONDS=${NIGHTLY_STALL_SECONDS:-300}
 CLEAN_STOP_MARGIN=${NIGHTLY_CLEAN_STOP_MARGIN:-2700}
-# The closing checks (docs/swift-migration/lifecycle.md section 5) run once
-# at the end of the night, one at a time. Measured on 2026-11-24 they were
-# five runs (the plain whole suite about 9 minutes, nullability 7.5, integer
-# 7, thread (serial) 17, the x86_64 build 1 to 8, the lints and the code
-# database about 10: about an hour at worst). Since 2026-11-26 the plain,
-# nullability and integer runs are one combined run (the owner: "Yes,
-# please do"); the figures for it are in lifecycle.md section 5. The
-# reserve of 75 minutes, confirmed by the owner on 2026-11-24 ("keep them
-# as is"), was too short on the night of 2026-12-09: under load the
-# combined run took 19 minutes, the thread run 34, the x86_64 build 2 and
-# the code database refresh 22, 77 before the lints. Since 2026-12-10 no
-# unit runs a sanitizer, so the closing checks give the night's only
-# sanitizer verdicts and may need one more sanitizer run to attribute a
-# report to a unit (decisions.md). 120 minutes covers those 77, the lints
-# (about 10), one attributing run (about 10) and a quarter of an hour to
-# read the results and write the report. The prompt names the time they
-# must start.
-CLOSING_RESERVE=${NIGHTLY_CLOSING_RESERVE:-7200}
+# The closing checks (docs/swift-migration/lifecycle.md section 5) run after
+# the session, not in it: this script runs closing_checks.py in the clone once
+# the session has ended (step 12 in the header). Until 2026-12-13 the session
+# ran them itself, from 120 minutes before its clean stop (CLOSING_RESERVE);
+# on the night of 2026-12-13 they took nearly three hours of its time. They
+# stop at CLOSING_DEADLINE, the next such local time after this script
+# started (default 11:00, the same morning for a night started after
+# midnight), so that they never run into the owner's day unbounded.
+CLOSING_DEADLINE=${NIGHTLY_CLOSING_DEADLINE:-11:00}
+# The clone's own runner, so that its build queue is the clone's (build_queue.py
+# finds its lock beside the checkout it belongs to) and it runs the night's
+# version of the tools. NIGHTLY_CLOSING_TOOL replaces it, for tests only.
+CLOSING_TOOL=${NIGHTLY_CLOSING_TOOL:-$CLONE/tools/swift_migration/closing_checks.py}
+START_EPOCH=$(date +%s)
 # Typed into the session once at the clean stop (deadline_run.py
 # --nudge-text): an idle session waiting on background jobs gets no turn
 # otherwise (2026-11-24). Fixed text, one line.
@@ -746,10 +787,18 @@ cleanup() {
 trap cleanup EXIT
 
 GOT_SIGNAL=0
+# While the closing checks run (step 12), a signal is meant for the runner
+# alone: CLOSING_PIDFILE then names the file in which the runner's pid
+# appears, and the signal is sent to that pid only (signal_runner).
+CLOSING_PIDFILE=
+CLOSING_STOP_PENDING=0
 on_signal() {
   GOT_SIGNAL=1
   log "received $1"
-  if [ -n "$CHILD_PID" ]; then
+  if [ -n "$CLOSING_PIDFILE" ]; then
+    CLOSING_STOP_PENDING=1
+    signal_runner
+  elif [ -n "$CHILD_PID" ]; then
     log "passing SIGTERM to pid $CHILD_PID"
     kill -TERM "$CHILD_PID" 2>/dev/null
   fi
@@ -808,6 +857,20 @@ case $MAX_AUTHORS in
   4) MAX_AUTHORS_WORD=four ;; 5) MAX_AUTHORS_WORD=five ;; 6) MAX_AUTHORS_WORD=six ;;
   7) MAX_AUTHORS_WORD=seven ;; 8) MAX_AUTHORS_WORD=eight ;;
 esac
+
+# The closing checks' deadline (NIGHTLY_CLOSING_DEADLINE; see the header):
+# HH:MM, two digits each. Anything else is a bad option (exit 64), checked
+# here for the same reason as NIGHTLY_ONE_UNIT_DATE. CLOSING_DEADLINE_EPOCH
+# is the next such local time after this script started.
+if ! [[ $CLOSING_DEADLINE =~ ^([01][0-9]|2[0-3]):[0-5][0-9]$ ]]; then
+  log "bad option: NIGHTLY_CLOSING_DEADLINE=$(shell_quote "$CLOSING_DEADLINE") is not a local time HH:MM (empty means unset, 11:00); nothing started"
+  exit 64
+fi
+START_DAY=$(date -r "$START_EPOCH" +%Y-%m-%d)
+CLOSING_DEADLINE_EPOCH=$(date -j -f '%Y-%m-%d %H:%M:%S' "$START_DAY $CLOSING_DEADLINE:00" +%s)
+if [ "$CLOSING_DEADLINE_EPOCH" -le "$START_EPOCH" ]; then
+  CLOSING_DEADLINE_EPOCH=$(date -j -v+1d -f '%Y-%m-%d %H:%M:%S' "$START_DAY $CLOSING_DEADLINE:00" +%s)
+fi
 
 # 1. Setup: the programs this run needs.
 if ! CLAUDE=$(command -v "${CLAUDE_BIN:-claude}"); then
@@ -1348,19 +1411,15 @@ HARD=$(printf '%s\n' "$TIMES" | sed -n 's/^hard=//p')
 STOP_START=$(printf '%s\n' "$TIMES" | sed -n 's/^stop_start=//p')
 CLEAN_STOP=$(printf '%s\n' "$TIMES" | sed -n 's/^clean_stop=//p')
 log "clean stop by $CLEAN_STOP; the stop sequence starts at $STOP_START; hard limit $HARD"
-if ! CLOSING_TIMES=$("$PYTHON" -B "$SCRIPT_DIR/deadline_run.py" --show-deadline "${SHOW_ARGS[@]}" \
-    --clean-stop-margin "$((CLEAN_STOP_MARGIN + CLOSING_RESERVE))" 2>&1); then
-  log "setup failed: cannot compute the closing checks' start: $CLOSING_TIMES"
-  exit 7
-fi
-CLOSING_BY=$(printf '%s\n' "$CLOSING_TIMES" | sed -n 's/^clean_stop=//p')
-log "closing checks by $CLOSING_BY ($CLOSING_RESERVE seconds before the clean stop)"
+log "closing checks: after the session, until $(date -r "$CLOSING_DEADLINE_EPOCH" '+%Y-%m-%d %H:%M:%S %Z') (NIGHTLY_CLOSING_DEADLINE $CLOSING_DEADLINE), with $CLOSING_TOOL"
 
 NIGHT_ID="night-$NOW_DATE-$(date +%H%M%S)-$$-$(uuidgen 2>/dev/null || echo $RANDOM$RANDOM)"
 SESSION_ID=$(uuidgen | tr 'A-F' 'a-f')
 CLONE_PHYSICAL=$(cd "$CLONE" && pwd -P)
 TRANSCRIPT="$HOME/.claude/projects/$(printf '%s' "$CLONE_PHYSICAL" | sed 's/[^A-Za-z0-9]/-/g')/$SESSION_ID.jsonl"
 REPORT="$CLONE/tmp/swift-migration-night-$NOW_DATE.md"
+CLOSING_LOG="$RUN_DIR/closing_checks.log"
+CLOSING_RESULT="$CLONE/tmp/closing-checks/latest-result.txt"
 
 # Deny rules; see the header for what they cover and what they cannot.
 DENY_RULES=(
@@ -1424,7 +1483,7 @@ if grep -q '^nightly_clone: upstream: NOT REFRESHED' "$REFRESH_STATUS" 2>/dev/nu
 fi
 ONE_UNIT_NOTE=
 if [ "$ONE_UNIT" = 1 ] && [ "$ONE_UNIT_OVER" = 0 ]; then
-  ONE_UNIT_NOTE=" By the owner's order, set for tonight ($NOW_DATE) through NIGHTLY_ONE_UNIT_DATE, this night does at least one unit. Until one unit has landed (committed), an exit status 1 from usage_check.py --run whose output has the line 'verdict: at or over the ceiling (exit 1)' is not a reason to stop: if no unit is in progress yet, take one (the unparked claimed unit in claims.md if there is one, else the next eligible unit); if units are in progress, start no new unit, carry the one nearest to landing through to its commits, and save the others as \"Stopping cleanly\" in docs/swift-migration/workflow.md section 4 says. Do not park that unit because of the ceiling; if it must be parked for a reason the documents give, take the next eligible unit the same way, unless that is past the closing-checks start time. Once a unit has landed, exit status 1 stops the night as on any other night: do the end-of-session steps, write the night's report and stop. An exit status 1 without that verdict line, or exit status 2, means usage is unknown: stop at any time."
+  ONE_UNIT_NOTE=" By the owner's order, set for tonight ($NOW_DATE) through NIGHTLY_ONE_UNIT_DATE, this night does at least one unit. Until one unit has landed (committed), an exit status 1 from usage_check.py --run whose output has the line 'verdict: at or over the ceiling (exit 1)' is not a reason to stop: if no unit is in progress yet, take one (the unparked claimed unit in claims.md if there is one, else the next eligible unit); if units are in progress, start no new unit, carry the one nearest to landing through to its commits, and save the others as \"Stopping cleanly\" in docs/swift-migration/workflow.md section 4 says. Do not park that unit because of the ceiling; if it must be parked for a reason the documents give, take the next eligible unit the same way, unless it could no longer be committed by the clean stop. Once a unit has landed, exit status 1 stops the night as on any other night: do the end-of-session steps, write the night's report and stop. An exit status 1 without that verdict line, or exit status 2, means usage is unknown: stop at any time."
 elif [ "$ONE_UNIT" = 1 ]; then
   ONE_UNIT_NOTE=" By the owner's order, set for tonight ($NOW_DATE) through NIGHTLY_ONE_UNIT_DATE, this night does exactly one unit: resume the unparked claimed unit in claims.md if there is one, else take the next eligible unit; carry it through to its commits, or park it as the documents say; start no second unit; then do the end-of-session steps (\"Stopping cleanly\" in docs/swift-migration/workflow.md section 4), write the night's report and stop. Tonight the weekly usage ceiling does not apply: an exit status 1 from usage_check.py --run is not a reason to stop tonight, but exit status 2 (usage unknown) still is. An exit status 1 whose output lacks the line 'verdict: at or over the ceiling (exit 1)' means the check itself failed, which is unknown: stop. This order is also the owner's word that units may start (docs/swift-migration/lifecycle.md section 3)."
 fi
@@ -1446,7 +1505,7 @@ if [ -n "${NIGHTLY_PROMPT:-}" ]; then
   [ "$MAX_AUTHORS" = 3 ] || log "NIGHTLY_PROMPT replaces the prompt, so it does not carry the number of authors at once ($MAX_AUTHORS)"
   [ "$ONE_UNIT" = 0 ] || log "NIGHTLY_PROMPT replaces the prompt, so it does not carry the at-least-one-unit instruction"
 else
-  PROMPT="You are the Swift migration orchestrator, started unattended at $NOW_ISO by tools/swift_migration/nightly_start.sh (SWIFT_MIGRATION_NIGHTLY=1) in an interactive session inside tmux; nobody is watching, though the owner may attach. Follow docs/swift-migration/orchestration.md from the top. Never wait for the owner: permission prompts are denied automatically, so if something is denied, find another way or record it for the owner. This is the separate nightly clone, not the owner's checkout: its origin is a read-only mirror of the project's origin/master, which was fetched from GitHub and onto which the clone's commits were rebased before you started, so there is nothing to fetch or rebase; master may hold earlier nights' commits that are not upstream yet, which is normal. What the refresh did is in $REFRESH_STATUS: if it shows upstream-commits: taken, rebased:, already-upstream: or taken-by-owner: (replaying the clone's earlier commits conflicted, the owner's checkout holds them, and master was reset to origin/master), new code arrived. Whether or not it did, follow orchestration.md section 1, step 4, whose three rules are: Rule 1. Run tools/swift_migration/codedb/refresh.sh --status in the checkout that holds the database before briefing any unit. Rule 2. Current (exit 0): qualify and brief. Behind (exit 4): for each candidate run qualify_unit.py --db-base COMMIT UNIT, COMMIT being the commit refresh.sh --status names as the last successful refresh's. Exit 0 or 1 is an answer: the database is behind only by port and document commits that leave that unit alone, so qualify and brief the unit on it, whatever its path, with no database refresh between ports (decisions.md, 2026-12-09); the use conditions it marks MANUAL are settled by reading as usual; run it again just before collecting the unit, since other ports may have landed, and settle the MANUALs for any file the re-run lists that were not read before. Exit 15 means reserved; any other status (16 a refusal, 2 an error) is no answer. The uncommitted change in this clone, where a collected unit stays staged through its review and gate, is checked like one more port; a refusal whose problems all end with (uncommitted) is temporary: wait for the staged unit to be committed, then qualify again; if it is still refused, handle it as no answer; until then it is never a reason to start a database refresh, and start no database refresh while a unit is staged, since its stamp would record the staged code. --db-base assumes that the only uncommitted code is collected units. A fix commit makes every later --db-base call refuse, so on a night with bugs to fix, start the night's first database refresh after the last fix lands. For a unit with no answer that is not a temporary refusal: run qualify_unit.py UNIT if it is a candidate trivial unit, brief it if that prints trivial, then start the database refresh, and qualify each such unit again after it exits 0 and before collecting it; light and full units with no answer wait for the refresh. Running (exit 75): wait, and act on no answer from the database. Rule 3. Read the database refresh's exit status before anything depends on it, and change no file the build or the classification reads in that checkout while it runs. Its exit statuses: 0 success; 3 a file the build or the classification reads changed during it, so run it again; 5 a rebase, merge or similar git operation is in progress, so it did not start; 11, 12 or 13 the step its verdict names failed; 75 another database refresh is running. When a candidate has no --db-base answer and its refusal is not temporary, or tmp/classify.txt is missing, start the database refresh (tools/swift_migration/codedb/refresh.sh) and, if orchestration.md section 1 step 4.5 calls for it, the baseline in the background and start the first trivial unit at once (unless units are landed, closing checks pending: their closing checks come first), telling its author not to run qualify_unit.py or a database query until the database refresh has ended; the candidates come from tmp/classify.txt, and if tmp/classify.txt is missing, wait for the database refresh; light and full units with no --db-base answer start only after the refresh has exited 0; the capture and the baseline (whole_suite.sh --no-build-queue) run outside the build queue, while every author's build runs in it, one at a time (orchestration.md section 1, step 4); a submodule-stale: line names a submodule left behind, so the build may fail.$UPSTREAM_NOTE Never push and never add or change remotes: pushing, gh, osascript, launchctl, sudo, open, ssh, it2 and tmux are denied, and git is set up so that a push fails. Write each commit message to a file and commit with git commit -F, so that a message that mentions pushing is not taken for a push. Check usage with \`python3 tools/swift_migration/usage_check.py --run\` (exit 0 may start another agent, 1 at or over the ceiling, 2 unknown, which means stop) before each subagent and each gate run.$ONE_UNIT_NOTE Use the migration-author agent for authors and a new migration-reviewer agent for every review. Bugs come first, then ports (the owner, 2026-11-27): before any unit, fix the bugs in docs/swift-migration/bugs/ one at a time in file-name order, each as one fix commit by docs/swift-migration/README.md section 5, \"Fixing a bug in the app\" (a test seen failing, the fix, the test seen passing, a new migration-reviewer, back to the test on a nontrivial finding), and take units only when the folder is empty or every remaining bug is waiting on the owner; a bug whose fix would change a file under a reserved prefix (docs/swift-migration/reserved.md), or that was parked, waits on the owner and the next one is taken. A real bug in the app found tonight that still exists gets its own file in docs/swift-migration/bugs/ (README.md section 7, \"Bugs in the app\"), and after the closing checks the bug files whose source changed are checked again. Each unit takes the trivial, light or full path that tools/swift_migration/qualify_unit.py prints (docs/swift-migration/lifecycle.md section 3), and a unit for which it prints reserved (docs/swift-migration/reserved.md) is not ported at all; when eligible trivial units exist, prefer a batch of them, each its own commit with its own review (orchestration.md section 2). Run units in parallel (the owner, 2026-12-09): once units may start, pick up to $MAX_AUTHORS_WORD eligible trivial or light units with no dependency on each other and launch their authors together, at most $MAX_AUTHORS_WORD at once (the owner allowed it for trivial units on 2026-11-24, light units were already allowed$AUTHORS_SOURCE), each in its own lane, their commits landing one at a time; whenever one lands or is parked, qualify the next eligible unit and launch its author, until no unit could be committed before the closing checks start (orchestration.md section 2, step 4).$AUTHORS_NOTE If a later unit's project-file change no longer applies, run pbxproj_swap.py again in this clone (lifecycle.md section 3, \"The project file\"). Do not wait idle on one author: gate and commit each unit as it comes back, and launch the next. Gate in batches with tools/swift_migration/batch_gate.py (the owner, 2026-12-11; its header is the manual): units that pass review while a gate runs wait for it to end; whenever you come to gate and more than one reviewed unit is waiting, gate up to four of them together as one batch, in the order their reviews ended, while a lone reviewed unit is gated at once and never held back to form a batch. Stage every collected unit, then record it with batch_gate.py save, giving --swap the arguments of the pbxproj_swap.py command its author reported (or batch_gate.py replace when it is already recorded), which keeps its own patch and computes what its commit leaves out, such as the light path's dossier; build a batch with batch_gate.py assemble, never from your index, where units' hunks in a shared file such as the bridging header or the project file are mixed; a unit whose patch does not apply after the earlier units' is left out, and gets a new patch against HEAD before it is gated again: its author applies the saved patch with --3way in a lane at the new HEAD, resolves the conflict making only its own change, reruns its build and targeted tests and hands back, and the result needs only the gate when batch_gate.py same-lines finds the same added and removed lines, otherwise a fresh reviewer first. Then run one build, one run of all their targeted tests and, if any of them needs it, one whole suite on the combined tree in the full-suite lane (lane_clone.py acquire --full-suite --apply-patch tmp/batch/batch.patch); if that passes, record it with batch_gate.py passed, and land each unit as its own commit, in that order, with its own message and trailer, with batch_gate.py land, which ends with the clean-up. Commit nothing else, closing updates included, until a batch's last unit has landed; the clean-up never throws away a hand merge in your index. Every unit lands through batch_gate.py, a lone unit as a batch of one, never gated with --apply-staged or committed by pathspec; a unit taken out of your index by hand or by the clean stop is marked absent by the tool's next command, so park a unit with batch_gate.py drop, and run batch_gate.py list at the start of the night. When land stops because a commit is refused for the unit's own content (the pre-commit hook) or because another commit came in between, the units landed so far stand: run batch_gate.py abandon, send that unit back to its author, and gate the rest again; for a cause outside the unit, remove it and run batch_gate.py land again. A batch gate that fails lands nothing: a unit the failure names unambiguously goes back to its author, with the other units of the batch named, and the rest are gated again as a batch; a failure only in a whole-suite test outside every unit's targeted tests is first rerun alone on the batch tree; otherwise gate them one at a time in that order (orchestration.md section 3, \"Gating reviewed units in batches\"). Never park a unit on a tool defect: when a lint, comparison or other gate tool fails for a reason shown not to be the unit's (the same failure on the unmodified tree or on the before state compared with itself; never a build failure or a failing test), record it in bugs.md with the evidence first, say so in the commit message and the night's report, and commit the unit; park only when the failure may be the unit's, the evidence is missing, or the question is a behavior change for users (docs/swift-migration/workflow.md section 2). Read the migration's rules for their evident purpose and stated reason, not literally (the owner, 2026-12-12; docs/swift-migration/README.md section 7, \"Rules are read for their purpose\"): where a literal reading defeats a rule's purpose or leads somewhere no one intended, act on the sensible reading and record it in decisions.md instead of parking a unit or queueing a question, and leave a question for the owner only when the sensible reading is genuinely uncertain or its consequence is hard to undo. Light and full code commits pass the plain whole suite through tools/swift_migration/whole_suite.sh before they are committed (docs/swift-migration/README.md section 5, step 3); the trivial path runs none, and whole suites serialize through the whole-suite lock. Every build and test run in this clone and its lanes, by authors, reviewers and you, runs in the build queue, tools/swift_migration/build_queue.py, one at a time (the owner, 2026-12-10): the gate's build, targeted tests and whole suite each take it, one command at a time, and so does each closing check; the starting database refresh and the baseline do not. Run each as two foreground commands: tools/swift_migration/build_queue.py start -- COMMAND, which returns at once with a job id, then tools/swift_migration/build_queue.py wait JOB with a Bash timeout of 600000 ms, which returns the command's own exit status with the end of its log, or exits 86 saying the job is still running after 540 seconds, when you run the same wait again; never end a turn to wait for a notification. whole_suite.sh, sanitizer_tests.sh, fast_tests.sh, coverage_tests.sh and runtime_snapshot.sh take the queue themselves. Tell every author to run only a plain build (tools/build.sh) and the unit's plain tests (tools/run_tests.expect <tests>, never -nullability or another sanitizer), plus the mutation runs and snapshots its path calls for, each with build_queue.py start and build_queue.py wait in the foreground, never ending its turn to wait for a notification, and after a small edit rerunning only what the edit touches (orchestration.md sections 3 and 4). No unit runs a sanitizer, neither a suite nor its own targeted tests, and no unit runs the x86_64 build or the lints: the gate is the build, the unit's targeted tests and, off the trivial path, the plain whole suite (README.md section 5), and the rest are the closing checks, run once over everything that landed, one at a time in this order: the combined run (tools/swift_migration/sanitizer_tests.sh combined --parallel: the test plan's address sanitizer plus the nullability and integer checks in one build and one run, with three verdicts; it is also the plain whole suite once more), the thread run (sanitizer_tests.sh thread, serial), the x86_64 build, then tools/swift_migration/codedb/refresh.sh (read its exit status first: nonzero is a failed check) and, when it succeeded, the lints. They give the night's only sanitizer verdicts: a report outside a baseline is attributed by a targeted run of the suspected units' tests in the same mode (sanitizer_tests.sh combined TEST ... or thread TEST ..., which reuse the build just made), then fixed by a new commit of the unit through a new author, a new reviewer and the gate, or reverted with git revert; if that cannot be done before the clean stop, the unit stays landed, closing checks pending, with the failed check named in claims.md and the night's report; a report that no unit's tests reproduce leaves the night's units landed, closing checks pending, said in the night's report and owner-queue.md, and nothing is added to a baseline (lifecycle.md section 5). Start the closing checks (docs/swift-migration/lifecycle.md section 5) by $CLOSING_BY: start no new unit after that, or earlier if a unit cannot be committed by then, and if they cannot all finish by the clean stop, say in the night's report which did not run and that the units they cover are landed, closing checks pending. VM2 may be reached only through tools/vm/qa.sh --host vm2, which uses VM2's own key, and only on genuine concern that the tests do not cover a change the user can see (orchestration.md section 3, step 8); never reach any other host. Never read, print, copy or move ~/.ssh/iterm2_vm2_qa and never pass it to a command yourself: only qa.sh and tools/run_tests_vm.sh use it; if qa.sh cannot reach VM2, record that in the night's report instead of looking for another route. osascript stays denied tonight, so a unit named in iTerm2.sdef stays landed, closing checks pending with the note \"AppleScript comparison owed\" (docs/swift-migration/lifecycle.md section 3) for a day session. Agents that build or test work in build lanes from tools/swift_migration/lane_clone.py (orchestration.md section 3); this clone's lanes are in $LANES, outside the clone, where this session may edit. Never wait on a background job without a bound. Run whole suites one at a time and only through the migration's scripts (tools/swift_migration/whole_suite.sh for the plain whole suite, fast_tests.sh, sanitizer_tests.sh, coverage_tests.sh). All of them take the machine-wide whole-suite lock and exit 124 when their stall watchdog stops a run; fast_tests.sh, sanitizer_tests.sh and coverage_tests.sh also give every test XCTest's time allowance, and a test over it fails the run (exit 65); whole_suite.sh cannot pass the allowance, and its watchdog is run_tests.expect's own (300 seconds with no output; it writes tmp/test-stall-<time>.txt). Never run sanitizer_tests.sh thread with --parallel. Start each of these scripts, like every build and test run, with build_queue.py start and wait for it with build_queue.py wait JOB (exit 86: still running), and after each return compare the time with the clean stop below before waiting again. Only the two jobs that run outside the build queue, the starting baseline (whole_suite.sh --no-build-queue) and the starting database refresh, are started in the background directly: such a script prints its pid first, and you wait for it only with \`python3 tools/swift_migration/suite_guard.py wait --pid PID --seconds 540\` (exit 0: it ended; 3: still running) with a Bash timeout of 600000 ms. Do not end your turn to wait for a background job's notification, since an idle session gets no turn until something arrives. Check every running author and reviewer at least once an hour for actual progress, not merely for a message (the owner, 2026-12-11): files changing in its lane, its processes and its build queue job; nudge one that shows none with SendMessage, telling it to continue in the foreground and to reply with its state in one line, and replace one that has neither replied nor shown progress at the first check 15 minutes or more after the nudge (15 to 30 minutes tonight) with a fresh agent of the same role in its lane, after stopping its build queue jobs and the agent with TaskStop (orchestration.md section 3, \"Checking on running agents\"). CronCreate and ScheduleWakeup are denied tonight, so check whenever any foreground wait returns and an hour has passed since the last check, and before ending a turn while an author or reviewer runs, make sure one monitor of yours is armed: load the Monitor tool with ToolSearch (select:Monitor), then arm it with timeout_ms 1800000 on tail -f /dev/null only when none armed by you is still running (keep the task id it returns until its expiry notice arrives; TaskStop with that id cancels it). Its expiry is meant to give you a turn, in which you check if an hour has passed and arm a new one if agents still run. That has not yet been seen in a night session: if no expiry turn comes, check at the turns that agents' hand-backs and the clean stop give you, and the night's report says whether expiry turns arrived. At $CLEAN_STOP the line \"$NUDGE_TEXT\" is typed into this session; when you see it, do what it says. You must have stopped cleanly, following \"Stopping cleanly\" in docs/swift-migration/workflow.md section 4, by $CLEAN_STOP local time: start nothing new after that, let running subagents finish, commit what passed the loop and the gate, save other work as a patch recorded in claims.md, restore the tree, and write the night's report to $REPORT. When the night's work is done, at the clean stop or earlier (the night's report written, the lanes released), your last action is to run $SCRIPT_DIR/nightly_done.sh: it tells the supervisor that the work is done, and the supervisor then ends this session at once (an idle session otherwise sits at its prompt until the hard limit). Type nothing after it. At $HARD the hard limit kills the session and everything it started, finished or not. This run's logs are in $RUN_DIR."
+  PROMPT="You are the Swift migration orchestrator, started unattended at $NOW_ISO by tools/swift_migration/nightly_start.sh (SWIFT_MIGRATION_NIGHTLY=1) in an interactive session inside tmux; nobody is watching, though the owner may attach. Follow docs/swift-migration/orchestration.md from the top. Never wait for the owner: permission prompts are denied automatically, so if something is denied, find another way or record it for the owner. This is the separate nightly clone, not the owner's checkout: its origin is a read-only mirror of the project's origin/master, which was fetched from GitHub and onto which the clone's commits were rebased before you started, so there is nothing to fetch or rebase; master may hold earlier nights' commits that are not upstream yet, which is normal. What the refresh did is in $REFRESH_STATUS: if it shows upstream-commits: taken, rebased:, already-upstream: or taken-by-owner: (replaying the clone's earlier commits conflicted, the owner's checkout holds them, and master was reset to origin/master), new code arrived. Whether or not it did, follow orchestration.md section 1, step 4, whose three rules are: Rule 1. Run tools/swift_migration/codedb/refresh.sh --status in the checkout that holds the database before briefing any unit. Rule 2. Current (exit 0): qualify and brief. Behind (exit 4): for each candidate run qualify_unit.py --db-base COMMIT UNIT, COMMIT being the commit refresh.sh --status names as the last successful refresh's. Exit 0 or 1 is an answer: the tool found that the commits since COMMIT leave that unit alone (its header lists what it checks), so qualify and brief the unit on it, whatever its path, with no database refresh between ports or other commits (decisions.md, 2026-12-09); the use conditions it marks MANUAL are settled by reading as usual; run it again just before collecting the unit, since other ports may have landed, and settle the MANUALs for any file the re-run lists that were not read before. Exit 15 means reserved; any other status (16 a refusal, 2 an error) is no answer. The uncommitted change in this clone, where a collected unit or fix stays staged through its review and gate, is checked too, as the tool's header says; a refusal whose problems all end with (uncommitted) is temporary: wait for the staged unit to be committed, then qualify again; if it is still refused, handle it as no answer; until then it is never a reason to start a database refresh, and start no database refresh while a unit is staged, since its stamp would record the staged code. --db-base assumes that the only uncommitted code is what you collected. After a commit that is not a port (a fix, an upstream commit), --db-base either answers for a unit, possibly with more conditions MANUAL, or refuses it; a refusal that is not temporary waits for the database refresh like any other. Start the night's first database refresh at once, as soon as a candidate needs one and nothing is staged, on every night, with fixes or without; never hold it back for the last fix. For a unit with no answer that is not a temporary refusal: run qualify_unit.py UNIT if it is a candidate trivial unit, brief it if that prints trivial, then start the database refresh, and qualify each such unit again after it exits 0 and before collecting it; light and full units with no answer wait for the refresh. Running (exit 75): wait, and act on no answer from the database. Rule 3. Read the database refresh's exit status before anything depends on it, and change no file the build or the classification reads in that checkout while it runs. Its exit statuses: 0 success; 3 a file the build or the classification reads changed during it, so run it again; 5 a rebase, merge or similar git operation is in progress, so it did not start; 11, 12 or 13 the step its verdict names failed; 75 another database refresh is running. When a candidate has no --db-base answer and its refusal is not temporary, or tmp/classify.txt is missing, start the database refresh (tools/swift_migration/codedb/refresh.sh) and, if orchestration.md section 1 step 4.5 calls for it, the baseline in the background and start the first trivial unit at once, telling its author not to run qualify_unit.py or a database query until the database refresh has ended; the candidates come from tmp/classify.txt, and if tmp/classify.txt is missing, wait for the database refresh; light and full units with no --db-base answer start only after the refresh has exited 0; the capture and the baseline (whole_suite.sh --no-build-queue) run outside the build queue, while every author's build runs in it, one at a time (orchestration.md section 1, step 4); a submodule-stale: line names a submodule left behind, so the build may fail. Step 4.5's starting baseline runs only when python3 -B tools/swift_migration/closing_ledger.py baseline-on-record exits 1 (no whole suite on record for this code; exit 0 names the run that passed, so skip the baseline). Never record the baseline in the ledger yourself: only what the closing checks recorded themselves lets a later night skip it.$UPSTREAM_NOTE Never push and never add or change remotes: pushing, gh, osascript, launchctl, sudo, open, ssh, it2 and tmux are denied, and git is set up so that a push fails. Write each commit message to a file and commit with git commit -F, so that a message that mentions pushing is not taken for a push. Check usage with \`python3 tools/swift_migration/usage_check.py --run\` (exit 0 may start another agent, 1 at or over the ceiling, 2 unknown, which means stop) before each subagent and each gate run.$ONE_UNIT_NOTE Use the migration-author agent for authors and a new migration-reviewer agent for every review. Bugs come first, then ports (the owner, 2026-11-27): every bug that can be started gets its author before any unit does. Fix the bugs in docs/swift-migration/bugs/ in parallel (the owner, 2026-12-13): choosing in file-name order, which is severity order, launch up to $MAX_AUTHORS_WORD bug authors at once, each in its own lane, on bugs whose fixes will not touch the same code, and hold back a bug whose fix would touch code that a fix in flight touches until that fix lands (fixes that share only docs/notes-3.7.txt may be authored at once but are collected one after another, since lane_clone.py collect --to-index refuses a fix whose change to that file conflicts with another staged fix's); each bug is one fix commit by docs/swift-migration/README.md section 5, \"Fixing a bug in the app\" (every test it adds seen failing for its own reason, the fix, the tests seen passing, a new migration-reviewer, back to the test on a nontrivial finding), gated like a unit, batches included, and landing one at a time; take a unit only for an author slot that no bug can use (the folder is empty, or every remaining bug has its author, waits for a fix in flight that touches the same code, or waits on the owner), so ports may be qualified and started while fixes are in review or at the gate, but a bug that can be started takes the next free slot before any unit; a bug whose fix would change a file under a reserved prefix (docs/swift-migration/reserved.md), or that was parked, waits on the owner and the next one is taken. A real bug in the app found tonight that still exists gets its own file in docs/swift-migration/bugs/ (README.md section 7, \"Bugs in the app\"), and at the end of the night, before the night's report, the bug files whose source changed are checked again (README.md section 7): that depends on the source, not on the closing checks, so it stays in this session. Each unit takes the trivial, light or full path that tools/swift_migration/qualify_unit.py prints (docs/swift-migration/lifecycle.md section 3), and a unit for which it prints reserved (docs/swift-migration/reserved.md) is not ported at all; when eligible trivial units exist, prefer a batch of them, each its own commit with its own review (orchestration.md section 2). Run units in parallel (the owner, 2026-12-09): once units may start, pick up to $MAX_AUTHORS_WORD eligible trivial or light units with no dependency on each other and launch their authors together, at most $MAX_AUTHORS_WORD at once (the owner allowed it for trivial units on 2026-11-24, light units were already allowed$AUTHORS_SOURCE), each in its own lane, their commits landing one at a time; whenever one lands or is parked, qualify the next eligible unit and launch its author, until no unit could be committed by the clean stop (orchestration.md section 2, step 4).$AUTHORS_NOTE If a later unit's project-file change no longer applies, run pbxproj_swap.py again in this clone (lifecycle.md section 3, \"The project file\"). Do not wait idle on one author: gate and commit each unit as it comes back, and launch the next. Gate in batches with tools/swift_migration/batch_gate.py (the owner, 2026-12-11; its header is the manual): bug fixes count as units here; units that pass review while a gate runs wait for it to end; whenever you come to gate and more than one reviewed unit is waiting, gate up to four of them together as one batch, in the order their reviews ended. A reviewed unit that is the only one waiting is held back only while another unit's review is running or its author has handed back and you are collecting it: then wait for that review to end, for at most 20 minutes counted from the end of the first unit's review, and gate what is ready together (up to four); when no other unit is that close, gate the lone unit at once as a batch of one (the owner, 2026-12-13). Stage every collected unit, then record it with batch_gate.py save, giving --swap the arguments of the pbxproj_swap.py command its author reported (or batch_gate.py replace when it is already recorded), which keeps its own patch and computes what its commit leaves out, such as the light path's dossier; build a batch with batch_gate.py assemble, never from your index, where units' hunks in a shared file such as the bridging header or the project file are mixed; a unit whose patch does not apply after the earlier units' is left out, and gets a new patch against HEAD before it is gated again: its author applies the saved patch with --3way in a lane at the new HEAD, resolves the conflict making only its own change, reruns its build and targeted tests and hands back, and the result needs only the gate when batch_gate.py same-lines finds the same added and removed lines, otherwise a fresh reviewer first. Then run one build, one run of all their targeted tests and, if any of them needs it, one whole suite on the combined tree in the full-suite lane (lane_clone.py acquire --full-suite --apply-patch tmp/batch/batch.patch); if that passes, record it with batch_gate.py passed, and land each unit as its own commit, in that order, with its own message and trailer, with batch_gate.py land, which ends with the clean-up. Commit nothing else, closing updates included, until a batch's last unit has landed; the clean-up never throws away a hand merge in your index. Every unit lands through batch_gate.py, a lone unit as a batch of one, never gated with --apply-staged or committed by pathspec; a unit taken out of your index by hand or by the clean stop is marked absent by the tool's next command, so park a unit with batch_gate.py drop, and run batch_gate.py list at the start of the night. When land stops because a commit is refused for the unit's own content (the pre-commit hook) or because another commit came in between, the units landed so far stand: run batch_gate.py abandon, send that unit back to its author, and gate the rest again; for a cause outside the unit, remove it and run batch_gate.py land again. A batch gate that fails lands nothing: a unit the failure names unambiguously goes back to its author, with the other units of the batch named, and the rest are gated again as a batch; a failure only in a whole-suite test outside every unit's targeted tests is first rerun alone on the batch tree; otherwise gate them one at a time in that order (orchestration.md section 3, \"Gating reviewed units in batches\"). Never park a unit on a tool defect: when a lint, comparison or other gate tool fails for a reason shown not to be the unit's (the same failure on the unmodified tree or on the before state compared with itself; never a build failure or a failing test), record it in bugs.md with the evidence first, say so in the commit message and the night's report, and commit the unit; park only when the failure may be the unit's, the evidence is missing, or the question is a behavior change for users (docs/swift-migration/workflow.md section 2). Read the migration's rules for their evident purpose and stated reason, not literally (the owner, 2026-12-12; docs/swift-migration/README.md section 7, \"Rules are read for their purpose\"): where a literal reading defeats a rule's purpose or leads somewhere no one intended, act on the sensible reading and record it in decisions.md instead of parking a unit or queueing a question, and leave a question for the owner only when the sensible reading is genuinely uncertain or its consequence is hard to undo. Light and full code commits pass the plain whole suite through tools/swift_migration/whole_suite.sh before they are committed (docs/swift-migration/README.md section 5, step 3); the trivial path runs none, and whole suites serialize through the whole-suite lock. Every build and test run in this clone and its lanes, by authors, reviewers and you, runs in the build queue, tools/swift_migration/build_queue.py, one at a time (the owner, 2026-12-10): the gate's build, targeted tests and whole suite each take it, one command at a time; the starting database refresh and the baseline do not. Run each as two foreground commands: tools/swift_migration/build_queue.py start -- COMMAND, which returns at once with a job id, then tools/swift_migration/build_queue.py wait JOB with a Bash timeout of 600000 ms, which returns the command's own exit status with the end of its log, or exits 86 saying the job is still running after 540 seconds, when you run the same wait again; never end a turn to wait for a notification. whole_suite.sh, sanitizer_tests.sh, fast_tests.sh, coverage_tests.sh and runtime_snapshot.sh take the queue themselves. Tell every author to run only a plain build (tools/build.sh) and the unit's plain tests (tools/run_tests.expect <tests>, never -nullability or another sanitizer), plus the mutation runs and snapshots its path calls for, each with build_queue.py start and build_queue.py wait in the foreground, never ending its turn to wait for a notification, and after a small edit rerunning only what the edit touches (orchestration.md sections 3 and 4). No unit runs a sanitizer, neither a suite nor its own targeted tests (the one exception: when a bug author reports that only a sanitizer can detect the fault its test guards, you run that test alone, once, in that one mode, with the fix undone and then with it, through the build queue, as README.md section 5, \"Fixing a bug in the app\", says; never a suite), and no unit runs the x86_64 build or the lints: the gate is the build, the unit's targeted tests and, off the trivial path, the plain whole suite (README.md section 5), and the rest are the closing checks (docs/swift-migration/lifecycle.md section 5), which this session does not run (the owner, 2026-12-13). After this session ends, the supervisor runs tools/swift_migration/closing_checks.py unattended in this clone: one at a time in this order, the combined run (tools/swift_migration/sanitizer_tests.sh combined --parallel: the test plan's address sanitizer plus the nullability and integer checks in one build and one run, with three verdicts; it is also the plain whole suite once more), the thread run (sanitizer_tests.sh thread, serial), the x86_64 build, then tools/swift_migration/codedb/refresh.sh and, when it succeeded, the lints. It skips any check already passed on the same code, covers every commit still owed, records each result in the ledger (tools/swift_migration/closing_ledger.py) and writes tmp/closing-checks/latest-result.txt. It runs only on a clean tree, so leave nothing staged or changed when you stop. Never run a closing check yourself tonight. The closing checks give the only sanitizer verdicts. At the start, before any unit or fix, run python3 -B tools/swift_migration/closing_ledger.py status (exit 0 every closing check passed for HEAD's code, 1 a check failed, 3 checks are owed, 2 an error) and read tmp/closing-checks/latest-result.txt (the last run's summary, then, after the line JSON:, its details). Passed: move each unit and fix that claims.md marks landed, closing checks pending, and whose commits the status no longer lists as owed, out of that state, citing the result file. Failed or stalled: that comes first, in parallel with work that does not touch the same code, as docs/swift-migration/lifecycle.md section 5, \"A failure\", says: attribute it from the reports, frames and failing tests in the result file, with a targeted run of the suspected units' tests in the same mode (sanitizer_tests.sh combined TEST ... or thread TEST ..., through the build queue) when the file does not settle it, then fix it by a new commit of the unit through a new author, a new reviewer and the gate, or revert the unit's commits with git revert; if that cannot be done before the clean stop, the unit stays landed, closing checks pending, with the failed check named in claims.md and the night's report; a report that no unit's tests reproduce leaves the units it may concern landed, closing checks pending, said in the night's report and owner-queue.md, and nothing is added to a baseline. Owed or not run: nothing to do; the run after this session covers it. Units and fixes landed tonight are landed, closing checks pending in claims.md. The night's report says that the closing checks run after this session, and that their result will be in tmp/closing-checks/latest-result.txt in this clone and in $RUN_DIR/closing_checks.log. Start no unit or fix that cannot be committed by the clean stop ($CLEAN_STOP). VM2 may be reached only through tools/vm/qa.sh --host vm2, which uses VM2's own key, and only on genuine concern that the tests do not cover a change the user can see (orchestration.md section 3, step 8); never reach any other host. Never read, print, copy or move ~/.ssh/iterm2_vm2_qa and never pass it to a command yourself: only qa.sh and tools/run_tests_vm.sh use it; if qa.sh cannot reach VM2, record that in the night's report instead of looking for another route. osascript stays denied tonight, so a unit named in iTerm2.sdef stays landed, closing checks pending with the note \"AppleScript comparison owed\" (docs/swift-migration/lifecycle.md section 3) for a day session. Agents that build or test work in build lanes from tools/swift_migration/lane_clone.py (orchestration.md section 3); this clone's lanes are in $LANES, outside the clone, where this session may edit. Never wait on a background job without a bound. Run whole suites one at a time and only through the migration's scripts (tools/swift_migration/whole_suite.sh for the plain whole suite, fast_tests.sh, sanitizer_tests.sh, coverage_tests.sh). All of them take the machine-wide whole-suite lock and exit 124 when their stall watchdog stops a run; fast_tests.sh, sanitizer_tests.sh and coverage_tests.sh also give every test XCTest's time allowance, and a test over it fails the run (exit 65); whole_suite.sh cannot pass the allowance, and its watchdog is run_tests.expect's own (300 seconds with no output; it writes tmp/test-stall-<time>.txt). Never run sanitizer_tests.sh thread with --parallel. Start each of these scripts, like every build and test run, with build_queue.py start and wait for it with build_queue.py wait JOB (exit 86: still running), and after each return compare the time with the clean stop below before waiting again. Only the two jobs that run outside the build queue, the starting baseline (whole_suite.sh --no-build-queue) and the starting database refresh, are started in the background directly: such a script prints its pid first, and you wait for it only with \`python3 tools/swift_migration/suite_guard.py wait --pid PID --seconds 540\` (exit 0: it ended; 3: still running) with a Bash timeout of 600000 ms. Do not end your turn to wait for a background job's notification, since an idle session gets no turn until something arrives. Check every running author and reviewer at least once an hour for actual progress, not merely for a message (the owner, 2026-12-11): files changing in its lane, its processes and its build queue job; nudge one that shows none with SendMessage, telling it to continue in the foreground and to reply with its state in one line, and replace one that has neither replied nor shown progress at the first check 15 minutes or more after the nudge (15 to 30 minutes tonight) with a fresh agent of the same role in its lane, after stopping its build queue jobs and the agent with TaskStop (orchestration.md section 3, \"Checking on running agents\"). CronCreate and ScheduleWakeup are denied tonight, so check whenever any foreground wait returns and an hour has passed since the last check, and before ending a turn while an author or reviewer runs, make sure one monitor of yours is armed: load the Monitor tool with ToolSearch (select:Monitor), then arm it with timeout_ms 1800000 on tail -f /dev/null only when none armed by you is still running (keep the task id it returns until its expiry notice arrives; TaskStop with that id cancels it). Its expiry is meant to give you a turn, in which you check if an hour has passed and arm a new one if agents still run. That has not yet been seen in a night session: if no expiry turn comes, check at the turns that agents' hand-backs and the clean stop give you, and the night's report says whether expiry turns arrived. At $CLEAN_STOP the line \"$NUDGE_TEXT\" is typed into this session; when you see it, do what it says. You must have stopped cleanly, following \"Stopping cleanly\" in docs/swift-migration/workflow.md section 4, by $CLEAN_STOP local time: start nothing new after that, let running subagents finish, commit what passed the loop and the gate, save other work as a patch recorded in claims.md, restore the tree, and write the night's report to $REPORT. When the night's work is done, at the clean stop or earlier (the night's report written, the lanes released), your last action is to run $SCRIPT_DIR/nightly_done.sh: it tells the supervisor that the work is done, and the supervisor then ends this session at once (an idle session otherwise sits at its prompt until the hard limit). Type nothing after it. At $HARD the hard limit kills the session and everything it started, finished or not. This run's logs are in $RUN_DIR."
 fi
 printf '%s' "$PROMPT" > "$RUN_DIR/prompt.txt"
 
@@ -1535,12 +1594,169 @@ where_things_are() {
   log "terminal output (raw): $RUN_DIR/pane.log"
   log "transcript: $TRANSCRIPT"
   log "the night's report, when written: $REPORT"
+  log "the closing checks after the session: log $CLOSING_LOG, result $CLOSING_RESULT; to stop them while they run: launchctl kill SIGTERM gui/$(id -u)/com.googlecode.iterm2.swift-migration-nightly"
   [ -z "${NIGHTLY_LAUNCHD_LOG:-}" ] || log "launchd log: $NIGHTLY_LAUNCHD_LOG"
   local s c
   s=$(shell_quote "$SOURCE"); c=$(shell_quote "$CLONE")
   log "in the morning (does nothing unless your checkout has $BRANCH checked out): [ \"\$(git -C $s symbolic-ref -q --short HEAD)\" = $BRANCH ] && git -C $s fetch $c $BRANCH && git -C $s merge --ff-only FETCH_HEAD"
   log "  if that fast-forward refuses (your $BRANCH has commits the clone does not), run this after the fetch; it replays your own commits on top of the night's work and drops those already in it as equivalent patches, an earlier night's commits you took included:"
   log "  [ \"\$(git -C $s symbolic-ref -q --short HEAD)\" = $BRANCH ] && git -C $s rebase FETCH_HEAD"
+}
+
+# The closing checks' command, in CLOSING_COMMAND: the clone's runner on the
+# clone, with the arguments given, without the credentials the session does
+# not get either, and with the session's git and gh guards (no keychain
+# credentials, every push rewritten to a transport that does not exist, the
+# ssh wrapper that refuses a push, an empty gh configuration), since the
+# checks run code the night committed. None of them touches what the
+# runner's git commands do: they only read the repository.
+closing_command() {
+  CLOSING_COMMAND=(env -u ANTHROPIC_API_KEY -u SSH_AUTH_SOCK
+                   -u GH_TOKEN -u GITHUB_TOKEN -u GH_ENTERPRISE_TOKEN
+                   "${GIT_GUARDS[@]}" "GIT_SSH_COMMAND=$SSH_WRAPPER" "GH_CONFIG_DIR=$GH_EMPTY"
+                   "$PYTHON" -B "$CLOSING_TOOL" --root "$CLONE" "$@")
+}
+
+# Sends SIGTERM to the closing checks' runner, by its own pid and never to
+# its process group: the group also holds build_queue.py start while it
+# starts a job, and a TERM that ended it there would leave a job the runner
+# never learned the id of, so could not stop. The runner stops its job
+# itself. Until the runner's pid is known the stop stays pending, and the
+# wait in run_closing_checks tries again each second.
+signal_runner() {
+  local pid
+  pid=$(tr -cd '0-9' < "$CLOSING_PIDFILE" 2>/dev/null)
+  [ -n "$pid" ] || return
+  log "closing checks: passing SIGTERM to the runner, pid $pid (not its process group)"
+  kill -TERM "$pid" 2>/dev/null
+  CLOSING_STOP_PENDING=0
+}
+
+# A fingerprint of the result file, or "none", to tell a result this run
+# wrote from an older one.
+closing_result_mark() {
+  if [ -f "$CLOSING_RESULT" ]; then cksum < "$CLOSING_RESULT"; else echo none; fi
+}
+
+# 12. The closing checks (docs/swift-migration/lifecycle.md section 5), once
+# the session has ended and step 11 has looked at what it left. They run
+# only on a clone fit to test: a session that did work, no signal to stop,
+# the layout check of step 11 passed (the runner's own git commands do not
+# neutralize the clone's configuration, so a configuration the night wrote
+# must not run), no git operation in progress, HEAD on the branch, and no
+# change to a tracked file (a unit or a batch left staged shows here). The
+# runner refuses untracked files where the build compiles every file itself.
+# They run in the foreground of this script, so the lock stays held and the
+# Mac stays awake until they end, and under deadline_run.py, 15 minutes past
+# their own deadline, so that a runner that does not stop cannot hold the
+# lock into the next night (at that bound deadline_run.py signals the
+# runner's whole process group, a last resort for a runner that did not
+# stop at its own deadline). A signal to this script is passed to the
+# runner's pid alone (signal_runner); the runner stops its build queue job
+# and writes its result. The runner's pid is written by a /bin/sh that
+# execs it, so it is the pid deadline_run.py started. Whatever they find, the exit status stays
+# the session's: their verdict is in the result file and the ledger, which
+# the next session reads.
+run_closing_checks() {
+  local later seconds rc problem dirty until mark line
+  later="to run them later, once the clone is clean: cd $(shell_quote "$CLONE") && python3 -B tools/swift_migration/closing_checks.py --deadline HH:MM (or leave them to the next night's run, which covers every commit owed)"
+  case "$RC" in
+    121|122|127)
+      log "closing checks: not run: the session did not start working (status $RC), so nothing landed tonight; the next night's run covers what is owed"
+      return ;;
+  esac
+  if [ "$GOT_SIGNAL" = 1 ]; then
+    log "closing checks: not run: this script was stopped by a signal; $later"
+    return
+  fi
+  if [ ! -f "$CLOSING_TOOL" ]; then
+    log "closing checks: not run: $CLOSING_TOOL does not exist"
+    return
+  fi
+  if [ "$AFTER_CHECK_RC" != 0 ]; then
+    log "closing checks: not run: the clone's layout or configuration changed during the night (above), and the runner's git commands would run what the night configured; fix the clone by hand first"
+    return
+  fi
+  problem=$(preflight_problem)
+  if [ -n "$problem" ]; then
+    log "closing checks: not run: $problem; $later"
+    return
+  fi
+  dirty=$(gc status --porcelain --untracked-files=no 2>&1 | head -5 | tr '\n' ' ')
+  if [ -n "$dirty" ]; then
+    log "closing checks: not run: the clone's tree is not clean (a unit or a batch left staged, or changed files: $dirty); $later"
+    return
+  fi
+  until=$(date -r "$CLOSING_DEADLINE_EPOCH" '+%Y-%m-%d %H:%M:%S %Z')
+  seconds=$((CLOSING_DEADLINE_EPOCH - $(date +%s)))
+  if [ "$seconds" -lt 60 ]; then
+    log "closing checks: not run: their deadline, $until, has passed; $later"
+    return
+  fi
+  closing_command --deadline "$seconds"
+  mark=$(closing_result_mark)
+  log "closing checks: starting $CLOSING_TOOL in $CLONE until $until (${seconds}s), one check at a time through the clone's build queue; log $CLOSING_LOG; result $CLOSING_RESULT"
+  log "closing checks: to stop them: launchctl kill SIGTERM gui/$(id -u)/com.googlecode.iterm2.swift-migration-nightly (or kill -TERM $$); they stop within about 150 seconds and write their result"
+  rm -f "$RUN_DIR/closing_checks.pid"
+  CLOSING_PIDFILE="$RUN_DIR/closing_checks.pid"
+  "$PYTHON" -B "$SCRIPT_DIR/deadline_run.py" --seconds "$((seconds + 900))" \
+      --grace 300 --term-grace 60 --sweep-grace 10 --night-id "$NIGHT_ID-closing" -- \
+      /bin/sh -c 'echo $$ > "$0" && exec "$@"' "$CLOSING_PIDFILE" \
+      "${CLOSING_COMMAND[@]}" < /dev/null > "$CLOSING_LOG" 2>&1 &
+  CHILD_PID=$!
+  # A signal that arrived after the check at the top of this function and
+  # before the runner started found nothing to stop; it is passed on now.
+  [ "$GOT_SIGNAL" = 1 ] && CLOSING_STOP_PENDING=1
+  # A trapped signal ends a wait early; wait again until deadline_run.py
+  # has ended, retrying a stop that is pending until the runner's pid is
+  # known.
+  while :; do
+    while [ "$CLOSING_STOP_PENDING" = 1 ] && kill -0 "$CHILD_PID" 2>/dev/null; do
+      signal_runner
+      [ "$CLOSING_STOP_PENDING" = 1 ] && sleep 1
+    done
+    wait "$CHILD_PID"
+    rc=$?
+    if ! kill -0 "$CHILD_PID" 2>/dev/null; then
+      wait "$CHILD_PID" 2>/dev/null
+      local again=$?
+      [ "$again" = 127 ] || rc=$again
+      break
+    fi
+  done
+  CHILD_PID=
+  CLOSING_PIDFILE=
+  case "$rc" in
+    0) log "closing checks: passed (every check passed, or was on record as passed for this code)" ;;
+    1) log "closing checks: FAILED (a check failed, stalled twice or ended in error); the next session handles it first" ;;
+    3) log "closing checks: OWED: a check did not run or ended in error (see the result); the next run covers it" ;;
+    2) log "closing checks: REFUSED or a usage error (exit 2); see $CLOSING_LOG" ;;
+    75) log "closing checks: not run: another closing_checks.py run holds the clone" ;;
+    124) log "closing checks: STOPPED at the outer bound, 15 minutes past their deadline, by deadline_run.py" ;;
+    *)
+      if [ "$GOT_SIGNAL" = 1 ]; then
+        log "closing checks: stopped by a signal (exit $rc); $later"
+      else
+        log "closing checks: ended with exit status $rc; see $CLOSING_LOG"
+      fi ;;
+  esac
+  if [ "$rc" = 2 ] || [ "$rc" = 75 ]; then
+    tail -n 5 "$CLOSING_LOG" 2>/dev/null | grep -v 'API_KEY' | while IFS= read -r line; do
+      log "closing checks: $line"
+    done
+  fi
+  if [ "$(closing_result_mark)" = "$mark" ]; then
+    log "closing checks: no new result file (see $CLOSING_LOG)"
+    return
+  fi
+  log "closing checks: result file $CLOSING_RESULT, one line per check:"
+  while IFS= read -r line; do
+    [ "$line" = 'JSON:' ] && break
+    case "$line" in
+      *API_KEY*) ;;
+      '  '[!\ ]*|Closing*|Started*) log "closing checks: result: $line" ;;
+    esac
+  done < "$CLOSING_RESULT"
 }
 
 if [ "$DRY_RUN" = 1 ]; then
@@ -1556,6 +1772,16 @@ if [ "$DRY_RUN" = 1 ]; then
   cat "$RUN_DIR/session.sh"
   log "dry run: the command would be (the environment is in the env arguments; the rest is inherited, PATH=$PATH):"
   echo "$PRINTED"
+  if [ -f "$CLOSING_TOOL" ]; then
+    log "dry run: after the session, the closing checks would run in $CLONE until $(date -r "$CLOSING_DEADLINE_EPOCH" '+%Y-%m-%d %H:%M:%S %Z'); the runner's own dry run says what it would run and skip now:"
+    closing_command --dry-run
+    DRY_OUT=$(cd "$CLONE" && "${CLOSING_COMMAND[@]}" 2>&1)
+    DRY_RC=$?
+    while IFS= read -r line; do log "closing checks (dry run): $line"; done <<< "$DRY_OUT"
+    [ "$DRY_RC" = 0 ] || log "closing checks (dry run): the runner's dry run exited $DRY_RC"
+  else
+    log "dry run: after the session the closing checks would not run: $CLOSING_TOOL does not exist"
+  fi
   where_things_are
   exit 0
 fi
@@ -1598,7 +1824,8 @@ else
   report_owner_change "$OWNER_BEFORE" "$OWNER_AFTER"
 fi
 CHECK_OUT=$("${CLONE_TOOL[@]}" check "${CLONE_ARGS[@]}" 2>&1)
-if [ $? != 0 ]; then
+AFTER_CHECK_RC=$?
+if [ "$AFTER_CHECK_RC" != 0 ]; then
   log "THE CLONE'S LAYOUT OR CONFIGURATION WAS CHANGED DURING THE NIGHT; the next night refuses until it is fixed by hand:"
   while IFS= read -r line; do log "  $line"; done <<< "$CHECK_OUT"
 fi
@@ -1612,6 +1839,7 @@ END_BRANCH=$(gc symbolic-ref -q --short HEAD || echo 'DETACHED HEAD')
 if [ "$END_BRANCH" != "$START_BRANCH" ]; then
   log "WARNING: HEAD IS NO LONGER ON $START_BRANCH (now: $END_BRANCH); look before doing anything else"
 fi
+run_closing_checks
 where_things_are
 case "$RC" in
   0) log "session finished"; exit 0 ;;

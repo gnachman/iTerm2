@@ -52,7 +52,9 @@ Rules for the loop:
   [lifecycle.md §1](lifecycle.md), step 6: find a behavioral difference,
   with an input that shows it.
 - **Findings are labeled.** *Blocking*: a behavior difference, a procedure
-  not followed, a missing or inadequate test, a claim without its required
+  not followed, a missing or inadequate test, a test a fix or improve
+  commit adds that was not seen failing for its own reason, a claim
+  without its required
   evidence, a lint or snapshot that should have failed. *Non-blocking*:
   style, naming within the rules, optional improvements. Non-blocking
   findings are fixed if cheap and otherwise dropped; they never keep the loop
@@ -73,6 +75,22 @@ Rules for the loop:
   "Considered and rejected" stating the claim and the evidence, so that the
   next fresh reviewer sees it as a fact about the unit. A later reviewer may
   still raise it again with new evidence.
+- **Every test a fix or improve commit adds is seen failing,** for its
+  own reason: by the unfixed code, or, for a guard test the unfixed code
+  cannot make fail, by a named mutation of the code it guards. A test
+  that was not is shown failing, changed or removed before the change
+  lands (the owner, 2026-12-13: “Since you're using test-driven
+  development, you should always have a failing test that is fixed by
+  the change.”; the orchestrator reads this as covering commits that
+  change behavior, while a port's characterization tests keep the rules
+  [lifecycle.md](lifecycle.md) gives them: section 1 for the full path,
+  section 3 for the trivial and light paths). When only a sanitizer can
+  detect the fault a test guards (a nil crossing a nonnull parameter, a
+  data race), the author asks the orchestrator for a targeted run of
+  that test in that sanitizer mode with the fix undone and then with it
+  (the one exception to the gate's no-sanitizer rule, README.md §5),
+  and the test's
+  comment says that only that check detects the fault.
 - **A test written for a finding stays.** It is part of the unit's tests from
   then on.
 - **The author is the same subagent across rounds** where that is possible,
@@ -196,7 +214,7 @@ by seven. If the reset time changes, the table follows it.
   its commits and saves the others as "Stopping cleanly" says. It does not
   park that unit because of the cap; if the documents require parking it
   for another reason, it takes the next eligible unit the same way, unless
-  the closing-checks start time has passed. Once a unit has landed, the
+  that unit could no longer be committed by the clean stop. Once a unit has landed, the
   cap stops the night as on any other night. If usage at the start is at
   or over the cap, the prompt tells the orchestrator to do exactly one
   unit (resume the unparked claimed unit, else take the next eligible
@@ -211,36 +229,47 @@ by seven. If the reset time changes, the table follows it.
 - Work also stops when the owner starts using the checkout in the morning,
   whatever the budget says.
 
-**Closing checks before the stop.** The whole suites (the combined run,
+**Closing checks after the session.** The whole suites (the combined run,
 which is also the plain whole suite again after those in the gates of light
-and full commits, and the thread run), the `x86_64` build and the
-lints run once at the end of the session over everything that landed ([lifecycle.md §5](lifecycle.md)); the durations are there. They give the session's only
-sanitizer verdicts, since no unit runs a sanitizer (the owner,
-2026-12-10). The nightly prompt names the time they must start, 120
-minutes before the clean stop (`nightly_start.sh`, `CLOSING_RESERVE`;
-75 until 2026-12-10, decisions.md); no
-unit starts that cannot be committed by then. A unit committed before the
-closing checks pass is *landed, closing checks pending*.
+and full commits, and the thread run), the `x86_64` build, the database
+refresh and the lints run once over everything that landed
+([lifecycle.md §5](lifecycle.md)); the durations are there. They give the
+only sanitizer verdicts, since no unit runs a sanitizer (the owner,
+2026-12-10). Since 2026-12-13 the night session runs none of them: after
+it ends, `nightly_start.sh` runs `tools/swift_migration/closing_checks.py`
+in the clone, unattended, until `NIGHTLY_CLOSING_DEADLINE` (default 11:00),
+skipping every check the ledger shows already passed on the same code (the
+owner, 2026-12-13: “Do all six.”). Until then the prompt named a time 120
+minutes before the clean stop by which the session had to start them; now
+no unit starts that cannot be committed by the clean stop. A unit
+committed before the closing checks pass is *landed, closing checks
+pending*; the next session reads the result and the ledger first
+([lifecycle.md §5](lifecycle.md), “At the start of every session”).
 
 **Stopping cleanly.** When the cap is reached, or at the night's clean
 stop time, the orchestrator:
 
 1. Starts nothing new and lets running subagents finish. A background
    job that has not finished (a suite run, a build) is stopped or
-   abandoned, and the report says which, and which closing checks did
-   not run.
+   abandoned, and the report says which.
 2. Commits anything that has completed the loop and passed the gate
    (through `batch_gate.py land`; a batch whose landing stopped part way
    is ended with `batch_gate.py abandon`).
 3. Saves any other uncommitted work as a patch and records it in
    `claims.md`, with the round the loop had reached.
 4. Returns the working tree to the last commit, so that in the morning the
-   tree is clean and builds. The records under `tmp/units/` and
+   tree is clean and builds, and nothing is left staged: the closing
+   checks after a night session run only on a clean tree. The records under `tmp/units/` and
    `tmp/batch/` are left as they are: the next `batch_gate.py` command
    marks each unit the return took out as absent, and a resumed unit is
    collected and recorded again ([orchestration.md §3](orchestration.md),
    "Records never go stale").
-5. Writes the night's report.
+5. Brings the files in `bugs/` up to date ([README.md §7](README.md),
+   “Bugs in the app”: each file whose source changed is read against the
+   code again), then writes the night's report, which says that the
+   closing checks run
+   after the session and that their result will be in
+   `tmp/closing-checks/latest-result.txt` in the clone.
 6. In a nightly session, releases its lanes and, as its last action, runs
    `tools/swift_migration/nightly_done.sh`, also when the work is done
    before the clean stop. It writes `session.done` in the run directory,
@@ -366,15 +395,25 @@ nights have run, treat the mechanism as unproven.
   lost (observed with AskUserQuestion), so the session runs without
   AskUserQuestion; any other dialog open at the clean stop would still
   take it. For the scheduled
-  midnight start the eight-hour limit comes first: closing checks by
-  05:15, clean stop 07:15, hard limit 08:00. The 09:00 limit applies only
-  to a later start (then 06:15, 08:15 and 09:00). Both limits moved two
-  hours later on 2026-12-09 (the owner: “Hard limit should be 2 hours
-  later”; decisions.md); the closing checks moved 45 minutes earlier on
-  2026-12-10 (decisions.md). After the session the script compares the refs of the
-  owner's repositories with a record taken before it and lists any that
-  moved in the morning log; this is a report, not a stop, since his other
-  agents and worktrees share the repository. The headers of the three scripts say what each checks, how
+  midnight start the eight-hour limit comes first: clean stop 07:15, hard
+  limit 08:00. The 09:00 limit applies only to a later start (then 08:15
+  and 09:00). Both limits moved two hours later on 2026-12-09 (the owner:
+  “Hard limit should be 2 hours later”; decisions.md). After the session
+  the script compares the refs of the owner's repositories with a record
+  taken before it and lists any that moved in the morning log; this is a
+  report, not a stop, since his other agents and worktrees share the
+  repository. Then it runs the closing checks in the clone, still holding
+  its lock, until `NIGHTLY_CLOSING_DEADLINE` (default 11:00): about two
+  hours when nothing is skipped, so on a night that used its time they
+  end around 10:00. They do not run when the session never started
+  working, when the clone's layout check fails, or when the tree is not
+  clean; the log says why and how to run them later. The morning log
+  names the result file and gives one line per check; the night's exit
+  status stays the session's whatever they find. To stop them, the owner
+  runs the same command that stops a night in progress, `launchctl kill
+  SIGTERM gui/$(id -u)/com.googlecode.iterm2.swift-migration-nightly`:
+  the runner stops its build queue job and writes its result within
+  about 150 seconds. The headers of the three scripts say what each checks, how
   the session's permissions are restricted, and what a misbehaving session
   could still do. Nothing is installed.
 - *Build lanes.* The nightly orchestrator uses build lanes as the daytime
@@ -481,8 +520,10 @@ usage cannot spend the week's quota.
   a batch gate that failed, what failed and how it was resolved; each
   agent nudged or replaced for showing no progress, and whether the
   Monitor tool's expiry notices gave the session turns; for each change the user can see, whether it was checked
-  by hand on VM2 and why or why not; each closing check with its result, duration and run
-  directory, and the units still *landed, closing checks pending*; new entries in `owner-queue.md`, `bugs.md` and
+  by hand on VM2 and why or why not; what the closing checks' last result
+  and the ledger said at the start and what was done about it, that
+  tonight's checks run after the session and where their result will be,
+  and the units still *landed, closing checks pending*; new entries in `owner-queue.md`, `bugs.md` and
   `traps.md`; the files added to or deleted from `bugs/`, and the bugs fixed; the usage at the start and end; and why the run stopped. It is
   written to `tmp/` and is not committed, since everything in it that
   matters is also in the repository.

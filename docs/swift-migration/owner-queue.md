@@ -244,7 +244,13 @@ Things only the owner can do, noted on 2026-11-20 at his request.
      ordinary session launches. Answered 2026-12-06: the session doing
      the Settings rework was asked to redact that one line; the rest wait
      for the rework. That rework has landed and you ended the reservation
-     on 2026-12-12, so they no longer wait.
+     on 2026-12-12. The remaining sites were redacted on the night of
+     2026-12-13 (“Keep commands, names and file contents out of the
+     retrospective log in Settings”). The two settings controls that
+     still log the expression they are bound to stay as they are, by your
+     answer of 2026-12-13: “Not all settings are confidential. Use
+     judgment when it comes to deciding what can be logged.” Recorded in
+     decisions.md and README.md §7. Nothing is left to decide.
   8. **The 1Password `op signin` error output (the orchestrator's
      decision, which you may override).** What `op signin` writes to its
      standard error is redacted in the always-on log, although errors
@@ -260,9 +266,8 @@ Things only the owner can do, noted on 2026-11-20 at his request.
   its current behavior until you say otherwise. Also on 2026-12-06 you
   allowed `.claude/agents/migration-reviewer.md` to carry the two rules
   for which bugs to report.
-- **Meanwhile:** the Settings sites of item 7 wait for the rework;
-  the redaction of item 8 stays; the bug of item 9 is taken by a night in
-  the folder's order.
+- **Meanwhile:** the redaction of item 8 stays; the bug of item 9 is
+  taken by a night in the folder's order.
 
 ### Q35. Kitty graphics after the rework to match kitty 0.51.1, and three other items (2026-12-02)
 

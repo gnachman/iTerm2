@@ -163,9 +163,10 @@ the dated record with reasons; this section states the rules that follow.
 - Bugs found while building tools or porting are recorded and not fixed in
   the work that found them, unless one blocks a port (changed 2026-11-21):
   a bug in the app in its own file in `bugs/`, anything else in `bugs.md`
-  (section 7). The bugs in `bugs/` are then fixed one at a time by the
-  procedure in section 5: by the scheduled night session before any unit,
-  and by day when the owner says so (the owner, 2026-11-27).
+  (section 7). The bugs in `bugs/` are then fixed by the procedure in
+  section 5, several at once when their fixes will not touch the same
+  code: by the scheduled night session before any unit, and by day when
+  the owner says so (the owner, 2026-11-27 and 2026-12-13).
 - Large files are ported a few methods at a time, not in one commit
   ([lifecycle.md §2](lifecycle.md)).
 - Hot paths are left until last. They need individual attention and must not
@@ -243,9 +244,9 @@ the dated record with reasons; this section states the rules that follow.
 - A `switch` over an enum in Objective-C has no `default:`. Every case is
   listed so that the compiler warns when a value is added. `-Wswitch-default`
   is not used.
-- The app is built for Intel as well as Apple silicon once per session,
-  among the closing checks ([lifecycle.md §5](lifecycle.md); changed
-  2026-11-24 from the close of each unit).
+- The app is built for Intel as well as Apple silicon once over each
+  session's commits, among the closing checks ([lifecycle.md §5](lifecycle.md);
+  changed 2026-11-24 from the close of each unit).
 - Release builds keep Swift's safety checks ([performance.md §1](performance.md)).
 
 **Size**
@@ -339,7 +340,7 @@ where gate step 3 says), and can be reverted alone; a commit landed from
 a batch was gated as part of its batch's final tree, not alone
 ([orchestration.md §3](orchestration.md), “Gating reviewed units in
 batches”). A unit is done only
-when a session's closing checks have passed over it
+when the closing checks have passed over it, as their ledger shows
 ([lifecycle.md §5](lifecycle.md)); until then it is landed, closing checks
 pending.**
 
@@ -389,7 +390,13 @@ another (the owner, 2026-12-11; [orchestration.md §3](orchestration.md),
    closing checks' combined run over all the session's units, and a
    unit's tests are run in that mode only to attribute a report that run
    found outside the baseline ([lifecycle.md §5](lifecycle.md); the
-   owner, 2026-12-10, decisions.md). The gate's build, targeted tests and
+   owner, 2026-12-10, decisions.md). The one exception is a test a fix
+   or improve commit adds whose fault only a sanitizer can detect: the
+   orchestrator runs that test alone, once, in the one sanitizer mode
+   that detects its fault, to see it fail with the fix undone and pass
+   with it, as its failing evidence, never a suite (below, “Fixing a bug
+   in the app”, Steps 1 and 3; decisions.md, 2026-12-13). The gate's
+   build, targeted tests and
    whole suite each run in the build queue, as authors' builds do
    ([orchestration.md §3](orchestration.md), "Heavy jobs and the
    machine").
@@ -399,7 +406,8 @@ another (the owner, 2026-12-11; [orchestration.md §3](orchestration.md),
    change is made with `tools/swift_migration/pbxproj_swap.py`
    ([lifecycle.md §3](lifecycle.md)), never `tools/add_file_to_xcodeproj.rb`.
 
-No unit runs a sanitizer (a suite or its own tests), the `x86_64` build
+No unit runs a sanitizer (a suite or its own tests; step 4 gives the one
+exception, for a test a fix or improve commit adds), the `x86_64` build
 or the lints, and authors run only a plain build and the unit's plain
 tests ([orchestration.md §4](orchestration.md)). They,
 with the plain whole suite once more over everything, are the closing
@@ -416,7 +424,12 @@ hazards differ between the Intel and Apple silicon slices
 Intel-only error through. Rosetta is not available on the build machine,
 so nothing runs for `x86_64`: build with `ARCHS=x86_64
 ONLY_ACTIVE_ARCH=NO` into a separate directory and read the ported
-classes' type encodings with `otool -ov`.
+classes' type encodings with `otool -ov`. The build starts from nothing
+each time (its products and intermediates in a directory removed first),
+because `xcodebuild` prints a warning only for a file it compiles. The
+encodings are read for a person: `closing_checks.py` keeps the `otool -ov`
+blocks of the classes the port commits it covered name in its result
+file, and nothing compares them automatically.
 
 **Where commits go.**
 
@@ -450,9 +463,24 @@ nontrivial findings, go to step 1”; and “Normally bug fixing should be
 part of the nightly job. Do bugs first, then ports.” Around his five
 steps, the migration's existing rules add only this:
 
-- **Order.** The files of `bugs/` in file-name order, which is by
-  severity number and then name, one bug at a time. The scheduled night
-  session fixes the bugs in `bugs/` first, in that order, and ports units
+- **Order and parallel fixes.** Bugs are chosen from the files of
+  `bugs/` in file-name order, which is by severity number and then name,
+  and fixed in parallel (the owner, 2026-12-13: “You should definitely
+  fix bugs in parallel. Try to pick bugs that will not touch the same
+  code.”): as many authors at once as units may have (the
+  orchestrator's reading: at night up to three, by day one), each in its
+  own lane, on bugs whose fixes will not touch the same code. A bug
+  whose fix would touch code that a fix in flight touches waits until
+  that fix lands, and the next bug in order is taken meanwhile. Fixes
+  that share only `docs/notes-3.7.txt` may be authored in parallel but
+  are collected one after another, because `lane_clone.py collect
+  --to-index` refuses a fix whose change to that file conflicts with
+  another staged fix's. Each fix is still its own commit with its own
+  review and gate, and reviewed fixes
+  waiting together are gated as one batch, as units are
+  ([orchestration.md §3](orchestration.md), “Gating reviewed units in
+  batches”). The scheduled night
+  session fixes the bugs in `bugs/` first and ports units
   only after them, unless `bugs/` is empty or every remaining bug is
   waiting on the owner ([orchestration.md §2](orchestration.md)). By day
   a session does what the owner asks and fixes bugs when he says so (the
@@ -480,8 +508,19 @@ steps, the migration's existing rules add only this:
   code.”; [reserved.md](reserved.md) says which code belongs to which).
 - **Steps 1 and 3.** The test is written first and seen failing, for the
   bug's own reason, against the unfixed code, then seen passing after the
-  fix, unchanged. It follows the project's rules for tests: deterministic,
-  nothing that depends on timing or on the machine. When the bug exists
+  fix, unchanged. This holds for every test the fix adds, guard tests
+  included: one the unfixed code cannot make fail is seen failing under a
+  named mutation of the code it guards, or is changed or removed (the
+  owner, 2026-12-13: “you should always have a failing test that is fixed
+  by the change.”). When only a sanitizer can detect the fault a test
+  guards (a nil crossing a nonnull parameter, a data race), the author
+  asks the orchestrator for one targeted run of that test in that
+  sanitizer mode with the fix undone and then with it, which at night
+  the orchestrator grants itself, through the build queue (the one
+  exception in step 4 of the gate above), and the test's comment says
+  that only that check detects the fault. It follows the project's
+  rules for tests: deterministic, nothing that depends on timing or on
+  the machine. When the bug exists
   only on an architecture the session cannot run (x86_64, since Rosetta
   is not available), the owner accepted, for the fn key bug on
   2026-11-27 (“Accept the compiled code”), the compiled code of the
@@ -491,8 +530,9 @@ steps, the migration's existing rules add only this:
   first.
 - **Step 4.** The reviewer is a fresh `migration-reviewer`, never the
   author, given the bug's file, the test, the diff and the logs of the
-  failing and then passing runs. It checks that the test fails for the
-  right reason, that the fix is correct and complete for every input the
+  failing and then passing runs. It checks that every test the fix adds
+  was seen failing for its own reason (a test that was not is a blocking
+  finding), that the fix is correct and complete for every input the
   bug's file describes and for neighbours of the same shape in the same
   function, and that nothing else changed. A neighbour counts only if a
   user could plausibly reach it with the advanced settings at their
@@ -503,8 +543,8 @@ steps, the migration's existing rules add only this:
   The round cap and parking of [workflow.md §2](workflow.md) apply.
 - **The gate** is the one every commit that changes app code has (above):
   the build with no new warning, the bug's tests, and the plain whole
-  suite. The sanitizer suites and the Intel build stay with the session's
-  closing checks.
+  suite. The sanitizer suites and the Intel build stay with the closing
+  checks.
 - **A fix that changes behavior someone may rely on** (a default, an
   escape sequence's documented behavior, a saved format) is put to the
   owner first through [owner-queue.md](owner-queue.md) and not landed on
@@ -587,9 +627,11 @@ No agent remembers what another did. The repository is the memory.
   any that have arrived to ports as described in
   [lifecycle.md §1](lifecycle.md), step 7.
 - Check beta assertion failures from those builds the same way.
-- The closing checks, at the end of every session ([lifecycle.md §5](lifecycle.md)),
+- The closing checks, run by `closing_checks.py` after every night
+  session and when a day session asks for them ([lifecycle.md §5](lifecycle.md)),
   which include the full suite under the thread sanitizer
-  ([concurrency.md §10](concurrency.md)).
+  ([concurrency.md §10](concurrency.md)); their results are kept in the
+  ledger, `closing_ledger.py`, outside every checkout.
 
 **Stored in `docs/swift-migration/`, because it cannot be derived:**
 
@@ -664,6 +706,26 @@ always up to date.” The rule:
   arrow key offer turns on the arrow keys setting, so a bug behind that
   setting counts. A port still carries such code over faithfully; only
   the hunt for its bugs is skipped.
+- **What the retrospective log may hold.** `RLog` writes to an always-on
+  log that users send to the developer, so private text in it is a bug.
+  Private: file contents, commands, URLs, credentials, terminal text,
+  hosts, profile names and dictionaries and other text the user typed
+  (decisions.md, 2026-12-05, 2026-12-09 and 2026-12-13). Not private:
+  file and folder paths, the
+  user's own user name and trigger regular expressions (the owner,
+  2026-12-09); an error's full text, even when it names a file or URL
+  (the owner, 2026-12-05: “Keep full error text”); the descriptions of
+  the objects listed in decisions.md on 2026-12-05; workgroup and role
+  names. Beyond those lists,
+  privacy is judged by what the logged text is, not by where the code
+  lives: a setting's value is not private merely because it is a
+  setting, while a setting that holds a command or other user text is
+  (the owner, 2026-12-13: “Not all settings are confidential. Use
+  judgment when it comes to deciding what can be logged.”). A call site
+  that the source scan in `ModernTests/RetrospectiveLogPrivacyTests.swift`
+  flags but that logs text judged not private carries a
+  `// Not private:` comment just above it giving the reason, and the
+  scan skips it.
 - **The file.** Named `<severity>-<short-kebab-description>.md`, the
   severity being `1-crash`, `2-wrong-behavior` or `3-latent`, so that the
   folder sorts by severity; the names are the index, and the folder has no
@@ -688,8 +750,10 @@ always up to date.” The rule:
   session's document commit, as soon as a fix is seen upstream; a
   `bugs.md` entry that pointed to it then says, in one line, that the bug
   was fixed.
-- **Kept current.** At the session's closing checks
-  ([lifecycle.md §5](lifecycle.md)) the orchestrator takes every file in
+- **Kept current.** At the session's end, before its report, since this
+  depends on the source and not on the closing checks' verdicts (which
+  arrive after a night session; [lifecycle.md §5](lifecycle.md)), the
+  orchestrator takes every file in
   `bugs/` whose named source file changed since the file's “Checked
   against the tree” date (`git log --since=<date> -- <source file>`),
   reads the code again, and updates the file (its location, its

@@ -48,6 +48,7 @@ Standing rules, each with its reason:
 - Run each mutation in its own session with a timeout and kill its whole process group with SIGKILL when it expires, because a hung mutant otherwise runs forever.
 - Never wait with `until ! pgrep -f NAME` loops and never use `pkill -f` patterns, because they can match another agent's process or your own shell.
 - Do not hand back while a build, test or other background job you started is running, and say in your report that none is left, because the lane is reset after you finish.
+- A test that a fix or improve commit adds and that was not seen failing for its own reason, by the fix or by a named mutation of the code it guards, is a blocking finding whose remedy is to show it failing, change it or remove it, because a test never seen failing proves nothing and the owner wants “a failing test that is fixed by the change” (2026-12-13).
 - A test you write to demonstrate a finding goes under `tmp/` and is shown failing, because a demonstration never seen failing proves nothing.
 - Never wait for the owner or ask a question that blocks; note it in your report, because the run is unattended.
 - Report what you did not check or could not verify as plainly as what you did, because the orchestrator decides on the strength of your report.

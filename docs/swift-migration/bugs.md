@@ -2441,3 +2441,57 @@ Fixed on 2026-12-09 (same unit): test code. A paused executor with no permits st
 - **Meanwhile:** run the check in the main checkout with the change
   applied, or treat a lane's result for a header change as no evidence.
 - **Found:** by the reviewer of the `iTermServiceProvider` port, 2026-12-12.
+
+## The thread sanitizer's runtime deadlocked a test host in the closing checks, noted 2026-12-13
+
+- **Where:** `sanitizer_tests.sh thread`, a whole-suite run on 8ac84fba8.
+- **What:** after about 20 minutes the stall watchdog stopped the run
+  (exit 124). In the one test host, the main thread was in
+  `MultiTabSelectionActionsTests.testARestoredArrangementOpensTheSelectedTabsInOrderWithTheActiveTabOnShow`,
+  inside `-[PseudoTerminal(TouchBar) functionKeysTouchBarItem]` making
+  an `NSScrollView`, and was blocked in `__tsan::SlotLock` under the
+  runtime's `os_unfair_lock_unlock` wrapper. At least five other
+  threads (dispatch queue callbacks and the dispatch manager) were
+  blocked in the same `__tsan::SlotLock`, entered from
+  `__tsan::Acquire`, `__tsan::Release` and `__tsan::TraceSwitchPartImpl`.
+  No app code holds that lock; it is the runtime's own. The same suite
+  under the thread sanitizer passed on fa2c9d5c0 at 01:45 the same
+  night, and none of the night's four fixes is on any stack.
+- **Evidence:** `<lanes>/lane-7/tmp/sanitizers/runs/thread-20261213-041240/stall/`
+  (sample-28263.txt, in-progress.txt).
+- **Meanwhile:** a stall in the runtime is rerun once; a second stall
+  in the same place would be a reason to skip that class under the
+  thread sanitizer and ask the owner.
+- **Found:** by the orchestrator, in the closing checks of 2026-12-13.
+
+## `batch_gate.py passed --lane` takes a path and crashes on a lane number, noted 2026-12-13
+
+- **Where:** `tools/swift_migration/batch_gate.py`, `passed`.
+- **What:** `passed --lane 7` ends in a FileNotFoundError traceback. The
+  option wants the lane's path
+  (`<lanes>/lane-7`), which is not what `lane_clone.py`'s commands take.
+- **Meanwhile:** pass the full lane path.
+- **Found:** by the orchestrator, 2026-12-13.
+
+## `swift_ast_lints.py REV` is incomplete for a port file changed by a later commit, noted 2026-12-13
+
+- **Where:** `tools/swift_migration/swift_ast_lints.py`, commit mode.
+- **What:** the AST is compiled from the working tree, so a port commit
+  whose Swift file a later `improve` commit changed reports “its content
+  in commit ... differs from the working tree” and INCOMPLETE. Four of
+  the six ports of 2026-12-12 did so in the closing lints.
+- **Meanwhile:** lint those files as they are now with `--paths`, which
+  covers the later commits too (clean for all four on 2026-12-13).
+- **Found:** by the orchestrator, in the closing checks of 2026-12-13.
+
+## `swift_lints.py REV` reports old lines of a test file a fix commit touched, noted 2026-12-13
+
+- **Where:** `tools/swift_migration/swift_lints.py`, commit mode.
+- **What:** on the `fix` commit 8ac84fba8, the lint linted the whole of
+  `ModernTests/RetrospectiveLogPrivacyTests.swift` as a migration file
+  and gave 23 findings (unmarked unsafe pointers, `memmem`, force
+  unwraps), all on lines from earlier commits (45d3036150, 5a8bb341ff,
+  8ad56fb32c) that the fix did not touch. A test file is not ported code.
+- **Meanwhile:** the closing lints run over port commits only; a fix
+  commit's findings on lines it did not change are not the fix's.
+- **Found:** by the orchestrator, in the closing checks of 2026-12-13.

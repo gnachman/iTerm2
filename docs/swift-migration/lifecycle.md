@@ -258,9 +258,9 @@ confirmed by the owner on 2026-11-24 (“keep them as is”).
 path ([phase0.md §12](phase0.md)); UNIT is a class, or `Class(Category)`
 for a category file. It needs only the repository and a current code
 database (`tools/swift_migration/codedb/refresh.sh --status` says
-whether it is current), or one behind only by ports that leave the unit
-alone, which `qualify_unit.py --db-base COMMIT UNIT` checks (any exit
-other than 0, 1 or 15 is no answer; decisions.md, 2026-12-09); for when units are qualified and briefed, follow
+whether it is current), or one behind only by commits that leave the
+unit alone, which `qualify_unit.py --db-base COMMIT UNIT` checks (any
+exit other than 0, 1 or 15 is no answer; decisions.md, 2026-12-09); for when units are qualified and briefed, follow
 orchestration.md §1, step 4: `refresh.sh --status` first. An author never
 refreshes the database; before it runs `qualify_unit.py` or a database
 query, it runs `refresh.sh --root <the checkout holding the database>
@@ -437,9 +437,9 @@ is called (learned 2026-11-27 from `bugs/`'s AppleScript dictionary bug).
 5. **The gate** per unit: the build and the unit's targeted tests
    ([README.md §5](README.md)). No whole suite (the owner, 2026-11-24,
    brought it back for light and full only), sanitizer run, `x86_64`
-   build or lint per unit: those are the session's closing checks (§5).
+   build or lint per unit: those are the closing checks (§5).
 6. **Commit**, then the unit is *landed, closing checks pending* until the
-   session's closing checks pass.
+   closing checks pass over it.
 
 Several trivial units may be done in one session, each its own commit
 with its own review, under one set of closing checks
@@ -501,8 +501,8 @@ qualified on a stale database can cost a session.
   there; that is the safe direction, and the commit message says so. A
   nonnull claim the header did not make needs the full path's `annotate`
   evidence ([nullability.md §6](nullability.md); pilot 2).
-- No sanitizer suite, `x86_64` build or lint per unit: the session's
-  closing checks (§5) cover them.
+- No sanitizer suite, `x86_64` build or lint per unit: the closing checks
+  (§5) cover them.
 - Mutation to prove each test can fail covers the behaviors the dossier
   lists, by script, not exhaustively.
 
@@ -542,19 +542,38 @@ first ten lines. `tools/swift_migration/dossier_cap.py DOSSIER --path
 light|full [--implementation FILE...]` checks it, in the gate of every
 commit that adds or changes a dossier ([README.md §5](README.md)).
 
-## 5. Closing checks, once per session
+## 5. Closing checks, after the session
 
-The heavy checks run once at the end of a session, over everything that
-landed in it, on every path. The owner decided on 2026-11-24 that the
-sanitizer suites, the `x86_64` build and the lints run once per session
-over everything that landed, and that light and full units' commits also
-pass the plain whole suite ([README.md §5](README.md), step 3; “Bring it
-back for light and full”); it runs here once more over everything,
-covering the trivial units. The orchestrator runs them in the full-suite lane on `HEAD`, in this order, one at a time, each
-in the build queue and under the whole-suite lock with its stall
-watchdog, each started with `build_queue.py start` and waited on only
-with `build_queue.py wait` in the foreground ([orchestration.md §3](orchestration.md),
-"Heavy jobs and the machine"). Measured durations are in brackets.
+The heavy checks run once over everything that landed, on every path. The
+owner decided on 2026-11-24 that the sanitizer suites, the `x86_64` build
+and the lints run once per session over everything that landed, and that
+light and full units' commits also pass the plain whole suite
+([README.md §5](README.md), step 3; “Bring it back for light and full”);
+the combined run below is the plain whole suite once more over
+everything, covering the trivial units.
+
+They are run by `tools/swift_migration/closing_checks.py`, unattended
+and with no agent (its header is the manual), never by a session step by
+step: by the night's supervisor, `nightly_start.sh`, after the night
+session has ended, and by a day session that wants verdicts sooner, as
+its one heavy job (the owner, 2026-12-13, approving the proposal to move
+the closing checks out of the night session: “Do all six.”). The runner
+runs the checks below in this order, each through its checkout's build
+queue, skips any check that the ledger,
+`tools/swift_migration/closing_ledger.py`, shows already passed on the
+same code (its header defines “the same code”: documents such as
+`claims.md` do not count), records every result in the ledger, and
+writes `tmp/closing-checks/latest-result.txt` in the checkout it ran in:
+a summary, then, after a line `JSON:`, the details, with the reports
+outside a baseline and their frames, the failing tests, the build's
+warnings or the end of a lint's output. It refuses a checkout with a
+changed tracked file, and stops a check at its deadline or on a signal
+and says so in the result. The four tree-wide checks (the combined run,
+the thread run, the `x86_64` build and the database refresh) are never
+recorded by hand, since a run outside the runner proves nothing about the
+whole tree; `closing_checks.py --only CHECK` runs one again. The only
+record a person makes by hand is a waived lint (below). Measured durations are in
+brackets.
 
 Until 2026-11-26 the plain whole suite, the nullability suite and the
 integer suite were three runs, each from its own build. The owner asked
@@ -574,21 +593,21 @@ run, and said “Yes, please do”.
    failing on a nullability report outside the nullability baseline
    ([nullability.md §7](nullability.md); owner-queue.md Q26); and integer,
    collected and informational ([integer-findings.md](integer-findings.md)).
-   The script's header gives the exit statuses. These are the session's
-   only nullability and integer verdicts, since no unit runs a sanitizer
-   (the owner, 2026-12-10). When the nullability verdict names a report
-   outside the baseline, it is attributed to a unit by a targeted run in
-   the same mode, `sanitizer_tests.sh combined TEST ...`, of the tests of
-   each of the session's units whose files appear in the report's stack
-   or whose tests it names, one unit at a time; the targeted run reuses
-   the build the combined run just made, where a single sanitizer's build
-   would be out of date. An integer report that matters is attributed the
-   same way. It is then fixed or reverted as “A failure” below says. When
+   The script's header gives the exit statuses. These are the only
+   nullability and integer verdicts, since no unit runs a sanitizer (the
+   owner, 2026-12-10). When the nullability verdict names a report
+   outside the baseline, the session that reads the result attributes it
+   to a unit from the report's stack and the tests it names, against the
+   files of the commits the run covered, and when that does not settle
+   it, by a targeted run in the same mode, `sanitizer_tests.sh combined
+   TEST ...`, of the tests of each suspected unit, one unit at a time,
+   through the build queue. An integer report that matters is attributed
+   the same way. It is then fixed or reverted as “A failure” below says. When
    no unit's tests reproduce it (a report from the host's launch or from
    another thread names no test, [nullability.md §7](nullability.md)),
-   the session's units stay *landed, closing checks pending*, the report
-   and [owner-queue.md](owner-queue.md) say so with the report, and
-   nothing is added to a baseline. A test that fails in it is
+   the units it may concern stay *landed, closing checks pending*, the
+   session's report and [owner-queue.md](owner-queue.md) say so with the
+   report, and nothing is added to a baseline. A test that fails in it is
    run again alone in the plain suite (`tools/run_tests.expect CLASS`) and
    under each single sanitizer (`sanitizer_tests.sh nullability CLASS`,
    `integer CLASS`), since instrumentation changes code generation (on
@@ -600,19 +619,27 @@ run, and said “Yes, please do”.
    integer reports at 13 locations].
 2. `sanitizer_tests.sh thread`, serially, never `--parallel`
    ([thread-baseline.md](thread-baseline.md)) [17 min on 2026-11-24, plus
-   its build]. A report outside the thread baseline is attributed as in
-   item 1, with `sanitizer_tests.sh thread TEST ...`, which reuses the
-   thread build just made, and the same rule holds when nothing
-   reproduces it.
-3. The `x86_64` build, with no warnings ([README.md §5](README.md)) [1 to
-   8 min].
+   its build; 41 to 44 min on 2026-12-13]. A report outside the thread
+   baseline is attributed as in item 1, with `sanitizer_tests.sh thread
+   TEST ...`, and the same rule holds when nothing reproduces it. The
+   runner runs a stalled combined or thread run once more before it
+   records a failure.
+3. The `x86_64` build, with no warnings ([README.md §5](README.md)),
+   from nothing each time (its products and intermediates in a directory
+   the runner removes first), because `xcodebuild` prints a warning only
+   for a file it compiles [1 to 8 min].
 4. The code database and the lints: `tools/swift_migration/codedb/refresh.sh`
    (the capture, `codedb.py update --accept-removals` and
    `qualify_unit.py --classify` into `tmp/classify.txt` and
    `tmp/classify.json`, where the next session takes its first units
    from; orchestration.md §1, step 4), then, only if its exit status is
-   0, the lints of [phase0.md §6](phase0.md), "Where they run", over the
-   session's port commits [about 10 min]. Its exit status is read before
+   0, the lints of [phase0.md §6](phase0.md), "Where they run" [about 10
+   min]. Every `kind=port` commit on `HEAD`'s line authored on or after
+   2026-12-13, and not reverted, needs its own passing or waived
+   `swift_lints` and `swift_ast_lints` result; the runner finds those
+   commits itself (`closing_ledger.py`'s header, “Which commits owe
+   lints”), and pushing forgives nothing: a failed lint stays failed and
+   one that never ran stays owed, wherever the commit now is. Its exit status is read before
    anything else runs, because a failed or interrupted database refresh leaves the
    database behind: a nonzero status is a failed check, with the step and
    its log named in the verdict line (status 3, a file the build or the
@@ -620,51 +647,91 @@ run, and said “Yes, please do”.
    run again once nothing else changes such a file). No such file changes
    while it runs.
 
-After the four checks, the orchestrator brings the files in `bugs/` up
-to date as [README.md §7](README.md), “Bugs in the app”, says (each file
-whose named source changed since its “Checked against the tree” date is
-read against the code again, then updated or deleted).
+The files in `bugs/` are brought up to date by the session itself, at its
+end, before its report, since that depends on the source and not on the
+closing checks' verdicts, as [README.md §7](README.md), “Bugs in the app”, says
+(each file whose named source changed since its “Checked against the
+tree” date is read against the code again, then updated or deleted).
 
-In all, about 80 to 90 minutes before any fix: on the night of
-2026-12-09, under load, the combined run took 19, the thread run 34, the
-`x86_64` build 2 and the database refresh 22, 77 in all before the lints.
-The nightly script keeps 120 minutes for them (`nightly_start.sh`,
-`CLOSING_RESERVE`; 75 until 2026-12-10, decisions.md): the checks, the
-lints, one sanitizer run to attribute a report, and the time to read the
-results and write the report.
+In all, about two hours when nothing is skipped and nothing stalls, and
+less when the ledger lets checks be skipped (a night whose only commits
+since the last pass are documents skips all four tree-wide checks): on
+the night of 2026-12-13 the combined run took 25 to 33 minutes, the
+thread run 41 to 44, the `x86_64` build 6 to 7 and the database refresh
+33. The night's supervisor runs them after the session and stops them at
+`NIGHTLY_CLOSING_DEADLINE` (default 11:00), so they no longer take the
+night's working hours: until 2026-12-13 the session kept 120 minutes
+before its clean stop for them, and that night they took nearly three
+hours of it. Their result, `tmp/closing-checks/latest-result.txt` in the
+nightly clone, and the supervisor's log say how they went.
 
-A fix commit after a failed check re-runs that check and every check after
-it in this order. If the closing checks' start time has already passed when
-a session starts (a short night), the session runs only the pending
-closing checks and ports nothing. A unit named in the sdef also owes its
-Apple event comparison (§3), which only a day session can run.
+**At the start of every session**, night or day, the orchestrator runs
+`closing_ledger.py status` (exit 0 every check passed for `HEAD`'s code,
+1 a check failed, 3 checks are owed, 2 an error) and reads the newest
+`tmp/closing-checks/latest-result.txt` (in the nightly clone at night; a
+day session reads the clone's too). Passed: the pending states it covers
+are cleared in `claims.md`. Failed or stalled: it is handled first, as
+“A failure” below says, in parallel with other work that does not touch
+the same code. Owed or not run: nothing is done at the start; the next
+run of the runner covers every commit owed, so no session runs a check
+that is on record for the same code, and no session starts by running
+checks. A day session that wants the verdicts sooner runs
+`closing_checks.py` itself, as its one heavy job.
 
 **A failure** is attributed to a unit by its files: the failing test's
 subject, the warning's or the finding's file, against the files of the
-session's commits (`git log --grep 'Swift-Port:'`). It is fixed by a new
-commit of that unit through the loop and the gate, or the unit's commits
-are undone with `git revert`; never a reset or a rewrite of history. A
-sanitizer report attributed to a unit is such a failure, fixed by a new
-author and a fresh reviewer. A failure that cannot be fixed or reverted
-and checked again before the clean stop leaves the unit *landed, closing
-checks pending*, with the failed check named in `claims.md` and the
-report, and the next session fixes or reverts it before it starts any
-unit. A failure that the session's baseline run also showed (orchestration.md §1,
-step 4) is not the session's: it goes to `bugs.md`.
+commits the run covered (`git log --grep 'Swift-Port:'`). It is fixed by a
+new commit of that unit through the loop and the gate, or the unit's
+commits are undone with `git revert`; never a reset or a rewrite of
+history. A sanitizer report attributed to a unit is such a failure, fixed
+by a new author and a fresh reviewer. The fix or revert is the first work
+of the session that reads the failure, in parallel with other work that
+does not touch the same code, and the next run of the runner checks it.
+One that cannot be fixed or reverted before the clean stop leaves the
+unit *landed, closing checks pending*, with the failed check named in
+`claims.md` and the report. A failure that the baseline run also showed
+(orchestration.md §1, step 4) is not the session's: it goes to `bugs.md`.
+A stall that recurs on its rerun and names no unit (such as the thread
+sanitizer's own deadlock of 2026-12-13, bugs.md) is recorded in `bugs.md`,
+and the next run of the runner runs the check again.
 
-**Until they pass, the units are pending.** Between a port's commit and the
+**Until they pass, the units are pending.** Between a commit and the
 closing checks the tree is gated only by the build, the unit's targeted
-tests and, off the trivial path, the whole suite. A unit committed in the
-session is *landed, closing checks pending* in `claims.md` and in the report until the checks pass over it. A session
-does not end, and the owner is not told a unit is done, before the closing
-checks ran. A session that cannot run them all (the clean stop, usage)
-leaves its units pending, says which checks did not run, and the next
-session runs the closing checks before it starts any unit. A day session
-that lands a unit runs at least the combined run over its units before it
-ends, unless the owner says otherwise, so that the day's nullability
-and integer verdicts are known the same day; a check it could not run is
-named in its report, and its units stay pending.
+tests and, off the trivial path, the whole suite. A unit or fix committed
+in a session is *landed, closing checks pending* in `claims.md` and in the
+session's report until the checks have passed over it (the owner,
+2026-12-13, approving the proposal that units stay marked pending until
+then). Whether they passed is read from the ledger, not judged by hand:
+`closing_ledger.py status` names the checks that passed for `HEAD`'s code
+and the commits still owed, and the session that reads a passing result,
+or a status that owes none of the unit's commits, clears the unit's state
+in `claims.md`, citing the result file. `claims.md` also keeps what is not
+mechanical, such as “AppleScript comparison owed”. The owner is not told
+that a unit is done before the checks passed over it, and may review
+commits whose sanitizer verdict arrives later in the morning. A lint
+finding judged not the commit's (a tool defect, shown as
+[workflow.md §2](workflow.md) says) is recorded in `bugs.md` with the
+evidence and in the ledger as waived, `closing_ledger.py record --check
+swift_lints` (or `swift_ast_lints`) `--verdict waived --rev COMMIT --log
+LOG --note '<why, naming the bugs.md entry>'`, the one record of a lint
+the ledger takes by hand, so that the commit is clear and later commits
+are not held owed behind it; the session's report says so. A day
+session that lands a unit runs at least the
+combined run over its units (`closing_checks.py --only combined`, in a
+clean checkout or the full-suite lane) before it ends, unless the owner
+says otherwise, so that the day's nullability and integer verdicts are
+known the same day; a check it could not run is named in its report, and
+its units stay pending. A day session runs it as a background job, never in a foreground call,
+which the Bash tool ends after ten minutes: `nohup python3 -B
+tools/swift_migration/closing_checks.py --root <checkout> [--only CHECK]
+--deadline HH:MM > tmp/closing-checks-day.log 2>&1 & echo $!` prints its
+pid, and `python3 tools/swift_migration/suite_guard.py wait --pid PID
+--seconds 540`, with a Bash timeout of 600000 ms, is run again while it
+exits 3 (still running); when it exits 0, the result is in
+`tmp/closing-checks/latest-result.txt`.
 
-**The report** records each check with its result, duration and run
-directory, the units it covered, each failure with its fix or revert, and
-any check that did not run.
+**The report** of the session that reads a result records each check
+with its result, duration and run directory as the result file gives
+them, the units it covered, each failure with its fix or revert, and any
+check that did not run. The night's own report says that the checks run
+after it and where the result will be.
