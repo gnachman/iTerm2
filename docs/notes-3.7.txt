@@ -521,6 +521,10 @@ Bug Fixes:
 - If two hotkey windows were opened only by
   double-tapping different modifiers, opening one
   didn’t hide the other. Fixed.
+- If two hotkey windows shared one hotkey but
+  had different other hotkeys, moving from one
+  to the other after that hotkey opened both
+  hid the first. Fixed.
 - Settings didn’t warn you when the hotkey you
   chose for a hotkey window was already an
   additional hotkey of another profile. Fixed.

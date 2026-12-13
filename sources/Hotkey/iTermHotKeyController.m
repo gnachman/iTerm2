@@ -341,14 +341,19 @@ NSString *const TERMINAL_ARRANGEMENT_PROFILE_GUID = @"Hotkey Profile GUID";
     iTermProfileHotKey *referenceHotKey = [self profileHotKeyForWindowController:windowController];
     NSArray<iTermHotKeyDescriptor *> *referenceHotKeyDescriptors = referenceHotKey.hotKeyDescriptors;
     iTermHotKeyDescriptor *referenceModifierActivationDescriptor = referenceHotKey.modifierActivationDescriptor;
-    // A hotkey that is opened only by double-tapping a modifier has an empty list of key
-    // combinations. Two empty lists are equal, but such hotkeys do not share a key combination.
-    const BOOL referenceHasKeyCombination = referenceHotKeyDescriptors.count > 0;
     return [self.profileHotKeys mapWithBlock:^id(iTermProfileHotKey *profileHotKey) {
+        // Pressing a key combination opens every hotkey window that has it, so two hotkeys that
+        // have any key combination in common are siblings, whatever their other ones are. A hotkey
+        // that is opened only by double-tapping a modifier has no key combination, so it shares
+        // none.
+        NSArray<iTermHotKeyDescriptor *> *descriptors = profileHotKey.hotKeyDescriptors;
+        const BOOL sharesKeyCombination = [referenceHotKeyDescriptors anyWithBlock:^BOOL(iTermHotKeyDescriptor *descriptor) {
+            return [descriptors containsObject:descriptor];
+        }];
         // A window is always in its own result, even if its hotkey has since been cleared, because
         // PseudoTerminal hides a window that loses the keyboard by hiding everything in this list.
         if (profileHotKey == referenceHotKey ||
-            (referenceHasKeyCombination && [profileHotKey.hotKeyDescriptors isEqual:referenceHotKeyDescriptors]) ||
+            sharesKeyCombination ||
             [profileHotKey.modifierActivationDescriptor isEqual:referenceModifierActivationDescriptor]) {
             NSWindowController *windowController = profileHotKey.windowController.weaklyReferencedObject;
             if (windowController) {

@@ -180,6 +180,34 @@
     XCTAssertEqualObjects([self siblingsOf:option], all);
 }
 
+// One profile has the hotkey F1 and the additional hotkey F5, and another has F2 and F5. Pressing F5
+// opens both windows, so they are siblings although their other hotkeys differ. A third window whose
+// only hotkey is F3 shares nothing with them.
+- (void)testOneSharedKeyAmongSeveralMakesSiblings {
+    HotKeySiblingTestHotKey *f1AndF5 = [self addHotKeyWithKeyCodes:@[ @(kVK_F1), @(kVK_F5) ] doubleTap:nil];
+    HotKeySiblingTestHotKey *f2AndF5 = [self addHotKeyWithKeyCodes:@[ @(kVK_F2), @(kVK_F5) ] doubleTap:nil];
+    HotKeySiblingTestHotKey *f3 = [self addHotKeyWithKeyCodes:@[ @(kVK_F3) ] doubleTap:nil];
+    NSArray *sharingF5 = @[ f1AndF5.standIn, f2AndF5.standIn ];
+
+    XCTAssertEqualObjects([self siblingsOf:f1AndF5], sharingF5);
+    XCTAssertEqualObjects([self siblingsOf:f2AndF5], sharingF5);
+    XCTAssertEqualObjects([self siblingsOf:f3], @[ f3.standIn ]);
+
+    f2AndF5.isBeingBorn = YES;
+    XCTAssertEqualObjects([self siblingsOf:f1AndF5], sharingF5);
+    XCTAssertEqualObjects([self siblingsOf:f2AndF5], sharingF5);
+}
+
+// The order in which a profile lists its hotkeys does not matter.
+- (void)testSameKeysInOppositeOrderMakeSiblings {
+    HotKeySiblingTestHotKey *f1ThenF5 = [self addHotKeyWithKeyCodes:@[ @(kVK_F1), @(kVK_F5) ] doubleTap:nil];
+    HotKeySiblingTestHotKey *f5ThenF1 = [self addHotKeyWithKeyCodes:@[ @(kVK_F5), @(kVK_F1) ] doubleTap:nil];
+    NSArray *both = @[ f1ThenF5.standIn, f5ThenF1.standIn ];
+
+    XCTAssertEqualObjects([self siblingsOf:f1ThenF5], both);
+    XCTAssertEqualObjects([self siblingsOf:f5ThenF1], both);
+}
+
 #pragma mark Windows without a hotkey
 
 - (void)testWindowWithoutAHotKeyHasNoSiblings {
