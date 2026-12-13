@@ -13,9 +13,11 @@
 #include <Availability.h>
 #include <Carbon/Carbon.h>
 #include <fcntl.h>
+#include <limits.h>
 #include <mach/mach.h>
 #include <stdarg.h>
 #include <stdlib.h>
+#include <sys/resource.h>
 #include <sys/types.h>
 #include <sys/un.h>
 #include <unistd.h>
@@ -80,6 +82,12 @@ typedef struct {
 
 static iTermMultiServerChild *children;
 static int numberOfChildren;
+
+// The limit this process started with, which its children should get. It's valid only if
+// raisedNofileLimit is set.
+static struct rlimit gOriginalNofileLimit;
+static int raisedNofileLimit;
+
 static void CheckIfBootstrapPortIsDead(void);
 static void CleanUp(void);
 
@@ -186,6 +194,56 @@ static void RemoveChild(int i) {
     numberOfChildren -= 1;
 }
 
+#pragma mark - File Descriptor Limit
+
+// This process has a file descriptor for each child, so the default limit of 256 isn't enough. Failing to
+// raise it isn't an error.
+static void RaiseFileDescriptorLimit(void) {
+    struct rlimit limit;
+    if (getrlimit(RLIMIT_NOFILE, &limit) == -1) {
+        FDLog(LOG_ERR, "getrlimit(RLIMIT_NOFILE) failed: %s", strerror(errno));
+        return;
+    }
+    // setrlimit(2) says to use min(OPEN_MAX, rlim_max) for this limit. That's plenty, and it keeps the loop in
+    // RestoreFileDescriptorLimitInChild() short. The smaller values are for a system that won't allow it.
+    const rlim_t candidates[] = { OPEN_MAX, 4096, 1024 };
+    for (size_t i = 0; i < sizeof(candidates) / sizeof(*candidates); i++) {
+        struct rlimit desired = limit;
+        desired.rlim_cur = candidates[i] < limit.rlim_max ? candidates[i] : limit.rlim_max;
+        if (desired.rlim_cur <= limit.rlim_cur) {
+            // It's already at least this high.
+            return;
+        }
+        if (setrlimit(RLIMIT_NOFILE, &desired) == 0) {
+            gOriginalNofileLimit = limit;
+            raisedNofileLimit = 1;
+            FDLog(LOG_DEBUG, "Raised RLIMIT_NOFILE from %llu to %llu",
+                  (unsigned long long)limit.rlim_cur, (unsigned long long)desired.rlim_cur);
+            return;
+        }
+        FDLog(LOG_ERR, "setrlimit(RLIMIT_NOFILE, %llu) failed: %s",
+              (unsigned long long)desired.rlim_cur, strerror(errno));
+    }
+}
+
+// Gives a child the limit it would have had if this process hadn't raised its own.
+// IMPORTANT: This runs between fork and exec. Careful what you do.
+static void RestoreFileDescriptorLimitInChild(int numFileDescriptorsToPreserve, int closeFileDescriptors) {
+    if (!raisedNofileLimit) {
+        return;
+    }
+    if (closeFileDescriptors) {
+        // The child has a copy of every file descriptor this process has, including the ttys of other
+        // children. iTermExec closes file descriptors only up to the limit, so close them before lowering
+        // it. This process raised its limit to at most OPEN_MAX, so there aren't many to try.
+        const int dtableSize = getdtablesize();
+        for (int i = numFileDescriptorsToPreserve; i < dtableSize; i++) {
+            close(i);
+        }
+    }
+    setrlimit(RLIMIT_NOFILE, &gOriginalNofileLimit);
+}
+
 #pragma mark - Launch
 
 static int LaunchLegacy(const iTermMultiServerRequestLaunch *launch,
@@ -202,6 +260,7 @@ static int LaunchLegacy(const iTermMultiServerRequestLaunch *launch,
     forkState->pid = forkpty(&fd, ttyStatePtr->tty, &ttyStatePtr->term, &ttyStatePtr->win);
     if (forkState->pid == (pid_t)0) {
         // Child
+        RestoreFileDescriptorLimitInChild(forkState->numFileDescriptorsToPreserve, 1);
         iTermExec(launch->path,
                   launch->argv,
                   1,  /* close file descriptors */
@@ -235,6 +294,8 @@ static int LaunchModern(const iTermMultiServerRequestLaunch *launch,
     forkState->pid = forkpty(&fd, ttyStatePtr->tty, &ttyStatePtr->term, &ttyStatePtr->win);
     if (forkState->pid == (pid_t)0) {
         // Child
+        // posix_spawn closes the other file descriptors.
+        RestoreFileDescriptorLimitInChild(forkState->numFileDescriptorsToPreserve, 0);
         int fds[] = { 0, 1, 2 };
         iTermSpawn(launch->path,
                    launch->argv,
@@ -424,7 +485,6 @@ static int ReportChild(int fd, const iTermMultiServerChild *child, int isLast) {
                                                                                    &theError);
     if (bytes < 0) {
         FDLog(LOG_ERR, "SendMsg failed with %s", strerror(theError));
-        assert(theError != EAGAIN);
     } else {
         FDLog(LOG_DEBUG, "Reported child successfully");
     }
@@ -434,13 +494,23 @@ static int ReportChild(int fd, const iTermMultiServerChild *child, int isLast) {
 
 #pragma mark - Termination Handling
 
-static pid_t WaitPidNoHang(pid_t pid, int *statusOut) {
-    FDLog(LOG_DEBUG, "Wait on pid %d", pid);
+static pid_t WaitForAnyChildNoHang(int *statusOut) {
     pid_t result;
     do {
-        result = waitpid(pid, statusOut, WNOHANG);
+        result = waitpid(-1, statusOut, WNOHANG);
     } while (result < 0 && errno == EINTR);
     return result;
+}
+
+// A child that has been waited on stays in the list until the client asks about it. By then its pid could
+// belong to another child, so ignore those.
+static int GetIndexOfUnterminatedChildByPID(pid_t pid) {
+    for (int i = 0; i < numberOfChildren; i++) {
+        if (!children[i].terminated && children[i].pid == pid) {
+            return i;
+        }
+    }
+    return -1;
 }
 
 static int WaitForAllProcesses(int connectionFd) {
@@ -455,30 +525,35 @@ static int WaitForAllProcesses(int connectionFd) {
     if (rc < 0 && errno != EAGAIN) {
         FDLog(LOG_ERR, "Read of gPipe[0] failed with %s", strerror(errno));
     }
-    FDLog(LOG_DEBUG, "Done emptying pipe. Wait on non-terminated children.");
-    for (int i = 0; i < numberOfChildren; i++) {
-        if (children[i].terminated) {
+    FDLog(LOG_DEBUG, "Done emptying pipe. Wait on terminated children.");
+    int result = 0;
+    int status = 0;
+    pid_t pid;
+    while ((pid = WaitForAnyChildNoHang(&status)) > 0) {
+        FDLog(LOG_DEBUG, "Child with pid %d exited with status %d (exited=%d, exit status=%d, signaled=%d, signal=%d, stopped=%d, coredump=%d, stop signal=%d)",
+              (int)pid, status,
+              WIFEXITED(status), WEXITSTATUS(status),
+              WIFSIGNALED(status), WTERMSIG(status),
+              WIFSTOPPED(status), WCOREDUMP(status), WSTOPSIG(status));
+        const int i = GetIndexOfUnterminatedChildByPID(pid);
+        if (i < 0) {
+            FDLog(LOG_ERR, "Waited on unknown child with pid %d", (int)pid);
             continue;
         }
-        const pid_t pid = WaitPidNoHang(children[i].pid, &children[i].status);
-        if (pid > 0) {
-            const int status = children[i].status;
-            FDLog(LOG_DEBUG, "Child with pid %d exited with status %d (exited=%d, exit status=%d, signaled=%d, signal=%d, stopped=%d, coredump=%d, stop signal=%d)",
-                  (int)pid, status,
-                  WIFEXITED(status), WEXITSTATUS(status),
-                  WIFSIGNALED(status), WTERMSIG(status),
-                  WIFSTOPPED(status), WCOREDUMP(status), WSTOPSIG(status));
-            children[i].terminated = 1;
-            if (!children[i].willTerminate &&
-                connectionFd >= 0 &&
-                ReportTermination(connectionFd, children[i].pid)) {
-                FDLog(LOG_DEBUG, "ReportTermination returned an error");
-                return -1;
-            }
+        children[i].status = status;
+        children[i].terminated = 1;
+        if (!children[i].willTerminate &&
+            connectionFd >= 0 &&
+            result == 0 &&
+            ReportTermination(connectionFd, pid)) {
+            // Go on to wait for the rest since there might not be another SIGCHLD. The client will learn
+            // about them the next time it attaches.
+            FDLog(LOG_DEBUG, "ReportTermination returned an error");
+            result = -1;
         }
     }
     FDLog(LOG_DEBUG, "Finished making waitpid calls");
-    return 0;
+    return result;
 }
 
 #pragma mark - Report Children
@@ -639,6 +714,9 @@ static void HexDump(iTermClientServerProtocolMessage *message) {
 }
 
 static int ReadRequest(int fd, iTermMultiServerClientOriginatedMessage *out) {
+    // It gets freed if reading fails, such as when the client disconnects.
+    memset(out, 0, sizeof(*out));
+
     iTermClientServerProtocolMessage message;
     FDLog(LOG_DEBUG, "Reading a request...");
     int status = iTermMultiServerRead(fd, &message);
@@ -646,8 +724,6 @@ static int ReadRequest(int fd, iTermMultiServerClientOriginatedMessage *out) {
         FDLog(LOG_DEBUG, "Read failed");
         goto done;
     }
-
-    memset(out, 0, sizeof(*out));
 
     status = iTermMultiServerProtocolParseMessageFromClient(&message, out);
     if (status) {
@@ -700,11 +776,21 @@ static int ReadAndHandleRequest(int readFd, int writeFd) {
 
 #pragma mark - Core
 
+// Call this when accept() fails. Without a file descriptor for it, the connection stays in the queue and
+// the socket stays readable, so trying again right away would use all of a CPU.
+static void SleepIfOutOfFileDescriptors(int error) {
+    if (error == EMFILE || error == ENFILE) {
+        usleep(10000);
+    }
+}
+
 static void AcceptAndReject(int socket) {
     FDLog(LOG_DEBUG, "Calling accept()...");
     int fd = iTermFileDescriptorServerAccept(socket);
     if (fd < 0) {
-        FDLog(LOG_ERR, "Don't send message: accept failed");
+        const int error = errno;
+        FDLog(LOG_ERR, "Don't send message: accept failed: %s", strerror(error));
+        SleepIfOutOfFileDescriptors(error);
         return;
     }
 
@@ -741,7 +827,8 @@ done:
     close(fd);
 }
 
-// There is a client connected. Respond to requests from it until it disconnects, then return.
+// There is a client connected. Respond to requests from it until it disconnects, then close writeFd and
+// readFd and return.
 static void SelectLoop(int acceptFd, int writeFd, int readFd) {
     FDLog(LOG_DEBUG, "Begin SelectLoop.");
     while (1) {
@@ -779,11 +866,14 @@ static void SelectLoop(int acceptFd, int writeFd, int readFd) {
     }
     FDLog(LOG_DEBUG, "Exited select loop.");
     close(writeFd);
+    close(readFd);
 }
 
+// Returns the read end of the pipe, or -1 on error.
 static int MakeAndSendPipe(int unixDomainSocketFd) {
     int fds[2];
     if (pipe(fds) != 0) {
+        FDLog(LOG_ERR, "pipe() failed: %s", strerror(errno));
         return -1;
     }
 
@@ -798,6 +888,9 @@ static int MakeAndSendPipe(int unixDomainSocketFd) {
     const int encodeRC = iTermMultiServerProtocolEncodeMessageFromServer(&message, &obj);
     if (encodeRC) {
         FDLog(LOG_ERR, "Error encoding hello");
+        iTermClientServerProtocolMessageFree(&obj);
+        close(readPipe);
+        close(writePipe);
         return -1;
     }
 
@@ -812,9 +905,10 @@ static int MakeAndSendPipe(int unixDomainSocketFd) {
         FDLog(LOG_ERR, "Failed to send write file descriptor: %s", strerror(sendFDError));
         close(readPipe);
         readPipe = -1;
+    } else {
+        FDLog(LOG_DEBUG, "Sent write end of pipe");
     }
 
-    FDLog(LOG_DEBUG, "Sent write end of pipe");
     close(writePipe);
     return readPipe;
 }
@@ -839,13 +933,40 @@ static int iTermMultiServerAccept(int socketFd) {
             if (connectionFd != -1) {
                 break;
             }
+            const int error = errno;
+            FDLog(LOG_ERR, "accept() failed: %s", strerror(error));
+            SleepIfOutOfFileDescriptors(error);
         }
-        FDLog(LOG_DEBUG, "accept() returned %d error=%s", connectionFd, strerror(errno));
     }
     return connectionFd;
 }
 
-// Alternates between running the select loop and accepting a new connection.
+// Waits for a client and sets up a connection with it. Returns 0, or -1 if there are no children and so no
+// reason to wait. All the children would get SIGHUP if this process were to exit, so failing to set up a
+// connection only means waiting for another one.
+static int WaitForConnection(int acceptFd, int *writeFdOut, int *readFdOut) {
+    while (GetNumberOfReportableChildren() > 0) {
+        FDLog(LOG_DEBUG, "Calling iTermMultiServerAccept");
+        const int writeFd = iTermMultiServerAccept(acceptFd);
+        CheckIfBootstrapPortIsDead();
+        FDLog(LOG_DEBUG, "Accept returned a valid file descriptor %d", writeFd);
+        MakeBlocking(writeFd);
+        const int readFd = MakeAndSendPipe(writeFd);
+        if (readFd >= 0) {
+            MakeBlocking(readFd);
+            *writeFdOut = writeFd;
+            *readFdOut = readFd;
+            return 0;
+        }
+        // The client could have disconnected already, or this process is out of file descriptors.
+        FDLog(LOG_ERR, "Failed to set up a connection. Wait for another one.");
+        close(writeFd);
+    }
+    return -1;
+}
+
+// Alternates between running the select loop and accepting a new connection. Returns when there is neither a
+// client nor any children.
 static void MainLoop(char *path, int acceptFd, int initialWriteFd, int initialReadFd) {
     FDLog(LOG_DEBUG, "Entering main loop.");
     assert(acceptFd >= 0);
@@ -859,30 +980,12 @@ static void MainLoop(char *path, int acceptFd, int initialWriteFd, int initialRe
     MakeBlocking(readFd);
 
     do {
-        if (writeFd >= 0 && readFd >= 0) {
-            SelectLoop(acceptFd, writeFd, readFd);
-        }
+        // This closes both of them when the connection is lost.
+        SelectLoop(acceptFd, writeFd, readFd);
+    } while (WaitForConnection(acceptFd, &writeFd, &readFd) == 0);
 
-        if (GetNumberOfReportableChildren() == 0) {
-            // Not attached and no children? Quit rather than leave a useless daemon running.
-            FDLog(LOG_DEBUG, "Exiting because no reportable children remain. %d terminating.", numberOfChildren);
-            return;
-        }
-
-        // You get here after the connection is lost. Accept.
-        FDLog(LOG_DEBUG, "Calling iTermMultiServerAccept");
-        writeFd = iTermMultiServerAccept(acceptFd);
-        if (writeFd == -1) {
-            FDLog(LOG_ERR, "iTermMultiServerAccept failed: %s", strerror(errno));
-            break;
-        }
-        CheckIfBootstrapPortIsDead();
-        FDLog(LOG_DEBUG, "Accept returned a valid file descriptor %d", writeFd);
-        readFd = MakeAndSendPipe(writeFd);
-        MakeBlocking(writeFd);
-        MakeBlocking(readFd);
-    } while (writeFd >= 0 && readFd >= 0);
-    FDLog(LOG_DEBUG, "Returning from MainLoop because of an error.");
+    // Not attached and no children? Quit rather than leave a useless daemon running.
+    FDLog(LOG_DEBUG, "Exiting because no reportable children remain. %d terminating.", numberOfChildren);
 }
 
 #pragma mark - Bootstrap
@@ -1010,6 +1113,8 @@ static int Initialize(char *path) {
     InitializeLogging();
 
     FDLog(LOG_DEBUG, "Server starting Initialize()");
+
+    RaiseFileDescriptorLimit();
 
     if (MakeStandardFileDescriptorsNonBlocking()) {
         return 1;

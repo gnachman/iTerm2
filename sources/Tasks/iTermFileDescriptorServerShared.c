@@ -11,12 +11,12 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
+#include <poll.h>
 #include <signal.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/select.h>
 #include <sys/stat.h>
 #include <sys/time.h>
 #include <sys/types.h>
@@ -26,8 +26,9 @@
 
 static int gRunningServer;
 
-// Listen queue limit
-static const int kMaxConnections = 1;
+// Listen queue limit. A connection stays in the queue until it's accepted, even if the client has hung up,
+// and connect() fails with ECONNREFUSED while the queue is full.
+static const int kMaxConnections = 16;
 
 void SetRunningServer(void) {
     gRunningServer = 1;
@@ -55,11 +56,15 @@ int iTermFileDescriptorServerAccept(int socketFd) {
     struct sockaddr_un remote;
     socklen_t sizeOfRemote = sizeof(remote);
     int connectionFd = -1;
+    int savedErrno = 0;
     do {
         FDLog(LOG_DEBUG, "Calling accept()...");
         connectionFd = accept(socketFd, (struct sockaddr *)&remote, &sizeOfRemote);
-        FDLog(LOG_DEBUG, "accept() returned %d error=%s", connectionFd, strerror(errno));
-    } while (connectionFd == -1 && errno == EINTR);
+        // Logging can change errno.
+        savedErrno = errno;
+        FDLog(LOG_DEBUG, "accept() returned %d error=%s", connectionFd, strerror(savedErrno));
+    } while (connectionFd == -1 && savedErrno == EINTR);
+    errno = savedErrno;
     return connectionFd;
 }
 
@@ -69,10 +74,13 @@ static ssize_t iTermFileDescriptorWriteImpl(int fd,
                                             int *errorOut) {
     const ssize_t rc = iTermFileDescriptorServerWrite(fd, buffer, bufferSize);
     if (rc == -1) {
-        if (*errorOut) {
-            *errorOut = errno;
+        // Logging can change errno.
+        const int savedErrno = errno;
+        if (errorOut) {
+            *errorOut = savedErrno;
         }
-        FDLog(LOG_DEBUG, "iTermFileDescriptorServerWrite failed with %s", strerror(errno));
+        FDLog(LOG_DEBUG, "iTermFileDescriptorServerWrite failed with %s", strerror(savedErrno));
+        errno = savedErrno;
     } else {
         if (errorOut) {
             *errorOut = 0;
@@ -145,7 +153,10 @@ ssize_t iTermFileDescriptorServerWrite(int fd, void *buffer, size_t bufferSize) 
         offset += rc;
     }
     if (rc == -1) {
-        FDLog(LOG_DEBUG, "write failed with %s", strerror(errno));
+        // Logging can change errno.
+        const int savedErrno = errno;
+        FDLog(LOG_DEBUG, "write failed with %s", strerror(savedErrno));
+        errno = savedErrno;
     } else {
         FDLog(LOG_DEBUG, "write %d bytes to server", (int)rc);
     }
@@ -304,74 +315,65 @@ ssize_t iTermFileDescriptorServerSendMessageAndFileDescriptorWithWaiter(int conn
     return rc;
 }
 
-/* Selects for reading */
-int iTermSelect(int *fds, int count, int *results, int wantErrors) {
-    int result;
-    int theError;
-    fd_set readset;
-    fd_set errorset;
-    do {
-        FD_ZERO(&readset);
-        FD_ZERO(&errorset);
-        int max = 0;
-        for (int i = 0; i < count; i++) {
-            if (fds[i] > max) {
-                max = fds[i];
-            }
-            FD_SET(fds[i], &readset);
-            if (wantErrors) {
-                FD_SET(fds[i], &errorset);
-            }
+// Waits until at least one file descriptor is ready for `events`. This uses poll() because select() can't
+// handle file descriptors of FD_SETSIZE or more.
+static int iTermPoll(const int *fds, int count, int *results, int wantErrors, short events) {
+    struct pollfd stackFds[16];
+    struct pollfd *pollFds = stackFds;
+    if (count > (int)(sizeof(stackFds) / sizeof(*stackFds))) {
+        pollFds = calloc((size_t)count, sizeof(*pollFds));
+        assert(pollFds != NULL);
+    }
+    int numberOfValidFds = 0;
+    for (int i = 0; i < count; i++) {
+        // poll() ignores a negative file descriptor.
+        pollFds[i] = (struct pollfd) {
+            .fd = fds[i],
+            .events = events
+        };
+        results[i] = 0;
+        if (fds[i] >= 0) {
+            numberOfValidFds++;
         }
-        FDLog(LOG_DEBUG, "Calling select...");
-        result = select(max + 1, &readset, NULL, wantErrors ? &errorset : NULL, NULL);
-        theError = errno;
-        FDLog(LOG_DEBUG, "select returned %d, error = %s", result, strerror(theError));
-    } while (result == -1 && theError == EINTR);
+    }
 
     int n = 0;
-    for (int i = 0; i < count; i++) {
-        results[i] = FD_ISSET(fds[i], &readset) || (wantErrors && FD_ISSET(fds[i], &errorset));
-        if (results[i]) {
-            n++;
+    if (numberOfValidFds > 0) {
+        int result;
+        int theError;
+        do {
+            FDLog(LOG_DEBUG, "Calling poll...");
+            result = poll(pollFds, (nfds_t)count, -1);
+            theError = errno;
+            FDLog(LOG_DEBUG, "poll returned %d, error = %s", result, strerror(theError));
+            // EAGAIN means the kernel was temporarily out of some resource.
+        } while (result == -1 && (theError == EINTR || theError == EAGAIN));
+
+        // If the other end hung up or there's an error then reading or writing won't block, so it's ready.
+        // That's how select() does it, too.
+        short mask = events | POLLHUP | POLLERR;
+        if (wantErrors) {
+            mask |= POLLNVAL;
         }
+        for (int i = 0; result > 0 && i < count; i++) {
+            if (pollFds[i].revents & mask) {
+                results[i] = 1;
+                n++;
+            }
+        }
+    }
+    if (pollFds != stackFds) {
+        free(pollFds);
     }
     return n;
 }
 
-/* Selects for writing */
-int iTermSelectForWriting(int *fds, int count, int *results, int wantErrors) {
-    int result;
-    int theError;
-    fd_set writeset;
-    fd_set errorset;
-    do {
-        FD_ZERO(&writeset);
-        FD_ZERO(&errorset);
-        int max = 0;
-        for (int i = 0; i < count; i++) {
-            if (fds[i] > max) {
-                max = fds[i];
-            }
-            FD_SET(fds[i], &writeset);
-            if (wantErrors) {
-                FD_SET(fds[i], &errorset);
-            }
-        }
-        FDLog(LOG_DEBUG, "Calling select...");
-        result = select(max + 1, NULL, &writeset, wantErrors ? &errorset : NULL, NULL);
-        theError = errno;
-        FDLog(LOG_DEBUG, "select returned %d, error = %s", result, strerror(theError));
-    } while (result == -1 && theError == EINTR);
+int iTermSelect(int *fds, int count, int *results, int wantErrors) {
+    return iTermPoll(fds, count, results, wantErrors, POLLIN);
+}
 
-    int n = 0;
-    for (int i = 0; i < count; i++) {
-        results[i] = FD_ISSET(fds[i], &writeset) || (wantErrors && FD_ISSET(fds[i], &errorset));
-        if (results[i]) {
-            n++;
-        }
-    }
-    return n;
+int iTermSelectForWriting(int *fds, int count, int *results, int wantErrors) {
+    return iTermPoll(fds, count, results, wantErrors, POLLOUT);
 }
 
 static socklen_t SizeTToSockLenT(size_t size) {
