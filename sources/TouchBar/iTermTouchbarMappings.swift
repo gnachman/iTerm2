@@ -74,22 +74,24 @@ class iTermTouchbarMappings: NSObject {
     /// does not begin with "touchbar:" makes no item and is left out.
     @objc(sortedTouchbarItemsInDictionary:)
     class func sortedTouchbarItems(in dict: NSDictionary) -> [iTermTouchbarItem] {
-        // Keys whose labels are equal keep their order in allKeys.
+        // Keys whose labels are identical keep their order in allKeys.
         let keys = (dict.allKeys as NSArray).sortedArray { key1, key2 in
             let desc1 = self.label(dict[key1])
             let desc2 = self.label(dict[key2])
-            // A label is nil only when the action is not a dictionary. These are the results that
-            // -[NSString compare:] gives when its receiver, or else its argument, is nil.
+            // A label is nil only when the action is not a dictionary, which only a hand-edited
+            // preference produces. The results for a missing label are fixed so that such a key
+            // sorts where it always has. They do not form a consistent order, so where the key
+            // lands depends on which comparisons the sort makes.
             guard let desc1 else {
                 return .orderedSame
             }
             guard let desc2 else {
                 return .orderedDescending
             }
-            // -[NSString compare:] compares canonical decompositions, so "Éditer" sorts before
-            // "Fermer". Swift's < and String.compare(_:) both put it after, so the comparison is
-            // made on NSString.
-            return (desc1 as NSString).compare(desc2)
+            // The labels are shown to the user, so they are sorted the way Finder sorts names, by
+            // the current language's rules: case decides only between labels that are otherwise
+            // the same, and runs of digits compare by their numeric value.
+            return desc1.localizedStandardCompare(desc2)
         }
         return keys.compactMap { key in
             guard let identifier = key as? String else {

@@ -79,6 +79,11 @@ Improvements:
   workgroup. Before, where several sessions
   share one pane, it searched only the one that
   was showing.
+- Custom Touch Bar buttons are listed in the
+  order Finder uses for names: capitals no
+  longer come before every lowercase letter,
+  “Item 2” comes before “Item 10”, and accented
+  letters sort with their plain letters.
 
 Bug Fixes:
 - Web pages in a browser session could learn

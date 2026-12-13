@@ -226,22 +226,36 @@ final class iTermTouchbarMappingsTests: XCTestCase {
         XCTAssertEqual(sortedIdentifiers(dictionary), ["touchbar:2", "touchbar:3", "touchbar:1"])
     }
 
-    // The labels are compared with -[NSString compare:] and no options,
-    // which is case sensitive: "Banana" sorts before "apple".
-    func testSortedTouchbarItemsCompareLabelsCaseSensitively() throws {
+    // The labels are compared the way Finder sorts names, so case decides
+    // only between labels that are otherwise the same: "apple" sorts before
+    // "Banana". The comparison uses the current locale, so the labels are
+    // plain Latin letters whose order is the same in every locale.
+    func testSortedTouchbarItemsCompareLabelsCaseInsensitively() throws {
         let dictionary = ["touchbar:lower": try actionDictionary(label: "apple", text: "a"),
                           "touchbar:upper": try actionDictionary(label: "Banana", text: "b")]
-        XCTAssertEqual(sortedIdentifiers(dictionary), ["touchbar:upper", "touchbar:lower"])
+        XCTAssertEqual(sortedIdentifiers(dictionary), ["touchbar:lower", "touchbar:upper"])
     }
 
-    // -[NSString compare:] compares canonical decompositions, so "Éditer"
-    // (whose first letter decomposes to "E" and a combining accent) sorts
-    // before "Fermer", although U+00C9 is greater than "F". Swift's `<` and
-    // String.compare(_:) both put it after.
-    func testSortedTouchbarItemsCompareLabelsByDecomposition() throws {
+    // An accented letter sorts with its base letter: "Éditer" comes after
+    // "apple" and before "Fermer", where a comparison of character codes
+    // would put it before "apple" or after "Fermer". The comparison uses the
+    // current locale, so the labels start with the letters a, E and F,
+    // which Latin-script locales order this way. Those that give "É" a
+    // place of its own put it next to "E", not after "F".
+    func testSortedTouchbarItemsSortAccentedLettersWithTheirBaseLetters() throws {
         let dictionary = ["touchbar:close": try actionDictionary(label: "Fermer", text: "f"),
-                          "touchbar:edit": try actionDictionary(label: "Éditer", text: "e")]
-        XCTAssertEqual(sortedIdentifiers(dictionary), ["touchbar:edit", "touchbar:close"])
+                          "touchbar:edit": try actionDictionary(label: "Éditer", text: "e"),
+                          "touchbar:apple": try actionDictionary(label: "apple", text: "a")]
+        XCTAssertEqual(sortedIdentifiers(dictionary), ["touchbar:apple", "touchbar:edit", "touchbar:close"])
+    }
+
+    // Runs of digits in labels compare by their numeric value, so "Item 2"
+    // sorts before "Item 10". The labels differ only in ASCII digits, whose
+    // numeric order does not depend on the locale.
+    func testSortedTouchbarItemsCompareNumbersInLabelsNumerically() throws {
+        let dictionary = ["touchbar:ten": try actionDictionary(label: "Item 10", text: "t"),
+                          "touchbar:two": try actionDictionary(label: "Item 2", text: "w")]
+        XCTAssertEqual(sortedIdentifiers(dictionary), ["touchbar:two", "touchbar:ten"])
     }
 
     // Items whose labels are equal keep the order of the dictionary's
