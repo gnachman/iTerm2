@@ -22,7 +22,11 @@
     NSButton *_clearButton;
     BOOL _acceptFirstResponder;
     BOOL _mouseDown;
+    // The shortcut and the text shown when recording started, which are put back if the user
+    // cancels the confirmation of a key. Some controllers set only the field's text and never
+    // its shortcut, so the text is saved separately.
     iTermShortcut *_savedShortcut;
+    NSString *_savedStringValue;
 }
 
 - (instancetype)initWithFrame:(NSRect)frameRect {
@@ -180,6 +184,7 @@
     [self setNeedsDisplay:YES];
     if (_acceptFirstResponder) {
         _savedShortcut = self.shortcut;
+        _savedStringValue = self.stringValue;
     }
     return _acceptFirstResponder;
 }
@@ -233,6 +238,10 @@
     self.shortcut = nil;
     self.stringValue = @"";
     [_shortcutDelegate shortcutInputView:self didReceiveKeyPressEvent:nil];
+    // Clearing while recording removes the stored shortcut, so canceling a key recorded after
+    // that must leave the field as the delegate left it, not bring back the cleared shortcut.
+    _savedShortcut = self.shortcut;
+    _savedStringValue = self.stringValue;
 }
 
 - (void)handleShortcutEvent:(NSEvent *)event {
@@ -285,6 +294,7 @@
 
 - (void)revert {
     self.shortcut = _savedShortcut;
+    self.stringValue = _savedStringValue;
 }
 
 - (void)setEnabled:(BOOL)flag {
