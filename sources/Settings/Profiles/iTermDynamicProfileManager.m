@@ -320,6 +320,7 @@
 
 - (void)reallyReloadDynamicProfiles {
     NSString *path = [self dynamicProfilesPath];
+    // Not private: the path is the folder of dynamic profiles files.
     RLog(@"Reloading dynamic profiles from %@", path);
     NSFileManager *fileManager = [NSFileManager defaultManager];
 
@@ -422,8 +423,13 @@
     // These files are written by hand or by scripts, so don't trust the types of anything in them.
     NSArray *entries = [NSArray castFrom:dict[@"Profiles"]];
     if (!entries) {
-        RLog(@"Property list in %@ has no array of entries: %@", filename, dict[@"Profiles"]);
-        if (dict[@"Profiles"]) {
+        id profilesValue = dict[@"Profiles"];
+        // Not private: the file name is a path. The value of “Profiles” is the file's own
+        // contents, so the retrospective log gets only its class.
+        RLog(@"Property list in %@ has no array of entries: %@",
+             filename,
+             RLogRedact(profilesValue, profilesValue ? NSStringFromClass([profilesValue class]) : @"nil"));
+        if (profilesValue) {
             [self reportError:[NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"DynamicProfiles.ProfilesNotArray", nil, [NSBundle mainBundle], @"In Dynamic Profiles file %@, the value of “Profiles” must be an array.", @"Error shown when the Profiles value of a dynamic profiles file is not an array; %@ is the file name"),
                                filename]
                          file:filename];
@@ -744,7 +750,7 @@ static id iTermDynamicProfileByRemovingNulls(id object) {
 // Remove a dynamic profile from the model. Updates displays of profiles,
 // references to the profile, etc.
 - (BOOL)removeDynamicProfile:(Profile *)profile {
-    RLog(@"Remove dynamic profile name=%@ guid=%@", profile[KEY_NAME], profile[KEY_GUID]);
+    RLog(@"Remove dynamic profile name=%@ guid=%@", RLogRedact(profile[KEY_NAME], @"[name]"), profile[KEY_GUID]);
     ProfileModel *model = [ProfileModel sharedInstance];
     if ([ITAddressBookMgr canRemoveProfile:profile fromModel:model]) {
         return [ITAddressBookMgr removeProfile:profile fromModel:model];
@@ -885,6 +891,7 @@ static id iTermDynamicProfileByRemovingNulls(id object) {
     // A nil (or non-rewritable) profile is a recoverable condition, not a
     // programmer error, so skip the write instead of aborting in release.
     if (![[NSNumber castFrom:profile[KEY_DYNAMIC_PROFILE_REWRITABLE]] boolValue]) {
+        // Not private: the file name is a path.
         RLog(@"Not writing profile %@ to %@ because it is not rewritable",
              profile[KEY_GUID], filename);
         return NO;
@@ -898,6 +905,7 @@ static id iTermDynamicProfileByRemovingNulls(id object) {
     }
     NSError *error = nil;
     if (![data writeToFile:filename options:0 error:&error]) {
+        // Not private: the file name is a path.
         RLog(@"Failed to write profile %@ to %@: %@", profile[KEY_GUID], filename, error);
         return NO;
     }
@@ -929,7 +937,9 @@ static id iTermDynamicProfileByRemovingNulls(id object) {
             NSError *error = nil;
             NSData *data = [NSJSONSerialization dataWithJSONObject:dict options:NSJSONWritingPrettyPrinted error:&error];
             if (error) {
-                RLog(@"Failed to create JSON data from dictionary %@ with error %@", dict, error);
+                RLog(@"Failed to create JSON data from dictionary %@ with error %@",
+                     RLogRedact(dict, [NSString stringWithFormat:@"[%@ profiles]", @(modifiedProfilesArray.count)]),
+                     error);
             }
             return data;
         }

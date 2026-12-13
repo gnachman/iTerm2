@@ -31,6 +31,7 @@ NSString *const kRebuildColorPresetsMenuNotification = @"kRebuildColorPresetsMen
 }
 
 + (BOOL)importColorPresetFromFile:(NSString *)filename {
+    // Not private: the file name is a path.
     RLog(@"Colors VC importing presets from %@", filename);
     NSDictionary *aDict = [NSDictionary dictionaryWithContentsOfFile:filename];
     if (!aDict) {
@@ -113,7 +114,9 @@ NSString *const kRebuildColorPresetsMenuNotification = @"kRebuildColorPresetsMen
 }
 
 + (void)addColorPreset:(NSString *)presetName withColors:(NSDictionary *)theDict {
-    RLog(@"Add color preset with name %@ and dictionary %@", presetName, theDict);
+    RLog(@"Add color preset with name %@ and dictionary %@",
+         RLogRedact(presetName, @"[name]"),
+         RLogRedact(theDict, [NSString stringWithFormat:@"[%@ colors]", @(theDict.count)]));
     NSDictionary *presets = [[iTermUserDefaults userDefaults] objectForKey:kCustomColorPresetsKey];
     NSMutableDictionary* customPresets = [NSMutableDictionary dictionaryWithDictionary:presets];
     if (!customPresets) {

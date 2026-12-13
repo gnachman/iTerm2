@@ -550,6 +550,8 @@ static NSString *const iTermProfilePreferencesUpdateSessionName = @"iTermProfile
         if (result == NSModalResponseOK) {
             NSURL *url = [[panel URLs] objectAtIndex:0];
             if (![self loadIconWithFilename:url.path]) {
+                // Not private: the URL is the file URL of the image chosen in the open panel,
+                // which is a path.
                 RLog(@"Beep: Failed to load icon at %@", url);
                 NSBeep();
             }

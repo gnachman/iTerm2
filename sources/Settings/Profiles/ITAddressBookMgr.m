@@ -902,7 +902,7 @@ iTermPercentage iTermPercentageFromProfile(Profile *profile, iTermWindowType win
             string = [ITAddressBookMgr loginShellCommandForBookmark:profile
                                                       forObjectType:objectType];
         }
-        RLog(@"Finish with %@", string);
+        RLog(@"Finish with %@", RLogRedact(string, @(string.length)));
         completion(string, ssh);
     }];
 }
