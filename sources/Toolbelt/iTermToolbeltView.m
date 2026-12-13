@@ -58,9 +58,6 @@ NSString *const iTermToolbeltDidRegisterDynamicToolNotification = @"iTermToolbel
 
 static NSString *const iTermToolbeltProportionsUserDefaultsKey = @"NoSyncToolbeltProportions";
 static NSString *const iTermLeftToolbeltProportionsUserDefaultsKey = @"NoSyncLeftToolbeltProportions";
-// Names of the tools that live in the left toolbelt. All others are on the right.
-static NSString *const iTermToolbeltLeftToolsUserDefaultsKey = @"ToolbeltLeftTools";
-NSString *const iTermToolbeltToolSideDidChangeNotification = @"iTermToolbeltToolSideDidChangeNotification";
 
 @interface iTermToolbeltVibrantVisualEffectView : NSVisualEffectView
 @end
@@ -290,40 +287,6 @@ static NSString *const kDynamicToolURL = @"URL";
     return [[iTermToolbeltView availableConfiguredToolsForProfileType:profileType] indexOfObject:name] != NSNotFound;
 }
 
-+ (iTermToolbeltSide)sideForToolNamed:(NSString *)name {
-    NSArray *leftTools = [NSArray castFrom:[[iTermUserDefaults userDefaults] objectForKey:iTermToolbeltLeftToolsUserDefaultsKey]];
-    return [leftTools containsObject:name] ? iTermToolbeltSideLeft : iTermToolbeltSideRight;
-}
-
-+ (BOOL)leftToolbeltIsAvailable {
-    // The left toolbelt shares the left tab bar's column, so it exists only with tabs on the left.
-    return [iTermPreferences intForKey:kPreferenceKeyTabPosition] == TAB_POSITION_LEFT;
-}
-
-+ (iTermToolbeltSide)effectiveSideForToolNamed:(NSString *)name {
-    if (![self leftToolbeltIsAvailable]) {
-        // Without a left toolbelt, tools assigned to it fall back to the right one.
-        return iTermToolbeltSideRight;
-    }
-    return [self sideForToolNamed:name];
-}
-
-+ (void)setSide:(iTermToolbeltSide)side forToolNamed:(NSString *)name {
-    if ([self sideForToolNamed:name] == side) {
-        return;
-    }
-    NSArray *existing = [NSArray castFrom:[[iTermUserDefaults userDefaults] objectForKey:iTermToolbeltLeftToolsUserDefaultsKey]] ?: @[];
-    NSMutableArray *leftTools = [existing mutableCopy];
-    [leftTools removeObject:name];
-    if (side == iTermToolbeltSideLeft) {
-        [leftTools addObject:name];
-    }
-    [[iTermUserDefaults userDefaults] setObject:leftTools forKey:iTermToolbeltLeftToolsUserDefaultsKey];
-    DLog(@"Tool %@ moved to side %@", name, @(side));
-    [[NSNotificationCenter defaultCenter] postNotificationName:iTermToolbeltToolSideDidChangeNotification
-                                                        object:name];
-}
-
 + (NSDictionary *)savedProportionsForSide:(iTermToolbeltSide)side {
     NSString *key = (side == iTermToolbeltSideLeft) ? iTermLeftToolbeltProportionsUserDefaultsKey : iTermToolbeltProportionsUserDefaultsKey;
     return [[iTermUserDefaults userDefaults] objectForKey:key];
@@ -352,16 +315,18 @@ static NSString *const kDynamicToolURL = @"URL";
 #pragma mark - NSObject
 
 - (instancetype)initWithFrame:(NSRect)frame delegate:(id<iTermToolbeltViewDelegate>)delegate {
-    return [self initWithFrame:frame delegate:delegate side:iTermToolbeltSideRight];
+    return [self initWithFrame:frame delegate:delegate side:iTermToolbeltSideRight owner:nil];
 }
 
 - (instancetype)initWithFrame:(NSRect)frame
                      delegate:(id<iTermToolbeltViewDelegate>)delegate
-                         side:(iTermToolbeltSide)side {
+                         side:(iTermToolbeltSide)side
+                        owner:(id<iTermToolbeltViewOwner>)owner {
     self = [super initWithFrame:frame];
     if (self) {
         _delegate = delegate;
         _side = side;
+        _owner = owner;
         _vev = [[iTermToolbeltVibrantVisualEffectView alloc] init];
         _vev.blendingMode = NSVisualEffectBlendingModeBehindWindow;
         _vev.material = NSVisualEffectMaterialSidebar;
@@ -416,7 +381,10 @@ static NSString *const kDynamicToolURL = @"URL";
             // Localization unneeded
             NSMenu *menu = [[NSMenu alloc] initWithTitle:@"Contextual Menu"];
             [iTermToolbeltView addToolsToMenu:menu];
-            [weakSelf addMoveItemsToMenu:menu];
+            __strong __typeof(weakSelf) strongSelf = weakSelf;
+            if (strongSelf) {
+                [strongSelf.owner toolbeltView:strongSelf addItemsToMenu:menu];
+            }
             return menu;
         }];
         [_menuButton setButtonType:NSButtonTypeMomentaryPushIn];
@@ -516,7 +484,7 @@ static NSString *const kDynamicToolURL = @"URL";
     iTermToolWrapper *wrapper = [_tools objectForKey:theName];
     if (wrapper) {
         [self removeToolWithName:theName];
-    } else if ([iTermToolbeltView effectiveSideForToolNamed:theName] == _side) {
+    } else if ([self shouldHoldToolNamed:theName]) {
         [self addToolWithName:theName];
     }
     [self forceSplitterSubviewsToRespectSizeConstraints];
@@ -685,54 +653,112 @@ static NSString *const kDynamicToolURL = @"URL";
 }
 
 - (void)refreshTools {
-    [[self commandHistoryView] updateCommands];
-    [[self capturedOutputView] updateCapturedOutput];
-    [[self directoriesView] updateDirectories];
-    [[self jobsView] updateJobs];
-    [[self snippetsView] currentSessionDidChange];
-    [[self codeciergeView] currentSessionDidChange];
-    [[self namedMarksView] setNamedMarks:[self.delegate toolbeltNamedMarks]];
+    // Refresh only this toolbelt's own tools; the owner refreshes each toolbelt.
+    [(ToolCommandHistoryView *)[self ownToolNamed:kCommandHistoryToolName] updateCommands];
+    [(ToolCapturedOutputView *)[self ownToolNamed:kCapturedOutputToolName] updateCapturedOutput];
+    [(ToolDirectoriesView *)[self ownToolNamed:kRecentDirectoriesToolName] updateDirectories];
+    [(ToolJobs *)[self ownToolNamed:kJobsToolName] updateJobs];
+    [(iTermToolSnippets *)[self ownToolNamed:kSnippetsToolName] currentSessionDidChange];
+    [(iTermToolCodecierge *)[self ownToolNamed:kCodeciergeToolName] currentSessionDidChange];
+    [(ToolNamedMarks *)[self ownToolNamed:kNamedMarksToolName] setNamedMarks:[self.delegate toolbeltNamedMarks]];
     [self updateForProfileType];
+}
+
+- (id<ToolbeltTool>)ownToolNamed:(NSString *)name {
+    return [_tools[name] tool];
+}
+
+// A tool from any of the window's toolbelts. Tools use this to find each other.
+- (id<ToolbeltTool>)anyToolNamed:(NSString *)name {
+    if (_owner) {
+        return [_owner toolbeltView:self toolNamed:name];
+    }
+    return [self ownToolNamed:name];
 }
 
 - (void)updateForProfileType {
     [self syncToolsWithConfiguration];
 }
 
-- (iTermToolbeltSide)side {
-    return _side;
-}
-
 - (NSInteger)numberOfTools {
     return _tools.count;
 }
 
-// Configured tools that apply to this window's profile type and belong on this side, in order.
-- (NSArray<NSString *> *)toolNamesForThisSide {
-    return [[iTermToolbeltView availableConfiguredToolsForProfileType:self.profileType] filteredArrayUsingBlock:^BOOL(NSString *name) {
-        return [iTermToolbeltView effectiveSideForToolNamed:name] == self->_side;
+- (NSArray<NSString *> *)toolNames {
+    return [_splitter.subviews mapWithBlock:^id(__kindof NSView *view) {
+        return [[iTermToolWrapper castFrom:view] name];
     }];
 }
 
-- (void)addMoveItemsToMenu:(NSMenu *)menu {
-    if (![iTermToolbeltView leftToolbeltIsAvailable]) {
+- (BOOL)shouldHoldToolNamed:(NSString *)name {
+    if (!_owner) {
+        return YES;
+    }
+    return [_owner toolbeltView:self shouldHoldToolNamed:name];
+}
+
+// Configured tools that apply to this window's profile type and that the owner puts in this toolbelt, in order.
+- (NSArray<NSString *> *)toolNamesForThisSide {
+    return [[iTermToolbeltView availableConfiguredToolsForProfileType:self.profileType] filteredArrayUsingBlock:^BOOL(NSString *name) {
+        return [self shouldHoldToolNamed:name];
+    }];
+}
+
+- (iTermToolWrapper *)detachToolWrapperNamed:(NSString *)name {
+    iTermToolWrapper *wrapper = _tools[name];
+    if (!wrapper) {
+        return nil;
+    }
+    DLog(@"Detach %@ from %@ toolbelt", name, @(_side));
+    [_tools removeObjectForKey:name];
+    [wrapper removeFromSuperview];
+    wrapper.delegate = nil;
+    _noToolsMessage.hidden = _splitter.subviews.count > 0;
+    [self forceSplitterSubviewsToRespectSizeConstraints];
+    return wrapper;
+}
+
+- (void)attachToolWrapper:(iTermToolWrapper *)wrapper {
+    NSString *name = wrapper.name;
+    if (!name || _tools[name]) {
         return;
     }
-    NSArray<NSString *> *names = [self toolNamesForThisSide];
-    if (names.count == 0) {
-        return;
+    DLog(@"Attach %@ to %@ toolbelt", name, @(_side));
+    // Insert it before the first tool that follows it in the configured order.
+    NSArray<NSString *> *order = [self toolNamesForThisSide];
+    const NSUInteger position = [order indexOfObject:name];
+    NSInteger index = -1;
+    if (position != NSNotFound) {
+        NSInteger i = 0;
+        for (NSString *existing in self.toolNames) {
+            const NSUInteger existingPosition = [order indexOfObject:existing];
+            if (existingPosition != NSNotFound && existingPosition > position) {
+                index = i;
+                break;
+            }
+            i++;
+        }
     }
-    [menu addItem:[NSMenuItem separatorItem]];
-    for (NSString *name in names) {
-        NSString *format = (_side == iTermToolbeltSideLeft)
-            ? NSLocalizedStringWithDefaultValue(@"Toolbelt.MoveToolToRight", nil, [NSBundle mainBundle], @"Move “%@” to the Right Side", @"Toolbelt menu item that moves a tool to the right toolbelt. %@ is the tool name.")
-            : NSLocalizedStringWithDefaultValue(@"Toolbelt.MoveToolToLeft", nil, [NSBundle mainBundle], @"Move “%@” Below the Tabs", @"Toolbelt menu item that moves a tool to the left toolbelt, below the left tab bar. %@ is the tool name.");
-        NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:[NSString stringWithFormat:format, [iTermToolbeltView localizedToolNameForToolName:name]]
-                                                      action:@selector(moveToolToOtherSide:)
-                                               keyEquivalent:@""];
-        item.target = self;
-        item.representedObject = name;
-        [menu addItem:item];
+    NSRect frame = wrapper.frame;
+    frame.size.width = NSWidth(self.frame);
+    wrapper.frame = frame;
+    wrapper.delegate = self;
+    if (index < 0) {
+        [_splitter addSubview:wrapper];
+    } else {
+        [_splitter it_insertSubview:wrapper atIndex:index];
+    }
+    [wrapper setAutoresizingMask:NSViewMaxXMargin | NSViewMaxYMargin];
+    [self adjustSubviews];
+    _tools[name] = wrapper;
+    _noToolsMessage.hidden = YES;
+    [self forceSplitterSubviewsToRespectSizeConstraints];
+    [wrapper relayout];
+}
+
+- (void)relayoutToolTitleBars {
+    for (iTermToolWrapper *wrapper in _tools.allValues) {
+        [wrapper relayout];
     }
 }
 
@@ -742,22 +768,12 @@ static NSString *const kDynamicToolURL = @"URL";
     return _side == iTermToolbeltSideLeft;
 }
 
-- (void)toolWrapperMoveToOtherSide:(iTermToolWrapper *)wrapper {
-    NSString *name = [wrapper.name copy];
-    const iTermToolbeltSide otherSide = (_side == iTermToolbeltSideLeft) ? iTermToolbeltSideRight : iTermToolbeltSideLeft;
-    // Defer: the move removes this wrapper, and its button is mid-action.
-    dispatch_async(dispatch_get_main_queue(), ^{
-        [iTermToolbeltView setSide:otherSide forToolNamed:name];
-    });
+- (BOOL)toolWrapperCanMoveToOtherSide {
+    return [_owner toolbeltViewCanMoveTools:self];
 }
 
-- (void)moveToolToOtherSide:(NSMenuItem *)sender {
-    NSString *name = [NSString castFrom:sender.representedObject];
-    if (!name) {
-        return;
-    }
-    const iTermToolbeltSide otherSide = (_side == iTermToolbeltSideLeft) ? iTermToolbeltSideRight : iTermToolbeltSideLeft;
-    [iTermToolbeltView setSide:otherSide forToolNamed:name];
+- (void)toolWrapperMoveToOtherSide:(iTermToolWrapper *)wrapper {
+    [_owner toolbeltView:self moveToolNamed:wrapper.name];
 }
 
 - (void)syncToolsWithConfiguration {
@@ -780,10 +796,6 @@ static NSString *const kDynamicToolURL = @"URL";
             [self addToolWithName:key index:idx];
         }
     }];
-    // Move buttons show only when there is a left toolbelt, which may have just changed.
-    for (iTermToolWrapper *wrapper in _tools.allValues) {
-        [wrapper relayout];
-    }
 }
 
 - (void)relayoutAllTools {
@@ -832,6 +844,10 @@ static NSString *const kDynamicToolURL = @"URL";
 #pragma mark - ToolWrapperDelegate
 
 - (BOOL)haveOnlyOneTool {
+    // Closing the last tool in this toolbelt hides the toolbelt only if no other toolbelt has tools.
+    if (_owner) {
+        return [_owner toolbeltViewTotalNumberOfTools:self] == 1;
+    }
     return [[_splitter subviews] count] == 1;
 }
 
@@ -844,23 +860,19 @@ static NSString *const kDynamicToolURL = @"URL";
 }
 
 - (ToolCommandHistoryView *)commandHistoryView {
-    iTermToolWrapper *wrapper = [_tools objectForKey:kCommandHistoryToolName];
-    return (ToolCommandHistoryView *)wrapper.tool;
+    return (ToolCommandHistoryView *)[self anyToolNamed:kCommandHistoryToolName];
 }
 
 - (ToolNamedMarks *)namedMarksView {
-    iTermToolWrapper *wrapper = _tools[kNamedMarksToolName];
-    return (ToolNamedMarks *)wrapper.tool;
+    return (ToolNamedMarks *)[self anyToolNamed:kNamedMarksToolName];
 }
 
 - (iTermToolSnippets *)snippetsView {
-    iTermToolWrapper *wrapper = _tools[kSnippetsToolName];
-    return (iTermToolSnippets *)wrapper.tool;
+    return (iTermToolSnippets *)[self anyToolNamed:kSnippetsToolName];
 }
 
 - (iTermToolCodecierge *)codeciergeView {
-    iTermToolWrapper *wrapper = _tools[kCodeciergeToolName];
-    return (iTermToolCodecierge *)wrapper.tool;
+    return (iTermToolCodecierge *)[self anyToolNamed:kCodeciergeToolName];
 }
 
 #pragma mark - NSSplitViewDelegate

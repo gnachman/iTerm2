@@ -140,11 +140,8 @@ typedef struct {
 @property(nonatomic, strong) PTYTabView *tabView;
 @property(nonatomic, strong) iTermTabBarControlView *tabBarControl;
 @property(nonatomic, strong) SolidColorView *divisionView;
-@property(nonatomic, strong) iTermToolbeltView *toolbelt;
+@property(nonatomic, strong, readwrite) iTermToolbelts *toolbelts;
 @property(nonatomic, strong) iTermDragHandleView *verticalTabBarDragHandle;
-@property(nonatomic, strong, readwrite) iTermToolbeltView *leftToolbelt;
-// Horizontal handle between the left tab bar and the left toolbelt.
-@property(nonatomic, strong) iTermDragHandleView *leftToolbeltDragHandle;
 // How far the stoplight hotbox and everything that moves with it is slid left.
 // A single property drives all the views so a slide always starts from where
 // they are. (Animating layer-backed views' frames with their animators would
@@ -202,18 +199,9 @@ typedef struct {
 
 @end
 
-static NSString *const iTermLeftToolbeltFractionUserDefaultsKey = @"NoSyncLeftToolbeltFraction";
-
 @implementation iTermRootTerminalView {
     BOOL _tabViewFrameReduced;
     BOOL _haveShownToolbelt;
-    // Fraction of the left column's height given to the left toolbelt.
-    CGFloat _leftToolbeltFraction;
-    BOOL _lastRightToolbeltVisible;
-    BOOL _lastLeftToolbeltHasTools;
-    // Whether tabs were on the left at the last layout. When this changes, tools
-    // assigned to the left move between the two toolbelts.
-    BOOL _lastLeftToolbeltAvailable;
     iTermStoplightHotbox *_stoplightHotbox;
     // Shown in place of the hotbox's buttons when they would cover a toolbar
     // or status bar. It expands and collapses the hotbox.
@@ -245,7 +233,6 @@ static NSString *const iTermLeftToolbeltFractionUserDefaultsKey = @"NoSyncLeftTo
     iTermFakeWindowTitleLabel *_windowTitleLabel;
     iTermTabBarBacking *_tabBarBacking;
     iTermGenericStatusBarContainer *_statusBarContainer;
-    NSDictionary *_desiredToolbeltProportions;
     iTermWindowSizeView *_windowSizeView;
 
     iTermLayerBackedSolidColorView *_titleBackgroundView;
@@ -353,34 +340,7 @@ static NSString *const iTermLeftToolbeltFractionUserDefaultsKey = @"NoSyncLeftTo
         // Create the toolbelt with its current default size.
         _toolbeltWidth = [iTermPreferences floatForKey:kPreferenceKeyDefaultToolbeltWidth];
 
-        self.toolbelt = [[iTermToolbeltView alloc] initWithFrame:[self toolbeltFrameInWindow:nil]
-                                                        delegate:(id)_delegate];
-        // Wait until whoever is creating the window sets it to its proper size before laying out the toolbelt.
-        // The hope is that the window controller will call updateToolbeltProportionsIfNeeded during this spin
-        // of the runloop, but if not we'll get it next time 'round.
-        [self setToolbeltProportions:[iTermToolbeltView savedProportions]];
-        _toolbelt.autoresizingMask = (NSViewMinXMargin | NSViewHeightSizable);
-        [self addSubview:_toolbelt];
-
-        NSNumber *savedFraction = [NSNumber castFrom:[[iTermUserDefaults userDefaults] objectForKey:iTermLeftToolbeltFractionUserDefaultsKey]];
-        _leftToolbeltFraction = savedFraction ? savedFraction.doubleValue : 0.5;
-        self.leftToolbelt = [[iTermToolbeltView alloc] initWithFrame:[self hiddenLeftToolbeltFrame]
-                                                            delegate:(id)_delegate
-                                                                side:iTermToolbeltSideLeft];
-        _leftToolbelt.autoresizingMask = (NSViewMaxXMargin | NSViewMaxYMargin);
-        _leftToolbelt.hidden = YES;
-        [self addSubview:_leftToolbelt];
-        _lastLeftToolbeltAvailable = [iTermToolbeltView leftToolbeltIsAvailable];
-        NSDictionary *leftProportions = [iTermToolbeltView savedProportionsForSide:iTermToolbeltSideLeft];
-        if (leftProportions) {
-            dispatch_async(dispatch_get_main_queue(), ^{
-                [self.leftToolbelt setProportions:leftProportions];
-            });
-        }
-        [[NSNotificationCenter defaultCenter] addObserver:self
-                                                 selector:@selector(toolbeltToolSideDidChange:)
-                                                     name:iTermToolbeltToolSideDidChangeNotification
-                                                   object:nil];
+        self.toolbelts = [self makeToolbelts];
         [self updateToolbeltForWindow:nil];
 
         _windowNumberLabel = [NSTextField newLabelStyledTextField];
@@ -867,7 +827,7 @@ static NSString *const iTermLeftToolbeltFractionUserDefaultsKey = @"NoSyncLeftTo
     // width is a pass stale here. The strip minus the toolbelt is what the
     // layout calculator starts from.
     //
-    // Not -_toolbelt.frame: that is not resized until -updateToolbeltFrameForWindow
+    // Not the right toolbelt view's frame: that is not resized until -updateToolbeltFrameForWindow
     // later in the same pass, so during a live toolbelt drag it lags the width the
     // tab bar is sized against by the drag delta and the name over-reserves, which
     // near the overflow boundary squeezes a cell under its minimum for that frame.
@@ -1646,17 +1606,14 @@ static NSColor *iTermWindowBorderColorFromSetting(NSString *setting) {
 }
 
 - (void)setToolbeltProportions:(NSDictionary *)proportions {
-    _desiredToolbeltProportions = [proportions copy];
+    [_toolbelts setDesiredProportions:proportions];
     dispatch_async(dispatch_get_main_queue(), ^{
         [self updateToolbeltProportionsIfNeeded];
     });
 }
 
 - (void)updateToolbeltProportionsIfNeeded {
-    if (_desiredToolbeltProportions) {
-        [self.toolbelt setProportions:_desiredToolbeltProportions];
-        _desiredToolbeltProportions = nil;
-    }
+    [_toolbelts applyDesiredProportionsIfNeeded];
 }
 
 - (void)setShowsWindowSize:(BOOL)showsWindowSize {
@@ -1763,83 +1720,10 @@ static NSColor *iTermWindowBorderColorFromSetting(NSString *setting) {
 #pragma mark - Toolbelt
 
 - (void)updateToolbeltForWindow:(NSWindow *)thisWindow {
-    _toolbelt.frame = [self toolbeltFrameInWindow:thisWindow];
-    _toolbelt.hidden = ![self rightToolbeltIsVisible];
+    _toolbelts.rightView.frame = [self toolbeltFrameInWindow:thisWindow];
+    _toolbelts.rightView.hidden = ![self rightToolbeltIsVisible];
     [_delegate repositionWidgets];
-    [_toolbelt relayoutAllTools];
-    [_leftToolbelt relayoutAllTools];
-}
-
-- (void)toolbeltToolSideDidChange:(NSNotification *)notification {
-    [_toolbelt syncToolsWithConfiguration];
-    [_leftToolbelt syncToolsWithConfiguration];
-    _lastLeftToolbeltHasTools = !(_leftToolbelt.numberOfTools > 0);  // Force a relayout.
-    [self toolbeltToolsDidChange];
-}
-
-// Tabs moved to or from the left: left-assigned tools change toolbelts.
-- (void)syncToolbeltSidesIfTabPositionChanged {
-    const BOOL available = [iTermToolbeltView leftToolbeltIsAvailable];
-    if (available == _lastLeftToolbeltAvailable) {
-        return;
-    }
-    DLog(@"Left toolbelt availability changed to %@", @(available));
-    _lastLeftToolbeltAvailable = available;
-    [_toolbelt syncToolsWithConfiguration];
-    [_leftToolbelt syncToolsWithConfiguration];
-}
-
-- (void)toolbeltToolsDidChange {
-    const BOOL rightVisible = [self rightToolbeltIsVisible];
-    const BOOL leftHasTools = _leftToolbelt.numberOfTools > 0;
-    if (rightVisible == _lastRightToolbeltVisible && leftHasTools == _lastLeftToolbeltHasTools) {
-        return;
-    }
-    _lastRightToolbeltVisible = rightVisible;
-    _lastLeftToolbeltHasTools = leftHasTools;
-    [self updateToolbeltForWindow:_delegate.window];
-}
-
-// A hidden left toolbelt keeps a nonzero size so its tools never lay out at zero width.
-- (NSRect)hiddenLeftToolbeltFrame {
-    const CGFloat width = NSWidth(_leftToolbelt.frame) > 0 ? NSWidth(_leftToolbelt.frame) : MAX(_leftTabBarWidth, 150);
-    const CGFloat height = NSHeight(_leftToolbelt.frame) > 0 ? NSHeight(_leftToolbelt.frame) : MAX(NSHeight(self.bounds) / 2, 100);
-    return NSMakeRect(0, 0, width, height);
-}
-
-- (void)updateLeftToolbeltForWindow:(NSWindow *)thisWindow {
-    iTermLayoutInputs inputs = [self layoutInputsForWindow:thisWindow];
-    const BOOL visible = [iTermLayoutCalculator leftToolbeltIsVisibleWithInputs:inputs];
-    _leftToolbelt.hidden = !visible;
-    if (!visible) {
-        [self.leftToolbeltDragHandle removeFromSuperview];
-        self.leftToolbeltDragHandle = nil;
-        return;
-    }
-    const NSRect frame = [iTermLayoutCalculator leftToolbeltFrameWithInputs:inputs];
-    DLog(@"Set left toolbelt frame to %@", NSStringFromRect(frame));
-    if (!NSEqualRects(_leftToolbelt.frame, frame)) {
-        _leftToolbelt.frame = frame;
-        [_leftToolbelt relayoutAllTools];
-    }
-
-    // A thin handle straddling the boundary between the tabs and the left toolbelt.
-    const CGFloat handleHeight = 6;
-    const NSRect handleFrame = NSMakeRect(NSMinX(frame),
-                                          NSMaxY(frame) - handleHeight / 2,
-                                          NSWidth(frame) - 3,  // Leave room for the tab bar's width handle.
-                                          handleHeight);
-    if (!self.leftToolbeltDragHandle) {
-        self.leftToolbeltDragHandle = [[iTermDragHandleView alloc] initWithFrame:handleFrame];
-        self.leftToolbeltDragHandle.isVertical = YES;
-        self.leftToolbeltDragHandle.delegate = self;
-        self.leftToolbeltDragHandle.autoresizingMask = (NSViewMaxXMargin | NSViewMaxYMargin);
-    } else {
-        self.leftToolbeltDragHandle.frame = handleFrame;
-    }
-    // Keep it above the tab bar and the toolbelt so it gets the mouse.
-    [self addSubview:self.leftToolbeltDragHandle positioned:NSWindowAbove relativeTo:nil];
-    [self.window invalidateCursorRectsForView:self.leftToolbeltDragHandle];
+    [_toolbelts relayoutAllTools];
 }
 
 - (void)constrainToolbeltWidth {
@@ -1861,7 +1745,8 @@ static NSColor *iTermWindowBorderColorFromSetting(NSString *setting) {
 // height. Its width is fixed and its left margin flexible, so this imposes no
 // minimum window size.
 - (NSRect)hiddenToolbeltFrame {
-    const CGFloat width = NSWidth(_toolbelt.frame) > 0 ? NSWidth(_toolbelt.frame) : [iTermPreferences floatForKey:kPreferenceKeyDefaultToolbeltWidth];
+    const CGFloat currentWidth = NSWidth(_toolbelts.rightView.frame);
+    const CGFloat width = currentWidth > 0 ? currentWidth : [iTermPreferences floatForKey:kPreferenceKeyDefaultToolbeltWidth];
     return NSMakeRect(NSMaxX(self.bounds) - width, NSMinY(self.bounds), width, NSHeight(self.bounds));
 }
 
@@ -1883,41 +1768,23 @@ static NSColor *iTermWindowBorderColorFromSetting(NSString *setting) {
         _haveShownToolbelt = YES;
     }
     _shouldShowToolbelt = shouldShowToolbelt;
-    _toolbelt.hidden = ![self rightToolbeltIsVisible];
+    _toolbelts.rightView.hidden = ![self rightToolbeltIsVisible];
     if (!shouldShowToolbelt) {
-        _leftToolbelt.hidden = YES;
+        _toolbelts.leftView.hidden = YES;
     }
-}
-
-- (BOOL)rightToolbeltIsVisible {
-    if (!_shouldShowToolbelt) {
-        // Don't compute layout inputs here: this runs during init, before the delegate is ready.
-        return NO;
-    }
-    return [self layoutInputsForWindow:_delegate.window].shouldShowToolbelt;
-}
-
-// Width the right toolbelt takes from the right edge of the window.
-- (CGFloat)toolbeltWidthAtRightEdge {
-    if (![self rightToolbeltIsVisible]) {
-        return 0;
-    }
-    return NSWidth(_toolbelt.frame);
 }
 
 - (void)updateToolbeltFrameForWindow:(NSWindow *)thisWindow {
     const NSRect toolbeltFrame = [self toolbeltFrameInWindow:thisWindow];
     DLog(@"Set toolbelt frame to %@", NSStringFromRect(toolbeltFrame));
     [self constrainToolbeltWidth];
-    _toolbelt.hidden = ![self rightToolbeltIsVisible];
-    [self.toolbelt setFrame:toolbeltFrame];
+    _toolbelts.rightView.hidden = ![self rightToolbeltIsVisible];
+    [_toolbelts.rightView setFrame:toolbeltFrame];
 }
 
 - (void)shutdown {
-    [_toolbelt shutdown];
-    _toolbelt = nil;
-    [_leftToolbelt shutdown];
-    _leftToolbelt = nil;
+    [_toolbelts shutdown];
+    _toolbelts = nil;
     _delegate = nil;
 }
 
@@ -2059,8 +1926,6 @@ static NSColor *iTermWindowBorderColorFromSetting(NSString *setting) {
 
     // Toolbelt
     inputs.toolbeltWidth = floor(self.toolbeltWidth);
-    // Filled in at the end, once the tab bar state the left toolbelt depends on is known.
-    inputs.shouldShowToolbelt = NO;
 
     // Status bar
     iTermStatusBarViewController *statusBarViewController = [_delegate rootTerminalViewSharedStatusBarViewController];
@@ -2096,14 +1961,10 @@ static NSColor *iTermWindowBorderColorFromSetting(NSString *setting) {
     inputs.drawWindowTitleInPlaceOfTabBar = [self.delegate rootTerminalViewShouldDrawWindowTitleInPlaceOfTabBar];
     inputs.windowTitleInPlaceOfTabBarHeight = [self.delegate rootTerminalViewHeightOfWindowTitleInPlaceOfTabBar:self];
 
-    // Toolbelts. The left one shows only below a visible left tab bar. The right
-    // one shows if it has tools, or if the left one can't show (so the left
-    // side's tools, or the “no tools” message, still have somewhere to be).
-    inputs.shouldShowLeftToolbelt = (self.shouldShowToolbelt && _leftToolbelt.numberOfTools > 0);
-    inputs.leftToolbeltFraction = _leftToolbeltFraction;
-    const BOOL leftVisible = [iTermLayoutCalculator leftToolbeltIsVisibleWithInputs:inputs];
-    inputs.shouldShowToolbelt = (self.shouldShowToolbelt &&
-                                 (_toolbelt.numberOfTools > 0 || !leftVisible));
+    // Toolbelts. The left one shows below a visible left tab bar when it has tools.
+    inputs.shouldShowLeftToolbelt = (self.shouldShowToolbelt && [_toolbelts numberOfToolsOnSide:iTermToolbeltSideLeft] > 0);
+    inputs.leftToolbeltFraction = self.leftToolbeltFraction;
+    inputs.shouldShowToolbelt = [self rightToolbeltIsVisible];
 
     return inputs;
 }
@@ -2466,7 +2327,9 @@ static NSColor *iTermWindowBorderColorFromSetting(NSString *setting) {
     // Everything the window name's width depends on -- our frame, the toolbelt,
     // the tab bar's settings -- may have moved since the last pass.
     [self invalidateWindowNameBesideTabsTextWidth];
-    [self syncToolbeltSidesIfTabPositionChanged];
+    // Decide which toolbelt each tool is in before any frames are computed,
+    // since that decides whether each toolbelt shows.
+    [self prepareToolbeltsForLayout];
 
     const BOOL showToolbeltInline = self.shouldShowToolbelt;
     NSWindow *thisWindow = _delegate.window;
@@ -2561,9 +2424,9 @@ static NSColor *iTermWindowBorderColorFromSetting(NSString *setting) {
             view.frame = frame;
         }
     }
-    if (_toolbelt.isHidden && !NSEqualRects(_toolbelt.frame, [self hiddenToolbeltFrame])) {
-        DLog(@"Move hidden toolbelt from %@ to %@", NSStringFromRect(_toolbelt.frame), NSStringFromRect([self hiddenToolbeltFrame]));
-        _toolbelt.frame = [self hiddenToolbeltFrame];
+    if (_toolbelts.rightView.isHidden && !NSEqualRects(_toolbelts.rightView.frame, [self hiddenToolbeltFrame])) {
+        DLog(@"Move hidden toolbelt from %@ to %@", NSStringFromRect(_toolbelts.rightView.frame), NSStringFromRect([self hiddenToolbeltFrame]));
+        _toolbelts.rightView.frame = [self hiddenToolbeltFrame];
     }
     // The tab bar control fills its backing whenever the bar is laid out, but
     // a bar that has never been shown keeps the frame it was created with.
@@ -2853,24 +2716,10 @@ static NSColor *iTermWindowBorderColorFromSetting(NSString *setting) {
 
 - (void)dragHandleViewDidFinishMoving:(iTermDragHandleView *)dragHandle {
     if (dragHandle == self.leftToolbeltDragHandle) {
-        [[iTermUserDefaults userDefaults] setDouble:_leftToolbeltFraction
-                                             forKey:iTermLeftToolbeltFractionUserDefaultsKey];
+        [self leftToolbeltDividerDidFinishMoving];
         return;
     }
     [_delegate rootTerminalViewDidResizeContentArea];
-}
-
-// Positive delta means the mouse moved up, which makes the left toolbelt taller.
-- (CGFloat)moveLeftToolbeltDividerBy:(CGFloat)delta {
-    const CGFloat columnHeight = [iTermLayoutCalculator leftColumnHeightWithInputs:[self layoutInputsForWindow:_delegate.window]];
-    if (columnHeight <= 0) {
-        return 0;
-    }
-    const CGFloat before = floor(columnHeight * _leftToolbeltFraction);
-    _leftToolbeltFraction = MIN(0.9, MAX(0.1, (before + delta) / columnHeight));
-    [self layoutSubviews];
-    const CGFloat after = floor(columnHeight * _leftToolbeltFraction);
-    return after - before;
 }
 
 #pragma mark - iTermStoplightHotboxDelegate

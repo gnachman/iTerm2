@@ -9,6 +9,7 @@
 #import <Cocoa/Cocoa.h>
 #import "SolidColorView.h"
 #import "VT100GridTypes.h"
+#import "iTermLayoutCalculatorTypes.h"
 
 @class iTermImageView;
 @class iTermRootTerminalView;
@@ -16,7 +17,8 @@
 @protocol iTermSwipeHandler;
 @class iTermTabBarControlView;
 @protocol iTermTabBarControlViewDelegate;
-@class iTermToolbeltView;
+@class iTermDragHandleView;
+@class iTermToolbelts;
 @protocol iTermToolbeltViewDelegate;
 @protocol PSMTabBarControlDelegate;
 @protocol PSMPUAFontProvider;
@@ -25,6 +27,10 @@
 @protocol iTermRootTerminalViewDelegate<iTermTabBarControlViewDelegate, iTermSwipeHandler>
 - (void)repositionWidgets;
 - (void)rootTerminalViewDidResizeContentArea;
+// While the toolbelt is shown, the right toolbelt appeared or disappeared
+// because tools moved to or from the left toolbelt. The window should grow or
+// shrink as it does when the toolbelt is shown or hidden.
+- (void)rootTerminalViewRightToolbeltVisibilityDidChange:(BOOL)visible;
 - (BOOL)haveTopBorder;
 - (BOOL)haveBottomBorder;
 - (BOOL)haveLeftBorder;
@@ -116,10 +122,8 @@ extern const NSInteger iTermRootTerminalViewWindowNumberLabelWidth;
 // title bar (e.g., top-of-screen).
 @property(nonatomic, readonly) NSView<iTermSolidColorView> *divisionView;
 
-// Toolbelt view. Goes on the right side of the terminal window, if visible.
-@property(nonatomic, readonly) iTermToolbeltView *toolbelt;
-// Holds the tools assigned to the left side. Shown below the tab bar when tabs are on the left.
-@property(nonatomic, readonly) iTermToolbeltView *leftToolbelt;
+// The window's toolbelts: one at the right edge and one below a left tab bar.
+@property(nonatomic, readonly) iTermToolbelts *toolbelts;
 
 // Should the toolbelt be visible?
 @property(nonatomic) BOOL shouldShowToolbelt;
@@ -174,12 +178,6 @@ extern const NSInteger iTermRootTerminalViewWindowNumberLabelWidth;
 - (void)setWindowTitleIcon:(NSImage *)icon;
 - (iTermTabBarControlView *)borrowTabBarControl;
 - (void)returnTabBarControlView:(iTermTabBarControlView *)tabBarControl;
-// YES when the right toolbelt is showing. It hides when every tool is in the left toolbelt.
-- (BOOL)rightToolbeltIsVisible;
-// Width the right toolbelt takes from the right edge of the window (0 when hidden).
-- (CGFloat)toolbeltWidthAtRightEdge;
-// Call after tools are added, removed, or moved between sides.
-- (void)toolbeltToolsDidChange;
 - (CGFloat)maximumToolbeltWidthForViewWidth:(CGFloat)viewWidth;
 - (void)updateToolbeltProportionsIfNeeded;
 - (void)setToolbeltProportions:(NSDictionary *)proportions;
@@ -213,5 +211,18 @@ extern const NSInteger iTermRootTerminalViewWindowNumberLabelWidth;
 
 // Re-reads the window name from the delegate and lays it out if it changed.
 - (void)updateWindowNameBesideTabs;
+
+#pragma mark - For iTermRootTerminalView+Toolbelts.swift
+
+// Fraction (0.1-0.9) of the left column's height given to the left toolbelt.
+@property(nonatomic) CGFloat leftToolbeltFraction;
+// Horizontal handle between the left tab bar and the left toolbelt.
+@property(nonatomic, strong) iTermDragHandleView *leftToolbeltDragHandle;
+// Whether the right toolbelt had tools to show (or nowhere else to put them)
+// when the toolbelts were last prepared for layout.
+@property(nonatomic) BOOL rightToolbeltWasWanted;
+
+- (iTermLayoutInputs)layoutInputsForWindow:(NSWindow *)thisWindow;
+- (NSRect)toolbeltFrameInWindow:(NSWindow *)thisWindow;
 
 @end
