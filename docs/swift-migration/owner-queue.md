@@ -209,16 +209,6 @@ Things only the owner can do, noted on 2026-11-20 at his request.
 
 ## Needs a decision
 
-### Q41. The nights' sign-in ends between 2026-12-14 and 2026-12-17 (2026-12-11)
-
-- **What is needed:** run `claude auth login` before then, or set up
-  `claude setup-token` for unattended jobs. Only the owner can.
-- **Why:** `claude /usage` now opens with a warning that this sign-in ends
-  in that window. After it, the usage check will most likely read as
-  unknown again, which stops every night.
-- **Blocked until answered:** every night after the sign-in ends.
-- **Meanwhile:** nothing; the nights run until then.
-
 ### Q37. Questions left by the day's bug fixes (2026-12-05)
 
 - **Added:** 2026-12-05, by the orchestrator's housekeeping after the day

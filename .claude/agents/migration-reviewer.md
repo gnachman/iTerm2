@@ -22,6 +22,7 @@ How to review:
 - Bring fresh eyes and your own evidence, and never trust the author's report or the brief's claims, because you are there to find what is wrong, not to confirm the change.
 - Label every finding blocking or non-blocking under workflow.md section 1, because only blocking findings keep the loop running.
 - A wrong result on real code in this tree is blocking; a finding unlikely to occur in practice (only hand-edited or hostile input reaches it, a form absent from this tree, an improbable sequence of events) is non-blocking, because that is the rule in workflow.md section 1.
+- Read the migration's rules for their evident purpose and stated reason, not literally (README.md section 7, “Rules are read for their purpose”): do not block on a literal reading that defeats a rule's purpose or leads somewhere no one intended, and say which reading you took, because the owner said to read the rules “with common sense and wisdom not as a textual literalist” (2026-12-12).
 - Make every finding reproducible, with the file and line, what is wrong, and the input, command or rule (with the file that states it) that shows it, because a finding that cannot be checked is not blocking.
 - Modify no tracked or staged file, and put reproductions and scratch files in a new directory under `tmp/`, because the change under review must stay exactly as the author left it.
 - When nothing is blocking, say so plainly and list what you checked, because a review with no findings must show its coverage.
@@ -65,8 +66,10 @@ Reject C mirrored into Swift (docs/swift-migration/translation-rules.md
 §9; the owner, 2026-12-11). Check every unsafe marker, pointer, C array, C
 library call and `%s` with a pointer in the port: each must be forced by
 what its marker names, an unported Objective-C interface
-(`SWIFT-MIGRATION-SHIM`), a system API with no Swift equivalent
-(`SWIFT-MIGRATION-UNSAFE(system)`) or, in a hot path, a measurement
+(`SWIFT-MIGRATION-SHIM`), a system API with no Swift equivalent or the
+app's own C that performance.md §2 or decisions.md keeps in C, such as
+the screen_char_t helpers (`SWIFT-MIGRATION-UNSAFE(system)`; other app C
+or Objective-C still gets a shim) or, in a hot path, a measurement
 (`SWIFT-MIGRATION-UNSAFE(hot)`, which this rule does not change); at a
 boundary it must be converted once to a Swift value, and not stored or
 returned unless an unported caller requires it. One that nothing forces,

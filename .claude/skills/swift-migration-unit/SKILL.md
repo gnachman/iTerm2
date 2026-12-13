@@ -10,6 +10,13 @@ You are the orchestrator. This skill is the order of work; the rules are in
 `docs/swift-migration/`, and where this file and they disagree, they win.
 "§" means a numbered section of the file named.
 
+Read the rules for their evident purpose and stated reason, not
+literally (`README.md` §7, “Rules are read for their purpose”). Where a
+literal reading defeats a rule's purpose, act on the sensible reading
+and record it in `decisions.md` instead of parking the unit or queueing
+a question; ask the owner only when the sensible reading is genuinely
+uncertain or its consequence is hard to undo.
+
 ## 0. Before any unit
 
 1. Do the cold start in `orchestration.md` §1 (read `README.md`,

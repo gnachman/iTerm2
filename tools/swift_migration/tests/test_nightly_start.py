@@ -937,6 +937,7 @@ class NightlyStartTest(NightlyBase):
         self.assertIn('tmp/classify.txt', prompt)
         self.assertIn('Do not wait idle on one author', prompt)
         self.assertIn('Never park a unit on a tool defect', prompt)
+        self.assertIn('Rules are read for their purpose', prompt)
         self.assertIn('record it in bugs.md with the evidence', prompt)
         self.assertIn('park only when the failure may be the unit', prompt)
         self.assertIn('never a build failure or a failing test', prompt)
