@@ -293,12 +293,20 @@
 }
 
 - (void)removeBoundHostOnRow:(NSInteger)rowIndex {
+    const NSUInteger countBeforeEndingEdit = [[self boundHosts] count];
     // Causes editing to end. If you try to remove a cell that is being edited,
     // it tries to dereference the deleted cell. There doesn't seem to be an
     // API that explicitly ends editing.
     [_boundHostsTableView reloadData];
 
     NSMutableArray *temp = [[self boundHosts] mutableCopy];
+    if (temp.count != countBeforeEndingEdit) {
+        // Ending the edit can remove the edited rule itself: an empty or repeated rule is
+        // rejected, and the warning about a rule another profile has can remove it. Then the
+        // rule is already gone and rowIndex names the rule after it, which must stay.
+        DLog(@"Ending the edit already removed the rule on row %@", @(rowIndex));
+        return;
+    }
     if (rowIndex >= 0 && rowIndex < temp.count) {
         [temp removeObjectAtIndex:rowIndex];
         [self setObject:temp forKey:KEY_BOUND_HOSTS];

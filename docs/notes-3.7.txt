@@ -539,3 +539,9 @@ Bug Fixes:
   Edit > Actions menu until you relaunched, and
   a key binding that selected it from the menu
   didn’t work. Fixed.
+- In Settings > Profiles > Advanced, clicking
+  the button to remove an Automatic Profile
+  Switching rule while you were editing it,
+  after clearing its text or typing a rule the
+  profile already had, also removed the rule
+  below it. Fixed.
