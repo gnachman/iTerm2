@@ -47,6 +47,9 @@ Improvements:
   presses. A vertical tab bar, or one whose tabs
   all have the same width, now only redraws the
   tab whose title changed.
+- The bf16.ai preset in the AI model editor
+  fills in the server URL. Use Fetch Models to
+  pick a model before entering your API key.
 - The AI model editor’s presets include
   AI/ML API, an OpenAI-compatible gateway.
   Pick it, type a model name such as

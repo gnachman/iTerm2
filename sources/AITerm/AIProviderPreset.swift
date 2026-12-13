@@ -123,7 +123,11 @@ extension AIMetadata {
             AIProviderPreset(
                 name: "MiniMax",
                 url: "https://api.minimax.io/v1/text/chatcompletion_v2",
-                placeholderModelName: "MiniMax-Text-01")
+                placeholderModelName: "MiniMax-Text-01"),
+            AIProviderPreset(
+                name: "bf16.ai",
+                url: "https://api.bf16.ai/v1/chat/completions",
+                placeholderModelName: "qwen/qwen4-35b-a3b-uncensored")
         ]
     }
 }

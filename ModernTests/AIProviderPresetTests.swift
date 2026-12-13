@@ -65,6 +65,33 @@ final class AIProviderPresetTests: XCTestCase {
         XCTAssertEqual(p.api, .chatCompletions)
     }
 
+    func test_bf16Preset_usesChatCompletionsAndListsModelsWithoutAKey() throws {
+        let p = try preset(named: "bf16.ai")
+        XCTAssertEqual(p.url, "https://api.bf16.ai/v1/chat/completions")
+        XCTAssertEqual(p.api, .chatCompletions)
+        XCTAssertFalse(p.dynamicModels)
+        XCTAssertTrue(p.functionCalling)
+        XCTAssertTrue(p.streaming)
+        XCTAssertEqual(p.placeholderModelName, "qwen/qwen4-35b-a3b-uncensored")
+
+        let request = try XCTUnwrap(AIModelListDiscovery.modelsRequest(
+            fromEndpoint: p.url, api: p.api, apiKey: nil, headers: [], timeout: 5))
+        XCTAssertEqual(request.httpMethod, "GET")
+        XCTAssertEqual(request.url?.absoluteString, "https://api.bf16.ai/v1/models")
+        XCTAssertNil(request.value(forHTTPHeaderField: "Authorization"))
+    }
+
+    func test_bf16Preset_automaticSendsNoVendorKey() throws {
+        let p = try preset(named: "bf16.ai")
+        for vendor in AIModelCredential.selectableVendors {
+            XCTAssertEqual(AITermController.apiKeyPolicy(url: p.url,
+                                                         api: p.api,
+                                                         credential: .automatic,
+                                                         keyVendor: vendor),
+                           .placeholder(.unrecognizedHost), "\(vendor)")
+        }
+    }
+
     // AI/ML API is an OpenAI-compatible gateway: it must post Chat Completions
     // over HTTPS to its own host, and its model list must be found beside it.
     func test_aimlapiPreset_targetsItsOwnHostWithChatCompletions() throws {
