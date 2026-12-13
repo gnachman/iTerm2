@@ -14,6 +14,7 @@
 #import <poll.h>
 #import <signal.h>
 #import <spawn.h>
+#import <sys/event.h>
 #import <sys/socket.h>
 #import <sys/un.h>
 #import <sys/wait.h>
@@ -520,6 +521,46 @@ static void CloseFD(int *fd) {
     NSMutableData *buffer = [NSMutableData dataWithLength:(NSUInteger)size];
     const int used = proc_pidinfo(pid, PROC_PIDLISTFDS, 0, buffer.mutableBytes, size);
     return used <= 0 ? -1 : used / (int)PROC_PIDLISTFD_SIZE;
+}
+
++ (BOOL)waitForProcessesToExit:(NSArray<NSNumber *> *)pids {
+    const int kq = kqueue();
+    if (kq < 0) {
+        return NO;
+    }
+    NSUInteger remaining = 0;
+    for (NSNumber *number in pids) {
+        struct kevent change;
+        EV_SET(&change, (uintptr_t)number.intValue, EVFILT_PROC, EV_ADD | EV_ONESHOT, NOTE_EXIT, 0, NULL);
+        if (kevent(kq, &change, 1, NULL, 0, NULL) == 0) {
+            remaining++;
+        } else if (errno != ESRCH) {
+            // ESRCH means it has already exited.
+            close(kq);
+            return NO;
+        }
+    }
+    const uint64_t deadline = clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW) + (uint64_t)kTimeoutSeconds * NSEC_PER_SEC;
+    while (remaining > 0) {
+        const uint64_t now = clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW);
+        if (now >= deadline) {
+            break;
+        }
+        const struct timespec timeout = {
+            .tv_sec = (time_t)((deadline - now) / NSEC_PER_SEC),
+            .tv_nsec = (long)((deadline - now) % NSEC_PER_SEC)
+        };
+        struct kevent event;
+        const int n = kevent(kq, NULL, 0, &event, 1, &timeout);
+        if (n == -1 && errno != EINTR) {
+            break;
+        }
+        if (n == 1 && event.filter == EVFILT_PROC && (event.fflags & NOTE_EXIT)) {
+            remaining--;
+        }
+    }
+    close(kq);
+    return remaining == 0;
 }
 
 + (BOOL)waitUntil:(BOOL (NS_NOESCAPE ^)(void))condition {

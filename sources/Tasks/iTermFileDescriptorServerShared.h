@@ -60,7 +60,8 @@ ssize_t iTermFileDescriptorClientWrite(int fd, const void *buffer, size_t buffer
 // true. Takes care of EINTR. Return value is number of readable FDs.
 // A file descriptor whose other end was closed is readable. One that isn't open counts only if
 // wantErrors is set. Negative ones are never readable, and if there are no others this returns 0 right
-// away.
+// away. If poll() fails, every nonnegative one counts. `count` must be positive and small, since the
+// pollfd array goes on the stack.
 int iTermSelect(int *fds, int count, int *results, int wantErrors);
 
 // Like iTermSelect but selects for writing.

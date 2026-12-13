@@ -81,6 +81,9 @@ Improvements:
   was showing.
 
 Bug Fixes:
+- All sessions could end at once after iTerm2
+  had been quit and reopened many times, or when
+  many sessions were open. Fixed.
 - Web pages in a browser session could learn
   the secret that iTerm2’s notification and
   location scripts use to talk to iTerm2, and

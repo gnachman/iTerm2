@@ -98,7 +98,7 @@ static int ParseHandshakeResponse(iTermClientServerProtocolMessageParser *parser
     if (iTermClientServerProtocolParseTaggedInt(parser, &out->pid, sizeof(out->pid), iTermMultiServerTagHandshakeResponseProcessID)) {
         return iTermMultiServerProtocolErrorHandshakeResponseMissingProcessID;
     }
-    if (out->numChildren < 0 || out->numChildren > 4096) {
+    if (out->numChildren < 0 || out->numChildren > iTermMultiServerMaxChildren) {
         return iTermMultiServerProtocolErrorHandshakeResponseInvalidNumberOfChildren;
     }
     return 0;
