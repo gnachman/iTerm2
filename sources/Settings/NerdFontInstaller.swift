@@ -163,6 +163,7 @@ class NerdFontInstaller {
             let tempDir = URL(fileURLWithPath: FileManager.default.it_temporaryDirectory()!)
             let zip = tempDir.appendingPathComponent("file.zip")
             do {
+                // Not private: both are paths of temporary files.
                 RLog("Move \(location.path) to \(zip.path)")
                 try FileManager.default.moveItem(at: location, to: zip)
                 let destination = Self.contentsFolder(tempDir)

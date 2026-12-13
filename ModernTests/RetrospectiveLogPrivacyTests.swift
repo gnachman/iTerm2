@@ -295,6 +295,89 @@ extension RetrospectiveLogPrivacyTests {
     }
 }
 
+// MARK: - Settings
+
+extension RetrospectiveLogPrivacyTests {
+    // Answers the warning that reports a bad Dynamic Profiles file, in place
+    // of the user.
+    private final class WarningAnswerer: NSObject, iTermWarningHandler {
+        func warningWouldShow(_ alert: NSAlert, identifier: String?) -> NSApplication.ModalResponse {
+            return .alertFirstButtonReturn
+        }
+    }
+
+    // A profile's custom command is logged when it has been computed, but
+    // only as its length, because a command can hold a password or a host.
+    func testComputingACustomCommandDoesNotLogTheCommand() {
+        let text = uniqueValue("private-command")
+        let profile: [AnyHashable: Any] = [KEY_CUSTOM_COMMAND: kProfilePreferenceCommandTypeCustomValue,
+                                           KEY_COMMAND_LINE: "echo " + text]
+        var command: String?
+        let done = expectation(description: "computed")
+        ITAddressBookMgr.computeCommand(forProfile: profile,
+                                        objectType: .windowObject,
+                                        scope: iTermVariableScope()) { result, _ in
+            command = result
+            done.fulfill()
+        }
+        wait(for: [done], timeout: 10)
+        XCTAssertTrue(command?.contains(text) ?? false, "The command is still computed: \(String(describing: command))")
+        let log = iTermRetrospectiveLogString() ?? ""
+        XCTAssertFalse(log.contains(text))
+        XCTAssertTrue(log.contains("Finish with "), "The computed command is still logged")
+    }
+
+    // A new color preset is logged without its name, which the user chose,
+    // and without its colors.
+    func testAddingAColorPresetDoesNotLogItsName() {
+        let name = uniqueValue("private-preset-name")
+        addTeardownBlock {
+            iTermColorPresets.deletePreset(withName: name)
+        }
+        let colors: [String: Any] = [KEY_FOREGROUND_COLOR: ["Red Component": 0.25,
+                                                            "Green Component": 0.5,
+                                                            "Blue Component": 0.75,
+                                                            "Color Space": "sRGB"]]
+        iTermColorPresets.addColorPreset(name, withColors: colors)
+        XCTAssertNotNil(iTermColorPresets.preset(withName: name), "The preset is still added")
+        let log = iTermRetrospectiveLogString() ?? ""
+        XCTAssertFalse(log.contains(name))
+        XCTAssertFalse(log.contains("Red Component"))
+        XCTAssertTrue(log.contains("Add color preset with name [name] and dictionary [1 colors]"),
+                      "The addition is still logged")
+    }
+
+    // A Dynamic Profiles file whose “Profiles” value is not an array is
+    // logged with that value's class only, because the value is the file's
+    // own contents.
+    func testADynamicProfilesFileWithoutAnArrayDoesNotLogItsContents() throws {
+        let contents = uniqueValue("private-file-contents")
+        let file = FileManager.default.temporaryDirectory
+            .appendingPathComponent("RetrospectiveLogPrivacyTests-\(UUID().uuidString).json")
+        try JSONSerialization.data(withJSONObject: ["Profiles": contents]).write(to: file)
+        let answerer = WarningAnswerer()
+        let savedHandler = iTermWarning.warningHandler()
+        iTermWarning.setWarningHandler(answerer)
+        addTeardownBlock {
+            try? FileManager.default.removeItem(at: file)
+            // The bad file is reported by a block dispatched to the main
+            // queue. Main queue blocks run in order, so once this one has run,
+            // that report has been answered and the handler can be restored.
+            let drained = self.expectation(description: "main queue drained")
+            DispatchQueue.main.async {
+                drained.fulfill()
+            }
+            self.wait(for: [drained], timeout: 10)
+            iTermWarning.setWarningHandler(savedHandler)
+        }
+        let manager = try XCTUnwrap(iTermDynamicProfileManager.sharedInstance())
+        XCTAssertNil(manager.profiles(inFile: file.path, fileType: nil))
+        let log = iTermRetrospectiveLogString() ?? ""
+        XCTAssertFalse(log.contains(contents))
+        XCTAssertTrue(log.contains("has no array of entries: "), "The bad file is still logged")
+    }
+}
+
 // MARK: - Source scan
 
 // Reads every RLog call in sources/ and fails for an argument that is not
@@ -307,8 +390,8 @@ extension RetrospectiveLogPrivacyTests {
 // argument's expression, looking through `d(...)`, `String(describing:)`, `??`
 // and descriptions, so it cannot catch a private value held in a variable with
 // another name; it exists to stop the common cases from coming back. A call whose comment just
-// above says “// Not private:” and why is skipped. Files under sources/Settings/ are skipped because they
-// are being reworked separately, and sources/Logging/ defines RLog.
+// above says “// Not private:” and why is skipped. Files under sources/Logging/ are skipped because
+// they define RLog.
 extension RetrospectiveLogPrivacyTests {
     private static let privateSuffixes = [
         "path", "directory", "dir", "url", "title", "origin", "command",
@@ -330,7 +413,7 @@ extension RetrospectiveLogPrivacyTests {
         var callCount = 0
         let relativePaths = try XCTUnwrap(FileManager.default.subpaths(atPath: sourcesDirectory))
         for relative in relativePaths.sorted() {
-            if relative.hasPrefix("Settings/") || relative.hasPrefix("Logging/") {
+            if relative.hasPrefix("Logging/") {
                 continue
             }
             let isSwift = relative.hasSuffix(".swift")
