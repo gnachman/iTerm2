@@ -126,6 +126,15 @@ Bug Fixes:
 - The web browser’s history page could show the
   wrong dates when your region does not write
   dates with the month first.
+- Detaching from tmux integration could still
+  occasionally crash the tmux server, ending
+  all of its sessions. This affected tmux 3.6
+  and earlier. Fixed. To avoid the crash, with
+  tmux older than 3.7, Workgroups in tmux
+  integration no longer pick up changes made by
+  another attached client, such as another Mac,
+  until you detach and attach again. Upgrade to
+  tmux 3.7 or later to keep them in sync.
 - With “HDR text in focused pane” on, its
   brightness set high and the GPU renderer off,
   text was dimmer than with the GPU renderer on.
