@@ -325,6 +325,12 @@ void iTermPreciseTimerLogOneEvent(NSString *identifier,
 }
 
 void iTermPreciseTimerSaveLog(NSString *identifier, NSString *log) {
+    if (!log) {
+        os_unfair_lock_lock(&gLogsLock);
+        [sLogs removeObjectForKey:identifier];
+        os_unfair_lock_unlock(&gLogsLock);
+        return;
+    }
     iTermPreciseTimerSaveLogBlock(identifier, ^{ return log; });
 }
 
@@ -346,6 +352,9 @@ NSString *iTermPreciseTimerGetSavedLogs(void) {
     NSMutableString *result = [NSMutableString string];
     [logs enumerateKeysAndObjectsUsingBlock:^(NSString * _Nonnull key, NSString *(^ _Nonnull block)(void), BOOL * _Nonnull stop) {
         NSString *log = block();
+        if (!log) {
+            return;
+        }
         NSInteger numLines = [[log componentsSeparatedByString:@"\n"] count];
         [result appendFormat:@"Precise timers %@:%@%@\n", key, numLines > 1 ? @"\n" : @"", log];
     }];

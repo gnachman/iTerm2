@@ -8681,9 +8681,12 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
     DLog(@"updateDisplayBecause:%@ %@", reason, _cadenceController);
     _updateCount++;
     if (_useMetal && _updateCount % 10 == 0) {
-        iTermHistogram *histogram = _cadenceController.histogram;
-        iTermPreciseTimerSaveLogBlock([NSString stringWithFormat:@"%@: updateDisplay interval", _view.driver.identifier], ^{
-            return histogram.stringValue;
+        // Capture the controller weakly and read its histogram when the stats are copied. The
+        // controller replaces its histogram when the app becomes active, and a strong capture
+        // would keep a closed session's histogram alive in the saved logs.
+        __weak iTermUpdateCadenceController *weakCadenceController = _cadenceController;
+        iTermPreciseTimerSaveLogBlock([NSString stringWithFormat:@"%@: updateDisplay interval", _view.driver.identifier], ^NSString *{
+            return weakCadenceController.histogram.stringValue;
         });
     }
     _timerRunning = YES;
