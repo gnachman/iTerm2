@@ -27,6 +27,7 @@ typedef struct {
                 forWidth:(int)width;
 - (void)removeFirstValue;
 - (void)removeLastValue;
+- (iTermLineBlockCacheCollection *)copyFromIndex:(NSInteger)startIndex;
 - (void)setFirstValueWithBlock:(NSInteger (^)(int width))block;
 - (void)setLastValueWithBlock:(NSInteger (^)(int width))block;
 - (void)appendValue:(NSInteger)value;
@@ -51,6 +52,16 @@ typedef struct {
     theCopy.capacity = self.capacity;
     for (iTermTuple<NSNumber *, iTermCumulativeSumCache *> *tuple in _caches) {
         [theCopy->_caches addObject:[iTermTuple tupleWithObject:tuple.firstObject andObject:tuple.secondObject.copy]];
+    }
+    return theCopy;
+}
+
+- (iTermLineBlockCacheCollection *)copyFromIndex:(NSInteger)startIndex {
+    iTermLineBlockCacheCollection *theCopy = [[iTermLineBlockCacheCollection alloc] init];
+    theCopy.capacity = self.capacity;
+    for (iTermTuple<NSNumber *, iTermCumulativeSumCache *> *tuple in _caches) {
+        [theCopy->_caches addObject:[iTermTuple tupleWithObject:tuple.firstObject
+                                                      andObject:[tuple.secondObject copyFromIndex:startIndex]]];
     }
     return theCopy;
 }
@@ -167,7 +178,7 @@ static NSUInteger iTermLineBlockArrayNextUniqueID;
     LineBlock *_tail;
     NSUInteger _lastHeadGeneration;
     NSUInteger _lastTailGeneration;
-    // NOTE: Update -copyWithZone: if you add member variables.
+    // NOTE: Update -copyWithZone: and -copyFromIndex: if you add member variables.
 }
 
 - (instancetype)init {
@@ -891,6 +902,28 @@ static NSUInteger iTermLineBlockArrayNextUniqueID;
     theCopy->_lastHeadGeneration = _lastHeadGeneration;
     theCopy->_tail = theCopy->_blocks.lastObject;
     theCopy->_lastTailGeneration = _lastTailGeneration;
+    theCopy->_resizing = _resizing;
+
+    return theCopy;
+}
+
+- (iTermLineBlockArray *)copyFromIndex:(NSUInteger)startIndex {
+    // The copy's caches come from ours, so make sure the head and tail values are current.
+    [self updateCacheIfNeeded];
+    const NSUInteger start = MIN(startIndex, _blocks.count);
+    iTermLineBlockArray *theCopy = [[self.class alloc] init];
+    for (NSUInteger i = start; i < _blocks.count; i++) {
+        LineBlock *copiedBlock = [_blocks[i] cowCopy];
+        [theCopy->_blocks addObject:copiedBlock];
+    }
+    theCopy->_numLinesCaches = [_numLinesCaches copyFromIndex:(NSInteger)start];
+    theCopy->_rawSpaceCache = [_rawSpaceCache copyFromIndex:(NSInteger)start];
+    theCopy->_rawLinesCache = [_rawLinesCache copyFromIndex:(NSInteger)start];
+    theCopy->_mayHaveDoubleWidthCharacter = _mayHaveDoubleWidthCharacter;
+    theCopy->_head = theCopy->_blocks.firstObject;
+    theCopy->_lastHeadGeneration = [self generationOf:theCopy->_head];
+    theCopy->_tail = theCopy->_blocks.lastObject;
+    theCopy->_lastTailGeneration = [self generationOf:theCopy->_tail];
     theCopy->_resizing = _resizing;
 
     return theCopy;
