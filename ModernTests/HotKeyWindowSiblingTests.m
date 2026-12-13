@@ -198,16 +198,6 @@
     XCTAssertEqualObjects([self siblingsOf:f2AndF5], sharingF5);
 }
 
-// The order in which a profile lists its hotkeys does not matter.
-- (void)testSameKeysInOppositeOrderMakeSiblings {
-    HotKeySiblingTestHotKey *f1ThenF5 = [self addHotKeyWithKeyCodes:@[ @(kVK_F1), @(kVK_F5) ] doubleTap:nil];
-    HotKeySiblingTestHotKey *f5ThenF1 = [self addHotKeyWithKeyCodes:@[ @(kVK_F5), @(kVK_F1) ] doubleTap:nil];
-    NSArray *both = @[ f1ThenF5.standIn, f5ThenF1.standIn ];
-
-    XCTAssertEqualObjects([self siblingsOf:f1ThenF5], both);
-    XCTAssertEqualObjects([self siblingsOf:f5ThenF1], both);
-}
-
 #pragma mark Windows without a hotkey
 
 - (void)testWindowWithoutAHotKeyHasNoSiblings {

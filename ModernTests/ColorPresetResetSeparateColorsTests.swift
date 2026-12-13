@@ -581,7 +581,11 @@ final class ColorPresetResetSeparateColorsTests: XCTestCase {
     }
 
     // Adding the first custom preset stores exactly that preset, under the
-    // name it was given.
+    // name it was given. The user defaults hold no custom presets until the
+    // first one is added, so the value read from them is nil, and copying
+    // it must not pass nil to a parameter declared nonnull. Passing nil
+    // would store the same presets, so only a run with the nullability
+    // check (tools/run_tests.expect -nullability) can see that fault.
     func testAddingTheFirstCustomPresetStoresOnlyThatPreset() {
         withNoCustomPresets {
             let colors: [String: Any] = [KEY_FOREGROUND_COLOR: ["Red Component": 0.25,
@@ -595,7 +599,11 @@ final class ColorPresetResetSeparateColorsTests: XCTestCase {
     }
 
     // Deleting a preset when there are no custom presets stores an empty
-    // set of custom presets.
+    // set of custom presets. Copying the presets, which are nil until the
+    // first one is added, must not pass nil to a parameter declared
+    // nonnull. Passing nil would store the same empty set, so only a run
+    // with the nullability check (tools/run_tests.expect -nullability) can
+    // see that fault.
     func testDeletingAPresetWithNoCustomPresetsStoresAnEmptySet() {
         withNoCustomPresets {
             iTermColorPresets.deletePreset(withName: "Missing Preset")

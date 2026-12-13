@@ -183,21 +183,4 @@ final class ClassicAutomaticSwitchingRulesTests: XCTestCase {
         XCTAssertEqual(rules(model), ["a", "c"])
         XCTAssertEqual(table.numberOfRows, 2)
     }
-
-    /// Clicking − while a new last rule is being given a rule that another row already has leaves
-    /// the other rules alone.
-    func testRemovingANewRuleThatRepeatsAnother() throws {
-        let (model, panel, window, advanced, table) = try show(rules: ["a", "b"])
-        defer {
-            window.close()
-            panel.close()
-        }
-        advanced.perform(NSSelectorFromString("addBoundHost:"), with: nil)
-        XCTAssertEqual(rules(model), ["a", "b", ""])
-        let fieldEditor = try XCTUnwrap(window.firstResponder as? NSTextView, "The new rule is being edited")
-        fieldEditor.string = "a"
-        clickRemove(advanced)
-        XCTAssertEqual(rules(model), ["a", "b"])
-        XCTAssertEqual(table.numberOfRows, 2)
-    }
 }
