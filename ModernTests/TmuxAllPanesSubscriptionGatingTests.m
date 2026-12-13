@@ -22,6 +22,12 @@
 - (void)enableNewLayouts;
 @end
 
+// ModernTests cannot import iTerm2SharedARC-Swift.h.
+@interface iTermTmuxWorkgroupAttacher : NSObject
+- (instancetype)initWithController:(TmuxController *)controller;
+- (void)start;
+@end
+
 @interface TmuxAllPanesSubscriptionGatingTests : XCTestCase
 @end
 
@@ -83,6 +89,23 @@
     [_controller didLearnLayout:@"{\"width\":80,\"height\":24}" forWindow:0];
 
     XCTAssertTrue(_controller.supportsFloatingPanes);
+    XCTAssertTrue([self wroteSubscriptionWithTarget:@"@*"], @"%@", self.written);
+    XCTAssertTrue([self wroteSubscriptionWithTarget:@"%*"], @"%@", self.written);
+}
+
+- (void)testWorkgroupAttacherMakesNoEveryWindowOrEveryPaneSubscriptionBefore37 {
+    iTermTmuxWorkgroupAttacher *attacher = [[iTermTmuxWorkgroupAttacher alloc] initWithController:_controller];
+    [attacher start];
+
+    XCTAssertFalse([self wroteSubscriptionWithTarget:@"@*"], @"%@", self.written);
+    XCTAssertFalse([self wroteSubscriptionWithTarget:@"%*"], @"%@", self.written);
+}
+
+- (void)testWorkgroupAttacherFollowsEveryWindowAndEveryPaneOn37 {
+    _gateway.minimumServerVersion = [NSDecimalNumber decimalNumberWithString:@"3.7"];
+    iTermTmuxWorkgroupAttacher *attacher = [[iTermTmuxWorkgroupAttacher alloc] initWithController:_controller];
+    [attacher start];
+
     XCTAssertTrue([self wroteSubscriptionWithTarget:@"@*"], @"%@", self.written);
     XCTAssertTrue([self wroteSubscriptionWithTarget:@"%*"], @"%@", self.written);
 }
