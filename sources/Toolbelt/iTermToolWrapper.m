@@ -109,8 +109,8 @@ static const CGFloat iTermToolWrapperCollapsedHeight = 22.0;
 
 - (void)relayout {
     NSRect frame = [self frame];
-    // The move button only makes sense when there is a left toolbelt to move to.
-    _moveButton.hidden = ![iTermToolbeltView leftToolbeltIsAvailable];
+    // The move button only makes sense when this window has a left toolbelt to move to.
+    _moveButton.hidden = ![_delegate toolWrapperCanMoveToOtherSide];
     if (_moveButton.hidden) {
         const CGFloat sideMargin = kCloseButtonLeftMargin + kButtonSize;
         _title.frame = NSMakeRect(sideMargin,
@@ -170,6 +170,10 @@ static const CGFloat iTermToolWrapperCollapsedHeight = 22.0;
 - (void)setDelegate:(id<ToolWrapperDelegate>)delegate {
     _delegate = delegate;
     [self updateMoveButton];
+    if (delegate) {
+        // Joining a toolbelt can show or hide the move button.
+        [self relayout];
+    }
 }
 
 - (void)updateMoveButton {

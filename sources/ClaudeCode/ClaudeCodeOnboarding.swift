@@ -3436,8 +3436,7 @@ class ClaudeCodeOnboarding: NSObject {
             }
 
             // Add a scrim highlighting the Session Status tool.
-            if let toolbeltView = windowController.toolbelt(),
-               let statusTool = toolbeltView.tool(withName: kStatusToolName) as? NSView,
+            if let statusTool = windowController.toolbelts()?.tool(withName: kStatusToolName) as? NSView,
                let toolWrapper = statusTool.superview?.superview,
                toolWrapper.isKind(of: iTermToolWrapper.self),
                let contentView = windowController.window?.contentView {

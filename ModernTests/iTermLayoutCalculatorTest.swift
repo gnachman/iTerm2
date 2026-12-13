@@ -695,33 +695,43 @@ final class iTermLayoutCalculatorTest: XCTestCase {
         XCTAssertEqual(iTermLayoutCalculator.leftToolbeltFrame(with: inputs).height, 540)
     }
 
-    // A tool assigned to the left toolbelt is shown on the right whenever tabs
-    // aren't on the left, so it never ends up in a toolbelt that can't appear.
-    func testLeftToolbelt_ToolsFallBackToRightWithoutLeftTabs() {
-        let defaults = iTermUserDefaults.userDefaults()
-        let leftToolsKey = "ToolbeltLeftTools"
-        let savedLeftTools = defaults.object(forKey: leftToolsKey)
-        let savedTabPosition = iTermPreferences.int(forKey: kPreferenceKeyTabPosition)
-        defer {
-            defaults.set(savedLeftTools, forKey: leftToolsKey)
-            iTermPreferences.setInt(savedTabPosition, forKey: kPreferenceKeyTabPosition)
+    // Placement of left-assigned tools follows this, so it must not depend on
+    // whether the left toolbelt has tools.
+    func testLeftToolbeltCanShow_IgnoresWhetherItHasTools() {
+        var inputs = makeDefaultInputs()
+        inputs.tabPosition = kLayoutTabPositionLeft
+        inputs.shouldShowLeftToolbelt = false
+
+        XCTAssertTrue(iTermLayoutCalculator.leftToolbeltCanShow(with: inputs))
+        XCTAssertFalse(iTermLayoutCalculator.leftToolbeltIsVisible(with: inputs))
+    }
+
+    // Tabs on the left with the tab bar hidden (for example, “hide tab bar when
+    // there is only one tab”) leave no room for the left toolbelt.
+    func testLeftToolbeltCanShow_FalseWhenTabBarHidden() {
+        var inputs = makeDefaultInputs()
+        inputs.tabPosition = kLayoutTabPositionLeft
+        inputs.tabBarVisible = false
+
+        XCTAssertFalse(iTermLayoutCalculator.leftToolbeltCanShow(with: inputs))
+    }
+
+    func testLeftToolbeltCanShow_FalseWhenTabBarOnLoanOrFlashing() {
+        var inputs = makeDefaultInputs()
+        inputs.tabPosition = kLayoutTabPositionLeft
+        inputs.tabBarOnLoan = true
+        XCTAssertFalse(iTermLayoutCalculator.leftToolbeltCanShow(with: inputs))
+
+        inputs.tabBarOnLoan = false
+        inputs.tabBarFlashing = true
+        XCTAssertFalse(iTermLayoutCalculator.leftToolbeltCanShow(with: inputs))
+    }
+
+    func testLeftToolbeltCanShow_FalseForOtherTabPositions() {
+        var inputs = makeDefaultInputs()
+        for position in [kLayoutTabPositionTop, kLayoutTabPositionBottom, kLayoutTabPositionRight] {
+            inputs.tabPosition = position
+            XCTAssertFalse(iTermLayoutCalculator.leftToolbeltCanShow(with: inputs))
         }
-        let tool = "Notes"
-        iTermToolbeltView.setSide(.left, forToolNamed: tool)
-        XCTAssertEqual(iTermToolbeltView.side(forToolNamed: tool), .left)
-
-        iTermPreferences.setInt(2 /* PSMTab_LeftTab */, forKey: kPreferenceKeyTabPosition)
-        XCTAssertTrue(iTermToolbeltView.leftToolbeltIsAvailable())
-        XCTAssertEqual(iTermToolbeltView.effectiveSide(forToolNamed: tool), .left)
-
-        iTermPreferences.setInt(0 /* PSMTab_TopTab */, forKey: kPreferenceKeyTabPosition)
-        XCTAssertFalse(iTermToolbeltView.leftToolbeltIsAvailable())
-        XCTAssertEqual(iTermToolbeltView.effectiveSide(forToolNamed: tool), .right)
-        // The assignment itself is kept for when tabs return to the left.
-        XCTAssertEqual(iTermToolbeltView.side(forToolNamed: tool), .left)
-
-        iTermToolbeltView.setSide(.right, forToolNamed: tool)
-        iTermPreferences.setInt(2 /* PSMTab_LeftTab */, forKey: kPreferenceKeyTabPosition)
-        XCTAssertEqual(iTermToolbeltView.effectiveSide(forToolNamed: tool), .right)
     }
 }

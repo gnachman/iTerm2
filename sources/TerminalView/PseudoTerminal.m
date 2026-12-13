@@ -1369,6 +1369,31 @@ ITERM_WEAKLY_REFERENCEABLE
     });
 }
 
+// The right toolbelt appearing or disappearing while the toolbelt is shown is
+// treated like showing or hiding the toolbelt, so hidingToolbeltShouldResizeWindow_
+// always describes the width the right toolbelt added to the window.
+- (void)rootTerminalViewRightToolbeltVisibilityDidChange:(BOOL)visible {
+    // This is called during layout. Resize the window afterwards, not in the middle of it.
+    dispatch_async(dispatch_get_main_queue(), ^{
+        if (!_contentView.shouldShowToolbelt ||
+            [_contentView rightToolbeltIsVisible] != visible ||
+            [self anyFullScreen]) {
+            // Things changed in the meantime, and whatever changed them handled the window size.
+            return;
+        }
+        BOOL didResizeWindow;
+        if (visible) {
+            didResizeWindow = [self showToolbeltNotFullScreen];
+        } else {
+            didResizeWindow = [self shrinkWindowForHiddenRightToolbelt];
+        }
+        if (!didResizeWindow) {
+            [self repositionWidgets];
+            [self notifyTmuxOfWindowResize];
+        }
+    });
+}
+
 - (void)rootTerminalViewDidResizeContentArea {
     // Fixes an analog of issue 4323 that happens with left-side tabs. More
     // details in -toolbeltDidFinishGrowing.
@@ -1407,7 +1432,7 @@ ITERM_WEAKLY_REFERENCEABLE
 }
 
 - (IBAction)setDefaultToolbeltWidth:(id)sender {
-    [iTermPreferences setFloat:_contentView.toolbelt.frame.size.width
+    [iTermPreferences setFloat:_contentView.toolbeltWidth
                         forKey:kPreferenceKeyDefaultToolbeltWidth];
 }
 
@@ -1458,6 +1483,20 @@ ITERM_WEAKLY_REFERENCEABLE
     return didResizeWindow;
 }
 
+// Gives back the width that showing the right toolbelt added to the window, if it added any.
+- (BOOL)shrinkWindowForHiddenRightToolbelt {
+    // The flag may predate a change to a percentage width, as when the window style changed
+    // or an arrangement saved by an older version was restored.
+    if ([self anyFullScreen] || !hidingToolbeltShouldResizeWindow_ || !self.toolbeltMayResizeWindow) {
+        return NO;
+    }
+    hidingToolbeltShouldResizeWindow_ = NO;
+    NSRect windowFrame = self.window.frame;
+    windowFrame.size.width -= _contentView.toolbeltWidth;
+    [self.window setFrame:windowFrame display:YES];
+    return YES;
+}
+
 - (IBAction)toggleToolbeltVisibility:(id)sender {
     [self toggleToolbeltVisibilityWithSideEffects:YES];
 }
@@ -1472,14 +1511,7 @@ ITERM_WEAKLY_REFERENCEABLE
 
         [self refreshTools];
     } else {
-        // The flag may predate a change to a percentage width, as when the window style changed
-        // or an arrangement saved by an older version was restored.
-        if (![self anyFullScreen] && hidingToolbeltShouldResizeWindow_ && self.toolbeltMayResizeWindow) {
-            NSRect windowFrame = self.window.frame;
-            windowFrame.size.width -= _contentView.toolbeltWidth;
-            didResizeWindow = YES;
-            [self.window setFrame:windowFrame display:YES];
-        }
+        didResizeWindow = [self shrinkWindowForHiddenRightToolbelt];
     }
 
     if (!didResizeWindow) {
@@ -5300,8 +5332,7 @@ typedef NS_ENUM(NSInteger, iTermCloseSubject) {
     _contentView.shouldShowToolbelt = [arrangement[TERMINAL_ARRANGEMENT_HAS_TOOLBELT] boolValue];
     [_contentView constrainToolbeltWidth];
     [_contentView setToolbeltProportions:arrangement[TERMINAL_ARRANGEMENT_TOOLBELT_PROPORTIONS]];
-    [_contentView.toolbelt restoreFromState:arrangement[TERMINAL_ARRANGEMENT_TOOLBELT]];
-    [_contentView.leftToolbelt restoreFromState:arrangement[TERMINAL_ARRANGEMENT_TOOLBELT]];
+    [_contentView.toolbelts restoreFromState:arrangement[TERMINAL_ARRANGEMENT_TOOLBELT]];
 
     hidingToolbeltShouldResizeWindow_ = [arrangement[TERMINAL_ARRANGEMENT_HIDING_TOOLBELT_SHOULD_RESIZE_WINDOW] boolValue];
     hidingToolbeltShouldResizeWindowInitialized_ = YES;
@@ -5652,8 +5683,8 @@ typedef NS_ENUM(NSInteger, iTermCloseSubject) {
                                               rect:rect
                                    useTransparency:useTransparency_
                                 shouldShowToolbelt:_contentView.shouldShowToolbelt
-                               toolbeltProportions:_contentView.toolbelt.proportions
-                           toolbeltRestorableState:[self toolbeltRestorableState]
+                               toolbeltProportions:_contentView.toolbelts.proportions
+                           toolbeltRestorableState:_contentView.toolbelts.restorableState
                          windowTitleOverrideFormat:self.scope.windowTitleOverrideFormat
                   hidingToolbeltShouldResizeWindow:hidingToolbeltShouldResizeWindow_
                                      anyFullScreen:[self anyFullScreen]
@@ -5896,32 +5927,17 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
 }
 
 // TODO: Kill this
-- (iTermToolbeltView *)toolbelt {
-    return _contentView.toolbelt;
-}
-
-- (iTermToolbeltView *)leftToolbelt {
-    return _contentView.leftToolbelt;
-}
-
-// Tool state from both toolbelts. Keys are tool names, which are unique across sides.
-- (NSDictionary *)toolbeltRestorableState {
-    NSMutableDictionary *state = [NSMutableDictionary dictionary];
-    [state addEntriesFromDictionary:_contentView.toolbelt.restorableState ?: @{}];
-    [state addEntriesFromDictionary:_contentView.leftToolbelt.restorableState ?: @{}];
-    return state;
+- (iTermToolbelts *)toolbelts {
+    return _contentView.toolbelts;
 }
 
 - (void)refreshTools {
-    [_contentView.toolbelt refreshTools];
-    [_contentView.leftToolbelt refreshTools];
-    [_contentView toolbeltToolsDidChange];
+    [_contentView.toolbelts refreshTools];
     [[NSNotificationCenter defaultCenter] postNotificationName:iTermSnippetsTagsDidChange object:nil];
 }
 
 - (void)refreshNamedMarks {
-    [[_contentView.toolbelt namedMarksView] setNamedMarks:self.currentSession.namedMarks];
-    [[_contentView.leftToolbelt namedMarksView] setNamedMarks:self.currentSession.namedMarks];
+    [[_contentView.toolbelts namedMarksView] setNamedMarks:self.currentSession.namedMarks];
 }
 
 - (int)numRunningSessions
@@ -7527,7 +7543,7 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
     // If the toolbelt changed size by autoresizing, keep things in sync. When it
     // is docked below the left tab bar its width is the tab bar's, not its own.
     if ([_contentView rightToolbeltIsVisible]) {
-        _contentView.toolbeltWidth = _contentView.toolbelt.frame.size.width;
+        _contentView.toolbeltWidth = [_contentView toolbeltWidthAtRightEdge];
     }
     [_contentView updateToolbeltProportionsIfNeeded];
     [self updateVariables];
@@ -13309,10 +13325,8 @@ static CGFloat iTermDimmingAmount(PSMTabBarControl *tabView) {
 }
 
 - (void)tabDidClearScrollbackBufferInSession:(PTYSession *)session {
-    [[_contentView.toolbelt capturedOutputView] removeSelection];
-    [[_contentView.toolbelt commandHistoryView] removeSelection];
-    [[_contentView.leftToolbelt capturedOutputView] removeSelection];
-    [[_contentView.leftToolbelt commandHistoryView] removeSelection];
+    [(ToolCapturedOutputView *)[_contentView.toolbelts toolWithName:kCapturedOutputToolName] removeSelection];
+    [(ToolCommandHistoryView *)[_contentView.toolbelts toolWithName:kCommandHistoryToolName] removeSelection];
     [self refreshTools];
 }
 
@@ -15032,9 +15046,7 @@ static CGFloat iTermDimmingAmount(PSMTabBarControl *tabView) {
     if (self.autoCommandHistorySessionGuid) {
         [self hideAutoCommandHistory];
     }
-    [_contentView.toolbelt refreshTools];
-    [_contentView.leftToolbelt refreshTools];
-    [_contentView toolbeltToolsDidChange];
+    [_contentView.toolbelts refreshTools];
 
     [[NSNotificationCenter defaultCenter] postNotificationName:iTermSnippetsTagsDidChange object:nil];
     [[NSNotificationCenter defaultCenter] postNotificationName:kCurrentSessionDidChange object:nil];
@@ -18670,8 +18682,7 @@ typedef NS_ENUM(NSUInteger, iTermBroadcastCommand) {
     }
     [self reloadTabContentConfiguration];
     [self updateTouchBarIfNeeded:NO];
-    [[_contentView.toolbelt snippetsView] currentSessionDidChange];
-    [[_contentView.leftToolbelt snippetsView] currentSessionDidChange];
+    [(iTermToolSnippets *)[_contentView.toolbelts toolWithName:kSnippetsToolName] currentSessionDidChange];
     [[NSNotificationCenter defaultCenter] postNotificationName:iTermSnippetsTagsDidChange object:nil];
 }
 
@@ -19735,8 +19746,7 @@ typedef NS_ENUM(NSUInteger, iTermBroadcastCommand) {
             } else {
                 appearance = [NSAppearance appearanceNamed:NSAppearanceNameAqua];
             }
-            _contentView.toolbelt.appearance = appearance;
-            _contentView.leftToolbelt.appearance = appearance;
+            _contentView.toolbelts.appearance = appearance;
             if (!self.useSeparateStatusbarsPerPane) {
                 self.contentView.statusBarViewController.view.appearance = appearance;
             }
@@ -19749,8 +19759,7 @@ typedef NS_ENUM(NSUInteger, iTermBroadcastCommand) {
         case TAB_STYLE_DARK:
         case TAB_STYLE_DARK_HIGH_CONTRAST:
         case TAB_STYLE_COMPACT:
-            _contentView.toolbelt.appearance = nil;
-            _contentView.leftToolbelt.appearance = nil;
+            _contentView.toolbelts.appearance = nil;
             if (!self.useSeparateStatusbarsPerPane) {
                 self.contentView.statusBarViewController.view.appearance = nil;
             }
