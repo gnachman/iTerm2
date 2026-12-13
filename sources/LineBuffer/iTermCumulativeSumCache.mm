@@ -152,6 +152,19 @@ extern "C" {
     }
 }
 
+- (iTermCumulativeSumCache *)copyFromIndex:(NSInteger)startIndex {
+    assert(startIndex >= 0 && startIndex <= static_cast<NSInteger>(_values.size()));
+    iTermCumulativeSumCache *theCopy = [[iTermCumulativeSumCache alloc] init];
+    theCopy->_sums.assign(_sums.begin() + startIndex, _sums.end());
+    theCopy->_values.assign(_values.begin() + startIndex, _values.end());
+    theCopy->_offset = _offset - [self sumOfValuesInRange:NSMakeRange(0, startIndex)];
+    if (theCopy->_values.empty()) {
+        // Like -removeFirstValue, an empty cache has no offset.
+        theCopy->_offset = 0;
+    }
+    return theCopy;
+}
+
 - (void)removeLastValue {
     _sums.pop_back();
     _values.pop_back();
