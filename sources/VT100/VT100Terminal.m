@@ -4973,7 +4973,7 @@ static NSString *VT100TerminalCompactFloat(CGFloat value) {
     static NSString *const thenPrefix = @"then-";
     VT100TabStatusUpdate *fallback = nil;
     for (NSString *kvString in tokens) {
-        NSRange eqRange = [kvString rangeOfString:@"="];
+        NSRange eqRange = [kvString rangeOfString:@"=" options:NSLiteralSearch];
         NSString *key;
         NSString *value;
         if (eqRange.location == NSNotFound) {
