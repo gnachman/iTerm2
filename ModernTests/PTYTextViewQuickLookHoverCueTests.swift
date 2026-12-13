@@ -464,6 +464,54 @@ final class PTYTextViewQuickLookHoverImmediateCueTests: XCTestCase {
         XCTAssertNil(textView.webQuickLook.cueURL)
     }
 
+    private let cuedLinkRange = VT100GridAbsWindowedRangeMake(VT100GridAbsCoordRangeMake(3, 0, 7, 0), 0, 20)
+
+    private func mouseDownEvent(at p: NSPoint, modifierFlags: NSEvent.ModifierFlags) -> NSEvent {
+        guard let event = NSEvent.mouseEvent(with: .leftMouseDown,
+                                             location: p,
+                                             modifierFlags: modifierFlags,
+                                             timestamp: 0,
+                                             windowNumber: 0,
+                                             context: nil,
+                                             eventNumber: 0,
+                                             clickCount: 1,
+                                             pressure: 1) else {
+            it_fatalError("Could not make a mouse-down event")
+        }
+        return event
+    }
+
+    // A Cmd-click on the cued link. The cue's underline is also the Cmd-hover underline, and
+    // PTYMouseHandler reports no click on an underlined link to a program with mouse reporting on.
+    // Without the underline the click is reported, the program (Claude Code, for one) opens the
+    // link too, and the link opens twice.
+    func testCommandMouseDownOnTheCuedLinkKeepsTheUnderline() {
+        feed("ab " + hyperlink("https://example.com/x", "link"))
+        cueHyperlinkThroughTheCoordinator(5, 0)
+        XCTAssertTrue(VT100GridAbsWindowedRangeEquals(textView.drawingHelper.underlinedRange, cuedLinkRange),
+                      "precondition: underline is \(VT100GridAbsWindowedRangeDescription(textView.drawingHelper.underlinedRange))")
+
+        textView.webQuickLook.mouseDown(mouseDownEvent(at: point(5, 0), modifierFlags: .command))
+
+        XCTAssertNil(textView.webQuickLook.cueURL, "a click drops the pending cue")
+        let underline = textView.drawingHelper.underlinedRange
+        XCTAssertTrue(VT100GridAbsWindowedRangeEquals(underline, cuedLinkRange),
+                      "underline is \(VT100GridAbsWindowedRangeDescription(underline))")
+    }
+
+    // A plain click on the cued link goes to a program with mouse reporting on like any other click,
+    // so the cue's underline must not hold it back.
+    func testPlainMouseDownOnTheCuedLinkRemovesTheUnderline() {
+        feed("ab " + hyperlink("https://example.com/x", "link"))
+        cueHyperlinkThroughTheCoordinator(5, 0)
+
+        textView.webQuickLook.mouseDown(mouseDownEvent(at: point(5, 0), modifierFlags: []))
+
+        XCTAssertNil(textView.webQuickLook.cueURL)
+        XCTAssertFalse(textView.hasUnderline,
+                       "underline is \(VT100GridAbsWindowedRangeDescription(textView.drawingHelper.underlinedRange))")
+    }
+
     func testPlainTextIsNotALinkByDefault() {
         feed("see https://example.com/y here")
 

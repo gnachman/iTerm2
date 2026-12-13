@@ -468,8 +468,23 @@ final class iTermWebQuickLookCoordinator: NSObject, NSPopoverDelegate, iTermQuic
                                 windowActive: windowIsActive)
     }
 
-    @objc func mouseDown() {
+    @objc(mouseDown:)
+    func mouseDown(_ event: NSEvent) {
+        if Self.clickFollowsLink(event), !cueBelongsToOpenPreview {
+            // The cue’s underline is also the Cmd-hover underline. PTYMouseHandler doesn’t report a
+            // click on an underlined link to a program with mouse reporting on, so removing it here
+            // would send this click to the program too, and a program that opens links itself
+            // (Claude Code, for one) would open it a second time.
+            dropCueKeepingUnderline()
+        }
         controller?.mouseDown()
+    }
+
+    // Whether PTYMouseHandler will open the link under a click with these modifiers.
+    private static func clickFollowsLink(_ event: NSEvent) -> Bool {
+        let flags = event.it_modifierFlags
+        return flags.contains(.command) && !flags.contains(.option) &&
+            iTermPreferences.bool(forKey: kPreferenceKeyCmdClickOpensURLs)
     }
 
     @objc func keyDown() {
@@ -700,6 +715,17 @@ final class iTermWebQuickLookCoordinator: NSObject, NSPopoverDelegate, iTermQuic
         if VT100GridAbsWindowedRangeEquals(host.webQuickLookUnderlinedRange(), cueUnderlinedRange) {
             _ = host.webQuickLookRemoveUnderline()
         }
+        hideCueURLBar()
+    }
+
+    // Like clearCue, but leaves the underline for Cmd-hover to manage. The controller’s clearCue
+    // that follows then finds no cue here and changes nothing.
+    private func dropCueKeepingUnderline() {
+        guard let cueURL else {
+            return
+        }
+        DLog("Drop hover cue for \(cueURL), keeping its underline for a Cmd-click")
+        self.cueURL = nil
         hideCueURLBar()
     }
 
