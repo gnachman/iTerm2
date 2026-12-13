@@ -90,7 +90,11 @@ NS_ASSUME_NONNULL_BEGIN
 
 // How many files a process has open, or -1 if there's no such process.
 + (int)numberOfFileDescriptorsInProcess:(pid_t)pid;
-// Calls `condition` until it returns YES. Returns NO if that takes too long.
+// Waits until every process in `pids` has exited, whether or not it has been waited on. Returns NO if that
+// takes too long.
++ (BOOL)waitForProcessesToExit:(NSArray<NSNumber *> *)pids;
+// Calls `condition` until it returns YES. Returns NO if that takes too long. Use this only for something that
+// has no event to wait for, such as another process waiting on its child.
 + (BOOL)waitUntil:(BOOL (NS_NOESCAPE ^)(void))condition;
 @end
 

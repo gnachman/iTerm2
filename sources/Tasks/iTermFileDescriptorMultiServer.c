@@ -386,6 +386,17 @@ static int HandleLaunchRequest(int fd, const iTermMultiServerRequestLaunch *laun
     iTermTTYState ttyState;
     memset(&ttyState, 0, sizeof(ttyState));
 
+    if (numberOfChildren >= iTermMultiServerMaxChildren) {
+        // A client wouldn't accept a handshake that reported more, so it couldn't get them back.
+        FDLog(LOG_ERR, "Refusing to launch: already have %d children", numberOfChildren);
+        return SendLaunchResponse(fd,
+                                  -1 /* status */,
+                                  0 /* pid */,
+                                  -1 /* masterFd */,
+                                  "" /* tty */,
+                                  launch->uniqueId);
+    }
+
     int error = 0;
     int masterFd = Launch(launch, &forkState, &ttyState, &error);
     if (masterFd < 0) {

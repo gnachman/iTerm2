@@ -59,8 +59,9 @@ static int SelectInChild(const int *fds, int count, int *results, int wantErrors
     const pid_t pid = fork();
     if (pid == 0) {
         // The child has only this thread, so it must stay away from Objective-C and anything else that might
-        // wait for a lock another thread held. FDLog() is fine: in a Development build (DEBUG=1) CDLogImpl()
-        // returns early for LOG_DEBUG, the only level these two functions log at.
+        // wait for a lock another thread held. These two functions don't allocate memory, and FDLog() is
+        // fine: in a Development build (DEBUG=1) CDLogImpl() returns early for LOG_DEBUG, the only level
+        // they log at unless poll() fails.
         int copiedFDs[kSelectMaxCount];
         memcpy(copiedFDs, fds, resultsSize);
         memcpy(message + 1, results, resultsSize);
@@ -348,9 +349,8 @@ static int SelectInChild(const int *fds, int count, int *results, int wantErrors
 - (void)testServerExitsWithoutClientOrChildren {
     [self launchServerWithSoftLimit:256 usesSpawn:NO];
     [_server.initialConnection disconnect];
-    XCTAssertTrue([MultiServerTestServer waitUntil:^BOOL{
-        return ![self->_server isRunning];
-    }]);
+    XCTAssertTrue([MultiServerTestServer waitForProcessesToExit:@[ @(_server.pid) ]]);
+    XCTAssertFalse([_server isRunning]);
     XCTAssertFalse([[NSFileManager defaultManager] fileExistsAtPath:_server.socketPath]);
 }
 
@@ -375,14 +375,11 @@ static int SelectInChild(const int *fds, int count, int *results, int wantErrors
     for (NSUInteger i = 0; i < victims.count; i++) {
         XCTAssertEqual(kill(victims[i].pid, i % 2 ? SIGKILL : SIGTERM), 0);
     }
-    XCTAssertTrue([MultiServerTestServer waitUntil:^BOOL{
-        for (MultiServerTestChild *victim in victims) {
-            if (!IsZombie(victim.pid)) {
-                return NO;
-            }
-        }
-        return YES;
-    }]);
+    XCTAssertTrue([MultiServerTestServer waitForProcessesToExit:[self pidsOfChildren:victims].allObjects]);
+    for (MultiServerTestChild *victim in victims) {
+        // The server is stopped, so it can't have waited on it.
+        XCTAssertTrue(IsZombie(victim.pid));
+    }
     [self continueServer];
     XCTAssertEqualObjects([connection readTerminations:victims.count], [self pidsOfChildren:victims]);
     for (NSUInteger i = 0; i < victims.count; i++) {
@@ -414,6 +411,7 @@ static int SelectInChild(const int *fds, int count, int *results, int wantErrors
     XCTAssertTrue([child write:@"\n"]);
     // It can't finish exiting until its output has been read.
     XCTAssertNotNil([child readUntil:@"\n"]);
+    // Nothing reports when the server has waited on it, so this has to poll.
     XCTAssertTrue([MultiServerTestServer waitUntil:^BOOL{
         return ![child exists];
     }]);
@@ -486,7 +484,7 @@ static int SelectInChild(const int *fds, int count, int *results, int wantErrors
     XCTAssertEqual([self selectFileDescriptors:&negative count:1 results:&result wantErrors:1 forWriting:YES], 0);
     XCTAssertEqual(result, 0);
 
-    // More than fit on the stack.
+    // Many at once.
     int many[40];
     int manyResults[40];
     for (int i = 0; i < 40; i++) {
@@ -589,7 +587,8 @@ static int SelectInChild(const int *fds, int count, int *results, int wantErrors
 // handshake, it couldn't get those sessions back.
 - (void)testHandshakeResponseCanReportThousandsOfChildren {
     XCTAssertEqual([self parseHandshakeResponseWithNumberOfChildren:4096], 0);
-    XCTAssertNotEqual([self parseHandshakeResponseWithNumberOfChildren:4097], 0);
+    XCTAssertEqual([self parseHandshakeResponseWithNumberOfChildren:iTermMultiServerMaxChildren], 0);
+    XCTAssertNotEqual([self parseHandshakeResponseWithNumberOfChildren:iTermMultiServerMaxChildren + 1], 0);
     XCTAssertNotEqual([self parseHandshakeResponseWithNumberOfChildren:-1], 0);
 }
 

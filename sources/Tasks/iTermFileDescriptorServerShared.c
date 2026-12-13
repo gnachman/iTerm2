@@ -317,13 +317,10 @@ ssize_t iTermFileDescriptorServerSendMessageAndFileDescriptorWithWaiter(int conn
 
 // Waits until at least one file descriptor is ready for `events`. This uses poll() because select() can't
 // handle file descriptors of FD_SETSIZE or more.
+// It doesn't allocate memory, so a forked child can call it. Callers pass only a few file descriptors.
 static int iTermPoll(const int *fds, int count, int *results, int wantErrors, short events) {
-    struct pollfd stackFds[16];
-    struct pollfd *pollFds = stackFds;
-    if (count > (int)(sizeof(stackFds) / sizeof(*stackFds))) {
-        pollFds = calloc((size_t)count, sizeof(*pollFds));
-        assert(pollFds != NULL);
-    }
+    assert(count > 0);
+    struct pollfd pollFds[count];
     int numberOfValidFds = 0;
     for (int i = 0; i < count; i++) {
         // poll() ignores a negative file descriptor.
@@ -361,9 +358,18 @@ static int iTermPoll(const int *fds, int count, int *results, int wantErrors, sh
                 n++;
             }
         }
-    }
-    if (pollFds != stackFds) {
-        free(pollFds);
+        if (result == -1) {
+            // Report every file descriptor as ready, like select() did when it failed. Callers that loop
+            // would otherwise call this again at once and spin. Reading or writing will fail and they
+            // handle that.
+            FDLog(LOG_ERR, "poll failed: %s", strerror(theError));
+            for (int i = 0; i < count; i++) {
+                if (fds[i] >= 0) {
+                    results[i] = 1;
+                    n++;
+                }
+            }
+        }
     }
     return n;
 }
