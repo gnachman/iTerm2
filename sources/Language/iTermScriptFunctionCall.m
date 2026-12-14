@@ -162,9 +162,12 @@ void iTermFunctionCallSplitFullyQualifiedName(NSString *fqName, NSString **names
                           connectionKey:(id)connectionKey
                              completion:(void (^)(id, NSError *, NSSet<NSString *> *))completion {
     static dispatch_once_t onceToken;
-    static NSMutableArray<iTermParsedExpression *> *array;
+    // Keeps expressions alive until their calls finish. It compares by identity because -removeObject: on
+    // an array compared each one deeply against every outstanding expression, which made restoring many
+    // sessions at once quadratic.
+    static NSHashTable<iTermParsedExpression *> *outstandingExpressions;
     dispatch_once(&onceToken, ^{
-        array = [NSMutableArray array];
+        outstandingExpressions = [NSHashTable hashTableWithOptions:NSPointerFunctionsStrongMemory | NSPointerFunctionsObjectPointerPersonality];
     });
     __block BOOL complete = NO;
     __block iTermParsedExpression *expression = nil;
@@ -177,12 +180,12 @@ void iTermFunctionCallSplitFullyQualifiedName(NSString *fqName, NSString **names
                          completion:^(id result, NSError *error, NSSet<NSString *> *missing) {
                              completion(result, error, missing);
                              if (expression) {
-                                 [array removeObject:expression];
+                                 [outstandingExpressions removeObject:expression];
                              }
                              complete = YES;
                          }];
     if (retainSelf && !complete) {
-        [array addObject:expression];
+        [outstandingExpressions addObject:expression];
     }
     return expression;
 }
@@ -468,10 +471,12 @@ void iTermFunctionCallSplitFullyQualifiedName(NSString *fqName, NSString **names
           synchronous:(BOOL)synchronous
    sideEffectsAllowed:(BOOL)sideEffectsAllowed
            completion:(void (^)(id, NSError *, NSSet<NSString *> *))completion {
-    static NSMutableArray<iTermScriptFunctionCall *> *outstandingCalls;
+    // Keeps calls alive until their parameters are evaluated. It compares by identity for the same reason
+    // as the expressions in +callFunction:...retainSelf:...
+    static NSHashTable<iTermScriptFunctionCall *> *outstandingCalls;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        outstandingCalls = [NSMutableArray array];
+        outstandingCalls = [NSHashTable hashTableWithOptions:NSPointerFunctionsStrongMemory | NSPointerFunctionsObjectPointerPersonality];
     });
     [outstandingCalls addObject:self];
 

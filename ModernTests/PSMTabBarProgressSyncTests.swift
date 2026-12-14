@@ -105,31 +105,12 @@ private extension iTermTabBarControlView {
 
     /// Runs `body` and returns how many times any iTermTabBarControlView synced its progress bars.
     static func countingSyncs(_ body: () -> Void) throws -> Int {
-        let selector = #selector(iTermTabBarControlView.syncTabProgressBars)
-        let original = try XCTUnwrap(class_getInstanceMethod(iTermTabBarControlView.self, selector))
-        // Exchanging an inherited method would change it for every PSMTabBarControl, and one that isn't an
-        // iTermTabBarControlView would then crash calling a method it doesn't have.
-        try XCTSkipUnless(Self.definesOwnMethod(original), "iTermTabBarControlView no longer overrides it")
-        let counter = try XCTUnwrap(class_getInstanceMethod(
-            iTermTabBarControlView.self, #selector(iTermTabBarControlView.progressSyncTests_syncTabProgressBars)))
         numberOfSyncs = 0
-        method_exchangeImplementations(original, counter)
-        defer {
-            method_exchangeImplementations(original, counter)
-        }
-        body()
+        try withExchangedMethod(iTermTabBarControlView.self,
+                                #selector(iTermTabBarControlView.syncTabProgressBars),
+                                #selector(iTermTabBarControlView.progressSyncTests_syncTabProgressBars),
+                                body)
         return numberOfSyncs
-    }
-
-    private static func definesOwnMethod(_ method: Method) -> Bool {
-        var count: UInt32 = 0
-        guard let methods = class_copyMethodList(iTermTabBarControlView.self, &count) else {
-            return false
-        }
-        defer {
-            free(methods)
-        }
-        return (0..<Int(count)).contains { methods[$0] == method }
     }
 
     @objc dynamic func progressSyncTests_syncTabProgressBars() {
