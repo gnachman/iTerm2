@@ -7913,6 +7913,7 @@ You can choose to define the characters considered part of a word with a regular
                                             <button verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="dE6-cL-mk6">
                                                 <rect key="frame" x="184" y="323" width="632" height="16"/>
                                                 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+                                                <string key="toolTip">Tabs open in the window where you ran “tmux -CC”, except for tmux windows that iTerm2 remembers being in another window that’s still open. Those go back to their previous window.</string>
                                                 <buttonCell key="cell" type="check" title="Open tmux windows as tabs in the attaching window" bezelStyle="regularSquare" imagePosition="left" state="on" inset="2" id="xhw-nx-tpf">
                                                     <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
                                                     <font key="font" metaFont="system"/>

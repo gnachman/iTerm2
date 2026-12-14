@@ -306,7 +306,10 @@ enum TmuxIntegrationSettings {
                                                             in: context)
                               context.set(on ? Self.asTabsInAttachingWindow : choice, for: openIn)
                           })
-                    .reads([openIn]),
+                    .reads([openIn])
+                    .toolTip(LocalizedStringResource("Settings.General.Tmux.TabsInAttachingWindowToolTip",
+                                                     defaultValue: "Tabs open in the window where you ran “tmux -CC”, except for tmux windows that iTerm2 remembers being in another window that’s still open. Those go back to their previous window.",
+                                                     comment: "Tooltip of the checkbox that opens tmux windows as tabs in the attaching window. “tmux -CC” is a command and is not translated.")),
                 .row(LocalizedStringResource("Settings.General.Tmux.UnrecognizedWindows",
                                              defaultValue: "When attaching, open unrecognized windows in",
                                              comment: "Label of the menu of where tmux windows iTerm2 hasn't seen before open"),

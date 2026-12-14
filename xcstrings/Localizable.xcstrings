@@ -1356045,6 +1356045,270 @@
         }
       }
     },
+    "Settings.General.Tmux.TabsInAttachingWindowToolTip" : {
+      "comment" : "Tooltip of the checkbox that opens tmux windows as tabs in the attaching window. “tmux -CC” is a command and is not translated.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les pestanyes s’obren a la finestra on has executat «tmux -CC», excepte les finestres de tmux que l’iTerm2 recorda que eren en una altra finestra que encara és oberta. Aquestes tornen a la seva finestra anterior."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Panely se otevírají v okně, ve kterém jste spustili „tmux -CC“, kromě oken tmux, o kterých si iTerm2 pamatuje, že byla v jiném okně, které je stále otevřené. Ta se vrátí do svého předchozího okna."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Faner åbnes i det vindue, hvor du kørte “tmux -CC”, undtagen tmux-vinduer, som iTerm2 husker var i et andet vindue, der stadig er åbent. De vender tilbage til deres tidligere vindue."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabs werden in dem Fenster geöffnet, in dem du „tmux -CC“ ausgeführt hast, außer tmux-Fenstern, von denen sich iTerm2 merkt, dass sie in einem anderen, noch geöffneten Fenster waren. Diese kehren in ihr vorheriges Fenster zurück."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Οι καρτέλες ανοίγουν στο παράθυρο όπου εκτελέσατε το «tmux -CC», εκτός από τα παράθυρα tmux που το iTerm2 θυμάται ότι βρίσκονταν σε άλλο παράθυρο που είναι ακόμα ανοιχτό. Αυτά επιστρέφουν στο προηγούμενο παράθυρό τους."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Tabs open in the window where you ran “tmux -CC”, except for tmux windows that iTerm2 remembers being in another window that’s still open. Those go back to their previous window."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabs open in the window where you ran “tmux -CC”, except for tmux windows that iTerm2 remembers being in another window that’s still open. Those go back to their previous window."
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabs open in the window where you ran “tmux -CC”, except for tmux windows that iTerm2 remembers being in another window that’s still open. Those go back to their previous window."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabs open in the window where you ran “tmux -CC”, except for tmux windows that iTerm2 remembers being in another window that’s still open. Those go back to their previous window."
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabs open in the window where you ran “tmux -CC”, except for tmux windows that iTerm2 remembers being in another window that’s still open. Those go back to their previous window."
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabs open in the window where you ran “tmux -CC”, except for tmux windows that iTerm2 remembers being in another window that’s still open. Those go back to their previous window."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las pestañas se abren en la ventana donde ejecutaste «tmux -CC», excepto las ventanas de tmux que iTerm2 recuerda que estaban en otra ventana que sigue abierta. Esas vuelven a su ventana anterior."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las pestañas se abren en la ventana donde ejecutaste “tmux -CC”, excepto las ventanas de tmux que iTerm2 recuerda que estaban en otra ventana que sigue abierta. Esas vuelven a su ventana anterior."
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las pestañas se abren en la ventana donde ejecutaste “tmux -CC”, excepto las ventanas de tmux que iTerm2 recuerda que estaban en otra ventana que sigue abierta. Esas vuelven a su ventana anterior."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Välilehdet avautuvat ikkunaan, jossa suoritit ”tmux -CC”, paitsi tmux-ikkunat, joiden iTerm2 muistaa olleen toisessa yhä avoinna olevassa ikkunassa. Ne palaavat aiempaan ikkunaansa."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les onglets s’ouvrent dans la fenêtre où vous avez lancé « tmux -CC », sauf les fenêtres tmux dont iTerm2 se souvient qu’elles étaient dans une autre fenêtre encore ouverte. Celles-ci retournent dans leur fenêtre précédente."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les onglets s’ouvrent dans la fenêtre où vous avez lancé « tmux -CC », sauf les fenêtres tmux dont iTerm2 se souvient qu’elles étaient dans une autre fenêtre encore ouverte. Celles-ci retournent dans leur fenêtre précédente."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "टैब उसी विंडो में खुलते हैं जिसमें आपने “tmux -CC” चलाया था, सिवाय उन tmux विंडो के जिनके बारे में iTerm2 को याद है कि वे किसी दूसरी विंडो में थीं जो अभी भी खुली है। वे अपनी पिछली विंडो में वापस चली जाती हैं।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kartice se otvaraju u prozoru u kojem ste pokrenuli „tmux -CC”, osim tmux prozora za koje iTerm2 pamti da su bili u drugom prozoru koji je još otvoren. Oni se vraćaju u svoj prethodni prozor."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A lapok abban az ablakban nyílnak meg, ahol a „tmux -CC” parancsot futtattad, kivéve azokat a tmux-ablakokat, amelyekről az iTerm2 emlékszik, hogy egy másik, még nyitott ablakban voltak. Ezek visszakerülnek korábbi ablakukba."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tab terbuka di jendela tempat Anda menjalankan “tmux -CC”, kecuali jendela tmux yang diingat iTerm2 berada di jendela lain yang masih terbuka. Jendela tersebut kembali ke jendela sebelumnya."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I pannelli si aprono nella finestra in cui hai eseguito «tmux -CC», tranne le finestre tmux che iTerm2 ricorda essere in un’altra finestra ancora aperta. Queste tornano nella loro finestra precedente."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "タブは「tmux -CC」を実行したウインドウで開きます。ただし、まだ開いている別のウインドウにあったと iTerm2 が記憶している tmux ウインドウは除きます。それらは以前のウインドウに戻ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "탭은 “tmux -CC”를 실행한 윈도우에서 열립니다. 단, 아직 열려 있는 다른 윈도우에 있었다고 iTerm2가 기억하는 tmux 윈도우는 예외이며, 이전 윈도우로 돌아갑니다."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tab dibuka dalam tetingkap tempat anda menjalankan “tmux -CC”, kecuali tetingkap tmux yang diingati oleh iTerm2 berada dalam tetingkap lain yang masih terbuka. Tetingkap tersebut kembali ke tetingkap sebelumnya."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Faner åpnes i vinduet der du kjørte «tmux -CC», unntatt tmux-vinduer som iTerm2 husker var i et annet vindu som fortsatt er åpent. Disse går tilbake til det forrige vinduet sitt."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabbladen worden geopend in het venster waarin je ‘tmux -CC’ hebt uitgevoerd, behalve tmux-vensters waarvan iTerm2 onthoudt dat ze in een ander venster stonden dat nog open is. Die gaan terug naar hun vorige venster."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Karty otwierają się w oknie, w którym uruchomiono „tmux -CC”, z wyjątkiem okien tmux, o których iTerm2 pamięta, że były w innym, wciąż otwartym oknie. Te wracają do swojego poprzedniego okna."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As abas abrem na janela em que você executou “tmux -CC”, exceto as janelas do tmux que o iTerm2 lembra que estavam em outra janela ainda aberta. Essas voltam para a janela anterior."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os separadores abrem na janela onde executou “tmux -CC”, exceto as janelas do tmux que o iTerm2 se lembra de estarem noutra janela ainda aberta. Essas regressam à janela anterior."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filele se deschid în fereastra în care ați rulat „tmux -CC”, cu excepția ferestrelor tmux pe care iTerm2 își amintește că erau în altă fereastră încă deschisă. Acestea revin în fereastra lor anterioară."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вкладки открываются в окне, где вы запустили «tmux -CC», кроме окон tmux, которые, как помнит iTerm2, находились в другом окне, всё ещё открытом. Они возвращаются в своё прежнее окно."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Karty sa otvárajú v okne, v ktorom ste spustili „tmux -CC“, okrem okien tmux, o ktorých si iTerm2 pamätá, že boli v inom okne, ktoré je stále otvorené. Tie sa vrátia do svojho predchádzajúceho okna."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zavihki se odprejo v oknu, v katerem ste zagnali »tmux -CC«, razen oken tmux, za katera si iTerm2 zapomni, da so bila v drugem oknu, ki je še odprto. Ta se vrnejo v svoje prejšnje okno."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flikar öppnas i fönstret där du körde ”tmux -CC”, utom tmux-fönster som iTerm2 minns låg i ett annat fönster som fortfarande är öppet. De går tillbaka till sitt tidigare fönster."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แท็บจะเปิดในหน้าต่างที่คุณเรียกใช้ “tmux -CC” ยกเว้นหน้าต่าง tmux ที่ iTerm2 จำได้ว่าเคยอยู่ในหน้าต่างอื่นที่ยังเปิดอยู่ หน้าต่างเหล่านั้นจะกลับไปยังหน้าต่างเดิม"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sekmeler “tmux -CC” komutunu çalıştırdığınız pencerede açılır; ancak iTerm2’nin hâlâ açık olan başka bir pencerede olduğunu hatırladığı tmux pencereleri hariç. Bunlar önceki pencerelerine geri döner."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вкладки відкриваються у вікні, де ви запустили «tmux -CC», крім вікон tmux, які, як пам’ятає iTerm2, були в іншому вікні, що досі відкрите. Вони повертаються до свого попереднього вікна."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Các tab mở trong cửa sổ nơi bạn đã chạy “tmux -CC”, trừ các cửa sổ tmux mà iTerm2 nhớ là đã nằm trong một cửa sổ khác vẫn đang mở. Những cửa sổ đó sẽ quay về cửa sổ trước đây của chúng."
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "标签页会喺你运行“tmux -CC”嘅窗口度打开，除咗 iTerm2 记得之前喺另一个仍然打开嘅窗口入面嘅 tmux 窗口。嗰啲会返去佢哋之前嘅窗口。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分頁會在你執行「tmux -CC」的視窗中開啟，但 iTerm2 記得曾位於另一個仍開啟視窗中的 tmux 視窗除外。這些視窗會回到原來的視窗。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "标签页会在你运行“tmux -CC”的窗口中打开，但 iTerm2 记得曾位于另一个仍打开的窗口中的 tmux 窗口除外。这些窗口会回到之前的窗口。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "標籤頁會在你執行「tmux -CC」的視窗中開啟，但 iTerm2 記得曾位於另一個仍開啟視窗中的 tmux 視窗除外。這些視窗會回到原來的視窗。"
+          }
+        }
+      }
+    },
     "Settings.General.Tmux.TabsInNewWindow" : {
       "comment" : "tmux windows open as tabs in a new window",
       "extractionState" : "extracted_with_value",
