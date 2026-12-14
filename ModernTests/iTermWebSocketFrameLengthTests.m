@@ -24,7 +24,12 @@
 #import "iTermHTTPConnection.h"
 #import "iTermWebSocketConnection.h"
 #import "iTermWebSocketFrame.h"
-#import "iTermWebSocketFrameBuilder.h"
+
+// The frame builder is written in Swift, and these tests cannot import the
+// header Swift generates, so they declare the part of its interface they use.
+@interface iTermWebSocketFrameBuilder : NSObject
+- (void)addData:(NSData *)data frame:(void (^)(iTermWebSocketFrame *, BOOL *))frameBlock;
+@end
 
 // The header of a masked binary frame with FIN set whose payload length is
 // given in 64 bits: two bytes, the eight-byte length in network order, and a

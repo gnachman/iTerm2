@@ -157,6 +157,7 @@
 #import "iTermRateLimitedUpdate.h"
 #import "iTermAPIScriptLauncher.h"
 #import "iTermWebSocketConnection.h"
+#import "iTermWebSocketFrame.h"
 #import "iTermScriptArchive.h"
 #import "iTermSignatureVerifier.h"
 #import "SIGArchiveBuilder.h"
