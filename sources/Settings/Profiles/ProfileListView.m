@@ -26,7 +26,6 @@
 
 #import "SFSymbolEnum/SFSymbolEnum.h"
 #import "DebugLogging.h"
-#import "iTermSplitViewAnimation.h"
 #import "ITAddressBookMgr.h"
 #import "NSDictionary+Profile.h"
 #import "NSArray+iTerm.h"

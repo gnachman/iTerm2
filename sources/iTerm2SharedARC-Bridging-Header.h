@@ -15,7 +15,6 @@
 #import "iTermAdjustFontSizeHelper.h"
 #import "iTermAdvancedSettingsModel.h"
 #import "iTermApplication.h"
-#import "iTermSplitViewAnimation.h"
 #import "iTermBijection.h"
 #import "iTermBuiltInFunctions.h"
 #import "NSJSONSerialization+iTerm.h"
