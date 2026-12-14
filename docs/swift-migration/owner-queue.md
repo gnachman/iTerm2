@@ -209,6 +209,33 @@ Things only the owner can do, noted on 2026-11-20 at his request.
 
 ## Needs a decision
 
+### Q51. `iTermBijection`: land a finished port that sits on a possibly hot path? (2026-12-14)
+
+- **Added:** 2026-12-14, by the night's orchestrator.
+- **What is needed:** a yes or no on landing the port of `iTermBijection`
+  (sources/DataStructuresAlgorithms/), which was authored on the light path
+  tonight, built, and passed its 12 tests against the Objective-C and the
+  Swift, with four scripted mutations seen failing and the runtime snapshot
+  comparison passing. It has not been reviewed or gated.
+- **Why it waits:** its author found that `objectForRight:` is reached from
+  the Metal renderer's glyph code (`-[NSFont it_fontWithMetalID:]`) on a
+  glyph-key cache miss for runs whose font CoreText substituted, which can
+  be once per changed line, and hot-paths.md calls per-changed-line code
+  hot; anything in a hot path needs you first. Its callers are also on two
+  threads (main and the Metal queue), serialized by the caller's
+  `gMetalFontLock`, not on one known thread as the light path requires.
+  The port adds no work per call (the class already forwarded to the Swift
+  `iTermUntypedBijection`, whose bridging is unchanged) and removes one
+  Objective-C message. It is also the first lightweight generic class
+  ported: a Swift class visible to Objective-C cannot be generic, so the
+  port drops the type arguments in `NSFont+iTerm.m` (four declarations) and
+  in `iTermBijectionNullabilityTests` (two constructions).
+- **The options:** (a) not hot in practice (a cache miss, not every line):
+  take it off hot-paths.md and let a night review, gate and land it on the
+  full path (two threads); (b) keep it deferred with the hot paths.
+- **Meanwhile:** listed in hot-paths.md; the patch and its evidence are in
+  the nightly clone under `tmp/parked/iTermBijection/`. Other units go on.
+
 ### Q37. Questions left by the day's bug fixes (2026-12-05)
 
 - **Added:** 2026-12-05, by the orchestrator's housekeeping after the day

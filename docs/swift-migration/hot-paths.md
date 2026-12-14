@@ -55,6 +55,8 @@ to those.
 | `iTermImageCache` | Its one user, `+[iTermBoxDrawingBezierCurveFactory imageForPDFNamed:cellSize:antialiased:color:]`, looks it up for every Powerline or custom box-drawing cell drawn: per cell and per frame from `iTermTextDrawingHelper` on the main thread, and from the Metal renderer's glyph rasterization (`iTermRegularCharacterSource`) on the Metal driver's private queue, so one shared instance is used from two threads | 2026-11-27 |
 | `iTermMutableOrderedSet` | Per visible line, so hot by the test above (with `iTermOrderedSet`, in the same files): `-[PTYTextView updateDirtyRects:haveScrolled:]`, run by every `-refresh` (the display timer, 60 times a second by default), sends `removeSearchResultsInRange:` to `iTermFindOnPageHelper` for each dirty line. While a search has results, each send does one or two binary searches in this set, with a comparator call per step, on the main thread | 2026-12-10 |
 | `iTermFindOnPageHelper` | Per visible line, so hot by the test above: the same loop in `-[PTYTextView updateDirtyRects:haveScrolled:]` sends it `removeHighlightsInRange:` and `removeSearchResultsInRange:` once for each dirty line of every refresh (and once for the whole range when everything is dirty) | 2026-12-12 |
+| `iTermBijection` | Possibly per changed line: `-[NSFont it_fontWithMetalID:]` sends it `objectForRight:` from the Metal renderer's glyph code on a glyph-key cache miss for a run whose font CoreText substituted, which can happen once per changed line of a refresh; its callers are also on two threads (the main thread and the Metal queue, serialized by the caller's `gMetalFontLock`). Found by its light-path author on 2026-12-14; the finished port is saved and waits on the owner (owner-queue.md Q51) | 2026-12-14 |
+| `iTermAnimatedImageInfo` | Per visible line: `-frameForTimestamp:` is reached through `iTermImageInfo` once or twice per image run, and image runs are per visible line on every refresh, from `iTermImageRenderer`'s `keyForRun:` on the Metal driver's private queue and from `iTermTextDrawingHelper` on the main thread; each call loops over the GIF's frame delays. Its state (`_lastFrameNumber`, `_paused`) is also written from both threads under its owner's lock, so a port would take the full path. A port should copy `delays` into a Swift array once at init rather than bridging `image.delays` per call. Found by its light-path author on 2026-12-14 | 2026-12-14 |
 
 No longer listed, by the test above (2026-12-12): `MovingAverage`, listed
 on 2026-11-28 because the Metal driver sends `addValue:` to two
@@ -65,6 +67,8 @@ operations and a counter increment, so it may be ported on the ordinary
 path. It is used from the Metal driver's
 private queue and from the main thread (by `PTYSession` for the bell
 rate, on another instance), which its qualification still has to weigh.
+On 2026-12-14 that weighing put it on the full path: the Metal driver's
+instance lives on a serial queue (claims.md).
 
 Not hot, by the same test (2026-12-12), and so ported on the ordinary
 path, each with its per-refresh cost shown in its dossier:

@@ -1819,6 +1819,10 @@ Fixed: `-[iTermTip attributedString]`, whose only caller is the tip window's Sha
   `x86_64` build there, which is probably what changes the module map; the
   2026-12-02 and 2026-12-03 cases were not checked for that. Remove the
   directory before building in that lane after an `x86_64` build.
+- **Recurred 2026-12-14:** in lane 4, in the first plain `tools/build.sh`
+  after that lane's test runs (the address sanitizer variant) of the
+  `iTermProgressIndicator` port, with no `x86_64` build in the lane;
+  removing the directory and building again was the remedy.
 - **Found:** 2026-12-02, the gate of the night's fix for the kitty chain
   depth limit (that fix was later dropped in favor of master's).
 
@@ -2495,3 +2499,51 @@ Fixed on 2026-12-09 (same unit): test code. A paused executor with no permits st
 - **Meanwhile:** the closing lints run over port commits only; a fix
   commit's findings on lines it did not change are not the fix's.
 - **Found:** by the orchestrator, in the closing checks of 2026-12-13.
+
+## The runtime snapshot comparison fails on a read-write `override var` of an inherited SDK property, noted 2026-12-14
+
+- **Where:** `tools/swift_migration/compare_runtime_snapshots.sh` (phase0.md section 9's expected cases).
+- **What:** a Swift port that overrides an inherited SDK property's setter
+  (`NSAnimation`'s `currentProgress` in `iTermSplitViewAnimation`) must use
+  `override var`, which adds a getter with the inherited encoding and lists
+  the property on the class. The comparison accepts only the readonly form
+  and exits 1 with two DIFFERENCES lines.
+- **Meanwhile:** the orchestrator checks such a difference by hand with the
+  unit's reviewer (decisions.md, 2026-12-14) and commits the unit, saying so
+  in its message and the night's report.
+- **Found:** by the `iTermSplitViewAnimation` author, 2026-12-14.
+
+## Three tests failed on upstream code after e656faaef and 8fdcf7785, noted 2026-12-14
+
+- **Where:** `GermanFormalAddressTests`, `SettingsToolTipTests.testClassicToolTipsAreShown`
+  and `SettingsSnapshotTests.testSettingsMatchSnapshots`.
+- **What:** the night's starting baseline whole suite on c73ff4348, with no
+  migration work in it, failed these three: the new tmux tooltip's German
+  (and, the reviewer found, Hungarian) translation addressed the user
+  informally, the tooltip test looked the new window's synthetic checkbox up
+  under the classic key, and the General and Advanced snapshot golden files
+  lacked the tooltip and the new shared GPU command queue setting.
+- **Meanwhile:** fixed the same night by the `fix` commit
+  `settings-tests-behind-tmux-tooltip-and-gpu-queue` (decisions.md, 2026-12-14).
+- **Found:** by the orchestrator's baseline, 2026-12-14.
+
+## `compare_runtime_snapshots.sh` does not classify an `override var` of an SDK property with a custom getter, noted 2026-12-14
+
+- **Where:** `ModernTests/RuntimeSnapshotComparison.swift`, the rule for a
+  readonly property listed only after a move to Swift
+  ([phase0.md](phase0.md) section 9).
+- **What:** Swift can override `-[NSView isOpaque]` only with
+  `override var isOpaque`, which lists a property `opaque` with the
+  attributes `TB,N,R` and no `GisOpaque` code. The rule accepts such a
+  property when its getter is a method of the class with the same
+  encoding before and after; it looks for `-opaque`, which does not
+  exist, so the comparison fails although the method list is unchanged
+  (`-isOpaque`, `B16@0:8`, before and after).
+- **How to see it:** the snapshots of `iTermProgressIndicator` before and
+  after its port (2026-12-14), or of `RoundedRectView` (2026-12-11).
+- **Meanwhile:** a comparison whose only DIFFERENCES line is such a
+  property is read by hand as passing, and the commit message's Snapshot
+  line says so. Teaching the rule the SDK's getter name needs its own
+  `tool` commit.
+- **Found:** 2026-12-14, by the author of the `iTermProgressIndicator`
+  port.
