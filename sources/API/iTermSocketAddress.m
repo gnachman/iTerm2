@@ -24,9 +24,12 @@
         return nil;
     }
     switch (sockaddr->sa_family) {
-        case AF_UNIX:
-            return [[iTermSocketUnixDomainAddress alloc] initWithSockaddr:(const struct sockaddr_un *)sockaddr
-                                                                   length:length];
+        case AF_UNIX: {
+            // Only the first `length` bytes are valid. Copying exactly those gives the address a
+            // value of its own, so nothing past them is read later.
+            NSData *data = [NSData dataWithBytes:sockaddr length:length];
+            return [[iTermSocketUnixDomainAddress alloc] initWithSockaddrData:data];
+        }
 
         default:
             RLog(@"Unrecognized address family %@", @(sockaddr->sa_family));

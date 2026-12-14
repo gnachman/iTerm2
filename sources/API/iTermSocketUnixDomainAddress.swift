@@ -73,6 +73,21 @@ class iTermSocketUnixDomainAddress: iTermSocketAddress {
         super.init()
     }
 
+    // Makes an address from the bytes of a sockaddr_un that the kernel filled
+    // in, such as the peer address from accept(). The data holds only the
+    // valid bytes, which may be fewer than a whole sockaddr_un. The path is
+    // read up to its first NUL byte or the end of the data, whichever comes
+    // first, and a path too long to store with a NUL byte after it is cut
+    // short.
+    @objc(initWithSockaddrData:)
+    init(sockaddrData: Data) {
+        let validPath = sockaddrData.dropFirst(Self.pathOffset).prefix(Self.pathCapacity)
+        let bytes = Array(validPath.prefix { $0 != 0 }.prefix(Self.pathCapacity - 1))
+        pathBytes = bytes
+        storage = Self.makeStorage(path: bytes)
+        super.init()
+    }
+
     // Makes an address from path bytes that already hold no NUL byte and
     // number fewer than pathCapacity, as pathBytes requires. copy(with:)
     // uses it.
