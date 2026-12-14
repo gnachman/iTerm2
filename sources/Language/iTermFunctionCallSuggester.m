@@ -109,13 +109,13 @@
 
     [_grammarProcessor addProductionRule:@"funcname ::= 'Identifier'"
                            treeTransform:^id(CPSyntaxTree *syntaxTree) {
-                               return [syntaxTree.children[0] identifier];
+                               return [(CPIdentifierToken *)syntaxTree.children[0] identifier];
                            }];
     [_grammarProcessor addProductionRule:@"funcname ::= 'Identifier' '.' 'Identifier'"
                            treeTransform:^id(CPSyntaxTree *syntaxTree) {
                                return [NSString stringWithFormat:@"%@.%@",
-                                       [syntaxTree.children[0] identifier],
-                                       [syntaxTree.children[2] identifier]];
+                                       [(CPIdentifierToken *)syntaxTree.children[0] identifier],
+                                       [(CPIdentifierToken *)syntaxTree.children[2] identifier]];
                            }];
 
     [_grammarProcessor addProductionRule:@"completearglist ::= '(' <args> ')'"
@@ -164,24 +164,24 @@
     [_grammarProcessor addProductionRule:@"completearg ::= 'Identifier' ':' '&' <path>"
                            treeTransform:^id(CPSyntaxTree *syntaxTree) {
         NSDictionary *expr = @{ @"path": syntaxTree.children[3] };
-        return @{ @"identifier": [syntaxTree.children[0] identifier],
+        return @{ @"identifier": [(CPIdentifierToken *)syntaxTree.children[0] identifier],
                   @"colon": @YES,
                   @"expression": expr };
     }];
     [_grammarProcessor addProductionRule:@"completearg ::= 'Identifier' ':' <expression>"
                            treeTransform:^id(CPSyntaxTree *syntaxTree) {
-        return @{ @"identifier": [syntaxTree.children[0] identifier],
+        return @{ @"identifier": [(CPIdentifierToken *)syntaxTree.children[0] identifier],
                   @"colon": @YES,
                   @"expression": syntaxTree.children[2] };
     }];
     [_grammarProcessor addProductionRule:@"arg ::= 'Identifier' ':' 'EOF'"
                            treeTransform:^id(CPSyntaxTree *syntaxTree) {
-                               return @{ @"identifier": [syntaxTree.children[0] identifier],
+                               return @{ @"identifier": [(CPIdentifierToken *)syntaxTree.children[0] identifier],
                                          @"colon": @YES };
                            }];
     [_grammarProcessor addProductionRule:@"arg ::= 'Identifier' 'EOF'"
                            treeTransform:^id(CPSyntaxTree *syntaxTree) {
-                               return @{ @"identifier": [syntaxTree.children[0] identifier] };
+                               return @{ @"identifier": [(CPIdentifierToken *)syntaxTree.children[0] identifier] };
                            }];
     // MARK: Hierarchical expression grammar (using right recursion to avoid LALR conflicts)
     // expression → Subexpression (top-level entry point)
@@ -551,16 +551,16 @@
 
     [_grammarProcessor addProductionRule:@"path ::= 'Identifier'"
                            treeTransform:^id(CPSyntaxTree *syntaxTree) {
-                               return [syntaxTree.children[0] identifier];
+                               return [(CPIdentifierToken *)syntaxTree.children[0] identifier];
                            }];
     [_grammarProcessor addProductionRule:@"path ::= 'Identifier' '.' 'EOF'"
                            treeTransform:^id(CPSyntaxTree *syntaxTree) {
-                               return [NSString stringWithFormat:@"%@.", [syntaxTree.children[0] identifier]];
+                               return [NSString stringWithFormat:@"%@.", [(CPIdentifierToken *)syntaxTree.children[0] identifier]];
                            }];
     [_grammarProcessor addProductionRule:@"path ::= 'Identifier' '.' <path>"
                            treeTransform:^id(CPSyntaxTree *syntaxTree) {
                                return [NSString stringWithFormat:@"%@.%@",
-                                       [syntaxTree.children[0] identifier],
+                                       [(CPIdentifierToken *)syntaxTree.children[0] identifier],
                                        syntaxTree.children[2]];
                            }];
     [_grammarProcessor addProductionRule:@"composed_call ::= <funcname> <composed_arglist>"

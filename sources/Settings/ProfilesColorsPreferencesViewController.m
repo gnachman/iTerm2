@@ -898,7 +898,7 @@ static NSString * const kColorGalleryURL = @"https://www.iterm2.com/colorgallery
 
 - (void)loadColorPreset:(id)sender {
     _savedColors = nil;
-    [self loadColorPresetWithName:[sender identifier] prompt:YES];
+    [self loadColorPresetWithName:[(NSMenuItem *)sender identifier] prompt:YES];
 }
 
 - (void)visitGallery:(id)sender {

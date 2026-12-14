@@ -9690,7 +9690,7 @@ typedef struct {
 - (BOOL)session:(PTYSession *)session shouldAllowDrag:(id<NSDraggingInfo>)sender {
     if ([[[sender draggingPasteboard] types] indexOfObject:@"com.iterm2.psm.controlitem"] != NSNotFound) {
         // Dragging a tab handle. Source is a PSMTabBarControl.
-        PTYTab *theTab = (PTYTab *)[[[[PSMTabDragAssistant sharedDragAssistant] draggedCell] representedObject] identifier];
+        PTYTab *theTab = (PTYTab *)[(NSTabViewItem *)[[[PSMTabDragAssistant sharedDragAssistant] draggedCell] representedObject] identifier];
         if ([[theTab sessions] containsObject:session] || [[theTab sessions] count] > 1) {
             DLog(@"shouldAllowDrag: source tab has multiple sessions - NO");
             return NO;
@@ -9731,7 +9731,7 @@ typedef struct {
                                                           atPoint:[sender draggingLocation]];
     } else {
         // Drag a tab into a split
-        PTYTab *theTab = (PTYTab *)[[[[PSMTabDragAssistant sharedDragAssistant] draggedCell] representedObject] identifier];
+        PTYTab *theTab = (PTYTab *)[(NSTabViewItem *)[[[PSMTabDragAssistant sharedDragAssistant] draggedCell] representedObject] identifier];
         const BOOL moved = [[MovePaneController sharedInstance] dropTab:theTab
                                                               inSession:session
                                                                    half:[session.view removeSplitSelectionView]

@@ -11082,7 +11082,7 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
 
 // Rename every tab in the group, since the name is carried per-member.
 - (void)renameTabGroup:(id)sender {
-    PTYTab *theTab = [[sender representedObject] identifier];
+    PTYTab *theTab = [(NSTabViewItem *)[sender representedObject] identifier];
     [self renameTabGroupWithID:theTab.tabGroupID];
 }
 
@@ -18115,7 +18115,7 @@ typedef NS_ENUM(NSUInteger, iTermBroadcastCommand) {
 
 // Called when the "Close tab" contextual menu item is clicked.
 - (void)closeTabContextualMenuAction:(id)sender {
-    PTYTab *tabToClose = (PTYTab *)[[sender representedObject] identifier];
+    PTYTab *tabToClose = (PTYTab *)[(NSTabViewItem *)[sender representedObject] identifier];
     if ([self tabView:_contentView.tabView shouldCloseTabViewItem:tabToClose.tabViewItem]) {
         [self closeTab:tabToClose];
     }
@@ -18124,7 +18124,7 @@ typedef NS_ENUM(NSUInteger, iTermBroadcastCommand) {
 // togglePinTab: is in PseudoTerminal.swift
 
 - (IBAction)newTabToTheRight:(id)sender {
-    PTYTab *tab = [PTYTab castFrom:[[sender representedObject] identifier]];
+    PTYTab *tab = [PTYTab castFrom:[(NSTabViewItem *)[sender representedObject] identifier]];
     if (!tab) {
         return;
     }
@@ -18213,7 +18213,7 @@ typedef NS_ENUM(NSUInteger, iTermBroadcastCommand) {
         RLog(@"Layout is locked, refusing to duplicate tab");
         return;
     }
-    [self createDuplicateOfTab:(PTYTab *)[[sender representedObject] identifier]];
+    [self createDuplicateOfTab:(PTYTab *)[(NSTabViewItem *)[sender representedObject] identifier]];
 }
 
 - (IBAction)duplicateWindow:(id)sender {
@@ -18336,7 +18336,7 @@ typedef NS_ENUM(NSUInteger, iTermBroadcastCommand) {
 }
 
 - (void)saveTabAsWindowArrangement:(id)sender {
-    PTYTab *theTab = (PTYTab *)[[sender representedObject] identifier];
+    PTYTab *theTab = (PTYTab *)[(NSTabViewItem *)[sender representedObject] identifier];
     if (!theTab) {
         theTab = [self currentTab];
     }
@@ -18460,7 +18460,7 @@ typedef NS_ENUM(NSUInteger, iTermBroadcastCommand) {
     if ([representedObject isKindOfClass:[NSArray class]]) {
         tabs = [self tabsForTabViewItems:representedObject];
     } else {
-        PTYTab *aTab = [representedObject identifier];
+        PTYTab *aTab = [(NSTabViewItem *)representedObject identifier];
         if (!aTab) {
             // Must have selected it from the view menu.
             [self endTabBarSearchIfCurrentTabIsHidden];

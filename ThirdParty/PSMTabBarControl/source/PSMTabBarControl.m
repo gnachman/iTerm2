@@ -4340,7 +4340,7 @@ typedef struct {
             }
 
             if ([cell hasIcon]) {
-                [menuItem setImage:(NSImage *)[(id)[[cell representedObject] identifier] icon]];
+                [menuItem setImage:(NSImage *)[(id)[(NSTabViewItem *)[cell representedObject] identifier] icon]];
             }
 
             if ([cell count] > 0) {
@@ -6070,7 +6070,7 @@ static CFAbsoluteTime gDragMoveFirstTime = 0;
 
 - (PSMTabBarCell *)cellWithIdentifier:(id)identifier {
     for (PSMTabBarCell *cell in _cells) {
-        if ([cell.representedObject identifier] == identifier) {
+        if ([(NSTabViewItem *)cell.representedObject identifier] == identifier) {
             return cell;
         }
     }
