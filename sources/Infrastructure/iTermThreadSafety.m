@@ -8,6 +8,7 @@
 #import "iTermThreadSafety.h"
 
 #import "DebugLogging.h"
+#import "iTerm2SharedARC-Swift.h"
 #import "NSArray+iTerm.h"
 #import "NSObject+iTerm.h"
 
@@ -90,8 +91,11 @@ NSPointerArray *gThreads;
 @implementation iTermThread {
     iTermSynchronizedState *_state;
     NSMutableArray *_deferred;
+    NSString *_label;
 #if CHECK_DOUBLE_INVOKES
-    NSArray<NSString *> *_stacks;
+    // The stack that led to the block running now, if any. Only used on _queue. It doesn't own a
+    // reference: the block that set it does.
+    iTermCapturedStack *_stack;
 #endif
 }
 
@@ -136,10 +140,10 @@ NSPointerArray *gThreads;
     if (self) {
         _queue = queue;
         dispatch_retain(_queue);
+        _label = [[NSString alloc] initWithUTF8String:dispatch_queue_get_label(queue)];
         _state = [stateFactory(_queue) retain];
         _state.ready = YES;
 #if CHECK_DOUBLE_INVOKES
-        _stacks = [@[] retain];
         static dispatch_once_t onceToken;
         dispatch_once(&onceToken, ^{
             gThreads = [[NSPointerArray weakObjectsPointerArray] retain];
@@ -167,11 +171,9 @@ NSPointerArray *gThreads;
 
 - (void)dealloc {
     dispatch_release(_queue);
+    [_label release];
     assert(!_deferred);
     [_state release];
-#if CHECK_DOUBLE_INVOKES
-    [_stacks release];
-#endif
     [super dealloc];
 }
 
@@ -181,23 +183,31 @@ NSPointerArray *gThreads;
 }
 
 - (NSString *)label {
-    return [NSString stringWithUTF8String:dispatch_queue_get_label(_queue)];
+    return _label;
 }
 
 #if CHECK_DOUBLE_INVOKES
+// For use in the debugger.
 - (NSString *)stack {
-    return [_stacks componentsJoinedByString:@"\n\n"];
+    return _stack.description ?: @"";
 }
 
-- (NSArray<NSString *> *)currentStacks {
-    NSArray *frames = [[NSThread callStackSymbols] subarrayFromIndex:1];
-    frames = [@[ self.label ] arrayByAddingObjectsFromArray:frames];
-    NSString *stack = [frames componentsJoinedByString:@"\n"];
-    return [@[stack] arrayByAddingObjectsFromArray:_stacks];
+// Call this only on _queue. Records the caller's stack, labeled with this thread, after the stacks that
+// led here. `skip` is how many of the caller's own frames to leave out.
+- (iTermCapturedStack *)captureCurrentStackSkipping:(NSInteger)skip {
+    // Leave out this method's frame too.
+    return [[[iTermCapturedStack alloc] initWithLabel:self.label parent:_stack skip:skip + 1] autorelease];
 }
 
-- (NSString *)currentStack {
-    return [self.currentStacks componentsJoinedByString:@"\n\n"];
+// Records the caller's stack. If it's on an iTermThread, the stacks that led there come after it. Not
+// inlined, so that skipping this function's frame doesn't skip its caller's instead.
+__attribute__((noinline))
+static iTermCapturedStack *iTermCaptureStack(void) {
+    iTermCapturedStack *stack = [[iTermThread currentThread] captureCurrentStackSkipping:1];
+    if (stack) {
+        return stack;
+    }
+    return [[[iTermCapturedStack alloc] initWithLabel:nil parent:nil skip:1] autorelease];
 }
 #endif
 
@@ -234,19 +244,17 @@ NSPointerArray *gThreads;
         }
     }
 #if CHECK_DOUBLE_INVOKES
-    NSArray *stacks = [[iTermThread currentThread] currentStacks] ?: @[ [[NSThread callStackSymbols]  componentsJoinedByString:@"\n"] ];
-    [stacks retain];
+    iTermCapturedStack *stack = [iTermCaptureStack() retain];
 #endif
     dispatch_async(_queue, ^{
 #if CHECK_DOUBLE_INVOKES
-        NSArray *saved = [_stacks retain];
-        _stacks = stacks;
+        iTermCapturedStack *saved = self->_stack;
+        self->_stack = stack;
 #endif
         block(self->_state);
 #if CHECK_DOUBLE_INVOKES
-        _stacks = saved;
-        [stacks release];
-        [saved release];
+        self->_stack = saved;
+        [stack release];
 #endif
         [self release];
     });
@@ -283,8 +291,8 @@ NSPointerArray *gThreads;
     void (^_block)(id, id);
     dispatch_group_t _group;
 #if CHECK_DOUBLE_INVOKES
-    NSString *_invokeStack;
-    NSString *_creationStack;
+    iTermCapturedStack *_invokeStack;
+    iTermCapturedStack *_creationStack;
     int _magic;
     NSMutableString *_debugInfo;
 #endif
@@ -304,7 +312,7 @@ NSPointerArray *gThreads;
 #if CHECK_DOUBLE_INVOKES
         _debugInfo = [[NSMutableString alloc] init];
         _magic = 0xdeadbeef;
-        _creationStack = [[[NSThread callStackSymbols] componentsJoinedByString:@"\n"] copy];
+        _creationStack = [[iTermCapturedStack alloc] initWithLabel:nil parent:nil skip:0];
 #endif
     }
     return self;
@@ -333,14 +341,14 @@ NSPointerArray *gThreads;
     void (^block)(id, id) = [_block retain];
     [self retain];
 #if CHECK_DOUBLE_INVOKES
-    NSString *stack = [[[iTermThread currentThread] currentStack] retain];
+    iTermCapturedStack *stack = [iTermCaptureStack() retain];
 #endif
     [_thread dispatchAsync:^(iTermSynchronizedState *state) {
 #if CHECK_DOUBLE_INVOKES
         ITAssertWithMessage(!self->_invokeStack, @"Previously invoked from:\n%@\n\nNow invoked from:\n%@\n\nCreated from:\n%@\n%@",
                      _invokeStack, stack, _creationStack, _debugInfo);
-        _invokeStack = [stack copy];
-        [stack release];
+        // Takes ownership of the reference retained above.
+        _invokeStack = stack;
 #endif
 #if DEBUG
         if (trace) {
@@ -358,15 +366,14 @@ NSPointerArray *gThreads;
     void (^block)(id, id) = [_block retain];
     [self retain];
 #if CHECK_DOUBLE_INVOKES
-    NSString *stack = [[_thread currentStack] retain];
+    iTermCapturedStack *stack = [iTermCaptureStack() retain];
 #endif
     [_thread dispatchRecursiveSync:^(iTermSynchronizedState *state) {
 #if CHECK_DOUBLE_INVOKES
         ITAssertWithMessage(!self->_invokeStack, @"Previously invoked from:\n%@\n\nNow invoked from:\n%@\n\nCreated from:\n%@\n%@",
                      _invokeStack, stack, _creationStack, _debugInfo);
-
-        _invokeStack = [stack copy];
-        [stack release];
+        // Takes ownership of the reference retained above.
+        _invokeStack = stack;
 #endif
         block(state, object);
         [block release];
