@@ -5,9 +5,10 @@ Part of the Objective-C to Swift migration process. Read
 
 Units deferred until everything else is done, under
 [performance.md §2](performance.md), each with the reason. A unit that turns
-out to be a hot path while being worked on is added here, its claim is
-dropped, and work moves on. Anything in a hot path needs the owner before it
-is started ([workflow.md §3](workflow.md)).
+out to be a hot path by the test below while being worked on is added here
+by the orchestrator (an author's or reviewer's finding is a recommendation
+with its evidence), its claim is dropped, and work moves on. A unit listed
+here needs the owner before it is started ([workflow.md §3](workflow.md)).
 
 ## What counts as a hot path
 
@@ -18,9 +19,32 @@ budget of ~8ms per refresh, including drawing which can easily use up most
 of that budget. Don't sweat 10 microseconds, but 1 millisecond of added
 work would be a huge problem.”
 
-- **Hot:** code that runs once per character, per cell, per token, or once
-  per visible line of a refresh (including once per changed or dirty line).
-  Such a unit is listed here and deferred.
+On 2026-12-14, after a night that deferred two simple units because they
+are reached once per line, and ended hours early, he said: “Why did so
+little work get done? We need to debug this process. You could have run
+until hitting 28% quota but stopped around 15%, and apparently hours were
+spend doing nothing at all.” and “iTermBijection and
+iTermAnimatedImageInfo may be in a hot path but they are both quite
+simple. Why give up on them?” So the test is read by its purpose, the
+refresh's time budget, and not by where code is reached from.
+
+- **Hot, and deferred:** code that runs once per character, per cell or
+  per token, and code that does real work once per visible or changed
+  line of a refresh (a loop over the line's cells, a search, building or
+  copying a collection, drawing), so that its port could plausibly add
+  real time per refresh under the budget below. Such a unit is listed
+  here and goes to the owner.
+- **Reached once per line, but simple:** a unit reached once per visible
+  or changed line whose work per call is a lookup, a getter or a small
+  loop over a few items is not deferred. It is ported on its ordinary
+  path (its threads still decide which, [lifecycle.md §3](lifecycle.md)),
+  and its commit message gives a before-and-after timing of the per-line
+  call: the time per call over many calls, the Objective-C against the
+  Swift. A screen of a hundred lines whose call each costs a tenth of a
+  microsecond more adds about 10 microseconds per refresh, which the
+  owner said not to worry about; when the timing, times the lines of a
+  large screen, is well above that, the unit goes to the owner before it
+  lands.
 - **Not hot by itself, but on a budget:** code that runs once per screen
   refresh (once per frame). A refresh at 120 Hz has about 8 ms, and drawing
   can use most of that. About 10 microseconds of added work per refresh
@@ -55,8 +79,7 @@ to those.
 | `iTermImageCache` | Its one user, `+[iTermBoxDrawingBezierCurveFactory imageForPDFNamed:cellSize:antialiased:color:]`, looks it up for every Powerline or custom box-drawing cell drawn: per cell and per frame from `iTermTextDrawingHelper` on the main thread, and from the Metal renderer's glyph rasterization (`iTermRegularCharacterSource`) on the Metal driver's private queue, so one shared instance is used from two threads | 2026-11-27 |
 | `iTermMutableOrderedSet` | Per visible line, so hot by the test above (with `iTermOrderedSet`, in the same files): `-[PTYTextView updateDirtyRects:haveScrolled:]`, run by every `-refresh` (the display timer, 60 times a second by default), sends `removeSearchResultsInRange:` to `iTermFindOnPageHelper` for each dirty line. While a search has results, each send does one or two binary searches in this set, with a comparator call per step, on the main thread | 2026-12-10 |
 | `iTermFindOnPageHelper` | Per visible line, so hot by the test above: the same loop in `-[PTYTextView updateDirtyRects:haveScrolled:]` sends it `removeHighlightsInRange:` and `removeSearchResultsInRange:` once for each dirty line of every refresh (and once for the whole range when everything is dirty) | 2026-12-12 |
-| `iTermBijection` | Possibly per changed line: `-[NSFont it_fontWithMetalID:]` sends it `objectForRight:` from the Metal renderer's glyph code on a glyph-key cache miss for a run whose font CoreText substituted, which can happen once per changed line of a refresh; its callers are also on two threads (the main thread and the Metal queue, serialized by the caller's `gMetalFontLock`). Found by its light-path author on 2026-12-14; the finished port is saved and waits on the owner (owner-queue.md Q51) | 2026-12-14 |
-| `iTermAnimatedImageInfo` | Per visible line: `-frameForTimestamp:` is reached through `iTermImageInfo` once or twice per image run, and image runs are per visible line on every refresh, from `iTermImageRenderer`'s `keyForRun:` on the Metal driver's private queue and from `iTermTextDrawingHelper` on the main thread; each call loops over the GIF's frame delays. Its state (`_lastFrameNumber`, `_paused`) is also written from both threads under its owner's lock, so a port would take the full path. A port should copy `delays` into a Swift array once at init rather than bridging `image.delays` per call. Found by its light-path author on 2026-12-14 | 2026-12-14 |
+| `iTermLRUDictionary` | Real work per call from per-frame code, by the test above: it is the Metal renderer's static cache of the lines built from attributed strings (`iTermMetalPerFrameState.m`), and each use makes a lookup and moves the entry in the recency list. Found by the orchestrator's check before an author, so nothing was authored | 2026-12-14 |
 
 No longer listed, by the test above (2026-12-12): `MovingAverage`, listed
 on 2026-11-28 because the Metal driver sends `addValue:` to two
@@ -67,8 +90,18 @@ operations and a counter increment, so it may be ported on the ordinary
 path. It is used from the Metal driver's
 private queue and from the main thread (by `PTYSession` for the bell
 rate, on another instance), which its qualification still has to weigh.
-On 2026-12-14 that weighing put it on the full path: the Metal driver's
-instance lives on a serial queue (claims.md).
+On the night of 2026-12-14 that weighing put it on the full path, since
+the Metal driver's instance lives on a serial queue; the same day its
+author's reading of every owner found each instance confined to one
+serial context, which puts it on the light path (decisions.md,
+2026-12-14; claims.md).
+
+No longer listed, by the test above (2026-12-14, the owner's answer to
+Q51): `iTermBijection` (`objectForRight:` is a dictionary lookup, reached
+on a glyph-key cache miss, at most once per changed line) and
+`iTermAnimatedImageInfo` (`-frameForTimestamp:`, a small loop over a
+GIF's frame delays, once or twice per image run). Both are simple, so
+both are ported; where each stands is in claims.md.
 
 Not hot, by the same test (2026-12-12), and so ported on the ordinary
 path, each with its per-refresh cost shown in its dossier:

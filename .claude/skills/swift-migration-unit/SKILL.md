@@ -17,6 +17,14 @@ and record it in `decisions.md` instead of parking the unit or queueing
 a question; ask the owner only when the sensible reading is genuinely
 uncertain or its consequence is hard to undo.
 
+You own the decisions (the owner, 2026-12-14: “I need you to exercise
+discretion. Subagents should not make nonsensical decisions like that and
+have the final say.”). An author's or reviewer's statement that a rule
+forbids going on, or that a unit should be deferred, parked or dropped, is
+a recommendation: check it against what the rule is for, overrule one that
+makes no sense, and leave a question to the owner only when the judgment
+is truly his (`orchestration.md` §1).
+
 ## 0. Before any unit
 
 1. Do the cold start in `orchestration.md` §1 (read `README.md`,
@@ -39,7 +47,7 @@ uncertain or its consequence is hard to undo.
 0. At night, bugs first: the scheduled night session fixes the bugs in
    `docs/swift-migration/bugs/` by `README.md` §5, “Fixing a bug in the
    app”, in parallel (the owner, 2026-12-13): chosen in file-name order,
-   up to three at once (the orchestrator's reading, as for units), each
+   up to six at once (the orchestrator's reading, as for units), each
    in its own lane, on bugs whose fixes will not
    touch the same code, each its own commit, review and gate, reviewed
    fixes waiting together gated as one batch. Every bug that can be
@@ -72,11 +80,24 @@ uncertain or its consequence is hard to undo.
    is staged. `--db-base` assumes that the only uncommitted code is
    what you collected. After a commit that is not a port, `--db-base`
    either answers for a unit (possibly with more conditions MANUAL) or
-   refuses it; a refusal that is not temporary waits for the database
+   refuses it; a commit that changes only documents, test files, string
+   catalogs or migration tools that do not build the database is no
+   reason to refuse by itself (`orchestration.md` §1, step 4); a refusal that is not temporary waits for the database
    refresh. Start the night's first database refresh at once when a
    candidate needs it, on every night, with fixes or without, and
    qualify each unit with `--db-base` again just before collecting it.
-   At night launch up to three trivial or light units with no dependency
+   Authors start at once, on every path, also while a database refresh
+   runs: `qualify_unit.py` gives no answer then, so qualify provisionally
+   from the unit's line in `tmp/classify.txt`, after your own check of
+   step 2's hot path and threads, and qualify again by rule 2 after the
+   refresh exits 0 and before collecting (`refresh.sh --status` first:
+   plain when current, `--db-base COMMIT` when behind);
+   a unit whose path changes is redone on the printed path. While a
+   refresh runs, collect nothing into the index, land and drop nothing
+   (it would exit 3; take a finished unit with `lane_clone.py collect N >
+   tmp/<unit>.patch` and give its reviewer a lane with `--apply-patch`), and
+   never end the session early for lack of one (`orchestration.md` §1,
+   step 4). At night launch up to six trivial or light units with no dependency
    on each other together, each in its own lane, commits landing one at
    a time, and whenever one lands or is parked, qualify the next and
    launch its author; never wait idle on one author: gate and commit each
@@ -95,8 +116,14 @@ uncertain or its consequence is hard to undo.
    reviewer; a MANUAL not clearly settled in the unit's favour counts as a
    FAIL, and a FAIL is never overridden. Otherwise full. Reserved (the
    tool prints `Path: reserved`; `reserved.md`): do not port it, claim
-   nothing, and pick another unit. Hot path: add it to `hot-paths.md` and
-   pick another.
+   nothing, and pick another unit. Before the unit gets an author, check
+   it yourself against `hot-paths.md` (“What counts as a hot path”: a
+   simple unit reached once per line is not hot, and is ported with a
+   before-and-after timing of the per-line call in its commit message)
+   and the thread conditions of `lifecycle.md` §3 (“One serial dispatch
+   queue is not one known thread”), reading the unit's source and its
+   users for where its instances live (`orchestration.md` §2, step 4).
+   Hot path by that test: add it to `hot-paths.md` and pick another.
 3. Claim it in `claims.md`: unit, path, step, date, round 1.
 
 ## 2. Trivial path (`lifecycle.md` §3, "The trivial path")
@@ -138,10 +165,12 @@ build and test, theirs and your gate's (with no sanitizer), is run as
    before collecting, and settle the MANUALs for any file it newly lists;
    if it no longer gives an answer, handle the unit as one briefed with no
    answer (for a temporary refusal, only after the staged unit is
-   committed and a new run still refuses). For a unit briefed while the database was
-   behind with no `--db-base` answer, collect only
-   after the database refresh has exited 0 and `qualify_unit.py UNIT`
-   again prints trivial (follow `orchestration.md` §1, step 4:
+   committed and a new run still refuses). For a unit qualified
+   provisionally (briefed with no `--db-base` answer, or while a refresh
+   ran), collect only
+   after the database refresh has exited 0 and qualifying again by
+   rule 2 (plain when current, `--db-base COMMIT` when behind) prints
+   trivial, else redo it on the path printed (follow `orchestration.md` §1, step 4:
    `refresh.sh --status` first). Collect nothing that touches a file the
    build or the classification reads while it says `running`
    (`orchestration.md` §6, "The code database").
@@ -381,7 +410,7 @@ released and no process of yours running.
   --force` by hand stays allowed when no database refresh is running.
 - Never touch a submodule, another checkout, `CLAUDE.md`, a settings file
   or `tools/add_file_to_xcodeproj.rb`. Subagents never commit.
-- One author lane per unit at a time; at most three unit authors at once,
+- One author lane per unit at a time; at most six unit authors at once,
   and only at night, their builds and test runs one at a time through
   `build_queue.py`.
 - Check every running author and reviewer at least once an hour for

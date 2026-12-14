@@ -1158,7 +1158,10 @@ from a database that is behind `HEAD`: COMMIT is the commit the database
 is current with. The database is refused (exit 16, with the reasons)
 unless the stamp beside it records that commit with no uncommitted code
 and no unfinished refresh, every commit since it is a port or changes
-only `docs/` and `.claude/`, and neither those commits nor the
+only documents (`docs/`, `.claude/`), files under the test folders,
+string catalogs (`.xcstrings`) or files under `tools/swift_migration/`
+other than those that build the database (since 2026-12-14; the
+tool's header lists them), and neither those commits nor the
 uncommitted change in the working tree (checked like one more port)
 added Objective-C, C or C++ outside the test folders, changed the unit's
 files, a file its compiles read (`tu_input`) or the project file lines

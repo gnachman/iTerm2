@@ -54,13 +54,17 @@ saying so, and how that was established. It lists:
 - Each unsafe construct the port keeps (a pointer, a C array, a C library
   call), with what forces it (a boundary or a measurement)
   ([translation-rules.md §9](translation-rules.md)).
-- Hot-path status: is any method called per character, per cell, per token,
-  or once per visible line of a refresh? If yes, stop and move the unit to
-  the hot-path list. A method called once per refresh (per frame) is not
-  hot by itself; the dossier then shows that the port's added cost per
-  refresh is at most about 10 microseconds, by reasoning from the code
-  for trivial work or by a measurement when in doubt
-  ([hot-paths.md](hot-paths.md), “What counts as a hot path”).
+- Hot-path status, by the test in [hot-paths.md](hot-paths.md), “What
+  counts as a hot path”: is any method called per character, per cell or
+  per token, or does it do real work once per visible or changed line of
+  a refresh? If yes, say so with the evidence; the orchestrator decides
+  whether the unit is deferred. A simple method reached once per line (a
+  lookup, a getter, a small loop) is not hot: the commit message gives a
+  before-and-after timing of the per-line call. A method called once per
+  refresh (per frame) is not hot by itself; the dossier then shows that
+  the port's added cost per refresh is at most about 10 microseconds, by
+  reasoning from the code for trivial work or by a measurement when in
+  doubt.
 - Dependencies that are not yet annotated (the on-demand list for [nullability.md](nullability.md)).
 - How runtime behavior will be verified where tests cannot reach it (see
   "Verifying runtime behavior" below).
@@ -170,8 +174,9 @@ Reverting a port after dependents have been ported on top of it is decided
 case by case with the owner.
 
 **Step 8. Close.** New traps discovered go into the trap catalogue. Bugs found
-go into the bug ledger. The closing commit deletes the dossier, and the claim
-is released.
+go into the bug ledger. The dossier is deleted in the unit's last commit
+when there is one to carry it, such as the port, and otherwise in a closing
+commit; the claim is released.
 
 ## 2. Porting a large file incrementally
 
@@ -344,7 +349,11 @@ The light conditions:
   the object is handed to anyone else (in its initializer, or by its owner
   before publication) and only read afterward also meets this, whatever
   threads read it. One serial dispatch queue is not one known thread: such a
-  unit takes the full path.
+  unit takes the full path. Two cases meet the condition all the same: an
+  instance touched by only one serial context for its whole life, with
+  none shared and no static state; and a unit holding no mutable state of
+  its own whose every call its caller's lock serializes. Each is shown in
+  the dossier and checked by the reviewer (decisions.md, 2026-12-14).
 - It is not on the hot-path list ([performance.md §2](performance.md)).
 - It stores nothing in user defaults, a profile, an arrangement or a file.
 
@@ -443,11 +452,11 @@ is called (learned 2026-11-27 from `bugs/`'s AppleScript dictionary bug).
 
 Several trivial units may be done in one session, each its own commit
 with its own review, under one set of closing checks
-([orchestration.md §2](orchestration.md)). At night, up to three units
+([orchestration.md §2](orchestration.md)). At night, up to six units
 with no dependency on each other are authored at once in separate
 lanes, and each that lands or is parked is replaced by the next (the
 owner, 2026-11-24: “allow it”, and 2026-12-09, as an instruction; the
-bound is the migration's); by day one at a time. Commits land one at a time,
+bound is the migration's, six since 2026-12-14); by day one at a time. Commits land one at a time,
 each gated on the tree it lands on, except that reviewed units waiting
 together are gated as one batch, whose last commit is
 the one that lands on the tree gated ([orchestration.md §3](orchestration.md),
@@ -492,7 +501,7 @@ qualified on a stale database can cost a session.
   owner squashed the test commit of the first light unit into its port;
   decisions.md, 2026-11-27). Several qualifying units with no
   dependency on each other may run at once in separate lanes (at night at
-  most three, by day one at a time: [orchestration.md §2](orchestration.md)).
+  most six, by day one at a time: [orchestration.md §2](orchestration.md)).
   The author keeps the tests' run against the Objective-C as evidence for
   the reviewer (its log and, if the reviewer needs it, a patch of that
   state under `tmp/`).
@@ -504,7 +513,14 @@ qualified on a stale database can cost a session.
 - No sanitizer suite, `x86_64` build or lint per unit: the closing checks
   (§5) cover them.
 - Mutation to prove each test can fail covers the behaviors the dossier
-  lists, by script, not exhaustively.
+  lists, by script, not exhaustively. On any path, all of a unit's
+  mutations may be compiled into one build behind a scratch runtime
+  switch, with a scratch driver that runs every test under each mutation
+  and records which fail and with what message. The run counts when every
+  test passes with the switch off in the same build, each mutation returns
+  a wrong value and cannot crash, and the log shows each test failing for
+  its own method's mutation; the switch and the driver are gone before
+  hand-back (decisions.md, 2026-12-14).
 
 **The project file.** `tools/swift_migration/pbxproj_swap.py` replaces a
 `.m` and `.h` with a `.swift` and refuses anything it cannot match exactly.

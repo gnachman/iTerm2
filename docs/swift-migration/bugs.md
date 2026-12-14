@@ -35,7 +35,9 @@ Fixed on 2026-12-12 by “Make iTermSlowOperationGateway's ready flag atomic”:
   p.patch` for a port, then `batch_gate.py save UNIT --patch p.patch
   --swap ...`.
 - **Meanwhile:** make every patch with `git -c diff.mnemonicPrefix=false
-  diff`.
+  diff`, or with `--src-prefix=a/ --dst-prefix=b/`. The owner's
+  configuration sets the option, so a patch made the ordinary way meets
+  this (again on 2026-12-14).
 - **Found:** 2026-12-12.
 
 ## `batch_gate.py save` records a unit whose file is unmerged in the index
@@ -1489,10 +1491,17 @@ Fixed: `-[iTermTip attributedString]`, whose only caller is the tip window's Sha
 - **Found:** 2026-11-27. The owner was told of the first two; ports keep
   them. The last three come from the entries above and from reading
   `iTermDirectoryTree`, all checked on 2026-11-27.
-- `-[iTermSocketAddress isEqualToSockAddr:]`, its override in
-  `iTermSocketUnixDomainAddress`, and that class's `-isLoopback` and `-port`
-  have no caller.
+- `-[iTermSocketUnixDomainAddress isLoopback]` and `-port` have no
+  caller. `-[iTermSocketAddress isEqualToSockAddr:]` and its override had
+  none either; their deletion is reviewed and at the gate (2026-12-14).
 - **Found:** 2026-12-11, porting `iTermSocketUnixDomainAddress`.
+- The instance variable `_socketAddress` in `iTermLSOF.m` is never read
+  or written, a leftover of code deleted in 2020.
+- **Found:** 2026-12-14, by the reviewer of the `iTermSocketAddress`
+  `improve` commits.
+- `-[MovingAverage pauseTimer]` and `-resumeTimer` have no sender in the
+  app; the port keeps them.
+- **Found:** 2026-12-14, porting `MovingAverage`.
 - `iTermQuotedRecognizer`'s own scan (`recogniseTokenInString:currentTokenPosition:`)
   and its three class factories are never reached in the app: the only
   instances are of its subclass `iTermSwiftyStringRecognizer`, made with
@@ -2342,6 +2351,10 @@ Fixed on 2026-12-09 (same unit): test code. A paused executor with no permits st
   waits for it in any case.
 - **Possible fix:** a ticket counter in a file beside the lock, taken
   under the same flock, would make the queue first come, first served.
+- **Seen on 2026-12-14:** with six authors, jobs submitted at 12:00 and
+  12:03 still waited at 13:05 while later ones got the lock in minutes.
+  A fix that gives each waiter a ticket and lets only the oldest live one
+  try the lock is in review.
 - **Found:** by the reviewer of the change that added the queue, 2026-12-10.
 
 ## Build queue jobs that never recorded a status are kept forever, noted 2026-12-10
@@ -2547,3 +2560,56 @@ Fixed on 2026-12-09 (same unit): test code. A paused executor with no permits st
   `tool` commit.
 - **Found:** 2026-12-14, by the author of the `iTermProgressIndicator`
   port.
+
+## `swift_ast_lints.py` cannot lint a test file that names a class newer than the capture, noted 2026-12-14
+
+- **Where:** `tools/swift_migration/swift_ast_lints.py --staged
+  --capture-root`.
+- **What:** a new test file that names a class the capture root's build
+  predates (a port's Swift class, or one whose bridged header a staged
+  port deleted) does not compile in the tool, which reports INCOMPLETE
+  and exits 3, so nothing in the file is linted.
+- **Meanwhile:** on 2026-12-14 every port's test file was checked for
+  unsafe constructs by reading only. The closing checks' lints run after
+  a refresh and cover the files then.
+- **Found:** 2026-12-14, by the authors of the `MovingAverage`,
+  `iTermRawKeyMapper` and `iTermKeyLabels` ports.
+
+## `git apply --index --3way` refuses a file another staged unit changed, noted 2026-12-14
+
+- **Where:** collecting a unit's patch while other units are staged.
+- **What:** `git apply --index --3way` refuses a file that another staged
+  unit already changed in the index (“does not match index”), where a
+  plain `git apply --index` of the same patch succeeds.
+- **Meanwhile:** try the plain form first, and `--3way` only if it fails.
+- **Found:** 2026-12-14, by the orchestrator.
+
+## `pbxproj_swap.py` cannot add a header-only file to a target, noted 2026-12-14
+
+- **Where:** `tools/swift_migration/pbxproj_swap.py`.
+- **What:** it has no mode for adding a header with no implementation
+  file, which an `extract` commit that moves a declaration to a new
+  header needs, so such a commit edits the project file by hand.
+- **Meanwhile:** the edit is made by hand and read by the commit's
+  reviewer.
+- **Found:** 2026-12-14, by the author of the `iTermActionsMenuController`
+  preparation (“Move the applyAction: category declaration to its own
+  header”).
+
+## Two shell-integration installer test hosts ended at the same moment, noted 2026-12-14
+
+- **Where:** `ShellIntegrationOfflineTcshFromZshDeferredCompletionInstallerTests.testDiscoveryDoesNotWaitForeverForThePreviousInstaller`
+  and `ShellIntegrationOfflineTcshFromZshInstallerTests.testInstallUtilitiesReportsFailureWhenTheArchiveDoesNotExtract`,
+  in the parallel whole suite.
+- **What:** during the gate of `iTermKeyLabels`, at about 15:50, the
+  test hosts running these two tests ended at the same instant. Each test
+  was reported failed at 0.000 seconds, and the next tests of each class
+  ran in new hosts. No crash report was found. Both classes passed alone
+  on the same tree (72 tests), and the whole suite passed on the rerun.
+- **Cause:** not established. Either something outside killed both
+  hosts, or the two classes interfere when run in parallel: both drive
+  tcsh-from-zsh installers at the same time.
+- **Meanwhile:** the unit landed on the rerun and no test was disabled
+  (decisions.md, 2026-12-14). owner-queue.md Q52 asks whether to look for
+  interference.
+- **Found:** 2026-12-14, by the orchestrator, at the gate.

@@ -35,7 +35,7 @@ Measurement:
 
 - A port of any unit the dossier marks as warm (called once per refresh,
   per update or per keystroke, or per line of anything except the visible
-  lines of a refresh; per visible line is hot,
+  lines of a refresh; per visible line is hot only by the test in
   [hot-paths.md](hot-paths.md)) runs the perf harness (section 3) before and after. A
   confirmed regression blocks the commit. The rule is the owner's, decided
   on 2026-11-22 and simplified on 2026-11-23. Time and rate metrics are
@@ -79,15 +79,18 @@ by [hot-paths.md](hot-paths.md), “What counts as a hot path”.
 
 Until then:
 
-- A unit whose dossier finds a method run per character, per cell, per
-  token, or once per visible line of a refresh is moved to the hot-path
-  list and skipped. A method run once per refresh (per frame) does not by
-  itself make a unit hot, but the refresh has a budget, and the port's
-  added cost there must be at most about 10 microseconds per refresh,
-  and well above that goes to the owner: the owner's
+- What is deferred is decided by the purpose, the refresh's time budget
+  (the owner, 2026-12-12 and 2026-12-14): a unit with a method run per
+  character, per cell or per token, or doing real work once per visible
+  or changed line of a refresh, is moved to the hot-path list and
+  skipped. A simple unit reached once per line (a lookup, a getter, a
+  small loop) is ported on its ordinary path with a before-and-after
+  timing of the per-line call in its commit message. A method run once
+  per refresh (per frame) does not by itself make a unit hot, but the
+  port's added cost there must be at most about 10 microseconds per
+  refresh, and well above that goes to the owner. The owner's words, the
   test, how an author shows it, and the units it decides are in
-  [hot-paths.md](hot-paths.md), “What counts as a hot path” (the owner,
-  2026-12-12).
+  [hot-paths.md](hot-paths.md), “What counts as a hot path”.
 - Ported code that calls into hot paths keeps calling the C and Objective-C
   entry points unchanged.
 - The shared C types these paths define (`screen_char_t`, the grid coordinate

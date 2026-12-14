@@ -145,7 +145,10 @@ items needing the owner's attention, and work continues elsewhere.
 Things that require the owner before they happen:
 
 - **A change to a rule** in these files.
-- **Anything in a hot path** ([performance.md §2](performance.md)).
+- **Anything in a hot path** that [hot-paths.md](hot-paths.md) defers
+  by its test (“What counts as a hot path”; a simple unit reached once
+  per line is not one, and is ported with a timing in its commit message;
+  [performance.md §2](performance.md)).
 - **The end of Phase 0** ([plan.md §1](plan.md)).
 - **Moving from one tier to the next** ([plan.md §1](plan.md)). The
   orchestrator queues the request before the current tier runs out, and
@@ -241,7 +244,11 @@ in the clone, unattended, until `NIGHTLY_CLOSING_DEADLINE` (default 11:00),
 skipping every check the ledger shows already passed on the same code (the
 owner, 2026-12-13: “Do all six.”). Until then the prompt named a time 120
 minutes before the clean stop by which the session had to start them; now
-no unit starts that cannot be committed by the clean stop. A unit
+no unit starts that cannot be committed by the clean stop. The session
+never ends early for lack of a database refresh: it starts one as soon as
+one is needed and works until the clean stop unless the usage check says
+stop (the owner, 2026-12-14: “You could have run until hitting 28% quota
+but stopped around 15%”). A unit
 committed before the closing checks pass is *landed, closing checks
 pending*; the next session reads the result and the ledger first
 ([lifecycle.md §5](lifecycle.md), “At the start of every session”).

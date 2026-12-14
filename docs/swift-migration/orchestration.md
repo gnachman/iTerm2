@@ -98,9 +98,26 @@ Do these every time a session begins, before anything else.
      for the same reason), handle it as no answer; until then it is never a
      reason to start a database refresh. `--db-base` assumes that the only
      uncommitted code in your checkout is what you collected. Start
-     no database refresh while a unit is staged, since the
-     refresh's stamp would record the staged code and every later
-     `--db-base` call would refuse it. Run `--db-base` again just before
+     no database refresh while a unit is staged, and collect into the
+     index, land or drop no unit while one runs, for two reasons in `refresh.sh`'s
+     header: the stamp records every uncommitted file the build reads,
+     and `--db-base` refuses a stamp that records one, so a refresh
+     over a staged unit gives no `--db-base` answer afterwards; and a
+     file the build reads that changes while the refresh runs (a
+     collection, a landing or a drop does that) makes it exit 3, its
+     work thrown away. So a refresh is started as soon as one is needed
+     and nothing is staged: the staged units land first. While it runs
+     (about an hour, a clean capture build), take a finished unit with
+     `lane_clone.py collect N > tmp/<unit>.patch`, which only reads the
+     lane (`tmp/` is ignored, so the refresh does not see the file),
+     release its lane, and give its reviewer, or its author's next
+     round, a lane acquired with `--apply-patch tmp/<unit>.patch`;
+     `collect --to-index` (or `git apply --index tmp/<unit>.patch` once
+     the lane is released) and `batch_gate.py save` follow after the
+     refresh. Reviews and new authors never wait for a refresh; authors
+     do not need it, only qualification and collection into the index
+     do.
+     Run `--db-base` again just before
      collecting the unit, since other ports may have landed meanwhile:
      settle the MANUALs for any file the re-run lists that the dossier did
      not read, and handle a refusal as below. This is what lets a
@@ -108,20 +125,40 @@ Do these every time a session begins, before anything else.
      and one in the closing checks after it. After a commit that is not a
      port (a fix, an improvement, an upstream commit), `--db-base` either
      answers for a unit, possibly with more conditions MANUAL, or refuses
-     it; its header says when. A refusal that is not temporary waits for
+     it; its header says when. A commit whose every changed path is a
+     document (under `docs/` or `.claude/`), a file under a test folder,
+     a string catalog (`.xcstrings`) or a file under
+     `tools/swift_migration/` other than those that build the database
+     is no reason to refuse by itself; its files still go through the
+     per-file checks, so a changed Swift test can leave conditions
+     MANUAL (decisions.md, 2026-12-14). A refusal that is not temporary waits for
      the database refresh like any other. The starting database refresh
      starts at once, as soon as a candidate needs it and nothing is
      staged, on every night, with fixes or without; it never waits for the
      last fix (the owner, 2026-12-13, approving the proposal to let a fix
      commit not invalidate the code database when it leaves a unit's
      files alone: “Do all six.”). Ports may be qualified and started
-     while fixes are in progress (section 2, step 4). For a unit with no answer
-     that is not a temporary refusal, the old order holds: run `qualify_unit.py UNIT` if it is a candidate
-     trivial unit, brief it if that prints trivial, then start the
-     database refresh (item 1 of the list below), and qualify each such
-     unit again after it exits 0 and before collecting it; light and full
-     units with no answer wait for the refresh. Running (exit 75): wait,
-     and act on no answer from the database.
+     while fixes are in progress (section 2, step 4). Authors start at
+     once, at midnight and whenever a slot is free, on every path, also
+     while a database refresh runs. While one runs, `qualify_unit.py`
+     gives no answer: `--db-base` refuses while the refresh's
+     `tmp/codedb/refresh.incomplete` exists (the refresh writes it when
+     it starts), and a plain run would read a database being rewritten,
+     so run neither. Instead qualify the unit provisionally on the
+     database of record: take its path from its line in
+     `tmp/classify.txt`, which the last successful refresh wrote, after
+     your own check of `hot-paths.md` and the thread conditions
+     (section 2, step 4), and brief it on that path. A unit with no
+     answer that is not a temporary refusal is qualified provisionally
+     the same way, and the database refresh (item 1 of the list below)
+     is started for it. After the refresh exits 0, qualify every
+     provisionally qualified unit again by this rule before collecting
+     it (`refresh.sh --status` first: a plain run when the database is
+     current, `--db-base COMMIT` when it is behind, as it is again once
+     a unit has landed); a unit whose path changes is redone on the
+     path it prints (the owner, 2026-12-14, on a night when no author
+     ran from 00:05 to 01:15: “Why did so little work get done?”).
+     Running (exit 75): qualify provisionally, as above.
    - **Rule 3.** Read the database refresh's exit status before anything
      depends on it, and change no file the build or the classification
      reads in that checkout while it runs (section 6, "The code
@@ -131,8 +168,10 @@ Do these every time a session begins, before anything else.
    database refresh wrote (`tmp/` is ignored by git and stays in the
    clone from night to night); if it is missing, no unit is briefed before
    a database refresh has exited 0. Authors briefed while a database
-   refresh runs are told not to run `qualify_unit.py` or a database query
-   until it has ended. An author briefed on a `--db-base` answer is told
+   refresh runs are told not to run `qualify_unit.py`, the census or a
+   database query until it has ended, and to do meanwhile the work that
+   needs none of them (reading the code, the tests, the translation).
+   An author briefed on a `--db-base` answer is told
    the COMMIT, runs `qualify_unit.py` with the same `--db-base COMMIT`,
    and is told that `codedb.py` queries and the entry-point census
    answer but exit 3 ("incomplete") on such a database: their rows about
@@ -147,9 +186,10 @@ Do these every time a session begins, before anything else.
    below runs in the background and does not delay the first trivial
    units (on the owner's words of 2026-11-25,
    [workflow.md §2](workflow.md)): start item 1 and, when item 5 calls
-   for it, the baseline. A light or full unit starts only after
-   items 1 to 3 have finished, since its census and dossier read the
-   database and the run-time method list. Before any of this, the session
+   for it, the baseline. A light or full unit's author runs its census
+   and the dossier's database queries only after items 1 to 3 have
+   finished, since they read the database and the run-time method list.
+   Before any of this, the session
    reads the closing checks' ledger and last result and acts on them as
    [lifecycle.md §5](lifecycle.md), “At the start of every session”,
    says: a passing result clears pending states, a failure is fixed or
@@ -254,6 +294,17 @@ Never wait for the owner. If something needs the owner, add it to
 [owner-queue.md](owner-queue.md), park what depends on it, and continue with
 other work.
 
+You own the decisions (the owner, 2026-12-14: “I need you to exercise
+discretion. Subagents should not make nonsensical decisions like that and
+have the final say.”). An author's or reviewer's statement that a rule
+forbids going on, or that a unit should be deferred, parked or dropped, is
+a recommendation. Check it against what the rule is for, overrule one that
+makes no sense, and leave a question to the owner only when the judgment
+is truly his. On the night of 2026-12-14 two finished pieces of work were
+set aside on a literal reading (`iTermBijection` as hot, `MovingAverage`
+as on the full path), and the same day both were found to meet their
+rule's purpose, so check such a finding the same night.
+
 ## 2. Deciding what to work on
 
 Work out which stage the migration is in, in this order:
@@ -274,7 +325,7 @@ Work out which stage the migration is in, in this order:
    [README.md §5](README.md), “Fixing a bug in the app”, in parallel (the
    owner, 2026-12-13: “You should definitely fix bugs in parallel. Try to
    pick bugs that will not touch the same code.”): choosing in file-name
-   order, it launches up to three bug authors together (the
+   order, it launches up to six bug authors together (the
    orchestrator's reading, as for units), each in its own
    lane, on bugs whose fixes will not touch the same code, holds back a
    bug whose fix would touch code that a fix in flight touches until that
@@ -308,20 +359,31 @@ Work out which stage the migration is in, in this order:
      ([interop.md](interop.md));
    - it is not parked.
 
-   Assign its path as [lifecycle.md §3](lifecycle.md) says. At night,
+   Assign its path as [lifecycle.md §3](lifecycle.md) says. Before a
+   unit gets an author, check it yourself against `hot-paths.md` (“What
+   counts as a hot path”) and the light path's thread conditions
+   ([lifecycle.md §3](lifecycle.md): no lock, no dispatch queue, every
+   caller on one known thread, and “One serial dispatch queue is not one
+   known thread”), reading the unit's source and its users for where its
+   instances live and which threads use them, so that no unit is
+   authored on the wrong path or parked after it is finished (on the
+   night of 2026-12-14 `MovingAverage`'s instance on a serial queue was
+   questioned only after its author had finished). At night,
    run units in parallel; this is an instruction, not a permission (the
    owner, 2026-12-09, after a night that launched one unit and ported
-   one). Once units may start (trivial units at once, light ones after
-   the starting database refresh, by section 1, step 4), pick up to
-   three eligible trivial or light units with no dependency on each
+   one). Once units may start (at once, on every path, qualified
+   provisionally while a refresh runs, by section 1, step 4), pick up to
+   six eligible trivial or light units with no dependency on each
    other (neither uses the other, neither's files import the other's
    header, neither is a subclass or category of the other, and they
    share no file) and launch their authors together,
    each in its own lane (trivial units: the owner, 2026-11-24, “allow
-   it”; light units were already allowed; three is the migration's
-   number, since each author builds). Whenever one lands or is parked,
+   it”; light units were already allowed; six is the migration's
+   number since 2026-12-14, when a night with three ended at 15% of the
+   usage against a ceiling of 28.6%; builds still run one at a time in
+   the build queue). Whenever one lands or is parked,
    qualify the next eligible unit (with `--db-base`, rule 2 of section 1,
-   step 4) and launch its author, so that three are in flight until no
+   step 4) and launch its author, so that six are in flight until no
    further unit could be committed by the clean stop. Do
    not wait idle on one author: gate and commit each unit as it comes
    back, and launch the next. Commits land one at a time; reviewed units
@@ -333,7 +395,8 @@ Work out which stage the migration is in, in this order:
    file"). By day the owner's one heavy job at a time (section 3) holds,
    so units are authored one at a time. Start no unit that
    cannot be committed by the session's clean stop (the prompt names the
-   time; [workflow.md §4](workflow.md)).
+   time; [workflow.md §4](workflow.md)). A database refresh still to run
+   is no reason to end early (section 1, step 4).
 5. **The current tier is nearly exhausted.** Queue a tier-transition request
    in [owner-queue.md](owner-queue.md) with what was done and any crash
    reports attributed to its ports. Keep working on what remains, on
@@ -430,10 +493,12 @@ of every kind and path, ports and bug fixes alike. The tool is
   approving the proposal to batch the gates: “Do all six.”). The 20
   minutes are less than one whole suite, so a fix held back never waits
   longer than a gate of its own would have cost the next one.
-- *Why four.* At night at most three authors work at once, and a fourth
-  unit can be launched when one lands, so four covers what can queue
-  behind one gate. A batch whose failure names no unit is gated again one
-  unit at a time (below), so a larger batch would risk losing more time
+- *Why four.* When four was chosen, at most three authors worked at
+  once at night, and a fourth unit could be launched when one landed, so
+  four covered what could queue behind one gate. Six authors (since
+  2026-12-14) can queue more; the cap stays at four because a batch
+  whose failure names no unit is gated again one unit at a time
+  (below), so a larger batch would risk losing more time
   than it saves, and a whole-suite failure over many units is harder to
   attribute.
 - *Why a tool, and what it guarantees.* Your index holds every staged
@@ -630,7 +695,13 @@ the manual.
   --patch-only <file>` writes instead ("Gating reviewed units in batches"
   above), since `--apply-staged` takes whole files and would bring the
   other unit's hunks in a shared file.
-- At most three lanes build at once. The highest-numbered lane is kept for
+- At most six author lanes are held at once at night (the night's number
+  of authors), and their builds run one at a time in the build queue.
+  Reviewers' lanes come on top of the six: the night prompt has the
+  orchestrator create the night's number of lanes plus three (two for
+  reviewers that build, one for the gate), and when `acquire` finds no
+  free lane, it waits for one.
+  The highest-numbered lane is kept for
   the gate's full-suite run and is handed out only to
   `acquire --full-suite`; you run the gate (section 3, step 8) there,
   always with `--apply-patch tmp/batch/batch.patch` from `batch_gate.py
@@ -797,7 +868,10 @@ heavy job is a whole-suite run, any suite run under a sanitizer, a full or
   of 600000 ms, which returns the command's own exit status with the
   last 40 lines of its log when it has ended, or exit 86 and a line saying
   it is still running (and whether it still waits for the queue) after
-  540 seconds; then the same wait is run again. `build_queue.py stop JOB`
+  540 seconds; then the same wait is run again. A time limit on a job goes
+  inside the queued command, never around `build_queue.py wait`, whose
+  time includes the wait for the queue (decisions.md, 2026-12-14).
+  `build_queue.py stop JOB`
   ends a job, queued or running, and its whole process group, after
   giving the command 120 seconds to clean up. No turn ends to wait for a
   notification, since the Bash tool moves a command still running after

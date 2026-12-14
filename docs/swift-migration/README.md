@@ -354,7 +354,7 @@ A commit that ports more than one unit has one trailer line for each.
 | Kind | What it may change | Behavior change allowed |
 |---|---|---|
 | `tool` | Scripts, lints, test infrastructure | None in the app |
-| `dossier` | A unit's files under `units/`: added when the dossier is written, deleted when the unit closes. Later changes to it ride in the unit's other commits | None |
+| `dossier` | A unit's files under `units/`: added when the dossier is written, deleted when the unit closes (in the unit's last commit when there is one to carry it, such as the port). Later changes to it ride in the unit's other commits | None |
 | `test` | Adds characterization tests against existing code | None |
 | `annotate` | Nullability and other header claims, plus the Swift call sites the compiler then flags | None intended; see [nullability.md](nullability.md) |
 | `arc` | Moves one file from manual reference counting to ARC | None intended; see [arc.md](arc.md) |
@@ -468,7 +468,7 @@ steps, the migration's existing rules add only this:
   and fixed in parallel (the owner, 2026-12-13: “You should definitely
   fix bugs in parallel. Try to pick bugs that will not touch the same
   code.”): as many authors at once as units may have (the
-  orchestrator's reading: at night up to three, by day one), each in its
+  orchestrator's reading: at night up to six, by day one), each in its
   own lane, on bugs whose fixes will not touch the same code. A bug
   whose fix would touch code that a fix in flight touches waits until
   that fix lands, and the next bug in order is taken meanwhile. Fixes
@@ -665,7 +665,8 @@ No agent remembers what another did. The repository is the memory.
 - `reflective-sites.md`: the registry from [hidden-callers.md §2](hidden-callers.md).
 - `units/<name>.md`: the dossier for a unit in progress (none on the
   trivial path). Its changes ride
-  in the unit's commits; the closing commit deletes it. The history keeps it. On the light path
+  in the unit's commits; the unit's last commit deletes it, or a closing
+  commit when no other commit is left to carry the deletion. The history keeps it. On the light path
   the dossier is written for the reviewer and never committed: the unit's
   one commit leaves it out.
 
@@ -767,7 +768,8 @@ steps and hands each subagent the same documents. It is tracked:
 
 **What needs the owner.** The orchestrator does not need permission to move
 to the next unit or class, or to work on the giant classes. The owner looks
-at: any change to the rules in these files, anything involving a hot path,
+at: any change to the rules in these files, anything in a hot path that
+`hot-paths.md` defers,
 the end of Phase 0, the move from one tier to the next, and the few other
 items listed in [workflow.md §3](workflow.md). The owner also helps with
 units that are parked after too many review rounds. All of these go through

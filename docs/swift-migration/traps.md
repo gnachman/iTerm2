@@ -487,7 +487,11 @@ Each entry says:
   mechanism with another failure.
 - **Write instead:** before the commit that bridges the header, give
   those sends typed receivers in Objective-C (a preparation commit),
-  rebuilding until no file fails; then bridge the header. A sender in a
+  rebuilding until no file fails; then bridge the header. To list every
+  site at once, build with the header bridged and
+  `-IDEBuildingContinueBuildingAfterErrors=YES`: a text search found only
+  16 of the 22 sites for `identifier`, missing those in
+  PSMTabBarControl.m and PSMYosemiteTabStyle.m (2026-12-14). A sender in a
   reserved path ([reserved.md](reserved.md)) needs the owner first.
 - **Found in:** iTermActionsMenuController, the characterization tests
   (2026-12-12; senders in iTermFunctionCallSuggester.m, PTYTab.m,
@@ -560,3 +564,28 @@ Each entry says:
   the commit message's Snapshot line as behavior unchanged, as for the
   getter-only case above.
 - **Found in:** iTermLegacyView, the port (2026-12-14).
+
+### Clang fuses a multiply and an add into one instruction; Swift never does
+
+- **Pattern:** a floating-point expression with a product inside a sum or
+  difference, such as `_value = _alpha * _value + (1.0 - _alpha) * value;`.
+  Clang's default (`-ffp-contract=on`) contracts such an expression into
+  a fused multiply-add where the processor has one: on arm64 the code
+  above is `fmul` then `fmadd`, so `_alpha * _value` is not rounded
+  before the add, at `-O0` and `-Os` alike. The x86_64 slice has no fused
+  multiply-add in its baseline and rounds each product. Contraction stays
+  inside one expression; separate statements are not fused.
+- **Naive port:** `value = alpha * value + (1.0 - alpha) * newValue`.
+  Swift does not contract, so on arm64 the result can differ in the last
+  bit (alpha 0.75, average 0.1, new value 0.3: the C gives exactly 0.15,
+  the naive Swift 0.15000000000000002). Over 200,000 averages of eight
+  random values the naive Swift differed from the C 374,599 times on
+  arm64.
+- **Write instead:** read the compiled C (`otool -tv` on the object of
+  each slice) to see which products were fused, then write
+  `c.addingProduct(a, b)` for each fused `a * b + c` under
+  `#if arch(arm64)` and the plain expression otherwise, with a comment
+  saying that each slice keeps the rounding it always had, and pin the
+  result with a test whose inputs make the two differ, expecting each
+  slice's own result.
+- **Found in:** MovingAverage, the port (2026-12-14, `-addValue:`).

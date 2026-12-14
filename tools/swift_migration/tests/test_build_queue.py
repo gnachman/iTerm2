@@ -14,6 +14,8 @@ lock waits for a file the test creates, and a dead holder is a process
 that has been killed and waited for.
 """
 
+import fcntl
+import json
 import os
 import re
 import shutil
@@ -53,6 +55,14 @@ exit "${STUB_STATUS:-0}"
 GIT_ENV = {'GIT_CONFIG_GLOBAL': '/dev/null', 'GIT_CONFIG_NOSYSTEM': '1',
            'GIT_AUTHOR_NAME': 'Test', 'GIT_AUTHOR_EMAIL': 'test@example.invalid',
            'GIT_COMMITTER_NAME': 'Test', 'GIT_COMMITTER_EMAIL': 'test@example.invalid'}
+
+
+def read_or_none(path):
+    try:
+        with open(path) as f:
+            return f.read()
+    except OSError:
+        return None
 
 
 def wait_for(predicate, seconds=60):
@@ -329,6 +339,217 @@ class BuildQueueTests(unittest.TestCase):
         status, out = self.run_queue('status')
         self.assertEqual(status, 1, out)
         self.assertIn('free', out)
+
+    # --- The line: first come, first served ---------------------------------
+
+    def hold_lock_here(self):
+        """Holds the queue's lock in this process, as an old copy of the
+        script or any other holder would; returns a function that releases
+        it."""
+        os.makedirs(os.path.dirname(self.lock), exist_ok=True)
+        fd = os.open(self.lock, os.O_RDWR | os.O_CREAT, 0o600)
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        released = []
+
+        def release():
+            if not released:
+                released.append(True)
+                fcntl.flock(fd, fcntl.LOCK_UN)
+                os.close(fd)
+        self.addCleanup(release)
+        return release
+
+    def tickets(self):
+        directory = os.path.join(self.tmp, 'lanes', 'build-queue-tickets')
+        if not os.path.isdir(directory):
+            return []
+        return sorted(n for n in os.listdir(directory) if re.match(r'^[0-9]+-[0-9]+$', n))
+
+    def waiting(self, out_name):
+        return wait_for(lambda: 'waiting for the build queue' in self.read(out_name))
+
+    # Appends the waiter's name to the order file and ends.
+    RECORD_ORDER = ['/bin/sh', '-c', 'echo "$STUB_NAME" >> "$STUB_DIR/order"']
+
+    def order(self):
+        return (read_or_none(self.path('order')) or '').split()
+
+    def test_waiters_get_the_queue_in_the_order_they_arrived(self):
+        # The first waiter is a job that, unfairly, would try again only
+        # after an hour; the two after it try every 0.05 seconds. Whoever
+        # tries first after the release would therefore never be the first
+        # waiter, so a queue that is not first come, first served fails
+        # here every time, whatever the machine's speed.
+        release = self.hold_lock_here()
+        status, out = self.run_queue('start', '--poll', '3600', '--', *self.RECORD_ORDER)
+        self.assertEqual(status, 0, out)
+        job = re.search(r'(?m)^build_queue: job (\S+) started \(log: (.*)\)$', out)
+        self.addCleanup(self.run_queue, 'stop', job.group(1))
+        log = job.group(2)
+        self.assertTrue(wait_for(lambda: 'waiting for the build queue' in (read_or_none(log) or '')))
+        self.start_queue('two.out', '--poll', '0.05', '--', *self.RECORD_ORDER, STUB_NAME='two')
+        self.assertTrue(self.waiting('two.out'))
+        self.start_queue('three.out', '--poll', '0.05', '--', *self.RECORD_ORDER, STUB_NAME='three')
+        self.assertTrue(self.waiting('three.out'))
+        release()
+        self.assertTrue(wait_for(lambda: self.order()), 'nobody got the queue')
+        self.assertEqual(self.order()[0], 'one')
+        self.assertTrue(wait_for(lambda: len(self.order()) == 3), self.order())
+        self.assertEqual(self.order(), ['one', 'two', 'three'])
+        self.assertEqual(self.tickets(), [])
+
+    def test_a_waiter_killed_at_the_head_of_the_line_does_not_block_the_next(self):
+        release = self.hold_lock_here()
+        first = self.start_queue('one.out', '--poll', '0.05', '--', *self.RECORD_ORDER)
+        self.assertTrue(self.waiting('one.out'))
+        second = self.start_queue('two.out', '--poll', '0.05', '--', *self.RECORD_ORDER,
+                                  STUB_NAME='two')
+        self.assertTrue(self.waiting('two.out'))
+        self.assertEqual(len(self.tickets()), 2)
+        first.kill()
+        first.wait(timeout=60)
+        release()
+        self.assertEqual(second.wait(timeout=60), 0, self.read('two.out'))
+        self.assertEqual(self.order(), ['two'])
+        # The dead waiter's ticket was swept away by the one behind it.
+        self.assertEqual(self.tickets(), [])
+
+    def test_a_suspended_waiter_at_the_head_does_not_stall_the_line(self):
+        # A waiter suspended by SIGSTOP or Ctrl-Z stops refreshing its
+        # ticket. Instead of waiting the real staleness margin, the test
+        # sets the suspended waiter's ticket an hour into the past.
+        self.check_a_suspended_head_is_skipped(-3600)
+
+    def test_a_suspended_head_whose_ticket_is_in_the_future_does_not_stall_the_line(self):
+        # When the wall clock steps back, a suspended waiter's ticket has a
+        # modification time in the future. Its age is then negative, and
+        # the ticket must still count as stale rather than look fresh for
+        # as long as the step.
+        self.check_a_suspended_head_is_skipped(3600)
+
+    def check_a_suspended_head_is_skipped(self, offset):
+        """Suspends the head waiter, moves its ticket's modification time
+        by offset seconds from now, and checks that the waiter behind it
+        gets the queue, and that the head runs once it is resumed."""
+        release = self.hold_lock_here()
+        first = self.start_queue('one.out', '--poll', '0.05', '--', *self.RECORD_ORDER)
+        self.assertTrue(self.waiting('one.out'))
+        second = self.start_queue('two.out', '--poll', '0.05', '--', *self.RECORD_ORDER,
+                                  STUB_NAME='two')
+        self.assertTrue(self.waiting('two.out'))
+        first_ticket = self.tickets()[0]
+        self.assertTrue(first_ticket.endswith('-%d' % first.pid), self.tickets())
+        os.kill(first.pid, signal.SIGSTOP)
+        self.addCleanup(lambda: first.poll() is None and os.kill(first.pid, signal.SIGCONT))
+        # The kernel's process status 4 is SSTOP: the waiter is suspended
+        # and can no longer refresh its ticket after the change below.
+        self.assertTrue(wait_for(lambda: build_queue.dr.proc_info(first.pid).status == 4))
+        moved = time.time() + offset
+        os.utime(os.path.join(self.tmp, 'lanes', 'build-queue-tickets', first_ticket),
+                 (moved, moved))
+        release()
+        self.assertTrue(wait_for(lambda: second.poll() is not None),
+                        'the suspended head held the line: ' + self.read('two.out'))
+        self.assertEqual(second.returncode, 0, self.read('two.out'))
+        self.assertEqual(self.order(), ['two'])
+        # Resumed, the first waiter refreshes its ticket and runs too.
+        os.kill(first.pid, signal.SIGCONT)
+        self.assertEqual(first.wait(timeout=60), 0, self.read('one.out'))
+        self.assertEqual(self.order(), ['two', 'one'])
+        self.assertEqual(self.tickets(), [])
+
+    def test_a_waiter_that_becomes_the_head_does_not_sleep_out_its_poll(self):
+        # Both waiters were told to poll once an hour; the second becomes
+        # the head when the first gets the queue, and must take the queue
+        # soon after the first's short command ends.
+        release = self.hold_lock_here()
+        first = self.start_queue('one.out', '--poll', '3600', '--', *self.RECORD_ORDER)
+        self.assertTrue(self.waiting('one.out'))
+        second = self.start_queue('two.out', '--poll', '3600', '--', *self.RECORD_ORDER,
+                                  STUB_NAME='two')
+        self.assertTrue(self.waiting('two.out'))
+        release()
+        self.assertEqual(first.wait(timeout=60), 0, self.read('one.out'))
+        self.assertEqual(second.wait(timeout=60), 0, self.read('two.out'))
+        self.assertEqual(self.order(), ['one', 'two'])
+
+    def test_a_waiter_refreshes_its_ticket_and_so_keeps_its_place(self):
+        # The first waiter's ticket is set an hour into the past, which
+        # would make it look suspended. A waiter that is running refreshes
+        # its own ticket at least once a second, so the ticket becomes
+        # recent again and the first waiter still goes first. The first
+        # waiter tries for the queue at most once a second and the second
+        # every 0.05 seconds, so if the first were skipped as suspended,
+        # the second would get the queue first.
+        release = self.hold_lock_here()
+        first = self.start_queue('one.out', '--poll', '3600', '--', *self.RECORD_ORDER)
+        self.assertTrue(self.waiting('one.out'))
+        second = self.start_queue('two.out', '--poll', '0.05', '--', *self.RECORD_ORDER,
+                                  STUB_NAME='two')
+        self.assertTrue(self.waiting('two.out'))
+        first_ticket = os.path.join(self.tmp, 'lanes', 'build-queue-tickets', self.tickets()[0])
+        self.assertTrue(first_ticket.endswith('-%d' % first.pid), self.tickets())
+        an_hour_ago = time.time() - 3600
+        os.utime(first_ticket, (an_hour_ago, an_hour_ago))
+        self.assertTrue(wait_for(lambda: os.stat(first_ticket).st_mtime > an_hour_ago + 1800),
+                        'the first waiter never refreshed its ticket')
+        release()
+        self.assertEqual(first.wait(timeout=60), 0, self.read('one.out'))
+        self.assertEqual(second.wait(timeout=60), 0, self.read('two.out'))
+        self.assertEqual(self.order(), ['one', 'two'])
+
+    def test_a_leftover_temporary_ticket_of_a_dead_writer_is_removed(self):
+        directory = os.path.join(self.tmp, 'lanes', build_queue.TICKETS_NAME)
+        os.makedirs(directory)
+        dead = subprocess.Popen(['/usr/bin/true'])
+        dead.wait()
+        leftover = os.path.join(directory, '%012d-%d.%d.tmp' % (1, dead.pid, dead.pid))
+        open(leftover, 'w').close()
+        status, out = self.run_queue('--poll', '0.05', '--', *self.RECORD_ORDER)
+        self.assertEqual(status, 0, out)
+        self.assertFalse(os.path.exists(leftover))
+
+    def test_a_stopped_job_leaves_no_ticket(self):
+        self.hold_lock_here()
+        job, _log = self.start_job('--', self.stub, STUB_NAME='two')
+        self.assertTrue(wait_for(lambda: 'waiting for the build queue' in self.run_queue(
+            'wait', job, '--seconds', '0')[1]))
+        self.assertEqual(len(self.tickets()), 1)
+        status, out = self.run_queue('stop', job)
+        self.assertEqual(status, 0, out)
+        self.assertEqual(self.tickets(), [])
+
+    def test_a_ticket_whose_pid_now_belongs_to_another_process_holds_nothing(self):
+        # The ticket names this test's own pid, which is alive but is not
+        # the process that took the ticket: its start time differs.
+        directory = os.path.join(self.tmp, 'lanes', build_queue.TICKETS_NAME)
+        os.makedirs(directory)
+        name = '%012d-%d' % (1, os.getpid())
+        with open(os.path.join(directory, name), 'w') as f:
+            f.write(json.dumps({'pid': os.getpid(), 'start': 1, 'arrived': time.time(),
+                                'label': 'gone', 'command': ['x']}))
+        waiter = self.start_queue('two.out', '--poll', '0.05', '--', *self.RECORD_ORDER,
+                                  STUB_NAME='two')
+        self.assertEqual(waiter.wait(timeout=60), 0, self.read('two.out'))
+        self.assertEqual(self.order(), ['two'])
+        self.assertEqual(self.tickets(), [])
+
+    def test_status_lists_the_waiters_in_order(self):
+        first = self.start_holder()
+        self.start_queue('one.out', '--poll', '0.05', '--label', 'the second build', '--',
+                         self.stub, STUB_NAME='two')
+        self.assertTrue(self.waiting('one.out'))
+        self.start_queue('two.out', '--poll', '0.05', '--', self.stub, 'an argument',
+                         STUB_NAME='three')
+        self.assertTrue(self.waiting('two.out'))
+        status, out = self.run_queue('status')
+        self.assertEqual(status, 0, out)
+        self.assertIn('held by pid %d' % first.pid, out)
+        waiters = [line for line in out.splitlines() if line.startswith('waiting ')]
+        self.assertEqual(len(waiters), 2, out)
+        self.assertRegex(waiters[0], r'^waiting 1: pid [0-9]+ for [0-9]+m[0-9]{2}s: the second build$')
+        self.assertRegex(waiters[1], r'^waiting 2: pid [0-9]+ for [0-9]+m[0-9]{2}s: %s an argument$'
+                         % re.escape(self.stub))
 
 
 class TakeTests(unittest.TestCase):

@@ -15,6 +15,7 @@ import collections
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -1718,6 +1719,123 @@ class DatabaseBaseTest(unittest.TestCase):
         commit(self.root, PORT)
         git(self.root, 'merge', '-q', '--no-ff', '-m', 'Merge side\n\n' + PORT, 'side')
         self.assertRefused(self.problems()[0], 'is a merge')
+
+    def rebase_with_test_files(self):
+        """Commits the files a test-only fix changes, as they were before it,
+        and makes that commit the base the database is current with."""
+        write(self.root, 'ModernTests/Resources/SettingsSnapshots/General.json', '{"a": 1}\n')
+        write(self.root, 'ModernTests/SettingsToolTipTests.swift', 'final class SettingsToolTipTests {}\n')
+        write(self.root, 'ModernTests/PTYSessionScreenFrameTests.m', 'void QFrame(void) {}\n')
+        write(self.root, 'sources/Settings/mul.lproj/PreferencePanel.xcstrings', '{"strings": {}}\n')
+        write(self.root, 'xcstrings/Localizable.xcstrings', '{"strings": {}}\n')
+        self.base = commit(self.root, 'Add tests and strings')
+        write_stamp(self.stamp_dir, self.base)
+
+    def land_test_only_fix(self):
+        """A fix that changes only tests, a test golden file and two string
+        catalogs, the shape of “Bring the Settings tests up to date with the
+        tmux tooltip and GPU queue setting”."""
+        write(self.root, 'ModernTests/Resources/SettingsSnapshots/General.json', '{"a": 2}\n')
+        write(self.root, 'ModernTests/SettingsToolTipTests.swift', 'final class SettingsToolTipTests { let x = 1 }\n')
+        write(self.root, 'sources/Settings/mul.lproj/PreferencePanel.xcstrings', '{"strings": {"x": {}}}\n')
+        write(self.root, 'xcstrings/Localizable.xcstrings', '{"strings": {"x": {}}}\n')
+        return commit(self.root, 'Bring the Settings tests up to date\n\nSwift-Port: settings-tests kind=fix\n')
+
+    def test_commits_that_change_no_app_source_are_tolerated_and_named(self):
+        self.rebase_with_test_files()
+        self.land_test_only_fix()
+        write(self.root, 'ModernTests/PTYSessionScreenFrameTests.m', 'void QFrame(void) { }\n')
+        commit(self.root, 'Release the synthetic session after each screen frame test')
+        problems, summary, unparsed = self.problems()
+        self.assertEqual(problems, [])
+        self.assertIn('Bring the Settings tests up to date', summary)
+        self.assertIn('Release the synthetic session after each screen frame test', summary)
+        # The changed Swift test may use the unit, so the conditions that
+        # count uses still name it to be read.
+        self.assertEqual([u.split(' ')[0] for u in unparsed], ['ModernTests/SettingsToolTipTests.swift'])
+
+    def test_a_test_only_commit_that_also_changes_one_app_source_is_refused(self):
+        self.rebase_with_test_files()
+        write(self.root, 'ModernTests/SettingsToolTipTests.swift', 'final class SettingsToolTipTests { }\n')
+        write(self.root, 'sources/QImporter.m', '#import "QP.h"\nvoid QImporter(void) { }\n')
+        commit(self.root, 'Fix the importer\n\nSwift-Port: importer kind=fix\n')
+        self.assertRefused(self.problems()[0], 'Fix the importer', 'kind=fix')
+
+    def test_a_rename_from_a_test_folder_into_sources_is_refused(self):
+        self.rebase_with_test_files()
+        git(self.root, 'mv', 'ModernTests/PTYSessionScreenFrameTests.m', 'sources/QFrame.m')
+        commit(self.root, 'Move a helper into the app\n\nSwift-Port: move kind=fix\n')
+        self.assertRefused(self.problems()[0], 'Move a helper into the app')
+
+    def test_a_rename_from_sources_into_a_test_folder_is_refused(self):
+        self.rebase_with_test_files()
+        git(self.root, 'mv', 'sources/QImporter.m', 'ModernTests/QImporter.m')
+        commit(self.root, 'Move the importer into the tests\n\nSwift-Port: move kind=fix\n')
+        self.assertRefused(self.problems()[0], 'Move the importer into the tests')
+
+    def test_a_project_file_change_is_refused(self):
+        self.rebase_with_test_files()
+        with open(os.path.join(self.root, qu.PROJECT)) as f:
+            text = f.read()
+        write(self.root, qu.PROJECT, text.replace('MyQU.m', 'MyQU2.m'))
+        write(self.root, 'ModernTests/SettingsToolTipTests.swift', 'final class SettingsToolTipTests { }\n')
+        commit(self.root, 'Rename a test helper\n\nSwift-Port: rename kind=fix\n')
+        self.assertRefused(self.problems()[0], 'Rename a test helper')
+
+    def test_a_change_to_the_migrations_own_tools_is_tolerated(self):
+        write(self.root, 'tools/swift_migration/nightly_start.sh', '#!/bin/sh\nexit 0\n')
+        write(self.root, 'tools/swift_migration/qualify_unit.py', 'print(1)\n')
+        self.base = commit(self.root, 'Add the night tools')
+        write_stamp(self.stamp_dir, self.base)
+        write(self.root, 'tools/swift_migration/nightly_start.sh', '#!/bin/sh\nexit 1\n')
+        write(self.root, 'tools/swift_migration/qualify_unit.py', 'print(2)\n')
+        write(self.root, 'docs/swift-migration/claims.md', 'claims, later\n')
+        commit(self.root, 'Record the migration work of the day')
+        problems, summary, _ = self.problems()
+        self.assertEqual(problems, [])
+        self.assertIn('Record the migration work of the day', summary)
+
+    def test_a_change_to_what_builds_the_database_is_refused(self):
+        for path in qu.DB_BUILDER_PATHS:
+            with self.subTest(path=path):
+                name = path + ('refresh.sh' if path.endswith('/') else '')
+                write(self.root, name, '# before\n')
+                self.base = commit(self.root, 'Add ' + name)
+                write_stamp(self.stamp_dir, self.base)
+                write(self.root, name, '# after\n')
+                commit(self.root, 'Change ' + name)
+                self.assertRefused(self.problems()[0], 'Change ' + name)
+
+    def test_the_database_builders_cover_what_the_code_database_imports(self):
+        # Every module of tools/swift_migration/ that a file under codedb/
+        # imports, directly or through another such module, can change what
+        # a refresh records, so it must be among DB_BUILDER_PATHS.
+        tools = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        local = set(f[:-3] for f in os.listdir(tools) if f.endswith('.py'))
+        todo = [os.path.join('codedb', f) for f in os.listdir(os.path.join(tools, 'codedb')) if f.endswith('.py')]
+        seen = set()
+        while todo:
+            f = todo.pop()
+            if f in seen:
+                continue
+            seen.add(f)
+            with open(os.path.join(tools, f)) as fh:
+                text = fh.read()
+            for m in re.finditer(r'^\s*(?:import|from)\s+([A-Za-z_]\w*)|import_module\(\'(\w+)\'\)', text, re.M):
+                name = m.group(1) or m.group(2)
+                if name in local:
+                    todo.append(name + '.py')
+        for f in sorted(x for x in seen if not x.startswith('codedb/')):
+            self.assertIn('tools/swift_migration/' + f, qu.DB_BUILDER_PATHS)
+
+    def test_a_tolerated_commit_and_a_refused_one_together_are_refused(self):
+        self.rebase_with_test_files()
+        self.land_test_only_fix()
+        write(self.root, 'sources/QOther.m', 'void QOther(void) {}\n')
+        commit(self.root, 'Add another function\n')
+        problems = self.problems()[0]
+        self.assertRefused(problems, 'Add another function')
+        self.assertNotIn('Bring the Settings tests up to date', '\n'.join(problems))
 
     def test_db_base_manual_turns_only_a_passing_use_condition_manual(self):
         unparsed = ['sources/QP.swift (Swift, added or changed)']

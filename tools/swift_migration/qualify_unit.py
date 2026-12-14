@@ -229,9 +229,27 @@ each failing check is printed and the exit status is 16:
     nothing the database holds comes from them), and no
     refresh.incomplete says a later refresh started and did not succeed;
   - --root is the top of a git checkout and COMMIT is an ancestor of HEAD;
-  - every commit after COMMIT changes only docs/ and .claude/, or is a port:
-    not a merge, with at least one `Swift-Port: ... kind=port` trailer and
-    no trailer of another kind;
+  - every commit after COMMIT is not a merge and changes no app source, or
+    is a port: with at least one `Swift-Port: ... kind=port` trailer and no
+    trailer of another kind. A commit changes no app source when every path
+    it changes (both paths of a rename) is under docs/ or .claude/, under a
+    test folder (ModernTests/, tests/, iTerm2XCTests/, PerformanceTests/,
+    UITests/, AILiveHarness/), a string catalog (.xcstrings), or under
+    tools/swift_migration/ but not among the files that build the database
+    (its codedb/ folder and the modules that folder imports, directly or
+    through another: entry_points.py, inventory.py,
+    ivar_ownership_check.py, reserved_paths.py and swift_interface.py),
+    whatever its kind. The app compiles nothing from those paths: the test
+    folders feed only the test targets, no code is generated from a string
+    catalog, no build phase, scheme or build setting of the app runs or
+    reads the migration's tools, and the rest of them do not change what a
+    refresh records (qualify_unit.py itself is among them: the running
+    tool is the new one whatever the database). The rest of tools/ is not
+    among them, since a build phase of the app runs a script there, nor is
+    the project file. Such a commit's files are still
+    checked like a port's below, so a test it changes that may use the
+    unit is listed to be read, and the summary names each such commit by
+    subject, since the answer rests on a database older than it;
   - the checks below hold for the commits since COMMIT and also for the
     uncommitted change in the working tree (tracked changes, staged or not,
     and untracked files that are not ignored; documents left out), where
@@ -272,9 +290,11 @@ which the added-line check guards (a subclass declaration names its
 superclass); T8's hot-path condition (6), whose users from per-frame code
 cannot gain a ported class, since a class used from per-frame code is a
 hot path and is not ported; and T10, about reserved files, which no port
-changes. A fix, test or tool commit is refused because it is not bound to
-add nothing but translated code and its tests. The answer can differ from
-a fresh database's only in the safe direction: the rows of a deleted file
+changes. A commit that changes no app source changes only files the app
+does not compile, and those checks are about the app's code. Any other
+fix, test or tool commit is refused because it is not bound to add
+nothing but translated code and its tests. The answer can differ from a
+fresh database's only in the safe direction: the rows of a deleted file
 still count its uses, and the Swift that replaced it may count again, so
 condition 2 can count one user twice and send a unit to the full path. The
 JSON gains db_base: base, summary, reads (the repository files the unit's
@@ -471,6 +491,23 @@ TEST_LIKE_DIRS = ep.TEST_DIRS + ('AILiveHarness/',)
 # change other than a port, and files under tools/ are not listed to be read
 # for uses of the unit.
 DB_BASE_NOT_APP_DIRS = TEST_LIKE_DIRS + ('tools/',)
+# String catalogs. The app's targets generate no Swift symbols from them
+# (the project file does not turn STRING_CATALOG_GENERATE_SYMBOLS on, and a
+# change to it is a project file change), so a change to one changes no code
+# the database records.
+NOT_APP_SOURCE_EXTENSIONS = ('.xcstrings',)
+# The migration's own tools. No build phase, scheme or build setting of the
+# app runs or reads anything here, so a change to them changes no app build.
+MIGRATION_TOOLS = 'tools/swift_migration/'
+# The part of MIGRATION_TOOLS that decides what a database refresh records:
+# codedb/ (refresh.sh, the capture build, codedb.py and the extractors it
+# builds) and every module that a file there imports, directly or through
+# another. A change to one of these can make a fresh database differ from
+# the one built before it, so it is app source here. The tests check that
+# the imports are all listed.
+DB_BUILDER_PATHS = tuple(MIGRATION_TOOLS + x for x in (
+    'codedb/', 'entry_points.py', 'inventory.py', 'ivar_ownership_check.py', 'reserved_paths.py',
+    'swift_interface.py'))
 STALE_EVIDENCE_MAX = 10
 # Text the census's search finds in a file that is not code of the app is
 # not a caller, so it does not count toward 3f. Such a file is Python, or
@@ -2167,6 +2204,18 @@ def _is_document(path):
     return path.startswith(DOCUMENT_PREFIXES)
 
 
+def _is_not_app_source(path):
+    """Whether a commit may change path and still leave the database valid
+    for --db-base: a document, a file under a test folder (compiled, if at
+    all, only into the test bundles, never into the app), a string catalog
+    (no code is generated from one), or one of the migration's tools that
+    does not build the database. Anything else, the project file included,
+    is app source here."""
+    if path.startswith(MIGRATION_TOOLS) and not path.startswith(DB_BUILDER_PATHS):
+        return True
+    return _is_document(path) or path.startswith(TEST_LIKE_DIRS) or path.endswith(NOT_APP_SOURCE_EXTENSIONS)
+
+
 def _names_file(line, name):
     """Whether a project file line names the file whose last path component
     is name, as a whole name (QU.m is not named by MyQU.m or QU.mm)."""
@@ -2218,20 +2267,27 @@ def db_base_problems(root, base, unit_files, reads, classes, stamp_dir, project=
     if os.path.exists(incomplete):
         problems.append('%s exists: a refresh started after the stamp and did not succeed' % incomplete)
 
-    # Each commit after the base: documents only, or a port.
+    # Each commit after the base: documents only, no app source at all, or a
+    # port. With --no-renames a renamed file is listed under both its old
+    # and its new path, so both are judged.
     _, out = _git(root, 'rev-list', '--reverse', '--parents', '%s..%s' % (base_sha, head))
     commits = [x.split() for x in out.splitlines() if x.strip()]
+    tolerated = []
     for c in commits:
         sha, parents = c[0], c[1:]
         if len(parents) != 1:
             problems.append('commit %s is a merge' % sha[:12])
             continue
         _, files = _git(root, 'diff-tree', '--no-commit-id', '--name-only', '-r', '--no-renames', sha)
-        if all(_is_document(f) for f in files.splitlines() if f):
+        files = [f for f in files.splitlines() if f]
+        if all(_is_document(f) for f in files):
             continue
         _, message = _git(root, 'log', '-1', '--format=%B', sha)
-        kinds = [m.group(2) for m in (_SWIFT_PORT_TRAILER.match(x.strip()) for x in message.splitlines()) if m]
         subject = message.strip().split('\n')[0]
+        if all(_is_not_app_source(f) for f in files):
+            tolerated.append('“%s”' % subject)
+            continue
+        kinds = [m.group(2) for m in (_SWIFT_PORT_TRAILER.match(x.strip()) for x in message.splitlines()) if m]
         if not kinds:
             problems.append('commit %s (%s) changes code and has no Swift-Port trailer' % (sha[:12], subject))
         elif any(k != 'port' for k in kinds):
@@ -2348,6 +2404,10 @@ def db_base_problems(root, base, unit_files, reads, classes, stamp_dir, project=
 
     summary = '%d commits after %s, %d files changed (%d of them uncommitted)' % (
         len(commits), base_sha[:12], len(changed), len(uncommitted - committed))
+    if tolerated:
+        summary += '; the database is older than %d commit%s that change%s no app source: %s' % (
+            len(tolerated), '' if len(tolerated) == 1 else 's', 's' if len(tolerated) == 1 else '',
+            ', '.join(tolerated))
     return problems, summary, unparsed
 
 
@@ -2555,8 +2615,9 @@ def write_text(d, out):
         for p in base['problems']:
             out.write('  %s\n' % p)
     elif base:
-        out.write('Database: current with %s, and HEAD is ahead of it only by ports and documents that leave this '
-                  'unit\'s files, the files it reads and its project entries alone (%s).\n' % (base['base'],
+        out.write('Database: current with %s, and HEAD is ahead of it only by ports, documents and commits that '
+                  'change no app source, which leave this unit\'s files, the files it reads and its project entries '
+                  'alone (%s).\n' % (base['base'],
                                                                                               base['summary']))
         if base['unparsed']:
             out.write('Files changed since then may use the unit and are not in the database as they are now, so '
@@ -2619,7 +2680,9 @@ def build_parser():
     p.add_argument('--classify', action='store_true', help='the path of every unit under sources/')
     p.add_argument('--callers-thread', metavar='TEXT', help='a person\'s answer to condition 5c')
     p.add_argument('--db-base', metavar='COMMIT', help='the commit the database is current with: qualify from a '
-                   'database behind HEAD only by ports that leave the unit alone (exit 16 otherwise)')
+                   'database behind HEAD only by ports that leave the unit alone, documents and commits that '
+                   'change no app source (tests, string catalogs, the migration\'s tools other than those that '
+                   'build the database); exit 16 otherwise')
     p.add_argument('cls', metavar='CLASS', nargs='?')
     return p
 

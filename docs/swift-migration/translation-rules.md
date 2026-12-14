@@ -102,11 +102,10 @@ With `BETA` it rounds and compares before converting, and reports, which
 costs about ten instructions where the C had one. A hot path is code
 [performance.md §2](performance.md) defines as one: the directories it names
 (which the inventory's `HOT_PATH_DIRS` extends with `sources/CharacterSets`
-and `sources/ScreenChar`), and any code a dossier finds running per
-character, per cell, per token or once per visible line of a refresh,
-which [hot-paths.md](hot-paths.md) then lists (code run once per refresh
-is not hot by itself; [hot-paths.md](hot-paths.md), “What counts as a
-hot path”). A port of such code
+and `sources/ScreenChar`), and any code [hot-paths.md](hot-paths.md)
+lists by its test, “What counts as a hot path” (per character, per cell,
+per token, or real work per visible line of a refresh; a simple per-line
+lookup or code run once per refresh is not hot by itself). A port of such code
 flags each float-to-integer conversion in the unit's dossier, and a cheaper
 and less safe form is used only with the owner's sign-off, decided when that
 code is ported. The cheaper form is `it_floatToIntegerUnchecked`, which gives
@@ -519,6 +518,11 @@ marker (section 8):
 - a hot path where a measurement justifies the pointer or the C call
   ([performance.md §2](performance.md)): `SWIFT-MIGRATION-UNSAFE(hot)`.
   This section does not change that case; the measurement decides it.
+
+An interface the unit itself defines does not force a pointer; only a
+caller that uses the pointer does. A pointer parameter no caller uses (a
+block's `BOOL *stop` that no block sets) is left out of the Swift
+interface (decisions.md, 2026-12-14).
 
 In the first two cases the pointer or array is converted, once, at the
 boundary, to a Swift value (`[UInt8]`, `Data`, `String`, a Swift struct, a

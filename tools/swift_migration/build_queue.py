@@ -74,11 +74,34 @@ it); the jobs directory is then beside that file.
 The lock is flock(2) on that file, so a holder that died, even by SIGKILL,
 holds nothing: the kernel releases the lock when the process ends. The
 file records the holder (pid, directory, command, label, start time) for
-the messages of those who wait, who try again every --poll seconds
-(default 15). The command does not inherit the lock: if the process
-holding it is killed with SIGKILL, the lock is free again while the
-command may still be running. The queue is not fair: whoever tries first
-after the lock is released gets it.
+the messages of those who wait. The command does not inherit the lock:
+if the process holding it is killed with SIGKILL, the lock is free again
+while the command may still be running.
+
+First come, first served. The lock decides who holds the queue; the line
+decides who tries for it. A waiter takes a ticket on arrival: a file in
+build-queue-tickets/ beside the lock, named by a sequence number and its
+pid, the number one more than the highest ticket present, given out
+under a flock on that directory, so two arrivals in the same instant are
+still ordered and no clock is involved. The ticket records the waiter's
+pid with the process's start time, its command and label, and when it
+arrived. A waiter tries for the lock only when no older ticket belongs to
+a live process, and removes its ticket when it gets the lock or stops
+waiting. A ticket counts as live only while its pid names a process with
+the recorded start time, so the ticket of a waiter that died (SIGKILL
+included) holds nothing, even when its pid has been reused, and is
+removed by the next waiter that looks. Every waiter looks at the line
+and refreshes its ticket's modification time once a second (or every
+--poll seconds when that is less), and only the head tries for the lock,
+so a handover costs about a second. A ticket not refreshed for its
+recorded interval plus two minutes, or whose modification time lies that
+far in the future (the wall clock stepped back), belongs to a waiter that
+is suspended (SIGSTOP or Ctrl-Z): it is skipped,
+not removed, so that it cannot stall the line while the lock is free,
+and the waiter keeps its place once it runs again. A copy of this script
+from before the line (a lane not yet updated) takes no ticket: it still
+never holds the lock with anyone else, but it may take the lock ahead of
+the line, and the line does not wait for it.
 
 Nesting. The command gets SWIFT_MIGRATION_BUILD_QUEUE_HELD=<pid>:<lock
 path> in its environment; a build_queue.py started below it with the same
@@ -91,7 +114,9 @@ released when it has ended. SWIFT_MIGRATION_BUILD_QUEUE_GRACE changes the
 120 (the tests use it); a value that is not a whole number of seconds is
 ignored with a warning.
 
-status prints the holder and exits 0, or prints `free` and exits 1.
+status prints the holder and exits 0, or prints `free` and exits 1;
+either way it then lists the waiters in the order they will get the
+queue, each with how long it has waited and its label or command.
 lock-path prints the path of this checkout's lock (build_queue_take.sh
 uses it to tell whether a held queue is this checkout's).
 
@@ -110,6 +135,7 @@ import errno
 import fcntl
 import json
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -127,6 +153,16 @@ LOCK_ENV = 'SWIFT_MIGRATION_BUILD_QUEUE_LOCK'
 HELD_ENV = 'SWIFT_MIGRATION_BUILD_QUEUE_HELD'
 LOCK_NAME = 'build-queue.lock'
 JOBS_NAME = 'build-queue-jobs'
+TICKETS_NAME = 'build-queue-tickets'
+TICKET_NAME = re.compile(r'^[0-9]+-[0-9]+$')
+# A ticket being written by write_atomically; the group is the writer's pid.
+TICKET_TEMPORARY_NAME = re.compile(r'^[0-9]+-[0-9]+\.([0-9]+)\.tmp$')
+# How often, at most, a waiter looks at the line and refreshes its ticket.
+LOOK_SECONDS = 1
+# How long past its interval a ticket may go unrefreshed before its waiter
+# counts as suspended. Generous, so that a waiter that is merely slow on a
+# loaded machine keeps its place.
+STALE_SECONDS = 120
 # Not used as an exit status by any script in tools/ (checked by search),
 # so a wait's status alone says the job is still running.
 EXIT_STILL_RUNNING = 86
@@ -240,28 +276,115 @@ def held_by_ancestor(path):
     return pid_text.isdigit() and held_path == path and pid_alive(int(pid_text))
 
 
-def acquire(path, poll):
+def tickets_dir(path):
+    return os.path.join(os.path.dirname(path), TICKETS_NAME)
+
+
+def take_ticket(path, command, label, interval):
+    """The path of a new ticket, younger than every ticket present."""
+    directory = tickets_dir(path)
+    os.makedirs(directory, mode=0o700, exist_ok=True)
+    directory_fd = os.open(directory, os.O_RDONLY)
+    try:
+        # Held until the ticket exists, so that two arrivals never get the
+        # same number; closing the descriptor releases the lock.
+        fcntl.flock(directory_fd, fcntl.LOCK_EX)
+        numbers = [int(n.partition('-')[0]) for n in os.listdir(directory) if TICKET_NAME.match(n)]
+        ticket = os.path.join(directory, '%012d-%d' % (max(numbers, default=0) + 1, os.getpid()))
+        write_atomically(ticket, json.dumps({
+            'pid': os.getpid(), 'start': process_start(os.getpid()), 'arrived': time.time(),
+            'command': command, 'label': label, 'poll': interval}) + '\n')
+        return ticket
+    finally:
+        os.close(directory_fd)
+
+
+def live_tickets(path):
+    """(name, record, suspended) of each ticket whose waiter is still
+    alive, oldest first; suspended is true when the waiter has not
+    refreshed its ticket in time. The tickets of waiters that have ended,
+    and temporary files left by writers that have ended, are removed."""
+    directory = tickets_dir(path)
+    try:
+        all_names = os.listdir(directory)
+    except OSError:
+        return []
+    for name in all_names:
+        writer = TICKET_TEMPORARY_NAME.match(name)
+        if writer and process_start(int(writer.group(1))) is None:
+            try:
+                os.unlink(os.path.join(directory, name))
+            except OSError:
+                pass
+    live = []
+    for name in sorted(n for n in all_names if TICKET_NAME.match(n)):
+        record = read_holder(os.path.join(directory, name))
+        pid, start = (record.get('pid'), record.get('start')) if record else (None, None)
+        if isinstance(pid, int) and pid > 0 and start is not None and process_start(pid) == start:
+            try:
+                age = time.time() - os.stat(os.path.join(directory, name)).st_mtime
+            except OSError:
+                continue
+            interval = record.get('poll')
+            if not isinstance(interval, (int, float)):
+                interval = LOOK_SECONDS
+            # The absolute age is compared because a step back of the wall
+            # clock puts a suspended waiter's ticket in the future, where a
+            # negative age would make it look fresh for as long as the step.
+            live.append((name, record, abs(age) > interval + STALE_SECONDS))
+        else:
+            try:
+                os.unlink(os.path.join(directory, name))
+            except OSError:
+                pass
+    return live
+
+
+def acquire(path, poll, command, label):
     """An open file descriptor holding the lock, after waiting as long as
-    it takes."""
+    it takes for it and for every waiter that arrived earlier."""
     os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
     fd = os.open(path, os.O_RDWR | os.O_CREAT, 0o600)
     began = time.monotonic()
     shown = None
-    while True:
-        try:
-            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            if shown is not None:
-                say('got the build queue after %d seconds' % (time.monotonic() - began))
-            return fd
-        except OSError as e:
-            if e.errno not in (errno.EWOULDBLOCK, errno.EAGAIN):
-                os.close(fd)
-                raise
-        holder = describe(read_holder(path), path)
-        if holder != shown:
-            say('waiting for the build queue (%s), held by %s' % (path, holder))
-            shown = holder
-        time.sleep(poll)
+    ticket = None
+    interval = min(poll, LOOK_SECONDS)
+    try:
+        ticket = take_ticket(path, command, label, interval)
+        mine = os.path.basename(ticket)
+        while True:
+            # The refresh shows that this waiter is not suspended. A waiter
+            # that was suspended long enough to be skipped is counted again
+            # from here on, in its old place.
+            try:
+                os.utime(ticket)
+            except OSError:
+                pass
+            ahead = [n for n, _record, suspended in live_tickets(path) if n < mine and not suspended]
+            if not ahead:
+                try:
+                    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    if shown is not None:
+                        say('got the build queue after %d seconds' % (time.monotonic() - began))
+                    return fd
+                except OSError as e:
+                    if e.errno not in (errno.EWOULDBLOCK, errno.EAGAIN):
+                        os.close(fd)
+                        raise
+            if ahead:
+                message = 'behind %d earlier waiter(s)' % len(ahead)
+            else:
+                message = 'held by %s' % describe(read_holder(path), path)
+            if message != shown:
+                say('waiting for the build queue (%s), %s' % (path, message))
+                shown = message
+            time.sleep(interval)
+    finally:
+        if ticket is not None:
+            try:
+                os.unlink(ticket)
+            except OSError:
+                pass
 
 
 def record_holder(fd, command, label):
@@ -356,9 +479,14 @@ def run_in_queue(command, label, poll, on_held=None):
     def stop_waiting(signum, _frame):
         # Ignore further signals first: a second one (two stops of one
         # job, say) would otherwise raise again while the status is being
-        # written, and the job would end with no status recorded.
+        # written, and the job would end with no status recorded. They are
+        # ignored by a Python function rather than SIG_IGN: a signal that
+        # has already arrived but whose handler has not run yet is then
+        # handled by that function, where with SIG_IGN Python would print
+        # a traceback saying that the signal was ignored due to a race
+        # condition.
         for other in Forwarder.SIGNALS:
-            signal.signal(other, signal.SIG_IGN)
+            signal.signal(other, lambda _signum, _frame: None)
         interrupted.append(signum)
         raise Interrupted()
 
@@ -366,7 +494,7 @@ def run_in_queue(command, label, poll, on_held=None):
         signal.signal(signum, stop_waiting)
     fd = None
     try:
-        fd = acquire(path, poll)
+        fd = acquire(path, poll, command, label)
         # From here on a signal is passed to the command instead of
         # stopping the wait.
         forwarder = Forwarder()
@@ -562,8 +690,7 @@ def stop(job_arg):
     return 0
 
 
-def status():
-    path = lock_path()
+def holder_status(path):
     try:
         fd = os.open(path, os.O_RDONLY)
     except OSError:
@@ -582,12 +709,25 @@ def status():
         os.close(fd)
 
 
+def status():
+    path = lock_path()
+    result = holder_status(path)
+    for place, (_name, record, suspended) in enumerate(live_tickets(path), 1):
+        waited = max(0, int(time.time() - (record.get('arrived') or time.time())))
+        print('waiting %d: pid %d for %dm%02ds%s: %s' % (
+            place, record['pid'], waited // 60, waited % 60,
+            ' (suspended, skipped)' if suspended else '',
+            record.get('label') or ' '.join(record.get('command') or [])))
+    return result
+
+
 def command_parser(prog, job=False):
     parser = argparse.ArgumentParser(prog=prog)
     if job:
         parser.add_argument('--job', required=True)
     parser.add_argument('--label', default='', help='what to call this run in messages')
-    parser.add_argument('--poll', type=float, default=15, help='seconds between tries for the queue')
+    parser.add_argument('--poll', type=float, default=LOOK_SECONDS,
+                        help='seconds between looks at the line, at most %d' % LOOK_SECONDS)
     if not job and prog == 'build_queue.py':
         parser.add_argument('--no-pid-line', action='store_true',
                             help='do not print the pid first (build_queue_take.sh prints its own)')
