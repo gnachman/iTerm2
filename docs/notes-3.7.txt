@@ -90,6 +90,10 @@ Bug Fixes:
   remake its connection to the process that runs
   your sessions instead of reporting the error.
   Fixed.
+- iTerm2 could crash when a function call in an
+  interpolated string, such as a badge or title,
+  passed the result of a script function that
+  failed. Fixed.
 - Web pages in a browser session could learn
   the secret that iTerm2’s notification and
   location scripts use to talk to iTerm2, and
