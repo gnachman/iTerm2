@@ -197,6 +197,10 @@ typedef struct {
     BOOL extendBackgroundColorIntoMargins;
 } iTermMetalDriverMainThreadState;
 
+// Number of iTermMetalDriver instances not yet deallocated. Logged on every change so the retrospective
+// debug log shows whether drivers removed from their views are being kept alive (issue 13284).
+static _Atomic int gLiveMetalDriverCount;
+
 @interface iTermMetalDriver()
 
 // When less than infinity, we need to trigger our own redraw. This could be because we failed to
@@ -350,7 +354,13 @@ typedef struct {
         _underlineCompositeRenderer = [[iTermUnderlineCompositeRenderer alloc] initWithDevice:device];
         _kittyImageRenderer = [[iTermKittyImageRenderer alloc] initWithDevice:device];
 
-        _commandQueue = [device newCommandQueue];
+        if ([iTermAdvancedSettingsModel metalSharedCommandQueue]) {
+            _commandQueue = [iTermMetalCommandQueueProvider commandQueueForDevice:device];
+        } else {
+            _commandQueue = [device newCommandQueue];
+        }
+        const int liveDrivers = atomic_fetch_add_explicit(&gLiveMetalDriverCount, 1, memory_order_relaxed) + 1;
+        RLog(@"Created metal driver %@. %d are now alive.", _identifier, liveDrivers);
 #if ENABLE_PRIVATE_QUEUE
         // TexturePageCollection, TexturePage, and iTermTexturePageCollectionSharedPointer are shared
         // among all sessions but are not thread-safe. For now move all metal drivers to a single
@@ -393,6 +403,8 @@ typedef struct {
 }
 
 - (void)dealloc {
+    const int liveDrivers = atomic_fetch_sub_explicit(&gLiveMetalDriverCount, 1, memory_order_relaxed) - 1;
+    RLog(@"Deallocated metal driver %@. %d are still alive.", _identifier, liveDrivers);
     [[NSNotificationCenter defaultCenter] removeObserver:self];
 
     // This reference to _mainThreadState is *possibly* unsafe! dealloc gets called off the main

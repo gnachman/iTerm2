@@ -287,6 +287,9 @@ static void SetAgainstGrainDim(BOOL isVertical, NSSize *dest, CGFloat value) {
 
     // If YES then force metal off. Does a hard reset when changing screens.
     BOOL _bounceMetal;
+    // The outcome of the last updateUseMetal, so it can log only when its decision changes.
+    BOOL _lastUseMetalDecision;
+    iTermMetalUnavailableReason _lastLoggedMetalUnavailableReason;
     NSString *_temporarilyUnmaximizedSessionGUID;
 
     NSMutableArray<PTYSession *> *_sessionsWithDeferredFontChanges;
@@ -9588,6 +9591,18 @@ typedef struct {
     }
     // The value, not its description, which can load the Settings window to name a setting.
     DLog(@"_metalUnavailableReason = %@", @(_metalUnavailableReason));
+    if (useMetal != _lastUseMetalDecision || _metalUnavailableReason != _lastLoggedMetalUnavailableReason) {
+        // Each change from off to on rebuilds every session's metal driver, so frequent changes
+        // here are expensive. Log them so the retrospective debug log shows what is flapping (issue 13284).
+        RLog(@"Tab %@ useMetal %@->%@ reason %@->%@",
+             @(self.uniqueId),
+             @(_lastUseMetalDecision),
+             @(useMetal),
+             @(_lastLoggedMetalUnavailableReason),
+             @(_metalUnavailableReason));
+        _lastUseMetalDecision = useMetal;
+        _lastLoggedMetalUnavailableReason = _metalUnavailableReason;
+    }
     [self.sessions enumerateObjectsUsingBlock:^(PTYSession * _Nonnull obj, NSUInteger idx, BOOL * _Nonnull stop) {
         obj.useMetal = useMetal && [nonHiddenSessions containsObject:obj];
     }];

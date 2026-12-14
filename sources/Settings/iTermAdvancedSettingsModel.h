@@ -336,6 +336,7 @@ extern NSString *const iTermAdvancedSettingsDidChange;
 + (double)menuTipDelay;
 + (double)metalRedrawPeriod;
 + (BOOL)metalKeepWarmWithoutRedrawing;
++ (BOOL)metalSharedCommandQueue;
 + (double)metalSlowFrameRate;
 + (BOOL)middleClickClosesTab;
 + (int)minCompactTabWidth;

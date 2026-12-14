@@ -136946,6 +136946,270 @@
         }
       }
     },
+    "AdvancedSetting.metalSharedCommandQueue" : {
+      "comment" : "Advanced setting: metalSharedCommandQueue",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compartir una única cua d’ordres de la GPU entre totes les sessions?\nQuan està desactivat, el renderitzador de GPU de cada sessió crea la seva pròpia cua d’ordres. Compartir-ne una evita que l’iTerm2 es quedi sense cues d’ordres quan el renderitzador de GPU s’activa i es desactiva moltes vegades. Un canvi té efecte la propera vegada que una sessió comenci a utilitzar el renderitzador de GPU."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sdílet jednu frontu příkazů GPU mezi všemi relacemi?\nPokud je vypnuto, GPU renderer každé relace si vytváří vlastní frontu příkazů. Sdílení jedné fronty zabraňuje tomu, aby iTerm2 vyčerpal fronty příkazů, když se GPU renderer mnohokrát vypne a zapne. Změna se projeví, až relace příště začne používat GPU renderer."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Del én GPU-kommandokø mellem alle sessioner?\nNår dette er slået fra, opretter hver sessions GPU-renderer sin egen kommandokø. Når én kø deles, løber iTerm2 ikke tør for kommandokøer, når GPU-rendereren slås fra og til mange gange. En ændring træder i kraft, næste gang en session begynder at bruge GPU-rendereren."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine GPU-Befehlswarteschlange für alle Sitzungen gemeinsam verwenden?\nWenn deaktiviert, erstellt der GPU-Renderer jeder Sitzung eine eigene Befehlswarteschlange. Eine gemeinsame Warteschlange verhindert, dass iTerm2 die Befehlswarteschlangen ausgehen, wenn der GPU-Renderer sehr oft aus- und eingeschaltet wird. Eine Änderung wird wirksam, wenn eine Sitzung das nächste Mal den GPU-Renderer verwendet."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Κοινή χρήση μίας ουράς εντολών GPU από όλες τις συνεδρίες;\nΌταν είναι απενεργοποιημένο, ο αποδοτής GPU κάθε συνεδρίας δημιουργεί τη δική του ουρά εντολών. Η κοινή χρήση μίας ουράς εμποδίζει το iTerm2 να εξαντλήσει τις ουρές εντολών όταν ο αποδοτής GPU απενεργοποιείται και ενεργοποιείται πολλές φορές. Μια αλλαγή τίθεται σε ισχύ την επόμενη φορά που μια συνεδρία θα αρχίσει να χρησιμοποιεί τον αποδοτή GPU."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Share one GPU command queue among all sessions?\nWhen disabled, each session’s GPU renderer creates its own command queue. Sharing one queue keeps iTerm2 from running out of command queues when the GPU renderer is turned off and on many times. A change takes effect the next time a session starts using the GPU renderer."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share one GPU command queue among all sessions?\nWhen disabled, each session’s GPU renderer creates its own command queue. Sharing one queue keeps iTerm2 from running out of command queues when the GPU renderer is turned off and on many times. A change takes effect the next time a session starts using the GPU renderer."
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share one GPU command queue among all sessions?\nWhen disabled, each session’s GPU renderer creates its own command queue. Sharing one queue keeps iTerm2 from running out of command queues when the GPU renderer is turned off and on many times. A change takes effect the next time a session starts using the GPU renderer."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share one GPU command queue among all sessions?\nWhen disabled, each session’s GPU renderer creates its own command queue. Sharing one queue keeps iTerm2 from running out of command queues when the GPU renderer is turned off and on many times. A change takes effect the next time a session starts using the GPU renderer."
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share one GPU command queue among all sessions?\nWhen disabled, each session’s GPU renderer creates its own command queue. Sharing one queue keeps iTerm2 from running out of command queues when the GPU renderer is turned off and on many times. A change takes effect the next time a session starts using the GPU renderer."
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share one GPU command queue among all sessions?\nWhen disabled, each session’s GPU renderer creates its own command queue. Sharing one queue keeps iTerm2 from running out of command queues when the GPU renderer is turned off and on many times. A change takes effect the next time a session starts using the GPU renderer."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Compartir una sola cola de comandos de la GPU entre todas las sesiones?\nSi está desactivado, el renderizador de GPU de cada sesión crea su propia cola de comandos. Compartir una sola cola evita que iTerm2 se quede sin colas de comandos cuando el renderizador de GPU se desactiva y se activa muchas veces. El cambio surte efecto la próxima vez que una sesión empiece a usar el renderizador de GPU."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Compartir una sola cola de comandos de la GPU entre todas las sesiones?\nSi está desactivado, el renderizador de GPU de cada sesión crea su propia cola de comandos. Compartir una sola cola evita que iTerm2 se quede sin colas de comandos cuando el renderizador de GPU se desactiva y se activa muchas veces. El cambio surte efecto la próxima vez que una sesión comience a usar el renderizador de GPU."
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Compartir una sola cola de comandos de la GPU entre todas las sesiones?\nSi está desactivado, el renderizador de GPU de cada sesión crea su propia cola de comandos. Compartir una sola cola evita que iTerm2 se quede sin colas de comandos cuando el renderizador de GPU se desactiva y se activa muchas veces. El cambio surte efecto la próxima vez que una sesión comience a usar el renderizador de GPU."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jaetaanko yksi GPU-komentojono kaikkien istuntojen kesken?\nKun tämä ei ole käytössä, jokaisen istunnon GPU-renderöijä luo oman komentojononsa. Yhteinen jono estää iTerm2:ta käyttämästä komentojonoja loppuun, kun GPU-renderöijä kytketään pois ja päälle monta kertaa. Muutos tulee voimaan, kun istunto seuraavan kerran alkaa käyttää GPU-renderöijää."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partager une seule file de commandes GPU entre toutes les sessions ?\nLorsque cette option est désactivée, le moteur de rendu GPU de chaque session crée sa propre file de commandes. Partager une seule file évite qu’iTerm2 épuise les files de commandes lorsque le moteur de rendu GPU est désactivé puis réactivé de nombreuses fois. Une modification prend effet la prochaine fois qu’une session commence à utiliser le moteur de rendu GPU."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partager une seule file de commandes GPU entre toutes les sessions?\nLorsque cette option est désactivée, le moteur de rendu GPU de chaque session crée sa propre file de commandes. Partager une seule file évite qu’iTerm2 épuise les files de commandes lorsque le moteur de rendu GPU est désactivé puis réactivé de nombreuses fois. Une modification prend effet la prochaine fois qu’une session commence à utiliser le moteur de rendu GPU."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सभी सत्रों के बीच एक ही GPU कमांड कतार साझा करें?\nबंद होने पर, हर सत्र का GPU रेंडरर अपनी अलग कमांड कतार बनाता है। एक कतार साझा करने से, GPU रेंडरर को कई बार बंद और चालू करने पर iTerm2 की कमांड कतारें खत्म नहीं होतीं। बदलाव तब लागू होता है जब कोई सत्र अगली बार GPU रेंडरर का उपयोग शुरू करता है।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dijeliti jedan red naredbi GPU-a među svim sesijama?\nKada je isključeno, GPU renderer svake sesije stvara vlastiti red naredbi. Dijeljenje jednog reda sprječava da iTerm2 ostane bez redova naredbi kada se GPU renderer mnogo puta isključi i uključi. Promjena stupa na snagu kada sesija sljedeći put počne koristiti GPU renderer."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Egyetlen GPU-parancssor legyen közös az összes munkamenetben?\nHa ki van kapcsolva, minden munkamenet GPU-renderelője saját parancssort hoz létre. Egy közös sor megakadályozza, hogy az iTerm2 kifogyjon a parancssorokból, ha a GPU-renderelőt sokszor ki- és bekapcsolják. A módosítás akkor lép életbe, amikor egy munkamenet legközelebb elkezdi használni a GPU-renderelőt."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bagikan satu antrean perintah GPU untuk semua sesi?\nJika dinonaktifkan, perender GPU setiap sesi membuat antrean perintahnya sendiri. Berbagi satu antrean mencegah iTerm2 kehabisan antrean perintah saat perender GPU dimatikan dan dinyalakan berkali-kali. Perubahan berlaku saat sebuah sesi berikutnya mulai menggunakan perender GPU."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Condividere un’unica coda di comandi GPU tra tutte le sessioni?\nSe disattivato, il renderer GPU di ogni sessione crea la propria coda di comandi. Condividere un’unica coda evita che iTerm2 esaurisca le code di comandi quando il renderer GPU viene disattivato e riattivato molte volte. La modifica ha effetto la prossima volta che una sessione inizia a usare il renderer GPU."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべてのセッションで 1 つの GPU コマンドキューを共有しますか？\n無効にすると、各セッションの GPU レンダラーがそれぞれ独自のコマンドキューを作成します。1 つのキューを共有すると、GPU レンダラーのオン・オフが何度も繰り返されたときに iTerm2 のコマンドキューが不足するのを防げます。変更は、次にセッションが GPU レンダラーを使い始めたときに反映されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모든 세션에서 하나의 GPU 명령 대기열을 공유하시겠습니까?\n비활성화하면 각 세션의 GPU 렌더러가 자체 명령 대기열을 만듭니다. 하나의 대기열을 공유하면 GPU 렌더러를 여러 번 끄고 켤 때 iTerm2의 명령 대기열이 바닥나지 않습니다. 변경 사항은 다음에 세션이 GPU 렌더러를 사용하기 시작할 때 적용됩니다."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kongsi satu baris gilir arahan GPU antara semua sesi?\nApabila dinyahdayakan, pemapar GPU setiap sesi mencipta baris gilir arahannya sendiri. Berkongsi satu baris gilir menghalang iTerm2 daripada kehabisan baris gilir arahan apabila pemapar GPU dimatikan dan dihidupkan berkali-kali. Perubahan berkuat kuasa apabila sesi seterusnya mula menggunakan pemapar GPU."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dele én GPU-kommandokø mellom alle økter?\nNår dette er slått av, oppretter GPU-rendereren i hver økt sin egen kommandokø. Når én kø deles, går ikke iTerm2 tom for kommandokøer når GPU-rendereren slås av og på mange ganger. En endring trer i kraft neste gang en økt begynner å bruke GPU-rendereren."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eén GPU-opdrachtwachtrij delen tussen alle sessies?\nWanneer dit is uitgeschakeld, maakt de GPU-renderer van elke sessie een eigen opdrachtwachtrij. Door één wachtrij te delen raken de opdrachtwachtrijen van iTerm2 niet op wanneer de GPU-renderer vaak uit- en ingeschakeld wordt. Een wijziging wordt van kracht wanneer een sessie de volgende keer de GPU-renderer gaat gebruiken."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Współdzielić jedną kolejkę poleceń GPU między wszystkimi sesjami?\nGdy ta opcja jest wyłączona, renderer GPU każdej sesji tworzy własną kolejkę poleceń. Współdzielenie jednej kolejki zapobiega wyczerpaniu kolejek poleceń przez iTerm2, gdy renderer GPU jest wielokrotnie wyłączany i włączany. Zmiana zacznie obowiązywać, gdy sesja następnym razem zacznie używać renderera GPU."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compartilhar uma única fila de comandos da GPU entre todas as sessões?\nQuando desativado, o renderizador de GPU de cada sessão cria sua própria fila de comandos. Compartilhar uma única fila impede que o iTerm2 fique sem filas de comandos quando o renderizador de GPU é desativado e ativado muitas vezes. A alteração entra em vigor na próxima vez que uma sessão começar a usar o renderizador de GPU."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partilhar uma única fila de comandos da GPU entre todas as sessões?\nQuando desativado, o renderizador de GPU de cada sessão cria a sua própria fila de comandos. Partilhar uma única fila impede que o iTerm2 fique sem filas de comandos quando o renderizador de GPU é desativado e ativado muitas vezes. A alteração entra em vigor da próxima vez que uma sessão começar a utilizar o renderizador de GPU."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partajați o singură coadă de comenzi GPU între toate sesiunile?\nCând este dezactivată, renderer-ul GPU al fiecărei sesiuni își creează propria coadă de comenzi. Partajarea unei singure cozi împiedică iTerm2 să rămână fără cozi de comenzi atunci când renderer-ul GPU este oprit și pornit de multe ori. O modificare intră în vigoare data viitoare când o sesiune începe să folosească renderer-ul GPU."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Использовать одну общую очередь команд GPU для всех сеансов?\nЕсли выключено, GPU-рендерер каждого сеанса создаёт собственную очередь команд. Общая очередь не даёт iTerm2 исчерпать очереди команд, когда GPU-рендерер много раз выключается и включается. Изменение вступает в силу, когда сеанс в следующий раз начнёт использовать GPU-рендерер."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zdieľať jeden front príkazov GPU medzi všetkými reláciami?\nAk je vypnuté, GPU renderer každej relácie si vytvára vlastný front príkazov. Zdieľanie jedného frontu zabraňuje tomu, aby iTerm2 vyčerpal fronty príkazov, keď sa GPU renderer mnohokrát vypne a zapne. Zmena sa prejaví, keď relácia nabudúce začne používať GPU renderer."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ali naj si vse seje delijo eno čakalno vrsto ukazov GPE?\nKo je izklopljeno, upodabljalnik GPE vsake seje ustvari svojo čakalno vrsto ukazov. Skupna čakalna vrsta prepreči, da bi iTerm2 zmanjkalo čakalnih vrst ukazov, ko se upodabljalnik GPE velikokrat izklopi in vklopi. Sprememba začne veljati, ko seja naslednjič začne uporabljati upodabljalnik GPE."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dela en GPU-kommandokö mellan alla sessioner?\nNär detta är avstängt skapar varje sessions GPU-renderare sin egen kommandokö. Att dela en kö hindrar iTerm2 från att få slut på kommandoköer när GPU-renderaren stängs av och slås på många gånger. En ändring börjar gälla nästa gång en session börjar använda GPU-renderaren."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใช้คิวคำสั่ง GPU คิวเดียวร่วมกันในทุกเซสชันหรือไม่\nเมื่อปิดใช้งาน ตัวเรนเดอร์ GPU ของแต่ละเซสชันจะสร้างคิวคำสั่งของตัวเอง การใช้คิวร่วมกันคิวเดียวช่วยไม่ให้ iTerm2 ใช้คิวคำสั่งจนหมดเมื่อปิดและเปิดตัวเรนเดอร์ GPU หลายครั้ง การเปลี่ยนแปลงจะมีผลในครั้งถัดไปที่เซสชันเริ่มใช้ตัวเรนเดอร์ GPU"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tüm oturumlar arasında tek bir GPU komut kuyruğu paylaşılsın mı?\nKapalıyken her oturumun GPU oluşturucusu kendi komut kuyruğunu oluşturur. Tek bir kuyruğun paylaşılması, GPU oluşturucu birçok kez kapatılıp açıldığında iTerm2’nin komut kuyruklarının tükenmesini önler. Değişiklik, bir oturum GPU oluşturucuyu bir sonraki kullanmaya başladığında geçerli olur."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Використовувати одну спільну чергу команд GPU для всіх сеансів?\nЯкщо вимкнено, GPU-рендерер кожного сеансу створює власну чергу команд. Спільна черга не дає iTerm2 вичерпати черги команд, коли GPU-рендерер багато разів вимикається й вмикається. Зміна набуває чинності, коли сеанс наступного разу почне використовувати GPU-рендерер."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dùng chung một hàng đợi lệnh GPU cho tất cả các phiên?\nKhi tắt, trình kết xuất GPU của mỗi phiên tạo hàng đợi lệnh riêng. Dùng chung một hàng đợi giúp iTerm2 không cạn hàng đợi lệnh khi trình kết xuất GPU bị tắt và bật nhiều lần. Thay đổi có hiệu lực vào lần tiếp theo một phiên bắt đầu dùng trình kết xuất GPU."
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所有会话共用一个 GPU 命令队列？\n停用时，每个会话嘅 GPU 渲染器都会建立自己嘅命令队列。共用一个队列可以避免 GPU 渲染器开开关关好多次之后，iTerm2 用晒啲命令队列。更改会喺会话下次开始用 GPU 渲染器嗰阵生效。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所有工作階段共用一個 GPU 指令佇列？\n停用時，每個工作階段嘅 GPU 渲染器都會建立自己嘅指令佇列。共用一個佇列可以避免 GPU 渲染器開開關關好多次之後，iTerm2 用晒啲指令佇列。更改會喺工作階段下次開始用 GPU 渲染器嗰陣生效。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所有会话共用一个 GPU 命令队列？\n停用时，每个会话的 GPU 渲染器都会创建自己的命令队列。共用一个队列可以避免在 GPU 渲染器反复关闭和开启时 iTerm2 耗尽命令队列。更改将在会话下次开始使用 GPU 渲染器时生效。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所有工作階段共用一個 GPU 指令佇列？\n停用時，每個工作階段的 GPU 渲染器都會建立自己的指令佇列。共用一個佇列可避免在 GPU 渲染器反覆關閉和開啟時 iTerm2 耗盡指令佇列。變更會在工作階段下次開始使用 GPU 渲染器時生效。"
+          }
+        }
+      }
+    },
     "AdvancedSetting.metalSlowFrameRate" : {
       "comment" : "Advanced setting: metalSlowFrameRate",
       "extractionState" : "extracted_with_value",
