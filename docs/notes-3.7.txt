@@ -88,6 +88,19 @@ Bug Fixes:
   the secret that iTerm2’s notification and
   location scripts use to talk to iTerm2, and
   then call them as if iTerm2 had. Fixed.
+- With the Dark High Contrast theme on macOS 26
+  and later, once any tab had a color, the other
+  tabs’ titles were dark gray on a nearly black
+  tab in the active window and hard to read.
+  They are now white. Issue 13286.
+- With the Dark High Contrast theme on macOS 26
+  and later, tab titles were white in inactive
+  windows too, making it hard to tell which
+  window was active. They are now light gray.
+- With the Light High Contrast theme on macOS 26
+  and later, tab titles in an inactive window
+  were white on a light tab bar. They are now
+  dark gray.
 - If iTerm2 was updated while an older copy kept
   running, the hotkey could stop working after
   you switched to iTerm2, and iTerm2 asked for
