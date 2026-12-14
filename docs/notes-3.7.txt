@@ -89,6 +89,12 @@ Bug Fixes:
 - All sessions could end at once after iTerm2
   had been quit and reopened many times, or when
   many sessions were open. Fixed.
+- When a new session couldn’t be started, for
+  example because the system had run out of
+  terminals, iTerm2 could repeatedly lose and
+  remake its connection to the process that runs
+  your sessions instead of reporting the error.
+  Fixed.
 - Web pages in a browser session could learn
   the secret that iTerm2’s notification and
   location scripts use to talk to iTerm2, and

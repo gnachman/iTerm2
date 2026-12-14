@@ -434,7 +434,13 @@ int iTermMultiServerProtocolParseMessageFromServer(iTermClientServerProtocolMess
             if (rc) {
                 return rc;
             }
-            return iTermMultiServerProtocolGetFileDescriptor(message, &out->payload.launch.fd);
+            rc = iTermMultiServerProtocolGetFileDescriptor(message, &out->payload.launch.fd);
+            if (rc == iTermMultiServerProtocolErrorMissingFileDescriptor && out->payload.launch.status != 0) {
+                // A failed launch has no file descriptor to send.
+                out->payload.launch.fd = -1;
+                return 0;
+            }
+            return rc;
         }
         case iTermMultiServerRPCTypeReportChild: {  // Server-originated, no response.
             int rc = ParseReportChild(&parser, &out->payload.reportChild);
