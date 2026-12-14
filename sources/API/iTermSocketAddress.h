@@ -26,8 +26,6 @@ NS_ASSUME_NONNULL_BEGIN
                                              length:(socklen_t)length;
 + (instancetype _Nullable)socketAddressWithPath:(NSString *)path;
 
-- (BOOL)isEqualToSockAddr:(struct sockaddr *)other;
-
 @end
 
 NS_ASSUME_NONNULL_END

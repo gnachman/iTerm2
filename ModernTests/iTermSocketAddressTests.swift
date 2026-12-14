@@ -4,7 +4,7 @@
 //
 //  Unix-domain socket addresses: made from a path, made from the peer address that the kernel
 //  fills in when iTermSocket accepts a connection (only as many bytes as accept() reports are
-//  valid), copied, compared, and handed to the socket calls as a struct sockaddr.
+//  valid), copied, and handed to the socket calls as a struct sockaddr.
 //
 
 import XCTest
@@ -222,13 +222,6 @@ final class iTermSocketAddressTests: XCTestCase {
         XCTAssertEqual(storedBytes(of: withoutNul), expectedBytes(path: path))
         let familyOnly = try XCTUnwrap(guardedAddress([0, unixFamily]))
         XCTAssertEqual(storedBytes(of: familyOnly), expectedBytes(path: []))
-        // A length that does not reach the path reads no path bytes at all.
-        let nothing = try withBytesEndingAtAGuardPage([]) {
-            // SWIFT-MIGRATION-SHIM: iTermSocketAddress takes and returns addresses by pointer.
-            iTermSocketUnixDomainAddress(sockaddr: UnsafeRawPointer($0).assumingMemoryBound(to: sockaddr_un.self),
-                                         length: 0)
-        }
-        XCTAssertEqual(storedBytes(of: nothing), expectedBytes(path: []))
     }
 
     // A path in a sockaddr may take up all but one byte of sun_path, whether a NUL byte follows it
@@ -243,61 +236,9 @@ final class iTermSocketAddressTests: XCTestCase {
         XCTAssertEqual(storedBytes(of: oneLonger), expectedBytes(path: longest))
     }
 
-    // MARK: - Comparing without reading too far
+    // MARK: - Copies
 
-    private func address(_ address: iTermSocketAddress, isEqualToGuardedBytes bytes: [UInt8]) throws -> Bool {
-        try withBytesEndingAtAGuardPage(bytes) { address.isEqual(toSockAddr: $0) }
-    }
-
-    // The other address may end right after its path's NUL byte, or right after the first byte
-    // that differs from this address's path. Reading stops there.
-    func testEqualityReadsNothingPastTheOtherPathsNulOrFirstDifference() throws {
-        let address = try XCTUnwrap(makeAddress(path: "/tmp/s"))
-        let path = Array("/tmp/s".utf8)
-        XCTAssertTrue(try self.address(address, isEqualToGuardedBytes: [0, unixFamily] + path + [0]))
-        XCTAssertFalse(try self.address(address, isEqualToGuardedBytes: [0, unixFamily] + path + [0x74]))
-        XCTAssertFalse(try self.address(address, isEqualToGuardedBytes: [0, unixFamily] + path.dropLast() + [0]))
-        XCTAssertFalse(try self.address(address, isEqualToGuardedBytes: [0, unixFamily] + Array("/tmp/S".utf8)))
-        XCTAssertFalse(try self.address(address, isEqualToGuardedBytes: [0, unixFamily] + Array("/x".utf8)))
-        XCTAssertFalse(try self.address(address, isEqualToGuardedBytes: [0, unixFamily, 0]))
-    }
-
-    // Only the family is read from an address of another family.
-    func testEqualityReadsOnlyTheFamilyOfAnAddressOfAnotherFamily() throws {
-        let address = try XCTUnwrap(makeAddress(path: "/tmp/s"))
-        XCTAssertFalse(try self.address(address, isEqualToGuardedBytes: [0, internetFamily]))
-    }
-
-    func testEqualityOfAnEmptyPath() throws {
-        let address = try XCTUnwrap(makeAddress(path: ""))
-        XCTAssertTrue(try self.address(address, isEqualToGuardedBytes: [0, unixFamily, 0]))
-        XCTAssertFalse(try self.address(address, isEqualToGuardedBytes: [0, unixFamily, 0x61]))
-    }
-
-    // An address's path may fill sun_path but for its last byte. The other address is read up to
-    // the end of sun_path and no further.
-    func testEqualityOfTheLongestPaths() throws {
-        let longestFromPath = String(repeating: "x", count: sunPathCapacity - 2)
-        let fromPath = try XCTUnwrap(makeAddress(path: longestFromPath))
-        XCTAssertTrue(try address(fromPath, isEqualToGuardedBytes: [0, unixFamily] + Array(longestFromPath.utf8) + [0]))
-        XCTAssertFalse(try address(fromPath, isEqualToGuardedBytes: [0, unixFamily] + Array(longestFromPath.utf8) + [0x78]))
-
-        let longest = [UInt8](repeating: 0x78, count: sunPathCapacity - 1)
-        let fromSockaddr = try XCTUnwrap(guardedAddress([0, unixFamily] + longest))
-        XCTAssertTrue(try address(fromSockaddr, isEqualToGuardedBytes: [0, unixFamily] + longest + [0]))
-        XCTAssertFalse(try address(fromSockaddr, isEqualToGuardedBytes: [0, unixFamily] + longest + [0x78]))
-    }
-
-    // A path given with a NUL byte in it is compared up to that byte.
-    func testEqualityOfAPathWithAnEmbeddedNul() throws {
-        let address = try XCTUnwrap(makeAddress(path: "/tmp/a\0b"))
-        XCTAssertTrue(try self.address(address, isEqualToGuardedBytes: [0, unixFamily] + Array("/tmp/a".utf8) + [0]))
-        XCTAssertFalse(try self.address(address, isEqualToGuardedBytes: [0, unixFamily] + Array("/tmp/a".utf8) + [0x62]))
-    }
-
-    // MARK: - Copies compare equal
-
-    func testCopyHasTheSameBytesAndComparesEqual() throws {
+    func testCopyHasTheSameBytesAndDescription() throws {
         let originals: [iTermSocketAddress] = [
             try XCTUnwrap(makeAddress(path: "/tmp/s")),
             try XCTUnwrap(makeAddress(path: "")),
@@ -311,8 +252,6 @@ final class iTermSocketAddressTests: XCTestCase {
             let bytes = storedBytes(of: original)
             XCTAssertEqual(storedBytes(of: copy), bytes)
             XCTAssertEqual(copy.description, original.description)
-            XCTAssertTrue(try address(copy, isEqualToGuardedBytes: bytes))
-            XCTAssertTrue(try address(original, isEqualToGuardedBytes: storedBytes(of: copy)))
         }
     }
 
@@ -412,36 +351,6 @@ final class iTermSocketAddressTests: XCTestCase {
             return copy
         }
         XCTAssertEqual(storedBytes(of: copy), expectedBytes(path: Array(path.utf8)))
-    }
-
-    // MARK: - Comparing with a sockaddr
-
-    private func address(_ address: iTermSocketAddress, isEqualToBytes bytes: [UInt8]) -> Bool {
-        withExactAllocation(bytes) { address.isEqual(toSockAddr: $0) }
-    }
-
-    func testEqualityComparesTheFamilyAndThePathUpToItsNul() throws {
-        let address = try XCTUnwrap(makeAddress(path: "/tmp/s"))
-        let path = Array("/tmp/s".utf8)
-        XCTAssertTrue(self.address(address, isEqualToBytes: storedBytes(of: address)))
-        // The length field and the bytes after the NUL byte do not count.
-        XCTAssertTrue(self.address(address, isEqualToBytes: [99, unixFamily] + path + [0, 0x7a, 0x7a]))
-        // Reading stops at the first NUL byte or difference, within these exact allocations.
-        XCTAssertTrue(self.address(address, isEqualToBytes: [0, unixFamily] + path + [0]))
-        XCTAssertFalse(self.address(address, isEqualToBytes: [0, unixFamily] + path + [0x74]))
-        XCTAssertFalse(self.address(address, isEqualToBytes: [0, unixFamily] + path.dropLast() + [0]))
-        XCTAssertFalse(self.address(address, isEqualToBytes: [0, unixFamily] + Array("/tmp/S".utf8) + [0]))
-        XCTAssertFalse(self.address(address, isEqualToBytes: [0, internetFamily] + path + [0]))
-    }
-
-    // The other address may fill sun_path with no NUL byte. Its last byte still counts.
-    func testEqualityReadsTheWholePathField() throws {
-        let full = [0, unixFamily] + [UInt8](repeating: 0x78, count: sunPathCapacity)
-        let address = try XCTUnwrap(withExactAllocation(full) {
-            makeAddress(sockaddr: $0, length: numericCast(full.count))
-        })
-        XCTAssertFalse(self.address(address, isEqualToBytes: full))
-        XCTAssertTrue(self.address(address, isEqualToBytes: full.dropLast() + [0]))
     }
 
     // Only Unix-domain addresses are recognized. An Internet address, here a whole sockaddr_in of

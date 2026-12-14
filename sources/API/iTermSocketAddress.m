@@ -42,12 +42,4 @@
     return nil;
 }
 
-- (BOOL)isEqualToSockAddr:(struct sockaddr *)other {
-    const struct sockaddr *mine = self.sockaddr;
-    if (mine->sa_len != other->sa_len) {
-        return NO;
-    }
-    return memcmp(mine, other, mine->sa_len) == 0;
-}
-
 @end
