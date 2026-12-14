@@ -525,3 +525,38 @@ Each entry says:
   unmasked, such as the key code.
 - **Found in:** the fix that reads the app hotkey's settings at the width
   of their types (2026-12-12).
+
+### `NSIntersectionRect` is not `CGRect.intersection(_:)`
+
+- **Pattern:** `rect = NSIntersectionRect(rect, self.bounds);`, as in
+  `-[iTermLegacyView drawRect:]`.
+- **Naive port:** `rect.intersection(bounds)`. Where the rectangles do
+  not overlap it gives `CGRect.null` (origin at infinity) where
+  `NSIntersectionRect` gives `NSZeroRect`, and where they only share an
+  edge it gives an empty rectangle on that edge (`(100, 0, 0, 10)`)
+  where `NSIntersectionRect` gives `NSZeroRect` again. A rectangle with
+  a negative width or height is standardized first by `intersection(_:)`
+  (`(10, 10, -5, 10)` with `(0, 0, 100, 50)` gives `(5, 10, 5, 10)`),
+  while `NSIntersectionRect` gives `NSZeroRect`. A caller that draws or
+  compares the result sees a different rectangle.
+- **Write instead:** keep `NSIntersectionRect(a, b)`, with a comment
+  saying why, unless the code cannot reach either case.
+- **Found in:** iTermLegacyView, the characterization tests and their
+  mutation to `CGRectIntersection` (2026-12-14).
+
+### A setter-only override of an SDK property gains a getter
+
+- **Pattern:** an Objective-C view overrides only the setter of a
+  property NSView declares, such as `-setHidden:` or `-setNeedsDisplay:`,
+  and calls super.
+- **Naive port:** none compiles without the getter: Swift overrides an
+  imported property only with `override var`, which needs both accessors
+  (property observers emit both as well), and an `@objc(setHidden:)`
+  method conflicts with the superclass's setter. The class's method list
+  then gains `-isHidden` or `-needsDisplay`, and its property list gains
+  the property, so `compare_runtime_snapshots.sh` fails.
+- **Write instead:** `override var` with a getter that returns
+  `super`'s value, and the added getters and property entries named in
+  the commit message's Snapshot line as behavior unchanged, as for the
+  getter-only case above.
+- **Found in:** iTermLegacyView, the port (2026-12-14).
