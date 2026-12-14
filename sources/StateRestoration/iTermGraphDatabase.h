@@ -18,19 +18,29 @@ NS_ASSUME_NONNULL_BEGIN
 
 // Manages a SQLite database that holds an encoded graph. Loads it and updates it incrementally.
 @interface iTermGraphDatabase: NSObject<iTermLargeContentProvider>
-@property (atomic, readonly) iTermEncoderGraphRecord *record;
+// The tree as of the last successful save, or as loaded. Nil after a failed save: then the next
+// save encodes everything.
+@property (nullable, atomic, readonly) iTermEncoderGraphRecord *record;
+
+// Starts at 0 and goes up each time recovery replaces the database, which renumbers its rows.
+@property (atomic, readonly) NSInteger epoch;
+
+// YES if the last save failed and recovery replaced the database with an empty one. Request
+// another save soon: until one succeeds, nothing is saved.
+@property (atomic, readonly) BOOL needsFullSave;
 @property (nonatomic, readonly) NSURL *url;
 @property (nonatomic, readonly) iTermThread *thread;
 
-// Tests only!
-@property (nonatomic, readonly) id<iTermDatabase> db;
+// Tests only! The database in use, which recovery replaces. Waits for the database thread.
+@property (nullable, nonatomic, readonly) id<iTermDatabase> db;
 
 - (instancetype)initWithDatabase:(id<iTermDatabase>)db NS_DESIGNATED_INITIALIZER;
 - (instancetype)init NS_UNAVAILABLE;
 
 
 // Returns NO if the completion block will never be called. Otherwise it will be called after the
-// method returns (guaranteed!).
+// method returns (guaranteed!) with an NSNumber that is the save's needsFullSave. A synchronous
+// update that recovers saves again before returning.
 - (BOOL)updateSynchronously:(BOOL)sync
                       block:(void (^ NS_NOESCAPE)(iTermGraphEncoder * _Nonnull))block
                  completion:(nullable iTermCallback *)completion;
@@ -43,9 +53,6 @@ NS_ASSUME_NONNULL_BEGIN
 // the WAL to zero bytes. Called after the final save at quit so a clean quit doesn't leave a
 // WAL as large as the database behind.
 - (void)truncateWAL;
-
-// Lazy load large data for a specific row. Called during restoration (e.g., unfolding).
-- (NSDictionary<NSString *, id> * _Nullable)loadLargeDataForRowID:(NSNumber *)rowid;
 
 @end
 

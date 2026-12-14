@@ -45,6 +45,18 @@ extern NSString *const iTermEncoderGraphRecordGenerationKeySuffix;
 @property (nonatomic) BOOL hasLargeData;
 @property (nonatomic, weak, nullable) iTermGraphDatabase *database;
 
+// The database's epoch when this record was loaded from it. Lazy-load metadata carries it so the
+// database can refuse a rowid from before a recovery renumbered the rows.
+@property (nonatomic, readonly) NSInteger databaseEpoch;
+
+// YES once a save has dropped this record's pod. Its data is on disk and nothing reads it again:
+// saves skip unchanged records and encode changed ones afresh, and restoration is over before the
+// first save. Reading the pod after that is a bug and returns an empty dictionary.
+@property (nonatomic, readonly) BOOL isPodDropped;
+
+// Releases the pod. Called by the database after the record's row has been written.
+- (void)dropPod;
+
 + (instancetype)withPODs:(NSDictionary<NSString *, id> * _Nullable)pod
                   graphs:(NSArray<iTermEncoderGraphRecord *> * _Nullable)graphRecords
               generation:(NSInteger)generation
@@ -81,15 +93,6 @@ extern NSString *const iTermEncoderGraphRecordGenerationKeySuffix;
 - (NSString *)stringWithKey:(NSString *)key;
 - (nullable id)objectWithKey:(NSString *)key class:(Class)theClass;
 - (void)eraseRowIDs;
-
-// Returns a freshly-allocated tree with the same shape and POD content as the
-// receiver, but with `rowid=nil` on every node and no shared instances with
-// any existing tree. Children that share a `(key, identifier)` tuple at the
-// same level are deduplicated (first occurrence wins, matching the behavior
-// of `iTermOrderedDictionary byMapping:`). Used by `iTermGraphDatabase`'s
-// recovery path so that the recovery encoder owns its tree exclusively and
-// `reallySave`'s INSERT pass visits every record exactly once.
-- (iTermEncoderGraphRecord *)deepCopyForRecovery;
 
 - (NSMutableDictionary<iTermTuple<NSString *, NSString *> *, iTermEncoderGraphRecord *> *)index;
 

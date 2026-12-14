@@ -78,7 +78,7 @@ final class RestorableGenerationTests: XCTestCase {
         defer {
             sqlite.unlock()
         }
-        XCTAssertEqual(db.record.childRecord(withKey: "leaf", identifier: "")?.generation, saved)
+        XCTAssertEqual(db.record?.childRecord(withKey: "leaf", identifier: "")?.generation, saved)
         XCTAssertGreaterThan(iTermGenerationNext(), saved)
     }
 
@@ -256,7 +256,10 @@ final class RestorableGenerationTests: XCTestCase {
 
         save("different")
         XCTAssertNotEqual(try XCTUnwrap(storedRow(url: url, key: "leaf")).data, marker)
-        XCTAssertEqual(db.record.childRecord(withKey: "leaf", identifier: "")?.pod["k"] as? String, "different")
+        // The save dropped the record's pod, so check what it wrote.
+        let data = try XCTUnwrap(try XCTUnwrap(storedRow(url: url, key: "leaf")).data)
+        let pod = try XCTUnwrap(try (data as NSData).it_unarchivedObjectOfBasicClasses() as? NSDictionary)
+        XCTAssertEqual(pod["k"] as? String, "different")
     }
 
     // The encoder stores some values by reference. A container mutated in place after a save must

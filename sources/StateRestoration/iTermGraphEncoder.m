@@ -84,18 +84,6 @@ static BOOL iTermGraphEncoderIsPlainPropertyList(id obj, int depth) {
     return self;
 }
 
-- (instancetype)initWithRecord:(iTermEncoderGraphRecord *)record {
-    iTermGraphEncoder *encoder = [self initWithKey:record.key
-                                        identifier:record.identifier
-                                        generation:record.generation];
-    if (!encoder) {
-        return nil;
-    }
-    encoder->_pod = [record.pod mutableCopy];
-    encoder->_children = [record.graphRecords mutableCopy];
-    return encoder;
-}
-
 - (void)encodeString:(NSString *)string forKey:(NSString *)key {
     assert(_state == iTermGraphEncoderStateLive);
     _pod[key] = string.copy;

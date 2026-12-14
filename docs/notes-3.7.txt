@@ -84,6 +84,10 @@ Improvements:
   longer come before every lowercase letter,
   “Item 2” comes before “Item 10”, and accented
   letters sort with their plain letters.
+- Saving window state for restoration no longer
+  keeps a second copy of your windows’ contents
+  in memory, which lowers memory use when you
+  have a lot of scrollback.
 
 Bug Fixes:
 - All sessions could end at once after iTerm2
@@ -552,3 +556,8 @@ Bug Fixes:
   after clearing its text or typing a rule the
   profile already had, also removed the rule
   below it. Fixed.
+- A fold in a session restored at launch could
+  no longer be expanded, or showed another
+  fold’s lines, if you closed the session and
+  iTerm2 saved its window state before you
+  undid the close. Fixed.
