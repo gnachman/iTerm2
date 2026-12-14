@@ -49,6 +49,26 @@ class FrameCanonicalizer: NSObject {
         super.init()
     }
 
+    // Whether canonicalized() fits windows of this type to the screen. Must agree with the
+    // canonicalizedNoOp() case below.
+    nonisolated static func fitsToScreen(_ windowType: iTermWindowType) -> Bool {
+        switch windowType {
+        case .WINDOW_TYPE_NORMAL, .WINDOW_TYPE_NO_TITLE_BAR, .WINDOW_TYPE_COMPACT,
+                .WINDOW_TYPE_LION_FULL_SCREEN, .WINDOW_TYPE_ACCESSORY:
+            return false
+        case .WINDOW_TYPE_TRADITIONAL_FULL_SCREEN, .WINDOW_TYPE_CENTERED,
+                .WINDOW_TYPE_COMPACT_CENTERED, .WINDOW_TYPE_CENTERED_NO_TITLE_BAR,
+                .WINDOW_TYPE_TOP_PERCENTAGE, .WINDOW_TYPE_TOP_CELLS,
+                .WINDOW_TYPE_BOTTOM_PERCENTAGE, .WINDOW_TYPE_BOTTOM_CELLS,
+                .WINDOW_TYPE_LEFT_PERCENTAGE, .WINDOW_TYPE_LEFT_CELLS,
+                .WINDOW_TYPE_RIGHT_PERCENTAGE, .WINDOW_TYPE_RIGHT_CELLS,
+                .WINDOW_TYPE_MAXIMIZED, .WINDOW_TYPE_COMPACT_MAXIMIZED:
+            return true
+        @unknown default:
+            it_fatalError()
+        }
+    }
+
     @objc
     func canonicalized() -> NSRect {
         switch windowType {
