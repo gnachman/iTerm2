@@ -106,6 +106,13 @@ Bug Fixes:
   and later, tab titles in an inactive window
   were white on a light tab bar. They are now
   dark gray.
+- iTerm2 could stop responding to the keyboard
+  and mouse after a download or upload started
+  while another app was in front, until you quit
+  it. iTerm2 now opens the Downloads or Uploads
+  menu for a new transfer only when it is the
+  active app, and closes the menu if it gets
+  stuck. Issue 13290.
 - If iTerm2 was updated while an older copy kept
   running, the hotkey could stop working after
   you switched to iTerm2, and iTerm2 asked for
