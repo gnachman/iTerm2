@@ -7,7 +7,8 @@
 //
 
 #import <Cocoa/Cocoa.h>
-#import "iTermProgressIndicator.h"
+
+@class iTermProgressIndicator;
 
 @interface TransferrableFileMenuItemView : NSView
 
