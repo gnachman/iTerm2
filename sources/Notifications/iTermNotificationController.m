@@ -198,15 +198,31 @@
                                          subtitle:(NSString *)subtitle
                                              body:(NSString *)body
                                         imagePath:(NSString *)image {
+    NSDictionary *userInfo = [self userInfoForWindowIndex:windowIndex tabIndex:tabIndex viewIndex:viewIndex];
+    [self postNotificationWithUserInfo:userInfo title:title subtitle:subtitle body:body imagePath:image];
+}
+
+- (void)notifyTrigger:(NSString *)title
+      withDescription:(NSString *)description
+      sessionStableID:(NSString *)stableID
+         sessionEnded:(BOOL)sessionEnded {
+    NSDictionary *userInfo = [iTermNotificationController userInfoForTriggerWithSessionStableID:stableID
+                                                                                  sessionEnded:sessionEnded];
+    [self postNotificationWithUserInfo:userInfo title:title subtitle:nil body:description imagePath:nil];
+}
+
+- (void)postNotificationWithUserInfo:(NSDictionary *)userInfo
+                               title:(NSString *)title
+                            subtitle:(NSString *)subtitle
+                                body:(NSString *)body
+                           imagePath:(NSString *)image {
     UNMutableNotificationContent *content = [[UNMutableNotificationContent alloc] init];
     content.title = title ?: @"";
     if (subtitle != nil) {
         content.subtitle = subtitle;
     }
     content.body = body ?: @"";
-    content.userInfo = [self userInfoForWindowIndex:windowIndex
-                                           tabIndex:tabIndex
-                                          viewIndex:viewIndex];
+    content.userInfo = userInfo;
     NSString *threadIdentifier = [iTermNotificationController threadIdentifierForUserInfo:content.userInfo];
     if (threadIdentifier) {
         content.threadIdentifier = threadIdentifier;
