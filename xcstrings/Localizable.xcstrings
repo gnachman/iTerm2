@@ -1356070,7 +1356070,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tabs werden in dem Fenster geöffnet, in dem du „tmux -CC“ ausgeführt hast, außer tmux-Fenstern, von denen sich iTerm2 merkt, dass sie in einem anderen, noch geöffneten Fenster waren. Diese kehren in ihr vorheriges Fenster zurück."
+            "value" : "Tabs werden in dem Fenster geöffnet, in dem Sie „tmux -CC“ ausgeführt haben, außer tmux-Fenstern, von denen sich iTerm2 merkt, dass sie in einem anderen, noch geöffneten Fenster waren. Diese kehren in ihr vorheriges Fenster zurück."
           }
         },
         "el" : {
@@ -1356166,7 +1356166,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A lapok abban az ablakban nyílnak meg, ahol a „tmux -CC” parancsot futtattad, kivéve azokat a tmux-ablakokat, amelyekről az iTerm2 emlékszik, hogy egy másik, még nyitott ablakban voltak. Ezek visszakerülnek korábbi ablakukba."
+            "value" : "A lapok abban az ablakban nyílnak meg, ahol a „tmux -CC” parancsot futtatta, kivéve azokat a tmux-ablakokat, amelyekről az iTerm2 emlékszik, hogy egy másik, még nyitott ablakban voltak. Ezek visszakerülnek korábbi ablakukba."
           }
         },
         "id" : {

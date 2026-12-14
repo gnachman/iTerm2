@@ -3332,6 +3332,16 @@
       "displayName" : "Advanced Preferences…",
       "identifier" : "Advanced Preferences",
       "keywordPhrases" : [
+        "Share one GPU command queue among all sessions?\nWhen disabled, each session’s GPU renderer creates its own command queue. Sharing one queue keeps iTerm2 from running out of command queues when the GPU renderer is turned off and on many times. A change takes effect the next time a session starts using the GPU renderer.",
+        "Drawing",
+        "Drawing"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Advanced Preferences…",
+      "identifier" : "Advanced Preferences",
+      "keywordPhrases" : [
         "Should Advanced Paste automatically enable “Wait for shell prompt before pasting each line” by default when shell integration is detected?",
         "Pasteboard",
         "Pasteboard"

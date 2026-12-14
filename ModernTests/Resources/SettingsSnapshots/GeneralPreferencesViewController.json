@@ -881,6 +881,7 @@
       "displayName" : "Open tmux windows as tabs in the attaching window",
       "identifier" : "PhonyOpenTmuxWindowsAsTabsInAttachingWindow",
       "keywordPhrases" : [
+        "Tabs open in the window where you ran “tmux -CC”, except for tmux windows that iTerm2 remembers being in another window that’s still open. Those go back to their previous window.",
         "Open tmux windows as tabs in the attaching window"
       ],
       "profileTypes" : 3
@@ -1668,7 +1669,8 @@
       "control" : {
         "action" : "settingChanged:",
         "class" : "NSButton",
-        "title" : "Open tmux windows as tabs in the attaching window"
+        "title" : "Open tmux windows as tabs in the attaching window",
+        "toolTip" : "Tabs open in the window where you ran “tmux -CC”, except for tmux windows that iTerm2 remembers being in another window that’s still open. Those go back to their previous window."
       },
       "key" : "PhonyOpenTmuxWindowsAsTabsInAttachingWindow",
       "range" : [

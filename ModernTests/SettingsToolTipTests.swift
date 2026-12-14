@@ -87,6 +87,7 @@ final class SettingsToolTipTests: XCTestCase {
     /// Classic settings the new window calls something else: its synthetic control's id.
     private static let renamed: [String: String] = [
         "ProfilesSessionPreferencesViewControllerPhonyShortLivedSessionsKey": "session.warnAboutShortLivedSessions",
+        "PhonyOpenTmuxWindowsAsTabsInAttachingWindow": "general.tmux.tabsInAttachingWindow",
     ]
 
     /// Classic tooltips the new window rightly doesn't show, and why.
