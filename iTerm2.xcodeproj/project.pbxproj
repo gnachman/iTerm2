@@ -3018,8 +3018,7 @@
 		A69833F02F6B6CA500156A99 /* iTermLocalNetworkPermissionPrompter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A69833EF2F6B6CA500156A99 /* iTermLocalNetworkPermissionPrompter.swift */; };
 		A698BF492A5B8DCE0018EA84 /* MoveSessionBuiltInFunction.swift in Sources */ = {isa = PBXBuildFile; fileRef = A698BF482A5B8DCE0018EA84 /* MoveSessionBuiltInFunction.swift */; };
 		A69941C82331F7C400C76EF2 /* ToolPasteHistory.m in Sources */ = {isa = PBXBuildFile; fileRef = 1DE8DDAC1415648600F83147 /* ToolPasteHistory.m */; };
-		A699507721E33827009916BC /* iTermRawKeyMapper.h in Headers */ = {isa = PBXBuildFile; fileRef = A699507521E33827009916BC /* iTermRawKeyMapper.h */; };
-		A699507821E33827009916BC /* iTermRawKeyMapper.m in Sources */ = {isa = PBXBuildFile; fileRef = A699507621E33827009916BC /* iTermRawKeyMapper.m */; };
+		98F9C8A499EA77BAE9574AE8 /* iTermRawKeyMapper.swift in Sources */ = {isa = PBXBuildFile; fileRef = D929393185D9C0AA165CFCFC /* iTermRawKeyMapper.swift */; };
 		A69A260B21640F3F0091C16D /* iTermFlexibleView.h in Headers */ = {isa = PBXBuildFile; fileRef = A69A260921640F3F0091C16D /* iTermFlexibleView.h */; };
 		A69A260C21640F3F0091C16D /* iTermFlexibleView.m in Sources */ = {isa = PBXBuildFile; fileRef = A69A260A21640F3F0091C16D /* iTermFlexibleView.m */; };
 		A69A2FA82E5A3B6F00803E66 /* TahoeTabBarShadow.png in Resources */ = {isa = PBXBuildFile; fileRef = A69A2FA62E5A3B6F00803E66 /* TahoeTabBarShadow.png */; };
@@ -7763,8 +7762,7 @@
 		A69B1D002F70C11100156A99 /* iterm2_shell_integration.nu */ = {isa = PBXFileReference; lastKnownFileType = text; path = iterm2_shell_integration.nu; sourceTree = "<group>"; };
 		A69833EF2F6B6CA500156A99 /* iTermLocalNetworkPermissionPrompter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iTermLocalNetworkPermissionPrompter.swift; sourceTree = "<group>"; };
 		A698BF482A5B8DCE0018EA84 /* MoveSessionBuiltInFunction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoveSessionBuiltInFunction.swift; sourceTree = "<group>"; };
-		A699507521E33827009916BC /* iTermRawKeyMapper.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermRawKeyMapper.h; sourceTree = "<group>"; };
-		A699507621E33827009916BC /* iTermRawKeyMapper.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermRawKeyMapper.m; sourceTree = "<group>"; };
+		D929393185D9C0AA165CFCFC /* iTermRawKeyMapper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iTermRawKeyMapper.swift; sourceTree = "<group>"; };
 		A69A260921640F3F0091C16D /* iTermFlexibleView.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermFlexibleView.h; sourceTree = "<group>"; };
 		A69A260A21640F3F0091C16D /* iTermFlexibleView.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermFlexibleView.m; sourceTree = "<group>"; };
 		A69A2FA62E5A3B6F00803E66 /* TahoeTabBarShadow.png */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; name = TahoeTabBarShadow.png; path = images/TahoeTabBarShadow.png; sourceTree = "<group>"; };
@@ -15535,8 +15533,7 @@
 				A62F8FCD21D993A5008EA71C /* iTermKeyMapper.h */,
 				A67875D821D80362005AB938 /* iTermKeyboardHandler.h */,
 				A67875D921D80363005AB938 /* iTermKeyboardHandler.m */,
-				A699507521E33827009916BC /* iTermRawKeyMapper.h */,
-				A699507621E33827009916BC /* iTermRawKeyMapper.m */,
+				D929393185D9C0AA165CFCFC /* iTermRawKeyMapper.swift */,
 				A6587A4521D82B4200794775 /* iTermStandardKeyMapper.h */,
 				A6587A4621D82B4200794775 /* iTermStandardKeyMapper.m */,
 				A62F8FCE21D9A603008EA71C /* iTermTermkeyKeyMapper.h */,
@@ -16749,7 +16746,6 @@
 				A66719451DCE36C3000CE608 /* iTermSavePanel.h in Headers */,
 				A65429AB20C4880300CE71B1 /* iTermSessionFactory.h in Headers */,
 				537BFDD52101B2500098C91F /* iTermStatusBarCPUUtilizationComponent.h in Headers */,
-				A699507721E33827009916BC /* iTermRawKeyMapper.h in Headers */,
 				A6D5985121B78B9700B59C94 /* iTermBroadcastInputHelper.h in Headers */,
 				A6725AD623D63B7A001CA48A /* iTermProfileModelJournal.h in Headers */,
 				A653F6AC24D122440062377E /* iTermRestorableStateDriver.h in Headers */,
@@ -19391,7 +19387,7 @@
 				A6069F162DF25D5E00EE6CC7 /* JSONSchema.swift in Sources */,
 				A6EC8083282987FC00493544 /* VT100ConductorParser.swift in Sources */,
 				A6C30060247117A9002BC672 /* iTermLocatedString.m in Sources */,
-				A699507821E33827009916BC /* iTermRawKeyMapper.m in Sources */,
+				98F9C8A499EA77BAE9574AE8 /* iTermRawKeyMapper.swift in Sources */,
 				A620F2082AC64E93002C60FC /* ButtonMark.swift in Sources */,
 				A621F10326F2B0FE001DD3A6 /* VT100LineInfo.m in Sources */,
 				A6D420A12E5397BC00E8D3EF /* MessageToPromptStateMachine.swift in Sources */,

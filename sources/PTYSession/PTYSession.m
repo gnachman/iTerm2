@@ -145,7 +145,6 @@
 #import "iTermProfileReadRecorder.h"
 #import "iTermPromptOnCloseReason.h"
 #import "iTermRateLimitedUpdate.h"
-#import "iTermRawKeyMapper.h"
 #import "iTermRecentDirectoryMO.h"
 #import "iTermRestorableSession.h"
 #import "iTermRightGutterPanelRegistry.h"
