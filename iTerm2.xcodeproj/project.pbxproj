@@ -1724,7 +1724,7 @@
 		A62A77F92F987BDB007CAA0B /* iTermDoublyLinkedList.m in Sources */ = {isa = PBXBuildFile; fileRef = A62A77D42F987BDB007CAA0B /* iTermDoublyLinkedList.m */; };
 		A62A77FA2F987BDB007CAA0B /* JournalingIntervalTree.swift in Sources */ = {isa = PBXBuildFile; fileRef = A62A77E32F987BDB007CAA0B /* JournalingIntervalTree.swift */; };
 		A62A77FB2F987BDB007CAA0B /* iTermChangeTrackingDictionary.m in Sources */ = {isa = PBXBuildFile; fileRef = A62A77D22F987BDB007CAA0B /* iTermChangeTrackingDictionary.m */; };
-		A62A77FC2F987BDB007CAA0B /* iTermBijection.m in Sources */ = {isa = PBXBuildFile; fileRef = A62A77D02F987BDB007CAA0B /* iTermBijection.m */; };
+		BF9B5DEDA28E5B8EB157A9A4 /* iTermBijection.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9EBDD95CA0C4482BE50316A /* iTermBijection.swift */; };
 		A62A77FD2F987BDB007CAA0B /* MarkCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = A62A77E52F987BDB007CAA0B /* MarkCache.swift */; };
 		A62A77FE2F987BDB007CAA0B /* iTermIntervalTreeObserver.m in Sources */ = {isa = PBXBuildFile; fileRef = A62A77D62F987BDB007CAA0B /* iTermIntervalTreeObserver.m */; };
 		A62A77FF2F987BDB007CAA0B /* iTermMutableOrderedSet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A62A77DD2F987BDB007CAA0B /* iTermMutableOrderedSet.swift */; };
@@ -1735,7 +1735,6 @@
 		A62A78042F987BDB007CAA0B /* iTermTuple.h in Headers */ = {isa = PBXBuildFile; fileRef = A62A77E12F987BDB007CAA0B /* iTermTuple.h */; };
 		A62A78052F987BDB007CAA0B /* iTermIntervalTreeObserver.h in Headers */ = {isa = PBXBuildFile; fileRef = A62A77D52F987BDB007CAA0B /* iTermIntervalTreeObserver.h */; };
 		A62A78062F987BDB007CAA0B /* iTermMutableOrderedSet.h in Headers */ = {isa = PBXBuildFile; fileRef = A62A77DB2F987BDB007CAA0B /* iTermMutableOrderedSet.h */; };
-		A62A78072F987BDB007CAA0B /* iTermBijection.h in Headers */ = {isa = PBXBuildFile; fileRef = A62A77CF2F987BDB007CAA0B /* iTermBijection.h */; };
 		A62A78082F987BDB007CAA0B /* iTermLegacyAtomicMutableArrayOfWeakObjects.h in Headers */ = {isa = PBXBuildFile; fileRef = A62A77D72F987BDB007CAA0B /* iTermLegacyAtomicMutableArrayOfWeakObjects.h */; };
 		A62A78092F987BDB007CAA0B /* iTermChangeTrackingDictionary.h in Headers */ = {isa = PBXBuildFile; fileRef = A62A77D12F987BDB007CAA0B /* iTermChangeTrackingDictionary.h */; };
 		A62A780A2F987BDB007CAA0B /* iTermDoublyLinkedList.h in Headers */ = {isa = PBXBuildFile; fileRef = A62A77D32F987BDB007CAA0B /* iTermDoublyLinkedList.h */; };
@@ -6744,8 +6743,7 @@
 		A62A77CC2F987BDB007CAA0B /* GridCoordArray.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GridCoordArray.swift; sourceTree = "<group>"; };
 		A62A77CD2F987BDB007CAA0B /* Interval+Additions.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "Interval+Additions.h"; sourceTree = "<group>"; };
 		A62A77CE2F987BDB007CAA0B /* Interval+Additions.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = "Interval+Additions.m"; sourceTree = "<group>"; };
-		A62A77CF2F987BDB007CAA0B /* iTermBijection.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermBijection.h; sourceTree = "<group>"; };
-		A62A77D02F987BDB007CAA0B /* iTermBijection.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermBijection.m; sourceTree = "<group>"; };
+		E9EBDD95CA0C4482BE50316A /* iTermBijection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iTermBijection.swift; sourceTree = "<group>"; };
 		A62A77D12F987BDB007CAA0B /* iTermChangeTrackingDictionary.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermChangeTrackingDictionary.h; sourceTree = "<group>"; };
 		A62A77D22F987BDB007CAA0B /* iTermChangeTrackingDictionary.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermChangeTrackingDictionary.m; sourceTree = "<group>"; };
 		A62A77D32F987BDB007CAA0B /* iTermDoublyLinkedList.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermDoublyLinkedList.h; sourceTree = "<group>"; };
@@ -11311,8 +11309,7 @@
 				CE196B5BBDBD2E57E4874214 /* IntervalMap.swift */,
 				A62A78102F987C07007CAA0B /* IntervalTree.h */,
 				A62A78112F987C07007CAA0B /* IntervalTree.m */,
-				A62A77CF2F987BDB007CAA0B /* iTermBijection.h */,
-				A62A77D02F987BDB007CAA0B /* iTermBijection.m */,
+				E9EBDD95CA0C4482BE50316A /* iTermBijection.swift */,
 				A62A77D12F987BDB007CAA0B /* iTermChangeTrackingDictionary.h */,
 				A62A77D22F987BDB007CAA0B /* iTermChangeTrackingDictionary.m */,
 				A62A77D32F987BDB007CAA0B /* iTermDoublyLinkedList.h */,
@@ -16656,7 +16653,6 @@
 				A62A78042F987BDB007CAA0B /* iTermTuple.h in Headers */,
 				A62A78052F987BDB007CAA0B /* iTermIntervalTreeObserver.h in Headers */,
 				A62A78062F987BDB007CAA0B /* iTermMutableOrderedSet.h in Headers */,
-				A62A78072F987BDB007CAA0B /* iTermBijection.h in Headers */,
 				A62A78082F987BDB007CAA0B /* iTermLegacyAtomicMutableArrayOfWeakObjects.h in Headers */,
 				A62A78092F987BDB007CAA0B /* iTermChangeTrackingDictionary.h in Headers */,
 				A62A780A2F987BDB007CAA0B /* iTermDoublyLinkedList.h in Headers */,
@@ -19928,7 +19924,7 @@
 				A62A77F92F987BDB007CAA0B /* iTermDoublyLinkedList.m in Sources */,
 				A62A77FA2F987BDB007CAA0B /* JournalingIntervalTree.swift in Sources */,
 				A62A77FB2F987BDB007CAA0B /* iTermChangeTrackingDictionary.m in Sources */,
-				A62A77FC2F987BDB007CAA0B /* iTermBijection.m in Sources */,
+				BF9B5DEDA28E5B8EB157A9A4 /* iTermBijection.swift in Sources */,
 				A62A77FD2F987BDB007CAA0B /* MarkCache.swift in Sources */,
 				A62A77FE2F987BDB007CAA0B /* iTermIntervalTreeObserver.m in Sources */,
 				A62A77FF2F987BDB007CAA0B /* iTermMutableOrderedSet.swift in Sources */,
