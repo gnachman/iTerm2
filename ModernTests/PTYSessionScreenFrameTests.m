@@ -77,6 +77,12 @@
     _session.testScreenFrame = NSMakeRect(-200, 40, 1280, 720);
 }
 
+- (void)tearDown {
+    _session = nil;
+    _tab = nil;
+    [super tearDown];
+}
+
 - (VT100MutableScreenConfiguration *)readConfiguration {
     _session.windowFrameReads = 0;
     _session.screenFrameReads = 0;
