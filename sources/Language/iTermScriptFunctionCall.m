@@ -601,7 +601,10 @@ void iTermFunctionCallSplitFullyQualifiedName(NSString *fqName, NSString **names
     NSMutableSet<NSString *> *missing = [NSMutableSet set];
     __block NSError *depError = nil;
     __weak __typeof(self) weakSelf = self;
-    [_argToExpression enumerateKeysAndObjectsUsingBlock:^(NSString * _Nonnull key, iTermParsedExpression *_Nonnull parsedExpression, BOOL * _Nonnull stop) {
+    // Not a block enumeration: a completion that runs later must not capture its stop pointer, which
+    // points into a stack frame that is gone by then.
+    for (NSString *key in _argToExpression) {
+        iTermParsedExpression *parsedExpression = _argToExpression[key];
         dispatch_group_enter(group);
         [self evaluateArgumentWithParsedExpression:parsedExpression
                                         invocation:invocation
@@ -619,13 +622,16 @@ void iTermFunctionCallSplitFullyQualifiedName(NSString *fqName, NSString **names
                                             }
                                             if (error) {
                                                 depError = error;
-                                                *stop = YES;
                                             } else {
                                                 parameterValues[key] = value ?: [NSNull null];
                                             }
                                             dispatch_group_leave(group);
                                         }];
-    }];
+        // Once an argument fails the rest don't matter.
+        if (depError) {
+            break;
+        }
+    }
     if (synchronous) {
         completion(parameterValues, depError, missing);
         return;
