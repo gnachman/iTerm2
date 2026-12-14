@@ -10,6 +10,7 @@
 #import "TransferrableFile.h"
 
 @class TransferrableFileMenuItemViewController;
+@class iTermMenuTrackingWatchdog;
 
 @interface FileTransferManager : NSObject
 
@@ -66,4 +67,9 @@
 + (void)setOpensMenusForTesting:(BOOL)opensMenus;
 // Whether the Downloads or Uploads menu lists the transfer.
 - (BOOL)isListingTransferrableFileForTesting:(TransferrableFile *)transferrableFile;
+// The watchdog of the last menu iTerm2 pressed.
+@property(nonatomic, retain) iTermMenuTrackingWatchdog *menuTrackingWatchdogForTesting;
+// Presses a menu now, ignoring setOpensMenusForTesting:. Pass an identifier no menu has: pressing a
+// real menu while the test host is active runs its tracking loop and stops the test runner.
+- (BOOL)pressMenuForTesting:(NSMenu *)menu accessibilityIdentifier:(NSString *)identifier;
 @end
