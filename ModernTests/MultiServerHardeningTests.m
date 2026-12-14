@@ -583,6 +583,64 @@ static int SelectInChild(const int *fds, int count, int *results, int wantErrors
     return status;
 }
 
+// Parses a launch response with `status`. If `fileDescriptor` is nonnegative, it goes along as if it had been
+// passed with the message. Sets *fdOut to the parsed file descriptor and returns the parser's status.
+- (int)parseLaunchResponseWithStatus:(int)status fileDescriptor:(int)fileDescriptor fdOut:(int *)fdOut {
+    iTermMultiServerServerOriginatedMessage response = {
+        .type = iTermMultiServerRPCTypeLaunch,
+        .payload = {
+            .launch = {
+                .status = status,
+                .pid = status ? 0 : 1,
+                .uniqueId = 1234,
+                .tty = status ? "" : "/dev/ttys999"
+            }
+        }
+    };
+    iTermClientServerProtocolMessage encoded;
+    iTermClientServerProtocolMessageInitialize(&encoded);
+    XCTAssertEqual(iTermMultiServerProtocolEncodeMessageFromServer(&response, &encoded), 0);
+    if (fileDescriptor >= 0) {
+        encoded.controlBuffer.cm.cmsg_len = CMSG_LEN(sizeof(int));
+        encoded.controlBuffer.cm.cmsg_level = SOL_SOCKET;
+        encoded.controlBuffer.cm.cmsg_type = SCM_RIGHTS;
+        memcpy(CMSG_DATA(&encoded.controlBuffer.cm), &fileDescriptor, sizeof(int));
+    }
+    iTermMultiServerServerOriginatedMessage decoded;
+    const int result = iTermMultiServerProtocolParseMessageFromServer(&encoded, &decoded);
+    if (result == 0) {
+        XCTAssertEqual(decoded.type, iTermMultiServerRPCTypeLaunch);
+        XCTAssertEqual(decoded.payload.launch.status, status);
+        XCTAssertEqual(decoded.payload.launch.uniqueId, 1234ULL);
+        *fdOut = decoded.payload.launch.fd;
+        iTermMultiServerServerOriginatedMessageFree(&decoded);
+    }
+    iTermClientServerProtocolMessageFree(&encoded);
+    return result;
+}
+
+// When a server can't launch a child (it's out of ptys, or has as many children as it may) it sends a failure
+// with no file descriptor. If the client couldn't decode that, it would drop the connection and reconnect over
+// and over instead of reporting that the launch failed.
+- (void)testFailedLaunchResponseNeedsNoFileDescriptor {
+    int fd = 0;
+    XCTAssertEqual([self parseLaunchResponseWithStatus:-1 fileDescriptor:-1 fdOut:&fd], 0);
+    XCTAssertEqual(fd, -1);
+
+    // One sent anyway comes through, so the client can close it.
+    int pipeFDs[2];
+    XCTAssertTrue([self makePipe:pipeFDs]);
+    fd = -1;
+    XCTAssertEqual([self parseLaunchResponseWithStatus:-1 fileDescriptor:pipeFDs[0] fdOut:&fd], 0);
+    XCTAssertEqual(fd, pipeFDs[0]);
+
+    // A successful launch still has to have one.
+    XCTAssertNotEqual([self parseLaunchResponseWithStatus:0 fileDescriptor:-1 fdOut:&fd], 0);
+    fd = -1;
+    XCTAssertEqual([self parseLaunchResponseWithStatus:0 fileDescriptor:pipeFDs[0] fdOut:&fd], 0);
+    XCTAssertEqual(fd, pipeFDs[0]);
+}
+
 // A server that can have thousands of files open can have more than 1024 children. If the client rejected its
 // handshake, it couldn't get those sessions back.
 - (void)testHandshakeResponseCanReportThousandsOfChildren {

@@ -128,7 +128,7 @@ typedef struct {
     // iTermMultiServerTagLaunchResponsePid
     pid_t pid;
 
-    // File descriptor. Passed out of band.
+    // File descriptor. Passed out of band. -1 if status is nonzero and none was sent.
     int fd;
 
     // iTermMultiServerTagLaunchResponseUniqueID
