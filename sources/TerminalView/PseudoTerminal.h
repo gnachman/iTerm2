@@ -437,6 +437,8 @@ deferringExpansion:(BOOL)deferExpansion;
 // Call after changing the tab order (or a tab's pinned/group state) to repair the
 // tab-group contiguity invariant and re-push membership to the tab bar.
 - (void)tabsDidReorder;
+// Gives the tab bar every tab's progress.
+- (void)updateTabProgress;
 // Whether the tab bar's search field is being typed in.
 - (BOOL)tabBarSearchFieldHasFocus;
 // Whether the tab bar's search has a query, so it hides tabs that don't match.

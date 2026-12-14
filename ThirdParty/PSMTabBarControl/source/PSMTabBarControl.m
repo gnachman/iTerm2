@@ -6083,9 +6083,15 @@ static CFAbsoluteTime gDragMoveFirstTime = 0;
 }
 
 - (void)setProgress:(PSMProgress)progress forTabWithIdentifier:(id)identifier {
+    [self setProgress:progress forTabWithIdentifier:identifier syncing:YES];
+}
+
+- (void)setProgress:(PSMProgress)progress forTabWithIdentifier:(id)identifier syncing:(BOOL)sync {
     PSMTabBarCell *cell = [self cellWithIdentifier:identifier];
     cell.progress = progress;
-    [self syncTabProgressBars];
+    if (sync) {
+        [self syncTabProgressBars];
+    }
 }
 
 - (BOOL)tabIsHiddenInBarWithIdentifier:(id)identifier {

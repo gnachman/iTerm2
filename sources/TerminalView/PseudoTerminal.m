@@ -11593,9 +11593,17 @@ deferringExpansion:(BOOL)deferExpansion {
 }
 
 - (void)updateTabProgress {
-    for (PTYTab *tab in [self tabs]) {
-        [_contentView.tabBarControl setProgress:(PSMProgress)tab.progress
-                           forTabWithIdentifier:tab];
+    // Sync once at the end. Each sync visits every tab and then every session, so syncing for each tab made
+    // adding a tab take time proportional to the cube of the number of tabs.
+    PSMTabBarControl *tabBarControl = _contentView.tabBarControl;
+    NSArray<PTYTab *> *tabs = [self tabs];
+    for (PTYTab *tab in tabs) {
+        [tabBarControl setProgress:(PSMProgress)tab.progress
+              forTabWithIdentifier:tab
+                           syncing:NO];
+    }
+    if (tabs.count > 0) {
+        [tabBarControl syncTabProgressBars];
     }
 }
 
