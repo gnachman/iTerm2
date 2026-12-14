@@ -590,3 +590,7 @@ Bug Fixes:
   pale gray that was hard to read in the active
   window, and lighter than in inactive windows.
   They now match Terminal. Issue 13291.
+- A floating hotkey window attached to an edge
+  of the screen no longer shrinks to leave room
+  for the Dock after you open and close a tab.
+  Issue 13253.

@@ -9,6 +9,19 @@ import ColorPicker
 
 @objc
 extension PseudoTerminal {
+    // The largest size this window may be fitted to: all displays together, widened to cover
+    // whatever the window's own screen lets this window use. See WindowSizeLimit.
+    @objc var maxWindowSize: NSSize {
+        let ownScreenUsableFrames: [NSRect] = if let screen = self.screen {
+            [visibleFrame(forScreen: screen), screenFrameForEdgeSpanningWindows(screen)]
+        } else {
+            []
+        }
+        return WindowSizeLimit.maximumSize(windowType: windowType(),
+                                           allScreensVisibleFrame: maxFrame(),
+                                           ownScreenUsableFrames: ownScreenUsableFrames)
+    }
+
     // Set the session's profile dictionary and initialize its screen and name. Sets the
     // window title to the session's name. If size is not nil then the session is initialized to fit
     // a view of that size; otherwise the size is derived from the existing window if there is already

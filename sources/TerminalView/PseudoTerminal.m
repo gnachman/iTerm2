@@ -6391,6 +6391,11 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
     }
 }
 
+// The area edge-attached windows span: their width for top and bottom, their height for left and
+// right. Unlike -visibleFrameForScreen:, a floating window over another app's full-screen space
+// stays below the hidden menu bar, because macOS pushes a full-height window down there (issue
+// 9978). A top-of-screen window still goes all the way up there, because its top edge comes from
+// -visibleFrameForScreen: (issue 7044). The difference is deliberate.
 - (NSRect)screenFrameForEdgeSpanningWindows:(NSScreen *)screen {
     RLog(@"Begin");
     if ([[[iTermHotKeyController sharedInstance] profileHotKeyForWindowController:self] floats]) {
@@ -15098,7 +15103,9 @@ typedef struct {
         winSize.width += floor(_contentView.toolbeltWidth);
     }
 
-    NSSize maxFrameSize = [self maxFrame].size;
+    // Not [self maxFrame], which leaves out area the canonical frame may cover, such as the Dock
+    // under a floating hotkey window (issue 13253).
+    NSSize maxFrameSize = self.maxWindowSize;
     PtyLog(@"maxFrameSize=%@, screens=%@", [NSValue valueWithSize:maxFrameSize], [NSScreen screens]);
     if (maxFrameSize.width <= 0 || maxFrameSize.height <= 0) {
         // This can happen when scrollers are changing while no monitors are
@@ -15237,7 +15244,7 @@ typedef struct {
 }
 
 // NOTE: The preferred height is respected only if it would be larger than the height the window would
-// otherwise be set to and is less than the max height (self.maxFrame.size.height).
+// otherwise be set to and is less than the max height (self.maxWindowSize.height).
 - (BOOL)fitWindowToTabSize:(NSSize)tabSize preferredHeight:(NSNumber *)preferredHeight {
     PseudoTerminalWindowFrameInfo frameInfo = [self windowFrameForTabSize:tabSize
                                                           preferredHeight:preferredHeight];
@@ -17147,7 +17154,7 @@ static BOOL iTermApproximatelyEqualRects(NSRect lhs, NSRect rhs, double epsilon)
         // won't cause the window to exceed the max size.
 
         // 1. Figure out how big the tabview can get assuming window decoration remains unchanged.
-        NSSize maxFrame = [self maxFrame].size;
+        NSSize maxFrame = self.maxWindowSize;
         NSSize decoration = [self windowDecorationSize];
         NSSize maxTabSize;
         maxTabSize.width = maxFrame.width - decoration.width;
