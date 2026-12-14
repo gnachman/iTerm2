@@ -34,7 +34,6 @@
 #import "iTermTextExtractor.h"
 #import "iTermTimestampDrawHelper.h"
 #import "iTermVirtualOffset.h"
-#import "MovingAverage.h"
 #import "NSArray+iTerm.h"
 #import "NSCharacterSet+iTerm.h"
 #import "NSColor+iTerm.h"

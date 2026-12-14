@@ -9,7 +9,6 @@
 #import "FutureMethods.h"
 #import "ITAddressBookMgr.h"
 #import "MovePaneController.h"
-#import "MovingAverage.h"
 #import "NSAppearance+iTerm.h"
 #import "NSArray+iTerm.h"
 #import "NSColor+iTerm.h"
