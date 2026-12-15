@@ -1,9 +1,7 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "" : {
-
-    },
+    "" : {},
     "AIAPI.ChatCompletions" : {
       "comment" : "Name of the Chat Completions AI API",
       "extractionState" : "extracted_with_value",
@@ -1135363,6 +1135361,534 @@
         }
       }
     },
+    "QuickLookSettings.AddSignInHostHeading" : {
+      "comment" : "Heading of the dialog for adding a host whose Quick Look previews on hover use the user’s sign-ins (cookies)",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilitza els teus inicis de sessió a les previsualitzacions en passar el cursor"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Používat přihlášení v náhledech při najetí ukazatelem"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brug dine logins i eksempler, når markøren holdes over"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anmeldungen in Vorschauen beim Darüberfahren verwenden"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Χρήση των συνδέσεών σας στις προεπισκοπήσεις κατά την τοποθέτηση του δείκτη"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Use Your Sign-Ins in Hover Previews"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use Your Sign-Ins in Hover Previews"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use Your Sign-Ins in Hover Previews"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use Your Sign-Ins in Hover Previews"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use Your Sign-Ins in Hover Previews"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use Your Sign-Ins in Hover Previews"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar tus inicios de sesión en las vistas previas al pasar el cursor"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar tus inicios de sesión en las vistas previas al pasar el cursor"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar tus inicios de sesión en las vistas previas al pasar el cursor"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Käytä kirjautumisiasi osoitettaessa avattavissa esikatseluissa"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utiliser vos connexions dans les aperçus au survol"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utiliser vos connexions dans les aperçus au survol"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "होवर प्रीव्यू में अपने साइन-इन उपयोग करें"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koristi svoje prijave u pregledima pri prelasku mišem"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bejelentkezések használata a rávitelkori előnézetekben"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gunakan Info Masuk Anda di Pratinjau Hover"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa i tuoi accessi nelle anteprime al passaggio del puntatore"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ホバープレビューでサインイン情報を使用"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "포인터를 올려 연 미리보기에서 로그인 정보 사용"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gunakan Log Masuk Anda dalam Pratonton Lalu"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bruk påloggingene dine i forhåndsvisninger når du holder over"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je aanmeldingen gebruiken in hover-voorvertoningen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Używaj swoich logowań w podglądach po najechaniu"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar seus logins nas pré-visualizações ao passar o cursor"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar as suas sessões iniciadas nas pré-visualizações ao passar o cursor"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folosiți autentificările dvs. în previzualizările la trecerea cursorului"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Использовать ваши входы в предпросмотре при наведении"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Používať prihlásenia v náhľadoch pri prechode myšou"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uporabi svoje prijave v predogledih ob lebdenju"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Använd dina inloggningar i förhandsvisningar vid hovring"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใช้การลงชื่อเข้าของคุณในตัวอย่างเมื่อชี้เมาส์"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Üzerine Gelme Önizlemelerinde Oturum Açma Bilgilerinizi Kullanın"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Використовувати ваші входи в попередньому перегляді при наведенні"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dùng thông tin đăng nhập của bạn trong bản xem trước khi rê chuột"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在悬停预览中使用你的登录状态"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在移過預覽中使用你的登入狀態"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在悬停预览中使用你的登录状态"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在移過預覽中使用你的登入狀態"
+          }
+        }
+      }
+    },
+    "QuickLookSettings.AddSignInHostInfo" : {
+      "comment" : "Explains the dialog for adding a host whose Quick Look previews on hover use the user’s sign-ins (cookies)",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Introdueix un amfitrió, com ara github.com. Les previsualitzacions d’enllaços exactament a aquest amfitrió, obertes en deixar-hi el punter a sobre, enviaran les teves galetes per a aquest amfitrió, de manera que mantindràs la sessió iniciada. Afegeix cada subdomini per separat."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zadejte hostitele, například github.com. Náhledy odkazů přesně na tohoto hostitele, otevřené podržením ukazatele, odešlou vaše soubory cookie pro tohoto hostitele, takže zůstanete přihlášeni. Každou subdoménu zadejte zvlášť."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angiv en vært, f.eks. github.com. Eksempler på links til præcis den vært, som åbnes ved at holde markøren over dem, sender dine cookies til den, så du forbliver logget ind. Angiv hvert underdomæne for sig."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geben Sie einen Host ein, z. B. github.com. Vorschauen von Links zu genau diesem Host, die Sie durch Ruhenlassen des Zeigers öffnen, senden Ihre Cookies für diesen Host mit, sodass Sie angemeldet bleiben. Geben Sie jede Subdomain einzeln an."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Εισαγάγετε έναν κεντρικό υπολογιστή, όπως github.com. Οι προεπισκοπήσεις συνδέσμων ακριβώς προς αυτόν τον κεντρικό υπολογιστή, που ανοίγουν όταν αφήνετε τον δείκτη πάνω τους, θα στέλνουν τα cookie σας για αυτόν, ώστε να παραμένετε συνδεδεμένοι. Εισαγάγετε κάθε υποτομέα ξεχωριστά."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Enter a host, such as github.com. Previews of links to exactly that host, opened by resting the pointer on them, will send your cookies for it, so you stay signed in. List each subdomain separately."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a host, such as github.com. Previews of links to exactly that host, opened by resting the pointer on them, will send your cookies for it, so you stay signed in. List each subdomain separately."
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a host, such as github.com. Previews of links to exactly that host, opened by resting the pointer on them, will send your cookies for it, so you stay signed in. List each subdomain separately."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a host, such as github.com. Previews of links to exactly that host, opened by resting the pointer on them, will send your cookies for it, so you stay signed in. List each subdomain separately."
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a host, such as github.com. Previews of links to exactly that host, opened by resting the pointer on them, will send your cookies for it, so you stay signed in. List each subdomain separately."
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a host, such as github.com. Previews of links to exactly that host, opened by resting the pointer on them, will send your cookies for it, so you stay signed in. List each subdomain separately."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Introduce un host, como github.com. Las vistas previas de enlaces exactamente a ese host, abiertas al dejar el puntero sobre ellos, enviarán tus cookies para él, de modo que mantendrás la sesión iniciada. Añade cada subdominio por separado."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingresa un host, como github.com. Las vistas previas de enlaces exactamente a ese host, abiertas al dejar el puntero sobre ellos, enviarán tus cookies para él, de modo que mantendrás la sesión iniciada. Agrega cada subdominio por separado."
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingresa un host, como github.com. Las vistas previas de enlaces exactamente a ese host, abiertas al dejar el puntero sobre ellos, enviarán tus cookies para él, de modo que mantendrás la sesión iniciada. Agrega cada subdominio por separado."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anna isäntä, esimerkiksi github.com. Juuri tämän isännän linkkien esikatselut, jotka avautuvat, kun pidät osoitinta niiden päällä, lähettävät sen evästeesi, joten pysyt kirjautuneena. Lisää jokainen aliverkkotunnus erikseen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisissez un hôte, comme github.com. Les aperçus des liens vers exactement cet hôte, ouverts en laissant le pointeur dessus, enverront vos cookies pour cet hôte, afin que vous restiez connecté. Ajoutez chaque sous-domaine séparément."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisissez un hôte, comme github.com. Les aperçus des liens vers exactement cet hôte, ouverts en laissant le pointeur dessus, enverront vos témoins (cookies) pour cet hôte, afin que vous restiez connecté. Ajoutez chaque sous-domaine séparément."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कोई होस्ट दर्ज करें, जैसे github.com। पॉइंटर रोककर खोले गए, ठीक उसी होस्ट के लिंक के प्रीव्यू उसके लिए आपकी कुकीज़ भेजेंगे, ताकि आप साइन इन रहें। हर सबडोमेन अलग से जोड़ें।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unesite host, npr. github.com. Pregledi linkova upravo na taj host, otvoreni zadržavanjem pokazivača na njima, slat će vaše kolačiće za njega, pa ostajete prijavljeni. Svaku poddomenu navedite zasebno."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adjon meg egy gazdagépet, például: github.com. A pontosan erre a gazdagépre mutató linkek előnézetei, amelyeket a mutató rajtuk tartásával nyit meg, elküldik az ehhez tartozó cookie-jait, így bejelentkezve marad. Minden altartományt külön adjon meg."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masukkan host, misalnya github.com. Pratinjau tautan ke host itu secara persis, yang dibuka dengan menahan penunjuk di atasnya, akan mengirim cookie Anda untuk host tersebut, sehingga Anda tetap masuk. Cantumkan setiap subdomain secara terpisah."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inserisci un host, ad esempio github.com. Le anteprime dei link esattamente a quell’host, aperte tenendoci sopra il puntatore, invieranno i tuoi cookie per quell’host, così resterai connesso. Elenca ogni sottodominio separatamente."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "github.comのようなホストを入力してください。そのホストと完全に一致するリンクのプレビューをポインタを置いて開くと、そのホストのCookieが送信されるため、サインインしたままになります。サブドメインはそれぞれ個別に追加してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "github.com과 같은 호스트를 입력하십시오. 정확히 해당 호스트로 연결되는 링크 위에 포인터를 올려 두어 연 미리보기는 해당 호스트의 쿠키를 보내므로 로그인 상태가 유지됩니다. 하위 도메인은 각각 따로 추가하십시오."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masukkan hos, seperti github.com. Pratonton pautan ke hos itu secara tepat, yang dibuka dengan meletakkan penuding padanya, akan menghantar kuki anda untuk hos itu, supaya anda kekal log masuk. Senaraikan setiap subdomain secara berasingan."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skriv inn en vert, for eksempel github.com. Forhåndsvisninger av lenker til nøyaktig den verten, åpnet ved å holde pekeren over dem, sender informasjonskapslene dine for den, slik at du forblir pålogget. Legg til hvert underdomene for seg."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voer een host in, zoals github.com. Voorvertoningen van links naar precies die host, geopend door de aanwijzer erop te laten rusten, sturen je cookies voor die host mee, zodat je aangemeld blijft. Voer elk subdomein apart in."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wpisz hosta, na przykład github.com. Podglądy łączy dokładnie do tego hosta, otwierane po zatrzymaniu na nich wskaźnika, będą wysyłać Twoje pliki cookie dla tego hosta, więc pozostaniesz zalogowany. Każdą subdomenę dodaj osobno."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Digite um host, como github.com. As pré-visualizações de links para exatamente esse host, abertas ao deixar o cursor sobre eles, enviarão seus cookies desse host, para que você continue conectado. Adicione cada subdomínio separadamente."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Introduza um anfitrião, como github.com. As pré-visualizações de ligações exatamente para esse anfitrião, abertas ao pousar o ponteiro sobre elas, enviarão os seus cookies desse anfitrião, para que mantenha a sessão iniciada. Adicione cada subdomínio em separado."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Introduceți o gazdă, de exemplu github.com. Previzualizările linkurilor către exact acea gazdă, deschise ținând cursorul pe ele, vor trimite cookie-urile dvs. pentru ea, astfel încât rămâneți autentificat. Adăugați fiecare subdomeniu separat."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Введите хост, например github.com. Предпросмотр ссылок именно на этот хост, открытый задержкой указателя, будет отправлять ваши cookie для него, поэтому вы останетесь в учётной записи. Указывайте каждый поддомен отдельно."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zadajte hostiteľa, napríklad github.com. Náhľady odkazov presne na tohto hostiteľa, otvorené podržaním ukazovateľa, odošlú vaše cookies pre tohto hostiteľa, takže zostanete prihlásení. Každú subdoménu zadajte samostatne."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vnesite gostitelja, na primer github.com. Predogledi povezav točno na tega gostitelja, odprti z zadržanjem kazalca na njih, bodo pošiljali vaše piškotke zanj, tako da ostanete prijavljeni. Vsako poddomeno navedite posebej."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ange en värd, till exempel github.com. Förhandsvisningar av länkar till exakt den värden, som öppnas när du vilar pekaren på dem, skickar dina cookies för den, så att du förblir inloggad. Lägg till varje underdomän separat."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ป้อนโฮสต์ เช่น github.com ตัวอย่างของลิงก์ไปยังโฮสต์นั้นพอดีที่เปิดโดยการวางตัวชี้ไว้บนลิงก์จะส่งคุกกี้ของคุณสำหรับโฮสต์นั้น เพื่อให้คุณยังคงลงชื่อเข้าอยู่ ใส่โดเมนย่อยแต่ละรายการแยกกัน"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "github.com gibi bir ana bilgisayar girin. Tam olarak bu ana bilgisayara giden ve işaretçiyi üzerlerinde bekleterek açtığınız bağlantı önizlemeleri, bu ana bilgisayar için çerezlerinizi gönderir, böylece oturumunuz açık kalır. Her alt alan adını ayrı ayrı ekleyin."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Введіть хост, наприклад github.com. Попередній перегляд посилань саме на цей хост, відкритий затримкою вказівника, надсилатиме ваші cookie для нього, тож ви залишатиметеся в обліковому записі. Вказуйте кожен піддомен окремо."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhập một máy chủ, chẳng hạn github.com. Bản xem trước của các liên kết đến đúng máy chủ đó, được mở bằng cách đặt con trỏ lên chúng, sẽ gửi cookie của bạn cho máy chủ đó, nhờ vậy bạn vẫn đăng nhập. Hãy liệt kê riêng từng tên miền con."
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "输入一个主机，例如github.com。将指针停留在链接上而打开的、指向正好该主机的链接预览会发送你在该主机的Cookie，让你保持登录。每个子域名请分别列出。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "輸入主機，例如 github.com。將指標停留在連結上而開啟、指向正正該主機的連結預覽會傳送你在該主機的 Cookie，讓你保持登入。每個子網域請分開列出。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "输入一个主机，例如 github.com。将指针停留在链接上而打开的、指向正好该主机的链接预览会发送你在该主机的 Cookie，让你保持登录。每个子域名请分别列出。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "輸入主機，例如 github.com。將指標停留在連結上而打開、指向正好該主機的連結預覽會傳送你在該主機的 Cookie，讓你保持登入。每個子網域請分別列出。"
+          }
+        }
+      }
+    },
     "QuickLookSettings.AllowAllDomains" : {
       "comment" : "Checkbox: hover previews links to every domain, not just the listed ones. Changing it needs an administrator password.",
       "extractionState" : "extracted_with_value",
@@ -1136155,6 +1136681,1326 @@
         }
       }
     },
+    "QuickLookSettings.ClearSignIns" : {
+      "comment" : "Button that signs out of every site in web Quick Look previews by deleting their cookies and website data",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esborra els inicis de sessió de la vista ràpida…"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vymazat přihlášení rychlého náhledu…"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ryd logins i Vis…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schnellansicht-Anmeldungen löschen …"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Διαγραφή συνδέσεων Άμεσης προβολής…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Clear Quick Look Sign-Ins…"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear Quick Look Sign-Ins…"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear Quick Look Sign-Ins…"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear Quick Look Sign-Ins…"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear Quick Look Sign-Ins…"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear Quick Look Sign-Ins…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Borrar inicios de sesión de Vista rápida…"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Borrar inicios de sesión de Vista rápida…"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Borrar inicios de sesión de Vista rápida…"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tyhjennä Pikakatselun kirjautumiset…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effacer les connexions de Coup d’œil…"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effacer les connexions de Coup d’œil…"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "झलक देखें के साइन-इन साफ़ करें…"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Očisti prijave brzog pregleda…"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gyorsnézet-bejelentkezések törlése…"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hapus Info Masuk Lihat Cepat…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancella accessi di Visualizzazione rapida…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "クイックルックのサインイン情報を消去…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "훑어보기 로그인 정보 지우기…"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kosongkan Log Masuk Lihat Cepat…"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fjern pålogginger for Hurtigvisning…"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aanmeldingen voor Snelle weergave wissen…"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wyczyść logowania Szybkiego przeglądu…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limpar Logins da Visualização Rápida…"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limpar sessões iniciadas da pré-visualização rápida…"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ștergeți autentificările Privire rapidă…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Очистить входы быстрого просмотра…"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vymazať prihlásenia rýchleho náhľadu…"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Počisti prijave hitrega pregleda…"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rensa inloggningar för Överblick…"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ล้างการลงชื่อเข้าของดูแบบรวดเร็ว…"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hızlı Bakış Oturum Açma Bilgilerini Temizle…"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Очистити входи швидкого перегляду…"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xóa thông tin đăng nhập của Xem nhanh…"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除快速查看登录状态…"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除快速查看登入狀態…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除快速查看登录状态…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除快速查看登入狀態…"
+          }
+        }
+      }
+    },
+    "QuickLookSettings.ClearSignInsAction" : {
+      "comment" : "Button that confirms deleting the cookies and website data of web Quick Look previews",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esborra"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vymazat"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ryd"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Löschen"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Διαγραφή"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Clear"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Borrar"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Borrar"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Borrar"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tyhjennä"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effacer"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effacer"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "साफ़ करें"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Očisti"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Törlés"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hapus"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancella"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "消去"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지우기"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kosongkan"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fjern"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wis"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wyczyść"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limpar"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limpar"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ștergeți"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Очистить"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vymazať"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Počisti"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rensa"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ล้าง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Temizle"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Очистити"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xóa"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除"
+          }
+        }
+      }
+    },
+    "QuickLookSettings.ClearSignInsBrowserNote" : {
+      "comment" : "Second sentence of the explanation of clearing Quick Look sign-ins, shown when the built-in browser keeps its own sign-ins",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les previsualitzacions que utilitzen el motor de navegador de l’iTerm2 comparteixen els inicis de sessió del navegador integrat, que això no esborra."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Náhledy, které používají jádro prohlížeče iTerm2, sdílejí přihlášení vestavěného prohlížeče, která se tímto nevymažou."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eksempler, der bruger iTerm2-browsermotoren, deler den indbyggede browsers logins, som dette ikke rydder."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorschauen, die die iTerm2-Browser-Engine verwenden, teilen die Anmeldungen des integrierten Browsers, die hierdurch nicht gelöscht werden."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Οι προεπισκοπήσεις που χρησιμοποιούν τη μηχανή περιήγησης του iTerm2 μοιράζονται τις συνδέσεις του ενσωματωμένου προγράμματος περιήγησης, τις οποίες αυτό δεν διαγράφει."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Previews that use the iTerm2 browser engine share the built-in browser’s sign-ins, which this doesn’t clear."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previews that use the iTerm2 browser engine share the built-in browser’s sign-ins, which this doesn’t clear."
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previews that use the iTerm2 browser engine share the built-in browser’s sign-ins, which this doesn’t clear."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previews that use the iTerm2 browser engine share the built-in browser’s sign-ins, which this doesn’t clear."
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previews that use the iTerm2 browser engine share the built-in browser’s sign-ins, which this doesn’t clear."
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previews that use the iTerm2 browser engine share the built-in browser’s sign-ins, which this doesn’t clear."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las vistas previas que usan el motor de navegador de iTerm2 comparten los inicios de sesión del navegador integrado, que esto no borra."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las vistas previas que usan el motor de navegador de iTerm2 comparten los inicios de sesión del navegador integrado, que esto no borra."
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las vistas previas que usan el motor de navegador de iTerm2 comparten los inicios de sesión del navegador integrado, que esto no borra."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2:n selainmoottoria käyttävät esikatselut jakavat sisäänrakennetun selaimen kirjautumiset, joita tämä ei tyhjennä."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les aperçus qui utilisent le moteur de navigateur iTerm2 partagent les connexions du navigateur intégré, que cette action n’efface pas."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les aperçus qui utilisent le moteur de navigateur iTerm2 partagent les connexions du navigateur intégré, que cette action n’efface pas."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 ब्राउज़र इंजन का उपयोग करने वाले प्रीव्यू बिल्ट-इन ब्राउज़र के साइन-इन साझा करते हैं, जिन्हें यह साफ़ नहीं करता।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pregledi koji koriste mehanizam preglednika iTerm2 dijele prijave ugrađenog preglednika, koje se ovime ne čiste."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az iTerm2 böngészőmotorját használó előnézetek a beépített böngésző bejelentkezéseit használják, amelyeket ez nem töröl."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pratinjau yang menggunakan mesin browser iTerm2 berbagi info masuk browser bawaan, yang tidak dihapus oleh tindakan ini."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le anteprime che usano il motore del browser di iTerm2 condividono gli accessi del browser integrato, che questa operazione non cancella."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2ブラウザエンジンを使用するプレビューは内蔵ブラウザのサインイン情報を共有しており、それらはこの操作では消去されません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 브라우저 엔진을 사용하는 미리보기는 내장 브라우저의 로그인 정보를 공유하며, 이 작업으로는 해당 정보가 지워지지 않습니다."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pratonton yang menggunakan enjin pelayar iTerm2 berkongsi log masuk pelayar terbina dalam, yang tidak dikosongkan oleh tindakan ini."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forhåndsvisninger som bruker iTerm2-nettlesermotoren, deler påloggingene til den innebygde nettleseren, som dette ikke fjerner."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voorvertoningen die de iTerm2-browserengine gebruiken, delen de aanmeldingen van de ingebouwde browser, die hiermee niet worden gewist."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Podglądy korzystające z silnika przeglądarki iTerm2 współdzielą logowania wbudowanej przeglądarki, których to nie czyści."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As pré-visualizações que usam o mecanismo do navegador do iTerm2 compartilham os logins do navegador integrado, que isso não limpa."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As pré-visualizações que usam o motor do navegador do iTerm2 partilham as sessões iniciadas do navegador integrado, que isto não limpa."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previzualizările care folosesc motorul de browser iTerm2 partajează autentificările browserului integrat, pe care aceasta nu le șterge."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Предпросмотр, использующий движок браузера iTerm2, использует общие входы со встроенным браузером, которые это действие не очищает."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Náhľady, ktoré používajú jadro prehliadača iTerm2, zdieľajú prihlásenia vstavaného prehliadača, ktoré sa týmto nevymažú."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Predogledi, ki uporabljajo pogon brskalnika iTerm2, delijo prijave vgrajenega brskalnika, ki jih to ne počisti."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Förhandsvisningar som använder iTerm2:s webbläsarmotor delar den inbyggda webbläsarens inloggningar, som detta inte rensar."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตัวอย่างที่ใช้เอนจินเบราว์เซอร์ของ iTerm2 จะใช้การลงชื่อเข้าร่วมกับเบราว์เซอร์ในตัว ซึ่งการดำเนินการนี้จะไม่ล้าง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 tarayıcı motorunu kullanan önizlemeler, yerleşik tarayıcının oturum açma bilgilerini paylaşır ve bu işlem onları temizlemez."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Попередні перегляди, що використовують рушій браузера iTerm2, спільно використовують входи вбудованого браузера, які ця дія не очищає."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Các bản xem trước dùng công cụ trình duyệt của iTerm2 dùng chung thông tin đăng nhập của trình duyệt tích hợp, và thao tác này không xóa các thông tin đó."
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用iTerm2浏览器引擎的预览会共享内置浏览器的登录状态，这个操作不会清除它们。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用 iTerm2 瀏覽器引擎的預覽會共用內置瀏覽器的登入狀態，此操作不會清除這些狀態。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用 iTerm2 浏览器引擎的预览会共享内置浏览器的登录状态，此操作不会清除它们。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用 iTerm2 瀏覽器引擎的預覽會共用內建瀏覽器的登入狀態，此操作不會清除這些狀態。"
+          }
+        }
+      }
+    },
+    "QuickLookSettings.ClearSignInsHeading" : {
+      "comment" : "Heading of the dialog that confirms deleting the cookies and website data of web Quick Look previews",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vols esborrar els inicis de sessió de la vista ràpida?"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vymazat přihlášení rychlého náhledu?"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ryd logins i Vis?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schnellansicht-Anmeldungen löschen?"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Διαγραφή συνδέσεων Άμεσης προβολής;"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Clear Quick Look Sign-Ins?"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear Quick Look Sign-Ins?"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear Quick Look Sign-Ins?"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear Quick Look Sign-Ins?"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear Quick Look Sign-Ins?"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear Quick Look Sign-Ins?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Borrar los inicios de sesión de Vista rápida?"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Borrar los inicios de sesión de Vista rápida?"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Borrar los inicios de sesión de Vista rápida?"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tyhjennetäänkö Pikakatselun kirjautumiset?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effacer les connexions de Coup d’œil ?"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effacer les connexions de Coup d’œil?"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "झलक देखें के साइन-इन साफ़ करें?"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Očistiti prijave brzog pregleda?"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Törli a Gyorsnézet-bejelentkezéseket?"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hapus Info Masuk Lihat Cepat?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancellare gli accessi di Visualizzazione rapida?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "クイックルックのサインイン情報を消去しますか?"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "훑어보기 로그인 정보를 지우시겠습니까?"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kosongkan Log Masuk Lihat Cepat?"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vil du fjerne påloggingene for Hurtigvisning?"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aanmeldingen voor Snelle weergave wissen?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wyczyścić logowania Szybkiego przeglądu?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limpar os Logins da Visualização Rápida?"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limpar as sessões iniciadas da pré-visualização rápida?"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ștergeți autentificările Privire rapidă?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Очистить входы быстрого просмотра?"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vymazať prihlásenia rýchleho náhľadu?"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Želite počistiti prijave hitrega pregleda?"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vill du rensa inloggningarna för Överblick?"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ล้างการลงชื่อเข้าของดูแบบรวดเร็วหรือไม่?"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hızlı Bakış Oturum Açma Bilgileri Temizlensin mi?"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Очистити входи швидкого перегляду?"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xóa thông tin đăng nhập của Xem nhanh?"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要清除快速查看登录状态吗？"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要清除快速查看登入狀態嗎？"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要清除快速查看登录状态吗？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要清除快速查看登入狀態嗎？"
+          }
+        }
+      }
+    },
+    "QuickLookSettings.ClearSignInsInfo" : {
+      "comment" : "Explains what clearing Quick Look sign-ins does",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Això tanca la sessió de tots els llocs a les previsualitzacions web eliminant-ne les galetes i altres dades de llocs web."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tím se odhlásíte ze všech webů ve webových náhledech, protože se smažou jejich soubory cookie a další data webových stránek."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dette logger dig ud af alle websteder i webeksempler ved at slette deres cookies og andre webstedsdata."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dadurch werden Sie in Webvorschauen von allen Websites abgemeldet, indem deren Cookies und andere Websitedaten gelöscht werden."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Αυτό σας αποσυνδέει από κάθε ιστότοπο στις προεπισκοπήσεις ιστού, διαγράφοντας τα cookie τους και άλλα δεδομένα ιστοτόπων."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This signs you out of every site in web previews by deleting their cookies and other website data."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This signs you out of every site in web previews by deleting their cookies and other website data."
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This signs you out of every site in web previews by deleting their cookies and other website data."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This signs you out of every site in web previews by deleting their cookies and other website data."
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This signs you out of every site in web previews by deleting their cookies and other website data."
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This signs you out of every site in web previews by deleting their cookies and other website data."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esto cierra la sesión en todos los sitios de las vistas previas web eliminando sus cookies y otros datos de sitios web."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esto cierra la sesión en todos los sitios de las vistas previas web eliminando sus cookies y otros datos de sitios web."
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esto cierra la sesión en todos los sitios de las vistas previas web eliminando sus cookies y otros datos de sitios web."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tämä kirjaa sinut ulos kaikista sivustoista verkkoesikatseluissa poistamalla niiden evästeet ja muut verkkosivustodatan."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette action vous déconnecte de tous les sites dans les aperçus web en supprimant leurs cookies et autres données de sites web."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette action vous déconnecte de tous les sites dans les aperçus Web en supprimant leurs témoins (cookies) et autres données de sites Web."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यह वेब प्रीव्यू में हर साइट की कुकीज़ और अन्य वेबसाइट डेटा हटाकर आपको उनसे साइन आउट कर देता है।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ovime se odjavljujete sa svih web-mjesta u web-pregledima brisanjem njihovih kolačića i ostalih podataka web-mjesta."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ez a cookie-k és más webhelyadatok törlésével kijelentkezteti Önt a webes előnézetekben minden webhelyről."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tindakan ini mengeluarkan Anda dari setiap situs di pratinjau web dengan menghapus cookie dan data situs web lainnya."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa operazione ti disconnette da tutti i siti nelle anteprime web eliminandone i cookie e gli altri dati dei siti web."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Webプレビュー内のすべてのサイトのCookieとその他のWebサイトデータを削除して、サインアウトします。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "웹 미리보기에 있는 모든 사이트의 쿠키와 기타 웹사이트 데이터를 삭제하여 로그아웃합니다."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ini mengelog keluar anda daripada setiap tapak dalam pratonton web dengan memadamkan kuki dan data tapak web lain."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dette logger deg ut av alle nettsteder i nettforhåndsvisninger ved å slette informasjonskapslene deres og andre nettstedsdata."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiermee word je bij elke site in webvoorvertoningen afgemeld doordat hun cookies en andere websitegegevens worden verwijderd."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spowoduje to wylogowanie ze wszystkich witryn w podglądach stron przez usunięcie ich plików cookie i innych danych witryn."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Isso desconecta você de todos os sites nas pré-visualizações web, apagando os cookies e outros dados de sites."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Isto termina a sessão em todos os sites nas pré-visualizações web, eliminando os respetivos cookies e outros dados de sites."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aceasta vă deconectează de pe toate site-urile din previzualizările web, ștergând cookie-urile lor și alte date de site-uri web."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Это выполнит выход со всех сайтов в веб-предпросмотре, удалив их cookie и другие данные веб-сайтов."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Týmto sa odhlásite zo všetkých stránok vo webových náhľadoch, pretože sa vymažú ich cookies a ďalšie údaje webových stránok."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S tem se odjavite iz vseh spletnih mest v spletnih predogledih, saj se izbrišejo njihovi piškotki in drugi podatki spletnih mest."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detta loggar ut dig från alla webbplatser i webbförhandsvisningar genom att radera deras cookies och annan webbplatsdata."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การดำเนินการนี้จะลงชื่อออกจากทุกไซต์ในตัวอย่างเว็บโดยลบคุกกี้และข้อมูลเว็บไซต์อื่นๆ ของไซต์เหล่านั้น"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu işlem, web önizlemelerindeki her sitenin çerezlerini ve diğer web sitesi verilerini silerek o sitelerdeki oturumlarınızı kapatır."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Це виконає вихід з усіх сайтів у вебпопередньому перегляді, видаливши їхні cookie та інші дані вебсайтів."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thao tác này đăng xuất bạn khỏi mọi trang trong bản xem trước web bằng cách xóa cookie và dữ liệu trang web khác của chúng."
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这会删除网页预览中所有网站的Cookie和其他网站数据，从而让你退出这些网站的登录。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這會刪除網頁預覽中所有網站的 Cookie 和其他網站資料，從而將你從這些網站登出。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这会删除网页预览中所有网站的 Cookie 和其他网站数据，从而让你退出这些网站的登录。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這會刪除網頁預覽中所有網站的 Cookie 和其他網站資料，從而將你從這些網站登出。"
+          }
+        }
+      }
+    },
     "QuickLookSettings.DomainColumn" : {
       "comment" : "Column header in the list of domains Quick Look may preview on hover",
       "extractionState" : "extracted_with_value",
@@ -1136426,259 +1138272,259 @@
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En passar el cursor només es previsualitzen els enllaços a aquests dominis i als seus subdominis. Una previsualització en passar el cursor mai no envia les teves galetes i, fins que no hi facis clic, no pot sortir d’aquests dominis."
+            "value" : "En passar el cursor només es previsualitzen els enllaços a aquests dominis i als seus subdominis. Una previsualització en passar el cursor només envia les teves galetes als amfitrions indicats per a això a sota i, fins que no hi facis clic, no pot sortir d’aquests dominis."
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Při najetí ukazatelem se zobrazuje náhled jen odkazů na tyto domény a jejich subdomény. Náhled při najetí nikdy neodesílá vaše soubory cookie a dokud do něj nekliknete, nemůže tyto domény opustit."
+            "value" : "Při najetí ukazatelem se zobrazuje náhled jen odkazů na tyto domény a jejich subdomény. Náhled při najetí odesílá vaše soubory cookie jen hostitelům, kteří jsou k tomu uvedeni níže, a dokud do něj nekliknete, nemůže tyto domény opustit."
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Når markøren holdes over, vises der kun eksempler på links til disse domæner og deres underdomæner. Et sådant eksempel sender aldrig dine cookies, og indtil du klikker i det, kan det ikke forlade disse domæner."
+            "value" : "Når markøren holdes over, vises der kun eksempler på links til disse domæner og deres underdomæner. Et sådant eksempel sender kun dine cookies til de værter, der er angivet til det nedenfor, og indtil du klikker i det, kan det ikke forlade disse domæner."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Beim Darüberfahren wird nur für Links zu diesen Domains und ihren Subdomains eine Vorschau angezeigt. Eine solche Vorschau sendet nie Ihre Cookies und kann diese Domains nicht verlassen, bis Sie hineinklicken."
+            "value" : "Beim Darüberfahren wird nur für Links zu diesen Domains und ihren Subdomains eine Vorschau angezeigt. Eine solche Vorschau sendet Ihre Cookies nur an die unten dafür aufgeführten Hosts und kann diese Domains nicht verlassen, bis Sie hineinklicken."
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Η τοποθέτηση του δείκτη εμφανίζει προεπισκόπηση μόνο για συνδέσμους προς αυτούς τους τομείς και τους υποτομείς τους. Μια τέτοια προεπισκόπηση δεν στέλνει ποτέ τα cookie σας και, μέχρι να κάνετε κλικ μέσα της, δεν μπορεί να βγει από αυτούς τους τομείς."
+            "value" : "Η τοποθέτηση του δείκτη εμφανίζει προεπισκόπηση μόνο για συνδέσμους προς αυτούς τους τομείς και τους υποτομείς τους. Μια τέτοια προεπισκόπηση στέλνει τα cookie σας μόνο στους κεντρικούς υπολογιστές που αναφέρονται γι’ αυτό παρακάτω και, μέχρι να κάνετε κλικ μέσα της, δεν μπορεί να βγει από αυτούς τους τομείς."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Hovering previews only links to these domains and their subdomains. A hover preview never sends your cookies, and until you click into it, it can’t leave these domains."
+            "value" : "Hovering previews only links to these domains and their subdomains. A hover preview sends your cookies only to the hosts listed for that below, and until you click into it, it can’t leave these domains."
           }
         },
         "en-AU" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hovering previews only links to these domains and their subdomains. A hover preview never sends your cookies, and until you click into it, it can’t leave these domains."
+            "value" : "Hovering previews only links to these domains and their subdomains. A hover preview sends your cookies only to the hosts listed for that below, and until you click into it, it can’t leave these domains."
           }
         },
         "en-CA" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hovering previews only links to these domains and their subdomains. A hover preview never sends your cookies, and until you click into it, it can’t leave these domains."
+            "value" : "Hovering previews only links to these domains and their subdomains. A hover preview sends your cookies only to the hosts listed for that below, and until you click into it, it can’t leave these domains."
           }
         },
         "en-GB" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hovering previews only links to these domains and their subdomains. A hover preview never sends your cookies, and until you click into it, it can’t leave these domains."
+            "value" : "Hovering previews only links to these domains and their subdomains. A hover preview sends your cookies only to the hosts listed for that below, and until you click into it, it can’t leave these domains."
           }
         },
         "en-IN" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hovering previews only links to these domains and their subdomains. A hover preview never sends your cookies, and until you click into it, it can’t leave these domains."
+            "value" : "Hovering previews only links to these domains and their subdomains. A hover preview sends your cookies only to the hosts listed for that below, and until you click into it, it can’t leave these domains."
           }
         },
         "en-PH" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hovering previews only links to these domains and their subdomains. A hover preview never sends your cookies, and until you click into it, it can’t leave these domains."
+            "value" : "Hovering previews only links to these domains and their subdomains. A hover preview sends your cookies only to the hosts listed for that below, and until you click into it, it can’t leave these domains."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Al pasar el cursor solo se previsualizan los enlaces a estos dominios y sus subdominios. Una vista previa al pasar el cursor nunca envía tus cookies y, hasta que hagas clic en ella, no puede salir de estos dominios."
+            "value" : "Al pasar el cursor solo se previsualizan los enlaces a estos dominios y sus subdominios. Una vista previa al pasar el cursor solo envía tus cookies a los hosts indicados para ello abajo y, hasta que hagas clic en ella, no puede salir de estos dominios."
           }
         },
         "es-419" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Al pasar el cursor solo se previsualizan los enlaces a estos dominios y sus subdominios. Una vista previa al pasar el cursor nunca envía tus cookies y, hasta que hagas clic en ella, no puede salir de estos dominios."
+            "value" : "Al pasar el cursor solo se previsualizan los enlaces a estos dominios y sus subdominios. Una vista previa al pasar el cursor solo envía tus cookies a los hosts indicados para ello abajo y, hasta que hagas clic en ella, no puede salir de estos dominios."
           }
         },
         "es-US" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Al pasar el cursor solo se previsualizan los enlaces a estos dominios y sus subdominios. Una vista previa al pasar el cursor nunca envía tus cookies y, hasta que hagas clic en ella, no puede salir de estos dominios."
+            "value" : "Al pasar el cursor solo se previsualizan los enlaces a estos dominios y sus subdominios. Una vista previa al pasar el cursor solo envía tus cookies a los hosts indicados para ello abajo y, hasta que hagas clic en ella, no puede salir de estos dominios."
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Osoittaminen esikatselee vain linkit näihin verkkotunnuksiin ja niiden aliverkkotunnuksiin. Osoittamalla avattu esikatselu ei koskaan lähetä evästeitäsi, eikä se voi poistua näistä verkkotunnuksista ennen kuin klikkaat sitä."
+            "value" : "Osoittaminen esikatselee vain linkit näihin verkkotunnuksiin ja niiden aliverkkotunnuksiin. Osoittamalla avattu esikatselu lähettää evästeesi vain alla tähän tarkoitukseen luetelluille isännille, eikä se voi poistua näistä verkkotunnuksista ennen kuin klikkaat sitä."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le survol n’affiche l’aperçu que des liens vers ces domaines et leurs sous-domaines. Un aperçu au survol n’envoie jamais vos cookies et, tant que vous n’avez pas cliqué dedans, il ne peut pas quitter ces domaines."
+            "value" : "Le survol n’affiche l’aperçu que des liens vers ces domaines et leurs sous-domaines. Un aperçu au survol n’envoie vos cookies qu’aux hôtes indiqués à cet effet ci-dessous et, tant que vous n’avez pas cliqué dedans, il ne peut pas quitter ces domaines."
           }
         },
         "fr-CA" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le survol n’affiche l’aperçu que des liens vers ces domaines et leurs sous-domaines. Un aperçu au survol n’envoie jamais vos témoins (cookies) et, tant que vous n’avez pas cliqué dedans, il ne peut pas quitter ces domaines."
+            "value" : "Le survol n’affiche l’aperçu que des liens vers ces domaines et leurs sous-domaines. Un aperçu au survol n’envoie vos témoins (cookies) qu’aux hôtes indiqués à cet effet ci-dessous et, tant que vous n’avez pas cliqué dedans, il ne peut pas quitter ces domaines."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "होवर करने पर केवल इन डोमेन और इनके सबडोमेन के लिंक का प्रीव्यू दिखता है। होवर प्रीव्यू कभी आपकी कुकीज़ नहीं भेजता, और जब तक आप उसमें क्लिक नहीं करते, वह इन डोमेन से बाहर नहीं जा सकता।"
+            "value" : "होवर करने पर केवल इन डोमेन और इनके सबडोमेन के लिंक का प्रीव्यू दिखता है। होवर प्रीव्यू आपकी कुकीज़ केवल उन होस्ट को भेजता है जो इसके लिए नीचे सूचीबद्ध हैं, और जब तक आप उसमें क्लिक नहीं करते, वह इन डोमेन से बाहर नहीं जा सकता।"
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Prelazak mišem prikazuje pregled samo za linkove na ove domene i njihove poddomene. Pregled pri prelasku mišem nikad ne šalje vaše kolačiće i dok ne kliknete u njega ne može napustiti ove domene."
+            "value" : "Prelazak mišem prikazuje pregled samo za linkove na ove domene i njihove poddomene. Pregled pri prelasku mišem šalje vaše kolačiće samo hostovima koji su za to navedeni u nastavku i dok ne kliknete u njega ne može napustiti ove domene."
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rávitelkor csak az ezekre a tartományokra és altartományaikra mutató linkek előnézete jelenik meg. A rávitelkori előnézet soha nem küldi el a cookie-jait, és amíg bele nem kattint, nem hagyhatja el ezeket a tartományokat."
+            "value" : "Rávitelkor csak az ezekre a tartományokra és altartományaikra mutató linkek előnézete jelenik meg. A rávitelkori előnézet csak az erre lent felsorolt gazdagépeknek küldi el a cookie-jait, és amíg bele nem kattint, nem hagyhatja el ezeket a tartományokat."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hover hanya menampilkan pratinjau tautan ke domain ini dan subdomainnya. Pratinjau hover tidak pernah mengirim cookie Anda, dan sebelum Anda mengklik di dalamnya, pratinjau tidak dapat meninggalkan domain ini."
+            "value" : "Hover hanya menampilkan pratinjau tautan ke domain ini dan subdomainnya. Pratinjau hover hanya mengirim cookie Anda ke host yang tercantum untuk itu di bawah, dan sebelum Anda mengklik di dalamnya, pratinjau tidak dapat meninggalkan domain ini."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Al passaggio del puntatore viene mostrata l’anteprima solo dei link a questi domini e ai loro sottodomini. Un’anteprima al passaggio del puntatore non invia mai i tuoi cookie e, finché non fai clic al suo interno, non può uscire da questi domini."
+            "value" : "Al passaggio del puntatore viene mostrata l’anteprima solo dei link a questi domini e ai loro sottodomini. Un’anteprima al passaggio del puntatore invia i tuoi cookie solo agli host elencati a tale scopo qui sotto e, finché non fai clic al suo interno, non può uscire da questi domini."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ホバー時には、これらのドメインとそのサブドメインへのリンクだけがプレビューされます。ホバープレビューがCookieを送信することはなく、クリックするまではこれらのドメインから移動できません。"
+            "value" : "ホバー時には、これらのドメインとそのサブドメインへのリンクだけがプレビューされます。ホバープレビューがCookieを送信するのは下に指定したホストに対してのみで、クリックするまではこれらのドメインから移動できません。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "포인터를 올렸을 때는 이 도메인과 하위 도메인으로 연결되는 링크만 미리 봅니다. 포인터를 올려 연 미리보기는 쿠키를 보내지 않으며, 미리보기 안을 클릭하기 전까지는 이 도메인을 벗어날 수 없습니다."
+            "value" : "포인터를 올렸을 때는 이 도메인과 하위 도메인으로 연결되는 링크만 미리 봅니다. 포인터를 올려 연 미리보기는 아래에 이를 위해 나열된 호스트에만 쿠키를 보내며, 미리보기 안을 클릭하기 전까지는 이 도메인을 벗어날 수 없습니다."
           }
         },
         "ms" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lalu hanya mempratonton pautan ke domain ini dan subdomainnya. Pratonton lalu tidak pernah menghantar kuki anda, dan sehingga anda mengklik di dalamnya, ia tidak boleh meninggalkan domain ini."
+            "value" : "Lalu hanya mempratonton pautan ke domain ini dan subdomainnya. Pratonton lalu hanya menghantar kuki anda kepada hos yang disenaraikan untuk tujuan itu di bawah, dan sehingga anda mengklik di dalamnya, ia tidak boleh meninggalkan domain ini."
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Når du holder over, forhåndsvises bare lenker til disse domenene og underdomenene deres. En forhåndsvisning fra å holde over sender aldri informasjonskapslene dine, og før du klikker i den, kan den ikke forlate disse domenene."
+            "value" : "Når du holder over, forhåndsvises bare lenker til disse domenene og underdomenene deres. En forhåndsvisning fra å holde over sender informasjonskapslene dine bare til vertene som er oppført for det nedenfor, og før du klikker i den, kan den ikke forlate disse domenene."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bij hover worden alleen links naar deze domeinen en hun subdomeinen voorvertoond. Een hover-voorvertoning stuurt nooit je cookies mee en kan deze domeinen niet verlaten totdat je erin klikt."
+            "value" : "Bij hover worden alleen links naar deze domeinen en hun subdomeinen voorvertoond. Een hover-voorvertoning stuurt je cookies alleen naar de hosts die daarvoor hieronder staan en kan deze domeinen niet verlaten totdat je erin klikt."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Po najechaniu wyświetlany jest podgląd tylko łączy do tych domen i ich subdomen. Podgląd po najechaniu nigdy nie wysyła Twoich plików cookie i dopóki w niego nie klikniesz, nie może opuścić tych domen."
+            "value" : "Po najechaniu wyświetlany jest podgląd tylko łączy do tych domen i ich subdomen. Podgląd po najechaniu wysyła Twoje pliki cookie tylko do hostów wymienionych w tym celu poniżej i dopóki w niego nie klikniesz, nie może opuścić tych domen."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ao passar o cursor, só são pré-visualizados links para estes domínios e seus subdomínios. Uma pré-visualização ao passar o cursor nunca envia seus cookies e, até você clicar nela, não pode sair destes domínios."
+            "value" : "Ao passar o cursor, só são pré-visualizados links para estes domínios e seus subdomínios. Uma pré-visualização ao passar o cursor só envia seus cookies para os hosts listados para isso abaixo e, até você clicar nela, não pode sair destes domínios."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ao passar o cursor, só são pré-visualizadas ligações para estes domínios e os seus subdomínios. Uma pré-visualização ao passar o cursor nunca envia os seus cookies e, até clicar nela, não pode sair destes domínios."
+            "value" : "Ao passar o cursor, só são pré-visualizadas ligações para estes domínios e os seus subdomínios. Uma pré-visualização ao passar o cursor só envia os seus cookies para os anfitriões indicados para esse efeito abaixo e, até clicar nela, não pode sair destes domínios."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La trecerea cursorului se previzualizează doar linkurile către aceste domenii și subdomeniile lor. O previzualizare la trecerea cursorului nu trimite niciodată cookie-urile dvs. și, până nu faceți clic în ea, nu poate părăsi aceste domenii."
+            "value" : "La trecerea cursorului se previzualizează doar linkurile către aceste domenii și subdomeniile lor. O previzualizare la trecerea cursorului trimite cookie-urile dvs. doar gazdelor listate în acest scop mai jos și, până nu faceți clic în ea, nu poate părăsi aceste domenii."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "При наведении предпросмотр показывается только для ссылок на эти домены и их поддомены. Предпросмотр при наведении никогда не отправляет ваши cookie и не может покинуть эти домены, пока вы не щёлкнете по нему."
+            "value" : "При наведении предпросмотр показывается только для ссылок на эти домены и их поддомены. Предпросмотр при наведении отправляет ваши cookie только хостам, указанным для этого ниже, и не может покинуть эти домены, пока вы не щёлкнете по нему."
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pri prechode myšou sa zobrazuje náhľad iba odkazov na tieto domény a ich subdomény. Náhľad pri prechode myšou nikdy neodosiela vaše cookies a kým doň nekliknete, nemôže opustiť tieto domény."
+            "value" : "Pri prechode myšou sa zobrazuje náhľad iba odkazov na tieto domény a ich subdomény. Náhľad pri prechode myšou odosiela vaše cookies iba hostiteľom, ktorí sú na to uvedení nižšie, a kým doň nekliknete, nemôže opustiť tieto domény."
           }
         },
         "sl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ob lebdenju se prikaže predogled samo za povezave na te domene in njihove poddomene. Predogled ob lebdenju nikoli ne pošlje vaših piškotkov in dokler ne kliknete vanj, ne more zapustiti teh domen."
+            "value" : "Ob lebdenju se prikaže predogled samo za povezave na te domene in njihove poddomene. Predogled ob lebdenju pošlje vaše piškotke samo gostiteljem, ki so za to navedeni spodaj, in dokler ne kliknete vanj, ne more zapustiti teh domen."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vid hovring förhandsvisas bara länkar till dessa domäner och deras underdomäner. En förhandsvisning vid hovring skickar aldrig dina cookies, och tills du klickar i den kan den inte lämna dessa domäner."
+            "value" : "Vid hovring förhandsvisas bara länkar till dessa domäner och deras underdomäner. En förhandsvisning vid hovring skickar bara dina cookies till de värdar som anges för det nedan, och tills du klickar i den kan den inte lämna dessa domäner."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "การชี้เมาส์จะแสดงตัวอย่างเฉพาะลิงก์ไปยังโดเมนเหล่านี้และโดเมนย่อยเท่านั้น ตัวอย่างจากการชี้เมาส์จะไม่ส่งคุกกี้ของคุณ และจะออกจากโดเมนเหล่านี้ไม่ได้จนกว่าคุณจะคลิกเข้าไปในตัวอย่าง"
+            "value" : "การชี้เมาส์จะแสดงตัวอย่างเฉพาะลิงก์ไปยังโดเมนเหล่านี้และโดเมนย่อยเท่านั้น ตัวอย่างจากการชี้เมาส์จะส่งคุกกี้ของคุณเฉพาะไปยังโฮสต์ที่ระบุไว้สำหรับการนี้ด้านล่างเท่านั้น และจะออกจากโดเมนเหล่านี้ไม่ได้จนกว่าคุณจะคลิกเข้าไปในตัวอย่าง"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Üzerine gelme yalnızca bu alan adlarına ve alt alan adlarına giden bağlantıları önizler. Üzerine gelme önizlemesi çerezlerinizi asla göndermez ve siz içine tıklayana kadar bu alan adlarının dışına çıkamaz."
+            "value" : "Üzerine gelme yalnızca bu alan adlarına ve alt alan adlarına giden bağlantıları önizler. Üzerine gelme önizlemesi çerezlerinizi yalnızca aşağıda bunun için listelenen ana bilgisayarlara gönderir ve siz içine tıklayana kadar bu alan adlarının dışına çıkamaz."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "При наведенні попередній перегляд показується лише для посилань на ці домени та їхні піддомени. Попередній перегляд при наведенні ніколи не надсилає ваші cookie і не може залишити ці домени, доки ви не клацнете в ньому."
+            "value" : "При наведенні попередній перегляд показується лише для посилань на ці домени та їхні піддомени. Попередній перегляд при наведенні надсилає ваші cookie лише хостам, указаним для цього нижче, і не може залишити ці домени, доки ви не клацнете в ньому."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Khi rê chuột, chỉ các liên kết đến những tên miền này và tên miền con của chúng mới được xem trước. Bản xem trước khi rê chuột không bao giờ gửi cookie của bạn, và cho đến khi bạn nhấp vào, nó không thể rời khỏi các tên miền này."
+            "value" : "Khi rê chuột, chỉ các liên kết đến những tên miền này và tên miền con của chúng mới được xem trước. Bản xem trước khi rê chuột chỉ gửi cookie của bạn đến các máy chủ được liệt kê cho việc đó bên dưới, và cho đến khi bạn nhấp vào, nó không thể rời khỏi các tên miền này."
           }
         },
         "yue-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "悬停时只会预览指向这些域名及其子域名的链接。悬停预览绝不会发送你的Cookie，而且在你点按进入之前，它无法离开这些域名。"
+            "value" : "悬停时只会预览指向这些域名及其子域名的链接。悬停预览只会将你的Cookie发送到下方为此列出的主机，而且在你点按进入之前，它无法离开这些域名。"
           }
         },
         "zh-HK" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "移過時只會預覽指向這些網域及其子網域的連結。移過預覽絕不會傳送你的 Cookie，而且在你按一下進入之前，它無法離開這些網域。"
+            "value" : "移過時只會預覽指向這些網域及其子網域的連結。移過預覽只會將你的 Cookie 傳送到下方為此列出的主機，而且在你按一下進入之前，它無法離開這些網域。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "悬停时只会预览指向这些域名及其子域名的链接。悬停预览绝不会发送你的 Cookie，而且在你点击进入之前，它无法离开这些域名。"
+            "value" : "悬停时只会预览指向这些域名及其子域名的链接。悬停预览只会将你的 Cookie 发送到下方为此列出的主机，而且在你点击进入之前，它无法离开这些域名。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "移過時只會預覽指向這些網域及其子網域的連結。移過預覽絕不會傳送你的 Cookie，而且在你按一下進入之前，它無法離開這些網域。"
+            "value" : "移過時只會預覽指向這些網域及其子網域的連結。移過預覽只會將你的 Cookie 傳送到下方為此列出的主機，而且在你按一下進入之前，它無法離開這些網域。"
           }
         }
       }
@@ -1137739,6 +1139585,270 @@
         }
       }
     },
+    "QuickLookSettings.InvalidSignInHost" : {
+      "comment" : "Error shown when the user enters something that is not a host name in the list of hosts whose hover previews use their sign-ins; placeholder is what they entered",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” no és un amfitrió. Introdueix-ne un com ara github.com, sense comodins."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ není hostitel. Zadejte hostitele, například github.com, bez zástupných znaků."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” er ikke en vært. Angiv en som f.eks. github.com uden jokertegn."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ ist kein Host. Geben Sie einen wie github.com ohne Platzhalter ein."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το «%@» δεν είναι κεντρικός υπολογιστής. Εισαγάγετε έναν όπως github.com, χωρίς χαρακτήρες μπαλαντέρ."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "“%@” is not a host. Enter one like github.com, without wildcards."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” is not a host. Enter one like github.com, without wildcards."
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” is not a host. Enter one like github.com, without wildcards."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” is not a host. Enter one like github.com, without wildcards."
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” is not a host. Enter one like github.com, without wildcards."
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” is not a host. Enter one like github.com, without wildcards."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” no es un host. Introduce uno como github.com, sin comodines."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” no es un host. Ingresa uno como github.com, sin comodines."
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” no es un host. Ingresa uno como github.com, sin comodines."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "”%@” ei ole isäntä. Anna esimerkiksi github.com ilman jokerimerkkejä."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » n’est pas un hôte. Saisissez-en un comme github.com, sans caractères génériques."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » n’est pas un hôte. Saisissez-en un comme github.com, sans caractères génériques."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” होस्ट नहीं है। github.com जैसा कोई होस्ट दर्ज करें, वाइल्डकार्ड के बिना।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” nije host. Unesite host poput github.com, bez zamjenskih znakova."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A(z) „%@” nem gazdagép. Adjon meg egyet, például: github.com, helyettesítő karakterek nélkül."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” bukan host. Masukkan host seperti github.com, tanpa karakter pengganti."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” non è un host. Inseriscine uno come github.com, senza caratteri jolly."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」はホストではありません。github.comのようなホストをワイルドカードなしで入力してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”은(는) 호스트가 아닙니다. github.com과 같은 호스트를 와일드카드 없이 입력하십시오."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” bukan hos. Masukkan hos seperti github.com, tanpa aksara kad bebas."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» er ikke en vert. Skriv inn en som github.com, uten jokertegn."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘%@’ is geen host. Voer er een in zoals github.com, zonder jokertekens."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@” nie jest hostem. Wpisz hosta, na przykład github.com, bez symboli wieloznacznych."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” não é um host. Digite um como github.com, sem curingas."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” não é um anfitrião. Introduza um como github.com, sem carateres universais."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@” nu este o gazdă. Introduceți una precum github.com, fără metacaractere."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» не является хостом. Введите хост, например github.com, без подстановочных знаков."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ nie je hostiteľ. Zadajte hostiteľa, napríklad github.com, bez zástupných znakov."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "»%@« ni gostitelj. Vnesite gostitelja, na primer github.com, brez nadomestnih znakov."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "”%@” är inte en värd. Ange en, till exempel github.com, utan jokertecken."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” ไม่ใช่โฮสต์ ป้อนโฮสต์ เช่น github.com โดยไม่มีอักขระตัวแทน"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” bir ana bilgisayar değil. github.com gibi bir ana bilgisayarı joker karakter olmadan girin."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» не є хостом. Введіть хост, наприклад github.com, без символів підстановки."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” không phải là máy chủ. Hãy nhập một máy chủ như github.com, không có ký tự đại diện."
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”不是主机。请输入类似github.com的主机，不要使用通配符。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」不是主機。請輸入類似 github.com 的主機，不要使用萬用字元。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”不是主机。请输入类似 github.com 的主机，不要使用通配符。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」不是主機。請輸入類似 github.com 的主機，不要使用萬用字元。"
+          }
+        }
+      }
+    },
     "QuickLookSettings.NeverClose" : {
       "comment" : "Checkbox next to the close delay: a hover preview never closes by itself",
       "extractionState" : "extracted_with_value",
@@ -1138795,6 +1140905,534 @@
         }
       }
     },
+    "QuickLookSettings.SignInHostColumn" : {
+      "comment" : "Column header in the list of hosts whose Quick Look previews on hover use the user’s sign-ins",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amfitrió"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hostitel"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vært"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Host"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Κεντρικός υπολογιστής"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Host"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Host"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Host"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Host"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Host"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Host"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Host"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Host"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Host"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Isäntä"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hôte"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hôte"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "होस्ट"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Host"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gazdagép"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Host"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Host"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ホスト"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "호스트"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hos"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vert"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Host"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Host"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Host"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anfitrião"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gazdă"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Хост"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hostiteľ"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gostitelj"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Värd"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โฮสต์"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ana Bilgisayar"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Хост"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Máy chủ"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主机"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主機"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主机"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主機"
+          }
+        }
+      }
+    },
+    "QuickLookSettings.SignInHostsExplanation" : {
+      "comment" : "Explanation above the list of hosts whose Quick Look previews on hover send the user’s cookies. “Force press” is the trackpad gesture that opens a Quick Look preview deliberately.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les previsualitzacions en passar el cursor d’aquests amfitrions utilitzen els teus inicis de sessió, igual que una previsualització amb pulsació forta, de manera que veus la pàgina amb la sessió iniciada. Un amfitrió només coincideix amb ell mateix i també ha d’estar permès a dalt. No s’utilitza mentre les previsualitzacions de qualsevol domini estan activades."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Náhledy těchto hostitelů při najetí ukazatelem používají vaše přihlášení stejně jako náhled silným stiskem, takže stránku vidíte přihlášení. Hostitel odpovídá jen sám sobě a musí být také povolen výše. Nepoužívá se, když jsou zapnuté náhledy libovolné domény."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eksempler fra disse værter, når markøren holdes over, bruger dine logins ligesom et eksempel med kraftigt tryk, så du ser siden logget ind. En vært matcher kun sig selv og skal også være tilladt ovenfor. Bruges ikke, mens eksempler fra alle domæner er slået til."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorschauen dieser Hosts beim Darüberfahren verwenden Ihre Anmeldungen wie eine Vorschau per Force Press, sodass Sie die Seite angemeldet sehen. Ein Host passt nur zu sich selbst und muss auch oben erlaubt sein. Wird nicht verwendet, solange Vorschauen für alle Domains aktiviert sind."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Οι προεπισκοπήσεις αυτών των κεντρικών υπολογιστών κατά την τοποθέτηση του δείκτη χρησιμοποιούν τις συνδέσεις σας, όπως μια προεπισκόπηση με Force Click, ώστε να βλέπετε τη σελίδα συνδεδεμένοι. Ένας κεντρικός υπολογιστής ταιριάζει μόνο με τον εαυτό του και πρέπει επίσης να επιτρέπεται παραπάνω. Δεν χρησιμοποιείται όσο είναι ενεργές οι προεπισκοπήσεις οποιουδήποτε τομέα."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Hover previews of these hosts use your sign-ins, as a force press preview does, so you see the page signed in. A host matches only itself, and it must also be allowed above. Not used while previews of any domain are on."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hover previews of these hosts use your sign-ins, as a force press preview does, so you see the page signed in. A host matches only itself, and it must also be allowed above. Not used while previews of any domain are on."
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hover previews of these hosts use your sign-ins, as a force press preview does, so you see the page signed in. A host matches only itself, and it must also be allowed above. Not used while previews of any domain are on."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hover previews of these hosts use your sign-ins, as a force press preview does, so you see the page signed in. A host matches only itself, and it must also be allowed above. Not used while previews of any domain are on."
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hover previews of these hosts use your sign-ins, as a force press preview does, so you see the page signed in. A host matches only itself, and it must also be allowed above. Not used while previews of any domain are on."
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hover previews of these hosts use your sign-ins, as a force press preview does, so you see the page signed in. A host matches only itself, and it must also be allowed above. Not used while previews of any domain are on."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las vistas previas al pasar el cursor de estos hosts usan tus inicios de sesión, igual que una vista previa con pulsación fuerte, para que veas la página con la sesión iniciada. Un host solo coincide consigo mismo y también debe estar permitido arriba. No se usa mientras las vistas previas de cualquier dominio estén activadas."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las vistas previas al pasar el cursor de estos hosts usan tus inicios de sesión, igual que una vista previa con pulsación fuerte, para que veas la página con la sesión iniciada. Un host solo coincide consigo mismo y también debe estar permitido arriba. No se usa mientras las vistas previas de cualquier dominio estén activadas."
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las vistas previas al pasar el cursor de estos hosts usan tus inicios de sesión, igual que una vista previa con pulsación fuerte, para que veas la página con la sesión iniciada. Un host solo coincide consigo mismo y también debe estar permitido arriba. No se usa mientras las vistas previas de cualquier dominio estén activadas."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Näiden isäntien osoittamalla avatut esikatselut käyttävät kirjautumisiasi kuten voimapainalluksella avattu esikatselu, joten näet sivun kirjautuneena. Isäntä vastaa vain itseään, ja sen on myös oltava sallittu yllä. Ei käytössä, kun minkä tahansa verkkotunnuksen esikatselut ovat päällä."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les aperçus au survol de ces hôtes utilisent vos connexions, comme un aperçu par appui forcé, afin que vous voyiez la page en étant connecté. Un hôte ne correspond qu’à lui-même et doit aussi être autorisé ci-dessus. Non utilisé tant que les aperçus de n’importe quel domaine sont activés."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les aperçus au survol de ces hôtes utilisent vos connexions, comme un aperçu par appui forcé, afin que vous voyiez la page en étant connecté. Un hôte ne correspond qu’à lui-même et doit aussi être autorisé ci-dessus. Non utilisé tant que les aperçus de n’importe quel domaine sont activés."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इन होस्ट के होवर प्रीव्यू फ़ोर्स प्रेस प्रीव्यू की तरह आपके साइन-इन उपयोग करते हैं, ताकि आपको पेज साइन-इन किया हुआ दिखे। कोई होस्ट केवल खुद से मेल खाता है, और उसे ऊपर भी अनुमति होनी चाहिए। जब किसी भी डोमेन के प्रीव्यू चालू हों, तब इसका उपयोग नहीं होता।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pregledi ovih hostova pri prelasku mišem koriste vaše prijave, kao i pregled jakim pritiskom, pa stranicu vidite prijavljeni. Host odgovara samo samom sebi i mora biti dopušten i gore. Ne koristi se dok su uključeni pregledi bilo koje domene."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ezeknek a gazdagépeknek a rávitelkori előnézetei az erős nyomásos előnézethez hasonlóan használják a bejelentkezéseit, így az oldalt bejelentkezve látja. Egy gazdagép csak önmagával egyezik, és fent is engedélyezve kell lennie. Nincs használatban, amíg bármely tartomány előnézete be van kapcsolva."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pratinjau hover dari host ini menggunakan info masuk Anda, seperti pratinjau tekan kuat, sehingga Anda melihat halaman dalam keadaan masuk. Host hanya cocok dengan dirinya sendiri, dan juga harus diizinkan di atas. Tidak digunakan saat pratinjau domain apa pun aktif."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le anteprime al passaggio del puntatore di questi host usano i tuoi accessi, come un’anteprima con clic forzato, così vedi la pagina con l’accesso effettuato. Un host corrisponde solo a sé stesso e deve essere consentito anche sopra. Non usato mentre sono attive le anteprime di qualsiasi dominio."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "これらのホストのホバープレビューでは、強めのプレスによるプレビューと同様にサインイン情報が使用されるため、サインインした状態でページが表示されます。ホストはそれ自体にのみ一致し、上でも許可されている必要があります。すべてのドメインのプレビューがオンの間は使用されません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 호스트들은 포인터를 올려 연 미리보기에서도 강한 클릭 미리보기처럼 로그인 정보를 사용하므로 로그인된 상태로 페이지를 볼 수 있습니다. 호스트는 자기 자신과만 일치하며, 위에서도 허용되어 있어야 합니다. 모든 도메인 미리보기가 켜져 있는 동안에는 사용되지 않습니다."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pratonton lalu bagi hos ini menggunakan log masuk anda, seperti pratonton tekan paksa, supaya anda melihat halaman dalam keadaan log masuk. Hos hanya sepadan dengan dirinya sendiri, dan ia juga mesti dibenarkan di atas. Tidak digunakan semasa pratonton bagi sebarang domain dihidupkan."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forhåndsvisninger av disse vertene når du holder over, bruker påloggingene dine slik en forhåndsvisning med kraftig trykk gjør, så du ser siden pålogget. En vert samsvarer bare med seg selv, og den må også være tillatt ovenfor. Brukes ikke mens forhåndsvisninger av alle domener er på."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hover-voorvertoningen van deze hosts gebruiken je aanmeldingen, net als een voorvertoning via kracht-drukken, zodat je de pagina aangemeld ziet. Een host komt alleen met zichzelf overeen en moet ook hierboven zijn toegestaan. Niet gebruikt zolang voorvertoningen van elk domein aanstaan."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Podglądy tych hostów po najechaniu używają Twoich logowań, tak jak podgląd mocnym naciśnięciem, więc widzisz stronę jako zalogowany. Host pasuje tylko do siebie samego i musi być też dozwolony powyżej. Nieużywane, gdy włączone są podglądy dowolnej domeny."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As pré-visualizações ao passar o cursor destes hosts usam seus logins, como uma pré-visualização ao pressionar com força, para que você veja a página conectado. Um host corresponde apenas a si mesmo e também precisa estar permitido acima. Não é usado enquanto as pré-visualizações de qualquer domínio estiverem ativadas."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As pré-visualizações ao passar o cursor destes anfitriões usam as suas sessões iniciadas, tal como uma pré-visualização ao premir com força, para que veja a página com sessão iniciada. Um anfitrião corresponde apenas a si próprio e também tem de estar permitido acima. Não é usado enquanto as pré-visualizações de qualquer domínio estiverem ativadas."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previzualizările la trecerea cursorului ale acestor gazde folosesc autentificările dvs., ca o previzualizare prin apăsare forțată, astfel încât vedeți pagina autentificat. O gazdă se potrivește doar cu ea însăși și trebuie să fie permisă și mai sus. Nu se folosește cât timp previzualizările oricărui domeniu sunt activate."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Предпросмотр этих хостов при наведении использует ваши входы в учётные записи, как предпросмотр сильным нажатием, поэтому вы видите страницу, выполнив вход. Хост соответствует только самому себе, и он также должен быть разрешён выше. Не используется, пока включён предпросмотр любого домена."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Náhľady týchto hostiteľov pri prechode myšou používajú vaše prihlásenia rovnako ako náhľad silným stlačením, takže stránku vidíte prihlásení. Hostiteľ zodpovedá iba sám sebe a musí byť povolený aj vyššie. Nepoužíva sa, keď sú zapnuté náhľady ľubovoľnej domény."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Predogledi teh gostiteljev ob lebdenju uporabljajo vaše prijave, tako kot predogled z močnim pritiskom, zato stran vidite prijavljeni. Gostitelj se ujema samo sam s seboj in mora biti dovoljen tudi zgoraj. Ni v uporabi, dokler so vklopljeni predogledi katere koli domene."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Förhandsvisningar vid hovring av dessa värdar använder dina inloggningar, precis som en förhandsvisning med kraftigt tryck, så att du ser sidan inloggad. En värd matchar bara sig själv och måste också vara tillåten ovan. Används inte medan förhandsvisningar av alla domäner är på."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตัวอย่างจากการชี้เมาส์ของโฮสต์เหล่านี้จะใช้การลงชื่อเข้าของคุณเหมือนกับตัวอย่างจากการกดแรง คุณจึงเห็นหน้าเว็บในสถานะลงชื่อเข้าแล้ว โฮสต์จะตรงกับตัวเองเท่านั้น และต้องได้รับอนุญาตไว้ด้านบนด้วย ไม่ใช้ขณะที่เปิดการแสดงตัวอย่างของโดเมนใดก็ได้"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu ana bilgisayarların üzerine gelme önizlemeleri, güçlü basış önizlemesi gibi oturum açma bilgilerinizi kullanır, böylece sayfayı oturumunuz açık olarak görürsünüz. Bir ana bilgisayar yalnızca kendisiyle eşleşir ve yukarıda da izin verilmiş olmalıdır. Herhangi bir alan adının önizlemeleri açıkken kullanılmaz."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Попередній перегляд цих хостів при наведенні використовує ваші входи, як і попередній перегляд сильним натисканням, тож ви бачите сторінку, виконавши вхід. Хост відповідає лише самому собі, і його також має бути дозволено вище. Не використовується, поки ввімкнено попередній перегляд будь-якого домену."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bản xem trước khi rê chuột của các máy chủ này dùng thông tin đăng nhập của bạn, giống như bản xem trước bằng nhấn mạnh, nên bạn thấy trang ở trạng thái đã đăng nhập. Một máy chủ chỉ khớp với chính nó và cũng phải được cho phép ở trên. Không được dùng khi đang bật xem trước mọi tên miền."
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这些主机的悬停预览会像用力按压预览一样使用你的登录状态，所以你看到的是已登录的页面。主机只匹配它本身，而且还必须在上方获得允许。开启任何域名的预览时不会使用。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這些主機的移過預覽會像重壓預覽一樣使用你的登入狀態，所以你看到的是已登入的頁面。主機只會符合其本身，而且亦必須在上方獲得允許。開啟任何網域的預覽時不會使用。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这些主机的悬停预览会像用力按预览一样使用你的登录状态，所以你看到的是已登录的页面。主机只匹配它本身，而且还必须在上方获得允许。开启任何域名的预览时不会使用。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這些主機的移過預覽會像重壓預覽一樣使用你的登入狀態，所以你看到的是已登入的頁面。主機只會符合其本身，而且還必須在上方獲得允許。開啟任何網域的預覽時不會使用。"
+          }
+        }
+      }
+    },
     "QuickLookSettings.Title" : {
       "comment" : "Title of the sheet with Quick Look settings",
       "extractionState" : "extracted_with_value",
@@ -1139330,259 +1141968,259 @@
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Requereix el connector de navegador de l’iTerm2. Aleshores, les previsualitzacions que obris amb la pulsació forta o el menú contextual comparteixen els inicis de sessió amb el navegador integrat, i les finestres emergents d’inici de sessió funcionen. Les previsualitzacions obertes en passar el cursor mai no utilitzen els teus inicis de sessió."
+            "value" : "Requereix el connector de navegador de l’iTerm2. Aleshores, les previsualitzacions que obris amb la pulsació forta o el menú contextual comparteixen els inicis de sessió amb el navegador integrat, i les finestres emergents d’inici de sessió funcionen. Les previsualitzacions obertes en passar el cursor només utilitzen els teus inicis de sessió per als amfitrions indicats per a això a sota."
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vyžaduje plugin prohlížeče iTerm2. Náhledy otevřené silným stiskem nebo z kontextové nabídky pak sdílejí přihlášení s vestavěným prohlížečem a fungují přihlašovací vyskakovací okna. Náhledy otevřené najetím ukazatelem vaše přihlášení nikdy nepoužívají."
+            "value" : "Vyžaduje plugin prohlížeče iTerm2. Náhledy otevřené silným stiskem nebo z kontextové nabídky pak sdílejí přihlášení s vestavěným prohlížečem a fungují přihlašovací vyskakovací okna. Náhledy otevřené najetím ukazatelem používají vaše přihlášení jen pro hostitele, kteří jsou k tomu uvedeni níže."
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kræver iTerm2-browserpluginet. Eksempler, du åbner med kraftigt tryk eller lokalmenuen, deler så logins med den indbyggede browser, og pop op-vinduer til login virker. Eksempler, der åbnes ved at holde markøren over, bruger aldrig dine logins."
+            "value" : "Kræver iTerm2-browserpluginet. Eksempler, du åbner med kraftigt tryk eller lokalmenuen, deler så logins med den indbyggede browser, og pop op-vinduer til login virker. Eksempler, der åbnes ved at holde markøren over, bruger kun dine logins for de værter, der er angivet til det nedenfor."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Erfordert das iTerm2-Browser-Plugin. Vorschauen, die Sie mit Force Press oder über das Kontextmenü öffnen, teilen dann die Anmeldungen mit dem integrierten Browser, und Anmelde-Pop-ups funktionieren. Durch Darüberfahren geöffnete Vorschauen verwenden nie Ihre Anmeldungen."
+            "value" : "Erfordert das iTerm2-Browser-Plugin. Vorschauen, die Sie mit Force Press oder über das Kontextmenü öffnen, teilen dann die Anmeldungen mit dem integrierten Browser, und Anmelde-Pop-ups funktionieren. Durch Darüberfahren geöffnete Vorschauen verwenden Ihre Anmeldungen nur für die unten dafür aufgeführten Hosts."
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Απαιτεί την προσθήκη προγράμματος περιήγησης του iTerm2. Οι προεπισκοπήσεις που ανοίγετε με Force Click ή από το μενού συντόμευσης μοιράζονται τότε τις συνδέσεις με το ενσωματωμένο πρόγραμμα περιήγησης και τα αναδυόμενα παράθυρα σύνδεσης λειτουργούν. Οι προεπισκοπήσεις που ανοίγουν με την τοποθέτηση του δείκτη δεν χρησιμοποιούν ποτέ τις συνδέσεις σας."
+            "value" : "Απαιτεί την προσθήκη προγράμματος περιήγησης του iTerm2. Οι προεπισκοπήσεις που ανοίγετε με Force Click ή από το μενού συντόμευσης μοιράζονται τότε τις συνδέσεις με το ενσωματωμένο πρόγραμμα περιήγησης και τα αναδυόμενα παράθυρα σύνδεσης λειτουργούν. Οι προεπισκοπήσεις που ανοίγουν με την τοποθέτηση του δείκτη χρησιμοποιούν τις συνδέσεις σας μόνο για τους κεντρικούς υπολογιστές που αναφέρονται γι’ αυτό παρακάτω."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Requires the iTerm2 Browser Plugin. Previews you open with force press or the context menu then share sign-ins with the built-in browser, and sign-in pop-ups work. Previews opened by hovering never use your sign-ins."
+            "value" : "Requires the iTerm2 Browser Plugin. Previews you open with force press or the context menu then share sign-ins with the built-in browser, and sign-in pop-ups work. Previews opened by hovering use your sign-ins only for the hosts listed for that below."
           }
         },
         "en-AU" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Requires the iTerm2 Browser Plugin. Previews you open with force press or the context menu then share sign-ins with the built-in browser, and sign-in pop-ups work. Previews opened by hovering never use your sign-ins."
+            "value" : "Requires the iTerm2 Browser Plugin. Previews you open with force press or the context menu then share sign-ins with the built-in browser, and sign-in pop-ups work. Previews opened by hovering use your sign-ins only for the hosts listed for that below."
           }
         },
         "en-CA" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Requires the iTerm2 Browser Plugin. Previews you open with force press or the context menu then share sign-ins with the built-in browser, and sign-in pop-ups work. Previews opened by hovering never use your sign-ins."
+            "value" : "Requires the iTerm2 Browser Plugin. Previews you open with force press or the context menu then share sign-ins with the built-in browser, and sign-in pop-ups work. Previews opened by hovering use your sign-ins only for the hosts listed for that below."
           }
         },
         "en-GB" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Requires the iTerm2 Browser Plugin. Previews you open with force press or the context menu then share sign-ins with the built-in browser, and sign-in pop-ups work. Previews opened by hovering never use your sign-ins."
+            "value" : "Requires the iTerm2 Browser Plugin. Previews you open with force press or the context menu then share sign-ins with the built-in browser, and sign-in pop-ups work. Previews opened by hovering use your sign-ins only for the hosts listed for that below."
           }
         },
         "en-IN" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Requires the iTerm2 Browser Plugin. Previews you open with force press or the context menu then share sign-ins with the built-in browser, and sign-in pop-ups work. Previews opened by hovering never use your sign-ins."
+            "value" : "Requires the iTerm2 Browser Plugin. Previews you open with force press or the context menu then share sign-ins with the built-in browser, and sign-in pop-ups work. Previews opened by hovering use your sign-ins only for the hosts listed for that below."
           }
         },
         "en-PH" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Requires the iTerm2 Browser Plugin. Previews you open with force press or the context menu then share sign-ins with the built-in browser, and sign-in pop-ups work. Previews opened by hovering never use your sign-ins."
+            "value" : "Requires the iTerm2 Browser Plugin. Previews you open with force press or the context menu then share sign-ins with the built-in browser, and sign-in pop-ups work. Previews opened by hovering use your sign-ins only for the hosts listed for that below."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Requiere el plugin de navegador de iTerm2. Así, las vistas previas que abras con la pulsación fuerte o el menú contextual comparten los inicios de sesión con el navegador integrado y las ventanas emergentes de inicio de sesión funcionan. Las vistas previas abiertas al pasar el cursor nunca usan tus inicios de sesión."
+            "value" : "Requiere el plugin de navegador de iTerm2. Así, las vistas previas que abras con la pulsación fuerte o el menú contextual comparten los inicios de sesión con el navegador integrado y las ventanas emergentes de inicio de sesión funcionan. Las vistas previas abiertas al pasar el cursor solo usan tus inicios de sesión para los hosts indicados para ello abajo."
           }
         },
         "es-419" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Requiere el plugin de navegador de iTerm2. Así, las vistas previas que abras con la pulsación fuerte o el menú contextual comparten los inicios de sesión con el navegador integrado y las ventanas emergentes de inicio de sesión funcionan. Las vistas previas abiertas al pasar el cursor nunca usan tus inicios de sesión."
+            "value" : "Requiere el plugin de navegador de iTerm2. Así, las vistas previas que abras con la pulsación fuerte o el menú contextual comparten los inicios de sesión con el navegador integrado y las ventanas emergentes de inicio de sesión funcionan. Las vistas previas abiertas al pasar el cursor solo usan tus inicios de sesión para los hosts indicados para ello abajo."
           }
         },
         "es-US" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Requiere el plugin de navegador de iTerm2. Así, las vistas previas que abras con la pulsación fuerte o el menú contextual comparten los inicios de sesión con el navegador integrado y las ventanas emergentes de inicio de sesión funcionan. Las vistas previas abiertas al pasar el cursor nunca usan tus inicios de sesión."
+            "value" : "Requiere el plugin de navegador de iTerm2. Así, las vistas previas que abras con la pulsación fuerte o el menú contextual comparten los inicios de sesión con el navegador integrado y las ventanas emergentes de inicio de sesión funcionan. Las vistas previas abiertas al pasar el cursor solo usan tus inicios de sesión para los hosts indicados para ello abajo."
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vaatii iTerm2:n selainliitännäisen. Voimapainalluksella tai kontekstivalikosta avaamasi esikatselut jakavat silloin kirjautumiset sisäänrakennetun selaimen kanssa, ja kirjautumisen ponnahdusikkunat toimivat. Osoittamalla avatut esikatselut eivät koskaan käytä kirjautumisiasi."
+            "value" : "Vaatii iTerm2:n selainliitännäisen. Voimapainalluksella tai kontekstivalikosta avaamasi esikatselut jakavat silloin kirjautumiset sisäänrakennetun selaimen kanssa, ja kirjautumisen ponnahdusikkunat toimivat. Osoittamalla avatut esikatselut käyttävät kirjautumisiasi vain alla tähän tarkoitukseen luetelluille isännille."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nécessite le module de navigateur iTerm2. Les aperçus ouverts par un appui forcé ou par le menu contextuel partagent alors les connexions avec le navigateur intégré, et les fenêtres contextuelles de connexion fonctionnent. Les aperçus ouverts au survol n’utilisent jamais vos connexions."
+            "value" : "Nécessite le module de navigateur iTerm2. Les aperçus ouverts par un appui forcé ou par le menu contextuel partagent alors les connexions avec le navigateur intégré, et les fenêtres contextuelles de connexion fonctionnent. Les aperçus ouverts au survol n’utilisent vos connexions que pour les hôtes indiqués à cet effet ci-dessous."
           }
         },
         "fr-CA" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nécessite le module de navigateur iTerm2. Les aperçus ouverts par un appui forcé ou par le menu contextuel partagent alors les connexions avec le navigateur intégré, et les fenêtres contextuelles de connexion fonctionnent. Les aperçus ouverts au survol n’utilisent jamais vos connexions."
+            "value" : "Nécessite le module de navigateur iTerm2. Les aperçus ouverts par un appui forcé ou par le menu contextuel partagent alors les connexions avec le navigateur intégré, et les fenêtres contextuelles de connexion fonctionnent. Les aperçus ouverts au survol n’utilisent vos connexions que pour les hôtes indiqués à cet effet ci-dessous."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iTerm2 ब्राउज़र प्लग-इन आवश्यक है। तब फ़ोर्स प्रेस या संदर्भ मेन्यू से खोले गए प्रीव्यू बिल्ट-इन ब्राउज़र के साथ साइन-इन साझा करते हैं, और साइन-इन पॉप-अप काम करते हैं। होवर से खोले गए प्रीव्यू कभी आपके साइन-इन उपयोग नहीं करते।"
+            "value" : "iTerm2 ब्राउज़र प्लग-इन आवश्यक है। तब फ़ोर्स प्रेस या संदर्भ मेन्यू से खोले गए प्रीव्यू बिल्ट-इन ब्राउज़र के साथ साइन-इन साझा करते हैं, और साइन-इन पॉप-अप काम करते हैं। होवर से खोले गए प्रीव्यू आपके साइन-इन केवल उन होस्ट के लिए उपयोग करते हैं जो इसके लिए नीचे सूचीबद्ध हैं।"
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zahtijeva plugin za preglednik iTerm2. Pregledi koje otvorite jakim pritiskom ili iz kontekstnog izbornika tada dijele prijave s ugrađenim preglednikom, a skočni prozori za prijavu rade. Pregledi otvoreni prelaskom mišem nikad ne koriste vaše prijave."
+            "value" : "Zahtijeva plugin za preglednik iTerm2. Pregledi koje otvorite jakim pritiskom ili iz kontekstnog izbornika tada dijele prijave s ugrađenim preglednikom, a skočni prozori za prijavu rade. Pregledi otvoreni prelaskom mišem koriste vaše prijave samo za hostove koji su za to navedeni u nastavku."
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Az iTerm2 böngészőbővítményét igényli. Az erős nyomással vagy a helyi menüből megnyitott előnézetek ekkor megosztják a bejelentkezéseket a beépített böngészővel, és a bejelentkezési felugró ablakok is működnek. A rávitellel megnyitott előnézetek soha nem használják a bejelentkezéseit."
+            "value" : "Az iTerm2 böngészőbővítményét igényli. Az erős nyomással vagy a helyi menüből megnyitott előnézetek ekkor megosztják a bejelentkezéseket a beépített böngészővel, és a bejelentkezési felugró ablakok is működnek. A rávitellel megnyitott előnézetek csak az erre lent felsorolt gazdagépeknél használják a bejelentkezéseit."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Memerlukan Plugin Browser iTerm2. Pratinjau yang Anda buka dengan tekan kuat atau menu konteks kemudian berbagi info masuk dengan browser bawaan, dan pop-up masuk berfungsi. Pratinjau yang dibuka dengan hover tidak pernah menggunakan info masuk Anda."
+            "value" : "Memerlukan Plugin Browser iTerm2. Pratinjau yang Anda buka dengan tekan kuat atau menu konteks kemudian berbagi info masuk dengan browser bawaan, dan pop-up masuk berfungsi. Pratinjau yang dibuka dengan hover menggunakan info masuk Anda hanya untuk host yang tercantum untuk itu di bawah."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Richiede il plug-in del browser di iTerm2. Le anteprime aperte con il clic forzato o dal menu contestuale condividono quindi gli accessi con il browser integrato e i pop-up di accesso funzionano. Le anteprime aperte al passaggio del puntatore non usano mai i tuoi accessi."
+            "value" : "Richiede il plug-in del browser di iTerm2. Le anteprime aperte con il clic forzato o dal menu contestuale condividono quindi gli accessi con il browser integrato e i pop-up di accesso funzionano. Le anteprime aperte al passaggio del puntatore usano i tuoi accessi solo per gli host elencati a tale scopo qui sotto."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iTerm2ブラウザプラグインが必要です。強めのプレスまたはコンテキストメニューで開いたプレビューは内蔵ブラウザとサインイン情報を共有し、サインイン用のポップアップも機能します。ホバーで開いたプレビューがサインイン情報を使用することはありません。"
+            "value" : "iTerm2ブラウザプラグインが必要です。強めのプレスまたはコンテキストメニューで開いたプレビューは内蔵ブラウザとサインイン情報を共有し、サインイン用のポップアップも機能します。ホバーで開いたプレビューは、下に指定したホストに対してのみサインイン情報を使用します。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iTerm2 브라우저 플러그인이 필요합니다. 강한 클릭이나 문맥 메뉴로 연 미리보기는 내장 브라우저와 로그인 정보를 공유하며, 로그인 팝업도 작동합니다. 포인터를 올려 연 미리보기는 로그인 정보를 절대 사용하지 않습니다."
+            "value" : "iTerm2 브라우저 플러그인이 필요합니다. 강한 클릭이나 문맥 메뉴로 연 미리보기는 내장 브라우저와 로그인 정보를 공유하며, 로그인 팝업도 작동합니다. 포인터를 올려 연 미리보기는 아래에 이를 위해 나열된 호스트에서만 로그인 정보를 사용합니다."
           }
         },
         "ms" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Memerlukan Pemalam Pelayar iTerm2. Pratonton yang anda buka dengan tekan paksa atau menu konteks kemudian berkongsi log masuk dengan pelayar terbina dalam, dan tetingkap timbul log masuk berfungsi. Pratonton yang dibuka dengan lalu tidak pernah menggunakan log masuk anda."
+            "value" : "Memerlukan Pemalam Pelayar iTerm2. Pratonton yang anda buka dengan tekan paksa atau menu konteks kemudian berkongsi log masuk dengan pelayar terbina dalam, dan tetingkap timbul log masuk berfungsi. Pratonton yang dibuka dengan lalu menggunakan log masuk anda hanya untuk hos yang disenaraikan untuk tujuan itu di bawah."
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Krever iTerm2-nettlesertillegget. Forhåndsvisninger du åpner med kraftig trykk eller kontekstmenyen, deler da pålogginger med den innebygde nettleseren, og påloggingsvinduer fungerer. Forhåndsvisninger som åpnes ved å holde over, bruker aldri påloggingene dine."
+            "value" : "Krever iTerm2-nettlesertillegget. Forhåndsvisninger du åpner med kraftig trykk eller kontekstmenyen, deler da pålogginger med den innebygde nettleseren, og påloggingsvinduer fungerer. Forhåndsvisninger som åpnes ved å holde over, bruker påloggingene dine bare for vertene som er oppført for det nedenfor."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vereist de iTerm2-browser-plug-in. Voorvertoningen die je opent met kracht-drukken of het contextmenu delen dan aanmeldingen met de ingebouwde browser, en aanmeldpop-ups werken. Voorvertoningen die via hover worden geopend, gebruiken nooit je aanmeldingen."
+            "value" : "Vereist de iTerm2-browser-plug-in. Voorvertoningen die je opent met kracht-drukken of het contextmenu delen dan aanmeldingen met de ingebouwde browser, en aanmeldpop-ups werken. Voorvertoningen die via hover worden geopend, gebruiken je aanmeldingen alleen voor de hosts die daarvoor hieronder staan."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wymaga wtyczki przeglądarki iTerm2. Podglądy otwierane mocnym naciśnięciem lub z menu kontekstowego współdzielą wtedy logowania z wbudowaną przeglądarką, a okna logowania działają. Podglądy otwierane po najechaniu nigdy nie używają Twoich logowań."
+            "value" : "Wymaga wtyczki przeglądarki iTerm2. Podglądy otwierane mocnym naciśnięciem lub z menu kontekstowego współdzielą wtedy logowania z wbudowaną przeglądarką, a okna logowania działają. Podglądy otwierane po najechaniu używają Twoich logowań tylko dla hostów wymienionych w tym celu poniżej."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Requer o Plugin do Navegador do iTerm2. As pré-visualizações abertas ao pressionar com força ou pelo menu de contexto passam a compartilhar os logins com o navegador integrado, e os pop-ups de login funcionam. As pré-visualizações abertas ao passar o cursor nunca usam seus logins."
+            "value" : "Requer o Plugin do Navegador do iTerm2. As pré-visualizações abertas ao pressionar com força ou pelo menu de contexto passam a compartilhar os logins com o navegador integrado, e os pop-ups de login funcionam. As pré-visualizações abertas ao passar o cursor usam seus logins apenas para os hosts listados para isso abaixo."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Requer o Plugin do Navegador do iTerm2. As pré-visualizações que abrir ao premir com força ou com o menu de contexto passam a partilhar as sessões iniciadas com o navegador integrado, e as janelas pop-up de início de sessão funcionam. As pré-visualizações abertas ao passar o cursor nunca usam as suas sessões iniciadas."
+            "value" : "Requer o Plugin do Navegador do iTerm2. As pré-visualizações que abrir ao premir com força ou com o menu de contexto passam a partilhar as sessões iniciadas com o navegador integrado, e as janelas pop-up de início de sessão funcionam. As pré-visualizações abertas ao passar o cursor só usam as suas sessões iniciadas para os anfitriões indicados para esse efeito abaixo."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Necesită plug-inul de browser iTerm2. Previzualizările pe care le deschideți prin apăsare forțată sau din meniul contextual partajează apoi autentificările cu browserul integrat, iar ferestrele pop-up de autentificare funcționează. Previzualizările deschise la trecerea cursorului nu folosesc niciodată autentificările dvs."
+            "value" : "Necesită plug-inul de browser iTerm2. Previzualizările pe care le deschideți prin apăsare forțată sau din meniul contextual partajează apoi autentificările cu browserul integrat, iar ferestrele pop-up de autentificare funcționează. Previzualizările deschise la trecerea cursorului folosesc autentificările dvs. doar pentru gazdele listate în acest scop mai jos."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Требуется плагин браузера iTerm2. Тогда предпросмотры, открытые сильным нажатием или через контекстное меню, используют общие входы в учётные записи со встроенным браузером, и всплывающие окна входа работают. Предпросмотры, открытые наведением, никогда не используют ваши входы в учётные записи."
+            "value" : "Требуется плагин браузера iTerm2. Тогда предпросмотры, открытые сильным нажатием или через контекстное меню, используют общие входы в учётные записи со встроенным браузером, и всплывающие окна входа работают. Предпросмотры, открытые наведением, используют ваши входы в учётные записи только для хостов, указанных для этого ниже."
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vyžaduje plugin prehliadača iTerm2. Náhľady otvorené silným stlačením alebo z kontextovej ponuky potom zdieľajú prihlásenia so vstavaným prehliadačom a fungujú prihlasovacie vyskakovacie okná. Náhľady otvorené prechodom myšou nikdy nepoužívajú vaše prihlásenia."
+            "value" : "Vyžaduje plugin prehliadača iTerm2. Náhľady otvorené silným stlačením alebo z kontextovej ponuky potom zdieľajú prihlásenia so vstavaným prehliadačom a fungujú prihlasovacie vyskakovacie okná. Náhľady otvorené prechodom myšou používajú vaše prihlásenia iba pre hostiteľov, ktorí sú na to uvedení nižšie."
           }
         },
         "sl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zahteva vtičnik brskalnika iTerm2. Predogledi, ki jih odprete z močnim pritiskom ali iz kontekstnega menija, nato delijo prijave z vgrajenim brskalnikom, pojavna okna za prijavo pa delujejo. Predogledi, odprti z lebdenjem, nikoli ne uporabljajo vaših prijav."
+            "value" : "Zahteva vtičnik brskalnika iTerm2. Predogledi, ki jih odprete z močnim pritiskom ali iz kontekstnega menija, nato delijo prijave z vgrajenim brskalnikom, pojavna okna za prijavo pa delujejo. Predogledi, odprti z lebdenjem, uporabljajo vaše prijave samo za gostitelje, ki so za to navedeni spodaj."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kräver iTerm2:s webbläsarplugin. Förhandsvisningar som du öppnar med kraftigt tryck eller snabbmenyn delar då inloggningar med den inbyggda webbläsaren, och popupfönster för inloggning fungerar. Förhandsvisningar som öppnas genom hovring använder aldrig dina inloggningar."
+            "value" : "Kräver iTerm2:s webbläsarplugin. Förhandsvisningar som du öppnar med kraftigt tryck eller snabbmenyn delar då inloggningar med den inbyggda webbläsaren, och popupfönster för inloggning fungerar. Förhandsvisningar som öppnas genom hovring använder dina inloggningar bara för de värdar som anges för det nedan."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ต้องใช้ปลั๊กอินเบราว์เซอร์ของ iTerm2 ตัวอย่างที่คุณเปิดด้วยการกดแรงหรือเมนูบริบทจะใช้การลงชื่อเข้าร่วมกับเบราว์เซอร์ในตัว และป๊อปอัปการลงชื่อเข้าจะใช้งานได้ ตัวอย่างที่เปิดจากการชี้เมาส์จะไม่ใช้การลงชื่อเข้าของคุณ"
+            "value" : "ต้องใช้ปลั๊กอินเบราว์เซอร์ของ iTerm2 ตัวอย่างที่คุณเปิดด้วยการกดแรงหรือเมนูบริบทจะใช้การลงชื่อเข้าร่วมกับเบราว์เซอร์ในตัว และป๊อปอัปการลงชื่อเข้าจะใช้งานได้ ตัวอย่างที่เปิดจากการชี้เมาส์จะใช้การลงชื่อเข้าของคุณเฉพาะกับโฮสต์ที่ระบุไว้สำหรับการนี้ด้านล่างเท่านั้น"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iTerm2 Tarayıcı Eklentisi gerekir. Güçlü basışla veya bağlam menüsüyle açtığınız önizlemeler bu durumda oturum açma bilgilerini yerleşik tarayıcıyla paylaşır ve oturum açma açılır pencereleri çalışır. Üzerine gelinerek açılan önizlemeler oturum açma bilgilerinizi asla kullanmaz."
+            "value" : "iTerm2 Tarayıcı Eklentisi gerekir. Güçlü basışla veya bağlam menüsüyle açtığınız önizlemeler bu durumda oturum açma bilgilerini yerleşik tarayıcıyla paylaşır ve oturum açma açılır pencereleri çalışır. Üzerine gelinerek açılan önizlemeler oturum açma bilgilerinizi yalnızca aşağıda bunun için listelenen ana bilgisayarlarda kullanır."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Потрібен плагін браузера iTerm2. Тоді попередні перегляди, відкриті сильним натисканням або через контекстне меню, спільно використовують входи з вбудованим браузером, і спливні вікна входу працюють. Попередні перегляди, відкриті наведенням, ніколи не використовують ваші входи."
+            "value" : "Потрібен плагін браузера iTerm2. Тоді попередні перегляди, відкриті сильним натисканням або через контекстне меню, спільно використовують входи з вбудованим браузером, і спливні вікна входу працюють. Попередні перегляди, відкриті наведенням, використовують ваші входи лише для хостів, указаних для цього нижче."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cần Trình cắm trình duyệt của iTerm2. Khi đó, bản xem trước bạn mở bằng cách nhấn mạnh hoặc menu ngữ cảnh sẽ dùng chung thông tin đăng nhập với trình duyệt tích hợp, và cửa sổ bật lên để đăng nhập sẽ hoạt động. Bản xem trước mở bằng cách rê chuột không bao giờ dùng thông tin đăng nhập của bạn."
+            "value" : "Cần Trình cắm trình duyệt của iTerm2. Khi đó, bản xem trước bạn mở bằng cách nhấn mạnh hoặc menu ngữ cảnh sẽ dùng chung thông tin đăng nhập với trình duyệt tích hợp, và cửa sổ bật lên để đăng nhập sẽ hoạt động. Bản xem trước mở bằng cách rê chuột chỉ dùng thông tin đăng nhập của bạn cho các máy chủ được liệt kê cho việc đó bên dưới."
           }
         },
         "yue-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "需要iTerm2浏览器插件。这样，你通过用力按压或上下文菜单打开的预览会与内置浏览器共享登录状态，登录弹出窗口也能正常使用。通过悬停打开的预览绝不会使用你的登录状态。"
+            "value" : "需要iTerm2浏览器插件。这样，你通过用力按压或上下文菜单打开的预览会与内置浏览器共享登录状态，登录弹出窗口也能正常使用。通过悬停打开的预览只会对下方为此列出的主机使用你的登录状态。"
           }
         },
         "zh-HK" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "需要 iTerm2 瀏覽器外掛程式。這樣，你透過重壓或快顯選單開啟的預覽會與內置瀏覽器共用登入狀態，登入彈出式視窗亦可正常運作。透過移過開啟的預覽絕不會使用你的登入狀態。"
+            "value" : "需要 iTerm2 瀏覽器外掛程式。這樣，你透過重壓或快顯選單開啟的預覽會與內置瀏覽器共用登入狀態，登入彈出式視窗亦可正常運作。透過移過開啟的預覽只會對下方為此列出的主機使用你的登入狀態。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "需要 iTerm2 浏览器插件。这样，你通过用力按或上下文菜单打开的预览会与内置浏览器共享登录状态，登录弹出窗口也能正常使用。通过悬停打开的预览绝不会使用你的登录状态。"
+            "value" : "需要 iTerm2 浏览器插件。这样，你通过用力按或上下文菜单打开的预览会与内置浏览器共享登录状态，登录弹出窗口也能正常使用。通过悬停打开的预览只会对下方为此列出的主机使用你的登录状态。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "需要 iTerm2 瀏覽器外掛程式。這樣，你透過重壓或快顯選單打開的預覽會與內建瀏覽器共用登入狀態，登入彈出式視窗也能正常運作。透過移過打開的預覽絕不會使用你的登入狀態。"
+            "value" : "需要 iTerm2 瀏覽器外掛程式。這樣，你透過重壓或快顯選單打開的預覽會與內建瀏覽器共用登入狀態，登入彈出式視窗也能正常運作。透過移過打開的預覽只會對下方為此列出的主機使用你的登入狀態。"
           }
         }
       }

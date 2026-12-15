@@ -366,6 +366,7 @@ extern NSString *const kPreferenceKeyQuickLookHoverMode;  // iTermQuickLookHover
 extern NSString *const kPreferenceKeyQuickLookHoverDelay;  // double, seconds
 extern NSString *const kPreferenceKeyQuickLookHoverAutoCloseDelay;  // double, seconds
 extern NSString *const kPreferenceKeyQuickLookHoverDomainAllowlist;  // array of strings, one domain each
+extern NSString *const kPreferenceKeyQuickLookHoverSignInDomains;  // array of strings, one host each: hover previews of exactly these hosts use the sign-in store
 extern NSString *const kPreferenceKeyQuickLookHoverIncludesPlainTextURLs;  // BOOL: hover also previews URLs that aren't OSC 8 hyperlinks
 extern NSString *const kPreferenceKeyControlLeftClickBypassesContextMenu;
 extern NSString *const kPreferenceKeyRightClickClickBypassesContextMenu;

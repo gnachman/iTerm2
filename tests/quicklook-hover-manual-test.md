@@ -261,3 +261,25 @@ the rest. Defaults: delay 0.75s, close after 1.5s, no domains listed.
     and no preview. Same with a session that ends by itself while the pointer
     rests on a link (`sleep 0.5; exit` in a profile that closes on exit): no
     crash. With a preview open, switching tabs closes it.
+35. Signed-in hover previews. List github.com in the hover domains and, in the
+    sign-in hosts list below it, github.com only.
+    a. Engine off (legacy preview): force press a github.com link and sign in.
+       Rest on a github.com link: the hover preview is signed in. Rest on a
+       gist.github.com link (add github.com’s subdomains to the hover list
+       first): it previews signed out, since sign-in hosts match exactly.
+    b. Engine on with the plugin: sign in to github.com in a built-in browser
+       tab. Hover preview of a github.com link: signed in. Force press it:
+       signed in too.
+    c. Signing in from a hover preview (after clicking into it) carries over
+       to a force press preview of the same host, and the other way around.
+    d. A github.com link that redirects to another host listed only in the
+       hover list: the hover preview doesn’t follow it until clicked into.
+    e. Turn on “Preview links to any domain on hover”: the sign-in list and
+       its +/- are disabled, and hover previews of github.com are signed out.
+       Turn it off again: signed in.
+    f. With the engine off, click Clear Quick Look Sign-Ins…, confirm: hover
+       and force press previews of github.com are signed out. Cancel changes
+       nothing. On macOS 14 or later with the engine on, a built-in browser tab
+       stays signed in after clearing.
+    g. Add “*.github.com” or “ ” to the sign-in list: an error says it isn’t a
+       host. Add “https://Linear.app/team”: it is saved as linear.app.

@@ -229,17 +229,29 @@ final class iTermWebQuickLookCoordinator: NSObject, NSPopoverDelegate, iTermQuic
         let newPopover: NSPopover?
         if openedByHover {
             // Whatever the engine setting, a hover preview gets the browser preview's protections:
-            // a throwaway cookie store, no dialogs or pop-ups until clicked, and navigation limited
-            // to the allowlist. It never needs the plugin, since it doesn't share the login store.
+            // no dialogs or pop-ups until clicked, and navigation limited to the allowlist. It uses
+            // a throwaway cookie store unless the user listed its host for sign-ins; then it uses
+            // the store a force press would, and until clicked it can't leave the listed hosts.
+            let signInDomains = iTermQuickLookSignInDomains.fromSettings()
+            let dataStore = iTermQuickLookSignInDomains.hoverPreviewDataStore(for: url,
+                                                                              signInDomains: signInDomains,
+                                                                              engine: { iTermQuickLookEngineSelector.currentEngine() })
+            DLog("Hover preview of \(url) uses data store \(dataStore)")
             newPopover = showBrowserPopover(atPointInWindow: pointInWindow,
                                             url: url,
-                                            hoverAllowlist: iTermQuickLookDomainAllowlist.fromSettings())
+                                            dataStore: dataStore,
+                                            hoverAllowlist: iTermQuickLookDomainAllowlist.fromSettings(),
+                                            hoverSignInDomains: dataStore.isPersistent ? signInDomains : nil)
         } else {
             switch iTermQuickLookEngineSelector.currentEngine() {
             case .legacy:
                 newPopover = showLegacyPopover(atPointInWindow: pointInWindow, url: url)
             case .browser:
-                newPopover = showBrowserPopover(atPointInWindow: pointInWindow, url: url, hoverAllowlist: nil)
+                newPopover = showBrowserPopover(atPointInWindow: pointInWindow,
+                                                url: url,
+                                                dataStore: .browserRegularUser,
+                                                hoverAllowlist: nil,
+                                                hoverSignInDomains: nil)
             @unknown default:
                 newPopover = nil
             }
@@ -344,12 +356,17 @@ final class iTermWebQuickLookCoordinator: NSObject, NSPopoverDelegate, iTermQuic
 
     private func showBrowserPopover(atPointInWindow pointInWindow: NSPoint,
                                     url: URL,
-                                    hoverAllowlist: iTermQuickLookDomainAllowlist?) -> NSPopover? {
+                                    dataStore: iTermQuickLookWebsiteDataStore,
+                                    hoverAllowlist: iTermQuickLookDomainAllowlist?,
+                                    hoverSignInDomains: iTermQuickLookSignInDomains?) -> NSPopover? {
         // NSPopover raises for a positioning view with no window.
         guard let view, view.window != nil else {
             return nil
         }
-        let viewController = iTermBrowserQuickLookViewController(url: url, hoverAllowlist: hoverAllowlist)
+        let viewController = iTermBrowserQuickLookViewController(url: url,
+                                                                 dataStore: dataStore,
+                                                                 hoverAllowlist: hoverAllowlist,
+                                                                 hoverSignInDomains: hoverSignInDomains)
         let popover = NSPopover()
         popover.contentViewController = viewController
         popover.contentSize = viewController.view.frame.size

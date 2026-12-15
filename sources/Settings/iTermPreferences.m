@@ -186,6 +186,7 @@ NSString *const kPreferenceKeyQuickLookHoverMode = @"QuickLookHoverMode";
 NSString *const kPreferenceKeyQuickLookHoverDelay = @"QuickLookHoverDelay";
 NSString *const kPreferenceKeyQuickLookHoverAutoCloseDelay = @"QuickLookHoverAutoCloseDelay";
 NSString *const kPreferenceKeyQuickLookHoverDomainAllowlist = @"QuickLookHoverDomainAllowlist";
+NSString *const kPreferenceKeyQuickLookHoverSignInDomains = @"QuickLookHoverSignInDomains";
 NSString *const kPreferenceKeyQuickLookHoverIncludesPlainTextURLs = @"QuickLookHoverIncludesPlainTextURLs";
 NSString *const kPreferenceKeyControlLeftClickBypassesContextMenu = @"PassOnControlClick";
 NSString *const kPreferenceKeyRightClickClickBypassesContextMenu = @"ReportRightClick";
@@ -920,6 +921,7 @@ static void iTermPreferencesRefreshFastCachesForKey(NSString *key);
                   kPreferenceKeyQuickLookHoverDelay: @0.75,
                   kPreferenceKeyQuickLookHoverAutoCloseDelay: @1.5,
                   kPreferenceKeyQuickLookHoverDomainAllowlist: @[],
+                  kPreferenceKeyQuickLookHoverSignInDomains: @[],
                   kPreferenceKeyQuickLookHoverIncludesPlainTextURLs: @NO,
                   kPreferenceKeyControlLeftClickBypassesContextMenu: @NO,
                   kPreferenceKeyRightClickClickBypassesContextMenu: @NO,

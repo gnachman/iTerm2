@@ -192,6 +192,7 @@ class PreferenceKey(enum.Enum):
     QUICK_LOOK_HOVER_DELAY = "QuickLookHoverDelay"  #: Seconds to wait before showing a Quick Look preview on hover.  Takes a floating point value.
     QUICK_LOOK_HOVER_AUTO_CLOSE_DELAY = "QuickLookHoverAutoCloseDelay"  #: Seconds to wait before closing a Quick Look preview after the pointer leaves.  Takes a floating point value.
     QUICK_LOOK_HOVER_DOMAIN_ALLOWLIST = "QuickLookHoverDomainAllowlist"  #: Domains for which Quick Look previews may be shown on hover.  Takes a list of strings.
+    QUICK_LOOK_HOVER_SIGN_IN_DOMAINS = "QuickLookHoverSignInDomains"  #: Hosts whose Quick Look previews on hover use your sign-ins (cookies), as a force press preview does. Each must match a link's host exactly. Ignored while previews of any domain on hover are allowed.  Takes a list of strings.
     QUICK_LOOK_HOVER_INCLUDES_PLAIN_TEXT_URLS = "QuickLookHoverIncludesPlainTextURLs"  #: Show Quick Look previews on hover for URLs in plain text, not only hyperlinks?  Takes a boolean.
     QUICK_LOOK_USES_BROWSER_ENGINE = "QuickLookUsesBrowserEngine"  #: Use the built-in web browser for Quick Look previews of web pages?  Takes a boolean.
 
