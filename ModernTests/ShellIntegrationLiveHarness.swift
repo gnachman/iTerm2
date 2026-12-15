@@ -269,6 +269,92 @@ final class ShellIntegrationLiveHarness: XCTestCase {
         try runShellBaseline(.bash)
     }
 
+    // MARK: Option-arrow word movement
+
+    /// zsh binds none of the sequences iTerm2 sends for Option-Left and
+    /// Option-Right, so the integration binds them to word movement.
+    func testZsh_optionArrows_moveByWord() throws {
+        try assertOptionArrowsMoveByWord(.zsh, beforeSourcing: [])
+    }
+
+    func testZsh_optionArrows_moveByWordInViInsertMode() throws {
+        try assertOptionArrowsMoveByWord(.zsh, beforeSourcing: ["bindkey -v"])
+    }
+
+    /// A binding the user made before sourcing the integration wins.
+    func testZsh_optionArrows_userBindingWins() throws {
+        try assertUserOptionArrowBindingWins(.zsh, beforeSourcing: ["bindkey '^[[1;3D' beginning-of-line"])
+    }
+
+    func testZsh_optionArrows_userBindingInViInsertModeWins() throws {
+        try assertUserOptionArrowBindingWins(.zsh, beforeSourcing: ["bindkey -v",
+                                                                    "bindkey -M viins '^[[1;3D' beginning-of-line"])
+    }
+
+    /// The bash 3.2 that comes with macOS binds none of them either. Readline
+    /// 8.1 and later bind the modifier-3 pair themselves.
+    func testBash_optionArrows_moveByWord() throws {
+        try assertOptionArrowsMoveByWord(.bash, beforeSourcing: [])
+    }
+
+    func testBash_optionArrows_moveByWordInViInsertMode() throws {
+        try assertOptionArrowsMoveByWord(.bash, beforeSourcing: ["set -o vi"])
+    }
+
+    func testBash_optionArrows_userBindingWins() throws {
+        try assertUserOptionArrowBindingWins(.bash,
+                                             environment: ["LC_ALL": "en_US.UTF-8"],
+                                             beforeSourcing: ["bind '\"\\e[1;3D\": beginning-of-line'"])
+    }
+
+    func testBash_optionArrows_userBindingInViInsertModeWins() throws {
+        try assertUserOptionArrowBindingWins(.bash,
+                                             beforeSourcing: ["set -o vi",
+                                                              "bind -m vi-insert '\"\\e[1;3D\": beginning-of-line'"])
+    }
+
+    /// The integration filters bind's listing with grep. A grep that colors its
+    /// output must not hide the user's binding.
+    func testBash_optionArrows_userBindingWinsWithColoringGrep() throws {
+        try assertUserOptionArrowBindingWins(.bash,
+                                             beforeSourcing: ["alias grep='grep --color=always'",
+                                                              "bind '\"\\e[1;3D\": beginning-of-line'"])
+    }
+
+    /// A key bound to a macro is listed by bind -s, not bind -p, and must be
+    /// left alone too. The macro here goes to the start of the line.
+    func testBash_optionArrows_userMacroWins() throws {
+        try assertUserOptionArrowBindingWins(.bash,
+                                             beforeSourcing: ["bind '\"\\e[1;3D\": \"\\C-a\"'"])
+    }
+
+    /// In vi command mode the keys move by word as well. Unbound, the D at the
+    /// end of the sequence would delete to the end of the line in zsh.
+    func testZsh_optionArrows_boundInViCommandMode() throws {
+        let output = try runShell(.zsh,
+                                  beforeSourcing: [],
+                                  steps: [.command("bindkey -M vicmd '^[[1;3D'; bindkey -M vicmd '^[[1;9C'\n")])
+        XCTAssertTrue(output.contains("\"^[[1;3D\" backward-word"), "[zsh] Option-Left is not bound in vicmd")
+        XCTAssertTrue(output.contains("\"^[[1;9C\" forward-word"), "[zsh] Option-Right is not bound in vicmd")
+    }
+
+    func testBash_optionArrows_boundInViCommandMode() throws {
+        // In a UTF-8 locale, so bind spells ESC as \e.
+        let output = try runShell(.bash,
+                                  environment: ["LC_ALL": "en_US.UTF-8"],
+                                  beforeSourcing: [],
+                                  steps: [.command("bind -m vi-command -p | grep '1;[39][CD]'\n")])
+        XCTAssertTrue(output.contains("\"\\e[1;3D\": backward-word"), "[bash] Option-Left is not bound in vi-command")
+        XCTAssertTrue(output.contains("\"\\e[1;9C\": forward-word"), "[bash] Option-Right is not bound in vi-command")
+    }
+
+    /// With LC_ALL=C, bind -p spells ESC as \M- rather than \e.
+    func testBash_optionArrows_userBindingWinsInCLocale() throws {
+        try assertUserOptionArrowBindingWins(.bash,
+                                             environment: ["LC_ALL": "C"],
+                                             beforeSourcing: ["bind '\"\\e[1;3D\": beginning-of-line'"])
+    }
+
     func testFish_baseline_emitsOnePromptAPerCommand() throws {
         try runShellBaseline(.fish)
     }
@@ -363,6 +449,59 @@ final class ShellIntegrationLiveHarness: XCTestCase {
             return nil
         }
         return String(output[start.upperBound..<end.lowerBound])
+    }
+
+    /// Types a command, moves the cursor with Option-arrow sequences in both
+    /// encodings iTerm2 uses (modifier 3 when Option is reported as Alt,
+    /// modifier 9 otherwise), inserts X, and checks where it landed in the
+    /// command's output.
+    private func assertOptionArrowsMoveByWord(_ shell: SupportedShell,
+                                              beforeSourcing: [String],
+                                              file: StaticString = #filePath,
+                                              line: UInt = #line) throws {
+        let left = { (modifier: Int) in "\u{1B}[1;\(modifier)D" }
+        let right = { (modifier: Int) in "\u{1B}[1;\(modifier)C" }
+        var steps = [ShellStep]()
+        var expected = [String]()
+        for modifier in [3, 9] {
+            // From the end of the line, one word left is the start of the last word.
+            steps.append(.command("echo l\(modifier)a l\(modifier)b\(left(modifier))X\n"))
+            expected.append("l\(modifier)a Xl\(modifier)b")
+            // From the start of the first word, one word right is the start of
+            // the next word in zsh and the end of this one in bash.
+            steps.append(.command("echo r\(modifier)a r\(modifier)b\(left(modifier))\(left(modifier))\(right(modifier))X\n"))
+            expected.append(shell == .zsh ? "r\(modifier)a Xr\(modifier)b" : "r\(modifier)aX r\(modifier)b")
+        }
+        let output = try runShell(shell, beforeSourcing: beforeSourcing, steps: steps)
+        for text in expected {
+            XCTAssertTrue(Self.containsOutputLine(text, in: output),
+                          "[\(shell.rawValue)] expected the output line \(text.debugDescription); captured:\n"
+                            + Data(output.utf8).escapedForLog,
+                          file: file, line: line)
+        }
+    }
+
+    /// Whether a command printed `text` as a whole line. The first line of a
+    /// command's output follows the BEL that ends the OSC 133;C mark.
+    private static func containsOutputLine(_ text: String, in output: String) -> Bool {
+        return output.contains("\n\(text)\r\n") || output.contains("\u{07}\(text)\r\n")
+    }
+
+    /// With Option-Left bound by the user to beginning-of-line, typing at the
+    /// start of the line must work, so the integration did not replace it.
+    private func assertUserOptionArrowBindingWins(_ shell: SupportedShell,
+                                                  environment: [String: String] = [:],
+                                                  beforeSourcing: [String],
+                                                  file: StaticString = #filePath,
+                                                  line: UInt = #line) throws {
+        let output = try runShell(shell,
+                                  environment: environment,
+                                  beforeSourcing: beforeSourcing,
+                                  steps: [.command("u1 u2\u{1B}[1;3Decho pre\n")])
+        XCTAssertTrue(Self.containsOutputLine("preu1 u2", in: output),
+                      "[\(shell.rawValue)] the user's binding for Option-Left was replaced; captured:\n"
+                        + Data(output.utf8).escapedForLog,
+                      file: file, line: line)
     }
 
     private func runZsh(beforeSourcing: [String], steps: [ShellStep]) throws -> String {
@@ -555,13 +694,14 @@ final class ShellIntegrationLiveHarness: XCTestCase {
         // enables it before drawing the prompt, and the integration's D may
         // come from fish_prompt, so use the B that ends fish_prompt instead;
         // fish reads keys in raw mode, so anything typed after it is kept, and
-        // the same goes for tcsh.
+        // the same goes for tcsh and bash.
         var lineEditorReadingMarker: Data {
             switch self {
-            case .fish, .tcsh:
-                // tcsh's line editor doesn't use bracketed paste at all.
+            case .fish, .tcsh, .bash:
+                // tcsh's line editor doesn't use bracketed paste at all, and
+                // neither does the readline in the bash 3.2 that comes with macOS.
                 return Data("\u{1B}]133;B".utf8)
-            case .zsh, .bash, .xonsh, .nu:
+            case .zsh, .xonsh, .nu:
                 return Data("\u{1B}[?2004h".utf8)
             }
         }

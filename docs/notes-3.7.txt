@@ -167,6 +167,11 @@ Improvements:
   resize, for when the toolbelt is too narrow
   to read it. The window stays above its
   terminal window and moves and hides with it.
+- With Shell Integration installed, Option-Left
+  and Option-Right move by word in zsh and in the
+  bash that comes with macOS, as they do in other
+  macOS terminals. Keys you have already bound
+  are left alone.
 
 Bug Fixes:
 - it2 session set-var --peer-name reported

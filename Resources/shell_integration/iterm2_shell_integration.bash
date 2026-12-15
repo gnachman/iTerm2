@@ -785,7 +785,7 @@ function iterm2_prompt_suffix() {
 
 function iterm2_print_version_number() {
   iterm2_begin_osc
-  printf "1337;ShellIntegrationVersion=25;shell=bash"
+  printf "1337;ShellIntegrationVersion=26;shell=bash"
   iterm2_end_osc
 }
 
@@ -1004,6 +1004,44 @@ function __iterm2_prompt_command () {
 
 # Install my function
 preexec_functions+=(__iterm2_preexec)
+
+# Make Option-Left and Option-Right move by word, as they do in other macOS terminals. iTerm2
+# sends them as ESC [1;3D and ESC [1;3C, or with modifier 9 instead of 3 when the profile's
+# “Treat ⌥ as Alt for special keys like arrows” setting is off. Readline 8.1 and later bind the
+# first pair, but the bash 3.2 that comes with macOS binds none of them. Bind each one in the
+# emacs and vi keymaps only if nothing is bound to it there, so a binding of the user's own, or
+# readline's, wins.
+function __iterm2_bind_word_movement() {
+  local keymap binding key bound listing
+  # Look every keymap up in a single subshell, since each lookup costs a fork. bind -p lists
+  # keys bound to readline functions, -s keys bound to macros, and -X (bash 4 and later) keys
+  # bound to shell commands. bash 3.2 can't list those, so there a bind -x of one of these keys
+  # is replaced. A marker line starts each keymap's part. Only the lines for these keys are kept:
+  # the whole listing is tens of kilobytes, and cutting it apart with ${...#*...} in bash 3.2
+  # takes over a second. `command` and --color=never keep the user's grep alias, function or
+  # GREP_OPTIONS from coloring the output, which would hide their bindings.
+  listing=$(for keymap in emacs vi-insert vi-command; do
+              echo "@@iterm2 $keymap"
+              bind -m "$keymap" -p
+              bind -m "$keymap" -s
+              bind -m "$keymap" -X
+            done 2>/dev/null | command grep --color=never -a -e '^@@iterm2 ' -e '1;[39][CD]"' 2>/dev/null)
+  # Without the listing (no grep on PATH, say) there's no telling what is bound, so bind nothing.
+  [[ "$listing" == *"@@iterm2 vi-command"* ]] || return 0
+  for keymap in emacs vi-insert vi-command; do
+    bound="${listing#*"@@iterm2 $keymap"}"
+    bound="${bound%%"@@iterm2 "*}"
+    for binding in '1;3D:backward-word' '1;3C:forward-word' '1;9D:backward-word' '1;9C:forward-word'; do
+      key="${binding%%:*}"
+      # bind spells ESC as \M- instead of \e when LC_ALL=C.
+      if [[ "$bound" != *"\"\\e[$key\""* && "$bound" != *"\"\\M-[$key\""* ]]; then
+        bind -m "$keymap" "\"\\e[$key\": ${binding#*:}" 2>/dev/null
+      fi
+    done
+  done
+}
+__iterm2_bind_word_movement
+unset -f __iterm2_bind_word_movement
 
 iterm2_print_state_data
 iterm2_print_version_number

@@ -355,6 +355,37 @@ if [[ -o interactive ]]; then
     fi
 
 
+    # Make Option-Left and Option-Right move by word, as they do in other macOS terminals.
+    # iTerm2 sends them as ESC [1;3D and ESC [1;3C, or with modifier 9 instead of 3 when the
+    # profile's “Treat ⌥ as Alt for special keys like arrows” setting is off. zsh binds none of
+    # these. Bind each one in the emacs and vi keymaps only if it is unbound there, so a binding
+    # of the user's own wins.
+    iterm2_bind_word_movement() {
+      emulate -L zsh
+      local keymap key line
+      # Look every key up in a single subshell, since each one costs a fork. A line reads
+      # like: emacs "^[[1;3D" undefined-key
+      local lookups="$(
+        for keymap in emacs viins vicmd; do
+          for key in '^[[1;3D' '^[[1;3C' '^[[1;9D' '^[[1;9C'; do
+            print -rn -- "$keymap "
+            bindkey -M $keymap "$key" 2>/dev/null || print
+          done
+        done)"
+      for line in "${(@f)lookups}"; do
+        [[ "$line" == *" undefined-key" ]] || continue
+        keymap="${line%% *}"
+        key="${${line#* \"}%\" undefined-key}"
+        if [[ "$key" == *D ]]; then
+          bindkey -M $keymap "$key" backward-word
+        else
+          bindkey -M $keymap "$key" forward-word
+        fi
+      done
+    }
+    iterm2_bind_word_movement
+    unfunction iterm2_bind_word_movement
+
     [[ -z ${precmd_functions-} ]] && precmd_functions=()
     precmd_functions=($precmd_functions iterm2_precmd)
 
@@ -362,7 +393,7 @@ if [[ -o interactive ]]; then
     preexec_functions=($preexec_functions iterm2_preexec)
 
     iterm2_print_state_data
-    printf "\033]1337;ShellIntegrationVersion=23;shell=zsh\007"
+    printf "\033]1337;ShellIntegrationVersion=24;shell=zsh\007"
   fi
 fi
 
