@@ -116,7 +116,7 @@ NS_INLINE NSUInteger iTermCombineHash(NSUInteger hash1, NSUInteger hash2) {
 - (NSData *)it_keyValueCodedData;
 + (instancetype _Nullable)it_fromKeyValueCodedData:(NSData *)data;
 - (NSString *)jsonEncoded;
-+ (instancetype)fromJsonEncodedString:(NSString *)string;
++ (instancetype _Nullable)fromJsonEncodedString:(NSString *)string;
 - (NSString *)it_classDescription;
 
 @end

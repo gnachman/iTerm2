@@ -137,10 +137,9 @@ class iTermChangeTrackingDictionary: NSObject, iTermGraphCodable {
                 it_fatalError("Key class \(keyClass) is not a subclass of NSObject")
             }
             let savedGeneration = subrecord.generation
-            // fromJsonEncodedString: is declared nonnull but returns nil when the identifier does
-            // not decode to the key class. Assigning it to an optional of a class type lets the
-            // check below see that nil.
-            let dictionaryKey: NSObject? = keyType.fromJsonEncodedString(subrecord.identifier)
+            // fromJsonEncodedString: returns nil when the identifier does not decode to the key
+            // class, and such an entry is skipped.
+            let dictionaryKey = keyType.fromJsonEncodedString(subrecord.identifier)
             let dictionaryValue = subrecord.object(withKey: "", class: valueClass)
             if let dictionaryKey, let dictionaryValue {
                 impl[dictionaryKey] = dictionaryValue
