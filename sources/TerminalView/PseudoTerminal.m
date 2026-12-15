@@ -18942,41 +18942,49 @@ typedef NS_ENUM(NSUInteger, iTermBroadcastCommand) {
     __block BOOL haveNotified = NO;
     NSMutableDictionary *result = [[NSMutableDictionary alloc] init];
     dispatch_group_t group = dispatch_group_create();
+    // Gives up only when no session in any window has heard back from its server for the whole
+    // interval. Windows restore at the same time and usually share a server, so one window's
+    // sessions may wait behind another's; a restore that is slow but still making progress is
+    // not cut short.
+    iTermProgressTimeout *progressTimeout =
+        [[[iTermProgressTimeout alloc] initWithInterval:[iTermAdvancedSettingsModel timeoutForDaemonAttachment]
+                                   progressNotification:iTermSessionDidReattachToServerNotification
+                                                handler:^{
+        RLog(@"PseudoTerminal.openPartialAttachmentsForArrangement: timeout");
+        haveNotified = YES;
+        completion([result autorelease]);
+    }] autorelease];
     for (NSDictionary *tabArrangement in arrangement[TERMINAL_ARRANGEMENT_TABS]) {
         dispatch_group_enter(group);
         RLog(@"PseudoTerminal.openPartialAttachmentsForArrangement: request for tab");
         [PTYTab openPartialAttachmentsForArrangement:tabArrangement
                                           completion:^(NSDictionary *tabResult) {
-            RLog(@"PseudoTerminal.openPartialAttachmentsForArrangement: got result for tab");
-            if (haveNotified) {
-                // Timed out.
-                timeout([tabResult allValues]);
-            } else {
-                [result it_mergeFrom:tabResult];
-            }
-            dispatch_group_leave(group);
+            // Results may arrive on a session's job manager queue. The state below belongs to
+            // the main queue.
+            dispatch_async(dispatch_get_main_queue(), ^{
+                RLog(@"PseudoTerminal.openPartialAttachmentsForArrangement: got result for tab");
+                if (haveNotified) {
+                    // Timed out.
+                    timeout([tabResult allValues]);
+                } else {
+                    [result it_mergeFrom:tabResult];
+                }
+                dispatch_group_leave(group);
+            });
         }];
     }
 
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)([iTermAdvancedSettingsModel timeoutForDaemonAttachment] * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-        if (haveNotified) {
-            RLog(@"PseudoTerminal.openPartialAttachmentsForArrangement: no timeout, already notified.");
-            return;
-        }
-        haveNotified = YES;
-        RLog(@"PseudoTerminal.openPartialAttachmentsForArrangement: timeout");
-        completion([result autorelease]);
-    });
+    [progressTimeout start];
     dispatch_group_notify(group, dispatch_get_main_queue(), ^{
         RLog(@"PseudoTerminal.openPartialAttachmentsForArrangement: got results for all tabs");
+        dispatch_release(group);
         if (haveNotified) {
-            RLog(@"PseudoTerminal.openPartialAttachmentsForArrangement:timeout");
-            // result gets freed by the timeout handler.
+            // result was freed by the timeout handler.
             return;
         }
         haveNotified = YES;
+        [progressTimeout cancel];
         completion([result autorelease]);
-        dispatch_release(group);
     });
 }
 
