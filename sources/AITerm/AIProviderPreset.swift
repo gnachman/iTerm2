@@ -123,7 +123,11 @@ extension AIMetadata {
             AIProviderPreset(
                 name: "MiniMax",
                 url: "https://api.minimax.io/v1/text/chatcompletion_v2",
-                placeholderModelName: "MiniMax-Text-01")
+                placeholderModelName: "MiniMax-Text-01"),
+            AIProviderPreset(
+                name: "Nodecode",
+                url: "https://api.nodecode.ai/v1/chat/completions",
+                placeholderModelName: "nodecode-cyber-v1")
         ]
     }
 }
