@@ -13,6 +13,7 @@ final class QuickLookSettingsWindowControllerTests: XCTestCase {
                         kPreferenceKeyQuickLookHoverDelay,
                         kPreferenceKeyQuickLookHoverAutoCloseDelay,
                         kPreferenceKeyQuickLookHoverDomainAllowlist,
+                        kPreferenceKeyQuickLookHoverSignInDomains,
                         kPreferenceKeyQuickLookHoverIncludesPlainTextURLs]
     private var saved = [String: Any]()
 
@@ -125,5 +126,46 @@ final class QuickLookSettingsWindowControllerTests: XCTestCase {
         sheet.crudTextFieldDidChange(crud, row: 1, column: 0, newValue: "A.example")
         XCTAssertEqual(iTermPreferences.object(forKey: kPreferenceKeyQuickLookHoverDomainAllowlist) as? [String], ["a.example"],
                        "editing a row into a duplicate removes it")
+    }
+
+    // Edits in the sign-in list save exact hosts; a wildcard is refused and leaves the row alone.
+    func testEditingTheSignInListSavesExactHosts() {
+        iTermPreferences.setObject(["example.org"], forKey: kPreferenceKeyQuickLookHoverDomainAllowlist)
+        iTermPreferences.setObject(["github.com"], forKey: kPreferenceKeyQuickLookHoverSignInDomains)
+        let sheet = iTermQuickLookSettingsWindowController()
+        guard let table = sheet.signInHostsTable, let crud = table.crudController else {
+            XCTFail("no sign-in table")
+            return
+        }
+        XCTAssertEqual(table.crudState, ["github.com"])
+
+        table.crudTextFieldDidChange(crud, row: 0, column: 0, newValue: "https://Linear.app/team")
+        XCTAssertEqual(iTermPreferences.object(forKey: kPreferenceKeyQuickLookHoverSignInDomains) as? [String], ["linear.app"])
+
+        table.crudState = ["a.example", "b.example"]
+        table.crudTextFieldDidChange(crud, row: 1, column: 0, newValue: "A.example")
+        XCTAssertEqual(iTermPreferences.object(forKey: kPreferenceKeyQuickLookHoverSignInDomains) as? [String], ["a.example"],
+                       "editing a row into a duplicate removes it")
+        XCTAssertEqual(iTermPreferences.object(forKey: kPreferenceKeyQuickLookHoverDomainAllowlist) as? [String], ["example.org"],
+                       "the hover list is separate")
+    }
+
+    // Like the domain list, the sign-in list does nothing while every domain is allowed.
+    func testSignInListIsDisabledWhileEveryDomainIsAllowed() {
+        let sheet = iTermQuickLookSettingsWindowController()
+        let allowsAll = SecureUserDefaults.instance.quickLookHoverAllowsAllDomains.value
+        XCTAssertEqual(sheet.signInHostsTable.isEnabled, !allowsAll)
+        XCTAssertEqual(sheet.crudController?.isEnabled, !allowsAll)
+        XCTAssertTrue(sheet.clearSignInsButton.isEnabled, "sign-ins can always be cleared")
+    }
+
+    // Clearing leaves the built-in browser's own store alone, so the confirmation says so, but only
+    // where the browser has one of its own.
+    func testClearSignInsExplanationMentionsTheBrowserOnlyWhereItKeepsItsOwnStore() {
+        let shared = iTermQuickLookSettingsWindowController.clearSignInsExplanation(browserHasOwnStore: false)
+        let separate = iTermQuickLookSettingsWindowController.clearSignInsExplanation(browserHasOwnStore: true)
+        XCTAssertFalse(shared.isEmpty)
+        XCTAssertTrue(separate.hasPrefix(shared + " "), "the browser note follows the same explanation")
+        XCTAssertGreaterThan(separate.count, shared.count + 1)
     }
 }
