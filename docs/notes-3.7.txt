@@ -601,3 +601,7 @@ Bug Fixes:
   moves down after you close a tab, and a Right
   of Screen window reaches the edge of the
   screen.
+- iTerm2 could take minutes to open a window
+  after launch, and hang if quit in the
+  meantime, when its saved state held many links
+  printed by version 3.4 or earlier. Fixed.

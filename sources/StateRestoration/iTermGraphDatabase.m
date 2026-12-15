@@ -622,6 +622,15 @@
      @"        parentNode.rowid is NULL and "
      @"        child.parent != 0"
      @"  )"];
+
+    // iTerm2 3.4 and earlier saved the URL store as values on its own node, a dictionary whose
+    // keys are {url, param} dictionaries. Nothing has read those values since 3.5 saved the URL
+    // store as child records, and they are never rewritten because the store's generation doesn't
+    // change. Loading still unarchives them, and every key hashes to 2 (an NSDictionary's hash is
+    // its count), so a store with tens of thousands of links takes minutes to load. Drop them.
+    [state.db executeUpdate:
+     @"update Node set data = X'' "
+     @"  where key = 'kURLStoreRestorableStateKey' and length(data) > 0"];
     return YES;
 }
 

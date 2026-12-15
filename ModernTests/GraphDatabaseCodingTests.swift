@@ -177,6 +177,41 @@ final class GraphDatabaseCodingTests: XCTestCase {
         XCTAssertEqual(graph.record, expected)
     }
 
+    func testDropsURLStoreValuesSavedByVersion3_4() throws {
+        // 3.4 merged the URL store's dictionary into its node. Its keys are dictionaries, which
+        // all hash alike, so unarchiving a large one is quadratic. Opening the database empties it.
+        let legacyStore: [String: Any] = [
+            "store": [["url": "https://example.com/", "param": "id=1"] as NSDictionary: 1] as NSDictionary,
+            "refcounts": Data([1, 2, 3])
+        ]
+        let otherPOD: [String: Any] = ["color": "red"]
+        do {
+            let raw = iTermSqliteDatabaseImpl(url: databaseURL, lockName: nil)
+            XCTAssertTrue(raw.lock())
+            XCTAssertTrue(raw.open())
+            try raw.executeUpdate("create table Node (key text not null, identifier text not null, parent integer not null, data blob)",
+                                  withArguments: [])
+            try raw.executeUpdate("insert into Node (key, identifier, parent, data) values (?, ?, ?, ?)",
+                                  withArguments: ["", "", 0, Data()])
+            try raw.executeUpdate("insert into Node (key, identifier, parent, data) values (?, ?, ?, ?)",
+                                  withArguments: ["app", "", 1, Data()])
+            try raw.executeUpdate("insert into Node (key, identifier, parent, data) values (?, ?, ?, ?)",
+                                  withArguments: ["kURLStoreRestorableStateKey", "", 2, try serialize(legacyStore)])
+            try raw.executeUpdate("insert into Node (key, identifier, parent, data) values (?, ?, ?, ?)",
+                                  withArguments: ["kScreenCharRestorableStateKey", "", 2, try serialize(otherPOD)])
+            raw.close()
+        }
+
+        let graph = openGraphDatabase()
+
+        let app = try XCTUnwrap(graph.record?.childRecord(withKey: "app", identifier: ""))
+        let urlStore = try XCTUnwrap(app.childRecord(withKey: "kURLStoreRestorableStateKey", identifier: ""))
+        XCTAssertEqual(urlStore.pod as NSDictionary, [:])
+        let screenChar = try XCTUnwrap(app.childRecord(withKey: "kScreenCharRestorableStateKey", identifier: ""))
+        XCTAssertEqual(screenChar.pod as NSDictionary, otherPOD as NSDictionary)
+        XCTAssertEqual(try nodeRows().map(\.pod), [[:], [:], [:], otherPOD as NSDictionary])
+    }
+
     // MARK: - Incremental saves
 
     func testFirstSaveInsertsEveryNode() throws {
