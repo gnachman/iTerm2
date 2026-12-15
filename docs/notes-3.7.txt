@@ -171,10 +171,17 @@ Improvements:
   and Option-Right move by word in zsh and in the
   bash that comes with macOS, as they do in other
   macOS terminals. Keys you have already bound
-  are left alone.
+  are left alone. To turn this off, set
+  ITERM2_SQUELCH_KEY_BINDINGS before loading
+  Shell Integration.
 - In zsh, Shell Integration keeps marking your
   prompts when a theme or plugin loaded after it
   rebuilds the prompt each time it is shown.
+- If your zsh or bash theme sends its own
+  command start and end marks, set
+  ITERM2_SQUELCH_COMMAND_MARKS before loading
+  Shell Integration to keep it from sending
+  them too.
 
 Bug Fixes:
 - it2 session set-var --peer-name reported

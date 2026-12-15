@@ -12,6 +12,20 @@
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
+# Variables that turn parts of this script off. Set any of them to a nonempty value.
+#   ITERM2_SQUELCH_MARK            Don't mark where the prompt starts (OSC 133;A), for a prompt
+#                                  that marks itself.
+#   ITERM2_SQUELCH_PS2_MARK        Don't mark continuation prompts (PS2).
+#   ITERM2_SQUELCH_RPROMPT_MARK    Don't mark the right prompt (RPROMPT and RPS2).
+#   ITERM2_SQUELCH_COMMAND_MARKS   Don't mark where a command's output starts and ends (OSC 133;C
+#                                  and D), for a theme that sends them itself. The prompt
+#                                  marks then carry no aid, so iTerm2 can't tell a redrawn
+#                                  prompt from a new one, and the auto composer drops text you
+#                                  haven't sent when the prompt is redrawn.
+#   ITERM2_SQUELCH_KEY_BINDINGS    Don't bind Option-Left and Option-Right to word movement.
+# Set ITERM2_SQUELCH_COMMAND_MARKS and ITERM2_SQUELCH_KEY_BINDINGS before the script is sourced.
+# The others take effect at the next prompt.
+
 if [[ -o interactive ]]; then
   # Don't run in IDE terminals. TERM_PROGRAM is set by the local terminal but not
   # forwarded over SSH. LC_TERMINAL is set by iTerm2 and may be forwarded over SSH.
@@ -41,6 +55,7 @@ if [[ -o interactive ]]; then
 
     # Indicates start of command output. Runs just before command executes.
     iterm2_before_cmd_executes() {
+      [[ -z "${ITERM2_SQUELCH_COMMAND_MARKS-}" ]] || return 0
       if [ "$TERM_PROGRAM" = "iTerm.app" ]; then
         printf "\033]133;C;aid=%s\r\007" "$ITERM2_CURRENT_AID"
       else
@@ -114,13 +129,22 @@ if [[ -o interactive ]]; then
     # Uses the OLD aid (the one in effect for the just-finished command). The
     # counter increments AFTER this call so the new A/B/C cycle starts fresh.
     iterm2_after_cmd_executes() {
-      printf "\033]133;D;%s;aid=%s\007" "$STATUS" "$ITERM2_CURRENT_AID"
+      if [[ -z "${ITERM2_SQUELCH_COMMAND_MARKS-}" ]]; then
+        printf "\033]133;D;%s;aid=%s\007" "$STATUS" "$ITERM2_CURRENT_AID"
+      fi
       iterm2_print_state_data
+    }
+
+    # The aid parameter of a prompt mark. Left off when the integration doesn't
+    # send D: an aid that no D closes would make iTerm2 treat every later command
+    # as part of this one.
+    iterm2_print_aid() {
+      [[ -n "${ITERM2_SQUELCH_COMMAND_MARKS-}" ]] || printf ";aid=%s" "$ITERM2_CURRENT_AID"
     }
 
     # Mark start of prompt
     iterm2_prompt_mark() {
-      printf "\033]133;A;aid=%s\007" "$ITERM2_CURRENT_AID"
+      printf "\033]133;A"; iterm2_print_aid; printf "\007"
     }
 
     # Mark start of a PS2 continuation prompt (Semantic Prompt k=s — non-editable
@@ -129,7 +153,7 @@ if [[ -o interactive ]]; then
     # that records the PS2 prefix cells as an excluded subrange on the active
     # primary mark, so selection / share / AI consumers can subtract them.
     iterm2_ps2_mark() {
-      printf "\033]133;A;k=s;aid=%s\007" "$ITERM2_CURRENT_AID"
+      printf "\033]133;A;k=s"; iterm2_print_aid; printf "\007"
     }
 
     # Mark start of a right prompt (RPROMPT or RPS2; Semantic Prompt k=r). The
@@ -138,12 +162,12 @@ if [[ -o interactive ]]; then
     # the subrange if zsh later erases the right prompt or draws the command over
     # it.
     iterm2_right_prompt_mark() {
-      printf "\033]133;P;k=r;aid=%s\007" "$ITERM2_CURRENT_AID"
+      printf "\033]133;P;k=r"; iterm2_print_aid; printf "\007"
     }
 
     # Mark end of prompt
     iterm2_prompt_end() {
-      printf "\033]133;B;aid=%s\007" "$ITERM2_CURRENT_AID"
+      printf "\033]133;B"; iterm2_print_aid; printf "\007"
     }
 
     # There are three possible paths in life.
@@ -411,7 +435,7 @@ if [[ -o interactive ]]; then
         fi
       done
     }
-    iterm2_bind_word_movement
+    [[ -n "${ITERM2_SQUELCH_KEY_BINDINGS-}" ]] || iterm2_bind_word_movement
     unfunction iterm2_bind_word_movement
 
     [[ -z ${precmd_functions-} ]] && precmd_functions=()
@@ -421,7 +445,7 @@ if [[ -o interactive ]]; then
     preexec_functions=($preexec_functions iterm2_preexec)
 
     iterm2_print_state_data
-    printf "\033]1337;ShellIntegrationVersion=25;shell=zsh\007"
+    printf "\033]1337;ShellIntegrationVersion=26;shell=zsh\007"
   fi
 fi
 

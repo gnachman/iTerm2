@@ -17,6 +17,19 @@
 
 
 # -- BEGIN ITERM2 CUSTOMIZATIONS --
+# Variables that turn parts of this script off. Set any of them to a nonempty value.
+#   ITERM2_SQUELCH_MARK            Don't mark where the prompt starts (OSC 133;A), for a prompt
+#                                  that marks itself.
+#   ITERM2_SQUELCH_PS2_MARK        Don't mark continuation prompts (PS2).
+#   ITERM2_SQUELCH_COMMAND_MARKS   Don't mark where a command's output starts and ends (OSC 133;C
+#                                  and D), for a theme that sends them itself. The prompt
+#                                  marks then carry no aid, so iTerm2 can't tell a redrawn
+#                                  prompt from a new one, and the auto composer drops text you
+#                                  haven't sent when the prompt is redrawn.
+#   ITERM2_SQUELCH_KEY_BINDINGS    Don't bind Option-Left and Option-Right to word movement.
+# Set ITERM2_SQUELCH_COMMAND_MARKS and ITERM2_SQUELCH_KEY_BINDINGS before the script is sourced.
+# The others take effect at the next prompt.
+
 # Inside tmux (TERM=tmux*, or $TMUX set when tmux uses a screen* TERM), tmux Integration passes the
 # escape codes on intact and plain tmux discards them, so this loads; TERM=tmux* also reaches a host
 # sshed to from a tmux pane. So does TERM=screen-256color, which many tmux users set. Other screen*
@@ -762,9 +775,17 @@ function iterm2_prompt_prefix() {
   iterm2_end_osc
 }
 
+# The aid parameter of a prompt mark. Left off when the integration doesn't send
+# D: an aid that no D closes would make iTerm2 treat every later command as part
+# of this one.
+function iterm2_print_aid() {
+  [[ -n "${ITERM2_SQUELCH_COMMAND_MARKS-}" ]] || printf ";aid=%s" "$ITERM2_CURRENT_AID"
+}
+
 function iterm2_prompt_mark() {
   iterm2_begin_osc
-  printf "133;A;aid=%s" "$ITERM2_CURRENT_AID"
+  printf "133;A"
+  iterm2_print_aid
   iterm2_end_osc
 }
 
@@ -773,19 +794,21 @@ function iterm2_prompt_mark() {
 # so paste-helpers can advance past PS2 lines (issue 5749).
 function iterm2_ps2_mark() {
   iterm2_begin_osc
-  printf "133;A;k=s;aid=%s" "$ITERM2_CURRENT_AID"
+  printf "133;A;k=s"
+  iterm2_print_aid
   iterm2_end_osc
 }
 
 function iterm2_prompt_suffix() {
   iterm2_begin_osc
-  printf "133;B;aid=%s" "$ITERM2_CURRENT_AID"
+  printf "133;B"
+  iterm2_print_aid
   iterm2_end_osc
 }
 
 function iterm2_print_version_number() {
   iterm2_begin_osc
-  printf "1337;ShellIntegrationVersion=26;shell=bash"
+  printf "1337;ShellIntegrationVersion=27;shell=bash"
   iterm2_end_osc
 }
 
@@ -843,10 +866,12 @@ __iterm2_preexec() {
     # Save the returned value from our last command
     __iterm2_last_ret_value="$?"
 
-    iterm2_begin_osc
-    printf "133;C;aid=%s" "$ITERM2_CURRENT_AID"
-    iterm2_maybe_print_cr
-    iterm2_end_osc
+    if [[ -z "${ITERM2_SQUELCH_COMMAND_MARKS-}" ]]; then
+      iterm2_begin_osc
+      printf "133;C;aid=%s" "$ITERM2_CURRENT_AID"
+      iterm2_maybe_print_cr
+      iterm2_end_osc
+    fi
     # If PS1 still has the value we set it to in iterm2_preexec_invoke_cmd then
     # restore it to its original value. It might have changed if you have
     # another PROMPT_COMMAND (like liquidprompt) that modifies PS1.
@@ -961,8 +986,11 @@ function __iterm2_prompt_command () {
       export ITERM_ORIG_PS2="$PS2"
     fi
 
-    # Get the value of the prompt prefix, which will change $?
-    \local iterm2_prompt_prefix_value="$(iterm2_prompt_prefix)"
+    # Get the value of the prompt prefix (the D mark), which will change $?
+    \local iterm2_prompt_prefix_value=""
+    if [[ -z "${ITERM2_SQUELCH_COMMAND_MARKS-}" ]]; then
+      iterm2_prompt_prefix_value="$(iterm2_prompt_prefix)"
+    fi
 
     # Roll the per-command aid AFTER D for the previous command has been
     # captured (above) and BEFORE A/B for the new command get captured
@@ -1040,7 +1068,7 @@ function __iterm2_bind_word_movement() {
     done
   done
 }
-__iterm2_bind_word_movement
+[[ -n "${ITERM2_SQUELCH_KEY_BINDINGS-}" ]] || __iterm2_bind_word_movement
 unset -f __iterm2_bind_word_movement
 
 iterm2_print_state_data

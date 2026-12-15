@@ -351,6 +351,38 @@ final class ShellIntegrationLiveHarness: XCTestCase {
         try runShellBaseline(.bash)
     }
 
+    // MARK: Opt-outs
+
+    /// ITERM2_SQUELCH_COMMAND_MARKS turns off OSC 133;C and D, for a theme that
+    /// sends them itself. Prompt marks and the directory report go on, without
+    /// aids.
+    func testZsh_squelchCommandMarks_stopsCAndD() throws {
+        try assertSquelchCommandMarksStopsCAndD(.zsh)
+    }
+
+    func testBash_squelchCommandMarks_stopsCAndD() throws {
+        try assertSquelchCommandMarksStopsCAndD(.bash)
+    }
+
+    /// ITERM2_SQUELCH_KEY_BINDINGS, set before the script is sourced, leaves
+    /// Option-Left and Option-Right unbound.
+    func testZsh_squelchKeyBindings_leavesOptionArrowsUnbound() throws {
+        let output = try runShell(.zsh,
+                                  beforeSourcing: ["ITERM2_SQUELCH_KEY_BINDINGS=1"],
+                                  steps: [.command("bindkey -M emacs '^[[1;3D'\n")])
+        XCTAssertTrue(output.contains("\"^[[1;3D\" undefined-key"), "[zsh] Option-Left was bound")
+    }
+
+    func testBash_squelchKeyBindings_leavesOptionArrowsUnbound() throws {
+        // So nothing but the integration could bind them.
+        let output = try runShell(.bash,
+                                  environment: ["INPUTRC": "/dev/null"],
+                                  beforeSourcing: ["ITERM2_SQUELCH_KEY_BINDINGS=1"],
+                                  steps: [.command("bind -p | grep -c '1;[39][CD]'\n")])
+        XCTAssertTrue(Self.containsOutputLine("0", in: output),
+                      "[bash] Option-arrows were bound; captured:\n" + Data(output.utf8).escapedForLog)
+    }
+
     // MARK: Option-arrow word movement
 
     /// zsh binds none of the sequences iTerm2 sends for Option-Left and
@@ -561,6 +593,30 @@ final class ShellIntegrationLiveHarness: XCTestCase {
                             + Data(output.utf8).escapedForLog,
                           file: file, line: line)
         }
+    }
+
+    private func assertSquelchCommandMarksStopsCAndD(_ shell: SupportedShell,
+                                                     file: StaticString = #filePath,
+                                                     line: UInt = #line) throws {
+        // Without D the harness can't tell when a command is done, so the
+        // command is typed ahead and its output waited for.
+        let output = try runShell(shell,
+                                  beforeSourcing: ["ITERM2_SQUELCH_COMMAND_MARKS=1"],
+                                  steps: [.keys("echo SQ_\"\"OUT\n"),
+                                          .waitFor("SQ_OUT")])
+        let data = Data(output.utf8)
+        XCTAssertFalse(data.contains(osc133Kind: "C") || data.contains(osc133Kind: "D"),
+                       "[\(shell.rawValue)] C or D was sent; captured:\n" + data.escapedForLog,
+                       file: file, line: line)
+        XCTAssertTrue(data.contains(osc133Kind: "A") && data.contains(osc133Kind: "B"),
+                      "[\(shell.rawValue)] the prompt was not marked", file: file, line: line)
+        // No D closes an aid, so none may be opened, or iTerm2 would treat every
+        // later command as part of the first.
+        XCTAssertFalse(data.contains(asciiString: "aid="),
+                       "[\(shell.rawValue)] a mark carried an aid; captured:\n" + data.escapedForLog,
+                       file: file, line: line)
+        XCTAssertTrue(data.contains(asciiString: "\u{1B}]7;"), "[\(shell.rawValue)] the directory was not reported",
+                      file: file, line: line)
     }
 
     /// Whether a command printed `text` as a whole line. The first line of a
