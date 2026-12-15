@@ -3,8 +3,9 @@
 //  iTerm2SharedARC
 //
 //  The sheet that Settings > Pointer > Configure… opens: the web Quick Look engine, hover timing,
-//  and the domains Quick Look may preview on hover. The hover mode itself stays in the Pointer
-//  pane. Built programmatically; the domain list uses CRUD.swift.
+//  the domains Quick Look may preview on hover, and the hosts whose hover previews use the user’s
+//  sign-ins. The hover mode itself stays in the Pointer pane. Built programmatically; the lists
+//  use CRUD.swift.
 //
 
 import AppKit
@@ -62,6 +63,8 @@ final class iTermQuickLookSettingsWindowController: NSWindowController, CRUDTabl
     private(set) var neverCloseCheckbox: NSButton!
     private(set) var plainTextCheckbox: NSButton!
     private(set) var allowAllCheckbox: NSButton!
+    private(set) var signInHostsTable: iTermQuickLookSignInHostsTable!
+    private(set) var clearSignInsButton: NSButton!
 
     var crudState: CRUDState {
         get {
@@ -179,7 +182,7 @@ final class iTermQuickLookSettingsWindowController: NSWindowController, CRUDTabl
                                                 comment: "Checkbox: web Quick Look uses the built-in browser’s engine and shares its sign-ins"),
                                          action: #selector(browserEngineChanged(_:)))
         browserEngineCheckbox.toolTip = String(localized: "QuickLookSettings.UseBrowserEngineToolTip",
-                                               defaultValue: "Requires the iTerm2 Browser Plugin. Previews you open with force press or the context menu then share sign-ins with the built-in browser, and sign-in pop-ups work. Previews opened by hovering never use your sign-ins.",
+                                               defaultValue: "Requires the iTerm2 Browser Plugin. Previews you open with force press or the context menu then share sign-ins with the built-in browser, and sign-in pop-ups work. Previews opened by hovering use your sign-ins only for the hosts listed for that below.",
                                                comment: "Tooltip for the checkbox that makes web Quick Look use the built-in browser’s engine")
         pluginNote = note("")
 
@@ -224,33 +227,16 @@ final class iTermQuickLookSettingsWindowController: NSWindowController, CRUDTabl
 
         let domainsLabel = NSTextField(wrappingLabelWithString: String(
             localized: "QuickLookSettings.DomainsExplanation",
-            defaultValue: "Hovering previews only links to these domains and their subdomains. A hover preview never sends your cookies, and until you click into it, it can’t leave these domains.",
+            defaultValue: "Hovering previews only links to these domains and their subdomains. A hover preview sends your cookies only to the hosts listed for that below, and until you click into it, it can’t leave these domains.",
             comment: "Explanation above the list of domains that Quick Look may preview on hover"))
         domainsLabel.preferredMaxLayoutWidth = Self.width - 2 * Self.margin
 
-        let scrollView = NSScrollView(frame: NSRect(x: 0, y: 0, width: Self.width - 2 * Self.margin, height: 140))
-        scrollView.hasVerticalScroller = true
-        scrollView.borderType = .bezelBorder
-        let tableView = CompetentTableView(frame: scrollView.bounds)
-        tableView.allowsMultipleSelection = true
-        tableView.usesAlternatingRowBackgroundColors = true
-        tableView.columnAutoresizingStyle = .firstColumnOnlyAutoresizingStyle
-        tableView.rowHeight = NSTableView.heightForTextCell(using: .systemFont(ofSize: NSFont.systemFontSize))
         // Localization unneeded
-        let domainColumn = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("Domain"))
-        domainColumn.title = String(localized: "QuickLookSettings.DomainColumn",
-                                    defaultValue: "Domain",
-                                    comment: "Column header in the list of domains Quick Look may preview on hover")
-        domainColumn.width = scrollView.contentSize.width
-        tableView.addTableColumn(domainColumn)
-        scrollView.documentView = tableView
-        scrollView.heightAnchor.constraint(equalToConstant: 140).isActive = true
-
-        let addRemove = NSSegmentedControl(images: [
-            NSImage(systemSymbolName: SFSymbol.plus.rawValue, accessibilityDescription: iTermLocalizedAdd())!,
-            NSImage(systemSymbolName: SFSymbol.minus.rawValue, accessibilityDescription: iTermLocalizedRemove())!
-        ], trackingMode: .momentary, target: nil, action: nil)
-        addRemove.widthAnchor.constraint(equalToConstant: 60).isActive = true
+        let (scrollView, tableView, addRemove) = makeList(identifier: "Domain",
+                                                          columnTitle: String(localized: "QuickLookSettings.DomainColumn",
+                                                                              defaultValue: "Domain",
+                                                                              comment: "Column header in the list of domains Quick Look may preview on hover"),
+                                                          height: 140)
 
         allowAllCheckbox = checkbox(String(localized: "QuickLookSettings.AllowAllDomains",
                                            defaultValue: "Preview links to any domain on hover",
@@ -259,6 +245,30 @@ final class iTermQuickLookSettingsWindowController: NSWindowController, CRUDTabl
         let allowAllNote = note(String(localized: "QuickLookSettings.AllowAllDomainsNote",
                                        defaultValue: "Any program that prints a link could then make iTerm2 load it when you rest the pointer on it. Turning this on needs an administrator password. Local network addresses must still be listed.",
                                        comment: "Explanation under the checkbox that lets hover preview links to every domain"))
+
+        let signInLabel = NSTextField(wrappingLabelWithString: String(
+            localized: "QuickLookSettings.SignInHostsExplanation",
+            defaultValue: "Hover previews of these hosts use your sign-ins, as a force press preview does, so you see the page signed in. A host matches only itself, and it must also be allowed above. Not used while previews of any domain are on.",
+            comment: "Explanation above the list of hosts whose Quick Look previews on hover send the user’s cookies. “Force press” is the trackpad gesture that opens a Quick Look preview deliberately."))
+        signInLabel.preferredMaxLayoutWidth = Self.width - 2 * Self.margin
+        // Localization unneeded
+        let (signInScrollView, signInTableView, signInAddRemove) = makeList(identifier: "Host",
+                                                                            columnTitle: String(localized: "QuickLookSettings.SignInHostColumn",
+                                                                                                defaultValue: "Host",
+                                                                                                comment: "Column header in the list of hosts whose Quick Look previews on hover use the user’s sign-ins"),
+                                                                            height: 90)
+        signInHostsTable = iTermQuickLookSignInHostsTable(tableView: signInTableView, addRemove: signInAddRemove)
+        signInHostsTable.window = window
+        clearSignInsButton = NSButton(title: String(localized: "QuickLookSettings.ClearSignIns",
+                                                    defaultValue: "Clear Quick Look Sign-Ins…",
+                                                    comment: "Button that signs out of every site in web Quick Look previews by deleting their cookies and website data"),
+                                      target: self,
+                                      action: #selector(clearSignIns(_:)))
+        clearSignInsButton.controlSize = .small
+        clearSignInsButton.font = NSFont.systemFont(ofSize: NSFont.smallSystemFontSize)
+        let signInButtonsRow = NSStackView(views: [signInAddRemove, NSView(), clearSignInsButton])
+        signInButtonsRow.orientation = .horizontal
+        signInButtonsRow.alignment = .centerY
 
         let done = NSButton(title: String(localized: "QuickLookSettings.Done",
                                           defaultValue: "Done",
@@ -283,6 +293,9 @@ final class iTermQuickLookSettingsWindowController: NSWindowController, CRUDTabl
                                         addRemove,
                                         allowAllCheckbox,
                                         allowAllNote,
+                                        signInLabel,
+                                        signInScrollView,
+                                        signInButtonsRow,
                                         doneRow])
         stack.orientation = .vertical
         stack.alignment = .leading
@@ -293,7 +306,9 @@ final class iTermQuickLookSettingsWindowController: NSWindowController, CRUDTabl
         stack.setCustomSpacing(4, after: scrollView)
         stack.setCustomSpacing(14, after: addRemove)
         stack.setCustomSpacing(4, after: allowAllCheckbox)
-        stack.setCustomSpacing(16, after: allowAllNote)
+        stack.setCustomSpacing(14, after: allowAllNote)
+        stack.setCustomSpacing(4, after: signInScrollView)
+        stack.setCustomSpacing(16, after: signInButtonsRow)
         stack.translatesAutoresizingMaskIntoConstraints = false
         content.addSubview(stack)
         NSLayoutConstraint.activate([
@@ -302,6 +317,8 @@ final class iTermQuickLookSettingsWindowController: NSWindowController, CRUDTabl
             stack.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -Self.margin),
             stack.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -Self.margin),
             scrollView.widthAnchor.constraint(equalTo: stack.widthAnchor),
+            signInScrollView.widthAnchor.constraint(equalTo: stack.widthAnchor),
+            signInButtonsRow.widthAnchor.constraint(equalTo: stack.widthAnchor),
             doneRow.widthAnchor.constraint(equalTo: stack.widthAnchor),
             content.widthAnchor.constraint(equalToConstant: Self.width),
         ])
@@ -313,6 +330,33 @@ final class iTermQuickLookSettingsWindowController: NSWindowController, CRUDTabl
                                                  schema: CRUDSchema(columns: [CRUDColumn(type: .string)],
                                                                     dataProvider: dataProvider))
         crudController?.delegate = self
+    }
+
+    // A one-column list of hosts in a scroll view, and its add and remove buttons.
+    private func makeList(identifier: String,
+                          columnTitle: String,
+                          height: CGFloat) -> (NSScrollView, CompetentTableView, NSSegmentedControl) {
+        let scrollView = NSScrollView(frame: NSRect(x: 0, y: 0, width: Self.width - 2 * Self.margin, height: height))
+        scrollView.hasVerticalScroller = true
+        scrollView.borderType = .bezelBorder
+        let tableView = CompetentTableView(frame: scrollView.bounds)
+        tableView.allowsMultipleSelection = true
+        tableView.usesAlternatingRowBackgroundColors = true
+        tableView.columnAutoresizingStyle = .firstColumnOnlyAutoresizingStyle
+        tableView.rowHeight = NSTableView.heightForTextCell(using: .systemFont(ofSize: NSFont.systemFontSize))
+        let column = NSTableColumn(identifier: NSUserInterfaceItemIdentifier(identifier))
+        column.title = columnTitle
+        column.width = scrollView.contentSize.width
+        tableView.addTableColumn(column)
+        scrollView.documentView = tableView
+        scrollView.heightAnchor.constraint(equalToConstant: height).isActive = true
+
+        let addRemove = NSSegmentedControl(images: [
+            NSImage(systemSymbolName: SFSymbol.plus.rawValue, accessibilityDescription: iTermLocalizedAdd())!,
+            NSImage(systemSymbolName: SFSymbol.minus.rawValue, accessibilityDescription: iTermLocalizedRemove())!
+        ], trackingMode: .momentary, target: nil, action: nil)
+        addRemove.widthAnchor.constraint(equalToConstant: 60).isActive = true
+        return (scrollView, tableView, addRemove)
     }
 
     // MARK: - Loading
@@ -327,11 +371,13 @@ final class iTermQuickLookSettingsWindowController: NSWindowController, CRUDTabl
         updatePluginNote()
     }
 
-    // The domain list does nothing while every domain is allowed, so it can't be edited then.
+    // The domain list and the sign-in hosts do nothing while every domain is allowed, so they can't
+    // be edited then.
     private func loadAllowAll() {
         let allowsAll = SecureUserDefaults.instance.quickLookHoverAllowsAllDomains.value
         allowAllCheckbox.state = allowsAll ? .on : .off
         crudController?.isEnabled = !allowsAll
+        signInHostsTable.isEnabled = !allowsAll
     }
 
     // The setting can change outside the sheet, for example with the defaults command.
@@ -424,6 +470,50 @@ final class iTermQuickLookSettingsWindowController: NSWindowController, CRUDTabl
             RLog("Failed to change the Quick Look allow-all-domains setting: \(error.localizedDescription)")
         }
         loadAllowAll()
+    }
+
+    // browserHasOwnStore is false before macOS 14, where the built-in browser shares the store that
+    // clearing empties.
+    static func clearSignInsExplanation(browserHasOwnStore: Bool) -> String {
+        let explanation = String(localized: "QuickLookSettings.ClearSignInsInfo",
+                                 defaultValue: "This signs you out of every site in web previews by deleting their cookies and other website data.",
+                                 comment: "Explains what clearing Quick Look sign-ins does")
+        guard browserHasOwnStore else {
+            return explanation
+        }
+        let browserNote = String(localized: "QuickLookSettings.ClearSignInsBrowserNote",
+                                 defaultValue: "Previews that use the iTerm2 browser engine share the built-in browser’s sign-ins, which this doesn’t clear.",
+                                 comment: "Second sentence of the explanation of clearing Quick Look sign-ins, shown when the built-in browser keeps its own sign-ins")
+        return explanation + " " + browserNote
+    }
+
+    // Asks first: it signs the user out of every site the previews have signed in to.
+    @objc private func clearSignIns(_ sender: Any?) {
+        guard let window else {
+            return
+        }
+        let warning = iTermWarning()
+        warning.heading = String(localized: "QuickLookSettings.ClearSignInsHeading",
+                                 defaultValue: "Clear Quick Look Sign-Ins?",
+                                 comment: "Heading of the dialog that confirms deleting the cookies and website data of web Quick Look previews")
+        if #available(macOS 14, *) {
+            warning.title = Self.clearSignInsExplanation(browserHasOwnStore: true)
+        } else {
+            warning.title = Self.clearSignInsExplanation(browserHasOwnStore: false)
+        }
+        warning.actionLabels = [String(localized: "QuickLookSettings.ClearSignInsAction",
+                                       defaultValue: "Clear",
+                                       comment: "Button that confirms deleting the cookies and website data of web Quick Look previews"),
+                                iTermLocalizedCancel()]
+        warning.cancelLabel = iTermLocalizedCancel()
+        warning.warningType = .kiTermWarningTypePersistent
+        warning.window = window
+        warning.runModalAsync { selection, _ in
+            guard selection == .kiTermWarningSelection0 else {
+                return
+            }
+            iTermQuickLookSignInDomains.clearSignIns {}
+        }
     }
 
     @objc private func done(_ sender: Any?) {
