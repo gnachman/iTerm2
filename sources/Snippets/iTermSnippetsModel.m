@@ -23,6 +23,35 @@ NSString *iTermSnippetHelpMarkdown(void) {
     return NSLocalizedStringWithDefaultValue(@"Snippets.SearchHelp", nil, [NSBundle mainBundle], @"Terms in the search query are used to prefix search snippet titles, content, and tags.\n\nYou can use the following operators to restrict what attributes of snippets a term searches:\n * `tag:` to search only tags.\n * `title:` to search only snippet titles.\n * `text:` to search only the text of a snippet.\nFor example, `tag:linux`.\n\nTo search only for snippets that do *not* match a term, use the `-` operator. For example, `-linux` or `-tag:linux`.\n\nYou can use `|` as logical OR. For example, `linux|bsd` or `tag:linux|tag:bsd`.", @"Markdown help text for the snippet search field. Keep the code operators (tag:, title:, text:, the - prefix, and | ) unchanged; translate only the surrounding prose.");
 }
 
+// Returns YES when a value read from a saved snippet is missing or is an instance of the given
+// class. A missing value is read as zero, as the empty string, or as no tags.
+static BOOL iTermSnippetValueIsMissingOrKindOfClass(id value, Class expectedClass) {
+    return value == nil || [value isKindOfClass:expectedClass];
+}
+
+// The version is read with -intValue, which both NSNumber and NSString implement, so a version
+// saved as a string is accepted.
+static BOOL iTermSnippetValueIsMissingOrIntValueReadable(id value) {
+    return iTermSnippetValueIsMissingOrKindOfClass(value, [NSNumber class]) || [value isKindOfClass:[NSString class]];
+}
+
+// Tags are searched and listed in menus as strings, so they must be an array of strings.
+static BOOL iTermSnippetValueIsMissingOrArrayOfStrings(id value) {
+    if (value == nil) {
+        return YES;
+    }
+    NSArray *array = [NSArray castFrom:value];
+    if (!array) {
+        return NO;
+    }
+    for (id element in array) {
+        if (![element isKindOfClass:[NSString class]]) {
+            return NO;
+        }
+    }
+    return YES;
+}
+
 @implementation iTermSnippet {
     NSDictionary *_dictionary;
 }
@@ -55,9 +84,35 @@ NSString *iTermSnippetHelpMarkdown(void) {
     return [self initWithDictionary:dictionary index:0];
 }
 
-- (instancetype)initWithDictionary:(NSDictionary *)dictionary index:(NSInteger)i {
-    NSString *title = dictionary[@"title"] ?: @"";
-    NSString *value = dictionary[@"value"] ?: @"";
+- (nullable instancetype)initWithDictionary:(NSDictionary *)dictionary index:(NSInteger)i {
+    // A saved snippet can come from outside the app: a settings file edited by hand, `defaults
+    // write` (which stores every number as a string), or an imported file. Sending
+    // -unsignedIntegerValue to a string, or -intValue to an array, raises an exception, and a title
+    // or value that is not a string fails later where it is used as one, so a dictionary whose
+    // values have the wrong types is rejected before any value is read.
+    id titleValue = dictionary[@"title"];
+    id valueValue = dictionary[@"value"];
+    id guidValue = dictionary[@"guid"];
+    id tagsValue = dictionary[@"tags"];
+    id versionValue = dictionary[@"version"];
+    NSString *wrongKey = nil;
+    if (!iTermSnippetValueIsMissingOrKindOfClass(titleValue, [NSString class])) {
+        wrongKey = @"title";
+    } else if (!iTermSnippetValueIsMissingOrKindOfClass(valueValue, [NSString class])) {
+        wrongKey = @"value";
+    } else if (!iTermSnippetValueIsMissingOrKindOfClass(guidValue, [NSString class])) {
+        wrongKey = @"guid";
+    } else if (!iTermSnippetValueIsMissingOrArrayOfStrings(tagsValue)) {
+        wrongKey = @"tags";
+    } else if (!iTermSnippetValueIsMissingOrIntValueReadable(versionValue)) {
+        wrongKey = @"version";
+    }
+    if (wrongKey) {
+        DLog(@"Rejecting a saved snippet because its %@ has the wrong type: %@", wrongKey, [dictionary[wrongKey] class]);
+        return nil;
+    }
+    NSString *title = titleValue ?: @"";
+    NSString *value = valueValue ?: @"";
     // The fallback GUID is a migration path for pre-3.4.5 versions which did not serialize an
     // identifier. That was a bad idea because actions need a way to refer to an item since titles
     // could be ambiguous. The key thing about it is that it's stable. You can create new actions,
@@ -66,19 +121,24 @@ NSString *iTermSnippetHelpMarkdown(void) {
     // actions will be broken since they'll continue to have GUIDs but older versions expect them to
     // have titles (and it'll probably crash. Don't downgrade).
     iTermSendTextEscaping escaping;
-    const int version = [dictionary[@"version"] intValue];
+    const int version = [versionValue intValue];
     if (version == 0) {
         escaping = iTermSendTextEscapingCompatibility;  // v0 migration path
     } else if (version == 1) {
         escaping = iTermSendTextEscapingCommon;  // v1 migration path
     } else {
         // v2+
-        escaping = [dictionary[@"escaping"] unsignedIntegerValue];  // newest format
+        id escapingValue = dictionary[@"escaping"];
+        if (!iTermSnippetValueIsMissingOrKindOfClass(escapingValue, [NSNumber class])) {
+            DLog(@"Rejecting a saved snippet because its escaping has the wrong type: %@", [escapingValue class]);
+            return nil;
+        }
+        escaping = [escapingValue unsignedIntegerValue];  // newest format
     }
     self = [self initWithTitle:title
                          value:value
-                          guid:dictionary[@"guid"] ?: [[@[ [@(i) stringValue], title, value ] hashWithSHA256] it_hexEncoded]
-                          tags:dictionary[@"tags"] ?: @[]
+                          guid:guidValue ?: [[@[ [@(i) stringValue], title, value ] hashWithSHA256] it_hexEncoded]
+                          tags:tagsValue ?: @[]
                       escaping:escaping
                        version:version];
     if (self) {
@@ -352,6 +412,8 @@ static NSString *const kSnippetsDiscardedFallbackBackupKey = @"NoSyncSnippetsDis
         if (!dict) {
             return nil;
         }
+        // A malformed snippet gives nil, which leaves it out. The position still counts every
+        // dictionary so that the guids derived for snippets saved without one do not change.
         return [[iTermSnippet alloc] initWithDictionary:dict index:i++];
     }] mutableCopy] ?: [NSMutableArray array];
 }

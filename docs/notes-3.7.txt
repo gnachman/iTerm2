@@ -610,3 +610,10 @@ Bug Fixes:
 - In copy mode, Control-D moved the cursor down
   a whole screen instead of half a screen, and
   scrolled the view up as it went. Fixed.
+- iTerm2 crashed when it read saved snippets,
+  or when importing snippets in Settings >
+  Snippets, if a snippet had text where a
+  number belongs, as happens when snippets are
+  set with “defaults write”. Such a snippet is
+  now skipped, and an import reports the file
+  as malformed.

@@ -1025,3 +1025,130 @@ class iTermToolNotesStatTokenTests: XCTestCase {
         XCTAssertEqual(iTermRemoteDataFileSync.statTokenForFile(atPath: path), iTermRemoteDataFileSync.statTokenForFile(atPath: path))
     }
 }
+
+// Covers how a saved snippet is read back from its dictionary. Saved snippets can come from outside
+// the app: a settings file edited by hand, `defaults write` (whose brace syntax stores every number
+// as a string), or a JSON file imported in Settings > Snippets. A dictionary whose values have the
+// wrong types must be rejected with nil rather than raise an Objective-C exception or produce a
+// snippet whose title or value is not a string.
+class iTermSnippetDictionaryTests: XCTestCase {
+    private var savedFallback: Any?
+
+    override func setUp() {
+        super.setUp()
+        savedFallback = iTermUserDefaults.userDefaults().object(forKey: kPreferenceKeySnippets)
+    }
+
+    override func tearDown() {
+        // The test host has its own settings suite; put the snippets setting back as it was.
+        if let savedFallback {
+            iTermUserDefaults.userDefaults().set(savedFallback, forKey: kPreferenceKeySnippets)
+        } else {
+            iTermUserDefaults.userDefaults().removeObject(forKey: kPreferenceKeySnippets)
+        }
+        super.tearDown()
+    }
+
+    // A saved snippet with the values the app itself writes.
+    private func savedSnippet(title: String, guid: String) -> [String: Any] {
+        return ["title": title,
+                "value": "echo hello",
+                "guid": guid,
+                "tags": ["shell"],
+                "version": 2,
+                "escaping": Int(iTermSendTextEscaping.vim.rawValue)]
+    }
+
+    // Calls -initWithDictionary:index:. An exception it raises is reported as a test failure, and
+    // the result is then nil.
+    private func snippet(from dictionary: [String: Any], index: Int = 0) -> iTermSnippet? {
+        var result: iTermSnippet?
+        XCTAssertNoThrow(try ObjCTry { result = iTermSnippet(dictionary: dictionary, index: index) })
+        return result
+    }
+
+    func testSnippetWhoseEscapingIsAStringAtVersionTwoIsRejected() {
+        var dictionary = savedSnippet(title: "T", guid: "G")
+        dictionary["escaping"] = "1"
+        XCTAssertNil(snippet(from: dictionary))
+    }
+
+    // A title that is not a string would be shown in menus and hashed as if it were one.
+    func testSnippetWhoseTitleIsNotAStringIsRejected() {
+        var dictionary = savedSnippet(title: "T", guid: "G")
+        dictionary["title"] = 12
+        XCTAssertNil(snippet(from: dictionary))
+    }
+
+    // A value that is not a string would be sent to the terminal as if it were one.
+    func testSnippetWhoseValueIsNotAStringIsRejected() {
+        var dictionary = savedSnippet(title: "T", guid: "G")
+        dictionary["value"] = ["echo"]
+        XCTAssertNil(snippet(from: dictionary))
+    }
+
+    // The initializer without an index requires a guid, and a guid that is not a string is
+    // rejected as well, since actions refer to snippets by comparing guids.
+    func testSnippetWhoseGuidIsNotAStringIsRejected() {
+        var dictionary = savedSnippet(title: "T", guid: "G")
+        dictionary["guid"] = 7
+        var result: iTermSnippet?
+        XCTAssertNoThrow(try ObjCTry { result = iTermSnippet(dictionary: dictionary) })
+        XCTAssertNil(result)
+    }
+
+    // Tags are searched and listed in menus as strings.
+    func testSnippetWhoseTagsAreNotAnArrayOfStringsIsRejected() {
+        var notAnArray = savedSnippet(title: "T", guid: "G")
+        notAnArray["tags"] = "shell"
+        XCTAssertNil(snippet(from: notAnArray))
+
+        var arrayWithANumber = savedSnippet(title: "T", guid: "G")
+        arrayWithANumber["tags"] = ["shell", 3]
+        XCTAssertNil(snippet(from: arrayWithANumber))
+    }
+
+    // The version has always been read with -intValue, which strings implement too, so a snippet
+    // saved with its version as a string keeps loading.
+    func testSnippetWhoseVersionIsAStringStillLoads() {
+        var dictionary = savedSnippet(title: "T", guid: "G")
+        dictionary["version"] = "2"
+        let loaded = snippet(from: dictionary)
+        XCTAssertNotNil(loaded)
+        XCTAssertEqual(loaded?.version, 2)
+        XCTAssertEqual(loaded?.escaping, .vim)
+        XCTAssertEqual(loaded?.title, "T")
+        XCTAssertEqual(loaded?.value, "echo hello")
+        XCTAssertEqual(loaded?.guid, "G")
+        XCTAssertEqual(loaded?.tags, ["shell"])
+    }
+
+    // Every key may be missing. A missing title or value reads as the empty string, missing tags
+    // as no tags, a missing version as version 0 (whose escaping is implied), and a missing guid
+    // is derived from the snippet's position, title and value.
+    func testSnippetWithNoKeysStillLoads() {
+        let loaded = snippet(from: [:], index: 3)
+        XCTAssertNotNil(loaded)
+        XCTAssertEqual(loaded?.title, "")
+        XCTAssertEqual(loaded?.value, "")
+        XCTAssertEqual(loaded?.tags, [])
+        XCTAssertEqual(loaded?.version, 0)
+        XCTAssertEqual(loaded?.escaping, .compatibility)
+        XCTAssertEqual(loaded?.guid, ((["3", "", ""] as NSArray).hashWithSHA256() as NSData).it_hexEncoded())
+    }
+
+    // The model reads the saved snippets when it is made. A saved snippet with values of the
+    // wrong type is left out and the others are loaded. Snippets kept in user defaults take
+    // precedence over the snippets file, so this does not read the user's snippets file.
+    func testModelLeavesOutASavedSnippetWithValuesOfTheWrongType() {
+        var bad = savedSnippet(title: "Bad", guid: "BadGUID")
+        bad["escaping"] = "1"
+        let good = savedSnippet(title: "Good", guid: "GoodGUID")
+        iTermUserDefaults.userDefaults().set([bad, good], forKey: kPreferenceKeySnippets)
+
+        var model: iTermSnippetsModel?
+        XCTAssertNoThrow(try ObjCTry { model = iTermSnippetsModel() })
+        XCTAssertEqual(model?.snippets.map(\.title), ["Good"])
+        XCTAssertEqual(model?.snippets.first?.dictionaryValue as NSDictionary?, good as NSDictionary)
+    }
+}
