@@ -33,7 +33,7 @@ final class iTermWebSocketFrameBuilderTests: XCTestCase {
         let maskBit: UInt8 = mask == nil ? 0x00 : 0x80
         switch encoding {
         case .sevenBit:
-            bytes.append(maskBit | UInt8(length))
+            bytes.append(maskBit | numericCast(length))
         case .sixteenBit:
             bytes.append(maskBit | 126)
             bytes.append(UInt8(truncatingIfNeeded: length >> 8))
@@ -41,7 +41,7 @@ final class iTermWebSocketFrameBuilderTests: XCTestCase {
         case .sixtyFourBit:
             bytes.append(maskBit | 127)
             for shift in stride(from: 56, through: 0, by: -8) {
-                bytes.append(UInt8(truncatingIfNeeded: length >> UInt64(shift)))
+                bytes.append(UInt8(truncatingIfNeeded: length >> shift))
             }
         }
         if let mask {
@@ -68,7 +68,7 @@ final class iTermWebSocketFrameBuilderTests: XCTestCase {
         }
         var bytes = header(fin: fin,
                            opcode: opcode,
-                           length: UInt64(payload.count),
+                           length: numericCast(payload.count),
                            encoding: encoding ?? shortest,
                            mask: mask)
         if let mask {
