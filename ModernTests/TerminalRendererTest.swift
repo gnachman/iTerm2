@@ -11,6 +11,12 @@ import XCTest
 
 class TerminalRendererTest: XCTestCase {
     func testLastRowOfPreviewWithMargins() throws {
+        let key = kPreferenceKeyTopBottomMargins
+        let saved = iTermPreferences.object(forKey: key)
+        let margin: Int32 = 2
+        iTermPreferences.setInt(margin, forKey: key)
+        defer { iTermPreferences.setObject(saved, forKey: key) }
+
         let profile = try XCTUnwrap(ProfileModel.sharedInstance()?.defaultProfile())
         let guid = try XCTUnwrap(profile[KEY_GUID] as? String)
         let (session, _) = try TerminalRenderer.makeSession(rows: 3,
@@ -33,7 +39,8 @@ class TerminalRendererTest: XCTestCase {
                 // Only the final row contains text. Its center must contain glyphs
                 // whether the requested range begins at the top or farther down.
                 let bitmap = try XCTUnwrap(image.representations.first as? NSBitmapImageRep)
-                let padding = (image.size.height - CGFloat(lines.length) * view.lineHeight) / 2
+                let padding = margins ? CGFloat(margin) : 0
+                XCTAssertEqual(image.size.height, CGFloat(lines.length) * view.lineHeight + 2 * padding)
                 let scale = CGFloat(bitmap.pixelsHigh) / image.size.height
                 let y = bitmap.pixelsHigh - Int((padding + view.lineHeight / 2) * scale)
                 let background = bitmap.colorAt(x: 0, y: y)
