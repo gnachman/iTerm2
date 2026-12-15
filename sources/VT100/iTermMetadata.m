@@ -7,7 +7,7 @@
 
 #import "iTermMetadata.h"
 #import "iTermExternalAttributeIndex.h"
-#import "iTermTLVCodec.h"
+#import "iTerm2SharedARC-Swift.h"
 
 // Data saved before imageFound existed doesn't say whether a line has image cells. Treat it
 // as maybe: the first time such a line is checked on screen, its cells are scanned and the

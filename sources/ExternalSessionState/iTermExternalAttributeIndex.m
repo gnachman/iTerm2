@@ -8,7 +8,7 @@
 #import "iTermExternalAttributeIndex.h"
 
 #import <os/lock.h>
-#import "iTermTLVCodec.h"
+#import "iTerm2SharedARC-Swift.h"
 #import "iTermURLStore.h"
 #import "NSArray+iTerm.h"
 #import "NSDictionary+iTerm.h"
