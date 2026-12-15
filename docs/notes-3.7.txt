@@ -594,3 +594,10 @@ Bug Fixes:
   of the screen no longer shrinks to leave room
   for the Dock after you open and close a tab.
   Issue 13253.
+- A window attached to an edge of the screen at
+  a percentage of its width or height keeps
+  that size after you change the font size. A
+  Left or Right of Screen window no longer
+  moves down after you close a tab, and a Right
+  of Screen window reaches the edge of the
+  screen.

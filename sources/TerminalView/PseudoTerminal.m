@@ -1411,7 +1411,18 @@ ITERM_WEAKLY_REFERENCEABLE
                         forKey:kPreferenceKeyDefaultToolbeltWidth];
 }
 
+// Whether showing or hiding the toolbelt may change the window's width. Not when the width is a
+// percentage of the screen: the next fit to the tabs would restore it anyway, and hiding the
+// toolbelt would then shrink the window below it. The toolbelt takes its space from the tabs.
+- (BOOL)toolbeltMayResizeWindow {
+    return ![iTermFrameCanonicalizer sizesFromPercentage:self.windowType percentage:_percentage vertical:NO];
+}
+
 - (BOOL)showToolbeltNotFullScreen {
+    if (!self.toolbeltMayResizeWindow) {
+        hidingToolbeltShouldResizeWindow_ = NO;
+        return NO;
+    }
     BOOL didResizeWindow = NO;
     // Tweak the window's frame to avoid shrinking content, if possible.
     NSRect windowFrame = self.window.frame;
@@ -1456,7 +1467,9 @@ ITERM_WEAKLY_REFERENCEABLE
 
         [self refreshTools];
     } else {
-        if (![self anyFullScreen] && hidingToolbeltShouldResizeWindow_) {
+        // The flag may predate a change to a percentage width, as when the window style changed
+        // or an arrangement saved by an older version was restored.
+        if (![self anyFullScreen] && hidingToolbeltShouldResizeWindow_ && self.toolbeltMayResizeWindow) {
             NSRect windowFrame = self.window.frame;
             windowFrame.size.width -= _contentView.toolbeltWidth;
             didResizeWindow = YES;
@@ -1624,7 +1637,9 @@ ITERM_WEAKLY_REFERENCEABLE
     //   - the screen's right edge: never push the window past it. The tab
     //     content area absorbs the shortfall. Mirrors
     //     -showToolbeltNotFullScreen, which shrinks the toolbelt rather
-    //     than growing the window past the screen.
+    //     than growing the window past the screen. A width that is a
+    //     percentage of the screen comes back unchanged from the fit, so
+    //     the content absorbs the whole change.
     //   - prior growth: only undo shrinkage up to what we previously grew,
     //     so a window pinned to the edge before any panel was shown stays
     //     pinned when panels toggle off.
@@ -6460,17 +6475,15 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
                      preserveSize:(BOOL)preserveSize {
     return [self canonicalFrameForScreen:screen
                              windowFrame:frame
-                            preserveSize:preserveSize
-                              percentage:_percentage
-                              windowType:self.windowType];
+                                  sizing:preserveSize ? iTermFrameCanonicalizerSizingPreserve : iTermFrameCanonicalizerSizingReset];
 }
 
 - (NSRect)canonicalFrameForScreen:(NSScreen *)screen
                       windowFrame:(NSRect)frame
-                     preserveSize:(BOOL)preserveSize
-                       percentage:(iTermPercentage)percentage
-                       windowType:(iTermWindowType)windowType {
+                           sizing:(iTermFrameCanonicalizerSizing)sizing {
     PTYSession* session = [self currentSession];
+    const iTermPercentage percentage = _percentage;
+    const iTermWindowType windowType = self.windowType;
     NSRect screenVisibleFrame = [self visibleFrameForScreen:screen];
     RLog(@"screenVisibleFrame is %@", NSStringFromRect(screenVisibleFrame));
     NSRect screenVisibleFrameIgnoringHiddenDock = [self screenFrameForEdgeSpanningWindows:screen];
@@ -6496,7 +6509,7 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
     }
 
     iTermFrameCanonicalizer *canonicalizer =
-    [[[iTermFrameCanonicalizer alloc] initPreservingSize:preserveSize
+    [[[iTermFrameCanonicalizer alloc] initWithSizing:sizing
                                              windowType:windowType
                                      screenVisibleFrame:screenVisibleFrame
                    screenVisibleFrameIgnoringHiddenDock:screenVisibleFrameIgnoringHiddenDock
@@ -7019,6 +7032,13 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
         if (proposedFrameSize.width == self.window.frame.size.width) {
             snapWidth = NO;
         }
+    }
+    const iTermWindowType windowType = self.windowType;
+    if ([iTermFrameCanonicalizer exemptsFromSnapping:windowType percentage:_percentage liveResize:liveResize_ vertical:NO]) {
+        snapWidth = NO;
+    }
+    if ([iTermFrameCanonicalizer exemptsFromSnapping:windowType percentage:_percentage liveResize:liveResize_ vertical:YES]) {
+        snapHeight = NO;
     }
 
     // There's an advanced preference to turn off snapping globally.
@@ -15133,7 +15153,14 @@ typedef struct {
 
     // Update the frame for the window style, but don't mess with the size we've computed except
     // as needed (e.g., for edge-spanning x-of-screen windows).
-    result.frame = [self canonicalFrameForScreen:self.screen windowFrame:result.frame preserveSize:YES];
+    result.frame = [self canonicalFrameForScreen:self.screen
+                                     windowFrame:result.frame
+                                          sizing:iTermFrameCanonicalizerSizingFitContent];
+    if (result.frame.size.width <= 0 || result.frame.size.height <= 0) {
+        // A percentage of a screen with no size, as can happen briefly around sleep.
+        RLog(@"* canonical frame %@ is empty; aborting fitWindowToTabSize", NSStringFromRect(result.frame));
+        return result;
+    }
     result.ok = YES;
     return result;
 }
