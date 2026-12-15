@@ -23,7 +23,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void)evaluateSynchronously:(BOOL)synchronously
            sideEffectsAllowed:(BOOL)sideEffectsAllowed
-                   withScope:(iTermVariableScope *)scope
+                   withScope:(nullable iTermVariableScope *)scope
                    completion:(void (^)(NSString * _Nullable result, NSError * _Nullable error, NSSet<NSString *> * _Nullable missing))completion;
 
 @end
