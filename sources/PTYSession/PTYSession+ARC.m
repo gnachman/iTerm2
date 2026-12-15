@@ -36,6 +36,8 @@ extern NSString *const SESSION_ARRANGEMENT_SERVER_DICT;
 @interface iTermPartialAttachment: NSObject<iTermPartialAttachment>
 @end
 
+NSNotificationName const iTermSessionDidReattachToServerNotification = @"iTermSessionDidReattachToServerNotification";
+
 @implementation iTermPartialAttachment
 @synthesize partialResult;
 @synthesize jobManager;
@@ -97,6 +99,10 @@ extern NSString *const SESSION_ARRANGEMENT_SERVER_DICT;
         attachment.partialResult = partialResult;
         attachment.queue = jobManagerQueue;
         completion(@{ restorationIdentifier: attachment });
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [[NSNotificationCenter defaultCenter] postNotificationName:iTermSessionDidReattachToServerNotification
+                                                                object:nil];
+        });
     }];
 }
 

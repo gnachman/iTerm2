@@ -94,6 +94,10 @@ Bug Fixes:
   interpolated string, such as a badge or title,
   passed the result of a script function that
   failed. Fixed.
+- When restoring a window with many tabs after
+  iTerm2 restarted, some tabs could open new
+  shells while their original sessions appeared
+  in a separate window. Fixed.
 - Web pages in a browser session could learn
   the secret that iTerm2’s notification and
   location scripts use to talk to iTerm2, and

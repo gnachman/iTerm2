@@ -50,6 +50,9 @@ extern NSString *const PTYSessionsMayHaveBecomeFindableSessionsKey;
 // Posted when a session's exited state changes (its process died, or Restart Session started a new one).
 extern NSString *const PTYSessionExitedDidChangeNotification;
 extern NSString *const iTermSessionWillTerminateNotification;
+// Posted on the main thread each time the server answers a restored session’s request to
+// reattach, whether or not it succeeded.
+extern NSNotificationName const iTermSessionDidReattachToServerNotification;
 // userInfo key of iTermSessionWillTerminateNotification: NSNumber BOOL, whether
 // the session was a tmux client. -terminate clears tmuxMode before posting.
 extern NSString *const iTermSessionWillTerminateWasTmuxClientKey;
