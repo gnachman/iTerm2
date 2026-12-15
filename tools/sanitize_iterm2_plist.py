@@ -112,6 +112,7 @@ TOP-LEVEL keys
   OnePasswordAccount, LastpassGroups ..... password-manager identifiers
   FakeFullyQualifiedDomainName, FakeBootSessionUUID, AlternateSSHIntegrationScript, SshSchemePath,
                                            QuickLookHoverDomainAllowlist (user-chosen domains)
+                                           QuickLookHoverSignInDomains (user-chosen hosts)
   PasteSpecialRegex, PasteSpecialSubstitution
   SessionEndMessageText, SessionRestartedMessageText,
     SessionFinishedMessageText, TmuxTitlePrefix, NoSyncVariablesToReport,
@@ -223,6 +224,7 @@ CONTENT_KEYS = {
     "AlternateSSHIntegrationScript": REDACT_V,
     "SshSchemePath": REDACT_V,
     "QuickLookHoverDomainAllowlist": REDACT_V,
+    "QuickLookHoverSignInDomains": REDACT_V,
     # text sent to the terminal / key-binding & action parameters
     "Text": REDACT_V,
     "Label": REDACT_V,            # key-binding / touch-bar button label (user text)
