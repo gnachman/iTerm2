@@ -58,13 +58,14 @@ static NSString *const iTermStatusBarActionKey = @"action";
     return self.configuration[iTermStatusBarComponentConfigurationKeyKnobValues][iTermStatusBarActionKey];
 }
 
-- (iTermAction *)action {
+// Returns nil when the configured action is malformed.
+- (nullable iTermAction *)action {
     return [[iTermAction alloc] initWithDictionary:self.actionDictionary];
 }
 
 - (void)updateTitleInButton {
     if (_swiftyString) {
-        _swiftyString.swiftyString = self.action.title;
+        _swiftyString.swiftyString = self.action.title ?: @"";
         return;
     }
     __weak __typeof(self) weakSelf = self;
@@ -98,11 +99,8 @@ static NSString *const iTermStatusBarActionKey = @"action";
 - (id)statusBarComponentExemplarWithBackgroundColor:(NSColor *)backgroundColor
                                           textColor:(NSColor *)textColor {
     NSDictionary *dict = self.actionDictionary;
-    if (dict.count) {
-        return self.action.title;
-    } else {
-        return NSLocalizedStringWithDefaultValue(@"StatusBarAction.CustomAction", nil, [NSBundle mainBundle], @"Custom Action", @"Name of the custom action status bar component");
-    }
+    NSString *title = dict.count ? self.action.title : nil;
+    return title ?: NSLocalizedStringWithDefaultValue(@"StatusBarAction.CustomAction", nil, [NSBundle mainBundle], @"Custom Action", @"Name of the custom action status bar component");
 }
 
 - (void)setDelegate:(id<iTermStatusBarComponentDelegate> _Nullable)delegate {
@@ -127,8 +125,12 @@ static NSString *const iTermStatusBarActionKey = @"action";
 }
 
 - (void)statusBarComponentDidClickWithView:(NSView *)view {
-    if (self.actionDictionary) {
-        [self.delegate statusBarComponentPerformAction:self.action];
+    if (!self.actionDictionary) {
+        return;
+    }
+    iTermAction *action = self.action;
+    if (action) {
+        [self.delegate statusBarComponentPerformAction:action];
     }
 }
 
