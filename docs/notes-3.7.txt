@@ -585,3 +585,8 @@ Bug Fixes:
   fold’s lines, if you closed the session and
   iTerm2 saved its window state before you
   undid the close. Fixed.
+- With the Light theme on macOS 27, the titles
+  of tabs other than the selected one were a
+  pale gray that was hard to read in the active
+  window, and lighter than in inactive windows.
+  They now match Terminal. Issue 13291.
