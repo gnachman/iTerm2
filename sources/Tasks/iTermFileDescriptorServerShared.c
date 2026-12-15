@@ -403,15 +403,21 @@ int iTermFileDescriptorServerSocketBindListen(const char *path) {
     unlink(local.sun_path);
     socklen_t len = SizeTToSockLenT(strlen(local.sun_path)) + SizeTToSockLenT(sizeof(local.sun_family)) + 1;
     if (bind(socketFd, (struct sockaddr *)&local, len) == -1) {
+        const int savedErrno = errno;
         FDLog(LOG_NOTICE, "bind() failed: %s", strerror(errno));
+        close(socketFd);
         umask(oldMask);
+        errno = savedErrno;
         return -1;
     }
     FDLog(LOG_DEBUG, "bind() created %s", local.sun_path);
 
     if (listen(socketFd, kMaxConnections) == -1) {
+        const int savedErrno = errno;
         FDLog(LOG_DEBUG, "listen() failed: %s", strerror(errno));
+        close(socketFd);
         umask(oldMask);
+        errno = savedErrno;
         return -1;
     }
     umask(oldMask);

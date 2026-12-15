@@ -99,30 +99,47 @@ iTermFileDescriptorMultiClientAttachStatus iTermConnectToUnixDomainSocket(NSStri
     return iTermFileDescriptorMultiClientAttachStatusSuccess;
 }
 
+static void CloseSocketDescriptors(iTermUnixDomainSocketConnectResult result) {
+    // readFD is another name for connectedFD.
+    if (result.connectedFD >= 0) {
+        close(result.connectedFD);
+    }
+    if (result.acceptedFD >= 0) {
+        close(result.acceptedFD);
+    }
+    if (result.listenFD >= 0) {
+        close(result.listenFD);
+    }
+    if (result.lockFD >= 0) {
+        close(result.lockFD);
+    }
+}
+
 iTermUnixDomainSocketConnectResult iTermCreateConnectedUnixDomainSocket(NSString *pathString,
                                                                         int closeAfterAccept) {
     const char *path = pathString.UTF8String;
     NSString *lockPath = [[NSString stringWithUTF8String:path] stringByAppendingString:@".lock"];
-    iTermUnixDomainSocketConnectResult result = {
+    const iTermUnixDomainSocketConnectResult failure = {
         .ok = NO,
-        .lockFD = iTermAcquireAdvisoryLock(lockPath.UTF8String)
+        .listenFD = -1,
+        .acceptedFD = -1,
+        .connectedFD = -1,
+        .readFD = -1,
+        .lockFD = -1
     };
-
+    iTermUnixDomainSocketConnectResult result = failure;
+    result.lockFD = iTermAcquireAdvisoryLock(lockPath.UTF8String);
     if (result.lockFD < 0) {
         RLog(@"Failed to acquire lock.");
-        return (iTermUnixDomainSocketConnectResult) {
-            .ok = NO,
-            .listenFD = -1,
-            .acceptedFD = -1,
-            .connectedFD = -1,
-            .readFD = -1,
-            .lockFD = -1
-        };
+        return failure;
     }
 
     // Per https://stackoverflow.com/questions/17769964/linux-sockets-non-blocking-connect
     // To do an async connect you have to first listen, then connect, then accept.
     result.listenFD = iTermFileDescriptorServerSocketBindListen(path);
+    if (result.listenFD < 0) {
+        goto fail;
+    }
 
     RLog(@"Connect asynchronously to UDS at %@", RLogRedact(pathString, @"[path]"));
     const iTermFileDescriptorMultiClientAttachStatus connectStatus =
@@ -138,35 +155,17 @@ iTermUnixDomainSocketConnectResult iTermCreateConnectedUnixDomainSocket(NSString
             break;
         case iTermFileDescriptorMultiClientAttachStatusConnectFailed:
         case iTermFileDescriptorMultiClientAttachStatusFatalError:
-            // It's pretty weird if this fails.
-            close(result.listenFD);
-            close(result.lockFD);
-            return (iTermUnixDomainSocketConnectResult) {
-                .ok = NO,
-                .listenFD = -1,
-                .acceptedFD = -1,
-                .connectedFD = -1,
-                .readFD = -1,
-                .lockFD = -1
-            };
+            goto fail;
     }
     iTermFileDescriptorServerLog("Now calling accept");
-    if (closeAfterAccept) {
-        result.acceptedFD = iTermFileDescriptorServerAcceptAndClose(result.listenFD);
-    } else {
-        result.acceptedFD = iTermFileDescriptorServerAccept(result.listenFD);
-    }
-
+    result.acceptedFD = iTermFileDescriptorServerAccept(result.listenFD);
     if (result.acceptedFD < 0) {
         iTermFileDescriptorServerLog("Accept failed with %s", strerror(errno));
+        goto fail;
+    }
+    if (closeAfterAccept) {
         close(result.listenFD);
-        return (iTermUnixDomainSocketConnectResult) {
-            .ok = NO,
-            .listenFD = -1,
-            .acceptedFD = -1,
-            .connectedFD = -1,
-            .readFD = -1
-        };
+        result.listenFD = -1;
     }
 
     // This is here because it might be useful in theory, but I cannot test it. According to the
@@ -185,21 +184,16 @@ iTermUnixDomainSocketConnectResult iTermCreateConnectedUnixDomainSocket(NSString
     const int rc = getsockopt(result.connectedFD, SOL_SOCKET, SO_ERROR, &option_value, &option_len);
     if (rc < 0 || option_value) {
         iTermFileDescriptorServerLog("getsockopt failed with %s", strerror(errno));
-        close(result.listenFD);
-        close(result.connectedFD);
-        close(result.acceptedFD);
-        return (iTermUnixDomainSocketConnectResult) {
-            .ok = NO,
-            .listenFD = -1,
-            .acceptedFD = -1,
-            .connectedFD = -1,
-            .readFD = -1
-        };
+        goto fail;
     }
 
     result.ok = YES;
     result.readFD = result.connectedFD;
     return result;
+
+fail:
+    CloseSocketDescriptors(result);
+    return failure;
 }
 
 - (iTermUnixDomainSocketConnectResult)createAttachedSocketAtPath:(NSString *)path {
@@ -214,10 +208,12 @@ iTermUnixDomainSocketConnectResult iTermCreateConnectedUnixDomainSocket(NSString
                                writeFD:(int *)writeFDOut {
     assert([iTermAdvancedSettingsModel runJobsInServers]);
 
-    iTermForkState forkState = {
+    *readFDOut = -1;
+    *writeFDOut = -1;
+    const iTermForkState failure = {
         .pid = -1,
-        .connectionFd = 0,
-        .deadMansPipe = { 0, 0 },
+        .connectionFd = -1,
+        .deadMansPipe = { -1, -1 },
         .numFileDescriptorsToPreserve = numberOfFileDescriptorsToPreserve,
         .writeFd = -1
     };
@@ -225,21 +221,22 @@ iTermUnixDomainSocketConnectResult iTermCreateConnectedUnixDomainSocket(NSString
     int pipeFds[2];
     if (pipe(pipeFds) == -1) {
         RLog(@"Failed to create file descriptors in pipe(): %s", strerror(errno));
-        return forkState;
+        return failure;
     }
 
     // Get ready to run the server in a thread.
     const iTermUnixDomainSocketConnectResult connectResult = [self createAttachedSocketAtPath:path];
-    *readFDOut = connectResult.readFD;
-
     if (!connectResult.ok) {
-        return forkState;
+        goto fail;
     }
 
+    iTermForkState forkState = failure;
+    if (pipe(forkState.deadMansPipe) == -1) {
+        RLog(@"Failed to create dead man's pipe: %s", strerror(errno));
+        goto fail;
+    }
     forkState.connectionFd = connectResult.connectedFD;
     forkState.writeFd = pipeFds[1];
-
-    pipe(forkState.deadMansPipe);
 
     NSArray<NSString *> *argv = @[ executable, path ];
     char **cargv = Make2DArray(argv);
@@ -269,15 +266,11 @@ iTermUnixDomainSocketConnectResult iTermCreateConnectedUnixDomainSocket(NSString
         case -1:
             // error
             iTermFileDescriptorServerLog("Fork failed: %s", strerror(errno));
-            close(connectResult.listenFD);
-            close(connectResult.acceptedFD);
-            close(connectResult.lockFD);
+            close(forkState.deadMansPipe[0]);
             close(forkState.deadMansPipe[1]);
             Free2DArray(cargv, argv.count);
-            close(pipeFds[0]);
-            *writeFDOut = pipeFds[1];
-            Free2DArray((char **)cenv, 0);
-            return forkState;
+            Free2DArray(cenv, env.count);
+            goto fail;
 
         case 0: {
             // child
@@ -311,10 +304,17 @@ iTermUnixDomainSocketConnectResult iTermCreateConnectedUnixDomainSocket(NSString
             close(forkState.deadMansPipe[1]);
             Free2DArray(cargv, argv.count);
             close(pipeFds[0]);
+            *readFDOut = connectResult.readFD;
             *writeFDOut = pipeFds[1];
             Free2DArray((char **)cenv, 0);
             return forkState;
     }
+
+fail:
+    CloseSocketDescriptors(connectResult);
+    close(pipeFds[0]);
+    close(pipeFds[1]);
+    return failure;
 }
 
 @end

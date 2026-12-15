@@ -20,6 +20,7 @@
 #import <unistd.h>
 
 #import "MultiServerTestHarness.h"
+#import "iTermFileDescriptorMultiClient+MRR.h"
 #import "iTermFileDescriptorServerShared.h"
 
 // Whether it has terminated and is waiting for its parent to wait on it.
@@ -297,6 +298,62 @@ static int SelectInChild(const int *fds, int count, int *results, int wantErrors
     XCTAssertFalse(connection.children.firstObject.terminated);
     XCTAssertTrue([connection.children.firstObject echoes]);
     XCTAssertEqual([MultiServerTestServer numberOfFileDescriptorsInProcess:_server.pid], count);
+}
+
+// Count in the test process. A new server hasn't been started yet, so checking its descriptors
+// would miss these leaks. Allow for unrelated activity in the test host, but not one leak per try.
+- (void)testFailedBindReleasesTheSocket {
+    NSString *path = [_directory stringByAppendingPathComponent:@"d/s"];
+    const int before = [MultiServerTestServer numberOfFileDescriptorsInProcess:getpid()];
+    XCTAssertGreaterThan(before, 0);
+    for (int i = 0; i < 16; i++) {
+        XCTAssertEqual(iTermFileDescriptorServerSocketBindListen(path.fileSystemRepresentation), -1);
+    }
+    const int after = [MultiServerTestServer numberOfFileDescriptorsInProcess:getpid()];
+    XCTAssertGreaterThan(after, 0);
+    XCTAssertLessThan(after, before + 8);
+}
+
+- (void)testFailedBindReleasesTheLock {
+    // The parent directory exists, so the lock succeeds. A directory in the socket's place
+    // then prevents the bind.
+    NSString *path = [_directory stringByAppendingPathComponent:@"s"];
+    XCTAssertTrue([[NSFileManager defaultManager] createDirectoryAtPath:path
+                                           withIntermediateDirectories:NO
+                                                            attributes:nil
+                                                                 error:nil]);
+    const iTermUnixDomainSocketConnectResult result = iTermCreateConnectedUnixDomainSocket(path, NO);
+    XCTAssertFalse(result.ok);
+    XCTAssertEqual(result.listenFD, -1);
+    XCTAssertEqual(result.connectedFD, -1);
+    XCTAssertEqual(result.acceptedFD, -1);
+    XCTAssertEqual(result.readFD, -1);
+    XCTAssertEqual(result.lockFD, -1);
+
+    NSString *lockPath = [path stringByAppendingString:@".lock"];
+    const int lock = [self closeAtTearDown:iTermAcquireAdvisoryLock(lockPath.fileSystemRepresentation)];
+    XCTAssertGreaterThanOrEqual(lock, 0);
+}
+
+- (void)testRetryAfterAnotherOwnerReleasesTheSocketLock {
+    NSString *path = [_directory stringByAppendingPathComponent:@"s"];
+    NSString *lockPath = [path stringByAppendingString:@".lock"];
+    const int lock = [self closeAtTearDown:iTermAcquireAdvisoryLock(lockPath.fileSystemRepresentation)];
+    XCTAssertGreaterThanOrEqual(lock, 0);
+    XCTAssertFalse(iTermCreateConnectedUnixDomainSocket(path, NO).ok);
+    [self closeNow:lock];
+
+    const iTermUnixDomainSocketConnectResult result = iTermCreateConnectedUnixDomainSocket(path, YES);
+    XCTAssertTrue(result.ok);
+    [self closeAtTearDown:result.lockFD];
+    [self closeAtTearDown:result.connectedFD];
+    [self closeAtTearDown:result.acceptedFD];
+    XCTAssertEqual(result.listenFD, -1);
+    XCTAssertEqual(result.readFD, result.connectedFD);
+    XCTAssertEqual(write(result.acceptedFD, "x", 1), 1);
+    char byte = 0;
+    XCTAssertEqual(recv(result.readFD, &byte, 1, MSG_DONTWAIT), 1);
+    XCTAssertEqual(byte, 'x');
 }
 
 // A connection waits to be accepted even after its client hangs up. While the queue is full, connect() fails,
