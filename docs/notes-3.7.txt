@@ -607,3 +607,6 @@ Bug Fixes:
   happens when actions are set with “defaults
   write”. Such an action is now skipped, and an
   import reports the file as malformed.
+- In copy mode, Control-D moved the cursor down
+  a whole screen instead of half a screen, and
+  scrolled the view up as it went. Fixed.

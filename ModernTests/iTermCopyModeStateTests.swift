@@ -24,20 +24,40 @@ final class iTermCopyModeStateTests: XCTestCase {
 
     override func setUp() {
         super.setUp()
+        makeFixture(linesDroppedFromScrollback: 0)
+    }
+
+    // Builds the screen, text view and scroll view, with line 4 as the first
+    // visible line. When `dropped` is positive, that many extra lines are
+    // written before the usual eight and the scrollback holds only four lines,
+    // so the extra lines fall off the top of scrollback. The eight usual lines
+    // then keep their usual line numbers while totalScrollbackOverflow is
+    // `dropped`.
+    private func makeFixture(linesDroppedFromScrollback dropped: Int) {
         session = FakeSession()
+        if dropped > 0 {
+            session.configuration.maxScrollbackLines = numericCast(Self.lines.count) - Self.height
+            session.configuration.isDirty = true
+        }
         screen = VT100Screen()
         session.screen = screen
         screen.delegate = session
+        let droppedLines = (0..<dropped).map { "gone \($0)" }
         screen.performBlock(joinedThreads: { _, m, _ in
             m.terminalEnabled = true
             m.terminal?.termType = "xterm"
             self.screen.destructivelySetScreenWidth(Self.width, height: Self.height, mutableState: m)
-            for (i, line) in Self.lines.enumerated() {
+            for (i, line) in (droppedLines + Self.lines).enumerated() {
                 if i > 0 {
                     m.appendCarriageReturnLineFeed()
                 }
                 m.appendString(atCursor: line)
             }
+            // The screen counts the lines dropped since the text view last
+            // refreshed, and the text view's visible range subtracts that count
+            // until a refresh clears it. The app clears it after every refresh,
+            // so the fixture clears it too.
+            m.resetScrollbackOverflow()
         })
         textView = PTYTextView(frame: NSRect(x: 0, y: 0, width: 100, height: 100))
         textView.dataSource = screen
@@ -345,10 +365,28 @@ final class iTermCopyModeStateTests: XCTestCase {
         check({ $0.pageUpHalfScreen() }, from: (0, 0), returns: false, to: (0, 0))
     }
 
-    // Moving down half a screen moves as far as a whole screen (four lines here).
+    // Moving down half a screen moves two lines on this four-line screen.
     func testPageDownHalfScreen() {
-        check({ $0.pageDownHalfScreen() }, from: (0, 0), returns: true, to: (0, 4))
+        check({ $0.pageDownHalfScreen() }, from: (0, 0), returns: true, to: (0, 2))
         check({ $0.pageDownHalfScreen() }, from: (4, 7), returns: false, to: (4, 7))
+    }
+
+    // With lines 2 to 5 visible and the cursor on line 2, moving down half a
+    // screen takes the cursor to line 4 and scrolls the view down one line, so
+    // that line 3 becomes the first visible line. Scrolling the view up as the
+    // cursor moves would leave an earlier line first.
+    func testPageDownHalfScreenScrollsTheViewDown() {
+        check({ $0.pageDownHalfScreen() }, from: (0, 2), top: 2, returns: true, to: (0, 4), visibleTop: 3)
+    }
+
+    // Two lines have fallen off the top of scrollback, so absolute line numbers
+    // differ from the line numbers the cursor uses. Moving down half a screen
+    // still moves the cursor two lines and scrolls the view down one line.
+    func testPageDownHalfScreenAfterLinesLeftScrollback() {
+        makeFixture(linesDroppedFromScrollback: 2)
+        XCTAssertEqual(screen.totalScrollbackOverflow(), 2)
+        XCTAssertEqual(screen.numberOfLines(), numericCast(Self.lines.count))
+        check({ $0.pageDownHalfScreen() }, from: (0, 2), top: 2, returns: true, to: (0, 4), visibleTop: 3)
     }
 
     // MARK: - Scrolling

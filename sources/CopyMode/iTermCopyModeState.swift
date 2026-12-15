@@ -126,12 +126,10 @@ class iTermCopyModeState: NSObject, iTermCopyModeStateProtocol {
         return moved
     }
 
-    // This moves as many lines as pageDown and scrolls the view up as it goes, unlike
-    // pageUpHalfScreen, which moves half as far.
     @objc func pageDownHalfScreen() -> Bool {
         var moved = false
-        for _ in 0..<max(0, screenHeight) {
-            _ = scroll(.up)
+        for _ in 0..<max(0, screenHeight / 2) {
+            _ = scroll(.down)
             if moveDown() {
                 moved = true
             }
