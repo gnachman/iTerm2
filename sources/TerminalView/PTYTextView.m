@@ -212,6 +212,12 @@ const CGFloat PTYTextViewMarginClickGraceWidth = 2.0;
     iTermTerminalFoldBlockButton *_hoverBlockFoldButton;
     NSMutableArray<iTermTerminalButton *> *_buttons;
 
+    // While drawing, -terminalButtons is called several times per frame and every call
+    // walks the mark tree. Nothing it reads can change during a draw, so the first call
+    // inside -performBlockWithFlickerFixerGrid: fills this and later calls reuse it.
+    NSInteger _terminalButtonsCacheDepth;
+    NSArray<iTermTerminalButton *> *_cachedTerminalButtons;
+
     NSRect _previousCursorFrame;
     BOOL _ignoreMomentumScroll;
     BOOL _haveTooltips;
@@ -438,6 +444,7 @@ const CGFloat PTYTextViewMarginClickGraceWidth = 2.0;
     [_hoverBlockCopyButton release];
     [_hoverBlockFoldButton release];
     [_buttons release];
+    [_cachedTerminalButtons release];
     [_selectCommandTimer invalidate];
     [_selectCommandTimer release];
     [_marginColorWidthBuffer release];
@@ -1956,7 +1963,13 @@ static NSString *iTermStringForEventPhase(NSEventPhase eventPhase) {
             DLog(@"PTYTextView.performBlockWithFlickerFixerGrid: (no saved grid) cusrorVisible=%@", _cursorVisible ? @"true": @"false");
         }
 
+        _terminalButtonsCacheDepth += 1;
         block();
+        _terminalButtonsCacheDepth -= 1;
+        if (_terminalButtonsCacheDepth == 0) {
+            [_cachedTerminalButtons release];
+            _cachedTerminalButtons = nil;
+        }
     }];
     if (originalState) {
         [self loadSyncUpdateState:originalState];
@@ -6890,6 +6903,16 @@ extendResultsAcrossSoftBoundaries:(BOOL)extendResultsAcrossSoftBoundaries {
 
 // Does not include hover buttons.
 - (NSArray<iTermTerminalButton *> *)terminalButtons {
+    if (_terminalButtonsCacheDepth == 0) {
+        return [self computeTerminalButtons];
+    }
+    if (!_cachedTerminalButtons) {
+        _cachedTerminalButtons = [[self computeTerminalButtons] retain];
+    }
+    return _cachedTerminalButtons;
+}
+
+- (NSArray<iTermTerminalButton *> *)computeTerminalButtons {
     NSMutableArray<iTermTerminalButton *> *updated = [NSMutableArray array];
     if (_hoverBlockFoldButton) {
         [updated addObject:_hoverBlockFoldButton];
@@ -7008,7 +7031,7 @@ extendResultsAcrossSoftBoundaries:(BOOL)extendResultsAcrossSoftBoundaries {
             existing.shouldFloat = shouldFloat;
             [updated addObject:existing];
         } else {
-            iTermTerminalMarkButton *button = [[buttonClass alloc] initWithMark:mark dx:(x - width)];
+            iTermTerminalMarkButton *button = [[[buttonClass alloc] initWithMark:mark dx:(x - width)] autorelease];
             button.shouldFloat = shouldFloat;
             __weak __typeof(mark) weakMark = mark;
             button.action = ^(NSPoint locationInWindow) {
