@@ -64,8 +64,11 @@ extern NSString *const iTermEncoderGraphRecordGenerationKeySuffix;
               identifier:(NSString *)identifier
                    rowid:(NSNumber *_Nullable)rowid;
 
-// Factory method with support for lazy loading of large data
-+ (instancetype)withPODs:(NSDictionary<NSString *, id> * _Nullable)pod
+// Factory method with support for lazy loading of large data. The pod is typed id, although it
+// is normally a dictionary, so that a Swift caller can pass the object an unarchiver returned
+// as it is. Swift would otherwise convert it to a Swift dictionary, which changes the order of
+// its keys.
++ (instancetype)withPODs:(id _Nullable)pod
                   graphs:(NSArray<iTermEncoderGraphRecord *> * _Nullable)graphRecords
               generation:(NSInteger)generation
                      key:(NSString *)key

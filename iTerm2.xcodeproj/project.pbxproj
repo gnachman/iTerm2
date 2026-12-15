@@ -2339,8 +2339,7 @@
 		A653F68824CF4EC70062377E /* FMDatabasePool.h in Headers */ = {isa = PBXBuildFile; fileRef = A653F67D24CF4EC70062377E /* FMDatabasePool.h */; };
 		A653F68B24CF4FE60062377E /* iTermGraphDatabase.h in Headers */ = {isa = PBXBuildFile; fileRef = A653F68924CF4FE60062377E /* iTermGraphDatabase.h */; };
 		A653F68D24CF4FE60062377E /* iTermGraphDatabase.m in Sources */ = {isa = PBXBuildFile; fileRef = A653F68A24CF4FE60062377E /* iTermGraphDatabase.m */; };
-		A653F69024D00B9E0062377E /* iTermGraphTableTransformer.h in Headers */ = {isa = PBXBuildFile; fileRef = A653F68E24D00B9E0062377E /* iTermGraphTableTransformer.h */; };
-		A653F69124D00B9E0062377E /* iTermGraphTableTransformer.m in Sources */ = {isa = PBXBuildFile; fileRef = A653F68F24D00B9E0062377E /* iTermGraphTableTransformer.m */; };
+		EBB0E8A6EF60A0EF6A3F4F0F /* iTermGraphTableTransformer.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0922065C2A5F80A1E1C669 /* iTermGraphTableTransformer.swift */; };
 		A653F69424D00BD80062377E /* iTermDatabase.h in Headers */ = {isa = PBXBuildFile; fileRef = A653F69224D00BD80062377E /* iTermDatabase.h */; };
 		A653F69524D00BD80062377E /* iTermDatabase.m in Sources */ = {isa = PBXBuildFile; fileRef = A653F69324D00BD80062377E /* iTermDatabase.m */; };
 		A653F69C24D00C960062377E /* iTermEncoderGraphRecord.h in Headers */ = {isa = PBXBuildFile; fileRef = A653F69A24D00C960062377E /* iTermEncoderGraphRecord.h */; };
@@ -7252,8 +7251,7 @@
 		A653F67D24CF4EC70062377E /* FMDatabasePool.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = FMDatabasePool.h; path = fmdb/FMDatabasePool.h; sourceTree = "<group>"; };
 		A653F68924CF4FE60062377E /* iTermGraphDatabase.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermGraphDatabase.h; sourceTree = "<group>"; };
 		A653F68A24CF4FE60062377E /* iTermGraphDatabase.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermGraphDatabase.m; sourceTree = "<group>"; };
-		A653F68E24D00B9E0062377E /* iTermGraphTableTransformer.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermGraphTableTransformer.h; sourceTree = "<group>"; };
-		A653F68F24D00B9E0062377E /* iTermGraphTableTransformer.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermGraphTableTransformer.m; sourceTree = "<group>"; };
+		ED0922065C2A5F80A1E1C669 /* iTermGraphTableTransformer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iTermGraphTableTransformer.swift; sourceTree = "<group>"; };
 		A653F69224D00BD80062377E /* iTermDatabase.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermDatabase.h; sourceTree = "<group>"; };
 		A653F69324D00BD80062377E /* iTermDatabase.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermDatabase.m; sourceTree = "<group>"; };
 		A653F69A24D00C960062377E /* iTermEncoderGraphRecord.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermEncoderGraphRecord.h; sourceTree = "<group>"; };
@@ -12215,8 +12213,7 @@
 				A653F69F24D00CE30062377E /* iTermGraphDeltaEncoder.m */,
 				A653F66924CE7CE30062377E /* iTermGraphEncoder.h */,
 				A653F66A24CE7CE30062377E /* iTermGraphEncoder.m */,
-				A653F68E24D00B9E0062377E /* iTermGraphTableTransformer.h */,
-				A653F68F24D00B9E0062377E /* iTermGraphTableTransformer.m */,
+				ED0922065C2A5F80A1E1C669 /* iTermGraphTableTransformer.swift */,
 				17306A9E43DF81BD3B73C4B3 /* iTermLargeContent.swift */,
 				13C5AE44EEA24B945DE0A064 /* iTermLargeContentObject.h */,
 				A6AFE92E23FCFF8C00D489C7 /* iTermRestorableStateController.h */,
@@ -16684,7 +16681,6 @@
 				A62A78F52F9882BC007CAA0B /* iTermUnderlineSpanTestHelper.h in Headers */,
 				A605943E2583305E00CACEE6 /* iTermSharedImageStore.h in Headers */,
 				A6971F3320D8D3C30075CFD4 /* iTermAdvancedGPUSettingsViewController.h in Headers */,
-				A653F69024D00B9E0062377E /* iTermGraphTableTransformer.h in Headers */,
 				A61ED2A920E9E92E0035BECD /* iTermStatusBarVariableBaseComponent.h in Headers */,
 				A6110C3A2526FFCF00D18F61 /* iTermModifyOtherKeysMapper1.h in Headers */,
 				A6EC936B24E7868D00EEADEF /* iTermToolSnippets.h in Headers */,
@@ -20036,7 +20032,7 @@
 				A62A78582F987DB1007CAA0B /* iTermScriptsMenuController.m in Sources */,
 				A62A78592F987DB1007CAA0B /* iTermAPIScriptLauncher.m in Sources */,
 				A62A785A2F987DB1007CAA0B /* iTermAPIHelper.m in Sources */,
-				A653F69124D00B9E0062377E /* iTermGraphTableTransformer.m in Sources */,
+				EBB0E8A6EF60A0EF6A3F4F0F /* iTermGraphTableTransformer.swift in Sources */,
 				A6D1A3E72C7E996400FECDF2 /* NSRect+iTerm.swift in Sources */,
 				A6AFD69524497410007D0660 /* iTermFileDescriptorMultiClientState.m in Sources */,
 				A62EE25527448CDB00D57B54 /* SwiftyStringWithBackreferencesEvaluator.swift in Sources */,

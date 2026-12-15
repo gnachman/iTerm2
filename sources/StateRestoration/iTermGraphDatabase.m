@@ -15,7 +15,6 @@
 #import "iTerm2SharedARC-Swift.h"
 #import "iTermGeneration.h"
 #import "iTermGraphDeltaEncoder.h"
-#import "iTermGraphTableTransformer.h"
 #import "iTermWarning.h"
 #import "iTermPromise.h"
 #import "iTermThreadSafety.h"

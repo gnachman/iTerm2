@@ -376,7 +376,6 @@
 #import "iTermExpressionParser+Private.h"
 #import "iTermGeneration.h"
 #import "iTermGraphDatabase.h"
-#import "iTermGraphTableTransformer.h"
 #import "iTermModifyOtherKeysMapper1.h"
 #import "iTermParsedExpression+Tests.h"
 #import "iTermPythonArgumentParser.h"

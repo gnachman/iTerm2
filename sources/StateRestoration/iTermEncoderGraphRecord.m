@@ -45,7 +45,7 @@ NSString *const iTermEncoderGraphRecordGenerationKeySuffix = @"_Generation";
                              database:nil];
 }
 
-+ (instancetype)withPODs:(NSDictionary<NSString *, id> *)pod
++ (instancetype)withPODs:(id)pod
                   graphs:(NSArray<iTermEncoderGraphRecord *> *)graphRecords
               generation:(NSInteger)generation
                      key:(NSString *)key
