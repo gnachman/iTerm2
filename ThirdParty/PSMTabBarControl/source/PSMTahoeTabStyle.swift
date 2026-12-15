@@ -2259,11 +2259,12 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
                                         backgroundColor: NSColor?,
                                         windowIsMainAndAppIsActive mainAndActive: Bool) -> NSColor {
         if #available(macOS 27, *) {
-            // Measured from macOS 27 system window tabs: only the selected
-            // title is dark in an active window.
+            // Measured from macOS 27 system window tabs. In an active window,
+            // the selected (39) and non-selected (117) titles match
+            // Terminal.app, measured in P3.
             let value: CGFloat = switch (mainAndActive, selected) {
-            case (true, true): 75
-            case (true, false): 181
+            case (true, true): 39
+            case (true, false): 117
             case (false, true): 182
             case (false, false): 171
             }
