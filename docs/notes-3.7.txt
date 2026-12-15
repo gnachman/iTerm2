@@ -81,6 +81,8 @@ Improvements:
   was showing.
 
 Bug Fixes:
+- A key binding on a dead key (such as ⌘` on a
+  French keyboard) did nothing. Fixed.
 - All sessions could end at once after iTerm2
   had been quit and reopened many times, or when
   many sessions were open. Fixed.

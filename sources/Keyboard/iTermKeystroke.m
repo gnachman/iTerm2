@@ -393,6 +393,9 @@ static const unsigned int iTermKeystrokeSerializationVersion = 1;
     if (![dict isKindOfClass:[NSDictionary class]]) {
         return nil;
     }
+    if (self.character == 0 && self.hasVirtualKeyCode && !_characterIsModified) {
+        return [self keyInBindingDictionaryForCharacterlessKeystroke:dict];
+    }
     if ([iTermPreferences boolForKey:kPreferenceKeyLanguageAgnosticKeyBindings] && self.hasVirtualKeyCode) {
         if (dict[self.modifiedSerialized]) {
             // Note that we don't try to support language-agnostic key bindings when there's a
@@ -443,6 +446,27 @@ static const unsigned int iTermKeystrokeSerializationVersion = 1;
                 return key;
             }
         }
+    }
+    return nil;
+}
+
+// A dead key, such as ` on a French layout, has no character when modifiers are ignored. Every
+// such key shares character 0, so matching by character and modifiers alone would let a binding
+// on one dead key fire for all of them. Only the keycode says which key it is.
+- (NSString *)keyInBindingDictionaryForCharacterlessKeystroke:(NSDictionary<NSString *, NSDictionary *> *)dict {
+    if (self.modifiedCharacter != 0 && dict[self.modifiedSerialized]) {
+        // The key typed a character with its modifiers (e.g., Option-` on a German layout).
+        return self.modifiedSerialized;
+    }
+    if (dict[self.serialized]) {
+        return self.serialized;
+    }
+    NSString *threePart = self.threePartSerialized;
+    if (dict[threePart]) {
+        return threePart;
+    }
+    if ([iTermPreferences boolForKey:kPreferenceKeyLanguageAgnosticKeyBindings]) {
+        return [self keyMatchingPhysicalIdentityInDictionary:dict keyCodelessCharacterMatch:nil];
     }
     return nil;
 }
