@@ -601,3 +601,9 @@ Bug Fixes:
   moves down after you close a tab, and a Right
   of Screen window reaches the edge of the
   screen.
+- iTerm2 crashed at launch, or when importing
+  actions in Settings > Actions, when a saved
+  action had text where a number belongs, as
+  happens when actions are set with “defaults
+  write”. Such an action is now skipped, and an
+  import reports the file as malformed.

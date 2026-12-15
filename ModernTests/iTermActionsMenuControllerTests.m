@@ -19,12 +19,21 @@
 //  written in Objective-C because iTermActionsModel.h is not visible to
 //  Swift. Each test saves the stored actions first and puts them back.
 //
+//  The last sections cover how a saved action is read back. Saved actions
+//  can come from outside the app (a settings file edited by hand,
+//  `defaults write`, which stores every number as a string, or an imported
+//  JSON file), so a dictionary whose values have the wrong types must be
+//  rejected rather than raise an exception. The model reads its actions
+//  while MainMenu.xib loads, where an exception would end the app.
+//
 
 #import <XCTest/XCTest.h>
 #import <objc/runtime.h>
 
 #import "iTermActionsModel.h"
 #import "iTermPreferences.h"
+#import "iTermStatusBarActionComponent.h"
+#import "iTermStatusBarComponent.h"
 #import "iTermUserDefaults.h"
 
 @interface iTermActionsMenuControllerTests : XCTestCase
@@ -39,6 +48,59 @@
 @implementation iTermActionsMenuControllerTestsResponder
 - (void)applyAction:(id)sender {
 }
+@end
+
+// Stands in for the status bar that owns a status bar component. It records
+// the actions the component asks it to perform and answers the other
+// questions a text component asks its delegate while it updates its text.
+@interface iTermActionsMenuControllerTestsStatusBarDelegate : NSObject
+@property (nonatomic, readonly) NSMutableArray *performedActions;
+@end
+
+@implementation iTermActionsMenuControllerTestsStatusBarDelegate
+
+- (instancetype)init {
+    self = [super init];
+    if (self) {
+        _performedActions = [NSMutableArray array];
+    }
+    return self;
+}
+
+- (void)statusBarComponentPerformAction:(iTermAction *)action {
+    [_performedActions addObject:action ?: [NSNull null]];
+}
+
+- (NSColor *)statusBarComponentDefaultTextColor {
+    return nil;
+}
+
+- (void)statusBarComponentPreferredSizeDidChange:(id)component {
+}
+
+- (BOOL)statusBarComponentIsInSetupUI:(id)component {
+    return NO;
+}
+
+- (BOOL)statusBarComponentIsVisible:(id)component {
+    return YES;
+}
+
+- (void)statusBarComponentKnobsDidChange:(id)component updatedKeys:(NSSet<NSString *> *)updatedKeys {
+}
+
+- (NSFont *)statusBarComponentTerminalFont:(id)component {
+    return [NSFont systemFontOfSize:12];
+}
+
+- (BOOL)statusBarComponentTerminalBackgroundColorIsDark:(id)component {
+    return NO;
+}
+
+- (NSColor *)statusBarComponentEffectiveBackgroundColor:(id)component {
+    return nil;
+}
+
 @end
 
 @implementation iTermActionsMenuControllerTests {
@@ -414,6 +476,113 @@
     XCTAssertNil(itemWithoutSubmenu.submenu);
     XCTAssertNil([unconnected valueForKey:@"_menu"]);
     XCTAssertEqualObjects([self titlesInMenu:[self makeControllerWithSubmenu]], (@[ @"X" ]));
+}
+
+#pragma mark - Reading a saved action
+
+// A saved action with the values the app itself writes.
+- (NSMutableDictionary *)savedActionDictionaryWithTitle:(NSString *)title {
+    return [@{ @"title": title,
+               @"action": @(KEY_ACTION_TEXT),
+               @"parameter": @"text",
+               @"version": @2,
+               @"escaping": @(iTermSendTextEscapingNone),
+               @"applyMode": @(iTermActionApplyModeCurrentSession) } mutableCopy];
+}
+
+// Calls -initWithDictionary:. An exception it raises is reported as a test
+// failure and the result is then nil.
+- (iTermAction *)actionFromDictionary:(NSDictionary *)dictionary {
+    iTermAction *action = nil;
+    XCTAssertNoThrow(action = [[iTermAction alloc] initWithDictionary:dictionary]);
+    return action;
+}
+
+- (void)testSavedActionWhoseApplyModeIsAStringIsRejected {
+    NSMutableDictionary *dictionary = [self savedActionDictionaryWithTitle:@"T"];
+    dictionary[@"version"] = @1;
+    dictionary[@"applyMode"] = @"0";
+    XCTAssertNil([self actionFromDictionary:dictionary]);
+}
+
+- (void)testSavedActionWhoseEscapingIsAStringAtVersionTwoIsRejected {
+    NSMutableDictionary *dictionary = [self savedActionDictionaryWithTitle:@"T"];
+    dictionary[@"escaping"] = @"1";
+    XCTAssertNil([self actionFromDictionary:dictionary]);
+}
+
+- (void)testSavedActionWhoseActionIsAnArrayIsRejected {
+    NSMutableDictionary *dictionary = [self savedActionDictionaryWithTitle:@"T"];
+    dictionary[@"action"] = @[ @12 ];
+    XCTAssertNil([self actionFromDictionary:dictionary]);
+}
+
+// A title that is not a string would be given to a menu item as its title.
+- (void)testSavedActionWhoseTitleIsNotAStringIsRejected {
+    NSMutableDictionary *dictionary = [self savedActionDictionaryWithTitle:@"T"];
+    dictionary[@"title"] = @12;
+    XCTAssertNil([self actionFromDictionary:dictionary]);
+}
+
+// The action and the version have always been read as numbers from
+// strings too, so an action saved that way keeps loading. Before version 2
+// the escaping is implied by the version and the saved value is not read.
+- (void)testSavedActionWithNumbersWrittenAsStringsWhereTheyWereAlwaysReadStillLoads {
+    NSMutableDictionary *dictionary = [self savedActionDictionaryWithTitle:@"T"];
+    dictionary[@"action"] = [@(KEY_ACTION_TEXT) stringValue];
+    dictionary[@"version"] = @"1";
+    dictionary[@"escaping"] = @"x";
+    [dictionary removeObjectForKey:@"applyMode"];
+    iTermAction *action = [self actionFromDictionary:dictionary];
+    XCTAssertNotNil(action);
+    XCTAssertEqual(action.action, KEY_ACTION_TEXT);
+    XCTAssertEqual(action.version, 1);
+    XCTAssertEqual(action.escaping, iTermSendTextEscapingCommon);
+    XCTAssertEqual(action.applyMode, iTermActionApplyModeCurrentSession);
+    XCTAssertEqualObjects(action.title, @"T");
+    XCTAssertEqualObjects(action.parameter, @"text");
+}
+
+// The model reads the saved actions when it is made, which in the app is
+// while MainMenu.xib loads. A saved action with values of the wrong type
+// is left out and the others are loaded. The test host has its own
+// settings suite, so this does not touch the user's settings.
+- (void)testModelLeavesOutASavedActionWithValuesOfTheWrongType {
+    NSMutableDictionary *bad = [self savedActionDictionaryWithTitle:@"Bad"];
+    bad[@"applyMode"] = @"0";
+    NSDictionary *good = [self savedActionDictionaryWithTitle:@"Good"];
+    [[iTermUserDefaults userDefaults] setObject:@[ bad, good ] forKey:kPreferenceKeyActions];
+
+    iTermActionsModel *model = nil;
+    XCTAssertNoThrow(model = [[iTermActionsModel alloc] init]);
+    XCTAssertEqual(model.actions.count, 1);
+    XCTAssertEqualObjects(model.actions.firstObject.title, @"Good");
+    XCTAssertEqualObjects(model.actions.firstObject.dictionaryValue, good);
+}
+
+#pragma mark - A status bar action component with a malformed action
+
+// The custom action status bar component reads its action from its
+// configuration, which comes from the profile and can be imported. With a
+// malformed action it shows its generic name and does nothing when
+// clicked.
+- (void)testStatusBarActionComponentWithAMalformedActionDoesNothing {
+    NSMutableDictionary *bad = [self savedActionDictionaryWithTitle:@"Bad"];
+    bad[@"applyMode"] = @"0";
+    NSDictionary *configuration = @{ iTermStatusBarComponentConfigurationKeyKnobValues: @{ @"action": bad } };
+    iTermStatusBarActionComponent *component =
+        [[iTermStatusBarActionComponent alloc] initWithConfiguration:configuration scope:nil];
+    iTermActionsMenuControllerTestsStatusBarDelegate *delegate =
+        [[iTermActionsMenuControllerTestsStatusBarDelegate alloc] init];
+
+    XCTAssertNoThrow(component.delegate = (id<iTermStatusBarComponentDelegate>)delegate);
+    id exemplar = nil;
+    XCTAssertNoThrow(exemplar = [component statusBarComponentExemplarWithBackgroundColor:[NSColor blackColor]
+                                                                               textColor:[NSColor whiteColor]]);
+    XCTAssertEqualObjects(exemplar, [component statusBarComponentShortDescription]);
+    XCTAssertNoThrow([component statusBarComponentDidClickWithView:[[NSView alloc] init]]);
+    XCTAssertEqualObjects(delegate.performedActions, @[]);
+    component.delegate = nil;
 }
 
 @end
