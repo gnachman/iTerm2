@@ -4,7 +4,8 @@
 //
 //  Web Quick Look built on the built-in browser’s engine. A preview the user opened deliberately
 //  shares the browser’s persistent login store; one opened by hovering a link uses a throwaway
-//  store, so resting the pointer on program output never sends the user’s cookies. Both use the
+//  store, so resting the pointer on program output never sends the user’s cookies, unless the
+//  user listed its host for signed-in hover previews (iTermQuickLookSignInDomains). Both use the
 //  Safari user agent and service popups (window.open) in small panels so OAuth sign-in flows can
 //  complete. A slim bar shows the URL and offers to open the page elsewhere.
 //
@@ -37,6 +38,9 @@ class iTermBrowserQuickLookViewController: NSViewController, WKUIDelegate, WKNav
     // can’t put up a dialog or a window or wander off to another site.
     let suppressesInterruptionsUntilClicked: Bool
     private let hoverAllowlist: iTermQuickLookDomainAllowlist?
+    // Set for a hover preview that uses the user’s sign-ins. Until the user clicks in, the main
+    // frame may also only navigate to these hosts, so a redirect can’t send another site’s cookies.
+    private let hoverSignInDomains: iTermQuickLookSignInDomains?
 
     private let initialURL: URL
     private var popups = [(panel: NSPanel, webView: WKWebView)]()
@@ -49,13 +53,22 @@ class iTermBrowserQuickLookViewController: NSViewController, WKUIDelegate, WKNav
         return suppressesInterruptionsUntilClicked && !userClicked
     }
 
-    // hoverAllowlist is non-nil for a preview opened by hovering a link.
-    init(url: URL, hoverAllowlist: iTermQuickLookDomainAllowlist? = nil) {
+    // hoverAllowlist is non-nil for a preview opened by hovering a link. hoverSignInDomains is
+    // non-nil for a hover preview whose dataStore is persistent.
+    init(url: URL,
+         dataStore: iTermQuickLookWebsiteDataStore,
+         hoverAllowlist: iTermQuickLookDomainAllowlist?,
+         hoverSignInDomains: iTermQuickLookSignInDomains?) {
+        it_assert(hoverSignInDomains == nil || (hoverAllowlist != nil && dataStore.isPersistent),
+                  "Sign-in domains apply only to a hover preview that uses sign-ins")
+        it_assert(hoverAllowlist == nil || dataStore.isPersistent == (hoverSignInDomains != nil),
+                  "A hover preview uses sign-ins only for listed hosts")
         initialURL = url
         self.hoverAllowlist = hoverAllowlist
+        self.hoverSignInDomains = hoverSignInDomains
         suppressesInterruptionsUntilClicked = hoverAllowlist != nil
         webView = WKWebView(frame: NSRect(origin: .zero, size: Self.size),
-                            configuration: Self.makeConfiguration(persistent: hoverAllowlist == nil))
+                            configuration: Self.makeConfiguration(dataStore: dataStore))
         super.init(nibName: nil, bundle: nil)
         webView.customUserAgent = iTermBrowserEngineDefaults.safariUserAgent()
         webView.uiDelegate = self
@@ -66,10 +79,14 @@ class iTermBrowserQuickLookViewController: NSViewController, WKUIDelegate, WKNav
         it_fatalError("init(coder:) has not been implemented")
     }
 
-    private static func makeConfiguration(persistent: Bool) -> WKWebViewConfiguration {
+    private static func makeConfiguration(dataStore kind: iTermQuickLookWebsiteDataStore) -> WKWebViewConfiguration {
         let configuration = WKWebViewConfiguration()
-        let dataStore = persistent ? iTermBrowserEngineDefaults.websiteDataStoreForRegularUser() : .nonPersistent()
-        iTermBrowserEngineDefaults.applyProxyConfiguration(to: dataStore)
+        let dataStore = kind.makeStore()
+        if kind != .systemDefault {
+            // The legacy preview, which shares the default store, doesn't use the browser’s proxy,
+            // and setting it here would change that store for everything else that uses it.
+            iTermBrowserEngineDefaults.applyProxyConfiguration(to: dataStore)
+        }
         configuration.websiteDataStore = dataStore
         return configuration
     }
@@ -414,13 +431,17 @@ class iTermBrowserQuickLookViewController: NSViewController, WKUIDelegate, WKNav
     func webView(_ webView: WKWebView,
                  decidePolicyFor navigationAction: WKNavigationAction,
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
-        decisionHandler(Self.policy(for: navigationAction, allowlist: suppressesInterruptions ? hoverAllowlist : nil))
+        decisionHandler(Self.policy(for: navigationAction,
+                                    allowlist: suppressesInterruptions ? hoverAllowlist : nil,
+                                    signInDomains: suppressesInterruptions ? hoverSignInDomains : nil))
     }
 
     // With an allowlist (a hover preview the user hasn't clicked into), the main frame may only go
-    // to hosts it allows, so a redirect or script can't take the preview elsewhere.
+    // to hosts it allows, so a redirect or script can't take the preview elsewhere. With sign-in
+    // domains too (such a preview using the user's sign-ins), it may only go to hosts listed there.
     static func policy(for navigationAction: WKNavigationAction,
-                       allowlist: iTermQuickLookDomainAllowlist? = nil) -> WKNavigationActionPolicy {
+                       allowlist: iTermQuickLookDomainAllowlist? = nil,
+                       signInDomains: iTermQuickLookSignInDomains? = nil) -> WKNavigationActionPolicy {
         if let targetFrame = navigationAction.targetFrame, !targetFrame.isMainFrame {
             return .allow
         }
@@ -433,6 +454,10 @@ class iTermBrowserQuickLookViewController: NSViewController, WKUIDelegate, WKNav
         if iTermQuickLookDomainAllowlist.isWebURL(url) {
             if let allowlist, !allowlist.allows(url) {
                 DLog("Cancelling a hover preview navigation to a host the allowlist doesn’t allow: \(url.host ?? "(none)")")
+                return .cancel
+            }
+            if let signInDomains, !signInDomains.usesSignIns(for: url) {
+                DLog("Cancelling a signed-in hover preview navigation to a host not listed for sign-ins: \(url.host ?? "(none)")")
                 return .cancel
             }
             return .allow
