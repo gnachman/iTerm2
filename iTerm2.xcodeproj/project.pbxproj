@@ -1786,7 +1786,7 @@
 		A62A78932F987E11007CAA0B /* iTermDependencyEditorWindowController.m in Sources */ = {isa = PBXBuildFile; fileRef = A62A78682F987E11007CAA0B /* iTermDependencyEditorWindowController.m */; };
 		A62A78942F987E11007CAA0B /* iTermScriptExporter.m in Sources */ = {isa = PBXBuildFile; fileRef = A62A78762F987E11007CAA0B /* iTermScriptExporter.m */; };
 		A62A78952F987E11007CAA0B /* iTermScriptImporter.m in Sources */ = {isa = PBXBuildFile; fileRef = A62A787A2F987E11007CAA0B /* iTermScriptImporter.m */; };
-		A62A78962F987E11007CAA0B /* iTermSignatureVerifier.m in Sources */ = {isa = PBXBuildFile; fileRef = A62A78842F987E11007CAA0B /* iTermSignatureVerifier.m */; };
+		1A599BE551C97169F38BB0B0 /* iTermSignatureVerifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF5B6F40737B8FCB3A4B4AD7 /* iTermSignatureVerifier.swift */; };
 		A62A78972F987E11007CAA0B /* iTermRegisteredFunctionsTableViewDelegate.m in Sources */ = {isa = PBXBuildFile; fileRef = A62A78702F987E11007CAA0B /* iTermRegisteredFunctionsTableViewDelegate.m */; };
 		A62A78982F987E11007CAA0B /* iTermScriptChooser.m in Sources */ = {isa = PBXBuildFile; fileRef = A62A78742F987E11007CAA0B /* iTermScriptChooser.m */; };
 		A62A78992F987E11007CAA0B /* iTermPythonArgumentParser.m in Sources */ = {isa = PBXBuildFile; fileRef = A62A786C2F987E11007CAA0B /* iTermPythonArgumentParser.m */; };
@@ -1806,7 +1806,6 @@
 		A62A78A82F987E11007CAA0B /* iTermSessionTabWindowOutlineDelegate.h in Headers */ = {isa = PBXBuildFile; fileRef = A62A787F2F987E11007CAA0B /* iTermSessionTabWindowOutlineDelegate.h */; };
 		A62A78A92F987E11007CAA0B /* iTermScriptExporter.h in Headers */ = {isa = PBXBuildFile; fileRef = A62A78752F987E11007CAA0B /* iTermScriptExporter.h */; };
 		A62A78AA2F987E11007CAA0B /* iTermSetupCfgParser.h in Headers */ = {isa = PBXBuildFile; fileRef = A62A78812F987E11007CAA0B /* iTermSetupCfgParser.h */; };
-		A62A78AB2F987E11007CAA0B /* iTermSignatureVerifier.h in Headers */ = {isa = PBXBuildFile; fileRef = A62A78832F987E11007CAA0B /* iTermSignatureVerifier.h */; };
 		A62A78AC2F987E11007CAA0B /* iTermDependencyEditorWindowController.h in Headers */ = {isa = PBXBuildFile; fileRef = A62A78672F987E11007CAA0B /* iTermDependencyEditorWindowController.h */; };
 		A62A78AE2F987E11007CAA0B /* iTermRegisteredFunctionsTableViewDelegate.h in Headers */ = {isa = PBXBuildFile; fileRef = A62A786F2F987E11007CAA0B /* iTermRegisteredFunctionsTableViewDelegate.h */; };
 		A62A78AF2F987E11007CAA0B /* iTermScriptInspector.h in Headers */ = {isa = PBXBuildFile; fileRef = A62A787B2F987E11007CAA0B /* iTermScriptInspector.h */; };
@@ -6825,8 +6824,7 @@
 		A62A78802F987E11007CAA0B /* iTermSessionTabWindowOutlineDelegate.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermSessionTabWindowOutlineDelegate.m; sourceTree = "<group>"; };
 		A62A78812F987E11007CAA0B /* iTermSetupCfgParser.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermSetupCfgParser.h; sourceTree = "<group>"; };
 		A62A78822F987E11007CAA0B /* iTermSetupCfgParser.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermSetupCfgParser.m; sourceTree = "<group>"; };
-		A62A78832F987E11007CAA0B /* iTermSignatureVerifier.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermSignatureVerifier.h; sourceTree = "<group>"; };
-		A62A78842F987E11007CAA0B /* iTermSignatureVerifier.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermSignatureVerifier.m; sourceTree = "<group>"; };
+		FF5B6F40737B8FCB3A4B4AD7 /* iTermSignatureVerifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iTermSignatureVerifier.swift; sourceTree = "<group>"; };
 		A01CD0FFCCC09A8858D68CD0 /* iTermSocketUnixDomainAddress.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iTermSocketUnixDomainAddress.swift; sourceTree = "<group>"; };
 		AC7FA5A6797AB93F09F81061 /* iTermTruncatedQuotedRecognizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iTermTruncatedQuotedRecognizer.swift; sourceTree = "<group>"; };
 		A62A78892F987E11007CAA0B /* iTermVariablesOutlineDelegate.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermVariablesOutlineDelegate.h; sourceTree = "<group>"; };
@@ -11202,8 +11200,7 @@
 				A62A78802F987E11007CAA0B /* iTermSessionTabWindowOutlineDelegate.m */,
 				A62A78812F987E11007CAA0B /* iTermSetupCfgParser.h */,
 				A62A78822F987E11007CAA0B /* iTermSetupCfgParser.m */,
-				A62A78832F987E11007CAA0B /* iTermSignatureVerifier.h */,
-				A62A78842F987E11007CAA0B /* iTermSignatureVerifier.m */,
+				FF5B6F40737B8FCB3A4B4AD7 /* iTermSignatureVerifier.swift */,
 				A62A782F2F987D5B007CAA0B /* iTermSocket.h */,
 				A62A78302F987D5B007CAA0B /* iTermSocket.m */,
 				A62A78312F987D5B007CAA0B /* iTermSocketAddress.h */,
@@ -16483,7 +16480,6 @@
 				A62A78A82F987E11007CAA0B /* iTermSessionTabWindowOutlineDelegate.h in Headers */,
 				A62A78A92F987E11007CAA0B /* iTermScriptExporter.h in Headers */,
 				A62A78AA2F987E11007CAA0B /* iTermSetupCfgParser.h in Headers */,
-				A62A78AB2F987E11007CAA0B /* iTermSignatureVerifier.h in Headers */,
 				A62A78AC2F987E11007CAA0B /* iTermDependencyEditorWindowController.h in Headers */,
 				A62A78AE2F987E11007CAA0B /* iTermRegisteredFunctionsTableViewDelegate.h in Headers */,
 				A62A78AF2F987E11007CAA0B /* iTermScriptInspector.h in Headers */,
@@ -20262,7 +20258,7 @@
 				A62A78932F987E11007CAA0B /* iTermDependencyEditorWindowController.m in Sources */,
 				A62A78942F987E11007CAA0B /* iTermScriptExporter.m in Sources */,
 				A62A78952F987E11007CAA0B /* iTermScriptImporter.m in Sources */,
-				A62A78962F987E11007CAA0B /* iTermSignatureVerifier.m in Sources */,
+				1A599BE551C97169F38BB0B0 /* iTermSignatureVerifier.swift in Sources */,
 				A62A78972F987E11007CAA0B /* iTermRegisteredFunctionsTableViewDelegate.m in Sources */,
 				A62A78982F987E11007CAA0B /* iTermScriptChooser.m in Sources */,
 				A62A78992F987E11007CAA0B /* iTermPythonArgumentParser.m in Sources */,

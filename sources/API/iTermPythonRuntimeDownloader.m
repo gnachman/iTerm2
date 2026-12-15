@@ -17,7 +17,7 @@
 #import "iTermPreferences.h"
 #import "iTermRateLimitedUpdate.h"
 #import "iTermSetupCfgParser.h"
-#import "iTermSignatureVerifier.h"
+#import "iTerm2SharedARC-Swift.h"
 #import "iTermWarning.h"
 #import "NSArray+iTerm.h"
 #import "NSDictionary+iTerm.h"
